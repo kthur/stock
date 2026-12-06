@@ -22,19 +22,19 @@ import pandas as pd
 import pytest
 from scipy.stats import spearmanr
 
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     apply_tetracontagonal_hyperbolic_deadband,
     compute_phase19_hyperconvex_rank_modulation,
     LurieInfinityToposCoupler,
     EnsembleScoringEngine,
 )
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_tetracontagonal_hyperbolic_deadband as fs_tetracontagonal_deadband,
     apply_quintic_hyperbolic_deadband,
 )
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
-from trading_system.src.core.fast_lob_engine import FastOrderBookMatchingEngine
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.risk.portfolio_allocator import PortfolioAllocator
+from src.core.fast_lob_engine import FastOrderBookMatchingEngine
 
 
 # =============================================================================

@@ -59,7 +59,7 @@ import pandas as pd
 import pytest
 from scipy.stats import spearmanr
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_pentacontahexagonal_hyperbolic_deadband,
     apply_quingentaoctacontahexagonal_hyperbolic_deadband,
     apply_pentacontaoctacontahexagonal_hyperbolic_deadband,
@@ -91,7 +91,7 @@ from trading_system.src.ai.factor_suppression import (
     Phase96FactorSuppressionEngine,
     RegimeFactorSuppressionEngine,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     Phase96Coupler,
     Phase96WhittakerDrinfeldCoupler,
@@ -100,8 +100,8 @@ from trading_system.src.ai.ensemble_scorer import (
     compute_phase96_coupling,
     EnsembleScoringEngine,
 )
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.risk.portfolio_allocator import PortfolioAllocator
 
 
 # =========================================================================
@@ -369,11 +369,13 @@ class TestFeatureF451CouplerAdversarialStress:
         assert not np.any(np.isnan(res_nan['FERI_v96'])), "FERI_v96 contains NaN after nan input"
         assert not np.any(np.isnan(res_nan['h_monster_whit'])), "h_monster_whit contains NaN after nan input"
 
-        # 1D array < 5 elements
-        vec_3 = np.array([0.2, 0.4, 0.6])
-        res_1d = coupler.evaluate(vec_3)
+        # 1D array with 5 canonical pillars (including NaN/boundary) and < 5 elements rejection
+        vec_5 = np.array([0.2, np.nan, 0.6, 0.5, 0.5])
+        res_1d = coupler.evaluate(vec_5)
         assert isinstance(res_1d['FERI_v96'], float)
         assert 0.0 <= res_1d['FERI_v96'] <= 1.0
+        with pytest.raises(ValueError):
+            coupler.evaluate(np.array([0.2, 0.4, 0.6]))
 
         # DataFrame with 3 columns (padded to 5)
         df_3col = pd.DataFrame({'val': [0.1, 0.2], 'mom': [0.3, 0.4], 'flow': [0.5, 0.6]})

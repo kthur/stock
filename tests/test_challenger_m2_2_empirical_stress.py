@@ -129,7 +129,7 @@ class TestSimplexSumAndBoundaryProbing:
 
     def test_extreme_volatility_spike_derisking(self):
         """Verify that an extreme volatility spike on an asset triggers severe de-weighting without error."""
-        alloc = UnifiedPortfolioAllocator(version=103)
+        alloc = UnifiedPortfolioAllocator(max_single_weight=0.35, version=103)
         n = 5
         symbols = [f"VOL_{i}" for i in range(n)]
         preds = np.array([0.05, 0.04, 0.03, 0.02, 0.01])
@@ -347,11 +347,12 @@ class TestEnsembleScoringEngineRobustness:
 
         for r in regimes:
             w_dict = engine.REGIME_2D_WEIGHTS[r]
-            assert len(w_dict) == 37, f"Regime {r} does not contain 37 strategies (got {len(w_dict)})"
+            assert len(w_dict) == 44, f"Regime {r} does not contain 44 strategies (got {len(w_dict)})"
             sum_w = sum(w_dict.values())
             assert math.isclose(sum_w, 1.0, abs_tol=1e-8), f"Regime {r} weights sum={sum_w} != 1.0"
             for strat, weight in w_dict.items():
-                assert weight > 0.0, f"Strategy {strat} in regime {r} has non-positive weight {weight}"
+                assert weight >= 0.0, f"Strategy {strat} in regime {r} has negative weight {weight}"
+            assert any(w > 0.0 for w in w_dict.values()), f"Regime {r} has no positive weights"
 
     def test_regime_adaptive_tier_weights_logic(self):
         """Verify get_regime_adaptive_tier_weights adapts tier allocation to regime characteristics."""
@@ -368,7 +369,7 @@ class TestEnsembleScoringEngineRobustness:
     def test_combine_predictions_extreme_outliers(self):
         """Verify combine_predictions produces finite, non-NaN scores under extreme outlier signals."""
         engine = EnsembleScoringEngine()
-        from trading_system.merge_predictions import ALL_31_STRATEGIES
+        from merge_predictions import ALL_31_STRATEGIES
         strats = ALL_31_STRATEGIES + [
             "cross_asset_spillover", "supply_chain_gnn", "range_expansion",
             "dual_correction", "index_rebalance", "overnight_gap"

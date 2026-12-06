@@ -37,18 +37,18 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_centaheptacontahexagonal_hyperbolic_deadband,
     compute_phase46_hyperconvex_rank_modulation,
     get_regime_adaptive_gamma_top_v46,
     REGIME_GAMMA_TOP_V46,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler,
     EnsembleScoringEngine,
 )
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.risk.portfolio_allocator import PortfolioAllocator
 
 
 # =========================================================================

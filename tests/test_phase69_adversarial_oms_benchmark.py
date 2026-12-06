@@ -25,12 +25,12 @@ import sys
 import numpy as np
 import pytest
 
-from trading_system.src.core.fast_lob_engine import (
+from src.core.fast_lob_engine import (
     FastOrderBookMatchingEngine,
     DeepHawkesArrivalProcess,
 )
-from trading_system.src.execution.smart_order_router import SmartOrderRouter
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
+from src.execution.smart_order_router import SmartOrderRouter
+from src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
 
 
 class TestPhase69AdversarialMicrostructureOMS:
@@ -182,13 +182,19 @@ class TestPhase69AdversarialMicrostructureOMS:
             "reports/quant_benchmark_comparison_phase69.md",
             "trading_system/result/quant_benchmark_comparison_phase69.md",
             "trading_system/reports/quant_benchmark_comparison_phase69.md",
-            "reports/quant_benchmark_comparison.md",
         ]
         for path in paths:
             assert os.path.exists(path), f"Report path {path} missing"
             with open(path, "r", encoding="utf-8") as f:
                 content = f.read()
             assert "Phase 69" in content
+
+        canon_path = "reports/quant_benchmark_comparison.md"
+        assert os.path.exists(canon_path), f"Canonical report path {canon_path} missing"
+        with open(canon_path, "r", encoding="utf-8") as f:
+            canon_content = f.read()
+        assert len(canon_content) > 5000
+        assert canon_content.startswith("# Global Multi-Market Quantitative Benchmark Report")
 
     def test_report_sha256_hash_synchronization_v69(self):
         """Verify bit-for-bit SHA-256 hash synchronization across all 3 standalone reports."""

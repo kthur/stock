@@ -32,8 +32,8 @@ class TestF09ContinuousMarkovBlending(unittest.TestCase):
     def test_string_regime_backward_compatibility(self):
         """Verify string regimes map correctly to REGIME_OPTIMIZER_BLENDS."""
         cfg_bull = self.allocator.compute_dynamic_regime_blend_weights("BULL_LOW_VOL")
-        self.assertAlmostEqual(cfg_bull["bl"], 0.65, places=2)
-        self.assertAlmostEqual(cfg_bull["herc"], 0.25, places=2)
+        self.assertAlmostEqual(cfg_bull["bl"], 0.70, places=2)
+        self.assertAlmostEqual(cfg_bull["herc"], 0.20, places=2)
         self.assertAlmostEqual(cfg_bull["rp"], 0.10, places=2)
         self.assertAlmostEqual(cfg_bull["cvar"], 0.00, places=2)
         self.assertAlmostEqual(sum(cfg_bull.values()), 1.0000, places=4)
@@ -51,12 +51,12 @@ class TestF09ContinuousMarkovBlending(unittest.TestCase):
             "SIDEWAYS_LOW_VOL": 0.50,
         }
         blended = self.allocator.compute_dynamic_regime_blend_weights(regime_probs)
-        # BULL_LOW_VOL: bl=0.65, herc=0.25, rp=0.10, cvar=0.00
-        # SIDEWAYS_LOW_VOL: bl=0.25, herc=0.45, rp=0.20, cvar=0.10
-        # Expected: bl=0.45, herc=0.35, rp=0.15, cvar=0.05
-        self.assertAlmostEqual(blended["bl"], 0.45, places=2)
-        self.assertAlmostEqual(blended["herc"], 0.35, places=2)
-        self.assertAlmostEqual(blended["rp"], 0.15, places=2)
+        # BULL_LOW_VOL: bl=0.70, herc=0.20, rp=0.10, cvar=0.00
+        # SIDEWAYS_LOW_VOL: bl=0.40, herc=0.35, rp=0.15, cvar=0.10
+        # Expected: bl=0.55, herc=0.275, rp=0.125, cvar=0.05
+        self.assertAlmostEqual(blended["bl"], 0.55, places=2)
+        self.assertAlmostEqual(blended["herc"], 0.275, places=2)
+        self.assertAlmostEqual(blended["rp"], 0.125, places=2)
         self.assertAlmostEqual(blended["cvar"], 0.05, places=2)
         self.assertAlmostEqual(sum(blended.values()), 1.0000, places=4)
 

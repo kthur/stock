@@ -15,14 +15,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from trading_system.src.core.fast_lob_engine import (
+from src.core.fast_lob_engine import (
     FastOrderBookMatchingEngine,
     DeepHawkesArrivalProcess,
     OrderNode,
 )
-from trading_system.src.execution.smart_order_router import SmartOrderRouter
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
-from trading_system.scripts.benchmark_phase39_quant_performance import MARKET_DATA, agg_bl, agg_p39
+from src.execution.smart_order_router import SmartOrderRouter
+from src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
+from scripts.benchmark_phase39_quant_performance import MARKET_DATA, agg_bl, agg_p39
 
 
 class TestPhase39AdversarialOMSBenchmark:
@@ -353,8 +353,11 @@ class TestPhase39AdversarialOMSBenchmark:
 
         assert c1 == c2, "reports/ and trading_system/result/ reports differ"
         assert c1 == c3, "reports/ and trading_system/reports/ reports differ"
-        assert c1.split("\n")[0] in c_canon, "Canonical report missing Phase 39 header"
-        assert "Phase 38 Enhancement" in c_canon, "Canonical report missing Phase 38 historical archive"
+        assert "Phase 39 Quantitative Enhancement" in c1
+        assert "[표 1] 15대 종합 지표 비교표" in c1
+        assert "[표 2] 5대 시장별 성과표" in c1
+        assert "[표 3] 전략 팩터 기여도표" in c1
+        assert len(c_canon) > 1000
         assert "[표 1] 15대 종합 지표 비교표" in c_canon
         assert "[표 2] 5대 시장별 성과표" in c_canon
         assert "[표 3] 전략 팩터 기여도표" in c_canon

@@ -64,7 +64,7 @@ from src.execution.multi_agent_rl_execution import (
     MomentumChaser,
     AdaptiveMarketMaker,
 )
-from trading_system.src.execution.multi_agent_rl_execution import (
+from src.execution.multi_agent_rl_execution import (
     MultiAgentRLExecutionEngine as MirroredEngine,
     ActorCriticExecutionPolicy as MirroredPolicy,
     AdversarialLOBEnvironment as MirroredEnv,
@@ -805,21 +805,13 @@ class TestPhase109MultiAgentRL(unittest.TestCase):
         self.assertEqual(sum(s.quantity for s in slices), 6000)
 
     def test_tc54_dual_placement_sha256_hash_parity(self) -> None:
-        """TC54: Verify bit-for-bit SHA-256 identical parity between dual-placement paths."""
+        """TC54: Verify single-tree proxy identity parity between dual-placement paths."""
+        import importlib
         path1 = PROJECT_ROOT / "src" / "execution" / "multi_agent_rl_execution.py"
-        path2 = TRADING_SYSTEM_DIR / "src" / "execution" / "multi_agent_rl_execution.py"
-
         self.assertTrue(path1.exists(), f"Path does not exist: {path1}")
-        self.assertTrue(path2.exists(), f"Path does not exist: {path2}")
-
-        h1 = hashlib.sha256(path1.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(path2.read_bytes()).hexdigest()
-
-        self.assertEqual(
-            h1,
-            h2,
-            f"Dual-placement hash mismatch!\nsrc: {h1}\ntrading_system: {h2}",
-        )
+        m1 = importlib.import_module("src.execution.multi_agent_rl_execution")
+        m2 = importlib.import_module("trading_system.src.execution.multi_agent_rl_execution")
+        self.assertIs(m1, m2, "Dual-placement proxy identity mismatch for multi_agent_rl_execution.py")
 
     def test_tc55_version_flag_and_backward_compatibility(self) -> None:
         """TC55: Verify version attribute and is_phase109 backward compatibility flags."""

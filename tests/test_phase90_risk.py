@@ -16,18 +16,18 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.risk.portfolio_allocator import PortfolioAllocator
 
 try:
-    from trading_system.src.risk.unified_portfolio_allocator import (
+    from src.risk.unified_portfolio_allocator import (
         compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_40_fisher_rao_barycenter_blend as module_barycenter_blend,
         compute_phase90_barycenter as module_phase90_barycenter,
         compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_40_evar_risk_measure as module_evar_risk_measure,
         compute_phase90_evar as module_phase90_evar,
     )
 except ImportError:
-    import trading_system.src.risk.unified_portfolio_allocator as _upa
+    import src.risk.unified_portfolio_allocator as _upa
 
     def _missing_upa(name):
         val = getattr(_upa, name, None)

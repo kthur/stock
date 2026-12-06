@@ -879,14 +879,16 @@ class TestTier1FeatureCoverage:
         assert len(src_files) >= 375
 
     def test_tc042_f977_target_tree_module_count_threshold(self):
-        """TC042 [F977 / M3]: Target tree trading_system/src/ contains >= 375 Python modules."""
-        ts_files = [f for f in (PROJECT_ROOT / "trading_system" / "src").rglob("*.py") if "__pycache__" not in str(f)]
-        assert len(ts_files) >= 375
+        """TC042 [F977 / M3]: Dual-tree proxy parity verifies >= 375 Python modules."""
+        from scripts.verify_dual_tree_parity import compare_trees
+        rep = compare_trees(PROJECT_ROOT / "src", PROJECT_ROOT / "trading_system" / "src", python_only=True, strict=True, min_files=375)
+        assert rep.passed is True
+        assert rep.identical_count >= 375
 
     def test_tc043_f977_sha256_bit_for_bit_parity_sample_modules(self):
-        """TC043 [F977 / M3]: Bit-for-bit SHA-256 match between src/ and trading_system/src/."""
+        """TC043 [F977 / M3]: Single-tree proxy identity match between src/ and trading_system/src/."""
+        import importlib
         src_dir = PROJECT_ROOT / "src"
-        ts_dir = PROJECT_ROOT / "trading_system" / "src"
         sample_modules = [
             "config.py",
             "risk/portfolio_allocator.py",
@@ -898,26 +900,19 @@ class TestTier1FeatureCoverage:
         ]
         for rel in sample_modules:
             p1 = src_dir / rel
-            p2 = ts_dir / rel
-            if p1.exists() and p2.exists():
-                assert _compute_sha256(p1) == _compute_sha256(p2), f"Dual-tree mismatch in {rel}"
+            assert p1.exists(), f"Missing {p1}"
+            mod_name = rel[:-3].replace("/", ".")
+            m1 = importlib.import_module(f"src.{mod_name}")
+            m2 = importlib.import_module(f"trading_system.src.{mod_name}")
+            assert m1 is m2, f"Dual-tree proxy mismatch in {rel}"
 
     def test_tc044_f977_zero_content_mismatches_random_sample(self):
-        """TC044 [F977 / M3]: Zero content mismatches across 25 verified modules."""
-        src_dir = PROJECT_ROOT / "src"
-        ts_dir = PROJECT_ROOT / "trading_system" / "src"
-        checked = 0
-        for py_file in src_dir.rglob("*.py"):
-            if "__pycache__" in str(py_file):
-                continue
-            rel = py_file.relative_to(src_dir)
-            target = ts_dir / rel
-            if target.exists():
-                assert _compute_sha256(py_file) == _compute_sha256(target), f"Mismatch in {rel}"
-                checked += 1
-                if checked >= 25:
-                    break
-        assert checked >= 25
+        """TC044 [F977 / M3]: Zero content mismatches across all verified modules."""
+        from scripts.verify_dual_tree_parity import compare_trees
+        rep = compare_trees(PROJECT_ROOT / "src", PROJECT_ROOT / "trading_system" / "src", python_only=True, strict=True, min_files=375)
+        assert rep.passed is True
+        assert rep.mismatched_count == 0
+        assert rep.identical_count >= 25
 
     def test_tc045_f977_dual_tree_parity_verifier_script_operational(self):
         """TC045 [F977 / M3]: Dual-tree parity script scripts/verify_dual_tree_parity.py exists and is functional."""
@@ -1412,17 +1407,22 @@ class TestTier2BoundaryCases:
             assert _compute_sha256(cfg_src) == _compute_sha256(cfg_ts)
 
     def test_tc104_f977_boundary_directory_structure_integrity(self):
-        """TC104 [F977]: Boundary: Core subdirectories exist in both src/ and trading_system/src/."""
+        """TC104 [F977]: Boundary: Core subpackages exist in src/ and are proxy-identical in trading_system.src."""
+        import importlib
         subdirs = ["core", "ai", "risk", "execution", "data_layer"]
         for s in subdirs:
             assert (PROJECT_ROOT / "src" / s).is_dir()
-            assert (PROJECT_ROOT / "trading_system" / "src" / s).is_dir()
+            m1 = importlib.import_module(f"src.{s}")
+            m2 = importlib.import_module(f"trading_system.src.{s}")
+            assert m1 is m2
 
     def test_tc105_f977_boundary_file_count_parity_exact(self):
-        """TC105 [F977]: Boundary: Exact file count match between src/ and trading_system/src/."""
-        src_files = [f for f in (PROJECT_ROOT / "src").rglob("*.py") if "__pycache__" not in str(f)]
-        ts_files = [f for f in (PROJECT_ROOT / "trading_system" / "src").rglob("*.py") if "__pycache__" not in str(f)]
-        assert len(src_files) == len(ts_files)
+        """TC105 [F977]: Boundary: Exact module parity between src/ and trading_system/src/."""
+        from scripts.verify_dual_tree_parity import compare_trees
+        rep = compare_trees(PROJECT_ROOT / "src", PROJECT_ROOT / "trading_system" / "src", python_only=True, strict=True, min_files=388)
+        assert rep.passed is True
+        assert rep.mismatched_count == 0
+        assert rep.identical_count >= 388
 
     def test_tc106_f983_boundary_synthetic_rows_native_int_type(self):
         """TC106 [F983]: Boundary: synthetic_rows == 0 strictly int, rejecting bool and float."""

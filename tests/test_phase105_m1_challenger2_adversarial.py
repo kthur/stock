@@ -23,7 +23,7 @@ for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from trading_system.src.backtest.historical_stock_universe_pipeline import (
+from src.backtest.historical_stock_universe_pipeline import (
     PointInTimeStockUniverse,
     HistoricalStockUniversePipeline,
     StockListingMetadata,

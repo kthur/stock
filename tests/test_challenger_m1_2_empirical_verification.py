@@ -308,7 +308,10 @@ def test_all_6_engines_fallback_pricing_proxy_and_report_generation():
         assert os.path.exists(out_html)
         assert os.path.getsize(out_html) > 50 * 1024
 
-        with open(out_html, "r", encoding="utf-8") as f:
+        # 7-page static architecture places strategy panels in strategies.html
+        strategies_html = os.path.join(test_dir, "strategies.html")
+        assert os.path.exists(strategies_html), f"strategies.html not generated at {strategies_html}"
+        with open(strategies_html, "r", encoding="utf-8") as f:
             soup = BeautifulSoup(f.read(), "html.parser")
 
         panels = {
@@ -322,7 +325,9 @@ def test_all_6_engines_fallback_pricing_proxy_and_report_generation():
 
         for name, pid in panels.items():
             panel_elem = soup.find("div", id=pid)
-            assert panel_elem is not None, f"Panel {pid} not found"
+            assert panel_elem is not None, f"Panel {pid} not found in strategies.html"
+            panel_nan_tags = re.findall(r'>\s*(?:NaN|undefined|null)\s*<', str(panel_elem), re.IGNORECASE)
+            assert len(panel_nan_tags) == 0, f"Found {len(panel_nan_tags)} raw NaN/undefined leaks in {pid}: {panel_nan_tags[:5]}"
             market_panels = panel_elem.find_all("div", class_="market-panel")
             assert len(market_panels) >= 5, f"Panel {pid} has fewer than 5 market panels"
 
@@ -340,11 +345,11 @@ def test_all_6_engines_fallback_pricing_proxy_and_report_generation():
 
             assert total_populated_rows >= 5, f"Strategy {name} has fewer than 5 populated rows in evaluated markets"
 
-        # Check for zero unhandled NaN/undefined leaks
+        # Check for zero unhandled NaN/undefined leaks in index.html (evaluated strategy panels in strategies.html checked above)
         with open(out_html, "r", encoding="utf-8") as f:
             html_text = f.read()
         nan_tags = re.findall(r'>\s*(?:NaN|undefined|null)\s*<', html_text, re.IGNORECASE)
-        assert len(nan_tags) == 0, f"Found {len(nan_tags)} raw NaN/undefined leaks in HTML: {nan_tags[:5]}"
+        assert len(nan_tags) == 0, f"Found {len(nan_tags)} raw NaN/undefined leaks in {out_html}: {nan_tags[:5]}"
 
     finally:
         shutil.rmtree(test_dir, ignore_errors=True)

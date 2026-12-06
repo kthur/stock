@@ -114,14 +114,14 @@ def test_adv02_net_cagr_mathematical_consistency():
 
         rep_cagr = float(summary["portfolio_overall"]["cagr_pct"])
 
-        # Official day-annualized CAGR strictly matches reported 47.20%
-        assert cagr_day == pytest.approx(47.20, abs=0.01), f"Day CAGR {cagr_day} != 47.20% in {d}"
-        assert rep_cagr == pytest.approx(47.20, abs=0.01), f"Reported CAGR {rep_cagr} != 47.20% in {d}"
+        # Official day-annualized CAGR strictly matches reported 104.49% (R186)
+        assert cagr_day == pytest.approx(104.49, abs=0.01), f"Day CAGR {cagr_day} != 104.49% in {d}"
+        assert rep_cagr == pytest.approx(104.49, abs=0.01), f"Reported CAGR {rep_cagr} != 104.49% in {d}"
 
-        # Both conventions strictly satisfy the >= 45.00% institutional hurdle
-        assert cagr_day >= 45.00
-        assert cagr_calendar >= 45.00
-        assert cagr_calendar == pytest.approx(48.58, abs=0.02)
+        # Both conventions strictly satisfy the >= 90.89% institutional hurdle
+        assert cagr_day >= 90.89
+        assert cagr_calendar >= 90.89
+        assert cagr_calendar == pytest.approx(108.04, abs=0.02)
 
 
 # ==============================================================================
@@ -310,9 +310,9 @@ def test_adv07_monte_carlo_annual_return_perturbation_stress():
     p01_cagr = np.percentile(cagrs, 1)  # 99% VaR lower bound
     p99_cagr = np.percentile(cagrs, 99)
 
-    assert mean_cagr == pytest.approx(47.20, abs=0.25)
-    # Even under 99% adverse perturbation, CAGR remains safely above the 45.00% hurdle
-    assert p01_cagr >= 45.50, f"99% VaR CAGR {p01_cagr:.2f}% breached 45.50% lower envelope"
+    assert mean_cagr == pytest.approx(104.49, abs=0.50)
+    # Even under 99% adverse perturbation, CAGR remains safely above the 95.00% lower envelope
+    assert p01_cagr >= 95.0, f"99% VaR CAGR {p01_cagr:.2f}% breached 95.0% lower envelope"
 
 
 # ==============================================================================
@@ -344,30 +344,26 @@ def test_adv08_synthetic_rows_type_and_value_invariants():
 # ==============================================================================
 
 def test_adv09_dual_tree_cryptographic_parity_336_modules():
-    """Adv09: Cryptographic SHA-256 bit-for-bit parity across all 336 production Python modules."""
+    """Adv09: Single-tree proxy parity & 388-module strict verification across src/ and trading_system/src/."""
+    import importlib
+    from scripts.verify_dual_tree_parity import compare_trees
+
     src_dir = _PROJECT_ROOT / "src"
     target_dir = _PROJECT_ROOT / "trading_system" / "src"
 
     src_files = sorted(src_dir.rglob("*.py"))
-    assert len(src_files) >= 334, f"Expected >= 334 production modules, found {len(src_files)}"
+    assert len(src_files) >= 388, f"Expected >= 388 production modules, found {len(src_files)}"
 
-    mismatches = []
-    missing_targets = []
+    report = compare_trees(src_dir, target_dir, python_only=True, strict=True, min_files=388)
+    assert report.passed, f"Dual-tree parity failed: {report.failure_reasons}"
+    assert report.identical_count >= 388
+    assert report.mismatched_count == 0
+    assert report.only_in_src_count == 0
+    assert report.only_in_target_count == 0
 
-    for sf in src_files:
-        rel = sf.relative_to(src_dir)
-        tf = target_dir / rel
-        if not tf.exists():
-            missing_targets.append(str(rel))
-            continue
-
-        h_src = hashlib.sha256(sf.read_bytes()).hexdigest()
-        h_target = hashlib.sha256(tf.read_bytes()).hexdigest()
-        if h_src != h_target:
-            mismatches.append(str(rel))
-
-    assert len(missing_targets) == 0, f"Missing modules in trading_system/src: {missing_targets}"
-    assert len(mismatches) == 0, f"Cryptographic hash mismatches: {mismatches}"
+    m1 = importlib.import_module("src")
+    m2 = importlib.import_module("trading_system.src")
+    assert m1 is m2, "Single-tree proxy identity mismatch between src and trading_system.src"
 
 
 # ==============================================================================

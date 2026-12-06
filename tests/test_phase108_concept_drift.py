@@ -445,7 +445,7 @@ class TestAliasTreesAndModuleIntegration:
         assert calibrator.canonical_strategy_name("regression") == "regression"
 
     def test_trading_system_mirror_imports(self):
-        from trading_system.src.ai.concept_drift_calibrator import (
+        from src.ai.concept_drift_calibrator import (
             ContinuousConceptDriftCalibrator as TSContinuousConceptDriftCalibrator,
             ConceptDriftCalibrator as TSConceptDriftCalibrator,
             Phase108ConceptDriftCalibrator as TSPhase108ConceptDriftCalibrator,

@@ -1811,11 +1811,19 @@ def compute_realized_asymmetric_volatility_proxy_v148(
     # Proximity to 20-bar high
     high_arr = np.asarray(high, dtype=np.float64) if high is not None else close_arr
     w = min(lookback, len(high_arr))
+    c_win = close_arr[-min(lookback, len(close_arr)):]
+    is_flatline = (len(c_win) > 0 and float(np.ptp(c_win)) <= 1e-12) and (
+        w == 0 or float(np.ptp(high_arr[-w:])) <= 1e-12
+    )
     max_high = float(np.max(high_arr[-w:])) if w > 0 else float(close_arr[-1])
     proximity = float(close_arr[-1] / max(max_high, 1e-8))
 
-    gex_proxy = float(np.clip((proximity - 0.95) * 10.0, -1.0, 1.0))
-    vanna_proxy = float(np.clip((sigma_up - sigma_down) * 5.0, -1.0, 1.0))
+    if is_flatline:
+        gex_proxy = 0.0
+        vanna_proxy = 0.0
+    else:
+        gex_proxy = float(np.clip((proximity - 0.95) * 10.0, -1.0, 1.0))
+        vanna_proxy = float(np.clip((sigma_up - sigma_down) * 5.0, -1.0, 1.0))
 
     # Parkinson Volatility
     if high is not None and low is not None and len(high) >= 5 and len(low) >= 5:

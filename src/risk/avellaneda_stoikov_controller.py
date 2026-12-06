@@ -564,4 +564,4 @@ AvellanedaStoikovRiskEngine = AvellanedaStoikovController
 
 # Register aliases in sys.modules for transparent imports across tree mirrors
 sys.modules.setdefault("src.risk.avellaneda_stoikov_controller", sys.modules[__name__])
-sys.modules.setdefault("trading_system.src.risk.avellaneda_stoikov_controller", sys.modules[__name__])
+sys.modules.setdefault("src.risk.avellaneda_stoikov_controller", sys.modules[__name__])

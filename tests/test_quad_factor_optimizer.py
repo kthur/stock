@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 import pandas as pd
 from src.strategy.quad_factor_optimizer import QuadFactorOptimizer
-from trading_system.src.risk.portfolio_optimizer import PortfolioOptimizer
+from src.risk.portfolio_optimizer import PortfolioOptimizer
 
 
 class TestQuadFactorOptimizer(unittest.TestCase):

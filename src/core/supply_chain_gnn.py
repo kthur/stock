@@ -418,7 +418,7 @@ class SupplyChainGNNEngine(BaseStrategyEngine):
         res_df = make_score_dataframe(scores, score_column="supply_chain_gnn_score")
         if not res_df.empty:
             s_series = pd.to_numeric(res_df['supply_chain_gnn_score'], errors='coerce').fillna(0.50).clip(0.05, 0.95)
-            if len(res_df) > 1:
+            if len(res_df) >= 20:
                 ranks = s_series.rank(pct=True, ascending=True)
                 # Multi-Tier Supply Chain GNN Booster (Top 5% receives 1.15x, Top 15% receives 1.10x)
                 enhanced = np.where(ranks >= 0.95, (s_series * 1.15).clip(0.05, 0.95),

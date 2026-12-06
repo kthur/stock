@@ -107,8 +107,21 @@ class SurgeStrategyAdapter(BaseStrategyEngine):
             if isinstance(preds, pd.DataFrame):
                 if preds.empty or "symbol" not in preds.columns:
                     return pd.DataFrame(columns=["symbol", "surge_score"])
-                if "surge_score" not in preds.columns and "surge_prob_5d" in preds.columns:
-                    preds = preds.rename(columns={"surge_prob_5d": "surge_score"})
+                if "surge_score" not in preds.columns:
+                    mh_cols = [
+                        (c, w)
+                        for c, w in (
+                            ("surge_prob_5d", 0.20), ("surge_prob_10d", 0.20), ("surge_prob_20d", 0.30),
+                            ("surge_prob_60d", 0.20), ("surge_prob_120d", 0.10),
+                            ("surge_5d", 0.20), ("surge_10d", 0.20), ("surge_20d", 0.30),
+                            ("surge_60d", 0.20), ("surge_120d", 0.10),
+                        )
+                        if c in preds.columns
+                    ]
+                    if mh_cols:
+                        w_sum = sum(w for _, w in mh_cols)
+                        blended_s = sum(pd.to_numeric(preds[c], errors="coerce").fillna(0.0) * (w / w_sum) for c, w in mh_cols)
+                        preds["surge_score"] = blended_s
                 if "surge_score" in preds.columns:
                     preds["surge_score"] = pd.to_numeric(preds["surge_score"], errors="coerce").fillna(0.0)
                 return preds
@@ -157,15 +170,26 @@ class VCPMLStrategyAdapter(BaseStrategyEngine):
                     return pd.DataFrame(columns=["symbol", "vcp_ml_score"])
                 if "vcp_ml_score" not in preds.columns and "score" in preds.columns:
                     preds = preds.rename(columns={"score": "vcp_ml_score"})
-                elif "vcp_ml_score" not in preds.columns and "vcp_5d" in preds.columns:
-                    preds = preds.rename(columns={"vcp_5d": "vcp_ml_score"})
+                elif "vcp_ml_score" not in preds.columns:
+                    mh_vcp = [
+                        (f"vcp_{h}d", w)
+                        for h, w in ((5, 0.20), (10, 0.20), (20, 0.30), (60, 0.20), (120, 0.10))
+                        if f"vcp_{h}d" in preds.columns
+                    ]
+                    if mh_vcp:
+                        w_sum_v = sum(w for _, w in mh_vcp)
+                        preds["vcp_ml_score"] = sum(
+                            pd.to_numeric(preds[c], errors="coerce").fillna(0.20) * (w / w_sum_v)
+                            for c, w in mh_vcp
+                        )
                 if "vcp_ml_score" in preds.columns:
                     raw_s = pd.to_numeric(preds["vcp_ml_score"], errors="coerce").fillna(0.20).clip(0.0, 1.0)
                     # Super Multi-Horizon VCP ML Surge Compounder
                     if "vcp_20d" in preds.columns and "vcp_5d" in preds.columns:
                         v5 = pd.to_numeric(preds["vcp_5d"], errors="coerce").fillna(0.20)
                         v20 = pd.to_numeric(preds["vcp_20d"], errors="coerce").fillna(0.20)
-                        super_surge = (v5 >= 0.40) & (v20 >= 0.35)
+                        v60 = pd.to_numeric(preds["vcp_60d"], errors="coerce").fillna(v20) if "vcp_60d" in preds.columns else v20
+                        super_surge = (v5 >= 0.40) & (v20 >= 0.35) & (v60 >= 0.30)
                         std_surge = (v5 >= 0.30) & (~super_surge)
                         raw_s = np.where(super_surge, (raw_s * 1.20).clip(0.05, 0.98),
                                 np.where(std_surge, (raw_s * 1.10).clip(0.05, 0.98), raw_s))

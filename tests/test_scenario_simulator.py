@@ -1,4 +1,4 @@
-from trading_system.src.analysis.scenario_simulator import (
+from src.analysis.scenario_simulator import (
     ScenarioSimulationEngine,
     SectorOutlookScenario,
     MacroIndicatorScenario

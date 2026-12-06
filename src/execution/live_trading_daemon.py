@@ -205,6 +205,16 @@ class LiveDaemonConfig:
     db_path: str = "trade_logs.db"
     state_file: str = "daemon_state.json"
 
+    def __post_init__(self) -> None:
+        if str(self.state_file) == "daemon_state.json":
+            env_state = os.environ.get("DAEMON_STATE_PATH", "").strip()
+            if env_state:
+                self.state_file = env_state
+        if str(self.db_path) == "trade_logs.db":
+            env_db = os.environ.get("TRADE_LOGS_DB_PATH", "").strip()
+            if env_db:
+                self.db_path = env_db
+
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
 
@@ -283,7 +293,7 @@ class LiveTradingDaemon:
                 self.toxicity_filter = IntradayToxicityFilter()
             except Exception:
                 try:
-                    from trading_system.src.core.intraday_toxicity_filter import IntradayToxicityFilter
+                    from src.core.intraday_toxicity_filter import IntradayToxicityFilter
                     self.toxicity_filter = IntradayToxicityFilter()
                 except Exception:
                     self.toxicity_filter = None
@@ -303,7 +313,7 @@ class LiveTradingDaemon:
                 self.oms_engine = ExecutionOMSEngine(db_path=self.config.db_path)
             except Exception:
                 try:
-                    from trading_system.src.execution.oms_engine import ExecutionOMSEngine
+                    from src.execution.oms_engine import ExecutionOMSEngine
                     self.oms_engine = ExecutionOMSEngine(db_path=self.config.db_path)
                 except Exception:
                     self.oms_engine = None
@@ -1035,7 +1045,7 @@ class LiveTradingDaemon:
 
         # Trip kill switch programmatically if available
         try:
-            from trading_system.src.execution.kill_switch import engage
+            from src.execution.kill_switch import engage
             engage(f"Emergency cancel all ({len(open_orders)} orders cancelled in {elapsed_ms:.2f}ms)")
         except Exception:
             pass

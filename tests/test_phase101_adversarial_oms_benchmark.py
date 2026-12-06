@@ -33,7 +33,7 @@ import threading
 import numpy as np
 import pytest
 
-from trading_system.src.core.fast_lob_engine import (
+from src.core.fast_lob_engine import (
     FastOrderBookMatchingEngine,
     FastLOBEngine,
     Phase101FastLOBEngine,
@@ -65,8 +65,8 @@ from trading_system.src.core.fast_lob_engine import (
     phase101_l3_queue_acceleration,
     knk_79_daha_queue_acceleration,
 )
-from trading_system.src.execution.smart_order_router import SmartOrderRouter
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
+from src.execution.smart_order_router import SmartOrderRouter
+from src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
 
 
 class TestKNK79DarkEnergyDAHAL3AdversarialStress:

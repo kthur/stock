@@ -1,9 +1,9 @@
 import pytest
 import numpy as np
 import pandas as pd
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
-from trading_system.src.ai.optuna_tuner import OptunaStrategyTuner, AlphaDecayTracker
-from trading_system.src.ai.ensemble_scorer import EnsembleScoringEngine
+from src.risk.portfolio_allocator import PortfolioAllocator
+from src.ai.optuna_tuner import OptunaStrategyTuner, AlphaDecayTracker
+from src.ai.ensemble_scorer import EnsembleScoringEngine
 
 
 def test_sector_exposure_cap_bear_and_bull():

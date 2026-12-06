@@ -19,13 +19,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
-from trading_system.src.risk.risk_manager import (
+from src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.risk_manager import (
     RiskManager,
     CrisisDetector,
     CrisisLevel,
 )
-from trading_system.src.analysis.portfolio_optimizer import apply_portfolio_constraints
+from src.analysis.portfolio_optimizer import apply_portfolio_constraints
 
 
 class TestAdversarialEVTCVaRHeavyTails:

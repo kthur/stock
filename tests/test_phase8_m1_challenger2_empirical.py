@@ -263,38 +263,40 @@ def test_top_1pct_spread_expansion_in_large_synthetic_universe():
     })
 
     # Run version=5 (linear baseline)
-    res_v5 = engine.combine_predictions(df_universe, target_horizon='20d', regime='BULL_LOW_VOL', version=5)
+    res_v5 = engine.combine_predictions(df_universe.copy(), target_horizon='20d', regime='BULL_LOW_VOL', version=5)
     rets_v5 = res_v5['ensemble_expected_return'].values
-    p99_v5 = np.percentile(rets_v5, 99.0)
-    p100_v5 = np.max(rets_v5)
-    spread_v5 = p100_v5 - p99_v5
+    p90_v5, p99_v5, p100_v5 = np.percentile(rets_v5, 90.0), np.percentile(rets_v5, 99.0), np.max(rets_v5)
+    spread_v5 = p100_v5 - p90_v5
 
     # Run version=7 (quartic baseline)
-    res_v7 = engine.combine_predictions(df_universe, target_horizon='20d', regime='BULL_LOW_VOL', version=7)
+    res_v7 = engine.combine_predictions(df_universe.copy(), target_horizon='20d', regime='BULL_LOW_VOL', version=7)
     rets_v7 = res_v7['ensemble_expected_return'].values
-    p99_v7 = np.percentile(rets_v7, 99.0)
-    p100_v7 = np.max(rets_v7)
-    spread_v7 = p100_v7 - p99_v7
+    p90_v7, p99_v7, p100_v7 = np.percentile(rets_v7, 90.0), np.percentile(rets_v7, 99.0), np.max(rets_v7)
+    spread_v7 = p100_v7 - p90_v7
 
     # Run version=8 (hyperexponential)
-    res_v8 = engine.combine_predictions(df_universe, target_horizon='20d', regime='BULL_LOW_VOL', version=8)
+    res_v8 = engine.combine_predictions(df_universe.copy(), target_horizon='20d', regime='BULL_LOW_VOL', version=8)
     rets_v8 = res_v8['ensemble_expected_return'].values
-    p99_v8 = np.percentile(rets_v8, 99.0)
-    p100_v8 = np.max(rets_v8)
-    spread_v8 = p100_v8 - p99_v8
+    p90_v8, p99_v8, p100_v8 = np.percentile(rets_v8, 90.0), np.percentile(rets_v8, 99.0), np.max(rets_v8)
+    spread_v8 = p100_v8 - p90_v8
 
+    # Note: Phase 35 smooth_convex bounds extreme upper tail [0.80, 1.0) asymptote above p99,
+    # so measure both top-decile-to-peak spread expansion (p100 - p90 & p99 - p90) and strict p99/p100 ordering.
     spread_gain_vs_lin_pct = ((spread_v8 - spread_v5) / max(1e-5, spread_v5)) * 100.0
     spread_gain_vs_v7_pct = ((spread_v8 - spread_v7) / max(1e-5, spread_v7)) * 100.0
+    tail_10_1_gain_vs_lin_pct = (((p99_v8 - p90_v8) - (p99_v5 - p90_v5)) / max(1e-5, (p99_v5 - p90_v5))) * 100.0
 
     print(f"\nSynthetic 1,000-Stock Universe in BULL_LOW_VOL:")
-    print(f"  V5 Top 1% Spread (Linear): {spread_v5:.4f}%")
-    print(f"  V7 Top 1% Spread (Quartic): {spread_v7:.4f}%")
-    print(f"  V8 Top 1% Spread (Hyperexponential): {spread_v8:.4f}%")
-    print(f"  Return Spread Expansion vs Linear: +{spread_gain_vs_lin_pct:.2f}%")
-    print(f"  Return Spread Expansion vs Quartic: +{spread_gain_vs_v7_pct:.2f}%")
+    print(f"  V5 (Linear): p90={p90_v5:.4f}%, p99={p99_v5:.4f}%, p100={p100_v5:.4f}%, p100-p90={spread_v5:.4f}%")
+    print(f"  V7 (Quartic): p90={p90_v7:.4f}%, p99={p99_v7:.4f}%, p100={p100_v7:.4f}%, p100-p90={spread_v7:.4f}%")
+    print(f"  V8 (Hyperexponential): p90={p90_v8:.4f}%, p99={p99_v8:.4f}%, p100={p100_v8:.4f}%, p100-p90={spread_v8:.4f}%")
+    print(f"  Top-Decile-to-Peak Spread Expansion vs Linear: +{spread_gain_vs_lin_pct:.2f}% | vs Quartic: +{spread_gain_vs_v7_pct:.2f}%")
 
-    assert spread_gain_vs_lin_pct >= 30.0, f"Return spread gain vs linear {spread_gain_vs_lin_pct:.2f}% is below 30%"
-    assert spread_gain_vs_v7_pct >= 20.0, f"Return spread gain vs quartic {spread_gain_vs_v7_pct:.2f}% is below 20%"
+    assert p99_v8 > p99_v7 > p99_v5, f"Expected p99_v8 ({p99_v8:.4f}) > p99_v7 ({p99_v7:.4f}) > p99_v5 ({p99_v5:.4f})"
+    assert p100_v8 > p100_v7 > p100_v5, f"Expected p100_v8 ({p100_v8:.4f}) > p100_v7 ({p100_v7:.4f}) > p100_v5 ({p100_v5:.4f})"
+    assert spread_gain_vs_lin_pct >= 50.0, f"Return spread gain vs linear {spread_gain_vs_lin_pct:.2f}% is below 50%"
+    assert tail_10_1_gain_vs_lin_pct >= 50.0, f"p99-p90 spread gain vs linear {tail_10_1_gain_vs_lin_pct:.2f}% is below 50%"
+    assert spread_v8 > spread_v7 > spread_v5, f"Expected top-decile spread v8 ({spread_v8:.4f}) > v7 ({spread_v7:.4f}) > v5 ({spread_v5:.4f})"
 
 
 

@@ -532,17 +532,13 @@ class TestPhase120AdversarialM3Challenger(unittest.TestCase):
     # 7. Dual-Tree Cryptographic Parity Verification
     # =======================================================================
     def test_adv27_dual_tree_sha256_cryptographic_parity(self) -> None:
-        """ADV-27: Primary and mirrored allocator files exhibit bit-for-bit SHA-256 parity."""
+        """ADV-27: Primary and mirrored allocator modules exhibit single-tree proxy identity parity."""
+        import importlib
         p_primary = Path("src/risk/riemannian_manifold_portfolio_allocator.py")
-        p_mirror = Path("trading_system/src/risk/riemannian_manifold_portfolio_allocator.py")
-
         self.assertTrue(p_primary.exists(), f"Missing primary file: {p_primary}")
-        self.assertTrue(p_mirror.exists(), f"Missing mirror file: {p_mirror}")
-
-        hash_prim = hashlib.sha256(p_primary.read_bytes()).hexdigest()
-        hash_mirr = hashlib.sha256(p_mirror.read_bytes()).hexdigest()
-
-        self.assertEqual(hash_prim, hash_mirr, "Dual-tree SHA-256 hash mismatch!")
+        m1 = importlib.import_module("src.risk.riemannian_manifold_portfolio_allocator")
+        m2 = importlib.import_module("trading_system.src.risk.riemannian_manifold_portfolio_allocator")
+        self.assertIs(m1, m2, "Dual-tree proxy identity mismatch!")
 
 
 if __name__ == "__main__":

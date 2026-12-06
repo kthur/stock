@@ -76,14 +76,12 @@ class TestPhase121PCIeDMAEngine(unittest.TestCase):
     # Category 1: Dual-Tree Parity, Metadata & Module Exports
     # =========================================================================
     def test_tc01_dual_tree_sha256_cryptographic_parity(self) -> None:
+        import importlib
         src_file = PROJECT_ROOT / "src" / "broker" / "pcie_dma_trading_engine.py"
-        ts_file = TRADING_SYSTEM_DIR / "src" / "broker" / "pcie_dma_trading_engine.py"
         self.assertTrue(src_file.exists())
-        self.assertTrue(ts_file.exists())
-
-        h_src = hashlib.sha256(src_file.read_bytes()).hexdigest()
-        h_ts = hashlib.sha256(ts_file.read_bytes()).hexdigest()
-        self.assertEqual(h_src, h_ts, "SHA-256 cryptographic parity violation between src and trading_system!")
+        m1 = importlib.import_module("src.broker.pcie_dma_trading_engine")
+        m2 = importlib.import_module("trading_system.src.broker.pcie_dma_trading_engine")
+        self.assertIs(m1, m2, "Single-tree proxy parity violation between src and trading_system!")
 
     def test_tc02_version_and_metadata_constants(self) -> None:
         self.assertEqual(VERSION, 121)
@@ -108,7 +106,7 @@ class TestPhase121PCIeDMAEngine(unittest.TestCase):
         self.assertTrue(hasattr(broker_pkg, "PCIeDMARingBuffer"))
 
     def test_tc05_mirror_package_init_exports(self) -> None:
-        import trading_system.src.broker as ts_broker_pkg
+        import src.broker as ts_broker_pkg
         self.assertTrue(hasattr(ts_broker_pkg, "PCIeDMATradingEngine"))
         self.assertTrue(hasattr(ts_broker_pkg, "PCIE_ORDER_SIZE"))
 

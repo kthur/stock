@@ -485,7 +485,12 @@ class DiffusionDenoiserEngine:
                 t_in = torch.from_numpy(x_t.astype(np.float32)).unsqueeze(0).unsqueeze(0)
                 with torch.no_grad():
                     nn_res = self.torch_score_net(t_in, t_emb=float(t))
-                    nn_score = nn_res.squeeze().numpy()
+                    nn_score = np.asarray(nn_res.squeeze().numpy(), dtype=np.float64)
+                    if nn_score.shape != analytical_score.shape:
+                        if nn_score.size == analytical_score.size:
+                            nn_score = nn_score.reshape(analytical_score.shape)
+                        else:
+                            return analytical_score
                 # Residual score blending (80% analytical anchor, 20% neural correction)
                 blended = 0.85 * analytical_score + 0.15 * np.clip(nn_score, -1e3, 1e3)
                 return blended
@@ -664,5 +669,5 @@ F555DiffusionDenoiser = DiffusionDenoiserEngine
 _curr_mod = sys.modules[__name__]
 if "src.ai.diffusion_denoiser_engine" not in sys.modules:
     sys.modules["src.ai.diffusion_denoiser_engine"] = _curr_mod
-if "trading_system.src.ai.diffusion_denoiser_engine" not in sys.modules:
-    sys.modules["trading_system.src.ai.diffusion_denoiser_engine"] = _curr_mod
+if "src.ai.diffusion_denoiser_engine" not in sys.modules:
+    sys.modules["src.ai.diffusion_denoiser_engine"] = _curr_mod

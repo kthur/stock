@@ -798,10 +798,10 @@ class TestTier1FeatureCoverage:
     # Feature F891: Dynamic Regime Leverage Frontiers (Scaling up to 1.95x with 5D Contango Lock)
     # -------------------------------------------------------------------------
     def test_tc056_f891_bull_regime_gross_leverage_195x(self):
-        """TC056 [F891]: Verify BULL_LOW_VOL regime achieves maximum gross leverage scaling up to 1.95x."""
+        """TC056 [F891]: Verify BULL_LOW_VOL regime achieves maximum gross leverage scaling up to 2.05x."""
         alloc = DynamicRegimeLeverageAllocator()
         lev = alloc.get_regime_leverage_limit("BULL_LOW_VOL")
-        assert math.isclose(lev, 1.95, abs_tol=1e-4)
+        assert math.isclose(lev, 2.05, abs_tol=1e-4)
 
     def test_tc057_f891_five_day_contango_lock_enforcement(self):
         """TC057 [F891]: Verify 5D Contango Lock requires >= 5 days and VTS ratio <= 0.92."""
@@ -1951,10 +1951,10 @@ class TestTier3CrossFeatureInteractions:
         assert 0.0 <= h_ratio <= 1.0
 
     def test_tc208_interaction_dynamic_regime_leverage_and_spectral_evt_tail_risk(self):
-        """TC208: 1.95x Dynamic Regime Leverage Frontiers (F891) x Spectral EVT-CVaR Tail-Risk Budgeting (F892)."""
+        """TC208: 2.05x Dynamic Regime Leverage Frontiers (F891) x Spectral EVT-CVaR Tail-Risk Budgeting (F892)."""
         alloc_lev = DynamicRegimeLeverageAllocator()
         lev = alloc_lev.get_regime_leverage_limit("BULL_LOW_VOL")
-        assert math.isclose(lev, 1.95, abs_tol=1e-4)
+        assert math.isclose(lev, 2.05, abs_tol=1e-4)
         rng = np.random.RandomState(42)
         rets = rng.randn(50, 4) * 0.02
         evt_res = compute_spectral_evt_cvar_risk_budget(rets)
@@ -2010,10 +2010,10 @@ class TestTier3CrossFeatureInteractions:
         assert math.isfinite(imp)
 
     def test_tc215_interaction_yield_curve_nss_and_195x_gross_leverage(self):
-        """TC215: NSS Yield Curve Convexity (F887) x 1.95x Gross Leverage Frontiers (F891)."""
+        """TC215: NSS Yield Curve Convexity (F887) x 2.05x Gross Leverage Frontiers (F891)."""
         alloc = DynamicRegimeLeverageAllocator()
         lev_bull = alloc.get_regime_leverage_limit("BULL_LOW_VOL")
-        assert math.isclose(lev_bull, 1.95, abs_tol=1e-4)
+        assert math.isclose(lev_bull, 2.05, abs_tol=1e-4)
 
     def test_tc216_interaction_transfer_entropy_and_evt_tail_budget(self):
         """TC216: Directed Rényi Contagion (F888) x Spectral EVT-CVaR Tail-Risk Budgeting (F892)."""

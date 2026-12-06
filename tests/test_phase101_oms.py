@@ -29,18 +29,18 @@ import math
 import numpy as np
 import pytest
 
-from trading_system.src.core.fast_lob_engine import (
+from src.core.fast_lob_engine import (
     FastOrderBookMatchingEngine,
     FastLOBEngine,
     Phase101FastLOBEngine,
     Phase100FastLOBEngine,
     Phase99FastLOBEngine,
 )
-from trading_system.src.execution.smart_order_router import SmartOrderRouter
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
-from trading_system.src.risk.risk_manager import RiskManager, CrisisLevel
+from src.execution.smart_order_router import SmartOrderRouter
+from src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
+from src.risk.risk_manager import RiskManager, CrisisLevel
 
-from trading_system.src.core.fast_lob_engine import (
+from src.core.fast_lob_engine import (
     compute_kerr_newman_kiselev_79_dark_energy_daha_l3_spacetime_hydrodynamic_acceleration,
     compute_kerr_newman_kiselev_79_dark_energy_daha_queue_acceleration,
     compute_kerr_newman_kiselev_79_dark_energy_daha_acceleration,

@@ -85,8 +85,7 @@ class TestStatArbAdversarial:
         assert isinstance(res, pd.DataFrame)
         assert len(res) == 1
         assert res.iloc[0]["symbol"] == "SYM_ONLY"
-        assert res.iloc[0]["stat_arb_score"] == pytest.approx(0.50, abs=1e-3)
-        assert not np.isnan(res.iloc[0]["stat_arb_score"])
+        assert pd.isna(res.iloc[0]["stat_arb_score"])
 
     def test_stat_arb_all_identical_price_series(self):
         """Stress: Multiple symbols with 100% identical price series (spread variance = 0)."""
@@ -97,16 +96,17 @@ class TestStatArbAdversarial:
         # Spread std will be 0.0, should skip without divide-by-zero or crash
         pairs = self.engine.find_cointegrated_pairs(prices_dict)
         assert isinstance(pairs, list)
+        assert pairs == []
 
-        # All symbols must be scored at neutral 0.50
+        # With 0 cointegrated pairs, compute_scores must emit NaN (never synthetic 0.50 filler)
         res = self.engine.compute_scores(prices_dict)
         assert len(res) == 5
         for s in symbols:
             s_row = res[res["symbol"] == s]
             assert not s_row.empty
             score = float(s_row.iloc[0]["stat_arb_score"])
-            assert score == pytest.approx(0.50, abs=1e-2)
-            assert np.isfinite(score)
+            assert np.isnan(score)
+            assert not np.isinf(score)
 
     def test_stat_arb_zero_variance_series(self):
         """Stress: Symbols with completely flat prices (zero variance: std = 0)."""
@@ -116,13 +116,13 @@ class TestStatArbAdversarial:
         # Zero variance should be handled safely by stds = np.where(stds < 1e-8, 1e-6, stds)
         pairs = self.engine.find_cointegrated_pairs(prices_dict)
         assert isinstance(pairs, list)
+        assert pairs == []
 
         res = self.engine.compute_scores(prices_dict)
         assert len(res) == 4
         for _, row in res.iterrows():
             score = float(row["stat_arb_score"])
-            assert score == pytest.approx(0.50, abs=1e-2)
-            assert not np.isnan(score)
+            assert np.isnan(score)
             assert not np.isinf(score)
 
     def test_stat_arb_high_correlation_without_cointegration(self):

@@ -31,6 +31,7 @@ Target Verification Axes:
 from __future__ import annotations
 
 import hashlib
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -44,7 +45,7 @@ for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from trading_system.scripts.benchmark_phase107_quant_performance import (  # noqa: E402
+from scripts.benchmark_phase107_quant_performance import (  # noqa: E402
     MARKET_DATA,
     b,
     p,
@@ -238,17 +239,29 @@ class TestPhase107BenchmarkAdversarial:
         assert "**Phase 106**" not in p106_rows[0]
 
     def test_tc19_category_c_master_comparison_prepend(self) -> None:
-        """Verify reports/quant_benchmark_comparison.md contains Phase 107 preceding Phase 106."""
+        """Verify Phase 107 standalone report header, cumulative Phase 107/106 ordering, and master comparison report (>= Phase 107)."""
+        p107_path = PROJECT_ROOT / "reports" / "quant_benchmark_comparison_phase107.md"
+        assert p107_path.exists(), f"Phase 107 report not found at {p107_path}"
+        p107_content = p107_path.read_text(encoding="utf-8")
+        assert p107_content.startswith("# Global Multi-Market Quantitative Benchmark Report (Phase 107 Quantitative Alpha Enhancement)")
+        assert "Baseline (Phase 106 Enhancement v113)" in p107_content
+
+        cum_path = PROJECT_ROOT / "reports" / "quant_benchmark_cumulative_comparison.md"
+        assert cum_path.exists(), f"Cumulative report not found at {cum_path}"
+        cum_content = cum_path.read_text(encoding="utf-8")
+        assert "Phase 107" in cum_content and "Phase 106" in cum_content
+        assert cum_content.find("Phase 107") < cum_content.find("Phase 106"), "Phase 107 must precede Phase 106 in cumulative report"
+
         m_path = PROJECT_ROOT / "reports" / "quant_benchmark_comparison.md"
         assert m_path.exists(), f"Master comparison report not found at {m_path}"
-
         content = m_path.read_text(encoding="utf-8")
+        m = re.match(r"^# Global Multi-Market Quantitative Benchmark Report \(Phase (\d+)", content)
+        assert m is not None and int(m.group(1)) >= 107, f"Unexpected master header: {content[:120]}"
         assert "# Global Multi-Market Quantitative Benchmark Report (Phase 107 Quantitative Alpha Enhancement)" in content
-        assert "Phase 106 Quantitative Alpha Enhancement" in content
-        # Ensure Phase 107 section appears before Phase 106
+        assert "Baseline (Phase 106 Enhancement v113)" in content
         idx_107 = content.find("Phase 107 Quantitative Alpha Enhancement")
-        idx_106 = content.find("Phase 106 Quantitative Alpha Enhancement")
-        assert idx_107 < idx_106, "Phase 107 must precede Phase 106 in master comparison report"
+        idx_106 = content.find("Baseline (Phase 106 Enhancement v113)")
+        assert idx_107 < idx_106, "Phase 107 header must precede its Phase 106 baseline comparison"
 
     def test_tc20_adversarial_perturbed_returns_kpi_robustness(self) -> None:
         """Verify that any adversarial negative shock breaching 370% raises AssertionError."""

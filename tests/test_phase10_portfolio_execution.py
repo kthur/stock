@@ -12,13 +12,13 @@ import math
 import numpy as np
 import pytest
 
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-from trading_system.src.core.fast_lob_engine import (
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.core.fast_lob_engine import (
     MultivariateHawkesIntensity,
     compute_multivariate_hawkes_arrival_intensity,
 )
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine
-from trading_system.src.execution.smart_order_router import SmartOrderRouter
+from src.execution.oms_engine import ExecutionOMSEngine
+from src.execution.smart_order_router import SmartOrderRouter
 
 
 class TestPhase10PortfolioExecution:

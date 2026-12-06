@@ -3370,7 +3370,7 @@ def _prepare_report_context(
         portfolio_rows_html = '<tr><td colspan="9" class="empty">포트폴리오 배분 데이터 없음</td></tr>'
 
     # ── Tab: Surge ──
-    horizons = sorted(set(sec.horizon for sec in surge_sections), key=lambda h: int(match_hz.group()) if (match_hz := re.search(r"\d+", h)) else 0) if surge_sections else ["1일", "3일", "5일", "20일"]
+    horizons = sorted(set(sec.horizon for sec in surge_sections), key=lambda h: int(match_hz.group()) if (match_hz := re.search(r"\d+", h)) else 0) if surge_sections else ["1일", "3일", "5일", "10일", "20일", "60일", "120일"]
     surge_tabs_nav = ""
     surge_tabs_content = ""
     for i, hz in enumerate(horizons):
@@ -3518,7 +3518,7 @@ def _prepare_report_context(
 
     # ── Tab: VCP ML ──
     vcp_ml_sections = vcp_ml_sections or []
-    vcp_ml_horizons = sorted(set(sec.horizon for sec in vcp_ml_sections), key=lambda h: int(match_hz.group()) if (match_hz := re.search(r"\d+", h)) else 0) if vcp_ml_sections else ["1일", "3일", "5일", "20일"]
+    vcp_ml_horizons = sorted(set(sec.horizon for sec in vcp_ml_sections), key=lambda h: int(match_hz.group()) if (match_hz := re.search(r"\d+", h)) else 0) if vcp_ml_sections else ["1일", "3일", "5일", "10일", "20일", "60일", "120일"]
     vcp_ml_tabs_nav = ""
     vcp_ml_tabs_content = ""
     for i, hz in enumerate(vcp_ml_horizons):

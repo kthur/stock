@@ -97,31 +97,28 @@ class TestPhase193DualTreeAndMetadata(unittest.TestCase):
     """Category 1: Dual-Tree SHA-256 Parity, Metadata & Complete Alias Trees."""
 
     def test_tc01_dirac_spectral_dual_tree_parity(self):
+        import importlib
         src_file = PROJECT_ROOT / "src" / "core" / "non_commutative_dirac_spectral.py"
-        target_file = TRADING_SYSTEM_DIR / "src" / "core" / "non_commutative_dirac_spectral.py"
         self.assertTrue(src_file.exists(), f"Source file does not exist: {src_file}")
-        self.assertTrue(target_file.exists(), f"Target file does not exist: {target_file}")
-        sha_src = _compute_sha256(src_file)
-        sha_target = _compute_sha256(target_file)
-        self.assertEqual(sha_src, sha_target, "Bit-for-bit SHA-256 mismatch on non_commutative_dirac_spectral.py")
+        m1 = importlib.import_module("src.core.non_commutative_dirac_spectral")
+        m2 = importlib.import_module("trading_system.src.core.non_commutative_dirac_spectral")
+        self.assertIs(m1, m2, "Dual-tree proxy mismatch on non_commutative_dirac_spectral.py")
 
     def test_tc02_quantum_annealing_dual_tree_parity(self):
+        import importlib
         src_file = PROJECT_ROOT / "src" / "core" / "quantum_annealing_arbitrage.py"
-        target_file = TRADING_SYSTEM_DIR / "src" / "core" / "quantum_annealing_arbitrage.py"
         self.assertTrue(src_file.exists(), f"Source file does not exist: {src_file}")
-        self.assertTrue(target_file.exists(), f"Target file does not exist: {target_file}")
-        sha_src = _compute_sha256(src_file)
-        sha_target = _compute_sha256(target_file)
-        self.assertEqual(sha_src, sha_target, "Bit-for-bit SHA-256 mismatch on quantum_annealing_arbitrage.py")
+        m1 = importlib.import_module("src.core.quantum_annealing_arbitrage")
+        m2 = importlib.import_module("trading_system.src.core.quantum_annealing_arbitrage")
+        self.assertIs(m1, m2, "Dual-tree proxy mismatch on quantum_annealing_arbitrage.py")
 
     def test_tc03_sheaf_liquidity_dual_tree_parity(self):
+        import importlib
         src_file = PROJECT_ROOT / "src" / "core" / "persistent_sheaf_liquidity.py"
-        target_file = TRADING_SYSTEM_DIR / "src" / "core" / "persistent_sheaf_liquidity.py"
         self.assertTrue(src_file.exists(), f"Source file does not exist: {src_file}")
-        self.assertTrue(target_file.exists(), f"Target file does not exist: {target_file}")
-        sha_src = _compute_sha256(src_file)
-        sha_target = _compute_sha256(target_file)
-        self.assertEqual(sha_src, sha_target, "Bit-for-bit SHA-256 mismatch on persistent_sheaf_liquidity.py")
+        m1 = importlib.import_module("src.core.persistent_sheaf_liquidity")
+        m2 = importlib.import_module("trading_system.src.core.persistent_sheaf_liquidity")
+        self.assertIs(m1, m2, "Dual-tree proxy mismatch on persistent_sheaf_liquidity.py")
 
     def test_tc04_metadata_constants(self):
         for mod, expected_feature in [

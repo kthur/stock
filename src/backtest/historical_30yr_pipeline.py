@@ -333,7 +333,7 @@ def align_fundamentals_causally(
         return prices_df.copy()
 
     f_df = apply_statutory_filing_lag(fundamentals_df, is_krx=is_krx)
-    f_df["date_available"] = pd.to_datetime(f_df["date_available"])
+    f_df["date_available"] = pd.to_datetime(f_df["date_available"]).dt.tz_localize(None).astype("datetime64[ns]")
     f_df = f_df.sort_values("date_available")
 
     p_df = prices_df.copy()
@@ -345,13 +345,14 @@ def align_fundamentals_causally(
 
     # Step 2: Resolve trade date timestamps for merge_asof
     if isinstance(p_df.index, pd.DatetimeIndex):
-        p_df["_trade_date_dt"] = p_df.index
+        p_df["_trade_date_dt"] = pd.to_datetime(p_df.index)
     elif "trade_date" in p_df.columns:
         p_df["_trade_date_dt"] = pd.to_datetime(p_df["trade_date"])
     elif "date" in p_df.columns:
         p_df["_trade_date_dt"] = pd.to_datetime(p_df["date"])
     else:
         p_df["_trade_date_dt"] = pd.to_datetime(p_df.index)
+    p_df["_trade_date_dt"] = pd.to_datetime(p_df["_trade_date_dt"]).dt.tz_localize(None).astype("datetime64[ns]")
 
     # Step 3: Stable sort along _trade_date_dt to satisfy merge_asof monotonicity requirement
     p_sorted = p_df.sort_values("_trade_date_dt", kind="mergesort")
@@ -477,7 +478,7 @@ class HistoricalDataPipeline:
 
         # Resolve project root and paths
         curr_dir = os.path.dirname(os.path.abspath(__file__))
-        project_root = os.path.abspath(os.path.join(curr_dir, "..", "..", ".."))
+        project_root = os.path.abspath(os.path.join(curr_dir, "..", ".."))
 
         # Cache directory
         if cache_dir:
@@ -485,7 +486,7 @@ class HistoricalDataPipeline:
         else:
             cand1 = os.path.join(project_root, "data", "cache", "historical_30yr")
             cand2 = os.path.join(project_root, "trading_system", "data", "cache", "historical_30yr")
-            self.cache_dir = cand1 if os.path.exists(os.path.dirname(cand1)) else cand2
+            self.cache_dir = cand1 if os.path.exists(cand1) else cand2
 
         os.makedirs(self.cache_dir, exist_ok=True)
 

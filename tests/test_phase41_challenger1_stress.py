@@ -18,19 +18,19 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_centatriacontaoctagonal_hyperbolic_deadband,
     compute_phase41_hyperconvex_rank_modulation,
     get_regime_adaptive_gamma_top_v41,
     REGIME_GAMMA_TOP_V41,
     apply_smooth_deadband_attenuation,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     DrinfeldLafforgueFarguesFontaineCoupler,
     EnsembleScoringEngine,
 )
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.risk.portfolio_allocator import PortfolioAllocator
 
 
 class TestPhase41AdversarialStress:

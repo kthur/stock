@@ -107,8 +107,8 @@ class TestArchitectureImprovementsV9:
 
         # opening_auction_arbitrage must NOT be in active EOD ensemble strategies
         assert "opening_auction_arbitrage" not in active_strats
-        # Exactly 37 strategies must be active
-        assert len(active_strats) == 37
+        # Exactly 71 strategies must be registered in coverage analyzer
+        assert len(active_strats) == 71
 
     def test_coverage_analyzer_missing_reasons_aliases(self):
         """Verify coverage analyzer categorizes canonical strategy aliases to correct missing reasons."""

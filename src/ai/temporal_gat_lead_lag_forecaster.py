@@ -1211,5 +1211,5 @@ TemporalGATOutput = TemporalGATForecastResult
 _curr_mod = sys.modules[__name__]
 if "src.ai.temporal_gat_lead_lag_forecaster" not in sys.modules:
     sys.modules["src.ai.temporal_gat_lead_lag_forecaster"] = _curr_mod
-if "trading_system.src.ai.temporal_gat_lead_lag_forecaster" not in sys.modules:
-    sys.modules["trading_system.src.ai.temporal_gat_lead_lag_forecaster"] = _curr_mod
+if "src.ai.temporal_gat_lead_lag_forecaster" not in sys.modules:
+    sys.modules["src.ai.temporal_gat_lead_lag_forecaster"] = _curr_mod

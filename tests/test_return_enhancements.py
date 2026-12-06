@@ -18,8 +18,8 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from trading_system.src.risk.portfolio_optimizer import PortfolioOptimizer
-from trading_system.src.ai.ensemble_scorer import EnsembleScoringEngine
+from src.risk.portfolio_optimizer import PortfolioOptimizer
+from src.ai.ensemble_scorer import EnsembleScoringEngine
 
 
 class TestReturnEnhancements(unittest.TestCase):

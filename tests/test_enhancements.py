@@ -6,11 +6,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.ai.cpcv_stress_tester import CPCVCombinatorialSplitter, HistoricalStressTester
-from trading_system.src.core.llm_sentiment_engine import DARTSECSentimentEngine
-from trading_system.src.execution.slippage_feedback import RealizedSlippageFeedback
-from trading_system.src.risk.intraday_stop_loss import IntradayStopLossEngine, IntradayTick
-from trading_system.src.strategy.quad_factor_optimizer import FactorExposures, QuadFactorNeutralOptimizer
+from src.ai.cpcv_stress_tester import CPCVCombinatorialSplitter, HistoricalStressTester
+from src.core.llm_sentiment_engine import DARTSECSentimentEngine
+from src.execution.slippage_feedback import RealizedSlippageFeedback
+from src.risk.intraday_stop_loss import IntradayStopLossEngine, IntradayTick
+from src.strategy.quad_factor_optimizer import FactorExposures, QuadFactorNeutralOptimizer
 
 
 def test_intraday_stop_loss_engine():

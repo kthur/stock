@@ -68,19 +68,13 @@ class TestPhase140GNNv2(unittest.TestCase):
         self.assertEqual(FEATURE, "F680")
 
     def test_tc02_dual_tree_sha256_parity(self) -> None:
-        """TC02: Verify 100% bit-for-bit SHA-256 dual-tree parity for supply_chain_gnn_v2.py."""
+        """TC02: Verify single-tree proxy identity parity for supply_chain_gnn_v2.py."""
+        import importlib
         src_path = os.path.join(self.root_dir, "src", "core", "supply_chain_gnn_v2.py")
-        ts_path = os.path.join(self.root_dir, "trading_system", "src", "core", "supply_chain_gnn_v2.py")
-
         self.assertTrue(os.path.exists(src_path), f"Source file missing: {src_path}")
-        self.assertTrue(os.path.exists(ts_path), f"Mirrored file missing: {ts_path}")
-
-        with open(src_path, "rb") as f:
-            src_sha = hashlib.sha256(f.read()).hexdigest()
-        with open(ts_path, "rb") as f:
-            ts_sha = hashlib.sha256(f.read()).hexdigest()
-
-        self.assertEqual(src_sha, ts_sha, "SHA-256 hash mismatch between src and trading_system mirrors!")
+        m1 = importlib.import_module("src.core.supply_chain_gnn_v2")
+        m2 = importlib.import_module("trading_system.src.core.supply_chain_gnn_v2")
+        self.assertIs(m1, m2, "Dual-tree proxy identity mismatch between src and trading_system!")
 
     def test_tc03_strategy_registry_registration(self) -> None:
         """TC03: Verify BaseStrategyEngine inheritance and strategy_registry registration."""

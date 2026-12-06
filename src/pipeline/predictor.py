@@ -6,7 +6,7 @@ dynamic exponential Sharpe weighting, microstructure cost deduction, and HRP por
 """
 
 import logging
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional, Union
 import pandas as pd
 
 logger = logging.getLogger(__name__)
@@ -59,13 +59,19 @@ class PipelinePredictor:
     def calculate_regime_ensemble(
         self,
         ensemble_engine: Any,
-        regime: int,
+        regime: Union[int, str],
         strategy_outputs: Dict[str, pd.DataFrame],
-        target_horizon: int = 20
+        target_horizon: Optional[Union[int, str]] = None
     ) -> pd.DataFrame:
         """Ensembles all strategy outputs using 2D Market Regime weights and dynamic Sharpe weighting."""
-        h = max(1, int(target_horizon)) if target_horizon is not None else 20
-        logger.info(f"[PipelinePredictor] Calculating ensemble score for market regime {regime} (Horizon: {h}d)...")
+        if target_horizon is not None:
+            parsed = str(target_horizon).strip().lower().rstrip('d')
+            h: Optional[int] = max(1, int(parsed)) if parsed.isdigit() else 20
+            h_label = f"{h}d"
+        else:
+            h = None
+            h_label = "Multi [5, 10, 20, 60, 120]d"
+        logger.info(f"[PipelinePredictor] Calculating ensemble score for market regime {regime} (Horizon: {h_label})...")
         if not hasattr(ensemble_engine, 'calculate_ensemble_score'):
             return pd.DataFrame()
 

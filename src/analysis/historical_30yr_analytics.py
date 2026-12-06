@@ -28,7 +28,15 @@ import numpy as np
 import pandas as pd
 
 # Ensure repository root and trading_system are on sys.path
-PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
+def _resolve_repo_root() -> Path:
+    here = Path(__file__).resolve()
+    for cand in here.parents:
+        if (cand / "src").is_dir() and (cand / "trading_system").is_dir():
+            return cand
+    return here.parent.parent.parent
+
+
+PROJECT_ROOT = _resolve_repo_root()
 TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):

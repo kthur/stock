@@ -14,25 +14,25 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.pipeline.strategy_executor import (
+from src.pipeline.strategy_executor import (
     AlphaStrategyExecutor,
     PipelineStrategyContext,
     StrategySpec,
     StrategyExecutionResult,
 )
-from trading_system.src.pipeline.prediction_reporter import (
+from src.pipeline.prediction_reporter import (
     slice_top_dataframe,
     get_target_markets_to_save,
     save_strategy_predictions_report,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     Phase72Coupler,
     Phase71Coupler,
     Phase70Coupler,
     EnsembleScoringEngine,
 )
-from trading_system.src.ai.historical_couplers import (
+from src.ai.historical_couplers import (
     QuantumLanglandsAffineWAlgebraCoupler,
     BeilinsonDrinfeldChiralKacMoodyCoupler,
 )

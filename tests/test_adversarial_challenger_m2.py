@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.scripts.verify_gha_artifacts import (
+from scripts.verify_gha_artifacts import (
     STRATEGIES as VERIFIER_STRATEGIES,
     STRATEGY_PANEL_ALIASES,
     check_regression,
@@ -27,9 +27,9 @@ from trading_system.scripts.verify_gha_artifacts import (
     verify_ensemble,
     verify_gh_pages,
 )
-from trading_system.src.analysis.strategy_correlation_monitor import StrategyCorrelationMonitor
-from trading_system.src.ai.score_normalizer import CrossSectionalScoreNormalizer
-from trading_system.merge_predictions import ALL_31_STRATEGIES as MERGE_31_STRATEGIES
+from src.analysis.strategy_correlation_monitor import StrategyCorrelationMonitor
+from src.ai.score_normalizer import CrossSectionalScoreNormalizer
+from merge_predictions import ALL_31_STRATEGIES as MERGE_31_STRATEGIES
 
 # Canonical 31-strategy reference from PROJECT.md
 CANONICAL_31_STRATEGIES = [

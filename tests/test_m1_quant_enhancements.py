@@ -26,26 +26,31 @@ from src.ai.factor_orthogonalizer import FactorOrthogonalizerEngine
 # =========================================================================
 
 def test_f01_crisis_regime_weights_specification():
-    """F01: Verify CRISIS exists in REGIME_2D_WEIGHTS, has 37 strategies, sum=1.0000, all >= 0.005, and never falls back to SIDEWAYS_LOW_VOL."""
+    """F01: Verify CRISIS exists in REGIME_2D_WEIGHTS, has 44 strategies, sum=1.0000, 39 active >= 0.0044, 5 speculative sleeves 0.0, and never falls back to SIDEWAYS_LOW_VOL."""
     scorer = EnsembleScoringEngine()
     assert "CRISIS" in scorer.REGIME_2D_WEIGHTS, "'CRISIS' must be present in REGIME_2D_WEIGHTS"
     crisis_w = scorer.REGIME_2D_WEIGHTS["CRISIS"]
 
-    assert len(crisis_w) == 37, f"CRISIS should have exactly 37 strategies, got {len(crisis_w)}"
+    assert len(crisis_w) == 44, f"CRISIS should have exactly 44 strategies, got {len(crisis_w)}"
     assert pytest.approx(sum(crisis_w.values()), abs=1e-5) == 1.0
-    assert all(w >= 0.005 for w in crisis_w.values()), "All strategy weights in CRISIS must be >= 0.005"
+    speculative_zero = {"surge", "vcp_rule", "short_squeeze", "gamma_squeeze", "range_expansion_breakout"}
+    for k, w in crisis_w.items():
+        if k in speculative_zero:
+            assert w == 0.0, f"{k} must be 0.0 in CRISIS, got {w}"
+        else:
+            assert w >= 0.0044 - 1e-6, f"Active strategy {k} weight in CRISIS must be >= 0.0044, got {w}"
 
     # Verify defensive dominance
-    assert crisis_w["vol_target"] == 0.080
-    assert crisis_w["stat_arb"] == 0.070
-    assert crisis_w["rim_valuation"] == 0.065
-    assert crisis_w["accruals_quality"] == 0.060
-    assert crisis_w["short_term_reversal"] == 0.055
-    assert crisis_w["card_factor"] == 0.050
+    assert pytest.approx(crisis_w["vol_target"], abs=1e-4) == 0.0671
+    assert pytest.approx(crisis_w["stat_arb"], abs=1e-4) == 0.0671
+    assert pytest.approx(crisis_w["rim_valuation"], abs=1e-4) == 0.0572
+    assert pytest.approx(crisis_w["accruals_quality"], abs=1e-4) == 0.0583
+    assert pytest.approx(crisis_w["short_term_reversal"], abs=1e-4) == 0.0484
+    assert pytest.approx(crisis_w["card_factor"], abs=1e-4) == 0.0495
 
     # Verify high-beta throttling
-    for high_beta in ["surge", "vcp_rule", "vcp_ml", "short_squeeze", "gamma_squeeze", "trend_efficiency", "range_expansion_breakout"]:
-        assert crisis_w[high_beta] == 0.005, f"{high_beta} must be throttled to 0.005 in CRISIS"
+    for high_beta in ["vcp_ml", "trend_efficiency"]:
+        assert pytest.approx(crisis_w[high_beta], abs=1e-4) == 0.0044, f"{high_beta} must be throttled to 0.0044 in CRISIS"
 
     # Verify get_base_weights never falls back to SIDEWAYS_LOW_VOL for CRISIS
     w_direct = scorer.get_base_weights("CRISIS")
@@ -53,9 +58,9 @@ def test_f01_crisis_regime_weights_specification():
     w_substr = scorer.get_base_weights("CRISIS_ACTIVE")
     w_sideways = scorer.get_base_weights("SIDEWAYS_LOW_VOL")
 
-    assert pytest.approx(w_direct["vol_target"], abs=1e-5) == 0.080
-    assert pytest.approx(w_lower["vol_target"], abs=1e-5) == 0.080
-    assert pytest.approx(w_substr["vol_target"], abs=1e-5) == 0.080
+    assert pytest.approx(w_direct["vol_target"], abs=1e-4) == 0.0671
+    assert pytest.approx(w_lower["vol_target"], abs=1e-4) == 0.0671
+    assert pytest.approx(w_substr["vol_target"], abs=1e-4) == 0.0671
     assert w_direct["vol_target"] != w_sideways["vol_target"], "CRISIS must never fall back to SIDEWAYS_LOW_VOL"
 
 
@@ -75,7 +80,7 @@ def test_f02_markov_posterior_regime_soft_blending():
     w_blended = scorer.get_base_weights(regime_probs)
 
     active_w = {k: v for k, v in w_blended.items() if v > 0}
-    assert len(active_w) == 37, f"Expected 37 active strategies, got {len(active_w)}"
+    assert len(active_w) == 44, f"Expected 44 active strategies, got {len(active_w)}"
     assert pytest.approx(sum(w_blended.values()), abs=1e-5) == 1.0
 
     w_bull = scorer.REGIME_2D_WEIGHTS["BULL_LOW_VOL"]
@@ -91,7 +96,7 @@ def test_f02_markov_posterior_regime_soft_blending():
     probs_1d = {"p_bear": 0.20, "p_sideways": 0.30, "p_bull": 0.50}
     w_1d = scorer.get_base_weights(probs_1d)
     assert pytest.approx(sum(w_1d.values()), abs=1e-5) == 1.0
-    assert len([k for k, v in w_1d.items() if v > 0]) == 37
+    assert len([k for k, v in w_1d.items() if v > 0]) == 44
 
 
 # =========================================================================

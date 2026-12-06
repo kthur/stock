@@ -13,9 +13,9 @@ import numpy as np
 import pandas as pd
 from scipy.stats import t, pareto, norm
 
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
-from trading_system.src.risk.portfolio_optimizer import PortfolioOptimizer
-from trading_system.src.core.stat_arb import StatisticalArbitrageEngine
+from src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.portfolio_optimizer import PortfolioOptimizer
+from src.core.stat_arb import StatisticalArbitrageEngine
 
 
 class TestEVTCVaR(unittest.TestCase):
@@ -415,7 +415,7 @@ class TestPhase22RiskAllocation(unittest.TestCase):
     """
 
     def setUp(self):
-        from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+        from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         self.u_alloc = UnifiedPortfolioAllocator()
         self.p_alloc = PortfolioAllocator()
         np.random.seed(42)

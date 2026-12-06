@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 import pytest
 
-from trading_system.scripts.verify_gha_artifacts import STRATEGIES as VERIFIER_STRATEGIES
+from scripts.verify_gha_artifacts import STRATEGIES as VERIFIER_STRATEGIES
 
 CANONICAL_31_KEYS = [
     "regression", "surge", "lead_lag", "vcp_rule", "vcp_ml", "lstm",

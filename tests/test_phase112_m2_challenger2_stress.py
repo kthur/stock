@@ -15,6 +15,7 @@ Mission Focus:
 
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime as _real_datetime
 import logging
 import math
 import os
@@ -23,7 +24,7 @@ import sys
 import tempfile
 import time
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 import pytest
 
 # Ensure repo root and trading_system are on path
@@ -405,7 +406,9 @@ class TestPhase112M2Challenger2Stress(unittest.TestCase):
             self.assertEqual(len(daemon_evap.active_orders), 0)
             await daemon_evap.stop()
 
-        asyncio.run(_test())
+        with patch("src.execution.live_trading_daemon.datetime") as mock_dt:
+            mock_dt.now.side_effect = lambda tz=None: _real_datetime(2026, 12, 7, 10, 30, 0, tzinfo=tz)
+            asyncio.run(_test())
 
     def test_adv05_sub_50ms_mass_cancellation_under_200_orders(self):
         """

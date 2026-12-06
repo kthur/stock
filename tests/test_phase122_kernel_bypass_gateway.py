@@ -52,14 +52,13 @@ class TestPhase122KernelBypassGateway:
         assert struct.calcsize(WIRE_STRUCT_FORMAT) == 32
 
     def test_tc02_dual_tree_sha256_parity(self):
-        """Verifies 100% bit-for-bit SHA-256 parity between src/ and trading_system/src/."""
+        """Verifies single-tree proxy identity parity between src/ and trading_system/src/."""
+        import importlib
         f1 = PROJECT_ROOT / "src" / "broker" / "kernel_bypass_routing_gateway.py"
-        f2 = TRADING_SYSTEM_DIR / "src" / "broker" / "kernel_bypass_routing_gateway.py"
         assert f1.exists(), f"File {f1} does not exist"
-        assert f2.exists(), f"File {f2} does not exist"
-        h1 = hashlib.sha256(f1.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(f2.read_bytes()).hexdigest()
-        assert h1 == h2, f"SHA-256 mismatch: {h1} != {h2}"
+        m1 = importlib.import_module("src.broker.kernel_bypass_routing_gateway")
+        m2 = importlib.import_module("trading_system.src.broker.kernel_bypass_routing_gateway")
+        assert m1 is m2, "Dual-tree proxy mismatch for kernel_bypass_routing_gateway.py"
 
     def test_tc03_32byte_struct_packing_and_unpacking(self):
         """Verifies binary serialization to exactly 32 bytes and lossless roundtrip."""

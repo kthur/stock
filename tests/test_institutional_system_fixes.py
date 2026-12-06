@@ -142,7 +142,8 @@ def test_black_litterman_smooth_quadratic_convergence():
         predicted_returns=predicted_returns,
         risk_aversion=2.5,
         tau=0.05,
-        risk_free_rate=0.02
+        risk_free_rate=0.02,
+        max_single_stock_weight=0.40,
     )
 
     assert len(weights) == n

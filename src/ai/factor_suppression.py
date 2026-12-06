@@ -1,4 +1,5 @@
 import logging
+import math
 import numpy as np
 import pandas as pd
 from typing import Dict, List, Tuple, Optional, Any, Union
@@ -709,8 +710,12 @@ def get_regime_adaptive_gamma_top_v48(regime: Union[int, str] = 'BULL_LOW_VOL') 
     Phase 48 (R1, Feature F212.1): Regime-adaptive gamma_top <= 5.70
     (Bull Low Vol: 5.70, Bull High Vol: 5.40, Sideways: 4.80, Bear: 4.10, Crisis: 3.40).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V48.get(regime_str, REGIME_GAMMA_TOP_V48.get('BULL_LOW_VOL', 5.70))
@@ -808,8 +813,12 @@ def get_regime_adaptive_gamma_top_v103(regime: Union[int, str] = 'BULL_LOW_VOL')
     (Bull Low Vol: 41.00, Bull High Vol: 35.40, Sideways: 27.90, Sideways High Vol: 21.20,
      Bear Low Vol: 14.80, Bear High Vol: 8.20, Crisis/Panic: 2.35, Recovery: 35.40).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V103.get(regime_str, REGIME_GAMMA_TOP_V103.get('BULL_LOW_VOL', 41.00))
@@ -968,8 +977,12 @@ def get_regime_adaptive_gamma_top_v102(regime: Union[int, str] = 'BULL_LOW_VOL')
     (Bull Low Vol: 40.00, Bull High Vol: 34.50, Sideways: 27.20, Sideways High Vol: 20.60,
      Bear Low Vol: 14.40, Bear High Vol: 8.00, Crisis/Panic: 2.30, Recovery: 34.50).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V102.get(regime_str, REGIME_GAMMA_TOP_V102.get('BULL_LOW_VOL', 40.00))
@@ -1120,8 +1133,12 @@ def get_regime_adaptive_gamma_top_v101(regime: Union[int, str] = 'BULL_LOW_VOL')
     (Bull Low Vol: 39.00, Bull High Vol: 33.60, Sideways: 26.50, Sideways High Vol: 20.00,
      Bear Low Vol: 14.00, Bear High Vol: 7.80, Crisis/Panic: 2.25, Recovery: 33.60).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V101.get(regime_str, REGIME_GAMMA_TOP_V101.get('BULL_LOW_VOL', 39.00))
@@ -1272,8 +1289,12 @@ def get_regime_adaptive_gamma_top_v100(regime: Union[int, str] = 'BULL_LOW_VOL')
     (Bull Low Vol: 38.00, Bull High Vol: 32.80, Sideways: 26.00, Sideways High Vol: 19.50,
      Bear Low Vol: 13.50, Bear High Vol: 7.50, Crisis/Panic: 2.20, Recovery: 32.80).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V100.get(regime_str, REGIME_GAMMA_TOP_V100.get('BULL_LOW_VOL', 38.00))
@@ -1429,8 +1450,12 @@ def get_regime_adaptive_gamma_top_v99(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 37.00, Bull High Vol: 31.80, Sideways: 25.20, Sideways High Vol: 18.80,
      Bear Low Vol: 13.00, Bear High Vol: 7.00, Crisis/Panic: 2.20, Recovery: 31.80).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V99.get(regime_str, REGIME_GAMMA_TOP_V99.get('BULL_LOW_VOL', 37.00))
@@ -1596,8 +1621,12 @@ def get_regime_adaptive_gamma_top_v98(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 36.00, Bull High Vol: 30.80, Sideways: 24.50, Sideways High Vol: 18.20,
      Bear Low Vol: 12.50, Bear High Vol: 6.50, Crisis/Panic: 2.30, Recovery: 30.80).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V98.get(regime_str, REGIME_GAMMA_TOP_V98.get('BULL_LOW_VOL', 36.00))
@@ -1747,8 +1776,12 @@ def get_regime_adaptive_gamma_top_v97(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 35.00, Bull High Vol: 29.80, Sideways: 23.80, Sideways High Vol: 17.80,
      Bear Low Vol: 12.00, Bear High Vol: 6.00, Crisis/Panic: 2.40, Recovery: 29.80).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V97.get(regime_str, REGIME_GAMMA_TOP_V97.get('BULL_LOW_VOL', 35.00))
@@ -1896,8 +1929,12 @@ def get_regime_adaptive_gamma_top_v96(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 34.00, Bull High Vol: 28.50, Sideways: 23.00, Sideways High Vol: 17.50,
      Bear Low Vol: 12.00, Bear High Vol: 6.00, Crisis/Panic: 2.50, Recovery: 29.00).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V96.get(regime_str, REGIME_GAMMA_TOP_V96.get('BULL_LOW_VOL', 34.00))
@@ -2034,8 +2071,12 @@ def get_regime_adaptive_gamma_top_v95(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 33.00, Bull High Vol: 27.50, Sideways: 22.00, Sideways High Vol: 16.50,
      Bear Low Vol: 11.50, Bear High Vol: 5.50, Crisis/Panic: 2.50, Recovery: 28.00).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V95.get(regime_str, REGIME_GAMMA_TOP_V95.get('BULL_LOW_VOL', 33.00))
@@ -2179,8 +2220,12 @@ def get_regime_adaptive_gamma_top_v94(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 32.00, Bull High Vol: 27.50, Sideways: 22.15, Sideways High Vol: 16.45,
      Bear Low Vol: 11.00, Bear High Vol: 5.50, Crisis/Panic: 2.35, Recovery: 27.50).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V94.get(regime_str, REGIME_GAMMA_TOP_V94.get('BULL_LOW_VOL', 32.00))
@@ -2320,8 +2365,12 @@ def get_regime_adaptive_gamma_top_v93(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 31.00, Bull High Vol: 26.50, Sideways: 21.25, Sideways High Vol: 15.85,
      Bear Low Vol: 10.60, Bear High Vol: 5.30, Crisis/Panic: 2.30, Recovery: 26.50).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V93.get(regime_str, REGIME_GAMMA_TOP_V93.get('BULL_LOW_VOL', 31.00))
@@ -2453,8 +2502,12 @@ def get_regime_adaptive_gamma_top_v92(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 30.00, Bull High Vol: 25.50, Sideways: 20.35, Sideways High Vol: 15.25,
      Bear Low Vol: 10.20, Bear High Vol: 5.10, Crisis/Panic: 2.25, Recovery: 25.50).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V92.get(regime_str, REGIME_GAMMA_TOP_V92.get('BULL_LOW_VOL', 30.00))
@@ -2586,8 +2639,12 @@ def get_regime_adaptive_gamma_top_v91(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 28.80, Bull High Vol: 24.40, Sideways: 19.45, Sideways High Vol: 14.60,
      Bear Low Vol: 9.80, Bear High Vol: 4.90, Crisis/Panic: 2.20, Recovery: 24.40).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V91.get(regime_str, REGIME_GAMMA_TOP_V91.get('BULL_LOW_VOL', 28.80))
@@ -2719,8 +2776,12 @@ def get_regime_adaptive_gamma_top_v90(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 27.50, Bull High Vol: 23.20, Sideways: 18.50, Sideways High Vol: 13.85,
      Bear Low Vol: 9.30, Bear High Vol: 4.65, Crisis/Panic: 2.15, Recovery: 23.20).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V90.get(regime_str, REGIME_GAMMA_TOP_V90.get('BULL_LOW_VOL', 27.50))
@@ -2856,8 +2917,12 @@ def get_regime_adaptive_gamma_top_v89(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 26.20, Bull High Vol: 22.00, Sideways: 17.55, Sideways High Vol: 13.15,
      Bear Low Vol: 8.80, Bear High Vol: 4.40, Crisis/Panic: 2.10, Recovery: 22.00).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V89.get(regime_str, REGIME_GAMMA_TOP_V89.get('BULL_LOW_VOL', 26.20))
@@ -2993,8 +3058,12 @@ def get_regime_adaptive_gamma_top_v88(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 24.80, Bull High Vol: 20.80, Sideways: 16.60, Sideways High Vol: 12.45,
      Bear Low Vol: 8.30, Bear High Vol: 4.15, Crisis/Panic: 2.05).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V88.get(regime_str, REGIME_GAMMA_TOP_V88.get('BULL_LOW_VOL', 24.80))
@@ -3129,8 +3198,12 @@ def get_regime_adaptive_gamma_top_v87(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 23.50, Bull High Vol: 19.60, Sideways: 15.65, Sideways High Vol: 11.75,
      Bear Low Vol: 7.80, Bear High Vol: 3.90, Crisis/Panic: 1.95).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V87.get(regime_str, REGIME_GAMMA_TOP_V87.get('BULL_LOW_VOL', 23.50))
@@ -3267,8 +3340,12 @@ def get_regime_adaptive_gamma_top_v86(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 23.00, Bull High Vol: 18.50, Sideways: 14.25, Sideways High Vol: 9.85,
      Bear Low Vol: 5.30, Bear High Vol: 4.20, Crisis/Panic: 3.10).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V86.get(regime_str, REGIME_GAMMA_TOP_V86.get('BULL_LOW_VOL', 23.00))
@@ -3401,8 +3478,12 @@ def get_regime_adaptive_gamma_top_v85(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 22.70, Bull High Vol: 18.30, Sideways: 14.10, Sideways High Vol: 9.70,
      Bear Low Vol: 5.20, Bear High Vol: 4.15, Crisis/Panic: 3.05).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V85.get(regime_str, REGIME_GAMMA_TOP_V85.get('BULL_LOW_VOL', 22.70))
@@ -3535,8 +3616,12 @@ def get_regime_adaptive_gamma_top_v84(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 22.40, Bull High Vol: 18.10, Sideways Low Vol: 13.95, Sideways High Vol: 9.55,
      Bear Low Vol: 5.10, Bear High Vol: 4.10, Crisis: 3.00).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V84.get(regime_str, REGIME_GAMMA_TOP_V84.get('BULL_LOW_VOL', 22.40))
@@ -3667,8 +3752,12 @@ def get_regime_adaptive_gamma_top_v83(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 22.10, Bull High Vol: 17.90, Sideways Low Vol: 13.80, Sideways High Vol: 9.40,
      Bear Low Vol: 5.00, Bear High Vol: 4.05, Crisis: 2.95).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V83.get(regime_str, REGIME_GAMMA_TOP_V83.get('BULL_LOW_VOL', 22.10))
@@ -3797,8 +3886,12 @@ def get_regime_adaptive_gamma_top_v82(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 21.80, Bull High Vol: 17.70, Sideways Low Vol: 13.65, Sideways High Vol: 9.25,
      Bear Low Vol: 4.90, Bear High Vol: 4.00, Crisis: 2.90).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V82.get(regime_str, REGIME_GAMMA_TOP_V82.get('BULL_LOW_VOL', 21.80))
@@ -3927,8 +4020,12 @@ def get_regime_adaptive_gamma_top_v81(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 21.50, Bull High Vol: 17.60, Sideways Low Vol: 13.60, Sideways High Vol: 9.15,
      Bear Low Vol: 4.80, Bear High Vol: 4.00, Crisis: 2.80).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V81.get(regime_str, REGIME_GAMMA_TOP_V81.get('BULL_LOW_VOL', 21.50))
@@ -4059,8 +4156,12 @@ def get_regime_adaptive_gamma_top_v80(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 21.20, Bull High Vol: 17.30, Sideways Low Vol: 13.35, Sideways High Vol: 8.95,
      Bear Low Vol: 4.70, Bear High Vol: 3.90, Crisis: 2.70).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V80.get(regime_str, REGIME_GAMMA_TOP_V80.get('BULL_LOW_VOL', 21.20))
@@ -4190,8 +4291,12 @@ def get_regime_adaptive_gamma_top_v79(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 20.85, Bull High Vol: 17.00, Sideways Low Vol: 13.10, Sideways High Vol: 8.80,
      Bear Low Vol: 4.60, Bear High Vol: 3.80, Crisis: 2.60).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V79.get(regime_str, REGIME_GAMMA_TOP_V79.get('BULL_LOW_VOL', 20.85))
@@ -4327,8 +4432,12 @@ def get_regime_adaptive_gamma_top_v78(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 20.50, Bull High Vol: 16.70, Sideways Low Vol: 12.85, Sideways High Vol: 8.60,
      Bear Low Vol: 4.50, Bear High Vol: 3.70, Crisis: 2.50).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V78.get(regime_str, REGIME_GAMMA_TOP_V78.get('BULL_LOW_VOL', 20.50))
@@ -4462,8 +4571,12 @@ def get_regime_adaptive_gamma_top_v77(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 20.15, Bull High Vol: 16.40, Sideways Low Vol: 12.60, Sideways High Vol: 8.40,
      Bear Low Vol: 4.40, Bear High Vol: 3.60, Crisis: 2.40).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V77.get(regime_str, REGIME_GAMMA_TOP_V77.get('BULL_LOW_VOL', 20.15))
@@ -4593,8 +4706,12 @@ def get_regime_adaptive_gamma_top_v76(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 19.80, Bull High Vol: 16.10, Sideways Low Vol: 12.35, Sideways High Vol: 8.20,
      Bear Low Vol: 4.30, Bear High Vol: 3.50, Crisis: 2.30).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V76.get(regime_str, REGIME_GAMMA_TOP_V76.get('BULL_LOW_VOL', 19.80))
@@ -4726,8 +4843,12 @@ def get_regime_adaptive_gamma_top_v75(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 19.45, Bull High Vol: 15.80, Sideways Low Vol: 12.10, Sideways High Vol: 8.00,
      Bear Low Vol: 4.20, Bear High Vol: 3.40, Crisis: 2.20).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V75.get(regime_str, REGIME_GAMMA_TOP_V75.get('BULL_LOW_VOL', 19.45))
@@ -4857,8 +4978,12 @@ def get_regime_adaptive_gamma_top_v74(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 19.10, Bull High Vol: 15.50, Sideways Low Vol: 11.85, Sideways High Vol: 7.80,
      Bear Low Vol: 4.10, Bear High Vol: 3.30, Crisis: 2.10).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V74.get(regime_str, REGIME_GAMMA_TOP_V74.get('BULL_LOW_VOL', 19.10))
@@ -4985,8 +5110,12 @@ def get_regime_adaptive_gamma_top_v73(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 18.75, Bull High Vol: 15.20, Sideways Low Vol: 11.60, Sideways High Vol: 7.60,
      Bear Low Vol: 4.00, Bear High Vol: 3.20, Crisis: 2.00).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V73.get(regime_str, REGIME_GAMMA_TOP_V73.get('BULL_LOW_VOL', 18.75))
@@ -5110,8 +5239,12 @@ def get_regime_adaptive_gamma_top_v72(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 18.40, Bull High Vol: 14.90, Sideways Low Vol: 11.35, Sideways High Vol: 7.45,
      Bear Low Vol: 3.90, Bear High Vol: 3.10, Crisis: 1.95).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V72.get(regime_str, REGIME_GAMMA_TOP_V72.get('BULL_LOW_VOL', 18.40))
@@ -5235,8 +5368,12 @@ def get_regime_adaptive_gamma_top_v71(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 18.05, Bull High Vol: 14.60, Sideways Low Vol: 11.10, Sideways High Vol: 7.30,
      Bear Low Vol: 3.80, Bear High Vol: 3.00, Crisis: 1.90).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V71.get(regime_str, REGIME_GAMMA_TOP_V71.get('BULL_LOW_VOL', 18.05))
@@ -5359,8 +5496,12 @@ def get_regime_adaptive_gamma_top_v70(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 17.70, Bull High Vol: 14.30, Sideways Low Vol: 10.85, Sideways High Vol: 7.15,
      Bear Low Vol: 3.70, Bear High Vol: 2.90, Crisis: 1.85).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V70.get(regime_str, REGIME_GAMMA_TOP_V70.get('BULL_LOW_VOL', 17.70))
@@ -5484,8 +5625,12 @@ def get_regime_adaptive_gamma_top_v69(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 17.35, Bull High Vol: 14.00, Sideways Low Vol: 10.60, Sideways High Vol: 7.00,
      Bear Low Vol: 3.60, Bear High Vol: 2.80, Crisis: 1.80).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V69.get(regime_str, REGIME_GAMMA_TOP_V69.get('BULL_LOW_VOL', 17.35))
@@ -5609,8 +5754,12 @@ def get_regime_adaptive_gamma_top_v68(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 17.00, Bull High Vol: 13.70, Sideways Low Vol: 10.35, Sideways High Vol: 6.85,
      Bear Low Vol: 3.50, Bear High Vol: 2.70, Crisis: 1.75).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V68.get(regime_str, REGIME_GAMMA_TOP_V68.get('BULL_LOW_VOL', 17.00))
@@ -5737,8 +5886,12 @@ def get_regime_adaptive_gamma_top_v67(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 16.65, Bull High Vol: 13.40, Sideways Low Vol: 10.10, Sideways High Vol: 6.70,
      Bear Low Vol: 3.40, Bear High Vol: 2.60, Crisis: 1.70).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V67.get(regime_str, REGIME_GAMMA_TOP_V67.get('BULL_LOW_VOL', 16.65))
@@ -5859,8 +6012,12 @@ def get_regime_adaptive_gamma_top_v66(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 16.30, Bull High Vol: 13.10, Sideways Low Vol: 9.85, Sideways High Vol: 6.55,
      Bear Low Vol: 3.30, Bear High Vol: 2.50, Crisis: 1.65).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V66.get(regime_str, REGIME_GAMMA_TOP_V66.get('BULL_LOW_VOL', 16.30))
@@ -5981,8 +6138,12 @@ def get_regime_adaptive_gamma_top_v65(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 15.95, Bull High Vol: 12.80, Sideways Low Vol: 9.60, Sideways High Vol: 6.40,
      Bear Low Vol: 3.20, Bear High Vol: 2.40, Crisis: 1.60).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V65.get(regime_str, REGIME_GAMMA_TOP_V65.get('BULL_LOW_VOL', 15.95))
@@ -6100,8 +6261,12 @@ def get_regime_adaptive_gamma_top_v64(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 15.60, Bull High Vol: 12.50, Sideways Low Vol: 9.40, Sideways High Vol: 6.25,
      Bear Low Vol: 3.10, Bear High Vol: 2.35, Crisis: 1.55).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V64.get(regime_str, REGIME_GAMMA_TOP_V64.get('BULL_LOW_VOL', 15.60))
@@ -6219,8 +6384,12 @@ def get_regime_adaptive_gamma_top_v63(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 15.00, Bull High Vol: 12.00, Sideways Low Vol: 9.00, Sideways High Vol: 6.00,
      Bear Low Vol: 3.00, Bear High Vol: 2.25, Crisis: 1.50).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V63.get(regime_str, REGIME_GAMMA_TOP_V63.get('BULL_LOW_VOL', 15.00))
@@ -6338,8 +6507,12 @@ def get_regime_adaptive_gamma_top_v62(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 14.40, Bull High Vol: 11.52, Sideways Low Vol: 8.64, Sideways High Vol: 5.76,
      Bear Low Vol: 2.88, Bear High Vol: 2.16, Crisis: 1.44).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V62.get(regime_str, REGIME_GAMMA_TOP_V62.get('BULL_LOW_VOL', 14.40))
@@ -6458,8 +6631,12 @@ def get_regime_adaptive_gamma_top_v62(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 14.40, Bull High Vol: 11.52, Sideways Low Vol: 8.64, Sideways High Vol: 5.76,
      Bear Low Vol: 2.88, Bear High Vol: 2.16, Crisis: 1.44).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V62.get(regime_str, REGIME_GAMMA_TOP_V62.get('BULL_LOW_VOL', 14.40))
@@ -6582,8 +6759,12 @@ def get_regime_adaptive_gamma_top_v61(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 13.80, Bull High Vol: 11.04, Sideways Low Vol: 8.28, Sideways High Vol: 5.52,
      Bear Low Vol: 2.76, Bear High Vol: 2.07, Crisis: 1.38).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V61.get(regime_str, REGIME_GAMMA_TOP_V61.get('BULL_LOW_VOL', 13.80))
@@ -6701,8 +6882,12 @@ def get_regime_adaptive_gamma_top_v60(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 13.20, Bull High Vol: 10.56, Sideways Low Vol: 7.92, Sideways High Vol: 5.28,
      Bear Low Vol: 2.64, Bear High Vol: 1.98, Crisis: 1.32).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V60.get(regime_str, REGIME_GAMMA_TOP_V60.get('BULL_LOW_VOL', 13.20))
@@ -6821,8 +7006,12 @@ def get_regime_adaptive_gamma_top_v59(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 12.60, Bull High Vol: 10.08, Sideways Low Vol: 7.56, Sideways High Vol: 5.04,
      Bear Low Vol: 2.52, Bear High Vol: 1.89, Crisis: 1.26).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V59.get(regime_str, REGIME_GAMMA_TOP_V59.get('BULL_LOW_VOL', 12.60))
@@ -6940,8 +7129,12 @@ def get_regime_adaptive_gamma_top_v58(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 12.00, Bull High Vol: 9.60, Sideways Low Vol: 7.20, Sideways High Vol: 4.80,
      Bear Low Vol: 2.40, Bear High Vol: 1.80, Crisis: 1.20).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V58.get(regime_str, REGIME_GAMMA_TOP_V58.get('BULL_LOW_VOL', 12.00))
@@ -7059,8 +7252,12 @@ def get_regime_adaptive_gamma_top_v57(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 11.40, Bull High Vol: 9.12, Sideways Low Vol: 6.84, Sideways High Vol: 4.56,
      Bear Low Vol: 2.28, Bear High Vol: 1.71, Crisis: 1.14).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V57.get(regime_str, REGIME_GAMMA_TOP_V57.get('BULL_LOW_VOL', 11.40))
@@ -7178,8 +7375,12 @@ def get_regime_adaptive_gamma_top_v56(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 10.80, Bull High Vol: 8.64, Sideways Low Vol: 6.48, Sideways High Vol: 4.32,
      Bear Low Vol: 2.16, Bear High Vol: 1.62, Crisis: 1.08).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V56.get(regime_str, REGIME_GAMMA_TOP_V56.get('BULL_LOW_VOL', 10.80))
@@ -7297,8 +7498,12 @@ def get_regime_adaptive_gamma_top_v55(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 10.20, Bull High Vol: 7.14, Sideways Low Vol: 5.10, Sideways High Vol: 3.57,
      Bear Low Vol: 2.04, Bear High Vol: 1.53, Crisis: 1.02).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V55.get(regime_str, REGIME_GAMMA_TOP_V55.get('BULL_LOW_VOL', 10.20))
@@ -7415,8 +7620,12 @@ def get_regime_adaptive_gamma_top_v54(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 9.60, Bull High Vol: 7.68, Sideways: 5.76, Sideways High Vol: 3.84,
      Bear Low Vol: 1.92, Bear High Vol / Crisis: 0.96).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V54.get(regime_str, REGIME_GAMMA_TOP_V54.get('BULL_LOW_VOL', 9.60))
@@ -7574,8 +7783,12 @@ def get_regime_adaptive_gamma_top_v53(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 9.00, Bull High Vol: 7.20, Sideways: 5.40, Sideways High Vol: 3.60,
      Bear Low Vol: 1.80, Bear High Vol / Crisis: 0.90).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V53.get(regime_str, REGIME_GAMMA_TOP_V53.get('BULL_LOW_VOL', 9.00))
@@ -7689,8 +7902,12 @@ def get_regime_adaptive_gamma_top_v52(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 8.40, Bull High Vol: 6.72, Sideways: 5.04, Sideways High Vol: 3.36,
      Bear Low Vol: 1.68, Bear High Vol / Crisis: 0.84).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V52.get(regime_str, REGIME_GAMMA_TOP_V52.get('BULL_LOW_VOL', 8.40))
@@ -7807,8 +8024,12 @@ def get_regime_adaptive_gamma_top_v51(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 7.80, Bull High Vol: 6.24, Sideways: 4.68, Sideways High Vol: 3.12,
      Bear Low Vol: 1.56, Bear High Vol / Crisis: 0.78).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V51.get(regime_str, REGIME_GAMMA_TOP_V51.get('BULL_LOW_VOL', 7.80))
@@ -7924,8 +8145,12 @@ def get_regime_adaptive_gamma_top_v50(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 7.20, Bull High Vol: 5.76, Sideways: 4.32, Sideways High Vol: 2.88,
      Bear Low Vol: 1.44, Bear High Vol / Crisis: 0.72).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V50.get(regime_str, REGIME_GAMMA_TOP_V50.get('BULL_LOW_VOL', 7.20))
@@ -8032,8 +8257,12 @@ def get_regime_adaptive_gamma_top_v49(regime: Union[int, str] = 'BULL_LOW_VOL') 
     (Bull Low Vol: 6.50, Bull High Vol: 5.20, Sideways: 3.90, Sideways High Vol: 2.60,
      Bear Low Vol: 1.30, Bear High Vol / Crisis: 0.65).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V49.get(regime_str, REGIME_GAMMA_TOP_V49.get('BULL_LOW_VOL', 6.50))
@@ -8140,8 +8369,12 @@ def get_regime_adaptive_gamma_top_v48(regime: Union[int, str] = 'BULL_LOW_VOL') 
     Phase 48 (R1, Feature F212.2): Regime-adaptive gamma_top <= 5.60
     (Bull Low Vol: 5.60, Bull High Vol: 5.30, Sideways: 5.10, Bear: 4.80, Crisis: 1.80).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V48.get(regime_str, REGIME_GAMMA_TOP_V48.get('BULL_LOW_VOL', 5.60))
@@ -8248,8 +8481,12 @@ def get_regime_adaptive_gamma_top_v47(regime: Union[int, str] = 'BULL_LOW_VOL') 
     Phase 47 (R1, Feature F208.1): Regime-adaptive gamma_top <= 5.50
     (Bull Low Vol: 5.50, Bull High Vol: 5.20, Sideways: 5.00, Bear: 4.70, Crisis: 1.75).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V47.get(regime_str, REGIME_GAMMA_TOP_V47.get('BULL_LOW_VOL', 5.50))
@@ -8356,8 +8593,12 @@ def get_regime_adaptive_gamma_top_v46(regime: Union[int, str] = 'BULL_LOW_VOL') 
     Phase 46 (R1, Feature F204.1): Regime-adaptive gamma_top <= 5.30
     (Bull Low Vol: 5.30, Bull High Vol: 5.00, Sideways: 4.80, Bear: 4.50, Crisis: 1.65).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V46.get(regime_str, REGIME_GAMMA_TOP_V46.get('BULL_LOW_VOL', 5.30))
@@ -8464,8 +8705,12 @@ def get_regime_adaptive_gamma_top_v45(regime: Union[int, str] = 'BULL_LOW_VOL') 
     Phase 45 (R1, Feature F200.1): Regime-adaptive gamma_top <= 5.10
     (Bull Low Vol: 5.10, Bull High Vol: 4.80, Sideways: 4.60, Bear: 4.30, Crisis: 1.55).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V45.get(regime_str, REGIME_GAMMA_TOP_V45.get('BULL_LOW_VOL', 5.10))
@@ -8569,8 +8814,12 @@ def get_regime_adaptive_gamma_top_v44(regime: Union[int, str] = 'BULL_LOW_VOL') 
     Phase 44 (R1, Feature F196.1): Regime-adaptive gamma_top <= 4.90
     (Bull Low Vol: 4.90, Bull High Vol: 4.60, Sideways: 4.40, Bear: 4.10, Crisis: 1.45).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V44.get(regime_str, REGIME_GAMMA_TOP_V44.get('BULL_LOW_VOL', 4.90))
@@ -8674,8 +8923,12 @@ def get_regime_adaptive_gamma_top_v43(regime: Union[int, str] = 'BULL_LOW_VOL') 
     Phase 43 (R1, Feature F192.1): Regime-adaptive gamma_top <= 4.70
     (Bull Low Vol: 4.70, Bull High Vol: 4.40, Sideways: 4.20, Bear: 3.90, Crisis: 1.35).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V43.get(regime_str, REGIME_GAMMA_TOP_V43.get('BULL_LOW_VOL', 4.70))
@@ -8778,8 +9031,12 @@ def get_regime_adaptive_gamma_top_v42(regime: Union[int, str] = 'BULL_LOW_VOL') 
     Phase 42 (R1, Feature F188.1): Regime-adaptive gamma_top <= 4.60
     (Bull Low Vol: 4.60, Bull High Vol: 4.30, Sideways: 4.10, Bear: 3.80, Crisis: 1.30).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V42.get(regime_str, REGIME_GAMMA_TOP_V42.get('BULL_LOW_VOL', 4.60))
@@ -8881,8 +9138,12 @@ def get_regime_adaptive_gamma_top_v41(regime: Union[int, str] = 'BULL_LOW_VOL') 
     Phase 41 (R1, Feature F184.1): Regime-adaptive gamma_top <= 4.40
     (Bull Low Vol: 4.40, Bull High Vol: 4.10, Sideways: 3.90, Bear: 3.60, Crisis: 1.20).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V41.get(regime_str, REGIME_GAMMA_TOP_V41.get('BULL_LOW_VOL', 4.40))
@@ -8984,8 +9245,12 @@ def get_regime_adaptive_gamma_top_v40(regime: Union[int, str] = 'BULL_LOW_VOL') 
     Phase 40 (R1, Feature F180.1): Regime-adaptive gamma_top <= 4.20
     (Bull Low Vol: 4.20, Bull High Vol: 3.90, Sideways: 3.70, Bear: 3.40, Crisis: 1.10).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V40.get(regime_str, REGIME_GAMMA_TOP_V40.get('BULL_LOW_VOL', 4.20))
@@ -9087,8 +9352,12 @@ def get_regime_adaptive_gamma_top_v39(regime: Union[int, str] = 'BULL_LOW_VOL') 
     Phase 39 (R1, Feature F176.1): Regime-adaptive gamma_top <= 4.00
     (Bull Low Vol: 4.00, Bull High Vol: 3.70, Sideways: 3.50, Bear: 3.20, Crisis: 1.00).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V39.get(regime_str, REGIME_GAMMA_TOP_V39.get('BULL_LOW_VOL', 4.00))
@@ -9190,8 +9459,12 @@ def get_regime_adaptive_gamma_top_v38(regime: Union[int, str] = 'BULL_LOW_VOL') 
     Phase 38 (R1, Feature F172.1): Regime-adaptive gamma_top <= 3.90
     (Bull Low Vol: 3.90, Bull High Vol: 3.60, Sideways: 3.40, Bear: 3.10, Crisis: 0.95).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V38.get(regime_str, REGIME_GAMMA_TOP_V38.get('BULL_LOW_VOL', 3.90))
@@ -9293,8 +9566,12 @@ def get_regime_adaptive_gamma_top_v37(regime: Union[int, str] = 'BULL_LOW_VOL') 
     Phase 37 (R1, Feature F168.1): Regime-adaptive gamma_top <= 3.80
     (Bull Low Vol: 3.80, Bull High Vol: 3.50, Sideways: 3.30, Bear: 3.00, Crisis: 0.90).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V37.get(regime_str, REGIME_GAMMA_TOP_V37.get('BULL_LOW_VOL', 3.80))
@@ -9392,8 +9669,12 @@ def get_regime_adaptive_gamma_top_v36(regime: Union[int, str] = 'BULL_LOW_VOL') 
     Phase 36 (R1, Feature F164.1): Regime-adaptive gamma_top <= 3.70
     (Bull Low Vol: 3.70, Bull High Vol: 3.40, Sideways: 3.20, Bear: 2.90, Crisis: 0.95).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V36.get(regime_str, REGIME_GAMMA_TOP_V36.get('BULL_LOW_VOL', 3.70))
@@ -9491,8 +9772,12 @@ def get_regime_adaptive_gamma_top_v35(regime: Union[int, str] = 'BULL_LOW_VOL') 
     Phase 35 (R1, Feature F160.1): Regime-adaptive gamma_top <= 3.60
     (Bull Low Vol: 3.60, Bull High Vol: 3.30, Sideways: 3.10, Bear: 2.80, Crisis: 0.90).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V35.get(regime_str, REGIME_GAMMA_TOP_V35.get('BULL_LOW_VOL', 3.60))
@@ -9590,8 +9875,12 @@ def get_regime_adaptive_gamma_top_v34(regime: Union[int, str] = 'BULL_LOW_VOL') 
     Phase 34 (R1, Feature F156.1): Regime-adaptive gamma_top <= 3.50
     (Bull Low Vol: 3.50, Bull High Vol: 3.20, Sideways: 3.00, Bear: 2.70, Crisis: 0.90).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V34.get(regime_str, REGIME_GAMMA_TOP_V34.get('BULL_LOW_VOL', 3.50))
@@ -9689,8 +9978,12 @@ def get_regime_adaptive_gamma_top_v33(regime: Union[int, str] = 'BULL_LOW_VOL') 
     Phase 33 (R1, Feature F152.1): Regime-adaptive gamma_top <= 3.40
     (Bull Low Vol: 3.40, Bull High Vol: 3.10, Sideways: 2.90, Bear: 2.60, Crisis: 0.90).
     """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
+    if isinstance(regime, (int, float, np.number)):
+        try:
+            f_val = float(regime)
+            regime_str = str(int(f_val)) if math.isfinite(f_val) else 'UNKNOWN'
+        except (ValueError, TypeError, OverflowError):
+            regime_str = 'UNKNOWN'
     else:
         regime_str = str(regime).upper()
     return REGIME_GAMMA_TOP_V33.get(regime_str, REGIME_GAMMA_TOP_V33.get('BULL_LOW_VOL', 3.40))
@@ -11421,10 +11714,10 @@ class RegimeFactorSuppressionEngine:
 
     CLUSTER_MAP = {
         'CORE_AI': ['regression', 'lstm', 'vol_target'],
-        'MOMENTUM': ['surge', 'vcp_ml', 'sector_rotation', 'arm_factor', 'supply_chain', 'short_squeeze', 'trend_efficiency', 'supply_chain_gnn', 'cross_asset_spillover', 'range_expansion_breakout', 'range_expansion', 'intraday_breakout'],
-        'VALUATION': ['rim_valuation', 'rim', 'mq_factor', 'factor_neutralized', 'accruals_quality', 'valueup_catalyst', 'value_up'],
+        'MOMENTUM': ['surge', 'vcp_ml', 'sector_rotation', 'arm_factor', 'supply_chain', 'short_squeeze', 'trend_efficiency', 'supply_chain_gnn', 'cross_asset_spillover', 'range_expansion_breakout', 'range_expansion', 'intraday_breakout', 'cross_market_micro_momentum', 'sue_sur_decay'],
+        'VALUATION': ['rim_valuation', 'rim', 'mq_factor', 'factor_neutralized', 'accruals_quality', 'valueup_catalyst', 'value_up', 'fcf_velocity'],
         'REVERSAL': ['stat_arb', 'vcp_rule', 'vcp', 'vcp_patterns', 'short_term_reversal', 'card_factor', 'dual_correction', 'overnight_gap_reversal', 'overnight_gap'],
-        'FLOW_MICRO': ['lead_lag', 'event_driven', 'iv_skew', 'order_flow', 'latr_factor', 'inst_foreign_sector', 'sentiment', 'microstructure', 'gamma_squeeze', 'insider_buying', 'darkpool', 'darkpool_hft', 'earnings_tone_drift', 'tone_drift', 'hft', 'index_rebalance', 'index_rebalance_structural_flow']
+        'FLOW_MICRO': ['lead_lag', 'event_driven', 'iv_skew', 'order_flow', 'latr_factor', 'inst_foreign_sector', 'sentiment', 'microstructure', 'gamma_squeeze', 'insider_buying', 'darkpool', 'darkpool_hft', 'earnings_tone_drift', 'tone_drift', 'hft', 'index_rebalance', 'index_rebalance_structural_flow', 'stealth_accumulation', 'vpin_toxicity', 'macro_stress_spillover', 'sentiment_divergence']
     }
 
     # Phase 6 Quint-Pillar Economic Decomposition Mapping (37 strategies)
@@ -16606,14 +16899,14 @@ def __getattr__(name: str) -> Any:
             from .macro_factor_timing import DynamicMacroFactorTimingEngine
             return DynamicMacroFactorTimingEngine
         except ImportError:
-            from trading_system.src.ai.macro_factor_timing import DynamicMacroFactorTimingEngine
+            from src.ai.macro_factor_timing import DynamicMacroFactorTimingEngine
             return DynamicMacroFactorTimingEngine
     if name == 'modulate_macro_factor_weights':
         try:
             from .macro_factor_timing import modulate_macro_factor_weights
             return modulate_macro_factor_weights
         except ImportError:
-            from trading_system.src.ai.macro_factor_timing import modulate_macro_factor_weights
+            from src.ai.macro_factor_timing import modulate_macro_factor_weights
             return modulate_macro_factor_weights
     if name in ('MACRO_PILLAR_MAP', 'MACRO_FACTOR_TIMING_PILLARS'):
         return globals()[name]

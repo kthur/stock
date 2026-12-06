@@ -1,7 +1,14 @@
 import logging
 import pandas as pd
 import numpy as np
-from typing import Dict, Optional, Any
+from typing import Dict, Optional, Any, List, Union, Tuple
+
+from src.risk.portfolio_allocator import (
+    MULTI_HORIZON_TARGETS,
+    blend_multi_horizon_returns_df,
+    parse_target_horizon,
+    resolve_effective_horizon_days,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +62,7 @@ class PortfolioAllocator:
                  min_single_position: float = 0.02,
                  max_total_allocation: float = 0.95,
                  max_sector_exposure: float = 0.30,
-                 target_horizon: int = 20,
+                 target_horizon: Optional[Union[int, str]] = None,
                  use_kelly: bool = True,
                  kelly_fraction: float = 0.5):
         s_single = float(max_single_position) if (max_single_position is not None and np.isfinite(max_single_position)) else 0.15
@@ -74,7 +81,8 @@ class PortfolioAllocator:
         s_sec = s_sec / 100.0 if s_sec > 1.0 else s_sec
         self.max_sector_exposure = max(0.0, min(1.0, s_sec))
 
-        self.target_horizon = max(1, int(target_horizon)) if target_horizon is not None else 20
+        self._explicit_target_horizon = parse_target_horizon(target_horizon)
+        self.target_horizon = int(round(resolve_effective_horizon_days(self._explicit_target_horizon)))
         self.use_kelly = bool(use_kelly)
         s_kelly = float(kelly_fraction) if (kelly_fraction is not None and np.isfinite(kelly_fraction)) else 0.5
         self.kelly_fraction = max(0.05, min(2.0, s_kelly))
@@ -152,28 +160,108 @@ class PortfolioAllocator:
     def calculate_conviction_alpha_weights(
         expected_returns: np.ndarray,
         volatilities: np.ndarray,
-        gamma: float = 1.5,
-        max_single_cap: float = 0.20
+        gamma: float = 1.6,
+        max_single_cap: float = 0.20,
+        sector_labels: Optional[List[str]] = None,
+        max_sector_cap: float = 0.25,
+        advs: Optional[np.ndarray] = None,
+        max_adv_participation: float = 0.015,
+        total_equity: float = 100_000_000.0,
     ) -> np.ndarray:
         """
-        Precision-Weighted Conviction Alpha Sizing (Information Ratio Maximizer):
+        Feature F6: Precision-Weighted Conviction Alpha Sizing (Information Ratio Maximizer):
         w_i = (alpha_i)^gamma / (sigma_i^2)
         Tilts aggressive capital toward top high-conviction ideas while penalizing volatility.
-        Prevents risk parity from flattening out outsized alpha opportunities.
+        Redistributes surplus headroom via iterative water-filling while strictly respecting
+        institutional constraints: single stock <= max_single_cap and single sector <= max_sector_cap.
         """
         rets = np.maximum(0.0, np.asarray(expected_returns, dtype=float))
         vols = np.maximum(0.005, np.asarray(volatilities, dtype=float))
 
         raw_weights = (rets ** gamma) / (vols ** 2)
-        tot = np.sum(raw_weights)
-        if tot <= 0:
-            n = len(rets)
+        tot = float(np.sum(raw_weights))
+        n = len(rets)
+        if tot <= 1e-12 or n == 0:
             return np.full(n, 1.0 / max(n, 1))
 
         w = raw_weights / tot
-        w = np.clip(w, 0.0, max_single_cap)
-        s = np.sum(w)
-        return w / s if s > 0 else np.full(len(w), 1.0 / len(w))
+        cap = float(max_single_cap)
+        if cap * n < 1.0:
+            w = np.clip(w, 0.0, cap)
+            s = float(np.sum(w))
+            return w / s if s > 0 else np.full(n, 1.0 / max(n, 1))
+
+        sector_cap = float(max_sector_cap)
+        has_sectors = sector_labels is not None and len(sector_labels) == n
+        if has_sectors:
+            sec_arr = np.asarray(sector_labels)
+            unique_sectors = np.unique(sec_arr)
+        else:
+            sec_arr = None
+            unique_sectors = []
+
+        target_sum = 1.0
+        for _ in range(25):
+            # 1. Single stock cap
+            w = np.minimum(w, cap)
+
+            # 2. Sector cap
+            if has_sectors:
+                for sec in unique_sectors:
+                    sec_mask = (sec_arr == sec)
+                    sec_sum = float(np.sum(w[sec_mask]))
+                    if sec_sum > sector_cap + 1e-12:
+                        w[sec_mask] *= (sector_cap / sec_sum)
+
+            # 3. Check surplus
+            curr_sum = float(np.sum(w))
+            surplus = target_sum - curr_sum
+            if surplus <= 1e-8:
+                break
+
+            # 4. Compute headroom per asset
+            stock_headroom = np.maximum(0.0, cap - w)
+            if has_sectors:
+                sector_headroom = np.zeros(n, dtype=float)
+                for sec in unique_sectors:
+                    sec_mask = (sec_arr == sec)
+                    sec_rem = max(0.0, sector_cap - float(np.sum(w[sec_mask])))
+                    sector_headroom[sec_mask] = sec_rem
+                combined_headroom = np.minimum(stock_headroom, sector_headroom)
+            else:
+                combined_headroom = stock_headroom
+
+            eligible_mask = (combined_headroom > 1e-8)
+            if not np.any(eligible_mask):
+                break
+
+            elig_weights = w[eligible_mask]
+            elig_sum = float(np.sum(elig_weights))
+            if elig_sum > 1e-8:
+                share = elig_weights / elig_sum
+            else:
+                share = np.ones(np.sum(eligible_mask)) / float(np.sum(eligible_mask))
+
+            delta = np.minimum(surplus * share, combined_headroom[eligible_mask])
+            if float(np.sum(delta)) <= 1e-8:
+                break
+            w[eligible_mask] += delta
+
+        s = float(np.sum(w))
+        if s > 0:
+            can_normalize = True
+            if s < 1.0 - 1e-6:
+                if np.any(w / s > cap + 1e-6):
+                    can_normalize = False
+                elif has_sectors:
+                    for sec in unique_sectors:
+                        sec_mask = (sec_arr == sec)
+                        if float(np.sum(w[sec_mask] / s)) > sector_cap + 1e-6:
+                            can_normalize = False
+                            break
+            if can_normalize and s > 1e-12:
+                w = w / s
+        return w if float(np.sum(w)) > 0 else np.full(n, 1.0 / max(n, 1))
 
     @staticmethod
     def compute_dynamic_capital_flight_budgets(
@@ -253,20 +341,44 @@ class PortfolioAllocator:
             else:
                 kelly_fraction = self.kelly_fraction  # 기본 (25%)
 
-        # Target horizon check
+        # Target horizon check: blend [5, 10, 20, 60, 120]d when multi-horizon mode active (target_horizon=None)
+        work_df = predictions_df
+        eff_horizon_days: float = float(self.target_horizon)
         horizon_col: Any = self.target_horizon
-        if horizon_col not in predictions_df.columns:
-            numeric_cols = [c for c in predictions_df.columns if isinstance(c, (int, float))]
+        is_multi_horizon_blend = False
+        if self._explicit_target_horizon is None and 'ensemble_expected_return' not in predictions_df.columns:
+            blended_ret, found_h = blend_multi_horizon_returns_df(predictions_df, regime=regime)
+            if blended_ret is not None and blended_ret.notna().any():
+                work_df = predictions_df.copy()
+                horizon_col = '_multi_horizon_ret'
+                work_df[horizon_col] = blended_ret
+                eff_horizon_days = resolve_effective_horizon_days(None, regime=regime, available_horizons=found_h)
+                is_multi_horizon_blend = True
+        elif self._explicit_target_horizon is None and 'ensemble_expected_return' in predictions_df.columns:
+            horizon_col = 'ensemble_expected_return'
+            eff_horizon_days = float(
+                predictions_df.attrs.get(
+                    'effective_horizon_days',
+                    resolve_effective_horizon_days(None, regime=regime),
+                )
+            )
+
+        if not is_multi_horizon_blend and horizon_col not in work_df.columns:
+            numeric_cols = [c for c in work_df.columns if isinstance(c, (int, float))]
             if not numeric_cols:
                 logger.error("No numeric prediction horizons found in DataFrame.")
                 return pd.DataFrame()
-            horizon_col = min(numeric_cols, key=lambda x: abs(x - self.target_horizon))
-            logger.warning(f"Horizon {self.target_horizon}d not found. Falling back to {horizon_col}d.")
+            target_ref = self._explicit_target_horizon if self._explicit_target_horizon is not None else self.target_horizon
+            horizon_col = min(numeric_cols, key=lambda x: abs(x - target_ref))
+            eff_horizon_days = float(horizon_col) if isinstance(horizon_col, (int, float)) and horizon_col > 0 else float(self.target_horizon)
+            logger.warning(f"Horizon {target_ref}d not found. Falling back to {horizon_col}d.")
+        elif isinstance(horizon_col, (int, float)) and not is_multi_horizon_blend:
+            eff_horizon_days = float(max(1, int(horizon_col)))
 
-        sym_col = next((c for c in predictions_df.columns if str(c).lower() in ('symbol', 'ticker')), 'symbol')
+        sym_col = next((c for c in work_df.columns if str(c).lower() in ('symbol', 'ticker')), 'symbol')
         records = []
-        for row in predictions_df.itertuples(index=False):
-            r_dict = dict(zip(predictions_df.columns, row))
+        for row in work_df.itertuples(index=False):
+            r_dict = dict(zip(work_df.columns, row))
             sym = r_dict.get(sym_col)
             if not sym:
                 continue
@@ -322,6 +434,7 @@ class PortfolioAllocator:
                 or getattr(self, '_is_already_net', False)
                 or 20 in predictions_df.columns
                 or '20' in predictions_df.columns
+                or is_multi_horizon_blend
             )
             if is_net:
                 net_pred_ret = pred_ret
@@ -408,7 +521,7 @@ class PortfolioAllocator:
                 else:
                     cov_mat = np.eye(len(symbols)) * 0.0004
 
-            df_candidates['raw_score'] = df_candidates['net_return'] / (df_candidates['volatility'] * np.sqrt(20))
+            df_candidates['raw_score'] = df_candidates['net_return'] / (df_candidates['volatility'] * np.sqrt(eff_horizon_days))
             if len(symbols) > 1 and 'cov_mat' in locals() and cov_mat.shape == (len(symbols), len(symbols)):
                 if np.any(np.isnan(cov_mat)):
                     np.fill_diagonal(cov_mat, np.nan_to_num(np.diag(cov_mat), nan=1e-4))
@@ -424,16 +537,16 @@ class PortfolioAllocator:
                 df_candidates['hrp_weight'] = 1.0
                 df_candidates['weight'] = df_candidates['market_budget'] * self.max_total_allocation
         elif use_kelly:
-            # Kelly formula: f* = kelly_fraction × (net_return / var_20d) × vol_scale
+            # Kelly formula: f* = kelly_fraction × (net_return / var_horizon) × vol_scale
             vol_floor = 0.005
             vols = np.where(df_candidates['volatility'] < vol_floor, vol_floor, df_candidates['volatility'])
-            var_20d = 20.0 * (vols ** 2)
+            var_horizon = float(eff_horizon_days) * (vols ** 2)
             # Target Volatility Scaling (15% target annualized vol anchoring)
             ann_vol = vols * np.sqrt(252)
             vol_scale = np.clip(0.15 / np.maximum(ann_vol, 0.05), 0.30, 2.0)
-            df_candidates['raw_score'] = kelly_fraction * (df_candidates['net_return'] / var_20d) * vol_scale
+            df_candidates['raw_score'] = kelly_fraction * (df_candidates['net_return'] / var_horizon) * vol_scale
         else:
-            df_candidates['raw_score'] = df_candidates['net_return'] / (df_candidates['volatility'] * np.sqrt(20))
+            df_candidates['raw_score'] = df_candidates['net_return'] / (df_candidates['volatility'] * np.sqrt(eff_horizon_days))
 
         # Resolve Regime-Adaptive Max Candidates, Effective Max Allocation, & Minimum Position Threshold
         regime_str = str(regime).upper() if regime is not None else ""
@@ -692,3 +805,7 @@ class PortfolioAllocator:
         return adjusted_weights
 
 
+
+
+# Backward-compatible alias
+PositionSizer = PortfolioAllocator

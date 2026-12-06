@@ -21,11 +21,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.risk.portfolio_allocator import PortfolioAllocator
 
 try:
-    from trading_system.src.risk.unified_portfolio_allocator import (
+    from src.risk.unified_portfolio_allocator import (
         compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_52_fisher_rao_barycenter_blend as module_barycenter_blend,
         compute_phase102_barycenter as module_phase102_barycenter,
         compute_phase102_barycenter_blend as module_phase102_barycenter_blend,
@@ -40,7 +40,7 @@ try:
         waterfall_capital_redistribution as module_waterfall_capital_redistribution,
     )
 except ImportError:
-    import trading_system.src.risk.unified_portfolio_allocator as _upa
+    import src.risk.unified_portfolio_allocator as _upa
 
     def _missing_upa(name):
         val = getattr(_upa, name, None)
@@ -531,7 +531,7 @@ class TestPhase102RiskAllocation:
         )
         assert isinstance(res_wf_alias, dict)
 
-        import trading_system.src.risk.unified_portfolio_allocator as upa_mod
+        import src.risk.unified_portfolio_allocator as upa_mod
         expected_exports = [
             "compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_52_fisher_rao_barycenter_blend",
             "compute_phase102_barycenter",
@@ -549,7 +549,7 @@ class TestPhase102RiskAllocation:
         for exp in expected_exports:
             assert exp in upa_mod.__all__, f"{exp} missing from upa_mod.__all__"
 
-        import trading_system.src.risk.portfolio_allocator as pa_mod
+        import src.risk.portfolio_allocator as pa_mod
         for exp in expected_exports:
             assert exp in pa_mod.__all__, f"{exp} missing from pa_mod.__all__"
 

@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.backtest.historical_stock_universe_pipeline import (
+from src.backtest.historical_stock_universe_pipeline import (
     PointInTimeStockUniverse,
     HistoricalStockUniversePipeline,
     StockListingMetadata,

@@ -125,7 +125,7 @@ def test_touch_target_action_buttons(pages_content: Dict[str, str]):
 
     # Check button group rule
     btn_group_match = re.search(
-        r'\.filter-btn,\s*\.chip-btn,\s*\.theme-btn,\s*\.drawer-nav-btn,\s*\.drawer-copy-btn\s*\{([^}]+)\}',
+        r'\.filter-btn,\s*\.chip-btn,\s*\.theme-btn,\s*\.drawer-nav-btn,\s*\.drawer-copy-btn(?:\s*,\s*\.drawer-close-btn)?\s*\{([^}]+)\}',
         index_html
     )
     assert btn_group_match is not None, "Missing 44px rule for mobile action buttons in index.html"

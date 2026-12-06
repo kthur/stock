@@ -387,7 +387,7 @@ class TestStressAdversarialCornerCasesPhase196:
     def test_dual_tree_direct_execution_equivalence(self):
         """Directly import and execute from both src and trading_system trees to verify identical behavior."""
         import src.risk.unified_portfolio_allocator as src_upa
-        import trading_system.src.risk.unified_portfolio_allocator as ts_upa
+        import src.risk.unified_portfolio_allocator as ts_upa
 
         inputs = {
             "alpha_vector": {"SYM_1": 1.5, "SYM_2": 2.0, "SYM_3": -0.8},

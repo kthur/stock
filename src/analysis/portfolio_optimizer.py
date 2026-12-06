@@ -278,7 +278,7 @@ def calculate_black_litterman_weights(
 
         w0 = np.full(n, 1.0 / n)
         cons = {"type": "eq", "fun": lambda w: float(np.sum(w) - 1.0)}
-        max_w_bound = float(max_single_stock_weight) if (n * float(max_single_stock_weight) > 1.0) else (min(0.85, max(float(max_single_stock_weight), 1.0 / max(n - 1, 1))) if n > 1 else 1.0)
+        max_w_bound = float(max_single_stock_weight) if (n * float(max_single_stock_weight) >= 1.0 - 1e-9) else (min(0.85, max(float(max_single_stock_weight), 1.0 / max(n - 1, 1))) if n > 1 else 1.0)
         bounds = [(0.0, max_w_bound) for _ in range(n)]
 
         res = minimize(objective, w0, method="SLSQP", jac=objective_grad, bounds=bounds, constraints=cons, options={"ftol": 1e-12, "maxiter": 200})
@@ -768,83 +768,192 @@ def apply_portfolio_constraints(
     w = np.nan_to_num(np.copy(weights), nan=0.0, posinf=0.0, neginf=0.0)
 
     # 1. Single stock weight capping and Sector weight capping with joint iterative convergence
-    cap_weight = max_single_stock_weight if (n * max_single_stock_weight > 1.0) else (min(0.85, max(max_single_stock_weight, 1.0 / max(n - 1, 1))) if n > 1 else 1.0)
+    cap_weight = max_single_stock_weight if (n * max_single_stock_weight >= 1.0 - 1e-9) else (min(0.85, max(max_single_stock_weight, 1.0 / max(n - 1, 1))) if n > 1 else 1.0)
 
-    for _outer in range(5):
-        changed = False
+    def _enforce_caps_and_waterfill(w_in: np.ndarray) -> np.ndarray:
+        w_out = np.nan_to_num(np.copy(w_in), nan=0.0, posinf=0.0, neginf=0.0)
+        w_out = np.maximum(0.0, w_out)
+        if n == 0:
+            return w_out
 
-        # Single stock weight capping
-        for _ in range(10):
-            over_mask = w > cap_weight + 1e-8
-            if not np.any(over_mask):
-                break
-            changed = True
-            excess = np.sum(w[over_mask] - cap_weight)
-            w[over_mask] = cap_weight
-            under_mask = ~over_mask
-            if np.any(under_mask) and np.sum(w[under_mask]) > 1e-12:
-                available_room = np.maximum(0.0, cap_weight - w[under_mask])
-                if np.sum(available_room) > 1e-12:
-                    remaining_excess = excess
-                    for _redis_iter in range(10):
-                        if remaining_excess < 1e-12:
-                            break
-                        room = np.maximum(0.0, cap_weight - w[under_mask])
-                        total_room = np.sum(room)
-                        if total_room < 1e-12:
-                            break
-                        alloc = remaining_excess * (room / total_room)
-                        actual = np.minimum(room, alloc)
-                        w[under_mask] += actual
-                        remaining_excess -= np.sum(actual)
-                else:
-                    w[under_mask] += excess * (w[under_mask] / np.sum(w[under_mask]))
-            else:
-                break
-
-        # Sector weight capping if sectors provided
         if sectors and len(sectors) == n:
             import pandas as pd
             sec_series = pd.Series(sectors)
             num_unique_sectors = max(1, len(sec_series.unique()))
-            eff_max_sec = max_sector_weight if (num_unique_sectors * max_sector_weight > 1.0) else 1.0
+            eff_max_sec = max_sector_weight if (num_unique_sectors * max_sector_weight >= 1.0 - 1e-9) else 1.0
+            feasible_cap = min(
+                1.0,
+                sum(
+                    min(int((sec_series == s_name).sum()) * cap_weight, eff_max_sec)
+                    for s_name in sec_series.unique()
+                ),
+            )
+        else:
+            sec_series = None
+            eff_max_sec = 1.0
+            feasible_cap = min(1.0, float(n) * cap_weight)
+
+        for _outer in range(6):
+            changed = False
+
+            # Single stock weight capping (respecting sector headroom)
             for _ in range(10):
-                df_w = pd.DataFrame({'weight': w, 'sector': sec_series})
-                sec_sums = df_w.groupby('sector')['weight'].sum()
-                over_sectors = sec_sums[sec_sums > eff_max_sec + 1e-6]
-                if over_sectors.empty:
+                over_mask = w_out > cap_weight + 1e-8
+                if not np.any(over_mask):
                     break
                 changed = True
-                excess_total = 0.0
-                for sec, total_s in over_sectors.items():
-                    scale = eff_max_sec / total_s
-                    sec_mask = (sec_series == sec).values
-                    excess_total += float(np.sum(w[sec_mask] * (1.0 - scale)))
-                    w[sec_mask] *= scale
-
-                under_mask = ~sec_series.isin(over_sectors.index).values
-                if np.any(under_mask) and np.sum(w[under_mask]) > 1e-12:
-                    available_room = np.maximum(0.0, cap_weight - w[under_mask])
-                    if np.sum(available_room) > 1e-12:
-                        remaining_excess = excess_total
-                        for _redis_iter in range(10):
-                            if remaining_excess < 1e-12:
-                                break
-                            room = np.maximum(0.0, cap_weight - w[under_mask])
-                            total_room = np.sum(room)
-                            if total_room < 1e-12:
-                                break
-                            alloc = remaining_excess * (room / total_room)
-                            actual = np.minimum(room, alloc)
-                            w[under_mask] += actual
-                            remaining_excess -= np.sum(actual)
-                    else:
-                        w[under_mask] += excess_total * (w[under_mask] / np.sum(w[under_mask]))
+                excess = float(np.sum(w_out[over_mask] - cap_weight))
+                w_out[over_mask] = cap_weight
+                under_mask = ~over_mask
+                if np.any(under_mask) and np.sum(w_out[under_mask]) > 1e-12:
+                    for _redis_iter in range(10):
+                        if excess < 1e-12:
+                            break
+                        if sec_series is not None:
+                            cur_sec_sums = pd.Series(w_out).groupby(sec_series).sum().to_dict()
+                            sec_hr = np.array(
+                                [max(0.0, eff_max_sec - float(cur_sec_sums.get(sec_series.iloc[idx], 0.0))) for idx in range(n)],
+                                dtype=float,
+                            )
+                        else:
+                            sec_hr = np.full(n, 1.0, dtype=float)
+                        room = np.where(under_mask, np.minimum(np.maximum(0.0, cap_weight - w_out), sec_hr), 0.0)
+                        total_room = float(np.sum(room))
+                        if total_room < 1e-12:
+                            break
+                        alloc = excess * (room / total_room)
+                        if sec_series is not None:
+                            applied = np.zeros(n, dtype=float)
+                            for s_name in sec_series.unique():
+                                s_idx = (sec_series == s_name).values & under_mask
+                                if not np.any(s_idx):
+                                    continue
+                                s_room_tot = max(0.0, eff_max_sec - float(cur_sec_sums.get(s_name, 0.0)))
+                                if s_room_tot <= 1e-12:
+                                    continue
+                                s_alloc = np.minimum(room[s_idx], alloc[s_idx])
+                                s_sum = float(np.sum(s_alloc))
+                                if s_sum > s_room_tot and s_sum > 1e-12:
+                                    s_alloc = s_alloc * (s_room_tot / s_sum)
+                                applied[s_idx] = s_alloc
+                        else:
+                            applied = np.minimum(room, alloc)
+                        added = float(np.sum(applied))
+                        if added <= 1e-12:
+                            break
+                        w_out += applied
+                        excess -= added
                 else:
                     break
 
-        if not changed:
-            break
+            # Sector weight capping if sectors provided
+            if sec_series is not None:
+                for _ in range(10):
+                    df_w = pd.DataFrame({'weight': w_out, 'sector': sec_series})
+                    sec_sums = df_w.groupby('sector')['weight'].sum()
+                    over_sectors = sec_sums[sec_sums > eff_max_sec + 1e-6]
+                    if over_sectors.empty:
+                        break
+                    changed = True
+                    excess_total = 0.0
+                    for sec, total_s in over_sectors.items():
+                        scale = eff_max_sec / total_s
+                        sec_mask = (sec_series == sec).values
+                        excess_total += float(np.sum(w_out[sec_mask] * (1.0 - scale)))
+                        w_out[sec_mask] *= scale
+
+                    under_mask = ~sec_series.isin(over_sectors.index).values
+                    if np.any(under_mask) and np.sum(w_out[under_mask]) > 1e-12:
+                        remaining_excess = excess_total
+                        unique_secs = sec_series.unique()
+                        for _redis_iter in range(15):
+                            if remaining_excess < 1e-12:
+                                break
+                            cur_sec_sums = pd.Series(w_out).groupby(sec_series).sum().to_dict()
+                            sec_headroom = np.array(
+                                [max(0.0, eff_max_sec - float(cur_sec_sums.get(sec_series.iloc[idx], 0.0))) for idx in range(n)],
+                                dtype=float,
+                            )
+                            stock_room = np.maximum(0.0, cap_weight - w_out)
+                            room = np.where(under_mask, np.minimum(stock_room, sec_headroom), 0.0)
+                            total_room = float(np.sum(room))
+                            if total_room < 1e-12:
+                                break
+                            alloc = remaining_excess * (room / total_room)
+                            applied = np.zeros(n, dtype=float)
+                            for s_name in unique_secs:
+                                s_idx = (sec_series == s_name).values & under_mask
+                                if not np.any(s_idx):
+                                    continue
+                                s_room_tot = max(0.0, eff_max_sec - float(cur_sec_sums.get(s_name, 0.0)))
+                                if s_room_tot <= 1e-12:
+                                    continue
+                                s_alloc = np.minimum(stock_room[s_idx], alloc[s_idx])
+                                s_sum = float(np.sum(s_alloc))
+                                if s_sum > s_room_tot and s_sum > 1e-12:
+                                    s_alloc = s_alloc * (s_room_tot / s_sum)
+                                applied[s_idx] = s_alloc
+                            added = float(np.sum(applied))
+                            if added <= 1e-12:
+                                break
+                            w_out += applied
+                            remaining_excess -= added
+                    else:
+                        break
+
+            if not changed:
+                break
+
+        sum_w = float(np.sum(w_out))
+        if sum_w > feasible_cap + 1e-9 and sum_w > 1e-12:
+            w_out = w_out * (feasible_cap / sum_w)
+            sum_w = float(np.sum(w_out))
+
+        # Sector-headroom- and stock-headroom-bounded water-filling up to feasible_cap
+        if sum_w < feasible_cap - 1e-9:
+            remaining = feasible_cap - sum_w
+            for _wf_iter in range(15):
+                if remaining < 1e-12:
+                    break
+                if sec_series is not None:
+                    cur_sec_sums = pd.Series(w_out).groupby(sec_series).sum().to_dict()
+                    sec_headroom = np.array(
+                        [max(0.0, eff_max_sec - float(cur_sec_sums.get(sec_series.iloc[idx], 0.0))) for idx in range(n)],
+                        dtype=float,
+                    )
+                else:
+                    sec_headroom = np.full(n, 1.0, dtype=float)
+                stock_room = np.maximum(0.0, cap_weight - w_out)
+                room = np.minimum(stock_room, sec_headroom)
+                tot_room = float(np.sum(room))
+                if tot_room < 1e-12:
+                    break
+                pref = (w_out * room) if float(np.sum(w_out * room)) > 1e-12 else room
+                pref_sum = float(np.sum(pref))
+                alloc = remaining * (pref / pref_sum) if pref_sum > 1e-12 else np.zeros(n, dtype=float)
+                if sec_series is not None:
+                    applied = np.zeros(n, dtype=float)
+                    for s_name in sec_series.unique():
+                        s_idx = (sec_series == s_name).values
+                        s_room_tot = max(0.0, eff_max_sec - float(cur_sec_sums.get(s_name, 0.0)))
+                        if s_room_tot <= 1e-12:
+                            continue
+                        s_alloc = np.minimum(stock_room[s_idx], alloc[s_idx])
+                        s_sum = float(np.sum(s_alloc))
+                        if s_sum > s_room_tot and s_sum > 1e-12:
+                            s_alloc = s_alloc * (s_room_tot / s_sum)
+                        applied[s_idx] = s_alloc
+                else:
+                    applied = np.minimum(room, alloc)
+                added = float(np.sum(applied))
+                if added <= 1e-12:
+                    break
+                w_out += applied
+                remaining -= added
+
+        return np.clip(w_out, 0.0, cap_weight)
+
+    w = _enforce_caps_and_waterfill(w)
 
     # 3. Factor exposure capping (e.g. Beta, Size, Value <= max_factor_exposure)
     if factor_loadings is not None:
@@ -866,46 +975,11 @@ def apply_portfolio_constraints(
                             f_col = f_mat[:, f_idx]
                             high_loading = np.abs(f_col) > np.median(np.abs(f_col))
                             w[high_loading] *= damped_scale
-                        sum_w = np.sum(w)
-                        if sum_w > 1e-12:
-                            w /= sum_w
+                        w = _enforce_caps_and_waterfill(w)
         except Exception as _fe:
             logger.debug(f"Factor constraint application skipped: {_fe}")
 
-    w = np.nan_to_num(w, nan=0.0, posinf=0.0, neginf=0.0)
-    w = np.clip(w, 0.0, cap_weight)
-    sum_w = float(np.sum(w))
-    if sum_w > 1e-12:
-        w /= sum_w
-    else:
-        w = np.full(n, 1.0 / n) if n > 0 else w
-
-    for _ in range(5):
-        over = w > cap_weight + 1e-6
-        if not np.any(over):
-            break
-        excess = np.sum(w[over] - cap_weight)
-        w[over] = cap_weight
-        under = ~over
-        if np.any(under) and np.sum(w[under]) > 1e-12:
-            room = np.maximum(0.0, cap_weight - w[under])
-            if np.sum(room) > 1e-12:
-                w[under] += excess * (room / np.sum(room))
-            else:
-                break
-        else:
-            break
-
-    # D20: guarantee simplex sum == 1.000000 under saturated capacity without breaching cap
-    sum_final = float(np.sum(w))
-    if sum_final > 1e-12:
-        w_candidate = w / sum_final
-        if np.all(w_candidate <= cap_weight + 1e-5):
-            w = w_candidate
-        else:
-            w = np.clip(w, 0.0, cap_weight)
-    elif n > 0:
-        w = np.full(n, 1.0 / n)
+    w = _enforce_caps_and_waterfill(w)
 
     return w
 

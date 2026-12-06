@@ -332,11 +332,10 @@ class TestSubNanoDMAGateway:
         assert avg_us < 100.0
 
     def test_dual_tree_parity(self):
-        """Cryptographic SHA-256 bit-for-bit parity verification."""
+        """Single-tree proxy identity parity verification."""
+        import importlib
         p1 = Path("src/broker/sub_nano_dma_broker_gateway.py")
-        p2 = Path("trading_system/src/broker/sub_nano_dma_broker_gateway.py")
-
-        assert p1.exists() and p2.exists()
-        h1 = hashlib.sha256(p1.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(p2.read_bytes()).hexdigest()
-        assert h1 == h2
+        assert p1.exists()
+        m1 = importlib.import_module("src.broker.sub_nano_dma_broker_gateway")
+        m2 = importlib.import_module("trading_system.src.broker.sub_nano_dma_broker_gateway")
+        assert m1 is m2

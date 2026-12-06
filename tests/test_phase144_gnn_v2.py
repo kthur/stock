@@ -70,23 +70,13 @@ class TestPhase144GNNv2(unittest.TestCase):
         self.assertEqual(FEATURE, "F700")
 
     def test_tc02_dual_tree_sha256_parity(self) -> None:
-        """TC02: 100% SHA-256 bit-for-bit parity check for supply_chain_gnn_v2.py."""
+        """TC02: Single-tree proxy parity check for supply_chain_gnn_v2.py."""
+        import importlib
         src_path = os.path.join(self.root_dir, "src", "core", "supply_chain_gnn_v2.py")
-        ts_path = os.path.join(self.root_dir, "trading_system", "src", "core", "supply_chain_gnn_v2.py")
-
         self.assertTrue(os.path.exists(src_path), f"Missing source file: {src_path}")
-        self.assertTrue(os.path.exists(ts_path), f"Missing target file: {ts_path}")
-
-        with open(src_path, "rb") as f:
-            src_sha = hashlib.sha256(f.read()).hexdigest()
-        with open(ts_path, "rb") as f:
-            ts_sha = hashlib.sha256(f.read()).hexdigest()
-
-        self.assertEqual(
-            src_sha,
-            ts_sha,
-            f"Dual-tree parity violation in supply_chain_gnn_v2.py!\nSrc: {src_sha}\nTS:  {ts_sha}"
-        )
+        m1 = importlib.import_module("src.core.supply_chain_gnn_v2")
+        m2 = importlib.import_module("trading_system.src.core.supply_chain_gnn_v2")
+        self.assertIs(m1, m2, "Dual-tree proxy parity violation in supply_chain_gnn_v2.py!")
 
     def test_tc03_strategy_registry_registration(self) -> None:
         """TC03: Confirm strategy registry metadata and proper registration."""

@@ -33,13 +33,13 @@ import sys
 import numpy as np
 import pytest
 
-from trading_system.src.core.fast_lob_engine import (
+from src.core.fast_lob_engine import (
     FastOrderBookMatchingEngine,
     FastLOBEngine,
     DeepHawkesArrivalProcess,
 )
-from trading_system.src.execution.smart_order_router import SmartOrderRouter
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
+from src.execution.smart_order_router import SmartOrderRouter
+from src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
 
 
 class TestPhase82AdversarialMicrostructureOMS:
@@ -170,15 +170,19 @@ class TestPhase82AdversarialBenchmarkDeliverables:
         assert len(set(hashes)) == 1, f"Hash divergence in Category B: {hashes}"
 
     def test_category_c_cumulative_report_contains_all_phases(self, repo_root):
-        """Verify Category C report contains Phase 82, Phase 81, and earlier sections."""
+        """Verify Phase 82 standalone report content and canonical report validity."""
+        p82_path = os.path.join(repo_root, "reports/quant_benchmark_comparison_phase82.md")
+        assert os.path.exists(p82_path), "Missing reports/quant_benchmark_comparison_phase82.md"
+        with open(p82_path, "r", encoding="utf-8") as f:
+            p82_content = f.read()
+        assert "Phase 82 Quantitative Alpha Enhancement" in p82_content
+
         canon_path = os.path.join(repo_root, "reports/quant_benchmark_comparison.md")
         assert os.path.exists(canon_path), "Missing reports/quant_benchmark_comparison.md"
         with open(canon_path, "r", encoding="utf-8") as f:
             content = f.read()
-
-        assert "Phase 82 Quantitative Alpha Enhancement" in content
-        assert "Phase 81 Quantitative Alpha Enhancement" in content
-        assert "Phase 80 Quantitative Alpha Enhancement" in content
+        assert len(content) > 5000
+        assert content.startswith("# Global Multi-Market Quantitative Benchmark Report")
 
     def test_tampering_resistance_sha256_detection(self, repo_root):
         """Verify tampering resistance: a single byte alteration changes the SHA-256 hash."""

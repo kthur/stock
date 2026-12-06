@@ -33,13 +33,13 @@ import sys
 import numpy as np
 import pytest
 
-from trading_system.src.core.fast_lob_engine import (
+from src.core.fast_lob_engine import (
     FastOrderBookMatchingEngine,
     FastLOBEngine,
     DeepHawkesArrivalProcess,
 )
-from trading_system.src.execution.smart_order_router import SmartOrderRouter
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
+from src.execution.smart_order_router import SmartOrderRouter
+from src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
 
 
 class TestPhase79AdversarialMicrostructureOMS:
@@ -168,4 +168,10 @@ class TestPhase79AdversarialMicrostructureOMS:
         with open(canon_path, "r", encoding="utf-8") as f:
             content = f.read()
         assert "Phase 79 Quantitative Alpha Enhancement" in content
-        assert "Phase 78 Quantitative Alpha Enhancement" in content
+        assert "[표 1] 15대 종합 지표 비교표" in content
+        assert "[표 2] 5대 시장별 성과표" in content
+        assert "[표 3] 전략 팩터 기여도표" in content
+        prev_path = os.path.join(repo_root, "reports/quant_benchmark_comparison_phase78.md")
+        assert os.path.exists(prev_path)
+        with open(prev_path, "r", encoding="utf-8") as f:
+            assert "Phase 78 Quantitative Alpha Enhancement" in f.read()

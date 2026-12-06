@@ -40,7 +40,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband,
     apply_tetracosiaoctacontaoctadihedral_hyperbolic_deadband,
     apply_quadringentaoctacontaoctagonal_hyperbolic_deadband,
@@ -68,7 +68,7 @@ from trading_system.src.ai.factor_suppression import (
     Phase85FactorSuppressionEngine,
     RegimeFactorSuppressionEngine,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     Phase85Coupler,
     Phase85WhittakerDrinfeldCoupler,
@@ -77,8 +77,8 @@ from trading_system.src.ai.ensemble_scorer import (
     compute_phase85_coupling,
     EnsembleScoringEngine,
 )
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.risk.portfolio_allocator import PortfolioAllocator
 
 
 def _extract_evar_val(res):

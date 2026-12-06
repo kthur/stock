@@ -9,13 +9,13 @@ import os
 import tempfile
 import pytest
 
-from trading_system.src.core.llm_sentiment_engine import (
+from src.core.llm_sentiment_engine import (
     FilingSentimentMetrics,
     LLMSentimentEngine
 )
-from trading_system.src.data_layer.indicator_storage import MarketIndicatorStorage
-from trading_system.src.core.event_driven import EventDrivenEngine
-from trading_system.src.analysis.coverage_analyzer import StrategyCoverageAnalyzer
+from src.data_layer.indicator_storage import MarketIndicatorStorage
+from src.core.event_driven import EventDrivenEngine
+from src.analysis.coverage_analyzer import StrategyCoverageAnalyzer
 
 
 def test_filing_sentiment_metrics_dataclass():

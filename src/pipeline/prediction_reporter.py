@@ -177,6 +177,8 @@ def save_strategy_predictions_report(
     # Per-market partitioned files
     base_name = output_filename.replace(".txt", "")
     for _m in get_target_markets_to_save(df=merged, universe=universe):
+        if 'market' not in merged.columns:
+            continue
         _m_df = merged[merged['market'] == _m]
         if _m_df.empty:
             continue
@@ -203,12 +205,16 @@ def save_ensemble_predictions_report(
     weights_dict: Optional[Dict[str, float]] = None,
     kst_now_str: Optional[str] = None,
     include_cagr: bool = True,
+    **kwargs,
 ) -> Optional[str]:
     """
     Feature F494 (Phase 104): Standardized report generation for multi-factor ensemble predictions.
     Writes both consolidated and per-market partitioned report files with
     optional realistic annualized CAGR alongside dimensionless alpha scores and 20D expected returns.
     """
+    if df_ensemble is None and 'ensemble_df' in kwargs:
+        df_ensemble = kwargs.pop('ensemble_df')
+
     if df_ensemble is None or df_ensemble.empty or score_col not in df_ensemble.columns:
         return None
 
@@ -277,6 +283,12 @@ def save_ensemble_predictions_report(
         ('index_rebalance_score', 'IdxRebal', 9),
         ('overnight_gap_score', 'OverGap', 8),
         ('cross_market_micro_mom_score', 'MicroMom', 9),
+        ('stealth_accumulation_score', 'Stealth', 9),
+        ('vpin_toxicity_score', 'VPIN', 8),
+        ('macro_stress_spillover_score', 'Stress', 9),
+        ('sue_sur_decay_score', 'SUESUR', 8),
+        ('sentiment_divergence_score', 'SentDiv', 9),
+        ('fcf_velocity_score', 'FCFVel', 8),
     ]
     active_strat_cols = strategy_cols if strategy_cols is not None else default_strategy_cols
 
@@ -336,6 +348,18 @@ def save_ensemble_predictions_report(
                     v = row.get('overnight_gap_reversal_score')
                 elif v is None and c_name == 'cross_market_micro_mom_score':
                     v = row.get('cross_market_micro_momentum_score')
+                elif v is None and c_name == 'stealth_accumulation_score':
+                    v = row.get('stealth_score')
+                elif v is None and c_name == 'vpin_toxicity_score':
+                    v = row.get('vpin_score')
+                elif v is None and c_name == 'macro_stress_spillover_score':
+                    v = row.get('macro_stress_score')
+                elif v is None and c_name == 'sue_sur_decay_score':
+                    v = row.get('sue_score')
+                elif v is None and c_name == 'sentiment_divergence_score':
+                    v = row.get('sentiment_div_score')
+                elif v is None and c_name == 'fcf_velocity_score':
+                    v = row.get('fcf_score')
                 line += _format_strat_val(v, w)
             line += "\n"
             f_out.write(line)
@@ -352,6 +376,8 @@ def save_ensemble_predictions_report(
     # Per-market partitioned files
     base_name = output_filename.replace(".txt", "")
     for _m in get_target_markets_to_save(df=merged, universe=universe):
+        if 'market' not in merged.columns:
+            continue
         _m_df = merged[merged['market'] == _m]
         if _m_df.empty:
             continue
@@ -362,4 +388,24 @@ def save_ensemble_predictions_report(
         os.replace(m_tmp, m_path)
 
     return main_path
+
+
+class PredictionReporter:
+    """Institutional Prediction Reporter supporting both static/module and instance methods."""
+
+    def __init__(self, result_dir: str = "."):
+        self.result_dir = result_dir
+
+    def save_strategy_predictions_report(self, *args, **kwargs):
+        if 'result_dir' not in kwargs and self.result_dir:
+            kwargs['result_dir'] = self.result_dir
+        return save_strategy_predictions_report(*args, **kwargs)
+
+    def save_ensemble_predictions_report(self, *args, **kwargs):
+        if 'result_dir' not in kwargs and self.result_dir:
+            kwargs['result_dir'] = self.result_dir
+        if 'ensemble_df' in kwargs and 'df_ensemble' not in kwargs:
+            kwargs['df_ensemble'] = kwargs.pop('ensemble_df')
+        return save_ensemble_predictions_report(*args, **kwargs)
+
 

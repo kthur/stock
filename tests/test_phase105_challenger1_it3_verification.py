@@ -25,11 +25,11 @@ from typing import Any, Dict
 import numpy as np
 import pandas as pd
 
-from trading_system.scripts.verify_30year_stock_universe_backtest import (
+from scripts.verify_30year_stock_universe_backtest import (
     StockUniverse30YearVerifier,
     verify_stock_universe_backtest_results,
 )
-from trading_system.src.backtest.historical_stock_universe_backtester import (
+from src.backtest.historical_stock_universe_backtester import (
     HistoricalStockUniverseBacktester,
     apply_gatheral_impact_and_adv_cap,
 )

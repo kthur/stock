@@ -15,13 +15,13 @@ import pandas as pd
 import pytest
 from scipy.stats import spearmanr
 
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     apply_octacosagonal_hyperbolic_deadband,
     compute_phase16_hyperconvex_rank_modulation,
     QuantumToposSheafCoupler,
     EnsembleScoringEngine,
 )
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_octacosagonal_hyperbolic_deadband as fs_octacosagonal_deadband,
 )
 

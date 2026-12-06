@@ -44,7 +44,7 @@ for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from trading_system.scripts.benchmark_phase109_quant_performance import (  # noqa: E402
+from scripts.benchmark_phase109_quant_performance import (  # noqa: E402
     MARKET_DATA,
     b,
     p,

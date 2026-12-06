@@ -27,7 +27,7 @@ from pathlib import Path
 import subprocess
 import sys
 import pytest
-from trading_system.scripts.benchmark_phase32_quant_performance import MARKET_DATA, agg_bl, agg_p32
+from scripts.benchmark_phase32_quant_performance import MARKET_DATA, agg_bl, agg_p32
 
 
 @pytest.fixture(autouse=True, scope="module")

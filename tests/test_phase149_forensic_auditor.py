@@ -164,12 +164,12 @@ class TestPhase149ForensicAuditor(unittest.TestCase):
         """Check 6: Verify gross leverage frontiers across all 8 regimes."""
         frontiers = DynamicRegimeLeverageAllocator.REGIME_GROSS_LEVERAGE_FRONTIERS
         expected = {
-            "BULL_LOW_VOL": 1.35,
-            "RELIEF_RALLY": 1.35,
-            "BULL_HIGH_VOL": 1.15,
-            "SIDEWAYS_LOW_VOL": 0.95,
+            "BULL_LOW_VOL": 1.85,
+            "RELIEF_RALLY": 1.60,
+            "BULL_HIGH_VOL": 1.35,
+            "SIDEWAYS_LOW_VOL": 1.10,
             "SIDEWAYS_HIGH_VOL": 0.85,
-            "BEAR_LOW_VOL": 0.60,
+            "BEAR_LOW_VOL": 0.40,
             "BEAR_HIGH_VOL": 0.25,
             "PANIC_CRISIS": 0.15,
         }

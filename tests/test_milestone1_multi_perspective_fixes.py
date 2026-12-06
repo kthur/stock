@@ -192,7 +192,7 @@ class TestMicroFixes:
         engine.add_limit_order(order_id="B1", side="BUY", price=70000.0, volume=100.0)
         snap = engine.get_depth_snapshot()
         assert snap["micro_price"] == 70000.0, f"Expected 70000, got {snap['micro_price']}"
-        assert snap["l3_micro_price"] == 70000.0
+        assert snap["l3_micro_price"] == 0.0  # one-sided book (missing ask side) defaults l3_micro_price to 0.0
 
     def test_fast_lob_engine_vpin_numpy_array_input(self):
         engine = FastOrderBookMatchingEngine()

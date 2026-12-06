@@ -270,7 +270,7 @@ class TestAdversarialBenchmarkCriteriaPhase16:
     """Verify 15 core quantitative benchmark criteria."""
 
     def test_benchmark_script_15_core_criteria(self):
-        from trading_system.scripts.benchmark_phase16_quant_performance import (
+        from scripts.benchmark_phase16_quant_performance import (
             BENCHMARK_PROFILES,
             compute_aggregate_metrics,
         )

@@ -7,11 +7,11 @@ import datetime
 import pytest
 import pandas as pd
 
-from trading_system.src.execution.slippage_feedback import (
+from src.execution.slippage_feedback import (
     SlippageFeedbackEngine,
     SlippageMetrics,
 )
-from trading_system.src.ai.ensemble_scorer import EnsembleScoringEngine
+from src.ai.ensemble_scorer import EnsembleScoringEngine
 
 
 def test_slippage_metrics_defaults():
@@ -221,7 +221,7 @@ def test_ensemble_scorer_cost_update_integration():
 
 def test_forwarder_imports():
     from src.execution.slippage_feedback import SlippageFeedbackEngine as FwdEngine, SlippageMetrics as FwdMetrics
-    from trading_system.src.execution.slippage_feedback import SlippageFeedbackEngine as OrigEngine, SlippageMetrics as OrigMetrics
+    from src.execution.slippage_feedback import SlippageFeedbackEngine as OrigEngine, SlippageMetrics as OrigMetrics
 
     assert FwdEngine.__name__ == OrigEngine.__name__
     assert FwdMetrics.__name__ == OrigMetrics.__name__

@@ -103,7 +103,7 @@ class TradingConfig:
     db_path: str = "market_indicators.db"
     train_sample_sp500: Union[int, str] = "all"
     train_sample_krx: Union[int, str] = "all"
-    train_start_date: str = "2018-01-01"
+    train_start_date: str = "2006-01-01"
     train_seed: int = 42
     stock_price_freshness_days: Union[int, str] = 1
     update_interval: int = 0
@@ -163,7 +163,7 @@ class TradingConfig:
     # Order Book Market Impact & Bid-Ask Spread Cost Parameters (R2)
     order_size_krx: float = 10_000_000.0        # KRX 기본 주문 금액 가설 (1천만원, 1억원 포트폴리오 기준)
     order_size_sp500: float = 5_000.0          # SP500 기본 주문 금액 가설 ($5,000 USD)
-    market_impact_coeff_krx: float = 0.75       # KRX 시장 충격 Square-Root 계수 Y
+    market_impact_coeff_krx: float = 0.45       # KRX 시장 충격 Square-Root 계수 Y
     market_impact_coeff_sp500: float = 0.50     # SP500 시장 충격 Square-Root 계수 Y
     base_spread_kospi: float = 0.0006           # KOSPI 기준 스프레드 (0.06%)
     base_spread_kosdaq: float = 0.0010          # KOSDAQ 기준 스프레드 (0.10%)

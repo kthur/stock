@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-trading_system/scripts/run_paper_trading_daemon.py
-==================================================
+run_paper_trading_daemon.py
+===========================
 Autonomous Paper Trading & Shadow OMS Execution Daemon CLI Runner.
 Track 3: Real-Time Paper Trading & OMS Broker Execution Pipeline.
 
@@ -37,8 +37,13 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 # Ensure project root and trading_system are in sys.path
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-TRADING_SYSTEM_DIR = Path(__file__).resolve().parents[1]
+_SCRIPT_DIR = Path(__file__).resolve().parent
+if _SCRIPT_DIR.parent.name == "trading_system":
+    TRADING_SYSTEM_DIR = _SCRIPT_DIR.parent
+    PROJECT_ROOT = TRADING_SYSTEM_DIR.parent
+else:
+    PROJECT_ROOT = _SCRIPT_DIR.parent
+    TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:

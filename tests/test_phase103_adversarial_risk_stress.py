@@ -33,7 +33,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.risk.unified_portfolio_allocator import (
+from src.risk.unified_portfolio_allocator import (
     UnifiedPortfolioAllocator,
     compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_53_evar_risk_measure,
     compute_phase103_evar,
@@ -42,7 +42,7 @@ from trading_system.src.risk.unified_portfolio_allocator import (
     redistribute_waterfall_capital,
     phase103_waterfall_capital_redistribution,
 )
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.portfolio_allocator import PortfolioAllocator
 
 
 def _extract_evar_numeric(res):

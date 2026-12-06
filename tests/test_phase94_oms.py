@@ -20,15 +20,15 @@ import math
 import numpy as np
 import pytest
 
-from trading_system.src.core.fast_lob_engine import (
+from src.core.fast_lob_engine import (
     FastOrderBookMatchingEngine,
     FastLOBEngine,
 )
-from trading_system.src.execution.smart_order_router import SmartOrderRouter
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
+from src.execution.smart_order_router import SmartOrderRouter
+from src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
 
 try:
-    from trading_system.src.core.fast_lob_engine import (
+    from src.core.fast_lob_engine import (
         compute_kerr_newman_kiselev_72_dark_energy_daha_l3_spacetime_hydrodynamic_acceleration,
         compute_phase94_lob_acceleration,
         phase94_lob_spacetime_hydrodynamics,
@@ -51,7 +51,7 @@ try:
         knk_72_daha_queue_acceleration,
     )
 except ImportError:
-    import trading_system.src.core.fast_lob_engine as _fle
+    import src.core.fast_lob_engine as _fle
 
     def _missing_fle(name):
         val = getattr(_fle, name, None)

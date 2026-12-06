@@ -370,9 +370,11 @@ class TestPhase8MicrostructureAndPegExecution:
         assert len(maker_legs) == 1
         maker_qty = maker_legs[0]["quantity"]
 
-        # Dark probe at gamma_toxic=1.0 is 60% (0.40 + 0.20), so rem_qty is 4,000
-        # 5% of 4,000 = 200 maker shares
-        rem_qty = 10_000 - int(10_000 * 0.60)
+        # Dark probe at gamma_toxic=1.0 is effective_dark_ratio (0.65 in v8+), so compute rem_qty dynamically
+        dark_qty = sum(
+            leg["quantity"] for leg in routed["legs"] if leg["venue_type"] == "DARK_ATS_MIDPOINT"
+        )
+        rem_qty = 10_000 - dark_qty
         assert maker_qty == int(rem_qty * 0.05)
 
     def test_f54_sor_anti_gaming_min_qty_expansion_to_seventy_five_percent(self):

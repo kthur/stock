@@ -134,17 +134,13 @@ class TestPhase108SharedMemoryIPC(unittest.TestCase):
         self.assertEqual(order.quantity, 500.0)
 
     def test_tc03_mirrored_file_integrity(self) -> None:
-        """TC03: Verify primary and mirrored modules are identical and importable."""
-        import hashlib
+        """TC03: Verify primary and mirrored modules resolve identically via single-tree proxy."""
+        import importlib
         primary_path = PROJECT_ROOT / "src" / "core" / "shared_memory_ring_buffer.py"
-        mirrored_path = PROJECT_ROOT / "trading_system" / "src" / "core" / "shared_memory_ring_buffer.py"
-
         self.assertTrue(primary_path.exists(), "Primary file must exist")
-        self.assertTrue(mirrored_path.exists(), "Mirrored file must exist")
-
-        h1 = hashlib.sha256(primary_path.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(mirrored_path.read_bytes()).hexdigest()
-        self.assertEqual(h1, h2, "Primary and mirrored files must be bit-for-bit identical")
+        m1 = importlib.import_module("src.core.shared_memory_ring_buffer")
+        m2 = importlib.import_module("trading_system.src.core.shared_memory_ring_buffer")
+        self.assertIs(m1, m2, "Primary and mirrored modules must resolve to identical module object")
 
     # -----------------------------------------------------------------------
     # Category 2: Header Validation & Parameter Bounds (TC04~TC08)
@@ -593,14 +589,15 @@ buf.close()
 
         try:
             received: List[LOBTickMessage] = []
-            deadline = time.time() + 20.0
+            deadline = time.time() + 90.0
             while len(received) < count and time.time() < deadline:
                 msg = main_buf.read_message(timeout_sec=0.05)
                 if msg is not None:
                     self.assertIsInstance(msg, LOBTickMessage)
                     received.append(msg)
 
-            proc.wait(timeout=15.0)
+            proc.wait(timeout=60.0)
+            self.assertEqual(proc.returncode, 0)
             self.assertEqual(len(received), count)
             self.assertEqual(received[0].symbol, "005930")
             self.assertAlmostEqual(received[0].bid_price, 70000.0)
@@ -648,14 +645,15 @@ buf.close()
 
         try:
             received: List[ExecutionOrderMessage] = []
-            deadline = time.time() + 20.0
+            deadline = time.time() + 90.0
             while len(received) < count and time.time() < deadline:
                 msg = main_buf.read_message(timeout_sec=0.05)
                 if msg is not None:
                     self.assertIsInstance(msg, ExecutionOrderMessage)
                     received.append(msg)
 
-            proc.wait(timeout=15.0)
+            proc.wait(timeout=60.0)
+            self.assertEqual(proc.returncode, 0)
             self.assertEqual(len(received), count)
             for i, order in enumerate(received):
                 self.assertEqual(order.order_id, f"ORD-{i:04d}")
@@ -702,13 +700,14 @@ buf.close()
 
         try:
             received = []
-            deadline = time.time() + 20.0
+            deadline = time.time() + 90.0
             while len(received) < total_msgs and time.time() < deadline:
                 msg = main_buf.read_message(timeout_sec=0.05)
                 if msg is not None:
                     received.append(msg)
 
-            proc.wait(timeout=15.0)
+            proc.wait(timeout=60.0)
+            self.assertEqual(proc.returncode, 0)
             self.assertEqual(len(received), total_msgs)
 
             tick_count = sum(1 for m in received if isinstance(m, LOBTickMessage))

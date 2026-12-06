@@ -67,6 +67,8 @@ class MicrostructurePegPricer:
             action = side
         if urgency is not None:
             alpha_urgency = float(urgency)
+        if target_price is not None and math.isfinite(float(target_price)) and float(target_price) <= 0:
+            return float(target_price)
         valid_tp = target_price is not None and math.isfinite(float(target_price)) and float(target_price) > 0
         valid_bid = bid_price is not None and math.isfinite(float(bid_price)) and float(bid_price) > 0
         valid_ask = ask_price is not None and math.isfinite(float(ask_price)) and float(ask_price) > 0
@@ -149,7 +151,7 @@ class MicrostructurePegPricer:
         direction = 1.0 if is_buy else -1.0
 
         # 4. Imbalance peg shift
-        if eff_obi is not None and math.isfinite(float(eff_obi)) and float(eff_obi) != 0.0 and del_lam is None and not has_micro:
+        if eff_obi is not None and math.isfinite(float(eff_obi)) and float(eff_obi) != 0.0 and del_lam is None:
             obi_val = float(np.clip(float(eff_obi), -1.0, 1.0))
             peg_shift = 0.5 * spr * math.tanh(kappa_eff * obi_val)
         else:

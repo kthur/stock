@@ -3,14 +3,14 @@ import math
 import numpy as np
 import pandas as pd
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_bicentatetracontagonal_hyperbolic_deadband,
     compute_phase54_hyperconvex_rank_modulation,
     compute_phase54_rank_warping,
     REGIME_GAMMA_TOP_V54,
     get_regime_adaptive_gamma_top_v54,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerCoupler,
     QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerFactorCoupler,

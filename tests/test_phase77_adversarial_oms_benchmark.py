@@ -33,13 +33,13 @@ import sys
 import numpy as np
 import pytest
 
-from trading_system.src.core.fast_lob_engine import (
+from src.core.fast_lob_engine import (
     FastOrderBookMatchingEngine,
     FastLOBEngine,
     DeepHawkesArrivalProcess,
 )
-from trading_system.src.execution.smart_order_router import SmartOrderRouter
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
+from src.execution.smart_order_router import SmartOrderRouter
+from src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
 
 
 class TestPhase77AdversarialMicrostructureOMS:
@@ -354,7 +354,13 @@ class TestPhase77AdversarialBenchmarkDeliverables:
         with open(canon_path, "r", encoding="utf-8") as f:
             content = f.read()
             assert "Phase 77 Quantitative Alpha Enhancement" in content
-            assert "Phase 76 Quantitative Alpha Enhancement" in content
+            assert "[표 1] 15대 종합 지표 비교표" in content
+            assert "[표 2] 5대 시장별 성과표" in content
+            assert "[표 3] 전략 팩터 기여도표" in content
+        prev_path = os.path.join(repo_root, "reports/quant_benchmark_comparison_phase76.md")
+        assert os.path.exists(prev_path)
+        with open(prev_path, "r", encoding="utf-8") as f:
+            assert "Phase 76 Quantitative Alpha Enhancement" in f.read()
 
     def test_benchmark_report_tampering_resistance(self):
         """Adversarial tampering test: bit-flip corruption must be detected by SHA-256."""
@@ -373,7 +379,7 @@ class TestPhase77AdversarialBenchmarkDeliverables:
 
     def test_benchmark_kpi_oracle_strictly_exceeds_p76(self):
         """Oracle assertion that Phase 77 benchmark KPIs strictly satisfy all 7 acceptance criteria."""
-        from trading_system.scripts.benchmark_phase77_quant_performance import MARKET_DATA, agg_p77
+        from scripts.benchmark_phase77_quant_performance import MARKET_DATA, agg_p77
 
         p = agg_p77
         assert p["net_ret"] >= 238.50, f"Net return {p['net_ret']}% failed"

@@ -9,7 +9,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ALL_37_STRATEGIES = [
+ALL_38_STRATEGIES = [
     'regression', 'surge', 'lead_lag', 'vcp_rule', 'vcp_ml',
     'lstm', 'stat_arb', 'sector_rotation', 'rim_valuation',
     'event_driven', 'mq_factor', 'iv_skew', 'order_flow',
@@ -19,14 +19,16 @@ ALL_37_STRATEGIES = [
     'valueup_catalyst', 'trend_efficiency', 'gamma_squeeze', 'insider_buying',
     'darkpool', 'earnings_tone_drift', 'cross_asset_spillover',
     'supply_chain_gnn', 'range_expansion_breakout',
-    'dual_correction', 'index_rebalance', 'overnight_gap_reversal'
+    'dual_correction', 'index_rebalance', 'overnight_gap_reversal',
+    'cross_market_micro_momentum'
 ]
-ALL_34_STRATEGIES = ALL_37_STRATEGIES
-ALL_31_STRATEGIES = ALL_37_STRATEGIES[:31]
-_STRATEGY_COUNT = len(ALL_37_STRATEGIES)
+ALL_37_STRATEGIES = ALL_38_STRATEGIES
+ALL_34_STRATEGIES = ALL_38_STRATEGIES
+ALL_31_STRATEGIES = ALL_38_STRATEGIES[:31]
+_STRATEGY_COUNT = len(ALL_38_STRATEGIES)
 
 KNOWN_MARKETS = [
-    "SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"
+    "SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ", "KONEX", "CHINA", "EUROPE", "HKEX"
 ]
 
 
@@ -246,7 +248,7 @@ def merge_surge_predictions(result_dir: Path, target_dirs: dict) -> None:
     if not header:
         header = f"=== Surge Detection Results (>= 20% return) ===\nDate: {datetime.now().strftime('%Y-%m-%d %H:%M')}\n\n"
 
-    horizons = ["1", "3", "5", "20"]
+    horizons = ["1", "3", "5", "10", "20", "60", "120"]
     markets = [m for m in KNOWN_MARKETS if m in target_dirs] or [m for m in target_dirs] or KNOWN_MARKETS
 
     sections_written = 0
@@ -326,7 +328,7 @@ def merge_vcp_ml_predictions(result_dir: Path, target_dirs: dict) -> None:
     if not header:
         header = f"=== VCP ML Surge Predictions ===\nDate: {datetime.now().strftime('%Y-%m-%d %H:%M')}\n\n"
 
-    horizons = ["1", "3", "5", "20"]
+    horizons = ["1", "3", "5", "10", "20", "60", "120"]
     markets = [m for m in KNOWN_MARKETS if m in target_dirs] or KNOWN_MARKETS
 
     sections_written = 0
@@ -836,7 +838,8 @@ KNOWN_STRATEGY_PREFIXES = [
     "insider_buying_predictions", "hft_order_flow_predictions", "darkpool_predictions",
     "earnings_tone_drift_predictions", "cross_asset_spillover_predictions",
     "supply_chain_gnn_predictions", "range_expansion_predictions",
-    "dual_correction_predictions", "index_rebalance_predictions", "overnight_gap_predictions"
+    "dual_correction_predictions", "index_rebalance_predictions", "overnight_gap_predictions",
+    "cross_market_micro_momentum_predictions"
 ]
 
 
@@ -897,7 +900,7 @@ def discover_target_markets(base_dir: Path, result_dir: Path) -> dict[str, Path]
                             mkt_candidate
                             and mkt_candidate not in excluded_market_names
                             and mkt_candidate not in target_dirs
-                            and (mkt_candidate in KNOWN_MARKETS or (mkt_candidate.isalnum() and len(mkt_candidate) <= 12))
+                            and (mkt_candidate in KNOWN_MARKETS or (all(c.isalnum() or c == '_' for c in mkt_candidate) and len(mkt_candidate) <= 12))
                         ):
                             target_dirs[mkt_candidate] = result_dir
 
@@ -956,6 +959,7 @@ def main():
     merge_generic_strategy_files(result_dir, target_dirs, "dual_correction_predictions.txt", "Dual Correction Strategy Predictions")
     merge_generic_strategy_files(result_dir, target_dirs, "index_rebalance_predictions.txt", "Index Rebalance Structural Flow Predictions")
     merge_generic_strategy_files(result_dir, target_dirs, "overnight_gap_predictions.txt", "Overnight Gap Reversal Predictions")
+    merge_generic_strategy_files(result_dir, target_dirs, "cross_market_micro_momentum_predictions.txt", "Strategy 38: Cross-Market Micro Momentum Predictions")
 
     print("All prediction files successfully merged.")
 

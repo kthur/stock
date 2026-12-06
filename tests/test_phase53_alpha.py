@@ -3,7 +3,7 @@ import math
 import numpy as np
 import pandas as pd
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_bicentadotriacontagonal_hyperbolic_deadband,
     compute_phase53_hyperconvex_rank_modulation,
     compute_phase53_rank_warping,
@@ -11,7 +11,7 @@ from trading_system.src.ai.factor_suppression import (
     get_regime_adaptive_gamma_top_v53,
     apply_bicentatetracontagonal_hyperbolic_deadband,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerCoupler,
     QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerFactorCoupler,

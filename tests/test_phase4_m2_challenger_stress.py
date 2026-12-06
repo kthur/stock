@@ -432,8 +432,8 @@ class TestMarketSpecificLelandBufferStress:
         """
         allocator = UnifiedPortfolioAllocator(rebalance_mode="boundary")
         target_w = np.array([0.10])
-        # Current weight has massive drift to 0.18
-        curr_w = np.array([0.18])
+        # Drift breaches upper buffer band while staying within large-drift bypass thresholds (<10% abs, <50% rel)
+        curr_w = np.array([0.14])
         vols = np.array([0.02])
 
         res = allocator.apply_leland_no_trade_buffers(
@@ -442,7 +442,7 @@ class TestMarketSpecificLelandBufferStress:
             volatilities=vols,
         )
         # In boundary mode, res[0] must be strictly greater than target_w[0] (0.10)
-        # and strictly less than curr_w[0] (0.18)
+        # and strictly less than curr_w[0] (0.14)
         assert target_w[0] < res[0] < curr_w[0], (
             f"Boundary rebalancing should position at upper band: {target_w[0]} < {res[0]} < {curr_w[0]}"
         )

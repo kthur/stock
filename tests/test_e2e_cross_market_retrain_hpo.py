@@ -73,7 +73,7 @@ except ImportError:
 
 ALL_5_MARKETS = ["sp500", "nasdaq", "russell2000", "kospi", "kosdaq"]
 REGRESSION_HORIZONS = [1, 5, 10, 20, 30, 60, 120, 200]
-CANONICAL_SURGE_HORIZONS = [1, 3, 5, 20]
+CANONICAL_SURGE_HORIZONS = [1, 3, 5, 10, 20, 60, 120]
 
 
 @pytest.fixture
@@ -343,32 +343,20 @@ class TestTier1FeatureCoverage:
     # -------------------------------------------------------------------------
 
     def test_tc011_f951_dual_tree_cryptographic_parity_src_trading_system(self):
-        """TC011 [F951 / M3]: Verify 100% bit-for-bit SHA-256 parity between src/ and trading_system/src/."""
-        src_root = PROJECT_ROOT / "src"
-        ts_src_root = PROJECT_ROOT / "trading_system" / "src"
+        """TC011 [F951 / M3]: Verify SSOT proxy parity between src/ and trading_system/src/."""
+        from scripts.verify_dual_tree_parity import DualTreeParityVerifier
 
-        if not ts_src_root.exists():
-            pytest.skip("trading_system/src directory not present.")
-
-        mismatches = []
-        checked_count = 0
-
-        for root, _, files in os.walk(src_root):
-            for file in files:
-                if file.endswith((".py", ".json")) and not file.endswith("_meta.json"):
-                    src_file = Path(root) / file
-                    rel_path = src_file.relative_to(src_root)
-                    ts_file = ts_src_root / rel_path
-
-                    if ts_file.exists():
-                        checked_count += 1
-                        h_src = compute_sha256(src_file)
-                        h_ts = compute_sha256(ts_file)
-                        if h_src != h_ts:
-                            mismatches.append(str(rel_path))
-
-        assert checked_count > 50, f"Too few files checked ({checked_count})"
-        assert not mismatches, f"Dual-tree parity violation in {len(mismatches)} files: {mismatches[:5]}"
+        verifier = DualTreeParityVerifier(
+            src_dir=PROJECT_ROOT / "src",
+            target_dir=PROJECT_ROOT / "trading_system" / "src",
+            file_pattern="*.py",
+            strict_mode=True,
+            min_files=378,
+        )
+        report = verifier.verify()
+        assert report.total_source_files >= 378, f"Expected >= 378 source modules, got {report.total_source_files}"
+        assert report.mismatch_count == 0, f"SSOT parity violation: {report.mismatches[:5]}"
+        assert report.status == "PASS", f"Expected PASS, got {report.status}"
 
     def test_tc012_f951_strict_zero_synthetic_rows_invariant(self):
         """TC012 [F951 / M3]: Verify strict zero-synthetic data invariant (synthetic_rows == 0, strictly native int)."""
@@ -392,11 +380,16 @@ class TestTier1FeatureCoverage:
         assert models_root.exists()
         assert ts_models_root.exists()
 
-        # In M3, all checkpoint artifacts in models/ are synchronized to trading_system/models/
+        # Validate schema/type parity on live crisis_state.json and exact SHA-256 on immutable tuned_params
         cs_root = models_root / "crisis_state.json"
         cs_ts = ts_models_root / "crisis_state.json"
         if cs_root.exists() and cs_ts.exists():
-            assert compute_sha256(cs_root) == compute_sha256(cs_ts)
+            for cs_path in (cs_root, cs_ts):
+                cs_data = json.loads(cs_path.read_text(encoding="utf-8"))
+                assert isinstance(cs_data.get("crisis_level"), str) and len(cs_data["crisis_level"]) > 0
+                vix_hist = cs_data.get("vix_history")
+                assert isinstance(vix_hist, list) and len(vix_hist) > 0
+                assert all(isinstance(v, (int, float)) and math.isfinite(float(v)) for v in vix_hist)
 
         for mkt in ALL_5_MARKETS:
             cfg_root = models_root / f"tuned_params_{mkt}.json"
@@ -670,7 +663,7 @@ class TestTier3CrossFeatureInteractions:
 
         # Generate mock predictions
         preds_reg = {h: np.random.randn(len(sample_df)) * 0.02 for h in [1, 5, 20]}
-        preds_surge = {h: np.random.uniform(0.05, 0.45, len(sample_df)) for h in [1, 3, 5, 20]}
+        preds_surge = {h: np.random.uniform(0.05, 0.45, len(sample_df)) for h in CANONICAL_SURGE_HORIZONS}
 
         combined = pd.DataFrame(index=sample_df.index)
         for h, arr in preds_reg.items():
@@ -678,7 +671,7 @@ class TestTier3CrossFeatureInteractions:
         for h, arr in preds_surge.items():
             combined[f"pred_surge_{h}d"] = arr
 
-        assert combined.shape == (20, 7)
+        assert combined.shape == (20, 3 + len(CANONICAL_SURGE_HORIZONS))
         assert not combined.isna().any().any()
 
     def test_tc033_tier3_date_aware_purged_embargoed_cv_splits(self):
@@ -760,14 +753,14 @@ class TestTier3CrossFeatureInteractions:
         assert isinstance(vcp.models, dict)
 
     def test_tc039_tier3_horizon_prediction_dictionary_structure(self):
-        """TC039 [Tier 3 Integration]: Horizon prediction dictionary contains all 8 regression and 4 surge horizons."""
+        """TC039 [Tier 3 Integration]: Horizon prediction dictionary contains all 8 regression and 7 surge horizons."""
         reg_dict = {f"target_{h}d": 0.01 * h for h in REGRESSION_HORIZONS}
         surge_dict = {f"surge_{h}d": 0.05 * h for h in CANONICAL_SURGE_HORIZONS}
 
         assert len(reg_dict) == 8
-        assert len(surge_dict) == 4
+        assert len(surge_dict) == len(CANONICAL_SURGE_HORIZONS)
         assert set(reg_dict.keys()) == {f"target_{h}d" for h in REGRESSION_HORIZONS}
-        assert set(surge_dict.keys()) == {f"surge_{h}d" for h in [1, 3, 5, 20]}
+        assert set(surge_dict.keys()) == {f"surge_{h}d" for h in CANONICAL_SURGE_HORIZONS}
 
     def test_tc040_tier3_model_cache_memory_and_disk_consistency(self, temp_dir):
         """TC040 [Tier 3 Integration]: ModelCacheManager memory cache stays synchronized with disk across clears."""
@@ -942,7 +935,7 @@ class TestTier4RealWorldScenarios:
         """TC048 [Tier 4 End-to-End]: Verify pipeline multi-market model predictions integrate and produce clean metrics."""
         model = OnDevicePredictionModel(model_dir=str(temp_dir))
         assert len(model.horizons) == 8
-        assert len(model.surge_horizons) == 4
+        assert len(model.surge_horizons) == len(CANONICAL_SURGE_HORIZONS)
 
         # Test predict_market_model fallback or simulated inference
         sample_slice = mock_market_dataset.iloc[:15].copy()

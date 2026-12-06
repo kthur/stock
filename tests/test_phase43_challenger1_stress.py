@@ -6,14 +6,14 @@ import pandas as pd
 import pytest
 from scipy import stats
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_centapentacontaduogonal_hyperbolic_deadband,
     compute_phase43_hyperconvex_rank_modulation,
     get_regime_adaptive_gamma_top_v43,
     REGIME_GAMMA_TOP_V43,
     apply_smooth_deadband_attenuation,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumLanglandsAffineWAlgebraCoupler,
     QuantumLanglandsAffineWAlgebraFactorCoupler,
     QuantumLanglandsWAlgebraCoupler,
@@ -27,8 +27,8 @@ from trading_system.src.ai.ensemble_scorer import (
     ChiralOperHomologyCoupler,
     EnsembleScoringEngine,
 )
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.risk.portfolio_allocator import PortfolioAllocator
 
 
 class TestPhase43Challenger1Stress:

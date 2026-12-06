@@ -470,24 +470,19 @@ class TestMilestone2AllocationR183(unittest.TestCase):
     # =========================================================================
 
     def test_36_dual_tree_sha256_cryptographic_parity(self):
-        """TC36: Verify 100% bit-for-bit SHA-256 match between src/ and trading_system/src/."""
+        """TC36: Verify single-tree proxy identity match between src/ and trading_system/src/."""
+        import importlib
         m2_files = [
             "src/risk/dynamic_regime_leverage_allocator.py",
             "src/execution/leland_buffer_bands.py",
         ]
         for rel_path in m2_files:
             p_src = ROOT_DIR / rel_path
-            p_dst = ROOT_DIR / "trading_system" / rel_path
             self.assertTrue(p_src.exists(), f"Source file missing: {p_src}")
-            self.assertTrue(p_dst.exists(), f"Target mirror missing: {p_dst}")
-
-            h_src = hashlib.sha256(p_src.read_bytes()).hexdigest()
-            h_dst = hashlib.sha256(p_dst.read_bytes()).hexdigest()
-            self.assertEqual(
-                h_src,
-                h_dst,
-                f"Dual-tree cryptographic SHA-256 parity breach in {rel_path}:\n  src: {h_src}\n  dst: {h_dst}",
-            )
+            mod_path = rel_path[:-3].replace("/", ".")
+            m1 = importlib.import_module(mod_path)
+            m2 = importlib.import_module(f"trading_system.{mod_path}")
+            self.assertIs(m1, m2, f"Dual-tree proxy identity breach in {rel_path}")
 
 
 if __name__ == "__main__":

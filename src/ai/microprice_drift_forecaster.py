@@ -521,5 +521,5 @@ QueueDepletionVelocityForecaster = MicropriceDriftForecaster
 _curr_mod = sys.modules[__name__]
 if "src.ai.microprice_drift_forecaster" not in sys.modules:
     sys.modules["src.ai.microprice_drift_forecaster"] = _curr_mod
-if "trading_system.src.ai.microprice_drift_forecaster" not in sys.modules:
-    sys.modules["trading_system.src.ai.microprice_drift_forecaster"] = _curr_mod
+if "src.ai.microprice_drift_forecaster" not in sys.modules:
+    sys.modules["src.ai.microprice_drift_forecaster"] = _curr_mod

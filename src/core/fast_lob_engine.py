@@ -245,11 +245,11 @@ class ZeroCopyRingBuffer:
 
     @property
     def head(self) -> int:
-        return self._sequence
+        return self._head
 
     @property
     def tail(self) -> int:
-        return max(0, self._sequence - self.capacity)
+        return (self._head - self._size + self.capacity) % self.capacity
 
     def append_order_phase158(
         self,
@@ -1033,7 +1033,7 @@ class FastOrderBookMatchingEngine:
             l3_micro_price = 0.5 * (p_b1 + p_a1) + 0.5 * spread * l3_imbalance
         else:
             l3_imbalance = obi_1
-            l3_micro_price = micro_price
+            l3_micro_price = micro_price if (p_b1 > 0 and p_a1 > 0) else 0.0
 
         # Order count fragmentation ratio at best bid/ask (F44)
         with self._lock:

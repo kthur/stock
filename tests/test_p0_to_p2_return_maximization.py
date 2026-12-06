@@ -26,6 +26,7 @@ def test_regime_2d_weights_coverage_and_sum():
     weights_matrix = engine.REGIME_2D_WEIGHTS
 
     unblocked_strategies = ['iv_skew', 'arm_factor', 'microstructure', 'short_squeeze', 'gamma_squeeze', 'darkpool']
+    speculative_zero_in_stress = {'surge', 'vcp_rule', 'short_squeeze', 'gamma_squeeze', 'range_expansion_breakout'}
 
     for regime_name, w_dict in weights_matrix.items():
         total = sum(w_dict.values())
@@ -33,7 +34,10 @@ def test_regime_2d_weights_coverage_and_sum():
 
         for s in unblocked_strategies:
             assert s in w_dict, f"{s} missing in {regime_name}"
-            assert w_dict[s] > 0.0, f"{s} has 0.0 weight in {regime_name}"
+            if regime_name in ("BEAR_HIGH_VOL", "CRISIS") and s in speculative_zero_in_stress:
+                assert w_dict[s] == 0.0, f"{s} expected 0.0 in stress regime {regime_name}, got {w_dict[s]}"
+            else:
+                assert w_dict[s] > 0.0, f"{s} has 0.0 weight in {regime_name}"
 
 
 def test_kinematic_momentum_recovery_cooldown():

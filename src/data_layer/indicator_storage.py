@@ -408,6 +408,13 @@ class MarketIndicatorStorage:
                     dual_correction_score REAL,
                     index_rebalance_score REAL,
                     overnight_gap_score REAL,
+                    cross_market_micro_mom_score REAL,
+                    stealth_accumulation_score REAL,
+                    vpin_toxicity_score REAL,
+                    macro_stress_spillover_score REAL,
+                    sue_sur_decay_score REAL,
+                    sentiment_divergence_score REAL,
+                    fcf_velocity_score REAL,
                     outcome_return REAL,
                     outcome_label INTEGER,
                     PRIMARY KEY (date, symbol)
@@ -426,6 +433,10 @@ class MarketIndicatorStorage:
                 'cross_asset_spillover_score', 'supply_chain_gnn_score',
                 'range_expansion_score', 'dual_correction_score',
                 'index_rebalance_score', 'overnight_gap_score',
+                'cross_market_micro_mom_score', 'stealth_accumulation_score',
+                'vpin_toxicity_score', 'macro_stress_spillover_score',
+                'sue_sur_decay_score', 'sentiment_divergence_score',
+                'fcf_velocity_score',
                 'outcome_return', 'outcome_label'
             ]
             _ens_existing = {r[1] for r in conn.execute("PRAGMA table_info(ensemble_predictions)").fetchall()}
@@ -575,6 +586,13 @@ class MarketIndicatorStorage:
                     dual_correction_score REAL,
                     index_rebalance_score REAL,
                     overnight_gap_score REAL,
+                    cross_market_micro_mom_score REAL,
+                    stealth_accumulation_score REAL,
+                    vpin_toxicity_score REAL,
+                    macro_stress_spillover_score REAL,
+                    sue_sur_decay_score REAL,
+                    sentiment_divergence_score REAL,
+                    fcf_velocity_score REAL,
                     portfolio_weight REAL,
                     outcome_return REAL,
                     PRIMARY KEY (run_id, symbol)
@@ -623,6 +641,13 @@ class MarketIndicatorStorage:
                 ("ensemble_prediction_history", "dual_correction_score", "REAL"),
                 ("ensemble_prediction_history", "index_rebalance_score", "REAL"),
                 ("ensemble_prediction_history", "overnight_gap_score", "REAL"),
+                ("ensemble_prediction_history", "cross_market_micro_mom_score", "REAL"),
+                ("ensemble_prediction_history", "stealth_accumulation_score", "REAL"),
+                ("ensemble_prediction_history", "vpin_toxicity_score", "REAL"),
+                ("ensemble_prediction_history", "macro_stress_spillover_score", "REAL"),
+                ("ensemble_prediction_history", "sue_sur_decay_score", "REAL"),
+                ("ensemble_prediction_history", "sentiment_divergence_score", "REAL"),
+                ("ensemble_prediction_history", "fcf_velocity_score", "REAL"),
             ]
             for tbl, col, col_def in migrations:
                 if not _column_exists(conn, tbl, col):
@@ -1336,7 +1361,11 @@ class MarketIndicatorStorage:
             'earnings_tone_drift_score',
             'cross_asset_spillover_score', 'supply_chain_gnn_score',
             'range_expansion_score', 'dual_correction_score',
-            'index_rebalance_score', 'overnight_gap_score'
+            'index_rebalance_score', 'overnight_gap_score',
+            'cross_market_micro_mom_score', 'stealth_accumulation_score',
+            'vpin_toxicity_score', 'macro_stress_spillover_score',
+            'sue_sur_decay_score', 'sentiment_divergence_score',
+            'fcf_velocity_score'
         ]
         _cols_sql = ", ".join(_score_cols)
         _placeholders = ", ".join(["?"] * len(_score_cols))
@@ -1694,7 +1723,11 @@ class MarketIndicatorStorage:
             'earnings_tone_drift_score',
             'cross_asset_spillover_score', 'supply_chain_gnn_score',
             'range_expansion_score', 'dual_correction_score',
-            'index_rebalance_score', 'overnight_gap_score'
+            'index_rebalance_score', 'overnight_gap_score',
+            'cross_market_micro_mom_score', 'stealth_accumulation_score',
+            'vpin_toxicity_score', 'macro_stress_spillover_score',
+            'sue_sur_decay_score', 'sentiment_divergence_score',
+            'fcf_velocity_score'
         ]
         all_cols = ['ensemble_score', 'net_expected_return', 'regime', 'portfolio_weight'] + score_cols
         col_names = ['run_id', 'date', 'symbol'] + all_cols

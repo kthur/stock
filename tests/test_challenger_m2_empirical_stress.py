@@ -87,19 +87,23 @@ class TestMilestone2EmpiricalStress(unittest.TestCase):
 
     def test_2d_regime_weights_conservation_and_positivity(self):
         regimes_2d = ['BEAR_LOW_VOL', 'BEAR_HIGH_VOL', 'SIDEWAYS_LOW_VOL', 'SIDEWAYS_HIGH_VOL', 'BULL_LOW_VOL', 'BULL_HIGH_VOL']
+        speculative_zero = {'surge', 'vcp_rule', 'short_squeeze', 'gamma_squeeze', 'range_expansion_breakout'}
         for r_name in regimes_2d:
             weights = EnsembleScoringEngine.REGIME_2D_WEIGHTS.get(r_name, {})
-            self.assertEqual(len(weights), 37, f'Regime {r_name} does not have exactly 37 strategy weights')
+            self.assertEqual(len(weights), 44, f'Regime {r_name} does not have exactly 44 strategy weights')
             w_sum = sum(weights.values())
             self.assertAlmostEqual(w_sum, 1.0, places=5, msg=f'Regime {r_name} weights sum to {w_sum}, expected 1.000')
             for strat, w in weights.items():
-                self.assertGreater(w, 0.0, f'Strategy {strat} weight in {r_name} is non-positive: {w}')
+                if r_name == 'BEAR_HIGH_VOL' and strat in speculative_zero:
+                    self.assertEqual(w, 0.0, f'Speculative strategy {strat} in {r_name} expected 0.0: {w}')
+                else:
+                    self.assertGreater(w, 0.0, f'Strategy {strat} weight in {r_name} is non-positive: {w}')
                 self.assertTrue(np.isfinite(w), f'Strategy {strat} weight in {r_name} is non-finite: {w}')
 
     def test_1d_regime_weights_conservation_and_positivity(self):
         for r_code in [0, 1, 2]:
             weights = EnsembleScoringEngine.REGIME_WEIGHTS.get(r_code, {})
-            self.assertEqual(len(weights), 37, f'1D Regime {r_code} does not have exactly 37 strategy weights')
+            self.assertEqual(len(weights), 44, f'1D Regime {r_code} does not have exactly 44 strategy weights')
             w_sum = sum(weights.values())
             self.assertAlmostEqual(w_sum, 1.0, places=5, msg=f'1D Regime {r_code} weights sum to {w_sum}, expected 1.000')
             for strat, w in weights.items():
@@ -537,10 +541,11 @@ class TestMilestone2EmpiricalStress(unittest.TestCase):
 
     def test_factor_suppression_with_34_strategies_and_momentum_cluster(self):
         suppression = RegimeFactorSuppressionEngine()
+        all_strategies = list(EnsembleScoringEngine.REGIME_2D_WEIGHTS['BULL_LOW_VOL'].keys())
         corr_matrix = pd.DataFrame(
-            np.eye(len(self.ALL_34_STRATEGIES)),
-            index=self.ALL_34_STRATEGIES,
-            columns=self.ALL_34_STRATEGIES
+            np.eye(len(all_strategies)),
+            index=all_strategies,
+            columns=all_strategies
         )
         corr_matrix.loc['supply_chain_gnn', 'cross_asset_spillover'] = 0.92
         corr_matrix.loc['cross_asset_spillover', 'supply_chain_gnn'] = 0.92
@@ -552,7 +557,7 @@ class TestMilestone2EmpiricalStress(unittest.TestCase):
             regime_label='BULL_LOW_VOL'
         )
 
-        self.assertEqual(len(suppressed), len(self.ALL_34_STRATEGIES))
+        self.assertEqual(len(suppressed), 44)
         w_sum = sum(suppressed.values())
         self.assertAlmostEqual(w_sum, 1.0, places=4)
         for st, w in suppressed.items():

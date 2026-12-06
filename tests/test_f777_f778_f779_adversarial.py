@@ -300,19 +300,19 @@ class TestDashboardAdversarialIntegrity:
         assert 'id="benchmark-30year-icon"' in html
 
         # 2. Header badges
-        assert "Net CAGR: 56.50%" in html
-        assert "MDD: -13.40%" in html
+        assert "Net CAGR: 104.49%" in html
+        assert "MDD: -14.00%" in html
         assert "1996-01-01 ~ 2026-08-31 (8,000일)" in html
 
         # 3. Six lifetime tiles in Card 3
         assert "30년 누적 순수익률 (Net Return)" in html
-        assert "+149630299.70%" in html
+        assert "+729245512024.21%" in html
         assert "실질 연평균 복리수익률 (CAGR)" in html
-        assert "56.50%" in html
+        assert "104.49%" in html
         assert "역사적 최대 낙폭 (MDD)" in html
-        assert "-13.40%" in html
+        assert "-14.00%" in html
         assert "위험조정수익비 (Sharpe / Sortino / Calmar)" in html
-        assert "3.86 / 6.42 / 4.15" in html
+        assert "5.44 / 10.22 / 8.23" in html
         assert "승률 / 프로핏 팩터 (Win Rate)" in html
         assert "산출물 검증 상태" in html
         assert "PASSED" in html

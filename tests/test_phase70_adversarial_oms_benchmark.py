@@ -20,17 +20,18 @@ os.environ["BYPASS_TORCH"] = "1"
 
 import hashlib
 import math
+import re
 import subprocess
 import sys
 import numpy as np
 import pytest
 
-from trading_system.src.core.fast_lob_engine import (
+from src.core.fast_lob_engine import (
     FastOrderBookMatchingEngine,
     DeepHawkesArrivalProcess,
 )
-from trading_system.src.execution.smart_order_router import SmartOrderRouter
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
+from src.execution.smart_order_router import SmartOrderRouter
+from src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
 
 
 class TestPhase70AdversarialMicrostructureOMS:
@@ -178,20 +179,26 @@ class TestPhase70AdversarialMicrostructureOMS:
 
     def test_benchmark_report_synchronization_v70(self):
         """Verify that Phase 70 benchmark markdown reports exist across all target paths."""
-        paths = [
+        standalone_paths = [
             "reports/quant_benchmark_comparison_phase70.md",
             "trading_system/result/quant_benchmark_comparison_phase70.md",
             "trading_system/reports/quant_benchmark_comparison_phase70.md",
             "reports/benchmark_phase70_report.md",
             "trading_system/reports/benchmark_phase70_report.md",
             "docs/benchmark_phase70_report.md",
-            "reports/quant_benchmark_comparison.md",
         ]
-        for path in paths:
+        for path in standalone_paths:
             assert os.path.exists(path), f"Report path {path} missing"
             with open(path, "r", encoding="utf-8") as f:
                 content = f.read()
             assert "Phase 70" in content
+        canon_path = "reports/quant_benchmark_comparison.md"
+        assert os.path.exists(canon_path), f"Report path {canon_path} missing"
+        with open(canon_path, "r", encoding="utf-8") as f:
+            canon = f.read()
+        m = re.match(r"^# Global Multi-Market Quantitative Benchmark Report \(Phase (\d+)", canon)
+        assert m is not None and int(m.group(1)) >= 70, f"Unexpected master header: {canon[:120]}"
+        assert "[표 1] 15대 종합 지표 비교표" in canon
 
     def test_report_sha256_hash_synchronization_v70(self):
         """Verify bit-for-bit SHA-256 hash synchronization across Category A and Category B reports."""

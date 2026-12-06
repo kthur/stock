@@ -10,8 +10,8 @@ import math
 import numpy as np
 import pytest
 
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
+from src.execution.oms_engine import ExecutionOMSEngine
+from src.risk.portfolio_allocator import PortfolioAllocator
 
 
 class TestPhase83OMS:

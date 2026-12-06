@@ -130,11 +130,12 @@ class StrategyCorrelationMonitor:
         current_corr = current_corr.reindex(index=self.strategies, columns=self.strategies).fillna(0.0)
 
         # Fix diagonal to 1.0 and clip off-diagonals
-        np.fill_diagonal(current_corr.values, 1.0)
-        current_corr = current_corr.clip(lower=-1.0, upper=1.0)
+        curr_vals = current_corr.to_numpy(copy=True)
+        np.fill_diagonal(curr_vals, 1.0)
+        curr_vals = np.clip(curr_vals, -1.0, 1.0)
 
         # Symmetry enforcement R = (R + R^T) / 2
-        sym_vals = (current_corr.values + current_corr.values.T) / 2.0
+        sym_vals = (curr_vals + curr_vals.T) / 2.0
         np.fill_diagonal(sym_vals, 1.0)
         current_corr = pd.DataFrame(sym_vals, index=self.strategies, columns=self.strategies)
 
@@ -142,7 +143,7 @@ class StrategyCorrelationMonitor:
         if self.rolling_corr_matrix is None or (self.rolling_corr_matrix.values == np.eye(len(self.strategies))).all():
             self.rolling_corr_matrix = current_corr
         else:
-            smoothed = self.alpha_corr * current_corr.values + (1.0 - self.alpha_corr) * self.rolling_corr_matrix.values
+            smoothed = self.alpha_corr * current_corr.to_numpy(copy=True) + (1.0 - self.alpha_corr) * self.rolling_corr_matrix.to_numpy(copy=True)
             smoothed = (smoothed + smoothed.T) / 2.0
             np.fill_diagonal(smoothed, 1.0)
             self.rolling_corr_matrix = pd.DataFrame(smoothed, index=self.strategies, columns=self.strategies).clip(lower=-1.0, upper=1.0)

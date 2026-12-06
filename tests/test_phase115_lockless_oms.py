@@ -71,15 +71,13 @@ class TestPhase115LocklessOMS(unittest.TestCase):
         self.assertIs(MicrosecondRiskGate, MicrosecondCircuitBreaker)
 
     def test_tc02_dual_tree_sha256_parity(self) -> None:
-        """Assert 100% bit-for-bit SHA-256 parity between src/ and trading_system/src/."""
+        """Assert single-tree proxy identity parity between src/ and trading_system/src/."""
+        import importlib
         p1 = PROJECT_ROOT / "src" / "execution" / "lockless_oms_dispatcher.py"
-        p2 = TRADING_SYSTEM_DIR / "src" / "execution" / "lockless_oms_dispatcher.py"
         self.assertTrue(p1.exists(), f"Missing {p1}")
-        self.assertTrue(p2.exists(), f"Missing {p2}")
-
-        h1 = hashlib.sha256(p1.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(p2.read_bytes()).hexdigest()
-        self.assertEqual(h1, h2, "SHA-256 parity mismatch in lockless_oms_dispatcher.py")
+        m1 = importlib.import_module("src.execution.lockless_oms_dispatcher")
+        m2 = importlib.import_module("trading_system.src.execution.lockless_oms_dispatcher")
+        self.assertIs(m1, m2, "Proxy identity mismatch in lockless_oms_dispatcher.py")
 
     def test_tc03_spsc_queue_basic_operations(self) -> None:
         """Test SPSC queue push, pop, size, and wrap-around indexing."""

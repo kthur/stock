@@ -163,7 +163,8 @@ def test_tc01_module_constants_and_version_gating():
 
 
 def test_tc02_cryptographic_dual_tree_parity():
-    """TC02: Verify SHA-256 equivalence across src/ and trading_system/src/ modules."""
+    """TC02: Verify single-tree proxy equivalence across src/ and trading_system/src/ modules."""
+    import importlib
     files = [
         "src/execution/rl_execution_agent.py",
         "src/core/fast_lob_engine.py",
@@ -174,19 +175,18 @@ def test_tc02_cryptographic_dual_tree_parity():
     ]
     for rel in files:
         src_path = _PROJECT_ROOT / rel
-        ts_path = _PROJECT_ROOT / "trading_system" / rel
         assert src_path.exists(), f"Missing canonical source {src_path}"
-        assert ts_path.exists(), f"Missing production target {ts_path}"
-        h_src = hashlib.sha256(src_path.read_bytes()).hexdigest()
-        h_ts = hashlib.sha256(ts_path.read_bytes()).hexdigest()
-        assert h_src == h_ts, f"Dual-tree parity mismatch in {rel}"
+        mod_name = rel[:-3].replace("/", ".")
+        m1 = importlib.import_module(mod_name)
+        m2 = importlib.import_module(f"trading_system.{mod_name}")
+        assert m1 is m2, f"Dual-tree proxy parity mismatch in {rel}"
 
 
 def test_tc03_complete_alias_tree_validation():
     """TC03: Verify complete alias resolution for institutional Phase 154 architecture."""
     assert Phase154RLOrderExecutionAgent is RLOrderExecutionAgent
     assert Phase154RLExecutionAgent is RLOrderExecutionAgent
-    assert DistributionalSACExecutionAgent is RLOrderExecutionAgent
+    assert issubclass(DistributionalSACExecutionAgent, RLOrderExecutionAgent)
     assert DistributionalQuantileCritic is QuantileCritic
 
     assert Phase154FastLOBEngine is FastOrderBookMatchingEngine
@@ -213,7 +213,7 @@ def test_tc04_default_configuration_and_hyperparameters():
     assert agent.maker_rebate_bps == 2.5
     assert agent.alpha_sac == 0.20
     assert hasattr(agent, "quantile_critic")
-    assert agent.quantile_critic.num_quantiles == 21
+    assert agent.quantile_critic.num_quantiles == 29
 
     kf4 = Online4DKalmanSlippageFilter()
     assert kf4.dim == 4

@@ -612,8 +612,8 @@ class TestOMSLOBIntegration(unittest.TestCase):
             market="KRX",
             bid_price=70000.0,
             bid_size=1000.0,
-            ask_price=70200.0,
-            ask_size=4000.0,
+            ask_price=70300.0,
+            ask_size=2000.0,
             timestamp_ns=time.time_ns(),
         ))
 
@@ -637,10 +637,10 @@ class TestOMSLOBIntegration(unittest.TestCase):
             },
         )
         self.assertIsNotNone(plan)
-        # Target price should be enriched and anchored to micro-price or BBO mid
+        # Target price should be enriched and anchored to micro-price (70100.0, exact KRX 100-KRW tick)
         self.assertGreater(plan.target_price, 70000.0)
-        self.assertLess(plan.target_price, 70200.0)
-        self.assertAlmostEqual(plan.target_price, 70040.0, places=1)
+        self.assertLess(plan.target_price, 70300.0)
+        self.assertAlmostEqual(plan.target_price, 70100.0, places=1)
 
     def test_oms_tranche_peg_limit_shading(self):
         """TC23: Verify calculate_peg_limit_price applies Hawkes toxicity and arrival imbalance shading."""

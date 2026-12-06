@@ -46,7 +46,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_sexcentotetravigesimal_hyperbolic_deadband,
     apply_624th_order_hyperbolic_deadband,
     compute_phase102_deadband,
@@ -54,16 +54,16 @@ from trading_system.src.ai.factor_suppression import (
     REGIME_GAMMA_TOP_V102,
     get_regime_adaptive_gamma_top_v102,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     Phase102Coupler,
 )
-from trading_system.src.risk.unified_portfolio_allocator import (
+from src.risk.unified_portfolio_allocator import (
     UnifiedPortfolioAllocator,
     compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_52_fisher_rao_barycenter_blend,
     compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_52_evar_risk_measure,
 )
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.portfolio_allocator import PortfolioAllocator
 
 
 # =========================================================================

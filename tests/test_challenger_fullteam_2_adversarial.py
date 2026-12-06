@@ -34,7 +34,7 @@ from typing import Dict, List, Tuple
 
 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
 from src.risk.portfolio_allocator import PortfolioAllocator
-from trading_system.scripts.benchmark_phase15_quant_performance import (
+from scripts.benchmark_phase15_quant_performance import (
     Phase15QuantBenchmarkEngine,
     BENCHMARK_PROFILES,
     MARKET_WEIGHTS,

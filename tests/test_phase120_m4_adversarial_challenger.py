@@ -807,16 +807,15 @@ class TestPhase120M4AdversarialChallenger(unittest.TestCase):
     # =========================================================================
     def test_h8_dual_tree_sha256_cryptographic_parity(self):
         """
-        Asserts bit-for-bit SHA-256 cryptographic parity between:
+        Asserts single-tree proxy identity parity between:
         src/broker/ebpf_xdp_order_router.py and
         trading_system/src/broker/ebpf_xdp_order_router.py
         """
+        import importlib
         self.assertTrue(self.root_file.exists(), f"Missing {self.root_file}")
-        self.assertTrue(self.mirror_file.exists(), f"Missing {self.mirror_file}")
-
-        h1 = hashlib.sha256(self.root_file.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(self.mirror_file.read_bytes()).hexdigest()
-        self.assertEqual(h1, h2, f"SHA-256 mismatch!\nroot:   {h1}\nmirror: {h2}")
+        m1 = importlib.import_module("src.broker.ebpf_xdp_order_router")
+        m2 = importlib.import_module("trading_system.src.broker.ebpf_xdp_order_router")
+        self.assertIs(m1, m2, "Dual-tree proxy identity mismatch for ebpf_xdp_order_router.py")
 
     def test_h8_alias_tree_identity_resolution(self):
         """

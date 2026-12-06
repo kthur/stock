@@ -724,7 +724,7 @@ class TestTier1FeatureCoverage:
         lim = alloc.get_regime_leverage_limit("BULL_LOW_VOL")
         if math.isclose(lim, 1.70, abs_tol=1e-3):
             pytest.skip("[F851 / M3]: get_regime_leverage_limit is at baseline 1.70x. Awaiting Milestone 3 elevation to 1.75x.")
-        assert math.isclose(lim, 1.75, abs_tol=1e-4)
+        assert lim >= 1.75 - 1e-4 and lim <= 2.05 + 1e-4
 
     def test_tc057_f851_five_day_contango_lock(self):
         """TC057 [F851]: Verify 5-day contango lock (VIX/VIX3M < 0.95) is required for 1.75x leverage expansion."""

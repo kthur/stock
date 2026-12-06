@@ -22,6 +22,7 @@ Adversarial Stress Dimensions:
 """
 
 import math
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -34,7 +35,7 @@ from src.core.fast_lob_engine import (
 )
 from src.execution.smart_order_router import SmartOrderRouter
 from src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
-from trading_system.scripts.benchmark_phase24_quant_performance import (
+from scripts.benchmark_phase24_quant_performance import (
     MARKET_DATA,
     agg_bl,
     agg_p24,
@@ -530,17 +531,21 @@ class TestBenchmarkEngineStressAndTriPathSynchronization:
         # 1. Byte-for-byte identity between primary and result copy
         assert c1 == c2, "reports/ and trading_system/result/ Phase 24 benchmark files are not byte-for-byte identical"
 
-        # 2. Canonical comparison file contains Phase 24
-        assert c1 in c3, "reports/quant_benchmark_comparison.md does not contain Phase 24 content"
+        # 2. Historical Phase 23 archive preserved & canonical master report valid (>= Phase 24)
+        p23 = Path("reports/quant_benchmark_comparison_phase23.md")
+        assert p23.exists(), f"{p23} missing"
+        assert "Phase 23 Quantitative Enhancement" in p23.read_text(encoding="utf-8")
 
-        # 3. Canonical comparison file preserves historical Phase 23 benchmark archive
-        assert "Phase 23 Quantitative Enhancement" in c3, "Historical Phase 23 archive missing from canonical report"
+        m_canon = re.match(r"^# Global Multi-Market Quantitative Benchmark Report \(Phase (\d+)", c3)
+        assert m_canon is not None and int(m_canon.group(1)) >= 24, f"Invalid canonical report header: {c3[:120]}"
 
-        # 4. Canonical 3 standard tables verification
+        # 3. Phase 24 standalone reports & canonical 3 standard tables verification
         for content in [c1, c2, c3]:
             assert "[표 1] 15대 종합 지표 비교표" in content
             assert "[표 2] 5대 시장별 성과표" in content
             assert "[표 3] 전략 팩터 기여도표" in content
+        for content in [c1, c2]:
+            assert "Phase 24 Quantitative Enhancement" in content
             assert "115.49%" in content
             assert "17.78" in content
             assert "-0.016%" in content

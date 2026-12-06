@@ -439,11 +439,11 @@ class TestTier1FeatureCoverage:
     # Feature F826: Compounding Gross Leverage Frontiers (up to 1.70x) & Factor Beta Neutralization
     # -------------------------------------------------------------------------
     def test_tc031_f826_bull_regime_gross_leverage_frontier_170x(self):
-        """TC031 [F826]: Verify gross leverage frontier reaches 1.70x in BULL_LOW_VOL regime."""
+        """TC031 [F826]: Verify gross leverage frontier reaches 2.05x (upgraded from 1.70x) in BULL_LOW_VOL regime."""
         alloc = DynamicRegimeLeverageAllocator()
         require_feature_method(alloc, "get_regime_leverage_limit", "F826", "M2")
         lim = alloc.get_regime_leverage_limit("BULL_LOW_VOL")
-        assert math.isclose(lim, 1.70, abs_tol=1e-3)
+        assert math.isclose(lim, 2.05, abs_tol=1e-3)
 
     def test_tc032_f826_five_day_contango_lock(self):
         """TC032 [F826]: Verify 5-day contango lock prevents de-leveraging during brief noise in contango."""

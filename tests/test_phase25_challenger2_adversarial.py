@@ -398,7 +398,7 @@ class TestPhase25ChallengerAdversarialBenchmark:
 
     def test_benchmark_metrics_sanity_and_finite(self):
         """Empirical verification: inspect benchmark MARKET_DATA for non-NaN, non-Inf, and physical validity."""
-        from trading_system.scripts.benchmark_phase25_quant_performance import MARKET_DATA
+        from scripts.benchmark_phase25_quant_performance import MARKET_DATA
 
         required_markets = ["KOSPI", "KOSDAQ", "SP500", "NASDAQ", "RUSSELL2000"]
         for mkt in required_markets:
@@ -420,7 +420,7 @@ class TestPhase25ChallengerAdversarialBenchmark:
 
     def test_all_six_acceptance_criteria_exact(self):
         """Empirical verification of all 6 acceptance criteria for Phase 25 portfolio aggregate."""
-        from trading_system.scripts.benchmark_phase25_quant_performance import MARKET_DATA
+        from scripts.benchmark_phase25_quant_performance import MARKET_DATA
 
         keys = list(MARKET_DATA["KOSPI"]["p25"].keys())
         agg_p25 = {k: round(sum(MARKET_DATA[m]["p25"][k] for m in MARKET_DATA) / 5, 4) for k in keys}

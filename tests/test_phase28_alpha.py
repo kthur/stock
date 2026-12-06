@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     apply_hexaheptacontagonal_hyperbolic_deadband,
     apply_heptaduogonal_hyperbolic_deadband,
     apply_hexatetrahedral_hyperbolic_deadband,
@@ -38,7 +38,7 @@ from trading_system.src.ai.ensemble_scorer import (
     AnabelianGrothendieckCoupler,
     EnsembleScoringEngine,
 )
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_hexaheptacontagonal_hyperbolic_deadband as fs_hexaheptacontagonal_deadband,
     apply_heptaduogonal_hyperbolic_deadband as fs_heptaduogonal_deadband,
     apply_smooth_deadband_attenuation as fs_smooth_deadband,

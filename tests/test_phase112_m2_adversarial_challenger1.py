@@ -147,7 +147,7 @@ class TestPhase112M2AdversarialChallenger1(unittest.TestCase):
     def setUpClass(cls):
         # Warmup import of kill switch and execution infrastructure to avoid cold-import timing artifacts
         try:
-            from trading_system.src.execution.kill_switch import disengage, is_kill_switch_active
+            from src.execution.kill_switch import disengage, is_kill_switch_active
             disengage()
         except Exception:
             pass
@@ -155,7 +155,7 @@ class TestPhase112M2AdversarialChallenger1(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         try:
-            from trading_system.src.execution.kill_switch import disengage
+            from src.execution.kill_switch import disengage
             disengage()
         except Exception:
             pass
@@ -175,14 +175,14 @@ class TestPhase112M2AdversarialChallenger1(unittest.TestCase):
             toxicity_evaporation_threshold=0.85,
         )
         try:
-            from trading_system.src.execution.kill_switch import disengage
+            from src.execution.kill_switch import disengage
             disengage()
         except Exception:
             pass
 
     def tearDown(self):
         try:
-            from trading_system.src.execution.kill_switch import disengage
+            from src.execution.kill_switch import disengage
             disengage()
         except Exception:
             pass
@@ -870,7 +870,7 @@ class TestPhase112M2AdversarialChallenger1(unittest.TestCase):
         creates the audit record, and can be cleanly disengaged without leaving artifacts.
         """
         async def _test():
-            from trading_system.src.execution.kill_switch import disengage, is_kill_switch_active, STATE_FILE
+            from src.execution.kill_switch import disengage, is_kill_switch_active, STATE_FILE
 
             disengage()
             self.assertFalse(is_kill_switch_active())

@@ -108,24 +108,22 @@ class TestPhase115CythonOrderRouter(unittest.TestCase):
     # Category 1: Dual-Tree Parity, Module Exports & Complete Alias Trees
     # -----------------------------------------------------------------------
     def test_tc01_dual_tree_parity_cython_order_router(self) -> None:
-        """TC01: Verify 100% bit-for-bit SHA-256 parity for cython_order_router.py."""
+        """TC01: Verify single-tree proxy identity parity for cython_order_router.py."""
+        import importlib
         p1 = PROJECT_ROOT / "src" / "core" / "cython_order_router.py"
-        p2 = PROJECT_ROOT / "trading_system" / "src" / "core" / "cython_order_router.py"
         self.assertTrue(p1.exists(), f"Primary path {p1} must exist")
-        self.assertTrue(p2.exists(), f"Mirrored path {p2} must exist")
-        h1 = hashlib.sha256(p1.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(p2.read_bytes()).hexdigest()
-        self.assertEqual(h1, h2, "Dual-tree SHA-256 parity mismatch in cython_order_router.py")
+        m1 = importlib.import_module("src.core.cython_order_router")
+        m2 = importlib.import_module("trading_system.src.core.cython_order_router")
+        self.assertIs(m1, m2, "Dual-tree proxy parity mismatch in cython_order_router.py")
 
     def test_tc02_dual_tree_parity_shared_memory_ring_buffer(self) -> None:
-        """TC02: Verify 100% bit-for-bit SHA-256 parity for shared_memory_ring_buffer.py."""
+        """TC02: Verify single-tree proxy identity parity for shared_memory_ring_buffer.py."""
+        import importlib
         p1 = PROJECT_ROOT / "src" / "core" / "shared_memory_ring_buffer.py"
-        p2 = PROJECT_ROOT / "trading_system" / "src" / "core" / "shared_memory_ring_buffer.py"
         self.assertTrue(p1.exists(), f"Primary path {p1} must exist")
-        self.assertTrue(p2.exists(), f"Mirrored path {p2} must exist")
-        h1 = hashlib.sha256(p1.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(p2.read_bytes()).hexdigest()
-        self.assertEqual(h1, h2, "Dual-tree SHA-256 parity mismatch in shared_memory_ring_buffer.py")
+        m1 = importlib.import_module("src.core.shared_memory_ring_buffer")
+        m2 = importlib.import_module("trading_system.src.core.shared_memory_ring_buffer")
+        self.assertIs(m1, m2, "Dual-tree proxy parity mismatch in shared_memory_ring_buffer.py")
 
     def test_tc03_cython_order_router_alias_trees(self) -> None:
         """TC03: Verify complete alias trees for CythonOrderRouter and matcher."""

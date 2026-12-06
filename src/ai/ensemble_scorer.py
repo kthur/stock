@@ -23,6 +23,10 @@ from .factor_suppression import (
 )
 from .factor_orthogonalizer import FactorOrthogonalizerEngine
 from .score_normalizer import CrossSectionalScoreNormalizer
+try:
+    from src.analysis.dsr_validator import DSRValidator
+except ImportError:
+    DSRValidator = None
 
 try:
     from src.pipeline.strategy_executor import AlphaStrategyExecutor
@@ -7204,6 +7208,146 @@ class EnsembleScoringEngine:
             return {'slow': 0.55, 'medium': 0.30, 'fast': 0.15}
         return dict(cls.TIER_WEIGHTS)
 
+    MULTI_HORIZON_TARGETS: Tuple[int, ...] = (5, 10, 20, 60, 120)
+    REGIME_HORIZON_WEIGHTS: Dict[str, Dict[int, float]] = {
+        'BULL_LOW_VOL':      {5: 0.15, 10: 0.20, 20: 0.30, 60: 0.20, 120: 0.15},
+        'BULL_HIGH_VOL':     {5: 0.25, 10: 0.25, 20: 0.25, 60: 0.15, 120: 0.10},
+        'SIDEWAYS_LOW_VOL':  {5: 0.20, 10: 0.25, 20: 0.30, 60: 0.15, 120: 0.10},
+        'SIDEWAYS_HIGH_VOL': {5: 0.25, 10: 0.25, 20: 0.25, 60: 0.15, 120: 0.10},
+        'BEAR_LOW_VOL':      {5: 0.25, 10: 0.25, 20: 0.20, 60: 0.15, 120: 0.15},
+        'BEAR_HIGH_VOL':     {5: 0.30, 10: 0.25, 20: 0.20, 60: 0.15, 120: 0.10},
+        'CRISIS':            {5: 0.35, 10: 0.25, 20: 0.20, 60: 0.10, 120: 0.10},
+        'DEFAULT':           {5: 0.15, 10: 0.20, 20: 0.30, 60: 0.20, 120: 0.15},
+    }
+
+    @classmethod
+    def get_regime_horizon_weights(cls, regime: Optional[Union[str, int]] = None) -> Dict[int, float]:
+        """Return regime-adaptive multi-horizon blending weights over [5, 10, 20, 60, 120]d."""
+        reg_str = str(regime).upper() if regime is not None else "DEFAULT"
+        if reg_str in ("2", "BULL"):
+            reg_str = "BULL_LOW_VOL"
+        elif reg_str in ("1", "SIDEWAYS", "NORMAL"):
+            reg_str = "SIDEWAYS_LOW_VOL"
+        elif reg_str in ("0", "BEAR"):
+            reg_str = "BEAR_HIGH_VOL"
+        for key in cls.REGIME_HORIZON_WEIGHTS:
+            if key != 'DEFAULT' and key in reg_str:
+                return dict(cls.REGIME_HORIZON_WEIGHTS[key])
+        if "CRISIS" in reg_str:
+            return dict(cls.REGIME_HORIZON_WEIGHTS['CRISIS'])
+        if "BULL" in reg_str:
+            return dict(cls.REGIME_HORIZON_WEIGHTS['BULL_HIGH_VOL' if 'HIGH_VOL' in reg_str else 'BULL_LOW_VOL'])
+        if "BEAR" in reg_str:
+            return dict(cls.REGIME_HORIZON_WEIGHTS['BEAR_LOW_VOL' if 'LOW_VOL' in reg_str else 'BEAR_HIGH_VOL'])
+        if "SIDEWAYS" in reg_str:
+            return dict(cls.REGIME_HORIZON_WEIGHTS['SIDEWAYS_HIGH_VOL' if 'HIGH_VOL' in reg_str else 'SIDEWAYS_LOW_VOL'])
+        return dict(cls.REGIME_HORIZON_WEIGHTS['DEFAULT'])
+
+    @staticmethod
+    def parse_target_horizon(target_horizon: Optional[Union[int, str]]) -> Optional[int]:
+        """Parse an explicit horizon spec (e.g. 20 or '20d'); return None if target_horizon is None."""
+        if target_horizon is None:
+            return None
+        if isinstance(target_horizon, (int, np.integer)):
+            return max(1, int(target_horizon))
+        cleaned = str(target_horizon).strip().lower().rstrip('d')
+        if cleaned.isdigit():
+            return max(1, int(cleaned))
+        return 20
+
+    @classmethod
+    def resolve_effective_horizon(
+        cls,
+        target_horizon: Optional[Union[int, str]] = None,
+        regime: Optional[Union[str, int]] = None,
+        available_horizons: Optional[Union[Set[int], List[int], Tuple[int, ...]]] = None,
+    ) -> float:
+        """Resolve effective horizon days: exact parsed horizon when explicit, or regime-weighted blend."""
+        parsed = cls.parse_target_horizon(target_horizon)
+        if parsed is not None:
+            return float(parsed)
+        w_map = cls.get_regime_horizon_weights(regime)
+        if available_horizons:
+            avail_set = {int(h) for h in available_horizons if int(h) in w_map}
+            if avail_set:
+                w_sub = {h: w_map[h] for h in avail_set}
+                s_sub = sum(w_sub.values())
+                if s_sub > 0:
+                    w_map = {h: w / s_sub for h, w in w_sub.items()}
+        return float(sum(float(h) * float(w) for h, w in w_map.items()))
+
+    @staticmethod
+    def _blend_multi_horizon_regression(
+        df: pd.DataFrame,
+        horizon_weights: Dict[int, float],
+    ) -> Tuple[Optional[pd.Series], List[int]]:
+        """Normalize each regression horizon using sqrt(h/20) scaling and blend by regime weights."""
+        score_sum = pd.Series(0.0, index=df.index, dtype=float)
+        weight_sum = pd.Series(0.0, index=df.index, dtype=float)
+        found_horizons: List[int] = []
+        for h, w in horizon_weights.items():
+            col = None
+            for cand in (f'expected_return_{h}d', h, str(h)):
+                if cand in df.columns:
+                    col = cand
+                    break
+            if col is None:
+                continue
+            raw_vals = pd.to_numeric(df[col], errors='coerce')
+            valid_m = raw_vals.notna() & np.isfinite(raw_vals)
+            if not valid_m.any():
+                continue
+            found_horizons.append(int(h))
+            frac_vals = pd.Series(np.where(raw_vals.abs() > 1.0, raw_vals / 100.0, raw_vals), index=raw_vals.index)
+            e_max_h = float(max(0.02, 0.20 * np.sqrt(max(1, int(h)) / 20.0)))
+            s_h = pd.Series(np.where(valid_m, (0.50 + frac_vals / (2.0 * e_max_h)).clip(0.0, 1.0), np.nan), index=df.index)
+            score_sum = score_sum + np.where(valid_m, s_h.fillna(0.0) * float(w), 0.0)
+            weight_sum = weight_sum + valid_m.astype(float) * float(w)
+        if not found_horizons:
+            return None, []
+        blended = pd.Series(
+            np.where(weight_sum > 0.0, (score_sum / weight_sum.replace(0.0, np.nan)).clip(0.0, 1.0), np.nan),
+            index=df.index,
+            dtype=float,
+        )
+        return blended, found_horizons
+
+    @staticmethod
+    def _blend_multi_horizon_prob(
+        df: pd.DataFrame,
+        horizon_weights: Dict[int, float],
+        prefix_patterns: Tuple[str, ...],
+        exclude_cols: Set[Any],
+    ) -> Tuple[Optional[pd.Series], List[int]]:
+        """Blend multi-horizon probability columns in [0, 1] by regime-adaptive horizon weights."""
+        score_sum = pd.Series(0.0, index=df.index, dtype=float)
+        weight_sum = pd.Series(0.0, index=df.index, dtype=float)
+        found_horizons: List[int] = []
+        for h, w in horizon_weights.items():
+            col = None
+            cands = [pat.format(h=h) for pat in prefix_patterns] + [h, str(h)]
+            for cand in cands:
+                if cand in df.columns and cand not in exclude_cols:
+                    col = cand
+                    break
+            if col is None:
+                continue
+            raw_vals = pd.to_numeric(df[col], errors='coerce').clip(0.0, 1.0)
+            valid_m = raw_vals.notna() & np.isfinite(raw_vals)
+            if not valid_m.any():
+                continue
+            found_horizons.append(int(h))
+            score_sum = score_sum + np.where(valid_m, raw_vals.fillna(0.0) * float(w), 0.0)
+            weight_sum = weight_sum + valid_m.astype(float) * float(w)
+        if not found_horizons:
+            return None, []
+        blended = pd.Series(
+            np.where(weight_sum > 0.0, (score_sum / weight_sum.replace(0.0, np.nan)).clip(0.0, 1.0), np.nan),
+            index=df.index,
+            dtype=float,
+        )
+        return blended, found_horizons
+
     # Dynamic Weight Configuration per 1D Market Regime (0: BEAR, 1: SIDEWAYS, 2: BULL)
     # Dynamic Weight Configuration per 1D Market Regime (38 Strategies, sum strictly = 1.00)
     REGIME_WEIGHTS = {
@@ -7533,51 +7677,51 @@ class EnsembleScoringEngine:
             'sentiment_divergence': 0.0250,
             'fcf_velocity': 0.0200,
         },
-        'BULL_LOW_VOL': {  # sum = 1.0000 across all 44 strategies (high_conv = 0.365000)
-            'regression': 0.013887,
-            'surge': 0.024303,
-            'lead_lag': 0.056097,
-            'vcp_rule': 0.046749,
-            'vcp_ml': 0.065000,
-            'lstm': 0.010416,
-            'stat_arb': 0.006944,
-            'sector_rotation': 0.090000,
-            'rim_valuation': 0.003472,
-            'event_driven': 0.010416,
-            'mq_factor': 0.090000,
-            'iv_skew': 0.003472,
-            'order_flow': 0.017360,
-            'short_term_reversal': 0.003472,
-            'arm_factor': 0.034719,
-            'card_factor': 0.013887,
-            'latr_factor': 0.003472,
-            'inst_foreign_sector': 0.017360,
-            'supply_chain': 0.010416,
-            'sentiment': 0.017360,
-            'factor_neutralized': 0.003472,
-            'vol_target': 0.003472,
-            'microstructure': 0.027776,
-            'accruals_quality': 0.003472,
-            'short_squeeze': 0.010416,
-            'valueup_catalyst': 0.003472,
-            'trend_efficiency': 0.045135,
-            'gamma_squeeze': 0.010416,
-            'insider_buying': 0.017360,
-            'darkpool': 0.010416,
-            'earnings_tone_drift': 0.070000,
-            'cross_asset_spillover': 0.031247,
-            'supply_chain_gnn': 0.024303,
-            'range_expansion_breakout': 0.050000,
-            'dual_correction': 0.017360,
-            'index_rebalance': 0.013887,
-            'overnight_gap_reversal': 0.010416,
-            'cross_market_micro_momentum': 0.013887,
-            'stealth_accumulation': 0.019727,
-            'vpin_toxicity': 0.011836,
-            'macro_stress_spillover': 0.007890,
-            'sue_sur_decay': 0.019727,
-            'sentiment_divergence': 0.015782,
-            'fcf_velocity': 0.019729,
+        'BULL_LOW_VOL': {  # sum = 1.0000 across all 44 strategies (high_conv = 0.390000)
+            'regression': 0.014853,
+            'surge': 0.025993,
+            'lead_lag': 0.060000,
+            'vcp_rule': 0.050000,
+            'vcp_ml': 0.060000,
+            'lstm': 0.011140,
+            'stat_arb': 0.007427,
+            'sector_rotation': 0.080000,
+            'rim_valuation': 0.003713,
+            'event_driven': 0.011140,
+            'mq_factor': 0.080000,
+            'iv_skew': 0.003713,
+            'order_flow': 0.018567,
+            'short_term_reversal': 0.003713,
+            'arm_factor': 0.037133,
+            'card_factor': 0.014853,
+            'latr_factor': 0.003713,
+            'inst_foreign_sector': 0.018567,
+            'supply_chain': 0.011140,
+            'sentiment': 0.018567,
+            'factor_neutralized': 0.003713,
+            'vol_target': 0.003713,
+            'microstructure': 0.029707,
+            'accruals_quality': 0.003713,
+            'short_squeeze': 0.011140,
+            'valueup_catalyst': 0.003713,
+            'trend_efficiency': 0.048273,
+            'gamma_squeeze': 0.011140,
+            'insider_buying': 0.018567,
+            'darkpool': 0.011140,
+            'earnings_tone_drift': 0.060000,
+            'cross_asset_spillover': 0.033420,
+            'supply_chain_gnn': 0.025993,
+            'range_expansion_breakout': 0.040847,
+            'dual_correction': 0.018567,
+            'index_rebalance': 0.014853,
+            'overnight_gap_reversal': 0.011140,
+            'cross_market_micro_momentum': 0.014853,
+            'stealth_accumulation': 0.021099,
+            'vpin_toxicity': 0.012659,
+            'macro_stress_spillover': 0.008439,
+            'sue_sur_decay': 0.021099,
+            'sentiment_divergence': 0.016879,
+            'fcf_velocity': 0.021101,
         },
         'BULL_HIGH_VOL': {  # sum = 1.0000 across all 44 strategies (high_conv = 0.390000)
             'regression': 0.011140,
@@ -7901,6 +8045,7 @@ class EnsembleScoringEngine:
         self.orthogonalizer_enabled = True
         self.enable_coverage_shrinkage = getattr(config, 'enable_coverage_shrinkage', True)
         self.score_normalizer = CrossSectionalScoreNormalizer(method='student_t_4')
+        self._dsr_validator = DSRValidator() if DSRValidator is not None else None
         self.enable_phase103_langlands_monster_whittaker: bool = False
         self.Phase103Coupler = Phase103Coupler
         self.Phase103WhittakerDrinfeldCoupler = Phase103WhittakerDrinfeldCoupler
@@ -8490,6 +8635,7 @@ class EnsembleScoringEngine:
     ) -> Dict[str, float]:
         """Return baseline strategy weights according to 1D/2D regime or Markov posterior probability vector."""
         version = int(kwargs.get('version', version))
+        regime_str = str(regime).strip().upper() if regime is not None else ""
         probs_dict = regime_probs if regime_probs is not None else (regime if isinstance(regime, dict) else None)
 
         if probs_dict and isinstance(probs_dict, dict) and len(probs_dict) > 0:
@@ -8673,19 +8819,51 @@ class EnsembleScoringEngine:
             if total_w > 0:
                 w = {k: v / total_w for k, v in w.items()}
 
-        # Build baseline weights dynamically from StrategyRegistry
+        # Feature F3: Relief Rally Dynamic Weight Booster during post-crisis recovery
+        is_rec = bool(
+            kwargs.get('is_recovery', False)
+            or kwargs.get('recovery_mode', False)
+            or ('RECOVERY' in regime_str)
+            or ('RELIEF' in regime_str)
+            or (isinstance(kwargs.get('macro_indicators'), dict) and kwargs['macro_indicators'].get('is_recovery', False))
+        )
+        if is_rec:
+            # Un-clamp high-beta rebound alpha strategies during early post-crisis recoveries
+            rebound_boosts = {
+                'short_term_reversal': 0.04,
+                'range_expansion_breakout': 0.03,
+                'surge': 0.03,
+                'short_squeeze': 0.03,
+            }
+            defensive_trims = ['rim_valuation', 'factor_neutralized', 'vol_target']
+            tot_boost = sum(rebound_boosts.values())
+            trim_per_strat = tot_boost / len(defensive_trims)
+            for strat, delta in rebound_boosts.items():
+                w[strat] = w.get(strat, 0.0) + delta
+            for strat in defensive_trims:
+                if strat in w:
+                    w[strat] = max(0.005, w[strat] - trim_per_strat)
+            total_w = sum(w.values())
+            if total_w > 0:
+                w = {k: v / total_w for k, v in w.items()}
+
+        # Build baseline weights from canonical REGIME_2D_WEIGHTS; mark standalone registry entries 0.0
+        # without auto-discovering un-wired research strategies unless explicitly requested.
         from src.core.strategy_registry import get_registry
         registry_inst = get_registry()
-        registry_inst.auto_discover(["src.core", "src.ai"])
+        if kwargs.get("include_extra_strategies", False):
+            registry_inst.auto_discover(["src.core", "src.ai"])
         all_metas = registry_inst.get_all()
 
         res = dict(w)
         regime_key = self._extract_regime_label(regime)
+        include_extra = bool(kwargs.get("include_extra_strategies", False))
         for sid, (_, meta) in all_metas.items():
             if meta.is_standalone:
                 res[sid] = 0.0
-            elif sid not in res:
-                res[sid] = meta.default_regime_weights.get(regime_key, 0.02)
+            elif include_extra and sid not in res:
+                rw = meta.default_regime_weights.get(regime_key, 0.02)
+                res[sid] = (rw * 0.01) if (rw is not None and rw > 0.50) else (rw if rw is not None else 0.02)
 
         total_base = sum(res.values())
         if total_base > 0:
@@ -8834,6 +9012,13 @@ class EnsembleScoringEngine:
                     clean_sharpes[k] = fv
 
         regime_label_for_log = self._extract_regime_label(regime)
+        _reg_str_top = str(regime_label_for_log).upper()
+        is_crisis_or_bear_high_vol = (
+            'CRISIS' in _reg_str_top or
+            'BEAR_HIGH_VOL' in _reg_str_top or
+            ('BEAR' in _reg_str_top and 'HIGH_VOL' in _reg_str_top) or
+            (vix_val is not None and float(vix_val) >= 30.0)
+        )
 
         # Check for cold start (all zeros or empty)
         all_zero = len(clean_sharpes) == 0 or all(abs(v) < 1e-4 for v in clean_sharpes.values())
@@ -9340,7 +9525,13 @@ class EnsembleScoringEngine:
             return {k: v / s_sum for k, v in scores.items()}
         return dict(base)
 
-    def get_regime_reasoning_summary(self, regime: Union[int, str], rolling_sharpes: Optional[Dict[str, float]] = None, decoupling_info: Optional[Dict[str, Any]] = None) -> str:
+    def get_regime_reasoning_summary(
+        self,
+        regime: Union[int, str],
+        rolling_sharpes: Optional[Dict[str, float]] = None,
+        decoupling_info: Optional[Dict[str, Any]] = None,
+        target_horizon: Optional[Union[int, str]] = None,
+    ) -> str:
 
         """
         Generates a human-readable decision rationale summary for the selected 2D Regime,
@@ -9391,7 +9582,18 @@ class EnsembleScoringEngine:
         getattr(self.config, 'order_size_sp500', 50_000.0) if self.config else 50_000.0
 
         lines.append("\n[Transaction Costs & Liquidity Filter Rationale]")
-        lines.append("• Target Horizon: 20 Trading Days (20D Expected Net Return after transaction friction)")
+        _parsed_h = self.parse_target_horizon(target_horizon)
+        if _parsed_h is None:
+            _eff_h = self.resolve_effective_horizon(None, regime)
+            lines.append(
+                f"• Target Horizon: Multi-Horizon Adaptive [5, 10, 20, 60, 120]d "
+                f"(Effective {_eff_h:.1f} Trading Days net of transaction friction)"
+            )
+        else:
+            lines.append(
+                f"• Target Horizon: {_parsed_h} Trading Days "
+                f"({_parsed_h}D Expected Net Return after transaction friction)"
+            )
         lines.append("• Microstructure Execution & Market Impact Model Active (Almgren-Chriss Order Size Hypothesis (Q): KRX 50M KRW / SP500 50k USD)")
         lines.append("• Transaction Cost & Slippage Deductions Applied:")
         lines.append("  - RUSSELL2000: 0.08% spread + STT/SEC friction")
@@ -9470,7 +9672,7 @@ class EnsembleScoringEngine:
                                  fcf_velocity_df: Optional[pd.DataFrame] = None,
                                  rolling_sharpes: Optional[Dict[str, float]] = None,
                                  sentiment_blacklist: Optional[Union[List[str], Dict[str, Any]]] = None,
-                                 target_horizon: int = 20,
+                                 target_horizon: Optional[Union[int, str]] = None,
                                  gamma: float = 1.0,
                                  held_symbols: Optional[Union[Set[str], List[str]]] = None,
                                  us_regime: Optional[Union[int, str]] = None,
@@ -9540,14 +9742,41 @@ class EnsembleScoringEngine:
             macro_indicators=macro_ind, **extra_kwargs
         )
 
+        # Feature F3: Decoupling-Elasticity Multiplier for Cross-Market Strategies
+        rho_20d = 0.50
+        raw_corr = None
+        if dual_regimes and isinstance(dual_regimes, dict) and 'correlation_20d' in dual_regimes:
+            raw_corr = dual_regimes['correlation_20d']
+        elif 'correlation_20d' in extra_kwargs:
+            raw_corr = extra_kwargs['correlation_20d']
+        elif isinstance(macro_ind, dict) and 'correlation_20d' in macro_ind:
+            raw_corr = macro_ind['correlation_20d']
+
+        if raw_corr is not None:
+            try:
+                val = float(raw_corr)
+                rho_20d = val if np.isfinite(val) else 0.0
+            except (ValueError, TypeError):
+                rho_20d = 0.0
+        if rho_20d is None or not np.isfinite(rho_20d):
+            rho_20d = 0.0
+
+        decoupling_elasticity = float(np.clip(0.010 + 0.040 * (1.0 - rho_20d), 0.010, 0.050))
+
         # Apply Decoupling Alpha Tilts if active
         if eff_decoupling == 'DECOUPLING_US_BULL_KR_BEAR':
             # US Bull: amplify momentum & breakout
             for st in ['surge', 'vcp_ml', 'trend_efficiency', 'gamma_squeeze', 'range_expansion_breakout']:
                 if st in us_weights:
                     us_weights[st] += 0.015
+            # Dynamic decoupling-elasticity boost for cross-market strategies
+            for st in ['lead_lag', 'cross_asset_spillover', 'supply_chain_gnn']:
+                if st in us_weights:
+                    us_weights[st] += decoupling_elasticity
+                if st in kr_weights:
+                    kr_weights[st] += decoupling_elasticity
             # KR Bear: amplify defensive valuation, foreign flow, supply chain & reversal
-            for st in ['rim_valuation', 'valueup_catalyst', 'order_flow', 'supply_chain', 'supply_chain_gnn', 'cross_asset_spillover', 'short_term_reversal', 'dual_correction', 'overnight_gap_reversal']:
+            for st in ['rim_valuation', 'valueup_catalyst', 'order_flow', 'supply_chain', 'short_term_reversal', 'dual_correction', 'overnight_gap_reversal']:
                 if st in kr_weights:
                     kr_weights[st] += 0.015
 
@@ -9560,14 +9789,34 @@ class EnsembleScoringEngine:
 
         elif eff_decoupling == 'DECOUPLING_KR_BULL_US_BEAR':
             # KR Bull: amplify sector rotation & valueup
-            for st in ['sector_rotation', 'valueup_catalyst', 'mq_factor', 'supply_chain_gnn']:
+            for st in ['sector_rotation', 'valueup_catalyst', 'mq_factor']:
                 if st in kr_weights:
                     kr_weights[st] += 0.02
+            # Dynamic decoupling-elasticity boost for cross-market strategies
+            for st in ['lead_lag', 'cross_asset_spillover', 'supply_chain_gnn']:
+                if st in us_weights:
+                    us_weights[st] += decoupling_elasticity
+                if st in kr_weights:
+                    kr_weights[st] += decoupling_elasticity
             # US Bear: amplify factor neutralized & vol targeting
-            for st in ['factor_neutralized', 'vol_target', 'stat_arb', 'cross_asset_spillover']:
+            for st in ['factor_neutralized', 'vol_target', 'stat_arb']:
                 if st in us_weights:
                     us_weights[st] += 0.02
 
+            us_sum = sum(us_weights.values())
+            if us_sum > 0:
+                us_weights = {k: v / us_sum for k, v in us_weights.items()}
+            kr_sum = sum(kr_weights.values())
+            if kr_sum > 0:
+                kr_weights = {k: v / kr_sum for k, v in kr_weights.items()}
+
+        elif eff_decoupling == 'DECOUPLED':
+            # Low correlation decoupling: scale cross-market strategies by decoupling elasticity
+            for st in ['lead_lag', 'cross_asset_spillover', 'supply_chain_gnn']:
+                if st in us_weights:
+                    us_weights[st] += decoupling_elasticity
+                if st in kr_weights:
+                    kr_weights[st] += decoupling_elasticity
             us_sum = sum(us_weights.values())
             if us_sum > 0:
                 us_weights = {k: v / us_sum for k, v in us_weights.items()}
@@ -9638,7 +9887,8 @@ class EnsembleScoringEngine:
             sentiment_blacklist=sentiment_blacklist,
             held_symbols=held_symbols,
             prices_dict=prices_dict,
-            version=extra_kwargs.get('version', 15)
+            fundamentals_df=extra_kwargs.get('fundamentals_df'),
+            version=extra_kwargs.get('version', 196)
         )
 
     def combine_predictions(self,
@@ -9697,11 +9947,11 @@ class EnsembleScoringEngine:
                             kr_regime: Optional[Union[int, str]] = None,
                             regime_probs: Optional[Dict[str, float]] = None,
                             decoupling_status: Optional[str] = None,
-                            target_horizon: int = 20,
+                            target_horizon: Optional[Union[int, str]] = None,
                             sentiment_blacklist: Optional[Union[List[str], Dict[str, Any]]] = None,
                             held_symbols: Optional[Union[Set[str], List[str]]] = None,
                             prices_dict: Optional[Dict[str, pd.DataFrame]] = None,
-                            version: int = 5,
+                            version: int = 196,
                             **kwargs) -> pd.DataFrame:
         """
         Merges 37 strategy prediction DataFrames and computes weighted ensemble score.
@@ -9771,63 +10021,89 @@ class EnsembleScoringEngine:
             if (sector_df is None or sector_df.empty) and 'sector_score' in reg_df.columns:
                 sector_df = reg_df[['symbol', 'sector_score']].copy()
 
-        META_COLS = ['name', 'market', 'close', 'expected_return', 'expected_return_20d', 'win_rate', 'win_rate_20d']
+        META_COLS = [
+            'name', 'market', 'close', 'expected_return', 'expected_return_5d',
+            'expected_return_10d', 'expected_return_20d', 'expected_return_60d',
+            'expected_return_120d', 'win_rate', 'win_rate_20d', 'roe', 'operating_margin',
+        ]
+        explicit_horizon = self.parse_target_horizon(target_horizon)
+        horizon_weights = self.get_regime_horizon_weights(regime)
+        observed_horizons: Set[int] = set()
 
         # 1. Regression Strategy
         reg_df_copy = reg_df.copy()
         if not reg_df_copy.empty and reg_df_copy.columns.has_duplicates:
             reg_df_copy = reg_df_copy.loc[:, ~reg_df_copy.columns.duplicated(keep='first')]
         if not reg_df_copy.empty and 'reg_score' not in reg_df_copy.columns:
-            target_col: Any = None
-            if f'expected_return_{target_horizon}d' in reg_df_copy.columns:
-                target_col = f'expected_return_{target_horizon}d'
-            elif 'expected_return' in reg_df_copy.columns:
-                target_col = 'expected_return'
-            elif target_horizon in reg_df_copy.columns:
-                target_col = target_horizon
-            elif str(target_horizon) in reg_df_copy.columns:
-                target_col = str(target_horizon)
+            blended_reg = None
+            found_reg_h: List[int] = []
+            if explicit_horizon is None:
+                blended_reg, found_reg_h = self._blend_multi_horizon_regression(reg_df_copy, horizon_weights)
+            if blended_reg is not None and blended_reg.notna().any():
+                reg_df_copy['reg_score'] = blended_reg
+                observed_horizons.update(found_reg_h)
             else:
-                exp_cols = [c for c in reg_df_copy.columns if isinstance(c, str) and c.startswith('expected_return')]
-                if not exp_cols:
-                    exp_cols = [c for c in reg_df_copy.columns if c != 'symbol' and c not in META_COLS]
-                target_col = exp_cols[0] if exp_cols else None
+                h_fb = explicit_horizon if explicit_horizon is not None else 20
+                target_col: Any = None
+                if f'expected_return_{h_fb}d' in reg_df_copy.columns:
+                    target_col = f'expected_return_{h_fb}d'
+                elif 'expected_return' in reg_df_copy.columns:
+                    target_col = 'expected_return'
+                elif h_fb in reg_df_copy.columns:
+                    target_col = h_fb
+                elif str(h_fb) in reg_df_copy.columns:
+                    target_col = str(h_fb)
+                else:
+                    exp_cols = [c for c in reg_df_copy.columns if isinstance(c, str) and c.startswith('expected_return')]
+                    if not exp_cols:
+                        exp_cols = [c for c in reg_df_copy.columns if c != 'symbol' and c not in META_COLS]
+                    target_col = exp_cols[0] if exp_cols else None
 
-            if target_col is not None and target_col in reg_df_copy.columns:
-                raw_vals = pd.to_numeric(reg_df_copy[target_col], errors='coerce')
-                valid_m = raw_vals.notna() & np.isfinite(raw_vals)
-                # Element-wise scaling: if value is in percentage form (|v| > 1.0), divide by 100.0
-                frac_vals = pd.Series(np.where(raw_vals.abs() > 1.0, raw_vals / 100.0, raw_vals), index=raw_vals.index)
-                h_int = int(str(target_horizon).replace('d', '')) if str(target_horizon).replace('d', '').isdigit() else 20
-                e_max = float(max(0.02, 0.20 * np.sqrt(max(1, h_int) / 20.0)))
-                reg_df_copy['reg_score'] = np.where(valid_m, (0.50 + frac_vals / (2.0 * e_max)).clip(0.0, 1.0), np.nan)
-            else:
-                reg_df_copy['reg_score'] = np.nan
+                if target_col is not None and target_col in reg_df_copy.columns:
+                    raw_vals = pd.to_numeric(reg_df_copy[target_col], errors='coerce')
+                    valid_m = raw_vals.notna() & np.isfinite(raw_vals)
+                    # Element-wise scaling: if value is in percentage form (|v| > 1.0), divide by 100.0
+                    frac_vals = pd.Series(np.where(raw_vals.abs() > 1.0, raw_vals / 100.0, raw_vals), index=raw_vals.index)
+                    e_max = float(max(0.02, 0.20 * np.sqrt(max(1, h_fb) / 20.0)))
+                    reg_df_copy['reg_score'] = np.where(valid_m, (0.50 + frac_vals / (2.0 * e_max)).clip(0.0, 1.0), np.nan)
+                else:
+                    reg_df_copy['reg_score'] = np.nan
 
         # 2. Surge Strategy
         s_df_copy = s_df.copy()
         if not s_df_copy.empty and 'surge_score' not in s_df_copy.columns:
-            target_col_surge: Any = None
-            if f'surge_prob_{target_horizon}d' in s_df_copy.columns:
-                target_col_surge = f'surge_prob_{target_horizon}d'
-            elif f'surge_{target_horizon}d' in s_df_copy.columns:
-                target_col_surge = f'surge_{target_horizon}d'
-            elif 'surge_probability' in s_df_copy.columns:
-                target_col_surge = 'surge_probability'
-            elif target_horizon in s_df_copy.columns:
-                target_col_surge = target_horizon
-            elif str(target_horizon) in s_df_copy.columns:
-                target_col_surge = str(target_horizon)
+            blended_surge = None
+            found_surge_h: List[int] = []
+            if explicit_horizon is None:
+                blended_surge, found_surge_h = self._blend_multi_horizon_prob(
+                    s_df_copy, horizon_weights, ('surge_prob_{h}d', 'surge_{h}d'), set(META_COLS) | {'surge_score'}
+                )
+            if blended_surge is not None and blended_surge.notna().any():
+                s_df_copy['surge_score'] = blended_surge
+                observed_horizons.update(found_surge_h)
             else:
-                prob_cols = [c for c in s_df_copy.columns if isinstance(c, str) and ('prob' in c or 'surge' in c)]
-                if not prob_cols:
-                    prob_cols = [c for c in s_df_copy.columns if c != 'symbol' and c not in META_COLS]
-                target_col_surge = prob_cols[0] if prob_cols else None
+                h_fb = explicit_horizon if explicit_horizon is not None else 20
+                target_col_surge: Any = None
+                if f'surge_prob_{h_fb}d' in s_df_copy.columns:
+                    target_col_surge = f'surge_prob_{h_fb}d'
+                elif f'surge_{h_fb}d' in s_df_copy.columns:
+                    target_col_surge = f'surge_{h_fb}d'
+                elif 'surge_probability' in s_df_copy.columns:
+                    target_col_surge = 'surge_probability'
+                elif h_fb in s_df_copy.columns:
+                    target_col_surge = h_fb
+                elif str(h_fb) in s_df_copy.columns:
+                    target_col_surge = str(h_fb)
+                else:
+                    prob_cols = [c for c in s_df_copy.columns if isinstance(c, str) and ('prob' in c or 'surge' in c)]
+                    if not prob_cols:
+                        prob_cols = [c for c in s_df_copy.columns if c != 'symbol' and c not in META_COLS]
+                    target_col_surge = prob_cols[0] if prob_cols else None
 
-            if target_col_surge is not None and target_col_surge in s_df_copy.columns:
-                s_df_copy['surge_score'] = s_df_copy[target_col_surge].clip(0.0, 1.0)
-            else:
-                s_df_copy['surge_score'] = np.nan
+                if target_col_surge is not None and target_col_surge in s_df_copy.columns:
+                    s_df_copy['surge_score'] = s_df_copy[target_col_surge].clip(0.0, 1.0)
+                else:
+                    s_df_copy['surge_score'] = np.nan
 
         # 3. Lead-Lag Strategy
         ll_df_copy = ll_df.copy()
@@ -9877,20 +10153,35 @@ class EnsembleScoringEngine:
         if not vcp_ml_df.empty:
             v_df = vcp_ml_df.copy()
             if 'vcp_ml_score' not in v_df.columns:
-                target_col = None
-                for c_cand in [f'vcp_prob_{target_horizon}d', f'vcp_{target_horizon}d', 'vcp_surge_prob', 'vcp_prob', 'surge_prob', 'prob']:
-                    if c_cand in v_df.columns:
-                        target_col = c_cand
-                        break
-                if target_col and target_col in v_df.columns:
-                    v_df['vcp_ml_score'] = v_df[target_col].clip(0.0, 1.0)
+                blended_vcp = None
+                found_vcp_h: List[int] = []
+                if explicit_horizon is None:
+                    blended_vcp, found_vcp_h = self._blend_multi_horizon_prob(
+                        v_df, horizon_weights, ('vcp_prob_{h}d', 'vcp_{h}d'), set(META_COLS) | {'vcp_ml_score'}
+                    )
+                if blended_vcp is not None and blended_vcp.notna().any():
+                    v_df['vcp_ml_score'] = blended_vcp
+                    observed_horizons.update(found_vcp_h)
                 else:
-                    num_cols = [c for c in v_df.columns if c != 'symbol' and pd.api.types.is_numeric_dtype(v_df[c])]
-                    target_col = num_cols[0] if num_cols else None
-                    if target_col:
+                    h_fb = explicit_horizon if explicit_horizon is not None else 20
+                    target_col = None
+                    for c_cand in [f'vcp_prob_{h_fb}d', f'vcp_{h_fb}d', 'vcp_surge_prob', 'vcp_prob', 'surge_prob', 'prob']:
+                        if c_cand in v_df.columns:
+                            target_col = c_cand
+                            break
+                    if target_col and target_col in v_df.columns:
                         v_df['vcp_ml_score'] = v_df[target_col].clip(0.0, 1.0)
                     else:
-                        v_df['vcp_ml_score'] = np.nan
+                        num_cols = [
+                            c for c in v_df.columns
+                            if c != 'symbol' and c not in META_COLS and c != 'vcp_ml_score'
+                            and pd.api.types.is_numeric_dtype(v_df[c])
+                        ]
+                        target_col = num_cols[0] if num_cols else None
+                        if target_col:
+                            v_df['vcp_ml_score'] = v_df[target_col].clip(0.0, 1.0)
+                        else:
+                            v_df['vcp_ml_score'] = np.nan
         else:
             v_df = pd.DataFrame(columns=['symbol', 'vcp_ml_score'])
 
@@ -10017,11 +10308,34 @@ class EnsembleScoringEngine:
 
             if valid_dfs:
                 merged = pd.concat(valid_dfs, axis=1)
+                coalesced_fund: Dict[str, pd.Series] = {}
                 if merged.columns.has_duplicates:
+                    for fund_col in ('roe', 'operating_margin'):
+                        dup_idx = np.where(merged.columns == fund_col)[0]
+                        if len(dup_idx) > 1:
+                            coalesced_fund[fund_col] = merged.iloc[:, dup_idx].bfill(axis=1).iloc[:, 0]
                     merged = merged.loc[:, ~merged.columns.duplicated(keep='first')]
+                for fund_col, c_ser in coalesced_fund.items():
+                    merged[fund_col] = c_ser
                 merged = merged.reset_index()
             else:
                 merged = pd.DataFrame(columns=['symbol'])
+
+        # Attach filing-lag-compliant fundamentals overlay when passed explicitly or sparse across factors
+        fundamentals_df = kwargs.get('fundamentals_df')
+        if isinstance(fundamentals_df, pd.DataFrame) and not fundamentals_df.empty and 'symbol' in fundamentals_df.columns and not merged.empty:
+            f_clean = fundamentals_df.copy()
+            f_clean['symbol'] = f_clean['symbol'].astype(str)
+            f_clean = f_clean.drop_duplicates(subset=['symbol']).set_index('symbol')
+            sym_keys = merged['symbol'].astype(str)
+            for fund_col in ('roe', 'operating_margin'):
+                if fund_col in f_clean.columns:
+                    mapped_vals = pd.to_numeric(sym_keys.map(f_clean[fund_col]), errors='coerce')
+                    if fund_col in merged.columns:
+                        existing_vals = pd.to_numeric(merged[fund_col], errors='coerce')
+                        merged[fund_col] = existing_vals.combine_first(mapped_vals)
+                    else:
+                        merged[fund_col] = mapped_vals
 
         # Map strategy names to score column names
         strategy_cols = [
@@ -10315,12 +10629,24 @@ class EnsembleScoringEngine:
         else:
             raw_linear_score = pd.Series(np.where(has_valid, (total_score_series / safe_valid_weight).clip(0.0, 1.0), 0.0), index=merged.index)
 
-        # V8-HIGH-10 Fix: Bayesian coverage shrinkage towards cross-sectional mean for stocks with <0.60 valid weight (real universes len >= 5)
+        # V8-HIGH-10 Fix: Bayesian coverage shrinkage towards cross-sectional mean with consensus relief
         if getattr(self, 'enable_coverage_shrinkage', True) and len(merged) >= 5 and len(strategy_cols) >= 10 and (valid_weight_series > 0).any():
             valid_scores = raw_linear_score[has_valid]
             cs_mean = float(valid_scores.mean()) if len(valid_scores) > 0 else 0.50
-            cov_lambda = (valid_weight_series / 0.60).clip(0.0, 1.0)
-            raw_linear_score = pd.Series(np.where(has_valid, cov_lambda * raw_linear_score + (1.0 - cov_lambda) * cs_mean, 0.0), index=merged.index)
+            # Compute active factor dispersion across valid strategies per stock
+            valid_strat_cols = [sc for _, sc in strategy_cols if sc in merged.columns]
+            if valid_strat_cols:
+                import warnings
+                strat_df = merged[valid_strat_cols].apply(pd.to_numeric, errors='coerce')
+                strat_score_matrix = strat_df.to_numpy(dtype=float)
+                with warnings.catch_warnings():
+                    warnings.simplefilter('ignore', RuntimeWarning)
+                    valid_score_stds = np.nanstd(strat_score_matrix, axis=1)
+                consensus_relief = np.clip(1.0 - 5.0 * np.nan_to_num(valid_score_stds, nan=0.20), 0.0, 0.50)
+            else:
+                consensus_relief = 0.0
+            eff_cov_lambda = np.clip((valid_weight_series / 0.60) + consensus_relief, 0.0, 1.0)
+            raw_linear_score = pd.Series(np.where(has_valid, eff_cov_lambda * raw_linear_score + (1.0 - eff_cov_lambda) * cs_mean, 0.0), index=merged.index)
         linear_score = raw_linear_score.copy()
 
         # 3-Tier Multi-Horizon Alpha Score Decomposition (Slow, Medium, Fast)
@@ -10372,8 +10698,14 @@ class EnsembleScoringEngine:
             s_med_arr = _align_tier_arr(s_med)
             s_fast_arr = _align_tier_arr(s_fast)
             tier_matrix = np.column_stack([s_slow_arr, s_med_arr, s_fast_arr])
+            tier_matrix_clean = np.round(tier_matrix, 9)
             sleeve_labels = ['SLOW', 'MEDIUM', 'FAST']
-            max_idx = np.argmax(tier_matrix, axis=1) if len(tier_matrix) > 0 else np.array([], dtype=int)
+            if len(tier_matrix_clean) > 0:
+                max_idx = np.argmax(tier_matrix_clean, axis=1)
+                med_tied = (np.max(tier_matrix_clean, axis=1) - tier_matrix_clean[:, 1]) <= 1e-9
+                max_idx = np.where(med_tied & (s_med_arr > 0), 1, max_idx)
+            else:
+                max_idx = np.array([], dtype=int)
             merged['alpha_sleeve'] = [sleeve_labels[i] for i in max_idx]
 
             has_any_tier = any(c in merged.columns for c in ['slow_alpha_score', 'medium_alpha_score', 'fast_alpha_score'])
@@ -10395,7 +10727,11 @@ class EnsembleScoringEngine:
 
                 safe_h_w = h_weight_sum.replace(0.0, np.nan)
                 hierarchical_score = (h_score_sum / safe_h_w).fillna(linear_score).clip(0.0, 1.0)
-                linear_score = pd.Series(0.70 * linear_score + 0.30 * hierarchical_score, index=merged.index).clip(0.0, 1.0)
+                # Standardize before blending to preserve conviction spread and avoid convex variance attenuation
+                h_diff = hierarchical_score - 0.50
+                l_diff = linear_score - 0.50
+                blended_diff = 0.70 * l_diff + 0.30 * h_diff
+                linear_score = pd.Series(0.50 + 1.15 * blended_diff, index=merged.index).clip(0.0, 1.0)
 
         # Phase 1: 2nd Stage Stacking Meta-Learner Hybrid Blend
         explicit_weights_provided = (weights is not None and len(weights) > 0 and len(merged) < 5)
@@ -10533,12 +10869,17 @@ class EnsembleScoringEngine:
                 merged[col] = 0.0
 
         # Scale Ensemble Score to Calibrated Realistic Expected Return Proxy (%) [e.g. 0% ~ 50% max]
-        # Horizon-Adaptive Time Scaling: sqrt(h / 20)
-        try:
-            h_int = int(str(target_horizon).replace('d', '')) if str(target_horizon).replace('d', '').isdigit() else 20
-        except Exception:
-            h_int = 20
-        horizon_scale = float(np.clip(np.sqrt(max(1, h_int) / 20.0), 0.25, 3.0))
+        # Horizon-Adaptive Time Scaling: sqrt(h_eff / 20)
+        h_eff = self.resolve_effective_horizon(
+            target_horizon=target_horizon,
+            regime=regime,
+            available_horizons=observed_horizons if observed_horizons else None,
+        )
+        h_int = max(1, int(round(h_eff)))
+        if not hasattr(merged, 'attrs'):
+            merged.attrs = {}
+        merged.attrs['effective_horizon_days'] = float(h_eff)
+        horizon_scale = float(np.clip(np.sqrt(max(1.0, h_eff) / 20.0), 0.25, 3.0))
 
         # Regime-dynamic elasticity multiplier (BULL = 1.15, BEAR = 0.85, SIDEWAYS = 1.0)
         regime_str = str(regime).upper()
@@ -10958,7 +11299,13 @@ class EnsembleScoringEngine:
             unclipped_score = z_denoised
 
         # Feature F35.1: Power-law convex transformation with regime-adaptive Richards exponent gamma_tail(R)
-        convex_alpha = np.sign(unclipped_score) * np.clip((np.abs(unclipped_score * 2.0) ** gamma_tail) / gamma_tail, 0.0, 1.0)
+        raw_convex = (np.abs(unclipped_score * 2.0) ** gamma_tail) / gamma_tail
+        smooth_convex = np.where(
+            raw_convex <= 0.80,
+            raw_convex,
+            1.0 - 0.20 / (1.0 + np.maximum(0.0, raw_convex - 0.80) / 0.20),
+        )
+        convex_alpha = np.sign(unclipped_score) * np.clip(smooth_convex, 0.0, 1.0 - 1e-12)
         # Regime-dynamic return multiplier (V7-09: 25.0 in Bull, 20.0 in Normal, 15.0 in High Vol, 10.0 in Crisis)
         if 'BULL' in regime_str or str(regime) == '2':
             regime_multiplier = 25.0
@@ -11210,17 +11557,48 @@ class EnsembleScoringEngine:
             eff_scaling = float(getattr(self, 'cost_scaling_factor', 1.0))
         max_cost_cap = np.where(ov_mask, 0.20, 0.05)
         cost_series = np.minimum(raw_total_cost * eff_scaling, max_cost_cap)
-        # Holding-continuation friction factor (0.65x for already-held symbols) to eliminate sunk entry fee penalties
+        # Holding-continuation friction factor (0.65x for already-held symbols; 0.50x for compounding champions)
         if held_symbols:
             held_set = {str(s).upper() for s in held_symbols}
             is_held = sym_col.str.upper().isin(held_set).values
-            cost_series = np.where(is_held, cost_series * 0.65, cost_series)
-        # Fixed roundtrip friction cost (V7-01: Remove artificial 4.47x multiplier on short-horizon trades)
-        # Leland buffer bands and turnover manager protect against excessive churn
-        friction_cost_pct = cost_series * 100.0
+            # Feature F2: Compounding Champion Retention Hysteresis (ROE >= 18% and Operating Margin >= 18%)
+            is_champion = np.zeros(len(merged), dtype=bool)
+            has_om = 'operating_margin' in merged.columns
+            has_roe = 'roe' in merged.columns
+            if has_om and has_roe:
+                om_vals = pd.to_numeric(merged['operating_margin'], errors='coerce').fillna(0.0).values
+                roe_vals = pd.to_numeric(merged['roe'], errors='coerce').fillna(0.0).values
+                is_champion = (om_vals >= 0.18) & (roe_vals >= 0.18)
+            elif has_om:
+                om_vals = pd.to_numeric(merged['operating_margin'], errors='coerce').fillna(0.0).values
+                is_champion = (om_vals >= 0.18)
+            elif has_roe:
+                roe_vals = pd.to_numeric(merged['roe'], errors='coerce').fillna(0.0).values
+                is_champion = (roe_vals >= 0.18)
+
+            # Lower friction discount to 0.50x for already-held compounding champions, 0.65x for standard held positions
+            held_factor = np.where(is_held & is_champion, 0.50, np.where(is_held, 0.65, 1.0))
+            cost_series = cost_series * held_factor
+        # Amortize roundtrip transaction friction by alpha sleeve holding horizon
+        sleeve_series = merged.get('alpha_sleeve', pd.Series('MEDIUM', index=merged.index))
+        if explicit_horizon is None:
+            med_hor = max(20.0, float(h_eff))
+            slow_hor = max(60.0, float(h_eff))
+            horizon_days_eff = np.where(sleeve_series == 'SLOW', slow_hor, np.where(sleeve_series == 'FAST', 5.0, med_hor))
+            cost_amortization = np.clip(20.0 / horizon_days_eff, 0.167, 1.0)
+        else:
+            horizon_days_eff = np.where(sleeve_series == 'SLOW', 60.0, np.where(sleeve_series == 'FAST', 5.0, 20.0))
+            cost_amortization = np.clip(20.0 / horizon_days_eff, 0.333, 1.0)
+        friction_cost_pct = (cost_series * cost_amortization) * 100.0
         # Preserve expected return proxy in [0.0, 50.0] or [-50.0, 50.0] for version >= 101 Gate 8 synthetic inverse hedge
+        # Exact-neutral scores (ensemble_score == 0.50, i.e. |abs_centered| < 1e-12) must not drift negative from friction deduction.
         min_exp_ret = -50.0 if int(version) >= 101 else 0.0
-        merged['ensemble_expected_return'] = np.clip(raw_exp_ret - friction_cost_pct, min_exp_ret, 50.0)
+        net_exp_ret_raw = np.where(
+            np.abs(abs_centered) < 1e-12,
+            0.0,
+            raw_exp_ret - friction_cost_pct,
+        )
+        merged['ensemble_expected_return'] = np.clip(net_exp_ret_raw, min_exp_ret, 50.0)
 
         # Feature F494 (Phase 104): Realistic Annualized Return Calibration & Ensemble Bridge
         merged['realistic_annualized_cagr'] = EnsembleScoringEngine.calculate_realistic_annualized_cagr(
@@ -11233,6 +11611,9 @@ class EnsembleScoringEngine:
             as_percentage=True,
             is_return=False
         )
+        if (~has_valid).any():
+            merged.loc[~has_valid, 'ensemble_expected_return'] = 0.0
+            merged.loc[~has_valid, 'realistic_annualized_cagr'] = 0.0
         merged['calibrated_annual_cagr'] = merged['realistic_annualized_cagr']
 
         # Apply Sentiment Blacklist filter (zero-weighting for critical disclosure risk)
@@ -11256,7 +11637,7 @@ class EnsembleScoringEngine:
             mkt = str(row.get('market', '')).upper()
             is_krx = mkt in ['KOSPI', 'KOSDAQ', 'KONEX'] or sym.endswith(('.KS', '.KQ'))
             raw_sym = sym.split('.')[0] if '.' in sym else sym
-            if is_krx and len(raw_sym) == 6 and raw_sym[-1] in ['5', '7', '9', 'K', 'L', 'M', 'N', 'O']:
+            if is_krx and len(raw_sym) == 6 and raw_sym[0].isdigit() and raw_sym[-1] in ['5', '7', '9', 'K', 'L', 'M', 'N', 'O']:
                 return True
             # SPAC check
             if '스팩' in name or 'SPAC' in name.upper():
@@ -11359,7 +11740,7 @@ class EnsembleScoringEngine:
                     ret_dict = {}
                     for sym in top_syms:
                         row_s = top_candidates[top_candidates['symbol'] == sym].iloc[0]
-                        exp_r_daily = float(row_s.get('ensemble_expected_return', 0.0)) / (20.0 * 100.0)
+                        exp_r_daily = float(row_s.get('ensemble_expected_return', 0.0)) / (max(1.0, float(h_eff)) * 100.0)
                         import hashlib
                         sym_seed = int(hashlib.md5(str(sym).encode('utf-8'), usedforsecurity=False).hexdigest()[:8], 16) % (2**31)  # nosec B324
                         sym_rng = np.random.RandomState(sym_seed)
@@ -18341,6 +18722,7 @@ class EnsembleScoringEngine:
     compute_beilinson_flach_regulator_coupling = compute_motivic_beilinson_flach_coupling
     compute_motivic_cohomology_coupling = compute_motivic_beilinson_flach_coupling
     compute_beilinson_regulator_coupling = compute_motivic_beilinson_flach_coupling
+    compute_motivic_beilinson_flach_euler_coupling = compute_motivic_beilinson_flach_coupling
 
     # =========================================================================
     # PHASE 28: MOTIVIC GALOIS TANNAKIAN & HEXAHEPTACONTAGONAL STATIC BINDINGS
@@ -18606,7 +18988,7 @@ class EnsembleScoringEngine:
         """
         Phase 24 (R1, Feature F115): Derived Arithmetic Topology & Étale-Motivic Spectral Homotopy Factor Disentanglement Engine.
         """
-        return DerivedArithmeticTopologyCoupler.compute(
+        res_arith = DerivedArithmeticTopologyCoupler.compute(
             pillar_scores=pillar_scores,
             theta_0=theta_0,
             kappa_arithmetic=kappa_arithmetic,
@@ -18618,6 +19000,9 @@ class EnsembleScoringEngine:
             epsilon_reg=epsilon_reg,
             **kwargs
         )
+        if isinstance(res_arith, dict) and "h_arith" not in res_arith and "h_arithmetic" in res_arith:
+            res_arith["h_arith"] = res_arith["h_arithmetic"]
+        return res_arith
 
     compute_etale_motivic_spectral_homotopy_coupling = compute_derived_arithmetic_topology_coupling
     compute_derived_arithmetic_coupling = compute_derived_arithmetic_topology_coupling
@@ -18846,6 +19231,7 @@ class EnsembleScoringEngine:
         )
 
     compute_lurie_topos_coupling = compute_lurie_infinity_topos_coupling
+    compute_lurie_higher_topos_coupling = compute_lurie_infinity_topos_coupling
 
     # =========================================================================
     # PHASE 18: DERIVED ALGEBRAIC GEOMETRY MOTIVIC & ULTRA ALPHA STATIC BINDINGS

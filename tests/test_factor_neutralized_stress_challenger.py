@@ -21,7 +21,7 @@ import pandas as pd
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../trading_system')))
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
-from trading_system.src.core.multi_factor_neutralizer import MultiFactorNeutralizerEngine
+from src.core.multi_factor_neutralizer import MultiFactorNeutralizerEngine
 
 
 class TestMultiFactorNeutralizerStressChallenger(unittest.TestCase):

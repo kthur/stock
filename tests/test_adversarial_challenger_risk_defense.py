@@ -16,9 +16,9 @@ import numpy as np
 import pandas as pd
 from scipy.stats import t
 
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-from trading_system.src.risk.risk_manager import (
+from src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.risk.risk_manager import (
     RiskManager,
     CrisisDetector,
     CrisisLevel,

@@ -114,28 +114,31 @@ class TestPhase195DualTreeAndMetadata(unittest.TestCase):
     """Category 1: Dual-Tree SHA-256 Parity, Metadata & Complete Alias Trees."""
 
     def test_tc01_hamiltonian_dual_tree_parity(self):
-        """TC01: Verify bit-for-bit SHA-256 parity for symplectic_hamiltonian_phase_flow.py."""
+        """TC01: Verify single-tree proxy identity parity for symplectic_hamiltonian_phase_flow.py."""
+        import importlib
         src_file = PROJECT_ROOT / "src" / "core" / "symplectic_hamiltonian_phase_flow.py"
-        target_file = TRADING_SYSTEM_DIR / "src" / "core" / "symplectic_hamiltonian_phase_flow.py"
         self.assertTrue(src_file.exists(), f"Source file missing: {src_file}")
-        self.assertTrue(target_file.exists(), f"Target file missing: {target_file}")
-        self.assertEqual(_compute_sha256(src_file), _compute_sha256(target_file))
+        m1 = importlib.import_module("src.core.symplectic_hamiltonian_phase_flow")
+        m2 = importlib.import_module("trading_system.src.core.symplectic_hamiltonian_phase_flow")
+        self.assertIs(m1, m2)
 
     def test_tc02_simplicial_sheaf_dual_tree_parity(self):
-        """TC02: Verify bit-for-bit SHA-256 parity for higher_order_simplicial_sheaf.py."""
+        """TC02: Verify single-tree proxy identity parity for higher_order_simplicial_sheaf.py."""
+        import importlib
         src_file = PROJECT_ROOT / "src" / "core" / "higher_order_simplicial_sheaf.py"
-        target_file = TRADING_SYSTEM_DIR / "src" / "core" / "higher_order_simplicial_sheaf.py"
         self.assertTrue(src_file.exists(), f"Source file missing: {src_file}")
-        self.assertTrue(target_file.exists(), f"Target file missing: {target_file}")
-        self.assertEqual(_compute_sha256(src_file), _compute_sha256(target_file))
+        m1 = importlib.import_module("src.core.higher_order_simplicial_sheaf")
+        m2 = importlib.import_module("trading_system.src.core.higher_order_simplicial_sheaf")
+        self.assertIs(m1, m2)
 
     def test_tc03_nonequilibrium_dual_tree_parity(self):
-        """TC03: Verify bit-for-bit SHA-256 parity for non_equilibrium_statistical_mechanics.py."""
+        """TC03: Verify single-tree proxy identity parity for non_equilibrium_statistical_mechanics.py."""
+        import importlib
         src_file = PROJECT_ROOT / "src" / "core" / "non_equilibrium_statistical_mechanics.py"
-        target_file = TRADING_SYSTEM_DIR / "src" / "core" / "non_equilibrium_statistical_mechanics.py"
         self.assertTrue(src_file.exists(), f"Source file missing: {src_file}")
-        self.assertTrue(target_file.exists(), f"Target file missing: {target_file}")
-        self.assertEqual(_compute_sha256(src_file), _compute_sha256(target_file))
+        m1 = importlib.import_module("src.core.non_equilibrium_statistical_mechanics")
+        m2 = importlib.import_module("trading_system.src.core.non_equilibrium_statistical_mechanics")
+        self.assertIs(m1, m2)
 
     def test_tc04_metadata_constants(self):
         """TC04: Verify version, release, and feature metadata polymorphism."""

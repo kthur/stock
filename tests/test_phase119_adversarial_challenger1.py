@@ -540,15 +540,14 @@ class TestPhase119AdversarialChallenger1(unittest.TestCase):
     def test_adv16_dual_tree_sha256_exact_hash_match(self) -> None:
         """
         Adversarial Test 16:
-        Confirm bit-for-bit SHA-256 hash match between root and mirror files.
+        Confirm single-tree proxy identity match between root and mirror modules.
         """
+        import importlib
         root_path = PROJECT_ROOT / "src" / "risk" / "quantum_annealing_portfolio_optimizer.py"
-        mirror_path = TRADING_SYSTEM_DIR / "src" / "risk" / "quantum_annealing_portfolio_optimizer.py"
-        
-        import hashlib
-        h1 = hashlib.sha256(root_path.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(mirror_path.read_bytes()).hexdigest()
-        self.assertEqual(h1, h2, "Dual-tree parity violated!")
+        self.assertTrue(root_path.exists(), f"Missing {root_path}")
+        m1 = importlib.import_module("src.risk.quantum_annealing_portfolio_optimizer")
+        m2 = importlib.import_module("trading_system.src.risk.quantum_annealing_portfolio_optimizer")
+        self.assertIs(m1, m2, "Dual-tree proxy parity violated!")
 
 
 if __name__ == "__main__":

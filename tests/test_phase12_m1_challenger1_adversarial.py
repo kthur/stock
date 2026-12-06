@@ -30,7 +30,7 @@ import pytest
 from scipy.stats import spearmanr
 
 try:
-    from trading_system.src.ai.ensemble_scorer import (
+    from src.ai.ensemble_scorer import (
         EnsembleScoringEngine,
         YangMillsGaugeFieldCoupler,
         apply_tetradecagonal_hyperbolic_deadband,

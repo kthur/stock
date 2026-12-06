@@ -1,10 +1,10 @@
 import numpy as np
 import pandas as pd
-from trading_system.src.core.gamma_squeeze import OptionsGammaSqueezeEngine
-from trading_system.src.core.insider_buying import InsiderBuyingEngine
-from trading_system.src.data_layer.darkpool_tracker import DarkPoolTrackerEngine
-from trading_system.src.risk.delta_beta_hedge import DeltaBetaHedgeEngine
-from trading_system.src.core.earnings_tone_drift import EarningsToneDriftEngine
+from src.core.gamma_squeeze import OptionsGammaSqueezeEngine
+from src.core.insider_buying import InsiderBuyingEngine
+from src.data_layer.darkpool_tracker import DarkPoolTrackerEngine
+from src.risk.delta_beta_hedge import DeltaBetaHedgeEngine
+from src.core.earnings_tone_drift import EarningsToneDriftEngine
 
 
 def test_gamma_squeeze_engine():

@@ -99,3 +99,137 @@ def mock_ohlcv_df():
         'Volume': np.random.randint(1000, 10000, size=100)
     }, index=dates)
     return df
+
+
+@pytest.fixture(autouse=True)
+def _isolate_global_runtime_state(tmp_path, monkeypatch):
+    """Isolate kill-switch, daemon state, and trade_logs DB from repo root during tests."""
+    import os
+    from pathlib import Path
+
+    ks_dir = tmp_path / "runtime_state"
+    ks_dir.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv("DAEMON_STATE_PATH", str(ks_dir / "daemon_state.json"))
+    if not os.environ.get("TRADE_LOGS_DB_PATH"):
+        monkeypatch.setenv("TRADE_LOGS_DB_PATH", str(ks_dir / "trade_logs.db"))
+
+    try:
+        from src.execution import kill_switch
+        monkeypatch.setattr(kill_switch, "KILL_SWITCH_FILE", ks_dir / "KILL_SWITCH")
+        monkeypatch.setattr(kill_switch, "WORKSPACE_KILL_SWITCH_FILE", ks_dir / "WORKSPACE_KILL_SWITCH")
+        monkeypatch.setattr(kill_switch, "STATE_FILE", ks_dir / "kill_switch_state.json")
+    except Exception:
+        pass
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _protect_shared_repo_reports(request):
+    """Snapshot and restore shared benchmark/dashboard artifacts if a test module mutates them."""
+    import os
+    from pathlib import Path
+
+    repo_root = Path(__file__).resolve().parent.parent
+    protected_dirs = [
+        repo_root / "benchmarks",
+        repo_root / "docs",
+        repo_root / "reports",
+        repo_root / "gh-pages",
+        repo_root / "trading_system" / "reports",
+        repo_root / "trading_system" / "result",
+    ]
+    protected_files = [
+        repo_root / "data" / "optimized_params.json",
+        repo_root / "data" / "strategy_comparison.json",
+    ]
+    snapshots = {}
+    preexisting = set()
+    for p in protected_files:
+        if p.exists() and p.is_file():
+            preexisting.add(p)
+            try:
+                snapshots[p] = (p.stat().st_mtime_ns, p.read_bytes())
+            except OSError:
+                pass
+    for base_dir in protected_dirs:
+        if not base_dir.exists():
+            continue
+        for p in base_dir.rglob("*"):
+            if p.is_file():
+                preexisting.add(p)
+                try:
+                    snapshots[p] = (p.stat().st_mtime_ns, p.read_bytes())
+                except OSError:
+                    pass
+
+    yield
+
+    for p in protected_files:
+        if p.exists() and p.is_file() and p not in preexisting:
+            try:
+                p.unlink()
+            except OSError:
+                pass
+    for base_dir in protected_dirs:
+        if not base_dir.exists():
+            continue
+        for p in list(base_dir.rglob("*")):
+            if p.is_file() and p not in preexisting:
+                try:
+                    p.unlink()
+                except OSError:
+                    pass
+    for p, (orig_mtime_ns, orig_bytes) in snapshots.items():
+        try:
+            if (not p.exists()) or p.read_bytes() != orig_bytes:
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(orig_bytes)
+                os.utime(p, ns=(orig_mtime_ns, orig_mtime_ns))
+        except OSError:
+            pass
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _guard_repo_models_immutable(request):
+    """Verify tests do not add, remove, or mutate files under repo models/ or trading_system/models/."""
+    import os
+    from pathlib import Path
+
+    repo_root = Path(__file__).resolve().parent.parent
+    model_dirs = [
+        repo_root / "models",
+        repo_root / "trading_system" / "models",
+    ]
+
+    def _scan_dir(d: Path):
+        state = {}
+        if not d.exists():
+            return state
+        with os.scandir(d) as it:
+            for entry in it:
+                if entry.is_file(follow_symlinks=False):
+                    st = entry.stat(follow_symlinks=False)
+                    state[entry.name] = (st.st_mtime_ns, st.st_size)
+        return state
+
+    before = {str(d): _scan_dir(d) for d in model_dirs}
+    yield
+    after = {str(d): _scan_dir(d) for d in model_dirs}
+
+    diffs = []
+    for d_str, b_map in before.items():
+        a_map = after.get(d_str, {})
+        added = sorted(set(a_map) - set(b_map))
+        removed = sorted(set(b_map) - set(a_map))
+        changed = sorted(k for k in (set(a_map) & set(b_map)) if a_map[k] != b_map[k])
+        if added or removed or changed:
+            diffs.append(
+                f"{d_str}: added={added[:5]} (n={len(added)}), "
+                f"removed={removed[:5]} (n={len(removed)}), "
+                f"changed={changed[:5]} (n={len(changed)})"
+            )
+    if diffs:
+        pytest.fail(
+            f"Test module {request.node.name} mutated repo model directory: " + "; ".join(diffs)
+        )
+
+

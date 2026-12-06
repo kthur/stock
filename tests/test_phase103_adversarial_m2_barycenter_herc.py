@@ -38,7 +38,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.risk.unified_portfolio_allocator import (
+from src.risk.unified_portfolio_allocator import (
     UnifiedPortfolioAllocator,
     compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_53_fisher_rao_barycenter_blend,
     compute_phase103_barycenter,
@@ -47,8 +47,8 @@ from trading_system.src.risk.unified_portfolio_allocator import (
     higher_homology_53_barycenter,
     lmbmwdh53_barycenter,
 )
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
-from trading_system.src.analysis.portfolio_optimizer import calculate_herc_weights
+from src.risk.portfolio_allocator import PortfolioAllocator
+from src.analysis.portfolio_optimizer import calculate_herc_weights
 
 
 # =========================================================================

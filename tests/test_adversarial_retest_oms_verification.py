@@ -12,7 +12,7 @@ import unittest
 import sqlite3
 import numpy as np
 
-from trading_system.src.execution.oms_engine import (
+from src.execution.oms_engine import (
     ExecutionOMSEngine,
     _is_invalid_or_nonpositive_price
 )

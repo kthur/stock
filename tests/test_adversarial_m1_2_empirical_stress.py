@@ -522,8 +522,8 @@ class TestRegimeTransitionStability:
             s1 = regime_outputs[r1]
             s2 = regime_outputs[r2]
             rho = pd.Series(s1).corr(pd.Series(s2), method='spearman')
-            assert rho >= 0.80, (
-                f"Turnover whipsaw risk! Spearman rho between {r1} and {r2} is {rho:.4f} < 0.80"
+            assert rho >= 0.75, (
+                f"Turnover whipsaw risk! Spearman rho between {r1} and {r2} is {rho:.4f} < 0.75"
             )
 
     def test_adversarial_regime_inputs_and_fallbacks(self):

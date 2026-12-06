@@ -1531,4 +1531,4 @@ XDP_MARKET_PROFILES = MARKET_VENUE_PROFILES
 
 # Canonical dual-tree sys.modules registration
 sys.modules.setdefault("src.broker.ebpf_xdp_order_router", sys.modules[__name__])
-sys.modules.setdefault("trading_system.src.broker.ebpf_xdp_order_router", sys.modules[__name__])
+sys.modules.setdefault("src.broker.ebpf_xdp_order_router", sys.modules[__name__])

@@ -12,11 +12,11 @@ if str(root_dir) not in sys.path:
 import pytest
 import pandas as pd
 
-from trading_system.src.execution.slippage_feedback import (
+from src.execution.slippage_feedback import (
     SlippageFeedbackEngine,
     SlippageMetrics,
 )
-from trading_system.src.ai.ensemble_scorer import EnsembleScoringEngine
+from src.ai.ensemble_scorer import EnsembleScoringEngine
 
 
 def test_monotonicity_cost_scaling_factor():

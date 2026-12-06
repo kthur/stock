@@ -33,7 +33,7 @@ for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from trading_system.src.risk.tax_loss_harvesting_optimizer import (  # noqa: E402
+from src.risk.tax_loss_harvesting_optimizer import (  # noqa: E402
     TaxLot,
     TaxHarvestingPlan,
     WashSaleTracker,

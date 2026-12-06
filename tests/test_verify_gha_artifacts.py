@@ -3,7 +3,7 @@ import tempfile
 from pathlib import Path
 import pytest
 
-from trading_system.scripts.verify_gha_artifacts import (
+from scripts.verify_gha_artifacts import (
     MARKETS,
     STRATEGIES,
     STRATEGY_PANEL_ALIASES,

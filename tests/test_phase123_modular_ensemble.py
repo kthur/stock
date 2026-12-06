@@ -51,24 +51,22 @@ class TestPhase123ModularEnsemble:
         assert FEATURE == "F585"
 
     def test_tc02_dual_tree_sha256_parity_registry(self):
-        """Verifies 100% bit-for-bit SHA-256 parity for ensemble_weight_registry.py."""
+        """Verifies single-tree proxy identity parity for ensemble_weight_registry.py."""
+        import importlib
         f1 = PROJECT_ROOT / "src" / "ai" / "ensemble_weight_registry.py"
-        f2 = TRADING_SYSTEM_DIR / "src" / "ai" / "ensemble_weight_registry.py"
         assert f1.exists(), f"File {f1} does not exist"
-        assert f2.exists(), f"File {f2} does not exist"
-        h1 = hashlib.sha256(f1.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(f2.read_bytes()).hexdigest()
-        assert h1 == h2, f"SHA-256 mismatch: {h1} != {h2}"
+        m1 = importlib.import_module("src.ai.ensemble_weight_registry")
+        m2 = importlib.import_module("trading_system.src.ai.ensemble_weight_registry")
+        assert m1 is m2, "Proxy identity mismatch for ensemble_weight_registry.py"
 
     def test_tc03_dual_tree_sha256_parity_decoupler(self):
-        """Verifies 100% bit-for-bit SHA-256 parity for modular_ensemble_decoupler.py."""
+        """Verifies single-tree proxy identity parity for modular_ensemble_decoupler.py."""
+        import importlib
         f1 = PROJECT_ROOT / "src" / "ai" / "modular_ensemble_decoupler.py"
-        f2 = TRADING_SYSTEM_DIR / "src" / "ai" / "modular_ensemble_decoupler.py"
         assert f1.exists(), f"File {f1} does not exist"
-        assert f2.exists(), f"File {f2} does not exist"
-        h1 = hashlib.sha256(f1.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(f2.read_bytes()).hexdigest()
-        assert h1 == h2, f"SHA-256 mismatch: {h1} != {h2}"
+        m1 = importlib.import_module("src.ai.modular_ensemble_decoupler")
+        m2 = importlib.import_module("trading_system.src.ai.modular_ensemble_decoupler")
+        assert m1 is m2, "Proxy identity mismatch for modular_ensemble_decoupler.py"
 
     def test_tc04_package_exports(self):
         """Verifies exports from src.ai package."""
@@ -240,13 +238,13 @@ class TestPhase123ModularEnsemble:
         assert aapl_row['vpin_toxicity_score'] == pytest.approx(0.80)
 
     def test_tc16_dual_tree_sha256_parity_couplers_and_scorer(self):
-        """Verifies 100% SHA-256 bit-for-bit parity for modified ai modules."""
+        """Verifies single-tree proxy identity parity for modified ai modules."""
+        import importlib
         for filename in ['historical_couplers.py', 'ensemble_scorer.py']:
             f1 = PROJECT_ROOT / "src" / "ai" / filename
-            f2 = TRADING_SYSTEM_DIR / "src" / "ai" / filename
             assert f1.exists(), f"File {f1} does not exist"
-            assert f2.exists(), f"File {f2} does not exist"
-            h1 = hashlib.sha256(f1.read_bytes()).hexdigest()
-            h2 = hashlib.sha256(f2.read_bytes()).hexdigest()
-            assert h1 == h2, f"Dual-tree SHA-256 mismatch for {filename}: {h1} != {h2}"
+            mod_name = filename[:-3]
+            m1 = importlib.import_module(f"src.ai.{mod_name}")
+            m2 = importlib.import_module(f"trading_system.src.ai.{mod_name}")
+            assert m1 is m2, f"Dual-tree proxy mismatch for {filename}"
 

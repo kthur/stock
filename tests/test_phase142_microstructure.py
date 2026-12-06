@@ -149,7 +149,7 @@ def test_tc07_continuous_winner_expansion_multiplier():
     d1_lower = 0.05 - b1["SYM"][0]
     assert d1_upper == pytest.approx(d1_lower, rel=1e-3)
 
-    # 2. Moderate gain (z = 2.0) -> m_upper = 1.60
+    # 2. Moderate gain (z = 2.0) -> m_upper = 1.75 (1.0 + 1.5 * z_clip)
     u2 = 2.0 * vol_5d
     b2 = opt.compute_leland_bands(
         {"SYM": 0.05},
@@ -157,9 +157,9 @@ def test_tc07_continuous_winner_expansion_multiplier():
         unrealized_returns={"SYM": u2},
     )
     m2_upper = (b2["SYM"][2] - 0.05) / d1_lower
-    assert m2_upper == pytest.approx(1.60, abs=0.05)
+    assert m2_upper == pytest.approx(1.75, abs=0.05)
 
-    # 3. High gain (z >= 3.0) -> m_upper = 2.20
+    # 3. High gain (z >= 3.0) -> m_upper = 2.50 (1.0 + 1.5 * 1.0)
     u3 = 3.5 * vol_5d
     b3 = opt.compute_leland_bands(
         {"SYM": 0.05},
@@ -167,7 +167,7 @@ def test_tc07_continuous_winner_expansion_multiplier():
         unrealized_returns={"SYM": u3},
     )
     m3_upper = (b3["SYM"][2] - 0.05) / d1_lower
-    assert m3_upper == pytest.approx(2.20, abs=0.05)
+    assert m3_upper == pytest.approx(2.50, abs=0.05)
 
 
 def test_tc08_continuous_loser_contraction_multiplier():

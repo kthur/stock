@@ -243,7 +243,7 @@ Allocated Capital: 30.00% (    30,000,000)
 def test_merge_portfolio_allocation_multi_market(tmp_path):
     """Verify merge_portfolio_allocation re-normalizes 5 market files to <= max_alloc and writes cash balance."""
     try:
-        from trading_system.merge_predictions import merge_portfolio_allocation
+        from merge_predictions import merge_portfolio_allocation
     except ModuleNotFoundError:
         from merge_predictions import merge_portfolio_allocation
 
@@ -495,7 +495,7 @@ Remaining Cash    : 82.50% (    82,500,000)
 
 
 def test_merge_portfolio_allocation_robust_tokens_and_scientific(tmp_path):
-    from trading_system.merge_predictions import merge_portfolio_allocation
+    from merge_predictions import merge_portfolio_allocation
 
     sp500_dir = tmp_path / "result-SP500"
     sp500_dir.mkdir()

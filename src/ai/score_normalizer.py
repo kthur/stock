@@ -5,17 +5,31 @@ Eliminates scale, mean, and variance disparities across heterogeneous strategy s
 while strictly preserving NaNs for missing factors.
 """
 
+from collections import defaultdict
 import logging
 from typing import List, Optional, Union
 import numpy as np
 import pandas as pd
 from scipy.special import erf
+from scipy.stats import rankdata
 try:
     from scipy.stats import t as student_t_dist
 except ImportError:
     student_t_dist = None
 
 logger = logging.getLogger(__name__)
+
+
+def _student_t4_cdf(z: np.ndarray) -> np.ndarray:
+    """
+    Exact closed-form CDF for Student-t distribution with nu = 4.0:
+      F_4(z) = 0.5 + z * (z^2 + 6) / (2 * (z^2 + 4)^(3/2))
+    Matches scipy.stats.t.cdf(z, df=4.0) to machine precision (< 1e-14)
+    without SciPy per-column dispatch overhead.
+    """
+    z_arr = np.asarray(z, dtype=np.float64)
+    z_sq = z_arr * z_arr
+    return 0.5 + (z_arr * (z_sq + 6.0)) / (2.0 * np.power(z_sq + 4.0, 1.5))
 
 
 class CrossSectionalScoreNormalizer:
@@ -101,256 +115,283 @@ class CrossSectionalScoreNormalizer:
         if df.empty:
             return df.copy()
 
-        out_df = df.copy()
-        orig_index = out_df.index
-        has_dup_index = bool(orig_index.duplicated().any())
-        if has_dup_index:
-            out_df = out_df.reset_index(drop=True)
-
-        valid_cols = [c for c in strategy_cols if c in out_df.columns]
+        valid_cols = [c for c in strategy_cols if c in df.columns]
         if not valid_cols:
             return df.copy()
 
-        # Ensure float dtype on valid columns to avoid pandas incompatible dtype warnings
+        # Extract single contiguous (N, K) float64 matrix without per-group pandas .loc indexing
+        x_cols = []
         for col in valid_cols:
-            out_df[col] = pd.to_numeric(out_df[col], errors='coerce').astype(float)
+            col_s = df[col]
+            if pd.api.types.is_numeric_dtype(col_s):
+                arr = col_s.to_numpy(dtype=np.float64, copy=False)
+            else:
+                arr = pd.to_numeric(col_s, errors='coerce').to_numpy(dtype=np.float64, copy=False)
+            x_cols.append(arr)
+        X_work = np.column_stack(x_cols).astype(np.float64, copy=False)
+        X_out = np.full(X_work.shape, np.nan, dtype=np.float64)
 
-        # Partition by market and/or sector if available
-        has_market = market_col is not None and market_col in out_df.columns and out_df[market_col].notna().any()
-        has_sector = sector_col is not None and sector_col in out_df.columns and out_df[sector_col].notna().any()
+        has_market = market_col is not None and market_col in df.columns and df[market_col].notna().any()
+        has_sector = sector_col is not None and sector_col in df.columns and df[sector_col].notna().any()
+        min_n = self.min_symbols_per_market
 
         if has_market and has_sector:
-            mkt_clean = out_df[market_col].fillna('UNKNOWN').astype(str)
-            sec_clean = out_df[sector_col].fillna('UNKNOWN').astype(str)
-            group_key = mkt_clean + "__" + sec_clean
-            sector_groups = out_df.groupby(group_key, dropna=False).groups
-            small_indices = []
+            mkt_vals = df[market_col].fillna('UNKNOWN').astype(str).tolist()
+            sec_vals = df[sector_col].fillna('UNKNOWN').astype(str).tolist()
+            sec_groups: dict = defaultdict(list)
+            for pos, (m_v, s_v) in enumerate(zip(mkt_vals, sec_vals)):
+                sec_groups[f"{m_v}__{s_v}"].append(pos)
 
-            for grp_val, group_idx in sector_groups.items():
-                if len(group_idx) >= self.min_symbols_per_market:
-                    sub_df = out_df.loc[group_idx, valid_cols]
-                    out_df.loc[group_idx, valid_cols] = self._normalize_matrix(sub_df, eff_method)
+            small_positions: List[int] = []
+            for idxs in sec_groups.values():
+                if len(idxs) >= min_n:
+                    pos_arr = np.asarray(idxs, dtype=np.intp)
+                    X_out[pos_arr] = self._normalize_numpy(X_work[pos_arr], eff_method)
                 else:
-                    small_indices.extend(list(group_idx))
+                    small_positions.extend(idxs)
 
-            # Handle small (market, sector) groups via market fallback
-            if small_indices:
-                small_df = out_df.loc[small_indices]
-                mkt_groups = small_df.groupby(mkt_clean.loc[small_indices], dropna=False).groups
-                still_small_indices = []
-                for mkt_val, group_idx in mkt_groups.items():
-                    if len(group_idx) >= self.min_symbols_per_market:
-                        sub_df = out_df.loc[group_idx, valid_cols]
-                        out_df.loc[group_idx, valid_cols] = self._normalize_matrix(sub_df, eff_method)
+            if small_positions:
+                mkt_groups: dict = defaultdict(list)
+                for pos in small_positions:
+                    mkt_groups[mkt_vals[pos]].append(pos)
+                still_small: List[int] = []
+                for idxs in mkt_groups.values():
+                    if len(idxs) >= min_n:
+                        pos_arr = np.asarray(idxs, dtype=np.intp)
+                        X_out[pos_arr] = self._normalize_numpy(X_work[pos_arr], eff_method)
                     else:
-                        still_small_indices.extend(list(group_idx))
+                        still_small.extend(idxs)
 
-                # Handle remaining small groups via regional/global fallback
-                if still_small_indices:
-                    still_small_df = out_df.loc[still_small_indices]
-                    region_series = still_small_df[market_col].fillna('UNKNOWN').astype(str).map(
-                        lambda m: self.REGION_MAP.get(m.upper(), 'GLOBAL')
-                    ).fillna('GLOBAL')
-                    region_groups = still_small_df.groupby(region_series, dropna=False).groups
-                    for region, actual_idx in region_groups.items():
-                        sub_small = out_df.loc[actual_idx, valid_cols]
-                        out_df.loc[actual_idx, valid_cols] = self._normalize_matrix(sub_small, eff_method)
+                if still_small:
+                    reg_groups: dict = defaultdict(list)
+                    region_map = self.REGION_MAP
+                    for pos in still_small:
+                        reg_groups[region_map.get(mkt_vals[pos].upper(), 'GLOBAL')].append(pos)
+                    for idxs in reg_groups.values():
+                        pos_arr = np.asarray(idxs, dtype=np.intp)
+                        X_out[pos_arr] = self._normalize_numpy(X_work[pos_arr], eff_method)
         elif has_market:
-            mkt_clean_series = out_df[market_col].fillna('UNKNOWN').astype(str)
-            market_groups = out_df.groupby(mkt_clean_series, dropna=False).groups
-            small_indices = []
+            mkt_vals = df[market_col].fillna('UNKNOWN').astype(str).tolist()
+            mkt_groups = defaultdict(list)
+            for pos, m_v in enumerate(mkt_vals):
+                mkt_groups[m_v].append(pos)
 
-            for mkt_val, group_idx in market_groups.items():
-                if len(group_idx) >= self.min_symbols_per_market:
-                    sub_df = out_df.loc[group_idx, valid_cols]
-                    out_df.loc[group_idx, valid_cols] = self._normalize_matrix(sub_df, eff_method)
+            small_positions = []
+            for idxs in mkt_groups.values():
+                if len(idxs) >= min_n:
+                    pos_arr = np.asarray(idxs, dtype=np.intp)
+                    X_out[pos_arr] = self._normalize_numpy(X_work[pos_arr], eff_method)
                 else:
-                    small_indices.extend(list(group_idx))
+                    small_positions.extend(idxs)
 
-            # Handle small market groups via regional fallback or global fallback
-            if small_indices:
-                small_df = out_df.loc[small_indices]
-                region_series = small_df[market_col].fillna('UNKNOWN').astype(str).map(
-                    lambda m: self.REGION_MAP.get(m.upper(), 'GLOBAL')
-                ).fillna('GLOBAL')
-                region_groups = small_df.groupby(region_series, dropna=False).groups
-                for region, actual_idx in region_groups.items():
-                    sub_small = out_df.loc[actual_idx, valid_cols]
-                    out_df.loc[actual_idx, valid_cols] = self._normalize_matrix(sub_small, eff_method)
+            if small_positions:
+                reg_groups = defaultdict(list)
+                region_map = self.REGION_MAP
+                for pos in small_positions:
+                    reg_groups[region_map.get(mkt_vals[pos].upper(), 'GLOBAL')].append(pos)
+                for idxs in reg_groups.values():
+                    pos_arr = np.asarray(idxs, dtype=np.intp)
+                    X_out[pos_arr] = self._normalize_numpy(X_work[pos_arr], eff_method)
         elif has_sector:
-            sec_clean_series = out_df[sector_col].fillna('UNKNOWN').astype(str)
-            sector_groups = out_df.groupby(sec_clean_series, dropna=False).groups
-            small_indices = []
+            sec_vals = df[sector_col].fillna('UNKNOWN').astype(str).tolist()
+            sec_groups = defaultdict(list)
+            for pos, s_v in enumerate(sec_vals):
+                sec_groups[s_v].append(pos)
 
-            for sec_val, group_idx in sector_groups.items():
-                if len(group_idx) >= self.min_symbols_per_market:
-                    sub_df = out_df.loc[group_idx, valid_cols]
-                    out_df.loc[group_idx, valid_cols] = self._normalize_matrix(sub_df, eff_method)
+            small_positions = []
+            for idxs in sec_groups.values():
+                if len(idxs) >= min_n:
+                    pos_arr = np.asarray(idxs, dtype=np.intp)
+                    X_out[pos_arr] = self._normalize_numpy(X_work[pos_arr], eff_method)
                 else:
-                    small_indices.extend(list(group_idx))
+                    small_positions.extend(idxs)
 
-            if small_indices:
-                out_df.loc[small_indices, valid_cols] = self._normalize_matrix(out_df.loc[small_indices, valid_cols], eff_method)
+            if small_positions:
+                pos_arr = np.asarray(small_positions, dtype=np.intp)
+                X_out[pos_arr] = self._normalize_numpy(X_work[pos_arr], eff_method)
         else:
-            out_df[valid_cols] = self._normalize_matrix(out_df[valid_cols], eff_method)
+            X_out = self._normalize_numpy(X_work, eff_method)
 
-        if has_dup_index:
-            out_df.index = orig_index
+        norm_df = pd.DataFrame(X_out, index=df.index, columns=valid_cols)
+        if len(valid_cols) == len(df.columns) and list(df.columns) == valid_cols:
+            return norm_df
+        valid_set = set(valid_cols)
+        other_cols = [c for c in df.columns if c not in valid_set]
+        if not other_cols:
+            return norm_df.reindex(columns=df.columns)
+        out_df = pd.concat([df[other_cols], norm_df], axis=1)
+        if list(out_df.columns) != list(df.columns):
+            out_df = out_df.reindex(columns=df.columns)
         return out_df
 
-    def _normalize_matrix(self, sub_df: pd.DataFrame, method: str) -> pd.DataFrame:
-        norm_df = pd.DataFrame(index=sub_df.index, columns=sub_df.columns, dtype=float)
+    def _normalize_numpy(self, X_in: np.ndarray, method: str) -> np.ndarray:
+        n_rows, n_cols = X_in.shape
+        out_arr = np.full((n_rows, n_cols), np.nan, dtype=np.float64)
+        if n_rows == 0 or n_cols == 0:
+            return out_arr
 
-        for col in sub_df.columns:
-            s = pd.to_numeric(sub_df[col], errors='coerce')
-            valid_mask = s.notna() & np.isfinite(s)
-            n_valid = int(valid_mask.sum())
+        method_clean = method.lower()
+        is_rank = method_clean in ('rank_percentile', 'percentile_rank', 'rank')
+        is_gauss = method_clean in ('winsorized_zscore', 'zscore')
+        is_t4 = method_clean in (
+            'student_t', 'student_t_zscore', 'student_t_4',
+            'student_t_nu4', 'student_t_cdf', 't_student',
+        )
 
-            if n_valid == 0:
-                norm_df[col] = np.nan
-            elif n_valid == 1:
-                # Single observation receives neutral midpoint
-                norm_df.loc[valid_mask, col] = 0.50
+        # Fast pure-NumPy vectorized path when all entries are finite and no sparse-zero blocks exist
+        if n_rows >= 2 and (is_gauss or is_t4) and np.isfinite(X_in).all():
+            if n_rows >= 4:
+                col_nonneg = (X_in >= 0.0).all(axis=0)
+                zero_mask = (X_in == 0.0)
+                zero_frac = zero_mask.mean(axis=0)
+                has_sparse_zero = bool(
+                    np.any(
+                        col_nonneg
+                        & zero_mask.any(axis=0)
+                        & (~zero_mask.all(axis=0))
+                        & (zero_frac > 0.20)
+                    )
+                )
             else:
-                vals = s.loc[valid_mask].values
-                val_std = float(np.std(vals))
-                if val_std < 1e-6:
-                    norm_df.loc[valid_mask, col] = 0.50
+                has_sparse_zero = False
+
+            if not has_sparse_zero:
+                col_stds = np.std(X_in, axis=0)
+                const_cols = col_stds < 1e-6
+
+                q005 = np.percentile(X_in, 0.5, axis=0)
+                q995 = np.percentile(X_in, 99.5, axis=0)
+                W = np.clip(X_in, q005, q995)
+                med = np.median(W, axis=0)
+                mad = np.median(np.abs(W - med), axis=0)
+                robust_std = 1.4826 * mad
+                low_mad = robust_std < 1e-6
+                if np.any(low_mad):
+                    sample_std = np.std(W, axis=0)
+                    robust_std = np.where(low_mad, np.where(sample_std > 1e-6, sample_std, 1.0), robust_std)
+                denom = np.where(robust_std > 1e-6, robust_std, 1.0)
+                z = (W - med) / denom
+
+                if is_t4:
+                    z_clipped = np.clip(z, -12.0, 12.0)
+                    cdf_vals = _student_t4_cdf(z_clipped)
                 else:
-                    method_clean = method.lower()
-                    if method_clean in ('rank_percentile', 'percentile_rank', 'rank'):
-                        # (Rank - 0.5) / N uniformly distributed in (0, 1) with standard 'average' tie handling
-                        rank_s = pd.Series(vals).rank(ascending=True, method='average')
-                        norm_vals = ((rank_s - 0.5) / float(n_valid)).clip(0.005, 0.995)
+                    z_clipped = np.clip(z, -8.0, 8.0)
+                    cdf_vals = 0.5 * (1.0 + erf(z_clipped / np.sqrt(2.0)))
 
-                        # V8-MED-09 Fix: Relax threshold from n_valid >= 10 to n_valid >= 4
-                        # to protect small sectors (4-9 stocks) from artificial down-ranking on sparse zero factors
-                        is_exact_zero = (vals == 0.0)
-                        if (
-                            n_valid >= 4
-                            and (vals >= 0.0).all()
-                            and is_exact_zero.any()
-                            and not is_exact_zero.all()
-                            and (is_exact_zero.sum() / float(n_valid)) > 0.20
-                        ):
-                            nz_mask = ~is_exact_zero
-                            norm_vals = np.full(n_valid, 0.50, dtype=np.float64)
-                            if nz_mask.sum() > 1:
-                                nz_vals = vals[nz_mask]
-                                nz_rank = pd.Series(nz_vals).rank(ascending=True, method='average')
-                                nz_norm = (0.52 + 0.475 * ((nz_rank - 0.5) / float(len(nz_vals)))).clip(0.52, 0.995)
-                                norm_vals[nz_mask] = nz_norm.values
-                            elif nz_mask.sum() == 1:
-                                norm_vals[nz_mask] = 0.75
+                res = np.clip(np.nan_to_num(cdf_vals, nan=0.50, posinf=0.995, neginf=0.005), 0.005, 0.995)
+                if np.any(const_cols):
+                    res[:, const_cols] = 0.50
+                return res
 
-                        norm_df.loc[valid_mask, col] = norm_vals.values if isinstance(norm_vals, pd.Series) else norm_vals
-                    elif method_clean in ('winsorized_zscore', 'zscore'):
-                        # V8-MED-09 Fix: Add inactive 0-score block isolation for N >= 4
-                        # matching rank_percentile to protect inactive stocks in sparse factors
-                        # from artificial negative z-score penalty.
-                        is_exact_zero = (vals == 0.0)
-                        if (
-                            n_valid >= 4
-                            and (vals >= 0.0).all()
-                            and is_exact_zero.any()
-                            and not is_exact_zero.all()
-                            and (is_exact_zero.sum() / float(n_valid)) > 0.20
-                        ):
-                            nz_mask = ~is_exact_zero
-                            norm_vals = np.full(n_valid, 0.50, dtype=np.float64)
-                            if nz_mask.sum() > 1:
-                                nz_vals = vals[nz_mask]
-                                q005 = np.percentile(nz_vals, 0.5)
-                                q995 = np.percentile(nz_vals, 99.5)
-                                w_vals = np.clip(nz_vals, q005, q995)
-                                med = float(np.median(w_vals))
-                                mad = float(np.median(np.abs(w_vals - med)))
-                                robust_std = 1.4826 * mad
-                                if robust_std < 1e-6:
-                                    sample_std = float(np.std(w_vals))
-                                    robust_std = sample_std if sample_std > 1e-6 else 1.0
-                                z = (w_vals - med) / (robust_std if robust_std > 1e-6 else 1.0)
-                                z_clipped = np.clip(z, -8.0, 8.0)
-                                phi_z = 0.5 * (1.0 + erf(z_clipped / np.sqrt(2.0)))
-                                phi_clean = np.nan_to_num(phi_z, nan=0.50, posinf=0.995, neginf=0.005)
-                                nz_norm = (0.52 + 0.475 * phi_clean).clip(0.52, 0.995)
-                                norm_vals[nz_mask] = nz_norm
-                            elif nz_mask.sum() == 1:
-                                norm_vals[nz_mask] = 0.75
-                            norm_df.loc[valid_mask, col] = norm_vals
+        for j in range(n_cols):
+            arr_full = X_in[:, j]
+            valid_mask_arr = np.isfinite(arr_full)
+            n_valid = int(valid_mask_arr.sum())
+            if n_valid == 0:
+                continue
+            if n_valid == 1:
+                out_arr[valid_mask_arr, j] = 0.50
+                continue
+
+            vals = arr_full[valid_mask_arr]
+            val_std = float(np.std(vals))
+            if val_std < 1e-6:
+                out_arr[valid_mask_arr, j] = 0.50
+                continue
+
+            if is_rank:
+                ranks = rankdata(vals, method='average')
+                norm_vals = np.clip((ranks - 0.5) / float(n_valid), 0.005, 0.995)
+
+                is_exact_zero = (vals == 0.0)
+                if (
+                    n_valid >= 4
+                    and (vals >= 0.0).all()
+                    and is_exact_zero.any()
+                    and not is_exact_zero.all()
+                    and (is_exact_zero.sum() / float(n_valid)) > 0.20
+                ):
+                    nz_mask = ~is_exact_zero
+                    norm_vals = np.full(n_valid, 0.50, dtype=np.float64)
+                    nz_count = int(nz_mask.sum())
+                    if nz_count > 1:
+                        nz_vals = vals[nz_mask]
+                        nz_rank = rankdata(nz_vals, method='average')
+                        norm_vals[nz_mask] = np.clip(0.52 + 0.475 * ((nz_rank - 0.5) / float(nz_count)), 0.52, 0.995)
+                    elif nz_count == 1:
+                        norm_vals[nz_mask] = 0.75
+
+                out_arr[valid_mask_arr, j] = norm_vals
+            elif is_gauss or is_t4:
+                is_exact_zero = (vals == 0.0)
+                has_sparse_zero_col = (
+                    n_valid >= 4
+                    and (vals >= 0.0).all()
+                    and is_exact_zero.any()
+                    and not is_exact_zero.all()
+                    and (is_exact_zero.sum() / float(n_valid)) > 0.20
+                )
+                if has_sparse_zero_col:
+                    nz_mask = ~is_exact_zero
+                    norm_vals = np.full(n_valid, 0.50, dtype=np.float64)
+                    nz_count = int(nz_mask.sum())
+                    if nz_count > 1:
+                        nz_vals = vals[nz_mask]
+                        q005 = np.percentile(nz_vals, 0.5)
+                        q995 = np.percentile(nz_vals, 99.5)
+                        w_vals = np.clip(nz_vals, q005, q995)
+                        med = float(np.median(w_vals))
+                        mad = float(np.median(np.abs(w_vals - med)))
+                        robust_std = 1.4826 * mad
+                        if robust_std < 1e-6:
+                            sample_std = float(np.std(w_vals))
+                            robust_std = sample_std if sample_std > 1e-6 else 1.0
+                        z = (w_vals - med) / (robust_std if robust_std > 1e-6 else 1.0)
+                        if is_t4:
+                            cdf_raw = _student_t4_cdf(np.clip(z, -12.0, 12.0))
                         else:
-                            q005 = np.percentile(vals, 0.5)
-                            q995 = np.percentile(vals, 99.5)
-                            w_vals = np.clip(vals, q005, q995)
-                            med = float(np.median(w_vals))
-                            mad = float(np.median(np.abs(w_vals - med)))
-                            robust_std = 1.4826 * mad
-                            if robust_std < 1e-6:
-                                # Fallback to standard deviation if MAD is zero (e.g. discrete repeated values)
-                                sample_std = float(np.std(w_vals))
-                                robust_std = sample_std if sample_std > 1e-6 else 1.0
-                            z = (w_vals - med) / (robust_std if robust_std > 1e-6 else 1.0)
-                            z_clipped = np.clip(z, -8.0, 8.0)
-                            # Standard Gaussian CDF Phi(z) = 0.5 * (1 + erf(z / sqrt(2)))
-                            phi_z = 0.5 * (1.0 + erf(z_clipped / np.sqrt(2.0)))
-                            phi_clean = np.nan_to_num(phi_z, nan=0.50, posinf=0.995, neginf=0.005)
-                            norm_df.loc[valid_mask, col] = np.clip(phi_clean, 0.005, 0.995)
-                    elif method_clean in ('student_t', 'student_t_zscore', 'student_t_4', 'student_t_nu4', 'student_t_cdf', 't_student'):
-                        # Phase 102: Student-t (nu=4.0) tail-preserving score normalization (Feature F481)
-                        # Preserves high-conviction alpha dispersion across extreme signals with polynomial tail decay
-                        is_exact_zero = (vals == 0.0)
-                        if (
-                            n_valid >= 4
-                            and (vals >= 0.0).all()
-                            and is_exact_zero.any()
-                            and not is_exact_zero.all()
-                            and (is_exact_zero.sum() / float(n_valid)) > 0.20
-                        ):
-                            nz_mask = ~is_exact_zero
-                            norm_vals = np.full(n_valid, 0.50, dtype=np.float64)
-                            if nz_mask.sum() > 1:
-                                nz_vals = vals[nz_mask]
-                                q005 = np.percentile(nz_vals, 0.5)
-                                q995 = np.percentile(nz_vals, 99.5)
-                                w_vals = np.clip(nz_vals, q005, q995)
-                                med = float(np.median(w_vals))
-                                mad = float(np.median(np.abs(w_vals - med)))
-                                robust_std = 1.4826 * mad
-                                if robust_std < 1e-6:
-                                    sample_std = float(np.std(w_vals))
-                                    robust_std = sample_std if sample_std > 1e-6 else 1.0
-                                z = (w_vals - med) / (robust_std if robust_std > 1e-6 else 1.0)
-                                z_clipped = np.clip(z, -12.0, 12.0)
-                                if student_t_dist is not None:
-                                    t_vals = student_t_dist.cdf(z_clipped, df=4.0)
-                                else:
-                                    t_vals = 0.5 * (1.0 + erf(z_clipped / np.sqrt(2.0)))
-                                t_clean = np.nan_to_num(t_vals, nan=0.50, posinf=0.995, neginf=0.005)
-                                nz_norm = (0.52 + 0.475 * t_clean).clip(0.52, 0.995)
-                                norm_vals[nz_mask] = nz_norm
-                            elif nz_mask.sum() == 1:
-                                norm_vals[nz_mask] = 0.75
-                            norm_df.loc[valid_mask, col] = norm_vals
-                        else:
-                            q005 = np.percentile(vals, 0.5)
-                            q995 = np.percentile(vals, 99.5)
-                            w_vals = np.clip(vals, q005, q995)
-                            med = float(np.median(w_vals))
-                            mad = float(np.median(np.abs(w_vals - med)))
-                            robust_std = 1.4826 * mad
-                            if robust_std < 1e-6:
-                                sample_std = float(np.std(w_vals))
-                                robust_std = sample_std if sample_std > 1e-6 else 1.0
-                            z = (w_vals - med) / (robust_std if robust_std > 1e-6 else 1.0)
-                            z_clipped = np.clip(z, -12.0, 12.0)
-                            if student_t_dist is not None:
-                                t_vals = student_t_dist.cdf(z_clipped, df=4.0)
-                            else:
-                                t_vals = 0.5 * (1.0 + erf(z_clipped / np.sqrt(2.0)))
-                            t_clean = np.nan_to_num(t_vals, nan=0.50, posinf=0.995, neginf=0.005)
-                            norm_df.loc[valid_mask, col] = np.clip(t_clean, 0.005, 0.995)
+                            cdf_raw = 0.5 * (1.0 + erf(np.clip(z, -8.0, 8.0) / np.sqrt(2.0)))
+                        cdf_clean = np.nan_to_num(cdf_raw, nan=0.50, posinf=0.995, neginf=0.005)
+                        norm_vals[nz_mask] = np.clip(0.52 + 0.475 * cdf_clean, 0.52, 0.995)
+                    elif nz_count == 1:
+                        norm_vals[nz_mask] = 0.75
+                    out_arr[valid_mask_arr, j] = norm_vals
+                else:
+                    q005 = np.percentile(vals, 0.5)
+                    q995 = np.percentile(vals, 99.5)
+                    w_vals = np.clip(vals, q005, q995)
+                    med = float(np.median(w_vals))
+                    mad = float(np.median(np.abs(w_vals - med)))
+                    robust_std = 1.4826 * mad
+                    if robust_std < 1e-6:
+                        sample_std = float(np.std(w_vals))
+                        robust_std = sample_std if sample_std > 1e-6 else 1.0
+                    z = (w_vals - med) / (robust_std if robust_std > 1e-6 else 1.0)
+                    if is_t4:
+                        cdf_raw = _student_t4_cdf(np.clip(z, -12.0, 12.0))
                     else:
-                        clean_vals = np.nan_to_num(vals, nan=0.50, posinf=1.0, neginf=0.0)
-                        norm_df.loc[valid_mask, col] = np.clip(clean_vals, 0.0, 1.0)
+                        cdf_raw = 0.5 * (1.0 + erf(np.clip(z, -8.0, 8.0) / np.sqrt(2.0)))
+                    cdf_clean = np.nan_to_num(cdf_raw, nan=0.50, posinf=0.995, neginf=0.005)
+                    out_arr[valid_mask_arr, j] = np.clip(cdf_clean, 0.005, 0.995)
+            else:
+                clean_vals = np.nan_to_num(vals, nan=0.50, posinf=1.0, neginf=0.0)
+                out_arr[valid_mask_arr, j] = np.clip(clean_vals, 0.0, 1.0)
 
-        return norm_df
+        return out_arr
+
+    def _normalize_matrix(self, sub_df: pd.DataFrame, method: str) -> pd.DataFrame:
+        n_rows, n_cols = sub_df.shape
+        if n_rows == 0 or n_cols == 0:
+            return pd.DataFrame(index=sub_df.index, columns=sub_df.columns, dtype=float)
+        x_cols = []
+        for col in sub_df.columns:
+            col_s = sub_df[col]
+            if pd.api.types.is_numeric_dtype(col_s):
+                arr = col_s.to_numpy(dtype=np.float64, copy=False)
+            else:
+                arr = pd.to_numeric(col_s, errors='coerce').to_numpy(dtype=np.float64, copy=False)
+            x_cols.append(arr)
+        X_sub = np.column_stack(x_cols).astype(np.float64, copy=False)
+        out_arr = self._normalize_numpy(X_sub, method)
+        return pd.DataFrame(out_arr, index=sub_df.index, columns=sub_df.columns, dtype=float)

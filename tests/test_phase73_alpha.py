@@ -3,7 +3,7 @@ import math
 import numpy as np
 import pandas as pd
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_tricentanonacontaditagonal_hyperbolic_deadband,
     compute_phase73_deadband,
     apply_phase73_deadband,
@@ -17,7 +17,7 @@ from trading_system.src.ai.factor_suppression import (
     Phase73FactorSuppressionEngine,
     RegimeFactorSuppressionEngine,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     Phase73Coupler,
     Phase73WhittakerDrinfeldCoupler,

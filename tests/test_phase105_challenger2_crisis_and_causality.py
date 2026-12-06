@@ -154,7 +154,7 @@ class TestChallenger2CrisisDefenseEmpirical(unittest.TestCase):
 
     def test_legacy_constant_benchmark_is_rejected_by_verifier(self) -> None:
         """The verifier must explicitly reject the legacy constant -42.0 placeholder."""
-        from trading_system.scripts.verify_30year_stock_universe_backtest import (
+        from scripts.verify_30year_stock_universe_backtest import (
             StockUniverse30YearVerifier,
         )
 

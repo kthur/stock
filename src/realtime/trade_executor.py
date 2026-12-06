@@ -103,7 +103,7 @@ class TradeExecutor:
             try:
                 from src.execution.kill_switch import is_kill_switch_active
             except ImportError:
-                from trading_system.src.execution.kill_switch import is_kill_switch_active
+                from src.execution.kill_switch import is_kill_switch_active
             if is_kill_switch_active():
                 return ExecResult(symbol=symbol, action="NONE", quantity=0, price=price,
                                   executed=False, mode="dry_run" if self.dry_run else "live",
@@ -132,7 +132,7 @@ class TradeExecutor:
             try:
                 from src.execution.oms_engine import ExecutionOMSEngine
             except ImportError:
-                from trading_system.src.execution.oms_engine import ExecutionOMSEngine
+                from src.execution.oms_engine import ExecutionOMSEngine
             p_val = ExecutionOMSEngine.round_to_tick_size(p_val, market=mkt_upper if mkt_upper else ("KOSPI" if is_krx else "US"))
         except Exception:
             pass
@@ -208,7 +208,7 @@ class TradeExecutor:
                 try:
                     from src.core.order_management import Order, OrderStatus, OrderType
                 except ImportError:
-                    from trading_system.src.core.order_management import Order, OrderStatus, OrderType
+                    from src.core.order_management import Order, OrderStatus, OrderType
                 order = Order(
                     symbol=symbol,
                     order_type=OrderType.BUY if action == "BUY" else OrderType.SELL,

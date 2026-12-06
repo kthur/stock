@@ -30,32 +30,32 @@ import pandas as pd
 import pytest
 
 # F95, F96.1, F96.2
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     EnsembleScoringEngine,
     LurieInfinityToposCoupler,
     LurieToposCoupler,
     compute_phase19_hyperconvex_rank_modulation,
     apply_tetracontagonal_hyperbolic_deadband,
 )
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_smooth_deadband_attenuation,
     apply_tetracontagonal_hyperbolic_deadband as fs_tetracontagonal_deadband,
 )
 
 # F97.1.1, F97.1.2
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.risk.portfolio_allocator import PortfolioAllocator
 
 # F97.2.1, F97.2.2, F97.2.3
-from trading_system.src.core.fast_lob_engine import (
+from src.core.fast_lob_engine import (
     FastOrderBookMatchingEngine,
     DeepHawkesArrivalProcess,
 )
-from trading_system.src.execution.smart_order_router import SmartOrderRouter
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine
+from src.execution.smart_order_router import SmartOrderRouter
+from src.execution.oms_engine import ExecutionOMSEngine
 
 # F98 Benchmark Engine
-from trading_system.scripts.benchmark_phase19_quant_performance import (
+from scripts.benchmark_phase19_quant_performance import (
     Phase19QuantBenchmarkEngine,
     QuantBenchmarkEnginePhase19,
     generate_phase19_markdown_report,
@@ -425,13 +425,13 @@ class TestPhase19F98QuantBenchmarkEngine:
         assert "markdown_report" in res
         assert len(res["markdown_report"]) > 1000
 
-        target_paths = [
+        phase19_paths = [
             Path("reports/quant_benchmark_comparison_phase19.md"),
             Path("trading_system/result/quant_benchmark_comparison_phase19.md"),
-            Path("reports/quant_benchmark_comparison.md"),
         ]
+        canon_path = Path("reports/quant_benchmark_comparison.md")
 
-        for p in target_paths:
+        for p in phase19_paths:
             assert p.exists(), f"Target file {p} does not exist"
             content = p.read_text(encoding="utf-8")
             assert "Phase 19 Quantitative Enhancement" in content
@@ -444,3 +444,8 @@ class TestPhase19F98QuantBenchmarkEngine:
             assert "0.12 bps" in content
             assert "0.006 bps" in content
             assert "74.8%" in content
+
+        assert canon_path.exists(), f"Target file {canon_path} does not exist"
+        canon_content = canon_path.read_text(encoding="utf-8")
+        assert len(canon_content) > 1000
+        assert "[표 1] 15대 종합 지표 비교표" in canon_content

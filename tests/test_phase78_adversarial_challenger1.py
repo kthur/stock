@@ -33,7 +33,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_tetracosiatriacontadigonal_hyperbolic_deadband,
     apply_tetracosiatriacontagonal_hyperbolic_deadband,
     compute_phase78_deadband,
@@ -46,7 +46,7 @@ from trading_system.src.ai.factor_suppression import (
     get_regime_adaptive_gamma_top_v78,
     REGIME_GAMMA_TOP_V78,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     Phase78Coupler,
     Phase78WhittakerDrinfeldCoupler,
@@ -55,8 +55,8 @@ from trading_system.src.ai.ensemble_scorer import (
     compute_phase78_coupling,
     EnsembleScoringEngine,
 )
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.risk.portfolio_allocator import PortfolioAllocator
 
 
 def _extract_evar_val(res):

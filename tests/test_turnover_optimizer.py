@@ -206,4 +206,62 @@ def test_boundary_execution_with_leland_bands():
     assert abs(res["NVDA"]["target_weight"] - 0.09) < 1e-4
 
 
+def test_preserve_budget_negative_drift_does_not_starve_fresh_buy():
+    """
+    When HOLD positions stay slightly above target inside Leland bands (creating negative
+    budget_drift = raw_sum - cur_sum < 0), preserve_budget=True must distribute the excess
+    across overweight/held positions rather than starving a fresh BUY below its raw target.
+    """
+    opt = TurnoverOptimizer()
+    current_holdings = {f"H{i}": 0.05 for i in range(19)}
+    target_allocations = {f"H{i}": 0.049 for i in range(19)}
+    target_allocations["NEW_BUY"] = 0.05
+
+    res = opt.optimize_allocations(
+        current_holdings=current_holdings,
+        target_allocations=target_allocations,
+        total_capital=100_000_000.0,
+        use_leland_bands=True,
+        rebalance_mode="boundary",
+        volatilities={k: 0.02 for k in target_allocations},
+        market_map={k: "SP500" for k in target_allocations},
+        preserve_budget=True,
+        max_stock_weight=0.05,
+    )
+
+    raw_sum = sum(target_allocations.values())
+    assert abs(sum(v["target_weight"] for v in res.values()) - raw_sum) < 1e-4
+    # NEW_BUY must NOT absorb the entire -0.019 drift alone (0.05 - 0.019 = 0.031)
+    assert res["NEW_BUY"]["target_weight"] > 0.045
+    assert res["NEW_BUY"]["action"] == "BUY"
+
+
+def test_preserve_budget_positive_drift_excludes_full_exit_sell():
+    """
+    When a full-exit SELL (target_weight=0.0) coexists with a capped BUY (0.05) and
+    HOLDs inside Leland bands (creating positive budget_drift = raw_sum - cur_sum > 0),
+    active_syms must not trap on the 0.0 SELL and leak cash instead of filling HOLD headroom.
+    """
+    opt = TurnoverOptimizer(turnover_threshold_pct=0.05)
+    current_holdings = {**{f"H{i}": 0.049 for i in range(18)}, "S0": 0.05, "B0": 0.0}
+    target_allocations = {**{f"H{i}": 0.05 for i in range(18)}, "S0": 0.0, "B0": 0.05}
+
+    res = opt.optimize_allocations(
+        current_holdings=current_holdings,
+        target_allocations=target_allocations,
+        total_capital=100_000_000.0,
+        use_leland_bands=True,
+        rebalance_mode="boundary",
+        volatilities={k: 0.02 for k in current_holdings},
+        market_map={k: "SP500" for k in current_holdings},
+        max_stock_weight=0.05,
+    )
+
+    assert res["S0"]["target_weight"] == 0.0
+    assert res["B0"]["target_weight"] <= 0.05 + 1e-9
+    assert abs(sum(v["target_weight"] for v in res.values()) - 0.95) < 1e-4
+
+
+
+
 

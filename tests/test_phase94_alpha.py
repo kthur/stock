@@ -27,7 +27,7 @@ import pytest
 from scipy.stats import spearmanr
 
 try:
-    from trading_system.src.ai.factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_hendecacosidodecagonal_hyperbolic_deadband,
         apply_hendecacosidodecadihedral_hyperbolic_deadband,
         apply_undecacosidodecagonal_hyperbolic_deadband,
@@ -64,7 +64,7 @@ try:
         RegimeFactorSuppressionEngine,
     )
 except ImportError:
-    import trading_system.src.ai.factor_suppression as _fs
+    import src.ai.factor_suppression as _fs
 
     def _missing_fs(name):
         val = getattr(_fs, name, None)
@@ -112,7 +112,7 @@ except ImportError:
     RegimeFactorSuppressionEngine = getattr(_fs, 'RegimeFactorSuppressionEngine', None)
 
 try:
-    from trading_system.src.ai.ensemble_scorer import (
+    from src.ai.ensemble_scorer import (
         QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
         Phase94Coupler,
         Phase94WhittakerDrinfeldCoupler,
@@ -131,7 +131,7 @@ try:
         EnsembleScoringEngine,
     )
 except ImportError:
-    import trading_system.src.ai.ensemble_scorer as _es
+    import src.ai.ensemble_scorer as _es
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler = getattr(
         _es, 'QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler', None
     )

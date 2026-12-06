@@ -6,13 +6,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-from trading_system.src.core.fast_lob_engine import (
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.core.fast_lob_engine import (
     DeepHawkesArrivalProcess,
     compute_deep_order_book_imbalance_hawkes,
 )
-from trading_system.src.execution.smart_order_router import SmartOrderRouter
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine
+from src.execution.smart_order_router import SmartOrderRouter
+from src.execution.oms_engine import ExecutionOMSEngine
 
 
 class TestPhase11PortfolioExecution:

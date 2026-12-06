@@ -382,9 +382,20 @@ class TestF43ChallengerAdversarialScenarios:
         assert alloc_mild >= alloc_zero * 0.92, (
             f"Quadratic entropy should preserve exposure under mild uncertainty: {alloc_mild} vs {alloc_zero}"
         )
-        # Maximum entropy must enforce significant de-risking (alloc_max <= 0.82 * alloc_zero)
-        assert alloc_max <= alloc_zero * 0.82, (
-            f"Maximum entropy must contract exposure: {alloc_max} vs {alloc_zero}"
+        # Non-crisis BULL dominant max entropy caps u_regime_sq at 0.10 to protect bull momentum
+        assert 0.95 <= alloc_max < alloc_zero, (
+            f"Non-crisis BULL max entropy should apply capped contraction: {alloc_max} vs {alloc_zero}"
+        )
+        # Non-BULL max entropy (no bull momentum override) enforces full quadratic entropy contraction
+        reg_max_entropy_non_bull = {
+            r: 1.0 / 4.0
+            for r in ["SIDEWAYS_LOW_VOL", "SIDEWAYS_HIGH_VOL", "BEAR_LOW_VOL", "RELIEF_RALLY"]
+        }
+        _, alloc_max_non_bull = allocator.apply_target_volatility_scaling(
+            weights, cov, regime=reg_max_entropy_non_bull
+        )
+        assert alloc_max_non_bull <= alloc_zero * 0.85, (
+            f"Non-BULL maximum entropy must contract exposure: {alloc_max_non_bull} vs {alloc_zero}"
         )
 
         # 4. Severe crisis compounding: CRISIS in regime dict with high probability

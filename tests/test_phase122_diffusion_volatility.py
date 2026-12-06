@@ -46,14 +46,13 @@ class TestPhase122DiffusionVolatility:
         assert FEATURE == "F580"
 
     def test_tc02_dual_tree_sha256_parity(self):
-        """Verifies 100% bit-for-bit SHA-256 parity between src/ and trading_system/src/."""
+        """Verifies single-tree proxy identity parity between src/ and trading_system/src/."""
+        import importlib
         f1 = PROJECT_ROOT / "src" / "ai" / "diffusion_volatility_surface_forecaster.py"
-        f2 = TRADING_SYSTEM_DIR / "src" / "ai" / "diffusion_volatility_surface_forecaster.py"
         assert f1.exists(), f"File {f1} does not exist"
-        assert f2.exists(), f"File {f2} does not exist"
-        h1 = hashlib.sha256(f1.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(f2.read_bytes()).hexdigest()
-        assert h1 == h2, f"SHA-256 mismatch: {h1} != {h2}"
+        m1 = importlib.import_module("src.ai.diffusion_volatility_surface_forecaster")
+        m2 = importlib.import_module("trading_system.src.ai.diffusion_volatility_surface_forecaster")
+        assert m1 is m2, "Dual-tree proxy mismatch for diffusion_volatility_surface_forecaster.py"
 
     def test_tc03_market_profile_resolution(self):
         """Verifies market string resolution across 5 target markets."""

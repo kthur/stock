@@ -10,7 +10,7 @@ import numpy as np
 import torch
 
 try:
-    from trading_system.src.ai.transformer_predictor import TimeSeriesPatchTransformer, PatchTransformerPredictor
+    from src.ai.transformer_predictor import TimeSeriesPatchTransformer, PatchTransformerPredictor
 except ImportError:
     from src.ai.transformer_predictor import TimeSeriesPatchTransformer, PatchTransformerPredictor
 

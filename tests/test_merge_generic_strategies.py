@@ -585,9 +585,21 @@ class TestSurgeAndVCPMerge:
                 f"=========================================\n"
                 f"1. [{m}_S5] Name 70.0%\n\n"
                 f"=========================================\n"
+                f"[10일] {m} Top 20 Surge Predictions (>= 20% Return Probability)\n"
+                f"=========================================\n"
+                f"1. [{m}_S10] Name 68.0%\n\n"
+                f"=========================================\n"
                 f"[20일] {m} Top 20 Surge Predictions (>= 20% Return Probability)\n"
                 f"=========================================\n"
-                f"1. [{m}_S20] Name 65.0%\n"
+                f"1. [{m}_S20] Name 65.0%\n\n"
+                f"=========================================\n"
+                f"[60일] {m} Top 20 Surge Predictions (>= 20% Return Probability)\n"
+                f"=========================================\n"
+                f"1. [{m}_S60] Name 62.0%\n\n"
+                f"=========================================\n"
+                f"[120일] {m} Top 20 Surge Predictions (>= 20% Return Probability)\n"
+                f"=========================================\n"
+                f"1. [{m}_S120] Name 60.0%\n"
             )
             (m_dir / f"surge_predictions_{m}.txt").write_text(content, encoding="utf-8")
 
@@ -597,13 +609,13 @@ class TestSurgeAndVCPMerge:
         assert merged.exists()
         text = merged.read_text(encoding="utf-8")
 
-        for hz in ["1", "3", "5", "20"]:
+        for hz in ["1", "3", "5", "10", "20", "60", "120"]:
             for m in markets:
                 assert f"[{hz}일] {m} Top 20" in text
                 assert f"{m}_S{hz}" in text
 
     def test_merge_vcp_ml_predictions_multi_horizon(self, tmp_path):
-        """Verifies merge_vcp_ml_predictions combines 4 horizons and multiple markets."""
+        """Verifies merge_vcp_ml_predictions combines 7 horizons and multiple markets."""
         result_dir = tmp_path / "result"
         result_dir.mkdir(parents=True, exist_ok=True)
 
@@ -623,8 +635,14 @@ class TestSurgeAndVCPMerge:
                 f"  1. [{m}_V3] Name: 80.0%\n\n"
                 f"[5일] {m} TOP 5\n"
                 f"  1. [{m}_V5] Name: 75.0%\n\n"
+                f"[10일] {m} TOP 5\n"
+                f"  1. [{m}_V10] Name: 72.0%\n\n"
                 f"[20일] {m} TOP 5\n"
-                f"  1. [{m}_V20] Name: 70.0%\n"
+                f"  1. [{m}_V20] Name: 70.0%\n\n"
+                f"[60일] {m} TOP 5\n"
+                f"  1. [{m}_V60] Name: 68.0%\n\n"
+                f"[120일] {m} TOP 5\n"
+                f"  1. [{m}_V120] Name: 66.0%\n"
             )
             (m_dir / f"vcp_ml_predictions_{m}.txt").write_text(content, encoding="utf-8")
 
@@ -634,7 +652,7 @@ class TestSurgeAndVCPMerge:
         assert merged.exists()
         text = merged.read_text(encoding="utf-8")
 
-        for hz in ["1", "3", "5", "20"]:
+        for hz in ["1", "3", "5", "10", "20", "60", "120"]:
             for m in markets:
                 assert f"[{hz}일] {m} TOP 5" in text
                 assert f"{m}_V{hz}" in text

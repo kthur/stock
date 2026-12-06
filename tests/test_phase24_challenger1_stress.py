@@ -25,7 +25,7 @@ import pandas as pd
 import pytest
 from scipy.stats import cauchy, pareto, t as student_t, spearmanr
 
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     apply_hexacontagonal_hyperbolic_deadband,
     compute_phase24_hyperconvex_rank_modulation,
     compute_phase24_rank_warping,
@@ -33,14 +33,14 @@ from trading_system.src.ai.ensemble_scorer import (
     EtaleMotivicSpectralHomotopyCoupler,
     EnsembleScoringEngine,
 )
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_hexacontagonal_hyperbolic_deadband as fs_hexacontagonal_deadband,
     compute_phase24_hyperconvex_rank_modulation as fs_compute_phase24_modulation,
     get_regime_adaptive_gamma_top_v24,
     REGIME_GAMMA_TOP_V24,
 )
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.risk.portfolio_allocator import PortfolioAllocator
 
 
 class TestPhase24AlphaAdversarial:

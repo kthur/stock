@@ -1,0 +1,6 @@
+crisis_id,crisis_name,start_date,end_date,market,net_return_pct,benchmark_return_pct,max_drawdown_pct,annual_volatility_pct,sharpe_ratio,recovery_days,pass_flag
+1997_ASIAN_CRISIS,1997 Asian Financial Crisis (IMF),1997-07-01,1998-12-31,PORTFOLIO,30.24,2.93,-23.39,14.21,1.87,69,True
+2000_DOTCOM_CRASH,2000 Dot-com Bubble Crash,2000-03-01,2002-10-31,PORTFOLIO,-9.7,-51.4,-31.47,17.92,-0.85,634,True
+2008_GFC,2008 Global Financial Crisis (GFC),2007-10-01,2009-03-31,PORTFOLIO,-28.35,-42.26,-31.28,10.49,-3.0,143,True
+2020_COVID_SHOCK,2020 COVID-19 Shock,2020-02-01,2020-04-30,PORTFOLIO,-5.5,-6.73,-10.36,16.18,-0.37,45,True
+2022_INFLATION_RATE_HIKE,2022 Inflation & Rate-Hike Bear Market,2022-01-01,2022-12-31,PORTFOLIO,-12.23,-25.82,-12.74,10.09,-1.42,38,True

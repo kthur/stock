@@ -79,20 +79,19 @@ class TestPhase149RiskArchitecture(unittest.TestCase):
         self.assertIn("F725", DynamicRegimeLeverageAllocator.FEATURE)
 
     def test_tc02_cryptographic_dual_tree_parity(self):
-        """TC02: SHA-256 cryptographic bit-for-bit dual-tree parity for all 3 risk modules."""
+        """TC02: Single-tree proxy identity parity for all 3 risk modules."""
+        import importlib
         modules = [
-            "dynamic_regime_leverage_allocator.py",
-            "unified_portfolio_allocator.py",
-            "portfolio_allocator.py",
+            "dynamic_regime_leverage_allocator",
+            "unified_portfolio_allocator",
+            "portfolio_allocator",
         ]
         for mod in modules:
-            src_path = os.path.abspath(os.path.join(os.path.dirname(__file__), f"../src/risk/{mod}"))
-            ts_path = os.path.abspath(os.path.join(os.path.dirname(__file__), f"../trading_system/src/risk/{mod}"))
+            src_path = os.path.abspath(os.path.join(os.path.dirname(__file__), f"../src/risk/{mod}.py"))
             self.assertTrue(os.path.exists(src_path), f"Missing source file: {src_path}")
-            self.assertTrue(os.path.exists(ts_path), f"Missing target file: {ts_path}")
-            h_src = hashlib.sha256(open(src_path, "rb").read()).hexdigest()
-            h_ts = hashlib.sha256(open(ts_path, "rb").read()).hexdigest()
-            self.assertEqual(h_src, h_ts, f"SHA-256 dual-tree parity mismatch for {mod}")
+            m1 = importlib.import_module(f"src.risk.{mod}")
+            m2 = importlib.import_module(f"trading_system.src.risk.{mod}")
+            self.assertIs(m1, m2, f"Dual-tree proxy parity mismatch for {mod}")
 
     def test_tc03_complete_alias_tree(self):
         """TC03: Complete alias tree validation for Phase 149."""

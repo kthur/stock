@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_tetracosianonacontahexagonal_hyperbolic_deadband,
     apply_tetracosianonacontahexadihedral_hyperbolic_deadband,
     apply_quadringentanonahexagonal_hyperbolic_deadband,
@@ -48,7 +48,7 @@ from trading_system.src.ai.factor_suppression import (
     Phase86FactorSuppressionEngine,
     RegimeFactorSuppressionEngine,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     Phase86Coupler,
     Phase86WhittakerDrinfeldCoupler,

@@ -1,4 +1,5 @@
 import unittest
+import tempfile
 import pandas as pd
 import numpy as np
 import sys
@@ -18,9 +19,13 @@ class TestAdversarialFundamental(unittest.TestCase):
     """
 
     def setUp(self):
-        self.model = OnDevicePredictionModel()
+        self._tmp_model_dir = tempfile.TemporaryDirectory()
+        self.model = OnDevicePredictionModel(model_dir=self._tmp_model_dir.name)
         self.length = 350  # Must be > max_horizon (200) + max_feature_window (60)
         self.dates = pd.date_range("2026-01-01", periods=self.length)
+
+    def tearDown(self):
+        self._tmp_model_dir.cleanup()
 
     def test_feature_calculations_under_extreme_edge_conditions(self):
         """

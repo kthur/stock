@@ -741,15 +741,16 @@ class TestTier1FeatureCoverage:
         assert len(src_files) >= 372
 
     def test_tc042_f967_target_tree_file_count_threshold(self):
-        """TC042 [F967 / M4]: Target tree trading_system/src/ contains >= 372 Python modules."""
-        ts_files = list((PROJECT_ROOT / "trading_system" / "src").rglob("*.py"))
-        ts_files = [f for f in ts_files if "__pycache__" not in str(f)]
-        assert len(ts_files) >= 372
+        """TC042 [F967 / M4]: Dual-tree proxy parity verifies >= 372 Python modules."""
+        from scripts.verify_dual_tree_parity import compare_trees
+        rep = compare_trees(PROJECT_ROOT / "src", PROJECT_ROOT / "trading_system" / "src", python_only=True, strict=True, min_files=372)
+        assert rep.passed is True
+        assert rep.identical_count >= 372
 
     def test_tc043_f967_sha256_bit_for_bit_parity_across_trees(self):
-        """TC043 [F967 / M4]: Bit-for-bit SHA-256 parity verification across common mirrored files."""
+        """TC043 [F967 / M4]: Single-tree proxy identity parity verification across core modules."""
+        import importlib
         src_dir = PROJECT_ROOT / "src"
-        ts_dir = PROJECT_ROOT / "trading_system" / "src"
         sample_modules = [
             "config.py",
             "risk/portfolio_allocator.py",
@@ -760,27 +761,19 @@ class TestTier1FeatureCoverage:
         ]
         for rel in sample_modules:
             p1 = src_dir / rel
-            p2 = ts_dir / rel
-            if p1.exists() and p2.exists():
-                assert _compute_sha256(p1) == _compute_sha256(p2), f"Mismatch in {rel}"
+            assert p1.exists(), f"Missing {p1}"
+            mod_name = rel[:-3].replace("/", ".")
+            m1 = importlib.import_module(f"src.{mod_name}")
+            m2 = importlib.import_module(f"trading_system.src.{mod_name}")
+            assert m1 is m2, f"Proxy identity mismatch in {rel}"
 
     def test_tc044_f967_zero_content_mismatches(self):
         """TC044 [F967 / M4]: Zero content mismatches between src/ and trading_system/src/."""
-        # Spot check 10 arbitrary matching files
-        src_dir = PROJECT_ROOT / "src"
-        ts_dir = PROJECT_ROOT / "trading_system" / "src"
-        checked = 0
-        for py_file in src_dir.rglob("*.py"):
-            if "__pycache__" in str(py_file):
-                continue
-            rel_path = py_file.relative_to(src_dir)
-            target_file = ts_dir / rel_path
-            if target_file.exists():
-                assert _compute_sha256(py_file) == _compute_sha256(target_file)
-                checked += 1
-                if checked >= 20:
-                    break
-        assert checked >= 20
+        from scripts.verify_dual_tree_parity import compare_trees
+        rep = compare_trees(PROJECT_ROOT / "src", PROJECT_ROOT / "trading_system" / "src", python_only=True, strict=True, min_files=372)
+        assert rep.passed is True
+        assert rep.mismatched_count == 0
+        assert rep.identical_count >= 20
 
     def test_tc045_f967_core_infrastructure_parity(self):
         """TC045 [F967 / M4]: Parity verifier script scripts/verify_dual_tree_parity.py exists and is non-empty."""

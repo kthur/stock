@@ -56,7 +56,15 @@ import numpy as np
 import pandas as pd
 
 # Path bootstrapping
-PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
+def _resolve_repo_root() -> Path:
+    here = Path(__file__).resolve()
+    for cand in here.parents:
+        if (cand / "src").is_dir() and (cand / "trading_system").is_dir():
+            return cand
+    return here.parent.parent.parent
+
+
+PROJECT_ROOT = _resolve_repo_root()
 TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
@@ -73,13 +81,42 @@ _DEFAULT_INDICATORS_DB = TRADING_SYSTEM_DIR / "market_indicators.db"
 # Canonical Market Definitions & Sectors
 # ==============================================================================
 
+try:
+    from src.config import MARKET_COST_REGISTRY as _CONFIG_MARKET_COST_REGISTRY
+except Exception:  # pragma: no cover - standalone fallback
+    _CONFIG_MARKET_COST_REGISTRY = {
+        "SP500": {"aliases": ("S&P500", "NYSE", "US", "AMEX")},
+        "NASDAQ": {"aliases": ()},
+        "RUSSELL2000": {"aliases": ("RUSSELL",)},
+        "KOSPI": {"aliases": ("KRX",)},
+        "KOSDAQ": {"aliases": ()},
+        "CHINA_SSE": {"aliases": ("CHINA", "SSE", "CSI300")},
+        "CHINA_SZSE": {"aliases": ("SZSE",)},
+        "JAPAN_TSE": {"aliases": ("JAPAN", "TSE", "NIKKEI", "TOPIX")},
+        "INDIA_NSE": {"aliases": ("INDIA", "NSE", "NIFTY50")},
+        "INDIA_BSE": {"aliases": ("BSE", "SENSEX")},
+        "EUROPE_STOXX": {"aliases": ("EUROPE", "STOXX", "DAX", "FTSE", "CAC")},
+        "VIETNAM_HOSE": {"aliases": ("VIETNAM", "HOSE", "VN30", "HNX")},
+        "TAIWAN_TWSE": {"aliases": ("TAIWAN", "TWSE", "TAIEX")},
+        "AUSTRALIA_ASX": {"aliases": ("AUSTRALIA", "ASX", "ASX200")},
+        "BRAZIL_B3": {"aliases": ("BRAZIL", "B3", "IBOVESPA")},
+        "HKEX": {"aliases": ("HONGKONG", "HANGSENG")},
+        "SINGAPORE_SGX": {"aliases": ("SINGAPORE", "SGX", "STI")},
+        "CANADA_TSX": {"aliases": ("CANADA", "TSX")},
+    }
+
 TARGET_MARKETS: List[str] = ["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"]
+GLOBAL_MARKETS: List[str] = list(_CONFIG_MARKET_COST_REGISTRY.keys())
+SUPPORTED_MARKETS: List[str] = GLOBAL_MARKETS
 
 MARKET_ALIASES: Dict[str, str] = {
     "sp500": "SP500",
     "s&p500": "SP500",
     "^gspc": "SP500",
     "gspc": "SP500",
+    "us": "SP500",
+    "nyse": "SP500",
+    "amex": "SP500",
     "nasdaq": "NASDAQ",
     "^ixic": "NASDAQ",
     "ixic": "NASDAQ",
@@ -88,11 +125,38 @@ MARKET_ALIASES: Dict[str, str] = {
     "^rut": "RUSSELL2000",
     "rut": "RUSSELL2000",
     "kospi": "KOSPI",
+    "krx": "KOSPI",
     "^ks11": "KOSPI",
     "ks11": "KOSPI",
     "kosdaq": "KOSDAQ",
     "^kq11": "KOSDAQ",
     "kq11": "KOSDAQ",
+    "uk": "EUROPE_STOXX",
+}
+for _canon_mkt, _mkt_info in _CONFIG_MARKET_COST_REGISTRY.items():
+    MARKET_ALIASES.setdefault(_canon_mkt.lower(), _canon_mkt)
+    for _alias in _mkt_info.get("aliases", ()):
+        MARKET_ALIASES.setdefault(str(_alias).strip().lower(), _canon_mkt)
+
+MARKET_CURRENCY_MAP: Dict[str, str] = {
+    "KOSPI": "KRW",
+    "KOSDAQ": "KRW",
+    "SP500": "USD",
+    "NASDAQ": "USD",
+    "RUSSELL2000": "USD",
+    "CHINA_SSE": "CNY",
+    "CHINA_SZSE": "CNY",
+    "JAPAN_TSE": "JPY",
+    "INDIA_NSE": "INR",
+    "INDIA_BSE": "INR",
+    "EUROPE_STOXX": "EUR",
+    "VIETNAM_HOSE": "VND",
+    "TAIWAN_TWSE": "TWD",
+    "AUSTRALIA_ASX": "AUD",
+    "BRAZIL_B3": "BRL",
+    "HKEX": "HKD",
+    "SINGAPORE_SGX": "SGD",
+    "CANADA_TSX": "CAD",
 }
 
 CANONICAL_SECTORS: List[str] = [
@@ -122,6 +186,17 @@ def is_krx_market(market: str) -> bool:
     """Returns True if the market belongs to Korea Exchange (KOSPI or KOSDAQ)."""
     m = normalize_market(market)
     return m in ("KOSPI", "KOSDAQ")
+
+
+def get_market_currency(market: Optional[str]) -> str:
+    """Returns canonical base currency for any of the 18 supported markets or aliases."""
+    if not market:
+        return "USD"
+    raw_u = str(market).strip().upper()
+    if raw_u in ("FTSE", "UK"):
+        return "GBP"
+    norm = normalize_market(market)
+    return MARKET_CURRENCY_MAP.get(norm, "USD")
 
 
 # ==============================================================================
@@ -182,7 +257,7 @@ def align_fundamentals_causally(
         return prices_df.copy()
 
     f_df = apply_statutory_filing_lag(fundamentals_df, is_krx=is_krx)
-    f_df["_date_avail_dt"] = pd.to_datetime(f_df["date_available"])
+    f_df["_date_avail_dt"] = pd.to_datetime(f_df["date_available"]).dt.tz_localize(None).astype("datetime64[ns]")
     f_df = f_df.sort_values("_date_avail_dt")
 
     p_df = prices_df.copy()
@@ -191,11 +266,12 @@ def align_fundamentals_causally(
 
     p_df["_orig_order_pos"] = np.arange(len(p_df))
     if isinstance(p_df.index, pd.DatetimeIndex):
-        p_df["_trade_date_dt"] = p_df.index
+        p_df["_trade_date_dt"] = pd.to_datetime(p_df.index)
     elif "date" in p_df.columns:
         p_df["_trade_date_dt"] = pd.to_datetime(p_df["date"])
     else:
         p_df["_trade_date_dt"] = pd.to_datetime(p_df.index)
+    p_df["_trade_date_dt"] = pd.to_datetime(p_df["_trade_date_dt"]).dt.tz_localize(None).astype("datetime64[ns]")
 
     p_sorted = p_df.sort_values("_trade_date_dt", kind="mergesort")
 
@@ -290,7 +366,7 @@ class PointInTimeStockUniverse:
     ) -> None:
         self.indicators_db_path = Path(indicators_db_path or _DEFAULT_INDICATORS_DB)
         self._registry: Dict[str, StockListingMetadata] = {}
-        self._market_index: Dict[str, List[str]] = {m: [] for m in TARGET_MARKETS}
+        self._market_index: Dict[str, List[str]] = {m: [] for m in GLOBAL_MARKETS}
         self._lock = threading.RLock()
 
         # Seed pre-compiled historical universe with long-history bellwethers & historical bankruptcies
@@ -338,7 +414,7 @@ class PointInTimeStockUniverse:
                 candidate_symbols = self._market_index.get(norm_mkt, [])
             else:
                 candidate_symbols = [
-                    sym for m in TARGET_MARKETS for sym in self._market_index.get(m, [])
+                    sym for m in self._market_index.keys() for sym in self._market_index.get(m, [])
                 ]
 
             active = []
@@ -414,7 +490,7 @@ class PointInTimeStockUniverse:
             if norm_mkt:
                 return sorted(self._market_index.get(norm_mkt, []))
             return sorted({
-                sym for m in TARGET_MARKETS for sym in self._market_index.get(m, [])
+                sym for m in self._market_index.keys() for sym in self._market_index.get(m, [])
             })
 
     def get_delisted_symbols(self, market: Optional[str] = None) -> List[str]:
@@ -455,7 +531,7 @@ class PointInTimeStockUniverse:
                     continue  # preserve historical canonical overrides
                 mkt_norm = normalize_market(mkt)
                 sec_str = str(sec).strip() if sec else "Industrials"
-                curr_str = "KRW" if is_krx_market(mkt_norm) else "USD"
+                curr_str = str(curr).strip().upper() if curr else get_market_currency(mkt_norm)
 
                 meta = StockListingMetadata(
                     symbol=sym_str,
@@ -907,18 +983,20 @@ class HistoricalStockUniversePipeline:
         symbols_per_market: int = 30
     ) -> MultiStockPanel:
         """
-        Vectorized loader building the unified 30-year MultiStockPanel across 5 markets.
-        Employs 3-tier federation:
-        1. High-speed local Parquet cache
-        2. SQLite DB queries
-        3. Deterministic historical synthesis anchor for pre-2006
+        Vectorized loader building the unified 30-year MultiStockPanel across supported markets.
+        Under strict_pit=True, gracefully skips any market with 0 offline symbols or symbols
+        lacking offline Parquet/DB history without synthesizing rows.
         """
-        target_mkts = [normalize_market(m) for m in markets] if markets else TARGET_MARKETS
+        raw_mkts = [normalize_market(m) for m in markets] if markets else TARGET_MARKETS
+        target_mkts: List[str] = list(dict.fromkeys(raw_mkts))
         master_dates = pd.date_range(start_date, end_date, freq="B")
 
         selected_symbols: List[str] = []
         for m in target_mkts:
             all_m_syms = self.universe.get_all_symbols(m)
+            if not all_m_syms:
+                logger.info("Skipping market %s: 0 offline symbols registered.", m)
+                continue
             # Ensure delisted/bankrupt symbols are always included to eliminate survivorship bias
             delisted_syms = [s for s in all_m_syms if self.universe.is_delisted(s, end_date)]
             active_syms = [s for s in all_m_syms if s not in delisted_syms]
@@ -942,12 +1020,21 @@ class HistoricalStockUniversePipeline:
             if not meta:
                 continue
 
+            # Fetch multi-year causal stock series
+            try:
+                df = self._load_stock_history(sym, meta, start_date=start_date, end_date=end_date)
+            except FileNotFoundError as exc:
+                if self.strict_pit:
+                    logger.warning("Skipping %s (%s) under strict_pit: %s", sym, meta.market, exc)
+                    continue
+                raise
+
+            if df is None or df.empty:
+                continue
+
             sector_map[sym] = meta.sector
             market_map[sym] = meta.market
             delisting_reg[sym] = meta
-
-            # Fetch multi-year causal stock series
-            df = self._load_stock_history(sym, meta, start_date=start_date, end_date=end_date)
             price_tensor[sym] = df
             fund_panel[sym] = self._load_stock_fundamentals(sym, meta)
 
@@ -956,19 +1043,23 @@ class HistoricalStockUniversePipeline:
             else:
                 adv_dict[sym] = pd.Series(1e7, index=df.index)
 
-        adv_df = pd.DataFrame(adv_dict, index=master_dates).ffill().fillna(1e6).clip(lower=100.0)
-        for sym in selected_symbols:
-            meta = delisting_reg.get(sym)
-            if meta is not None and sym in adv_df.columns:
-                active_mask = (master_dates >= meta.listing_date)
-                if meta.delisting_date is not None:
-                    active_mask = active_mask & (master_dates < meta.delisting_date)
-                adv_df.loc[~active_mask, sym] = 100.0
-        adv_matrix = adv_df
+        loaded_symbols = [sym for sym in selected_symbols if sym in price_tensor]
+        if loaded_symbols:
+            adv_df = pd.DataFrame(adv_dict, index=master_dates).ffill().fillna(1e6).clip(lower=100.0)
+            for sym in loaded_symbols:
+                meta = delisting_reg.get(sym)
+                if meta is not None and sym in adv_df.columns:
+                    active_mask = (master_dates >= meta.listing_date)
+                    if meta.delisting_date is not None:
+                        active_mask = active_mask & (master_dates < meta.delisting_date)
+                    adv_df.loc[~active_mask, sym] = 100.0
+            adv_matrix = adv_df
+        else:
+            adv_matrix = pd.DataFrame(index=master_dates)
 
         panel = MultiStockPanel(
             dates=master_dates,
-            symbols=selected_symbols,
+            symbols=loaded_symbols,
             price_tensor=price_tensor,
             adv_matrix=adv_matrix,
             sector_map=sector_map,
@@ -1074,11 +1165,17 @@ class HistoricalStockUniversePipeline:
             if not meta:
                 continue
 
-            df = self._load_stock_history(
-                sym, meta,
-                start_date=str(slice_start_ts.strftime("%Y-%m-%d")),
-                end_date=str(slice_end_ts.strftime("%Y-%m-%d"))
-            )
+            try:
+                df = self._load_stock_history(
+                    sym, meta,
+                    start_date=str(slice_start_ts.strftime("%Y-%m-%d")),
+                    end_date=str(slice_end_ts.strftime("%Y-%m-%d"))
+                )
+            except FileNotFoundError as exc:
+                if self.strict_pit:
+                    logger.debug("Skipping %s (%s) in _fetch_panel_slice under strict_pit: %s", sym, meta.market, exc)
+                    continue
+                raise
             if df.empty:
                 continue
 

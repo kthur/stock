@@ -2386,10 +2386,10 @@ Level3VectorizedMatchingCore = SIMDLOBMatchingCore
 # sys.modules registration for seamless dual import
 # ---------------------------------------------------------------------------
 import types as _types
-for _pkg in ("trading_system", "trading_system.src", "trading_system.src.core"):
+for _pkg in ("trading_system", "trading_system.src", "src.core"):
     if _pkg not in sys.modules:
         sys.modules[_pkg] = _types.ModuleType(_pkg)
-sys.modules["trading_system.src.core.simd_lob_matching_core"] = sys.modules[__name__]
+sys.modules["src.core.simd_lob_matching_core"] = sys.modules[__name__]
 sys.modules.setdefault("src.core.simd_lob_matching_core", sys.modules[__name__])
 
 # ---------------------------------------------------------------------------

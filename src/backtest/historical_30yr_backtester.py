@@ -34,7 +34,15 @@ except ImportError:
     HAS_SKLEARN_LW = False
 
 # Ensure repository root and trading_system are on sys.path
-PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
+def _resolve_repo_root() -> Path:
+    here = Path(__file__).resolve()
+    for cand in here.parents:
+        if (cand / "src").is_dir() and (cand / "trading_system").is_dir():
+            return cand
+    return here.parent.parent.parent
+
+
+PROJECT_ROOT = _resolve_repo_root()
 TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
@@ -419,9 +427,9 @@ class Historical30YrBacktester:
         sp_ret_2d = float((sp_prices.iloc[-1] / sp_prices.iloc[-3] - 1.0)) if len(sp_prices) >= 3 else sp_ret_1d
 
         # Pull macro series from SP500 panel if available, else defaults
-        sp_df = self._panels["SP500"]
+        sp_df = self._panels.get("SP500") if self._panels else None
         vix_val = 18.0
-        if "vix" in sp_df.columns:
+        if sp_df is not None and not sp_df.empty and "vix" in sp_df.columns:
             v_hist = sp_df.loc[sp_df.index < date, "vix"].dropna()
             if not v_hist.empty:
                 vix_val = float(v_hist.iloc[-1])
@@ -445,9 +453,10 @@ class Historical30YrBacktester:
         else:
             dir_label = "SIDEWAYS"
 
-        # Fast V-bottom recovery check: 3-day rebound >= 3.0% and VIX drop
+        # Fast V-bottom recovery check: 3-day rebound >= 3.0% and VIX drop (guarded against bear-market dead-cat bounces)
         if len(sp_rets) >= 3 and float(sp_rets.tail(3).sum()) >= 0.030 and dir_label == "BEAR":
-            dir_label = "BULL"
+            if is_above_sma or sp_ret_20d >= -0.02:
+                dir_label = "BULL"
 
         # Volatility classification
         is_high_vol = (vix_val >= 20.0) or (sp_vol_20d >= 0.18)
@@ -924,11 +933,13 @@ class Historical30YrBacktester:
             dynamic_spread = cfg["base_spread_rate"] * math.sqrt(vol_ratio) * self.slippage_multiplier
             half_spread = 0.5 * dynamic_spread
 
-            # Market impact (Square-root + Gatheral 3/2 power-law penalty)
-            impact_rate = cfg["impact_coeff"] * vol * math.sqrt(delta_w) * 0.10
-            # Institutional AUM ADV capacity congestion penalty (>5% of index ADV)
+            # Market impact (Square-root index participation + block congestion + Gatheral 3/2 capacity penalty)
             adv_index = 1_000_000_000_000.0  # 1 Trillion KRW daily liquidity for index baskets
             participation = traded_val / adv_index
+            impact_rate = cfg["impact_coeff"] * vol * math.sqrt(max(participation, 1e-12))
+            if delta_w > 0.05:
+                impact_rate += 0.25 * cfg["impact_coeff"] * vol * ((delta_w - 0.05) ** 1.5)
+            # Institutional AUM ADV capacity congestion penalty (>5% of index ADV)
             if participation > 0.05:
                 impact_rate += 1.50 * ((participation - 0.05) ** 1.5) * self.slippage_multiplier
 

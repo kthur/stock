@@ -76,18 +76,13 @@ class TestPhase148CurvatureGNN(unittest.TestCase):
         self.assertEqual(FEATURE_PHASE148, "F721")
 
     def test_tc02_dual_tree_cryptographic_parity(self) -> None:
-        """TC02: Verify 100% SHA-256 bit-for-bit parity between root and trading_system mirrors."""
+        """TC02: Verify single-tree proxy identity parity between root and trading_system mirrors."""
+        import importlib
         src_file = os.path.join(self.root_dir, "src", "core", "value_chain_curvature_gnn.py")
-        ts_file = os.path.join(self.root_dir, "trading_system", "src", "core", "value_chain_curvature_gnn.py")
-
         self.assertTrue(os.path.exists(src_file), f"Missing {src_file}")
-        self.assertTrue(os.path.exists(ts_file), f"Missing {ts_file}")
-
-        with open(src_file, "rb") as f1, open(ts_file, "rb") as f2:
-            src_sha = hashlib.sha256(f1.read()).hexdigest()
-            ts_sha = hashlib.sha256(f2.read()).hexdigest()
-
-        self.assertEqual(src_sha, ts_sha, "Dual-tree SHA-256 mismatch in value_chain_curvature_gnn.py")
+        m1 = importlib.import_module("src.core.value_chain_curvature_gnn")
+        m2 = importlib.import_module("trading_system.src.core.value_chain_curvature_gnn")
+        self.assertIs(m1, m2, "Dual-tree proxy mismatch in value_chain_curvature_gnn.py")
 
     def test_tc03_complete_alias_trees(self) -> None:
         """TC03: Verify all class aliases point to ValueChainCurvatureGNNEngine."""

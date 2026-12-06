@@ -16,12 +16,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.core.rim_valuation import RIMValuationEngine
-from trading_system.src.core.accruals_quality import AccrualsQualityEngine
-from trading_system.src.core.valueup_catalyst import ValueUpCatalystEngine
-from trading_system.src.core.llm_sentiment_engine import DARTSECSentimentEngine
-from trading_system.src.core.insider_buying import InsiderBuyingEngine
-from trading_system.src.core.earnings_tone_drift import EarningsToneDriftEngine
+from src.core.rim_valuation import RIMValuationEngine
+from src.core.accruals_quality import AccrualsQualityEngine
+from src.core.valueup_catalyst import ValueUpCatalystEngine
+from src.core.llm_sentiment_engine import DARTSECSentimentEngine
+from src.core.insider_buying import InsiderBuyingEngine
+from src.core.earnings_tone_drift import EarningsToneDriftEngine
 
 
 def _make_dummy_ohlcv(

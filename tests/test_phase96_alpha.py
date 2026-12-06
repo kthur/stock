@@ -27,7 +27,7 @@ import pytest
 from scipy.stats import spearmanr
 
 try:
-    from trading_system.src.ai.factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_pentacontahexagonal_hyperbolic_deadband,
         apply_quingentaoctacontahexagonal_hyperbolic_deadband,
         apply_pentacontaoctacontahexagonal_hyperbolic_deadband,
@@ -57,7 +57,7 @@ try:
         RegimeFactorSuppressionEngine,
     )
 except ImportError:
-    import trading_system.src.ai.factor_suppression as _fs
+    import src.ai.factor_suppression as _fs
 
     def _missing_fs(name):
         val = getattr(_fs, name, None)
@@ -95,13 +95,13 @@ except ImportError:
     Phase96FactorSuppressionEngine = getattr(_fs, 'Phase96FactorSuppressionEngine', None)
     RegimeFactorSuppressionEngine = getattr(_fs, 'RegimeFactorSuppressionEngine', None)
 
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     EnsembleScoringEngine,
 )
 
 try:
-    from trading_system.src.ai.ensemble_scorer import (
+    from src.ai.ensemble_scorer import (
         Phase96Coupler,
         Phase96WhittakerDrinfeldCoupler,
         Phase96BorcherdsMoonshineCoupler,
@@ -109,7 +109,7 @@ try:
         compute_phase96_coupling,
     )
 except ImportError:
-    import trading_system.src.ai.ensemble_scorer as _es
+    import src.ai.ensemble_scorer as _es
     def _missing_es(name):
         val = getattr(_es, name, None)
         if val is not None:

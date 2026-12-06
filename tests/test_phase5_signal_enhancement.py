@@ -59,6 +59,7 @@ def test_feature_35_1_top_decile_spread_expansion_and_monotonicity():
         scores_df=merged,
         target_horizon='20d',
         regime='BULL_LOW_VOL',
+        version=5,
     )
     rets_p5 = result_p5.sort_values('ensemble_score')['ensemble_expected_return'].values
 

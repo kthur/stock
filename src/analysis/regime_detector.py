@@ -462,8 +462,83 @@ class MarketRegimeDetector:
             'direction_code': dir_code,
             'direction_label': dir_label,
             'volatility_label': vol_label,
-            'combo_label': combo_label
+            'combo_label': combo_label,
+            'regime_probs': self.predict_regime_transition_probabilities(indicator_df),
+            'regime_2d_probs': self.predict_2d_regime_probabilities(indicator_df),
         }
+
+    def predict_2d_regime_probabilities(self, indicator_df: pd.DataFrame) -> dict[str, float]:
+        """
+        Computes normalized 7-state 2D regime posterior probabilities summing to 1.0
+        over EnsembleScoringEngine.REGIME_2D_WEIGHTS keys.
+        """
+        probs_1d = self.predict_regime_transition_probabilities(indicator_df)
+        p_bear = max(0.0, float(probs_1d.get('p_bear', 0.10)))
+        p_side = max(0.0, float(probs_1d.get('p_sideways', 0.20)))
+        p_bull = max(0.0, float(probs_1d.get('p_bull', 0.70)))
+        tot_1d = p_bear + p_side + p_bull
+        if tot_1d > 1e-12:
+            p_bear /= tot_1d
+            p_side /= tot_1d
+            p_bull /= tot_1d
+        else:
+            p_bear, p_side, p_bull = 0.10, 0.20, 0.70
+
+        p_hv_vix = 0.25
+        p_hv_real = 0.25
+        v_level = None
+        if indicator_df is not None and not indicator_df.empty:
+            for vc in ('vix', 'vix_raw', 'vix_close'):
+                if vc in indicator_df.columns and not indicator_df[vc].dropna().empty:
+                    v_level = float(pd.to_numeric(indicator_df[vc], errors='coerce').dropna().iloc[-1])
+                    p_hv_vix = 1.0 / (1.0 + np.exp(-float(np.clip(0.35 * (v_level - 20.0), -10.0, 10.0))))
+                    break
+            if v_level is None and 'vix_change' in indicator_df.columns and not indicator_df['vix_change'].dropna().empty:
+                vc_val = float(pd.to_numeric(indicator_df['vix_change'], errors='coerce').dropna().iloc[-1])
+                p_hv_vix = 1.0 / (1.0 + np.exp(-float(np.clip(0.25 * (vc_val - 10.0), -10.0, 10.0))))
+
+            sp_col = next((c for c in ('sp500_change', 'sp500_ret', 'sp500_return') if c in indicator_df.columns), None)
+            if sp_col is not None:
+                sp_s = pd.to_numeric(indicator_df[sp_col], errors='coerce').dropna()
+                if len(sp_s) >= self.rolling_window:
+                    rec_vol = float(sp_s.tail(self.rolling_window).std())
+                    hist_vols = sp_s.rolling(self.rolling_window).std().dropna()
+                    med_vol = float(hist_vols.median()) if not hist_vols.empty else 1.0
+                    vol_ratio = rec_vol / max(1e-6, med_vol)
+                    p_hv_real = 1.0 / (1.0 + np.exp(-float(np.clip(3.5 * (vol_ratio - 1.05), -10.0, 10.0))))
+
+        p_high_vol = float(np.clip(0.60 * p_hv_vix + 0.40 * p_hv_real, 0.02, 0.98))
+        p_low_vol = 1.0 - p_high_vol
+
+        # Fast V-bottom rebound eases crisis stress and tilts toward Bull
+        if v_level is not None:
+            p_crisis_vix = 1.0 / (1.0 + np.exp(-float(np.clip(0.28 * (v_level - 31.0), -10.0, 10.0))))
+        else:
+            p_crisis_vix = 0.0
+        p_crisis = float(np.clip(0.65 * p_crisis_vix + 0.35 * (p_bear * p_high_vol) * (1.0 if p_bear > 0.40 else 0.20), 0.0, 0.85))
+        if p_crisis < 0.02 and (v_level is None or v_level < 22.0):
+            p_crisis = 0.0
+
+        rem = max(0.0, 1.0 - p_crisis)
+        probs_2d = {
+            'BULL_LOW_VOL': rem * p_bull * p_low_vol,
+            'BULL_HIGH_VOL': rem * p_bull * p_high_vol,
+            'SIDEWAYS_LOW_VOL': rem * p_side * p_low_vol,
+            'SIDEWAYS_HIGH_VOL': rem * p_side * p_high_vol,
+            'BEAR_LOW_VOL': rem * p_bear * p_low_vol,
+            'BEAR_HIGH_VOL': rem * p_bear * p_high_vol,
+            'CRISIS': p_crisis,
+        }
+        s_tot = sum(probs_2d.values())
+        if s_tot > 1e-12:
+            probs_2d = {k: float(v / s_tot) for k, v in probs_2d.items()}
+        else:
+            probs_2d = {
+                'BULL_LOW_VOL': 0.50, 'BULL_HIGH_VOL': 0.15,
+                'SIDEWAYS_LOW_VOL': 0.15, 'SIDEWAYS_HIGH_VOL': 0.10,
+                'BEAR_LOW_VOL': 0.05, 'BEAR_HIGH_VOL': 0.05, 'CRISIS': 0.00,
+            }
+        return probs_2d
 
     def predict_2d_regime_label(self, indicator_df: pd.DataFrame) -> str:
         """Returns standard 2D regime combo label string."""

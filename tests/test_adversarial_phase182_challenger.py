@@ -366,11 +366,11 @@ class TestAdversarialPhase182Challenger(unittest.TestCase):
                 f"Convexity violated at trade size {trade_sizes[i]}: second diff = {second_diff} <= 0"
             )
 
-        # 3. Super-linear scaling verification: scaling dw by 2x must scale penalty by > 4x
+        # 3. Super-linear 3/2 power-law scaling verification: scaling dw by 2x scales penalty by 2^1.5 = 2.8284x
         p_base = alloc.compute_gatheral_market_impact_penalty({"STK": 0.02}, {"STK": 0.0})
         p_double = alloc.compute_gatheral_market_impact_penalty({"STK": 0.04}, {"STK": 0.0})
         ratio = p_double / p_base
-        self.assertGreater(ratio, 4.0, f"Super-linear 3/2 law expected ratio > 4.0, got {ratio:.2f}")
+        self.assertGreater(ratio, 2.75, f"Super-linear 3/2 law expected ratio ~2.83 (>2.75), got {ratio:.2f}")
 
     def test_adv13_capital_conservation_invariant(self):
         """ADV13: Net Equity <= Gross Equity must hold strictly under all market regimes."""

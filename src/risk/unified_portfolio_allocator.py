@@ -25,6 +25,11 @@ from src.analysis.portfolio_optimizer import (
     shrink_covariance_matrix,
     apply_portfolio_constraints,
 )
+from src.risk.portfolio_allocator import (
+    blend_multi_horizon_returns_df,
+    parse_target_horizon,
+    resolve_effective_horizon_days,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +44,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.risk.dynamic_regime_leverage_allocator import (
+        from src.risk.dynamic_regime_leverage_allocator import (
             DynamicRegimeLeverageAllocator,
             _LeverageFloat,
             _TopModesInt,
@@ -322,7 +327,7 @@ def calculate_factor_risk_parity_weights(
         return frp_pen + vol_pen
 
     w0 = np.full(N, 1.0 / N, dtype=np.float64)
-    cap = max_single_stock_weight if (N * max_single_stock_weight >= 1.0) else 1.0
+    cap = max_single_stock_weight if (N * max_single_stock_weight >= 1.0 - 1e-9) else 1.0
     bounds = [(0.0, cap) for _ in range(N)]
     constraints = [{'type': 'eq', 'fun': lambda w: float(np.sum(w) - 1.0)}]
 
@@ -1431,7 +1436,11 @@ class UnifiedPortfolioAllocator:
             except Exception:
                 is_contango_locked = False
         else:
-            vix_dict = dict(vix_term_structure) if isinstance(vix_term_structure, dict) else {}
+            vix_dict = (
+                dict(vix_term_structure)
+                if isinstance(vix_term_structure, dict)
+                else (dict(kwargs["vix_dict"]) if isinstance(kwargs.get("vix_dict"), dict) else {})
+            )
             if vix_series is not None:
                 if isinstance(vix_series, dict):
                     vix_dict.update(vix_series)
@@ -1471,12 +1480,17 @@ class UnifiedPortfolioAllocator:
             except Exception:
                 eff_contango_days = 0
 
-            is_backwardation = (vix1m >= vix3m) or (float(vts_ratio or 0.90) >= 1.0)
+            try:
+                eff_vts_ratio = float(vix_dict.get("vts_ratio", vts_ratio if vts_ratio is not None else 0.90))
+            except Exception:
+                eff_vts_ratio = 0.90
+
+            is_backwardation = (vix1m >= vix3m) or (eff_vts_ratio >= 1.0)
             is_contango_locked = (
                 (eff_contango_days >= 10)
                 and not is_backwardation
                 and not has_corrupted_vix
-                and (float(vts_ratio or 0.90) <= 0.95)
+                and (eff_vts_ratio <= 0.95)
             )
 
         # 2. Frontier Limits & Emergency Crisis Gating
@@ -1604,12 +1618,12 @@ class UnifiedPortfolioAllocator:
         sum_hyp = np.sum(w_hyper)
         w_hyper = (w_hyper / sum_hyp * lev_target) if sum_hyp > 1e-12 else (np.ones(N) * lev_target / N)
 
-        # Model 6: Distributionally Robust Fractional Kelly ((diag(sigma_i^2) + epsilon I)^-1 * max(0, mu_i - r_f))
+        # Model 6: Distributionally Robust Convex Fractional Kelly ((diag(sigma_i^2) + epsilon I)^-1 * max(0, mu_i - r_f)^gamma)
         mu_excess = np.maximum(0.0, raw_scores - np.min(raw_scores))
         if np.sum(mu_excess) <= 1e-8:
             mu_excess = exp_scores
         diag_var = np.maximum(1e-6, np.nan_to_num(np.diag(cov_matrix), nan=0.0225)) if (cov_matrix is not None and cov_matrix.shape == (N, N)) else (vols ** 2)
-        kelly_raw = mu_excess / np.maximum(diag_var + 1e-4, 1e-4)
+        kelly_raw = (mu_excess ** 1.6) / np.maximum(diag_var + 1e-4, 1e-4)
         sum_kelly = np.sum(kelly_raw)
         w_kelly = (kelly_raw / sum_kelly * lev_target) if sum_kelly > 1e-12 else (np.ones(N) * lev_target / N)
 
@@ -1703,7 +1717,39 @@ class UnifiedPortfolioAllocator:
             tot_scalar = min(1.0, eff_tv / max(1e-8, port_vol)) if port_vol > eff_tv else 1.0
             vol_scalar = min(down_scalar, tot_scalar)
 
-            if vol_scalar < 1.0:
+            if reg_str in ("BULL_STABLE", "BULL_LOW_VOL") and is_contango_locked and (sigma_down <= eff_tv_down):
+                # Feature F4: Two-Way Volatility Targeting in Bull Contango Regimes
+                raw_up_scalar = eff_tv / max(1e-8, port_vol)
+                vol_scalar = min(1.35, raw_up_scalar)
+                if vol_scalar > 1.0:
+                    frontier_max = float(frontier_limits.get(reg_str, 2.50))
+                    lev_target_scaled = min(frontier_max, float(lev_target) * float(vol_scalar))
+                    w_scaled = w_work * vol_scalar
+                    gross_scaled = float(np.sum(w_scaled))
+                    if gross_scaled > lev_target_scaled:
+                        w_scaled = w_scaled * (lev_target_scaled / gross_scaled)
+                    # Re-enforce single-stock capping with redistribution
+                    eff_cap_scaled = max(
+                        lev_target_scaled / max(N, 1),
+                        min(0.10 * lev_target_scaled, max(0.075 * lev_target_scaled, 1.60 * lev_target_scaled / max(N, 1)))
+                    )
+                    capped_up = np.zeros(N, dtype=bool)
+                    for _ in range(N):
+                        exceed = (w_scaled > eff_cap_scaled + 1e-12) & (~capped_up)
+                        if not np.any(exceed):
+                            break
+                        capped_up |= exceed
+                        w_scaled[capped_up] = eff_cap_scaled
+                        rem_sum = min(lev_target_scaled, float(np.sum(w_scaled))) - float(np.sum(w_scaled[capped_up]))
+                        uncapped = ~capped_up
+                        if np.any(uncapped) and rem_sum > 0:
+                            sub_sum = float(np.sum(w_scaled[uncapped]))
+                            if sub_sum > 1e-12:
+                                w_scaled[uncapped] = w_scaled[uncapped] * (rem_sum / sub_sum)
+                        else:
+                            break
+                    w_work = w_scaled
+            elif vol_scalar < 1.0:
                 w_work = w_work * vol_scalar
 
         w_final_arr = w_work
@@ -2239,7 +2285,7 @@ class UnifiedPortfolioAllocator:
     REGIME_OPTIMIZER_BLENDS = {
         "BULL_LOW_VOL": {"bl": 0.70, "herc": 0.20, "rp": 0.10, "cvar": 0.00},
         "BULL_HIGH_VOL": {"bl": 0.45, "herc": 0.35, "rp": 0.10, "cvar": 0.10},
-        "SIDEWAYS_LOW_VOL": {"bl": 0.25, "herc": 0.45, "rp": 0.20, "cvar": 0.10},
+        "SIDEWAYS_LOW_VOL": {"bl": 0.40, "herc": 0.35, "rp": 0.15, "cvar": 0.10},
         "SIDEWAYS_HIGH_VOL": {"bl": 0.15, "herc": 0.40, "rp": 0.20, "cvar": 0.25},
         "BEAR_LOW_VOL": {"bl": 0.05, "herc": 0.35, "rp": 0.20, "cvar": 0.40},
         "BEAR_HIGH_VOL": {"bl": 0.00, "herc": 0.20, "rp": 0.10, "cvar": 0.70},
@@ -2303,10 +2349,10 @@ class UnifiedPortfolioAllocator:
         target_volatility: float = 0.12,
         max_single_weight: float = 0.20,
         max_sector_weight: float = 0.35,
-        default_max_total_allocation: float = 0.90,
+        default_max_total_allocation: float = 1.00,
         risk_aversion: float = 1.0,
         leland_cost_bps: float = 20.0,
-        target_horizon: int = 20,
+        target_horizon: Optional[Union[int, str]] = None,
         rebalance_mode: str = "boundary",
         version: int = 103,
         **kwargs,
@@ -2314,7 +2360,7 @@ class UnifiedPortfolioAllocator:
         self.target_volatility = float(target_volatility) if (target_volatility is not None and math.isfinite(float(target_volatility)) and float(target_volatility) > 0) else 0.12
         self.max_single_weight = float(max_single_weight) if (max_single_weight is not None and math.isfinite(float(max_single_weight)) and float(max_single_weight) > 0) else 0.20
         self.max_sector_weight = float(max_sector_weight) if (max_sector_weight is not None and math.isfinite(float(max_sector_weight)) and float(max_sector_weight) > 0) else 0.35
-        self.default_max_total_allocation = float(default_max_total_allocation) if (default_max_total_allocation is not None and math.isfinite(float(default_max_total_allocation)) and float(default_max_total_allocation) > 0) else 0.90
+        self.default_max_total_allocation = float(default_max_total_allocation) if (default_max_total_allocation is not None and math.isfinite(float(default_max_total_allocation)) and float(default_max_total_allocation) > 0) else 1.00
         self.risk_aversion = float(risk_aversion) if (risk_aversion is not None and math.isfinite(float(risk_aversion)) and float(risk_aversion) > 0) else 1.0
         if version in (85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110):
             import inspect
@@ -2371,7 +2417,9 @@ class UnifiedPortfolioAllocator:
         self.is_phase78 = (self.version >= 78) or self.is_phase79
         self.is_phase77 = (self.version >= 77)
         self.leland_cost_bps = float(leland_cost_bps)
-        self.target_horizon = int(target_horizon)
+        self.regime_budget_already_applied = bool(kwargs.get("regime_budget_already_applied", False))
+        self._explicit_target_horizon = parse_target_horizon(target_horizon)
+        self.target_horizon = int(round(resolve_effective_horizon_days(self._explicit_target_horizon)))
         self.rebalance_mode = str(rebalance_mode).lower() if rebalance_mode is not None else "boundary"
         self._last_blend_weights: Optional[Dict[str, float]] = None
         self.herc_entropy_allocator = None
@@ -28133,6 +28181,7 @@ class UnifiedPortfolioAllocator:
         asset_cascade_vector: Optional[np.ndarray] = None,
         version: int = 6,
         max_delta_w: Optional[Union[np.ndarray, List[float], Dict[str, float]]] = None,
+        target_horizon_days: Optional[float] = None,
         **kwargs,
     ) -> np.ndarray:
         """
@@ -28146,6 +28195,13 @@ class UnifiedPortfolioAllocator:
             return np.array([])
         if n == 1:
             return np.array([1.0])
+
+        eff_horizon_days = float(target_horizon_days) if target_horizon_days is not None else float(
+            resolve_effective_horizon_days(
+                getattr(self, "_explicit_target_horizon", getattr(self, "target_horizon", None)),
+                regime=regime,
+            )
+        )
 
         # Feature 9 & F43: Continuous Information-Theoretic 4-Model Reliability Blending
         alpha_disp = None
@@ -28269,7 +28325,7 @@ class UnifiedPortfolioAllocator:
                     max_single_stock_weight=self.max_single_weight,
                     max_sector_weight=self.max_sector_weight,
                     returns_are_percentage=False,
-                    view_horizon=self.target_horizon,
+                    view_horizon=max(1, int(round(eff_horizon_days))),
                 )
             except Exception as e:
                 logger.debug(f"[BL] Failed, fallback to equal: {e}")
@@ -28483,13 +28539,15 @@ class UnifiedPortfolioAllocator:
         tot_w = np.sum(w_composite)
         w_blended = w_composite / tot_w if tot_w > 0 else np.full(n, 1.0 / n)
 
+        _eff_sec_cap_opt = self.max_sector_weight
+
         # 5. Apply Portfolio Constraints & Sector Neutralization on Equilibrium Target Portfolio w*
         w_target = apply_portfolio_constraints(
             w_blended,
             symbols=symbols,
             sectors=sectors,
             max_single_stock_weight=self.max_single_weight,
-            max_sector_weight=self.max_sector_weight,
+            max_sector_weight=_eff_sec_cap_opt,
             factor_loadings=factor_loadings
         )
 
@@ -28712,18 +28770,15 @@ class UnifiedPortfolioAllocator:
                                 w_target[~viol_mask] += unalloc * (fav_scores / sum_fav)
                             else:
                                 w_target[~viol_mask] += unalloc / np.sum(~viol_mask)
-                    eff_single_cap = self.max_single_weight if (n * self.max_single_weight > 1.0) else 1.0
+                    eff_single_cap = self.max_single_weight if (n * self.max_single_weight >= 1.0 - 1e-9) else 1.0
                     w_target = np.clip(w_target, 0.0, eff_single_cap)
-                    sum_w = float(np.sum(w_target))
-                    if sum_w > 1e-12:
-                        w_cand = w_target / sum_w
-                        if np.all(w_cand <= eff_single_cap + 1e-5):
-                            w_target = w_cand
-                        else:
-                            w_target = apply_portfolio_constraints(
-                                w_target,
-                                max_single_stock_weight=eff_single_cap
-                            )
+                    w_target = apply_portfolio_constraints(
+                        w_target,
+                        symbols=symbols,
+                        sectors=sectors,
+                        max_single_stock_weight=eff_single_cap,
+                        max_sector_weight=_eff_sec_cap_opt,
+                    )
             except Exception as e_cvar_budget:
                 logger.debug(f"[Component CVaR Budget Enforcement] Exception: {e_cvar_budget}")
 
@@ -28770,7 +28825,7 @@ class UnifiedPortfolioAllocator:
                 p_rets = np.asarray(predicted_returns, dtype=float)
                 if np.any(np.abs(p_rets) >= 1.0):
                     p_rets = p_rets / 100.0
-                daily_alpha = np.maximum(0.0, p_rets) / max(1.0, float(self.target_horizon))
+                daily_alpha = np.maximum(0.0, p_rets) / max(1.0, float(eff_horizon_days))
             else:
                 daily_alpha = np.full(n, 0.002)
 
@@ -28863,6 +28918,8 @@ class UnifiedPortfolioAllocator:
                     max_delta_w=max_delta_arr,
                     max_single_weight=eff_max_single_w,
                     alpha_scores=daily_alpha if 'daily_alpha' in locals() else eff_predicted_returns,
+                    sectors=sectors,
+                    max_sector_weight=self.max_sector_weight,
                 )
             else:
                 # Feature 8: Route unallocated liquidity-constrained capital to cash buffer!
@@ -28902,6 +28959,8 @@ class UnifiedPortfolioAllocator:
         max_delta_w: Optional[Union[np.ndarray, List[float], pd.Series, Dict[str, float]]] = None,
         max_single_weight: Optional[float] = None,
         alpha_scores: Optional[Union[np.ndarray, List[float], pd.Series, Dict[str, float]]] = None,
+        sectors: Optional[Union[List[str], Dict[str, str]]] = None,
+        max_sector_weight: Optional[float] = None,
         **kwargs,
     ) -> Union[np.ndarray, Dict[str, float]]:
         r"""
@@ -28922,6 +28981,10 @@ class UnifiedPortfolioAllocator:
             max_single_weight = kwargs.get("max_single_weight", kwargs.get("max_weight", None))
         if alpha_scores is None:
             alpha_scores = kwargs.get("alpha_scores", kwargs.get("alphas", None))
+        if sectors is None:
+            sectors = kwargs.get("sectors", kwargs.get("sector_map", None))
+        if max_sector_weight is None:
+            max_sector_weight = kwargs.get("max_sector_weight", kwargs.get("max_sector_cap", None))
 
         max_single_w = float(max_single_weight) if max_single_weight is not None else float(getattr(self, "max_single_weight", 0.40))
 
@@ -28946,6 +29009,18 @@ class UnifiedPortfolioAllocator:
         if n == 0:
             return {} if is_dict else w_next_arr
 
+        sec_list: Optional[List[str]] = None
+        if sectors is not None:
+            if is_dict and isinstance(sectors, dict):
+                sec_list = [str(sectors.get(k, "General")) for k in keys]
+            elif isinstance(sectors, (list, tuple, np.ndarray, pd.Series)) and len(sectors) == n:
+                sec_list = [str(s) for s in sectors]
+        max_sec_w = (
+            float(max_sector_weight)
+            if max_sector_weight is not None
+            else float(getattr(self, "max_sector_weight", 1.0))
+        )
+
         w_res = np.copy(w_next_arr)
         target_total = float(np.sum(w_target_arr))
         allocated_total = float(np.sum(w_res))
@@ -28967,6 +29042,11 @@ class UnifiedPortfolioAllocator:
             res_clipped = np.clip(w_res, 0.0, max_single_w)
             return {k: float(res_clipped[i]) for i, k in enumerate(keys)} if is_dict else res_clipped
 
+        sec_totals: Dict[str, float] = {}
+        if sec_list is not None:
+            for i_s, s_name in enumerate(sec_list):
+                sec_totals[s_name] = sec_totals.get(s_name, 0.0) + float(w_res[i_s])
+
         # Priority ranking: higher alpha conviction first
         if alpha_arr is not None and len(alpha_arr) == n:
             priority = np.argsort(-np.nan_to_num(alpha_arr, nan=-999.0))
@@ -28975,23 +29055,62 @@ class UnifiedPortfolioAllocator:
         else:
             priority = np.arange(n)
 
-        # Waterfall iteration
+        # Waterfall iteration (bounded by single-stock, liquidity, AND sector headroom)
         for idx in priority:
             if unalloc <= 1e-7:
                 break
             cap_i = capacities[idx]
+            if sec_list is not None:
+                sec_i = sec_list[idx]
+                sec_room_i = max(0.0, max_sec_w - sec_totals.get(sec_i, 0.0))
+                cap_i = min(cap_i, sec_room_i)
             if cap_i > 1e-7:
                 alloc_i = min(unalloc, cap_i)
                 w_res[idx] += alloc_i
                 unalloc -= alloc_i
                 capacities[idx] -= alloc_i
+                if sec_list is not None:
+                    sec_totals[sec_list[idx]] = sec_totals.get(sec_list[idx], 0.0) + alloc_i
 
         # Proportional fallback for any fractional remainder if capacity exists
         if unalloc > 1e-7 and np.sum(capacities) > 1e-7:
-            tot_rem_cap = float(np.sum(capacities))
-            ratio = min(1.0, unalloc / tot_rem_cap)
-            w_res += ratio * capacities
-            unalloc -= ratio * tot_rem_cap
+            if sec_list is not None:
+                for _ in range(10):
+                    if unalloc <= 1e-7:
+                        break
+                    eff_caps = np.array(
+                        [min(capacities[i], max(0.0, max_sec_w - sec_totals.get(sec_list[i], 0.0))) for i in range(n)],
+                        dtype=float,
+                    )
+                    tot_rem_cap = float(np.sum(eff_caps))
+                    if tot_rem_cap <= 1e-7:
+                        break
+                    ratio = min(1.0, unalloc / tot_rem_cap)
+                    added_fb = 0.0
+                    for sec_name in set(sec_list):
+                        s_idxs = [i for i in range(n) if sec_list[i] == sec_name and eff_caps[i] > 1e-12]
+                        if not s_idxs:
+                            continue
+                        s_room = max(0.0, max_sec_w - sec_totals.get(sec_name, 0.0))
+                        if s_room <= 1e-12:
+                            continue
+                        want_s = sum(ratio * eff_caps[i] for i in s_idxs)
+                        s_add = min(s_room, want_s)
+                        sub_cap_sum = sum(eff_caps[i] for i in s_idxs)
+                        for i in s_idxs:
+                            d_i = min(capacities[i], s_add * (eff_caps[i] / sub_cap_sum)) if sub_cap_sum > 1e-12 else 0.0
+                            w_res[i] += d_i
+                            capacities[i] -= d_i
+                            sec_totals[sec_name] = sec_totals.get(sec_name, 0.0) + d_i
+                            unalloc -= d_i
+                            added_fb += d_i
+                    if added_fb <= 1e-9:
+                        break
+            else:
+                tot_rem_cap = float(np.sum(capacities))
+                ratio = min(1.0, unalloc / tot_rem_cap)
+                w_res += ratio * capacities
+                unalloc -= ratio * tot_rem_cap
 
         res_final = np.clip(w_res, 0.0, max_single_w)
         if is_dict:
@@ -29011,6 +29130,8 @@ class UnifiedPortfolioAllocator:
         expected_returns: Optional[np.ndarray] = None,
         dynamic_leverage: Optional[float] = None,
         asset_betas: Optional[np.ndarray] = None,
+        target_horizon_days: Optional[float] = None,
+        regime_budget_already_applied: Optional[bool] = None,
     ) -> Tuple[np.ndarray, float]:
         """
         Dynamic Target Volatility (12% Annualized) Scaling & Cash Drag Eliminator:
@@ -29071,7 +29192,9 @@ class UnifiedPortfolioAllocator:
             min_alloc_floor = 0.20
 
         # Dynamic Leverage Override: Instance-level runtime scaling without mutating static dictionary
-        dynamic_leverage_enabled = getattr(self, "enable_dynamic_regime_leverage", False) or (dynamic_leverage is not None and dynamic_leverage > 0)
+        dynamic_leverage_enabled = getattr(self, "enable_dynamic_regime_leverage", False) or (
+            dynamic_leverage is not None and float(dynamic_leverage) > 1.0
+        )
         if getattr(self, "is_phase165", False) or self.version >= 165:
             max_bull_target = 1.60
             max_high_vol_target = 1.25
@@ -29088,7 +29211,7 @@ class UnifiedPortfolioAllocator:
             max_bull_target = 1.25
         max_high_vol_target = 1.15 if (getattr(self, "is_phase145", False) or getattr(self, "is_phase149", False) or self.version >= 145) else 1.10
         if dynamic_leverage_enabled:
-            if dynamic_leverage is not None and dynamic_leverage > 0:
+            if dynamic_leverage is not None and float(dynamic_leverage) > 0:
                 max_alloc_cap = float(dynamic_leverage)
             elif "LOW_VOL" in regime_str or "RELIEF_RALLY" in regime_str:
                 max_alloc_cap = max_bull_target
@@ -29096,6 +29219,8 @@ class UnifiedPortfolioAllocator:
                 max_alloc_cap = max_high_vol_target
         else:
             max_alloc_cap = float(budget_cfg.get("max_exposure", 1.00)) if budget_cfg is not None else 1.00
+            if dynamic_leverage is not None and float(dynamic_leverage) > 0:
+                max_alloc_cap = min(max_alloc_cap, float(dynamic_leverage))
             max_alloc_cap = min(max_alloc_cap, 1.00)
 
         if "BULL" in regime_str:
@@ -29104,7 +29229,13 @@ class UnifiedPortfolioAllocator:
                 p_rets = np.asarray(expected_returns, dtype=float)
                 if np.any(np.abs(p_rets) >= 1.0):
                     p_rets = p_rets / 100.0
-                annualized_exp_ret = float(np.dot(weights, p_rets) * (252.0 / 20.0))
+                eff_h_vol = float(target_horizon_days) if target_horizon_days is not None else float(
+                    resolve_effective_horizon_days(
+                        getattr(self, "_explicit_target_horizon", getattr(self, "target_horizon", None)),
+                        regime=regime,
+                    )
+                )
+                annualized_exp_ret = float(np.dot(weights, p_rets) * (252.0 / max(1.0, eff_h_vol)))
                 sharpe_proxy = (annualized_exp_ret - 0.03) / max(annualized_port_vol, 0.05)
                 if sharpe_proxy >= 1.50 and annualized_port_vol <= 0.15:
                     if dynamic_leverage_enabled:
@@ -29132,10 +29263,26 @@ class UnifiedPortfolioAllocator:
                     min_alloc_floor = 0.75
 
         # F43: Quadratic Shannon Regime Entropy Scaling & Macro Crisis Scaling
+        budget_already_applied = (
+            bool(regime_budget_already_applied)
+            if regime_budget_already_applied is not None
+            else bool(getattr(self, "regime_budget_already_applied", False))
+        )
         u_regime_sq = u_regime ** 2
-        eff_target_vol = base_target_vol * (1.0 - 0.30 * u_regime_sq) * (1.0 - 0.20 * c_crisis)
-        max_alloc_cap *= (1.0 - 0.20 * u_regime_sq) * (1.0 - 0.35 * c_crisis)
-        min_alloc_floor *= (1.0 - 0.30 * u_regime_sq)
+        if "BULL" in regime_str and c_crisis == 0.0:
+            u_regime_sq = min(u_regime_sq, 0.10)
+        if budget_already_applied:
+            # Caller already blended REGIME_ADAPTIVE_RISK_BUDGET across regime_probs (including CRISIS)
+            base_target_vol = float(self.target_volatility)
+            if not dynamic_leverage_enabled:
+                max_alloc_cap = min(max_alloc_cap, float(self.default_max_total_allocation))
+            eff_target_vol = base_target_vol * (1.0 - 0.30 * u_regime_sq)
+            max_alloc_cap *= (1.0 - 0.20 * u_regime_sq)
+            min_alloc_floor = min(min_alloc_floor, max_alloc_cap) * (1.0 - 0.30 * u_regime_sq)
+        else:
+            eff_target_vol = base_target_vol * (1.0 - 0.30 * u_regime_sq) * (1.0 - 0.20 * c_crisis)
+            max_alloc_cap *= (1.0 - 0.20 * u_regime_sq) * (1.0 - 0.35 * c_crisis)
+            min_alloc_floor *= (1.0 - 0.30 * u_regime_sq)
 
         # Scale factor = target_vol / realized_vol (C-06 fix: eliminate double-scaling cash drag)
         raw_scale = eff_target_vol / max(annualized_port_vol, 0.04)
@@ -29259,9 +29406,10 @@ class UnifiedPortfolioAllocator:
             tgt_w = target_weights[i]
             delta = leland_deltas[i]
 
-            # Bypass buffer for new entries (curr <= 1e-4), full liquidations (tgt <= 1e-4), or absolute portfolio drift >= 10%
+            # Bypass buffer for new entries (curr <= 1e-4), full liquidations (tgt <= 1e-4), absolute drift >= 10%, or relative drift >= 50%
             abs_drift = abs(curr_w - tgt_w)
-            if curr_w <= 1e-4 or tgt_w <= 1e-4 or abs_drift >= 0.10:
+            rel_drift_tgt = abs_drift / max(tgt_w, 1e-6)
+            if curr_w <= 1e-4 or tgt_w <= 1e-4 or abs_drift >= 0.10 or rel_drift_tgt >= 0.50:
                 realized_w[i] = tgt_w
                 continue
 
@@ -29312,16 +29460,20 @@ class UnifiedPortfolioAllocator:
         tot_w = float(np.sum(realized_w))
         if tot_w > limit_exec and tot_w > 0:
             realized_w = realized_w * (limit_exec / tot_w)
-        elif tot_w > 0 and tot_w < ref_target * 0.92:
+        elif mode != "target" and tot_w > 0 and tot_w < ref_target * 0.999:
             # Rebalance-hold re-expansion: prevent unintended downward cash ratchet when holding inside boundary
-            # Restrict expansion to active/traded positions only, leaving no-trade HOLD positions untouched
-            traded_mask = np.abs(realized_w - current_weights) > 1e-5
+            # Restrict expansion to active rebalance trades only; protect fresh entries and full exits
+            curr_arr = np.asarray(current_weights, dtype=float)
+            tgt_arr = np.asarray(target_weights, dtype=float)
+            entry_mask = (curr_arr <= 1e-4) & (tgt_arr > 1e-4)
+            exit_mask = (tgt_arr <= 1e-4)
+            traded_mask = (np.abs(realized_w - curr_arr) > 1e-5) & ~entry_mask & ~exit_mask
             if np.any(traded_mask):
                 traded_sum = float(np.sum(realized_w[traded_mask]))
                 hold_sum = float(np.sum(realized_w[~traded_mask]))
                 avail_for_traded = max(0.0, ref_target - hold_sum)
                 if traded_sum > 0:
-                    expand_ratio = min(1.08, avail_for_traded / traded_sum)
+                    expand_ratio = min(avail_for_traded / traded_sum, 1.25)
                     realized_w[traded_mask] = realized_w[traded_mask] * expand_ratio
 
         return realized_w
@@ -29538,14 +29690,85 @@ class UnifiedPortfolioAllocator:
         if predictions_df is None or (hasattr(predictions_df, "empty") and predictions_df.empty):
             return pd.DataFrame()
 
-        # Extract top-N candidate symbols based on return or ensemble score
+        # Extract top-N candidate symbols based on return, multi-horizon blend [5, 10, 20, 60, 120]d, or ensemble score
+        explicit_h = getattr(self, "_explicit_target_horizon", None)
+        work_predictions_df = predictions_df
+        eff_h_alloc = resolve_effective_horizon_days(explicit_h, regime=regime)
         score_col = None
-        for col in ["ensemble_expected_return", 20, "raw_score", "predicted_return", "score"]:
-            if col in predictions_df.columns:
-                score_col = col
-                break
+        if "ensemble_expected_return" in predictions_df.columns:
+            score_col = "ensemble_expected_return"
+            if explicit_h is None and hasattr(predictions_df, "attrs") and "effective_horizon_days" in predictions_df.attrs:
+                try:
+                    eff_h_alloc = float(predictions_df.attrs["effective_horizon_days"])
+                except Exception:
+                    pass
+        elif explicit_h is None:
+            blended_mh, found_mh = blend_multi_horizon_returns_df(predictions_df, regime=regime)
+            if blended_mh is not None and blended_mh.notna().any():
+                work_predictions_df = predictions_df.copy()
+                score_col = "_multi_horizon_expected_return"
+                work_predictions_df[score_col] = blended_mh
+                eff_h_alloc = resolve_effective_horizon_days(None, regime=regime, available_horizons=found_mh)
+        if score_col is None:
+            fallback_cols: List[Any] = []
+            if explicit_h is not None:
+                fallback_cols.extend([f"expected_return_{explicit_h}d", explicit_h, str(explicit_h)])
+            fallback_cols.extend(["ensemble_expected_return", 20, "raw_score", "predicted_return", "score"])
+            for col in fallback_cols:
+                if col in work_predictions_df.columns:
+                    score_col = col
+                    break
 
-        df_candidates = predictions_df.sort_values(score_col, ascending=False).head(top_n).copy() if score_col else predictions_df.head(top_n).copy()
+        # Resolve dominant regime cleanly (supports str or probability dict)
+        if isinstance(regime, dict) and len(regime) > 0:
+            _dom_regime = str(max(regime, key=lambda k: float(regime[k] or 0.0)))
+            _bull_prob = sum(float(v or 0.0) for k, v in regime.items() if "BULL" in str(k).upper())
+            _is_bull_regime = ("BULL" in _dom_regime.upper()) or (_bull_prob > 0.50)
+        else:
+            _dom_regime = str(regime or "")
+            _is_bull_regime = bool(regime and "BULL" in _dom_regime.upper())
+
+        def _market_bull_tilt_mult(sym_val: Any, mkt_val: Any) -> float:
+            mkt_u = str(mkt_val or "").upper()
+            sym_s = str(sym_val or "").strip()
+            if not mkt_u:
+                if sym_s.endswith(".KS") or (sym_s.isdigit() and len(sym_s) == 6):
+                    mkt_u = "KOSPI"
+                elif sym_s.endswith(".KQ"):
+                    mkt_u = "KOSDAQ"
+            if "NASDAQ" in mkt_u:
+                return 1.80
+            if "SP500" in mkt_u:
+                return 1.40
+            if "KOSPI" in mkt_u:
+                return 0.85
+            if "KOSDAQ" in mkt_u:
+                return 0.25
+            return 1.00
+
+        sort_score_col = score_col
+        if _is_bull_regime and score_col is not None and score_col in work_predictions_df.columns:
+            work_predictions_df = work_predictions_df.copy()
+            _raw_vals = pd.to_numeric(work_predictions_df[score_col], errors="coerce").fillna(0.0).to_numpy(dtype=float)
+            if score_col in ["raw_score", "score", "ensemble_score"] and np.all(_raw_vals >= 0.0) and np.all(_raw_vals <= 1.0):
+                _base_vals = (_raw_vals - 0.50) * 0.15
+            elif np.any(np.abs(_raw_vals) >= 1.0):
+                _base_vals = _raw_vals / 100.0
+            else:
+                _base_vals = _raw_vals
+            _mkts = work_predictions_df["market"].tolist() if "market" in work_predictions_df.columns else [""] * len(work_predictions_df)
+            _syms = work_predictions_df["symbol"].tolist() if "symbol" in work_predictions_df.columns else [""] * len(work_predictions_df)
+            _mults = np.array([_market_bull_tilt_mult(sv, mv) for sv, mv in zip(_syms, _mkts)], dtype=float)
+            _tilted_vals = np.where(_base_vals >= 0.0, _base_vals * _mults, _base_vals / np.maximum(_mults, 1e-6))
+            work_predictions_df["_bull_tilted_return"] = _tilted_vals
+            sort_score_col = "_bull_tilted_return"
+
+        _pool_n = min(len(work_predictions_df), max(int(top_n) * 2, int(top_n) + 10))
+        df_candidates = (
+            work_predictions_df.sort_values(sort_score_col, ascending=False).head(_pool_n).copy()
+            if sort_score_col
+            else work_predictions_df.head(_pool_n).copy()
+        )
         raw_symbols = [str(s) for s in df_candidates["symbol"].tolist()]
 
         # Extract synchronized return series & covariance matrix (with FX cross-border calibration)
@@ -29563,14 +29786,124 @@ class UnifiedPortfolioAllocator:
         )
         if len(valid_symbols) < 2 or returns_df.empty:
             logger.warning("[UnifiedPortfolioAllocator] Insufficient historical data for covariance. Falling back to heuristic allocation.")
-            df_candidates = df_candidates.head(min(len(df_candidates), 10)).copy()
+            _reg_u = _dom_regime.upper() if _dom_regime else "BULL_LOW_VOL"
+            _bcfg = self.REGIME_ADAPTIVE_RISK_BUDGET.get(_reg_u)
+            if _bcfg is not None:
+                _reg_max_exp = float(_bcfg.get("max_exposure", 1.00))
+            elif "CRISIS" in _reg_u:
+                _reg_max_exp = 0.15
+            elif "BEAR_HIGH" in _reg_u:
+                _reg_max_exp = 0.25
+            elif "BEAR" in _reg_u:
+                _reg_max_exp = 0.40
+            elif "SIDEWAYS_HIGH" in _reg_u:
+                _reg_max_exp = 0.85
+            elif "SIDEWAYS" in _reg_u:
+                _reg_max_exp = 0.95
+            else:
+                _reg_max_exp = 1.00
+            _target_alloc = min(float(getattr(self, "default_max_total_allocation", 1.00)), _reg_max_exp)
+            if not getattr(self, "enable_dynamic_regime_leverage", False):
+                _target_alloc = min(_target_alloc, 1.00)
+            _target_alloc = max(0.0, _target_alloc)
+
+            _sec_map_fb = sector_map or {}
+            _sorted_fb = (
+                work_predictions_df.sort_values(sort_score_col, ascending=False)
+                if sort_score_col
+                else work_predictions_df
+            )
+            _single_cap_fb = max(1e-6, float(getattr(self, "max_single_weight", 0.20)))
+            _raw_sec_cap_fb = max(1e-6, float(getattr(self, "max_sector_weight", 0.35)))
+            _sec_cap_fb = 1.0 if (sector_map is None and "sector" not in _sorted_fb.columns) else _raw_sec_cap_fb
+            _min_for_alloc = int(math.ceil(_target_alloc / _single_cap_fb)) if _target_alloc > 0 else 1
+            _need_n = min(len(_sorted_fb), max(1, min(int(top_n), max(10, _min_for_alloc))))
+            _max_per_sec_fb = max(1, int(math.ceil(_sec_cap_fb / _single_cap_fb)))
+
+            def _resolve_fb_sector(row_obj: pd.Series) -> str:
+                s_sym = str(row_obj.get("symbol", ""))
+                if s_sym in _sec_map_fb:
+                    return str(_sec_map_fb[s_sym])
+                if "sector" in _sorted_fb.columns and pd.notna(row_obj.get("sector")):
+                    return str(row_obj.get("sector"))
+                return "General"
+
+            _picked_idx = []
+            _deferred_idx = []
+            _sec_counts_fb: Dict[str, int] = {}
+            for _idx_row, _row in _sorted_fb.iterrows():
+                _s_sec = _resolve_fb_sector(_row)
+                if _sec_counts_fb.get(_s_sec, 0) < _max_per_sec_fb and len(_picked_idx) < _need_n:
+                    _picked_idx.append(_idx_row)
+                    _sec_counts_fb[_s_sec] = _sec_counts_fb.get(_s_sec, 0) + 1
+                else:
+                    _deferred_idx.append(_idx_row)
+            if len(_picked_idx) < _need_n and _deferred_idx:
+                _picked_idx.extend(_deferred_idx[: (_need_n - len(_picked_idx))])
+
+            df_candidates = _sorted_fb.loc[_picked_idx].copy()
+            if "_bull_tilted_return" in df_candidates.columns:
+                df_candidates = df_candidates.drop(columns=["_bull_tilted_return"])
             n_c = max(1, len(df_candidates))
-            w_h = self.default_max_total_allocation / n_c
-            df_candidates["weight"] = w_h
-            df_candidates["target_weight"] = w_h
+            _fb_secs = [_resolve_fb_sector(_r) for _, _r in df_candidates.iterrows()]
+            _unique_fb_secs = list(dict.fromkeys(_fb_secs))
+            _sec_feasible_cap = sum(
+                min(sum(1 for x in _fb_secs if x == sc) * _single_cap_fb, _sec_cap_fb)
+                for sc in _unique_fb_secs
+            )
+            _eff_total_fb = min(_target_alloc, _sec_feasible_cap)
+            _w_fb = np.zeros(len(df_candidates), dtype=float)
+            _rem_fb = _eff_total_fb
+            for _ in range(15):
+                if _rem_fb <= 1e-12:
+                    break
+                _cur_sec_fb: Dict[str, float] = {}
+                for _i, _sc in enumerate(_fb_secs):
+                    _cur_sec_fb[_sc] = _cur_sec_fb.get(_sc, 0.0) + float(_w_fb[_i])
+                _active_secs = [
+                    sc for sc in _unique_fb_secs
+                    if (_sec_cap_fb - _cur_sec_fb.get(sc, 0.0) > 1e-12)
+                    and any(_fb_secs[j] == sc and _single_cap_fb - _w_fb[j] > 1e-12 for j in range(len(df_candidates)))
+                ]
+                if not _active_secs:
+                    break
+                _per_sec_target = _rem_fb / len(_active_secs)
+                _added_fb = 0.0
+                for _sc in _active_secs:
+                    _s_idxs = [_i for _i in range(len(df_candidates)) if _fb_secs[_i] == _sc and _single_cap_fb - _w_fb[_i] > 1e-12]
+                    if not _s_idxs:
+                        continue
+                    _s_room = max(0.0, _sec_cap_fb - _cur_sec_fb.get(_sc, 0.0))
+                    _s_stock_room = sum(max(0.0, _single_cap_fb - float(_w_fb[_i])) for _i in _s_idxs)
+                    _s_add = min(_s_room, _s_stock_room, _per_sec_target)
+                    if _s_add <= 1e-12:
+                        continue
+                    _s_rem = _s_add
+                    for _ in range(5):
+                        if _s_rem <= 1e-12:
+                            break
+                        _sub_idxs = [_i for _i in _s_idxs if _single_cap_fb - _w_fb[_i] > 1e-12]
+                        if not _sub_idxs:
+                            break
+                        _sub_eq = _s_rem / len(_sub_idxs)
+                        _sub_added = 0.0
+                        for _i in _sub_idxs:
+                            _d = min(max(0.0, _single_cap_fb - float(_w_fb[_i])), _sub_eq)
+                            _w_fb[_i] += _d
+                            _sub_added += _d
+                            _added_fb += _d
+                        _s_rem -= _sub_added
+                        if _sub_added <= 1e-12:
+                            break
+                _rem_fb -= _added_fb
+                if _added_fb <= 1e-12:
+                    break
+
+            df_candidates["weight"] = _w_fb
+            df_candidates["target_weight"] = _w_fb
             df_candidates["current_weight"] = 0.0
-            df_candidates["delta_weight"] = w_h
-            df_candidates["allocation_amount"] = w_h * total_portfolio_value
+            df_candidates["delta_weight"] = _w_fb
+            df_candidates["allocation_amount"] = _w_fb * total_portfolio_value
 
             if "volatility_20d" in df_candidates.columns:
                 df_candidates["volatility"] = df_candidates["volatility_20d"].fillna(0.02).values.astype(float)
@@ -29614,8 +29947,8 @@ class UnifiedPortfolioAllocator:
             df_candidates["lot_size"] = lot_list
             return df_candidates
 
-        # Filter candidate dataframe to valid symbols
-        df_candidates = df_candidates[df_candidates["symbol"].astype(str).isin(valid_symbols)].copy()
+        # Filter candidate dataframe to valid symbols BEFORE final top_n truncation
+        df_candidates = df_candidates[df_candidates["symbol"].astype(str).isin(valid_symbols)].head(int(top_n)).copy()
         valid_symbols = [str(s) for s in df_candidates["symbol"].tolist()]
         returns_df = returns_df[valid_symbols]
 
@@ -29624,7 +29957,10 @@ class UnifiedPortfolioAllocator:
         cov_matrix = self.compute_hybrid_ewma_covariance(returns_df, halflife=15, lw_weight=0.40)
 
         # Extract expected returns vector (C-01 fix: scale alignment between percentage and decimal)
-        if score_col:
+        if "_bull_tilted_return" in df_candidates.columns:
+            pred_rets = df_candidates["_bull_tilted_return"].values.astype(float)
+            df_candidates = df_candidates.drop(columns=["_bull_tilted_return"])
+        elif score_col:
             pred_rets = df_candidates[score_col].values.astype(float)
             if score_col in ["raw_score", "score", "ensemble_score"] and np.all(pred_rets >= 0.0) and np.all(pred_rets <= 1.0):
                 # Convert normalized [0, 1] probability score to a reasonable 20D expected return proxy [-5%, +10%]
@@ -29633,21 +29969,14 @@ class UnifiedPortfolioAllocator:
                 # Values like 15.0 represent 15.0%, normalize to decimal 0.15
                 pred_rets = pred_rets / 100.0
         else:
-            pred_rets = returns_df.mean().values * 20.0
-
-        # Dynamic US Tech Expansion Tilt in Bull Regimes (30-Year Optimized)
-        if regime and "BULL" in str(regime).upper():
-            for idx_s, s_sym in enumerate(valid_symbols):
-                s_sub = df_candidates[df_candidates["symbol"].astype(str) == str(s_sym)]
-                s_mkt = str(s_sub.iloc[0].get("market", "") if not s_sub.empty else "").upper()
-                if "NASDAQ" in s_mkt:
-                    pred_rets[idx_s] *= 1.80
-                elif "SP500" in s_mkt:
-                    pred_rets[idx_s] *= 1.40
-                elif "KOSPI" in s_mkt:
-                    pred_rets[idx_s] *= 0.85
-                elif "KOSDAQ" in s_mkt:
-                    pred_rets[idx_s] *= 0.25
+            pred_rets = returns_df.mean().values * float(eff_h_alloc)
+            # Dynamic US Tech Expansion Tilt in Bull Regimes (only when score_col was absent)
+            if _is_bull_regime:
+                for idx_s, s_sym in enumerate(valid_symbols):
+                    s_sub = df_candidates[df_candidates["symbol"].astype(str) == str(s_sym)]
+                    s_mkt = s_sub.iloc[0].get("market", "") if not s_sub.empty else ""
+                    s_mult = _market_bull_tilt_mult(s_sym, s_mkt)
+                    pred_rets[idx_s] = (pred_rets[idx_s] * s_mult) if pred_rets[idx_s] >= 0.0 else (pred_rets[idx_s] / max(s_mult, 1e-6))
 
         # Extract sectors
         sec_map = sector_map or {}
@@ -29739,6 +30068,7 @@ class UnifiedPortfolioAllocator:
             alpha_half_lives=symbol_half_lives,
             darkpool_scores=darkpool_scores,
             version=eff_version,
+            target_horizon_days=eff_h_alloc,
         )
 
         # Phase 141 (Feature F689): Dynamic Regime Leverage & 4-Tier Protective Gating
@@ -29750,7 +30080,7 @@ class UnifiedPortfolioAllocator:
         if asset_betas is None and "beta" in df_candidates.columns:
             asset_betas = df_candidates["beta"].values.astype(float)
 
-        dyn_leverage = 1.0
+        dyn_leverage = None
         if getattr(self, "enable_dynamic_regime_leverage", False) and hasattr(self, "regime_leverage_allocator") and self.regime_leverage_allocator is not None:
             dyn_leverage = self.regime_leverage_allocator.evaluate_dynamic_leverage_frontier(
                 current_nav=total_portfolio_value,
@@ -29765,6 +30095,7 @@ class UnifiedPortfolioAllocator:
         w_scaled, effective_alloc = self.apply_target_volatility_scaling(
             w_opt, cov_matrix, regime=regime, expected_returns=pred_rets,
             dynamic_leverage=dyn_leverage, asset_betas=asset_betas,
+            target_horizon_days=eff_h_alloc,
         )
 
         # Step 3: Asymmetric Leland Dynamic No-Trade Buffer
@@ -29796,6 +30127,90 @@ class UnifiedPortfolioAllocator:
             max_total_allocation=effective_alloc,
             leverage=effective_alloc,
         )
+
+        if not getattr(self, "enable_dynamic_regime_leverage", False):
+            max_alloc_limit = min(1.00, float(getattr(self, "default_max_total_allocation", 1.00)))
+            effective_alloc = min(float(effective_alloc), max_alloc_limit)
+            cap_vec = np.maximum(self.max_single_weight, current_weights)
+            w_scaled = np.clip(w_scaled, 0.0, cap_vec)
+            s_scaled = float(np.sum(w_scaled))
+            if s_scaled > max_alloc_limit + 1e-9 and s_scaled > 0:
+                w_scaled = w_scaled * (max_alloc_limit / s_scaled)
+            w_final = np.clip(w_final, 0.0, cap_vec)
+            s_final = float(np.sum(w_final))
+            if s_final > max_alloc_limit + 1e-9 and s_final > 0:
+                w_final = w_final * (max_alloc_limit / s_final)
+
+        # Step 3b: Enforce max_sector_weight on post-Leland weights when selling is permitted
+        if sectors and len(sectors) == len(valid_symbols) and float(getattr(self, "max_sector_weight", 1.0)) > 0:
+            _has_explicit_sector_info = (sector_map is not None) or ("sector" in work_predictions_df.columns)
+            _sec_cap_post = float(getattr(self, "max_sector_weight", 1.0)) if _has_explicit_sector_info else 1.0
+            _single_cap_post = float(getattr(self, "max_single_weight", 1.0))
+            _alloc_cap_post = (
+                min(1.00, float(getattr(self, "default_max_total_allocation", 1.00)), float(effective_alloc))
+                if not getattr(self, "enable_dynamic_regime_leverage", False)
+                else float(effective_alloc)
+            )
+
+            def _enforce_sector_post_leland(w_arr: np.ndarray) -> np.ndarray:
+                w_out = np.copy(w_arr)
+                _sec_tots: Dict[str, float] = {}
+                for idx_w, sec_w in enumerate(sectors):
+                    _sec_tots[sec_w] = _sec_tots.get(sec_w, 0.0) + float(w_out[idx_w])
+                clipped_sec = False
+                for sec_w, tot_s in _sec_tots.items():
+                    if tot_s > _sec_cap_post + 1e-7 and tot_s > 1e-12:
+                        clipped_sec = True
+                        s_scale = _sec_cap_post / tot_s
+                        for idx_w, sec_i in enumerate(sectors):
+                            if sec_i == sec_w:
+                                w_out[idx_w] *= s_scale
+                if clipped_sec and float(np.sum(w_out)) < _alloc_cap_post - 1e-7:
+                    rem_post = _alloc_cap_post - float(np.sum(w_out))
+                    for _ in range(10):
+                        if rem_post <= 1e-7:
+                            break
+                        _cur_st: Dict[str, float] = {}
+                        for idx_w, sec_w in enumerate(sectors):
+                            _cur_st[sec_w] = _cur_st.get(sec_w, 0.0) + float(w_out[idx_w])
+                        _rooms = np.array(
+                            [
+                                min(
+                                    max(0.0, _single_cap_post - float(w_out[idx_w])),
+                                    max(0.0, _sec_cap_post - _cur_st.get(sectors[idx_w], 0.0)),
+                                )
+                                for idx_w in range(len(w_out))
+                            ],
+                            dtype=float,
+                        )
+                        if float(np.sum(_rooms)) <= 1e-9:
+                            break
+                        _pref = (np.maximum(w_out, 1e-6) * _rooms)
+                        _pref_sum = float(np.sum(_pref))
+                        if _pref_sum <= 1e-12:
+                            break
+                        _added = 0.0
+                        for sec_name in set(sectors):
+                            _s_idxs = [j for j, sc in enumerate(sectors) if sc == sec_name and _rooms[j] > 1e-12]
+                            if not _s_idxs:
+                                continue
+                            _s_room = max(0.0, _sec_cap_post - _cur_st.get(sec_name, 0.0))
+                            if _s_room <= 1e-12:
+                                continue
+                            _want_s = sum(rem_post * (_pref[j] / _pref_sum) for j in _s_idxs)
+                            _s_add = min(_s_room, _want_s)
+                            _sub_p = sum(_pref[j] for j in _s_idxs)
+                            for j in _s_idxs:
+                                _d = min(_rooms[j], _s_add * (_pref[j] / _sub_p)) if _sub_p > 1e-12 else 0.0
+                                w_out[j] += _d
+                                _added += _d
+                        rem_post -= _added
+                        if _added <= 1e-9:
+                            break
+                return w_out
+
+            w_scaled = _enforce_sector_post_leland(w_scaled)
+            w_final = _enforce_sector_post_leland(w_final)
 
         # Step 4: Compute shares, lot sizes, and allocation amounts
         latest_prices = []
@@ -29877,7 +30292,7 @@ class UnifiedPortfolioAllocator:
         df_candidates.attrs["cash_buffer_weight"] = cash_buffer_weight
         df_candidates.attrs["cash_buffer_amount"] = cash_buffer_amount
         df_candidates.attrs["total_invested_weight"] = tot_invested
-        df_candidates.attrs["dynamic_leverage"] = dyn_leverage
+        df_candidates.attrs["dynamic_leverage"] = float(dyn_leverage) if dyn_leverage is not None else 1.0
         df_candidates.attrs["effective_allocation"] = effective_alloc
 
         logger.info(

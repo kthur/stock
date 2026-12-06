@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import pytest
 
-from trading_system.scripts.benchmark_phase7_quant_performance import (
+from scripts.benchmark_phase7_quant_performance import (
     Phase7QuantBenchmarkEngine,
     generate_markdown_report,
     QuantitativeMetrics,

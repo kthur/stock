@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from trading_system.scripts.benchmark_phase16_quant_performance import Phase16QuantBenchmarkEngine
-from trading_system.scripts.benchmark_phase17_quant_performance import Phase17QuantBenchmarkEngine
+from scripts.benchmark_phase16_quant_performance import Phase16QuantBenchmarkEngine
+from scripts.benchmark_phase17_quant_performance import Phase17QuantBenchmarkEngine
 
 
 class TestWorkflowTimeoutAndHangPrevention:

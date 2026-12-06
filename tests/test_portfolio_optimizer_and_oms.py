@@ -274,3 +274,99 @@ def test_herc_with_sectors():
     assert np.isclose(np.sum(herc_w), 1.0)
     assert np.all(herc_w > 0)
 
+
+def test_apply_portfolio_constraints_factor_loadings_and_sub_unit_feasible_capacity():
+    """Verify sector and stock caps are never breached with factor_loadings or < 1.0 feasible capacity."""
+    from src.analysis.portfolio_optimizer import apply_portfolio_constraints
+
+    # Sub-unit feasible capacity: Energy has 2 stocks * 0.10 = 0.20, 3 sectors at 0.25 -> 0.95 feasible
+    secs_sub = ["Energy"] * 2 + ["Fin"] * 3 + ["Hlth"] * 3 + ["Tech"] * 3
+    syms_sub = [f"A{i}" for i in range(11)]
+    w_sub = np.array([0.15] * 2 + [0.10] * 9)
+    r_sub = apply_portfolio_constraints(
+        w_sub, symbols=syms_sub, sectors=secs_sub, max_single_stock_weight=0.10, max_sector_weight=0.25
+    )
+    assert np.max(r_sub) <= 0.10 + 1e-6
+    for sc in set(secs_sub):
+        assert sum(r_sub[i] for i, s in enumerate(secs_sub) if s == sc) <= 0.25 + 1e-6
+
+    # Feasible 1.00 universe with factor_loadings DataFrame
+    syms_20 = [f"B{i}" for i in range(20)]
+    secs_20 = ["Fin"] * 5 + ["Hlth"] * 5 + ["Tech"] * 5 + ["Energy"] * 5
+    fl_df = pd.DataFrame({"Beta": [0.1] * 15 + [2.0] * 5}, index=syms_20)
+    r_fl = apply_portfolio_constraints(
+        np.full(20, 0.05),
+        symbols=syms_20,
+        sectors=secs_20,
+        max_single_stock_weight=0.10,
+        max_sector_weight=0.25,
+        factor_loadings=fl_df,
+    )
+    assert np.max(r_fl) <= 0.10 + 1e-6
+    for sc in set(secs_20):
+        assert sum(r_fl[i] for i, s in enumerate(secs_20) if s == sc) <= 0.25 + 1e-6
+
+
+def test_oms_gate8_pro_rata_scaling_applies_fx_to_us_quantity(tmp_path):
+    """Gate 8 long_scale < 1.0 must convert KRW target_amount by fx_rate before recomputing US share quantity."""
+    oms = ExecutionOMSEngine(db_path=os.path.join(tmp_path, "test_gate8_fx.db"))
+    plans = oms.generate_order_plan(
+        top_predictions=[
+            {"symbol": "005930", "market": "KOSPI", "close_price": 70000.0},
+            {"symbol": "AAPL", "market": "NASDAQ", "close_price": 180.0},
+        ],
+        portfolio_weights={"005930": 0.45, "AAPL": 0.45},
+        total_capital=100_000_000.0,
+        regime_label="BEAR_HIGH_VOL",
+        crisis_already_applied=True,
+    )
+    aapl = next(p for p in plans if p["symbol"] == "AAPL")
+    assert aapl["quantity"] < 200
+    assert abs(aapl["order_amount"] - aapl["quantity"] * aapl["target_price"]) < 1e-2
+
+
+def test_oms_gate8_multi_tranche_negative_diff_preserves_sum_and_non_negativity(tmp_path):
+    """Gate 8 multi-tranche rescaling when diff_q < -new_tr_q[0] must preserve sum(tranches) == quantity and >= 0."""
+    oms = ExecutionOMSEngine(db_path=os.path.join(tmp_path, "test_gate8_tranches.db"))
+    plans = oms.generate_order_plan(
+        top_predictions=[
+            {"symbol": "005930", "market": "KOSPI", "close_price": 70000.0, "rim_valuation": 0.9},
+            {"symbol": "AAPL", "market": "NASDAQ", "close_price": 180.0, "rim_valuation": 0.9},
+        ],
+        portfolio_weights={"005930": 0.90, "AAPL": 0.014},
+        total_capital=100_000_000.0,
+        regime_label="BEAR_HIGH_VOL",
+        crisis_already_applied=True,
+    )
+    aapl = next(p for p in plans if p["symbol"] == "AAPL")
+    trs = [t["quantity"] for t in aapl["tranches"]]
+    assert len(trs) == 5
+    assert sum(trs) == aapl["quantity"]
+    assert all(q >= 0 for q in trs)
+
+
+def test_oms_gate8_current_holdings_flips_to_sell_when_scaled_below_curr(tmp_path):
+    """Gate 8 scaling target_weight below current_holdings must recompute delta shares and flip action to SELL."""
+    oms = ExecutionOMSEngine(db_path=os.path.join(tmp_path, "test_gate8_flip.db"))
+    plans = oms.generate_order_plan(
+        top_predictions=[
+            {"symbol": "005930", "market": "KOSPI", "close_price": 75000.0, "rim_valuation": 0.9},
+            {"symbol": "AAPL", "market": "NASDAQ", "close_price": 180.0, "rim_valuation": 0.9},
+        ],
+        portfolio_weights={"005930": 0.45, "AAPL": 0.45},
+        current_holdings={"005930": 0.20, "AAPL": 0.20},
+        total_capital=100_000_000.0,
+        regime_label="BEAR_HIGH_VOL",
+        crisis_already_applied=True,
+    )
+    krx = next(p for p in plans if p["symbol"] == "005930")
+    us = next(p for p in plans if p["symbol"] == "AAPL")
+    assert krx["action"] == "SELL" and krx["quantity"] == 50
+    assert us["action"] == "SELL" and us["quantity"] == 16
+    assert sum(t["quantity"] for t in krx["tranches"]) == krx["quantity"]
+    assert sum(t["quantity"] for t in us["tranches"]) == us["quantity"]
+    assert {t["action"] for t in krx["tranches"]} == {"SELL"}
+    assert {t["action"] for t in us["tranches"]} == {"SELL"}
+
+
+

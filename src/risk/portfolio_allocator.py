@@ -23,7 +23,7 @@ try:
     from src.risk.dynamic_regime_leverage_allocator import _TopModesInt
 except ImportError:
     try:
-        from trading_system.src.risk.dynamic_regime_leverage_allocator import _TopModesInt
+        from src.risk.dynamic_regime_leverage_allocator import _TopModesInt
     except ImportError:
         _TopModesInt = int  # type: ignore
 
@@ -41,6 +41,113 @@ FEATURE_PHASE174: str = "F852"
 VERSION_PHASE165: int = 165
 RELEASE_PHASE165: str = "R167"
 FEATURE_PHASE165: str = "F805-F809"
+
+MULTI_HORIZON_TARGETS: Tuple[int, ...] = (5, 10, 20, 60, 120)
+REGIME_HORIZON_WEIGHTS: Dict[str, Dict[int, float]] = {
+    "BULL_LOW_VOL":      {5: 0.15, 10: 0.20, 20: 0.30, 60: 0.20, 120: 0.15},
+    "BULL_HIGH_VOL":     {5: 0.25, 10: 0.25, 20: 0.25, 60: 0.15, 120: 0.10},
+    "SIDEWAYS_LOW_VOL":  {5: 0.20, 10: 0.25, 20: 0.30, 60: 0.15, 120: 0.10},
+    "SIDEWAYS_HIGH_VOL": {5: 0.25, 10: 0.25, 20: 0.25, 60: 0.15, 120: 0.10},
+    "BEAR_LOW_VOL":      {5: 0.25, 10: 0.25, 20: 0.20, 60: 0.15, 120: 0.15},
+    "BEAR_HIGH_VOL":     {5: 0.30, 10: 0.25, 20: 0.20, 60: 0.15, 120: 0.10},
+    "CRISIS":            {5: 0.35, 10: 0.25, 20: 0.20, 60: 0.10, 120: 0.10},
+    "DEFAULT":           {5: 0.15, 10: 0.20, 20: 0.30, 60: 0.20, 120: 0.15},
+}
+
+
+def parse_target_horizon(target_horizon: Optional[Union[int, str]]) -> Optional[int]:
+    """Parse explicit target horizon (int or e.g. '20d'); return None when unspecified."""
+    if target_horizon is None:
+        return None
+    if isinstance(target_horizon, (int, np.integer)):
+        return max(1, int(target_horizon))
+    cleaned = str(target_horizon).strip().lower().rstrip("d")
+    if cleaned.isdigit():
+        return max(1, int(cleaned))
+    return 20
+
+
+def get_regime_horizon_weights(regime: Optional[Union[str, int, Dict[str, float]]] = None) -> Dict[int, float]:
+    """Return normalized regime-adaptive weights over [5, 10, 20, 60, 120]d."""
+    if isinstance(regime, dict) and regime:
+        regime_key = max(regime.keys(), key=lambda k: regime[k])
+        reg_str = str(regime_key).upper()
+    elif regime is not None:
+        reg_str = str(regime).upper()
+    else:
+        reg_str = "DEFAULT"
+    if reg_str in ("2", "BULL"):
+        reg_str = "BULL_LOW_VOL"
+    elif reg_str in ("1", "SIDEWAYS", "NORMAL"):
+        reg_str = "SIDEWAYS_LOW_VOL"
+    elif reg_str in ("0", "BEAR"):
+        reg_str = "BEAR_HIGH_VOL"
+    for key in REGIME_HORIZON_WEIGHTS:
+        if key != "DEFAULT" and key in reg_str:
+            return dict(REGIME_HORIZON_WEIGHTS[key])
+    if "CRISIS" in reg_str:
+        return dict(REGIME_HORIZON_WEIGHTS["CRISIS"])
+    if "BULL" in reg_str:
+        return dict(REGIME_HORIZON_WEIGHTS["BULL_HIGH_VOL" if "HIGH_VOL" in reg_str else "BULL_LOW_VOL"])
+    if "BEAR" in reg_str:
+        return dict(REGIME_HORIZON_WEIGHTS["BEAR_LOW_VOL" if "LOW_VOL" in reg_str else "BEAR_HIGH_VOL"])
+    if "SIDEWAYS" in reg_str:
+        return dict(REGIME_HORIZON_WEIGHTS["SIDEWAYS_HIGH_VOL" if "HIGH_VOL" in reg_str else "SIDEWAYS_LOW_VOL"])
+    return dict(REGIME_HORIZON_WEIGHTS["DEFAULT"])
+
+
+def resolve_effective_horizon_days(
+    target_horizon: Optional[Union[int, str]] = None,
+    regime: Optional[Union[str, int, Dict[str, float]]] = None,
+    available_horizons: Optional[Union[List[int], Tuple[int, ...], set]] = None,
+) -> float:
+    """Resolve effective horizon days: exact parsed horizon when explicit, or regime-weighted blend."""
+    parsed = parse_target_horizon(target_horizon)
+    if parsed is not None:
+        return float(parsed)
+    w_map = get_regime_horizon_weights(regime)
+    if available_horizons:
+        avail_set = {int(h) for h in available_horizons if int(h) in w_map}
+        if avail_set:
+            sub = {h: w_map[h] for h in avail_set}
+            s_sub = sum(sub.values())
+            if s_sub > 0:
+                w_map = {h: w / s_sub for h, w in sub.items()}
+    return float(sum(float(h) * float(w) for h, w in w_map.items()))
+
+
+def blend_multi_horizon_returns_df(
+    df: pd.DataFrame,
+    regime: Optional[Union[str, int, Dict[str, float]]] = None,
+) -> Tuple[Optional[pd.Series], List[int]]:
+    """Blend available [5, 10, 20, 60, 120]d return columns from a predictions DataFrame."""
+    w_map = get_regime_horizon_weights(regime)
+    ret_sum = pd.Series(0.0, index=df.index, dtype=float)
+    w_sum = pd.Series(0.0, index=df.index, dtype=float)
+    found: List[int] = []
+    for h, w in w_map.items():
+        col = None
+        for cand in (f"expected_return_{h}d", h, str(h)):
+            if cand in df.columns:
+                col = cand
+                break
+        if col is None:
+            continue
+        vals = pd.to_numeric(df[col], errors="coerce")
+        valid_m = vals.notna() & np.isfinite(vals)
+        if not valid_m.any():
+            continue
+        found.append(int(h))
+        ret_sum = ret_sum + np.where(valid_m, vals.fillna(0.0) * float(w), 0.0)
+        w_sum = w_sum + valid_m.astype(float) * float(w)
+    if not found:
+        return None, []
+    blended = pd.Series(
+        np.where(w_sum > 0.0, ret_sum / w_sum.replace(0.0, np.nan), np.nan),
+        index=df.index,
+        dtype=float,
+    )
+    return blended, found
 
 
 class PortfolioAllocator:
@@ -121,12 +228,13 @@ class PortfolioAllocator:
         delta_cap: float = 0.050,
         rebalance_mode: str = "boundary",
         min_tail_samples: int = 15,
-        target_horizon: int = 20,
+        target_horizon: Optional[Union[int, str]] = None,
         version: int = 103,
         **kwargs,
     ):
         self.config = config
-        self.target_horizon = int(target_horizon) if target_horizon is not None else 20
+        self._explicit_target_horizon = parse_target_horizon(target_horizon)
+        self.target_horizon = int(round(resolve_effective_horizon_days(self._explicit_target_horizon)))
         safe_max_w = float(default_max_weight) if (default_max_weight is not None and np.isfinite(default_max_weight)) else 0.20
         self.default_max_weight = max(0.01, min(1.0, safe_max_w))
         safe_sec_w = float(default_max_sector_weight) if (default_max_sector_weight is not None and np.isfinite(default_max_sector_weight)) else 0.35
@@ -177,8 +285,20 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         self._unified_allocator = UnifiedPortfolioAllocator(version=self.version)
+
+    def get_effective_horizon(
+        self,
+        regime: Optional[Union[str, int, Dict[str, float]]] = None,
+        available_horizons: Optional[Union[List[int], Tuple[int, ...], set]] = None,
+    ) -> float:
+        """Return explicit horizon days when configured, otherwise regime-weighted blend."""
+        return resolve_effective_horizon_days(
+            target_horizon=self._explicit_target_horizon,
+            regime=regime,
+            available_horizons=available_horizons,
+        )
 
     def allocate_portfolio(self, *args, **kwargs):
         """
@@ -271,7 +391,7 @@ class PortfolioAllocator:
                 try:
                     from .dynamic_regime_leverage_allocator import DynamicRegimeLeverageAllocator
                 except ImportError:
-                    from trading_system.src.risk.dynamic_regime_leverage_allocator import DynamicRegimeLeverageAllocator
+                    from src.risk.dynamic_regime_leverage_allocator import DynamicRegimeLeverageAllocator
                 res = DynamicRegimeLeverageAllocator.denoise_covariance_nonlinear_rmt(res, top_modes=150, max_condition_number=45.0)
                 return res
 
@@ -297,7 +417,7 @@ class PortfolioAllocator:
         try:
             from .dynamic_regime_leverage_allocator import DynamicRegimeLeverageAllocator
         except ImportError:
-            from trading_system.src.risk.dynamic_regime_leverage_allocator import DynamicRegimeLeverageAllocator
+            from src.risk.dynamic_regime_leverage_allocator import DynamicRegimeLeverageAllocator
         return DynamicRegimeLeverageAllocator.denoise_covariance_nonlinear_rmt(
             cov_matrix=cov_matrix,
             top_modes=top_modes,
@@ -1803,46 +1923,57 @@ class PortfolioAllocator:
         cleaned_weights = dict(weights)
         target_total = sum(weights.values()) if sum(weights.values()) > 0 else 1.0
 
-        # Iterative Sector Cap Enforcement (up to 10 passes for convergence)
-        for _ in range(10):
-            sector_totals: Dict[str, float] = {}
-            for sym, w in cleaned_weights.items():
-                sec = sector_map.get(sym, "UNKNOWN")
-                sector_totals[sec] = sector_totals.get(sec, 0.0) + w
+        # Deterministic sector-headroom-bounded water-filling enforcement
+        sector_syms: Dict[str, List[str]] = {}
+        sector_totals: Dict[str, float] = {}
+        for sym, w in cleaned_weights.items():
+            sec = sector_map.get(sym, "UNKNOWN")
+            sector_syms.setdefault(sec, []).append(sym)
+            sector_totals[sec] = sector_totals.get(sec, 0.0) + w
 
-            over_sectors = {sec: tot for sec, tot in sector_totals.items() if tot > sector_cap + 1e-6}
-            if not over_sectors:
-                break
-
-            # Rescale symbols in over-concentrated sectors
-            for sec, tot in over_sectors.items():
+        # 1. Clip over-concentrated sectors strictly to sector_cap
+        for sec, tot in sector_totals.items():
+            if tot > sector_cap + 1e-9:
                 scale_factor = sector_cap / tot
-                for sym, w in cleaned_weights.items():
-                    if sector_map.get(sym, "UNKNOWN") == sec:
-                        cleaned_weights[sym] = w * scale_factor
+                for sym in sector_syms[sec]:
+                    cleaned_weights[sym] *= scale_factor
+                sector_totals[sec] = sum(cleaned_weights[sym] for sym in sector_syms[sec])
 
-            if should_renormalize:
-                # Re-distribute excess weight proportionally across compliant sectors
-                non_over_sum = sum(w for sym, w in cleaned_weights.items() if sector_map.get(sym, "UNKNOWN") not in over_sectors)
-                if non_over_sum > 0:
-                    cur_sum = sum(cleaned_weights.values())
-                    excess = target_total - cur_sum
-                    if excess > 0:
-                        for sym, w in cleaned_weights.items():
-                            if sector_map.get(sym, "UNKNOWN") not in over_sectors:
-                                cleaned_weights[sym] += excess * (w / non_over_sum)
-                else:
-                    # If all sectors are capped, normalize directly
-                    s_sum = sum(cleaned_weights.values())
-                    if s_sum > 0:
-                        cleaned_weights = {s: (w / s_sum) * target_total for s, w in cleaned_weights.items()}
-                    break
-
+        # 2. Headroom-bounded water-filling redistribution (never breaches sector_cap)
         if should_renormalize:
-            # Final safety normalization if needed to preserve target_total
-            s_sum = sum(cleaned_weights.values())
-            if s_sum > 0 and abs(s_sum - target_total) > 1e-4:
-                cleaned_weights = {s: (w / s_sum) * target_total for s, w in cleaned_weights.items()}
+            max_feasible_total = min(target_total, len(sector_syms) * sector_cap)
+            cur_sum = sum(cleaned_weights.values())
+            excess = max_feasible_total - cur_sum
+            for _ in range(max(10, len(sector_syms) * 2)):
+                if excess <= 1e-9:
+                    break
+                elig_secs = [sec for sec, tot in sector_totals.items() if sector_cap - tot > 1e-12]
+                if not elig_secs:
+                    break
+                elig_tot_w = sum(sector_totals[sec] for sec in elig_secs)
+                added_round = 0.0
+                for sec in elig_secs:
+                    sec_room = max(0.0, sector_cap - sector_totals[sec])
+                    if sec_room <= 1e-12:
+                        continue
+                    share = (sector_totals[sec] / elig_tot_w) if elig_tot_w > 1e-12 else (1.0 / len(elig_secs))
+                    delta_sec = min(sec_room, excess * share)
+                    if delta_sec <= 1e-12:
+                        continue
+                    syms_in_sec = sector_syms[sec]
+                    sec_w_sum = sum(cleaned_weights[sym] for sym in syms_in_sec)
+                    if sec_w_sum > 1e-12:
+                        for sym in syms_in_sec:
+                            cleaned_weights[sym] += delta_sec * (cleaned_weights[sym] / sec_w_sum)
+                    else:
+                        add_each = delta_sec / len(syms_in_sec)
+                        for sym in syms_in_sec:
+                            cleaned_weights[sym] += add_each
+                    sector_totals[sec] = sum(cleaned_weights[sym] for sym in syms_in_sec)
+                    added_round += delta_sec
+                if added_round <= 1e-12:
+                    break
+                excess -= added_round
 
         return cleaned_weights
 
@@ -3040,7 +3171,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         return alloc.compute_hyper_transcendent_evar_risk_measure(
@@ -3067,7 +3198,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_chromatic_homotopy_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -3101,7 +3232,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_condensed_spectral_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -3135,7 +3266,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_18_val = xi_18 if xi_18 is not None else (kwargs.get("xi_trans_hyper", xi_trans_hyper))
@@ -3164,7 +3295,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_geometric_langlands_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -3199,7 +3330,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_19_val = xi_19 if xi_19 is not None else (kwargs.get("xi_ultra_trans_hyper", kwargs.get("xi_ultra_trans", xi_ultra_trans)))
@@ -3228,7 +3359,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_arithmetic_spectral_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -3262,7 +3393,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_20_val = xi_20 if xi_20 is not None else (kwargs.get("xi_trans_super_hyper", kwargs.get("xi_super_hyper", xi_super_hyper)))
@@ -3292,7 +3423,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_non_abelian_hodge_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -3334,7 +3465,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_21_val = xi_21 if xi_21 is not None else (kwargs.get("xi_ultra_trans_super_hyper", kwargs.get("xi_ultra_super", xi_ultra_super)))
@@ -3366,7 +3497,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_mochizuki_iut_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -3408,7 +3539,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_22_val = xi_22 if xi_22 is not None else (kwargs.get("xi_trans_singular_hyper", kwargs.get("xi_singular_hyper", xi_singular_hyper)))
@@ -3441,7 +3572,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_borcherds_whittaker_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -3480,7 +3611,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_kac_moody_whittaker_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -3519,7 +3650,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_virasoro_whittaker_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -3556,7 +3687,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_w_algebra_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -3592,7 +3723,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_beilinson_drinfeld_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -3631,7 +3762,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_fargues_fontaine_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -3671,7 +3802,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -3699,7 +3830,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=103)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_53_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -3747,7 +3878,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=102)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_52_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -3792,7 +3923,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=102)
         return alloc.redistribute_waterfall_capital(
             w_next=w_next,
@@ -3828,7 +3959,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=101)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_51_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -3876,7 +4007,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=100)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_50_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -3924,7 +4055,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=99)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_49_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -3972,7 +4103,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=98)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_48_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -4020,7 +4151,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=97)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_47_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -4068,7 +4199,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=96)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_46_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -4116,7 +4247,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=95)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_45_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -4164,7 +4295,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=94)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_44_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -4212,7 +4343,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=93)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_43_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -4260,7 +4391,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=92)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_42_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -4305,7 +4436,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=91)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_41_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -4350,7 +4481,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=90)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_40_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -4395,7 +4526,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=89)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_39_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -4439,7 +4570,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=88)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_38_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -4481,7 +4612,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=87)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_37_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -4523,7 +4654,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=86)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_36_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -4565,7 +4696,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=85)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_35_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -4603,7 +4734,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=84)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_34_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -4636,7 +4767,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=83)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_33_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -4669,7 +4800,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=82)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_32_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -4702,7 +4833,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=81)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_31_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -4735,7 +4866,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=80)
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_30_fisher_rao_barycenter_blend(
             model_weights=model_weights if model_weights is not None else kwargs.get("weights", {}),
@@ -4766,7 +4897,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             return UnifiedPortfolioAllocator(version=79).compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_29_fisher_rao_barycenter_blend(
                 model_weights=actual_weights,
                 max_iter=max_iter,
@@ -4779,7 +4910,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=79)
             self._unified_allocator = alloc
 
@@ -4833,7 +4964,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             return UnifiedPortfolioAllocator(version=78).compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_28_fisher_rao_barycenter_blend(
                 model_weights=actual_weights,
                 max_iter=max_iter,
@@ -4846,7 +4977,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=78)
             self._unified_allocator = alloc
 
@@ -4905,7 +5036,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             return UnifiedPortfolioAllocator(version=77).compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_27_fisher_rao_barycenter_blend(
                 model_weights=actual_weights,
                 max_iter=max_iter,
@@ -4918,7 +5049,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=77)
             self._unified_allocator = alloc
 
@@ -4975,7 +5106,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             return UnifiedPortfolioAllocator(version=76).compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_26_fisher_rao_barycenter_blend(
                 model_weights=actual_weights,
                 max_iter=max_iter,
@@ -4988,7 +5119,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=76)
             self._unified_allocator = alloc
 
@@ -5045,7 +5176,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             return UnifiedPortfolioAllocator(version=75).compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_25_fisher_rao_barycenter_blend(
                 model_weights=actual_weights,
                 max_iter=max_iter,
@@ -5058,7 +5189,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=75)
             self._unified_allocator = alloc
 
@@ -5115,7 +5246,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=74)
             self._unified_allocator = alloc
 
@@ -5491,7 +5622,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
 
         if args:
@@ -5597,7 +5728,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_15_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -5658,7 +5789,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_14_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -5719,7 +5850,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_13_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -5780,7 +5911,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_12_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -5841,7 +5972,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_11_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -5902,7 +6033,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_10_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -5963,7 +6094,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_9_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -6024,7 +6155,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_8_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -6085,7 +6216,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_7_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -6146,7 +6277,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_6_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -6207,7 +6338,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_5_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -6268,7 +6399,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_4_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -6311,7 +6442,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_3_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -6354,7 +6485,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -6396,7 +6527,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_homology_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -6456,7 +6587,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_borcherds_monster_moonshine_whittaker_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -6509,7 +6640,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_eff = xi_46 if xi_46 is not None else (xi_45 if xi_45 is not None else (xi_44 if xi_44 is not None else kwargs.get("xi_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster", kwargs.get("xi_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster", kwargs.get("xi_monster", kwargs.get("xi_monster_whit", xi_monster))))))
@@ -6541,7 +6672,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=103)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_53_evar_risk_measure(
@@ -6606,7 +6737,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=102)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_52_evar_risk_measure(
@@ -6671,7 +6802,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=101)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_51_evar_risk_measure(
@@ -6736,7 +6867,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=100)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_50_evar_risk_measure(
@@ -6801,7 +6932,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=99)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_49_evar_risk_measure(
@@ -6866,7 +6997,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=98)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_48_evar_risk_measure(
@@ -6931,7 +7062,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=97)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_47_evar_risk_measure(
@@ -6996,7 +7127,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=96)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_46_evar_risk_measure(
@@ -7061,7 +7192,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=95)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_45_evar_risk_measure(
@@ -7111,7 +7242,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=94)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_44_evar_risk_measure(
@@ -7173,7 +7304,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=93)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_43_evar_risk_measure(
@@ -7235,7 +7366,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=92)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_42_evar_risk_measure(
@@ -7293,7 +7424,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=91)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_41_evar_risk_measure(
@@ -7351,7 +7482,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=90)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_40_evar_risk_measure(
@@ -7409,7 +7540,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=89)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_39_evar_risk_measure(
@@ -7467,7 +7598,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=88)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_38_evar_risk_measure(
@@ -7525,7 +7656,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=87)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_37_evar_risk_measure(
@@ -7587,7 +7718,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=86)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_36_evar_risk_measure(
@@ -7648,7 +7779,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=85)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_35_evar_risk_measure(
@@ -7692,7 +7823,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=84)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_34_evar_risk_measure(
@@ -7736,7 +7867,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=83)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_33_evar_risk_measure(
@@ -7780,7 +7911,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=82)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_32_evar_risk_measure(
@@ -7824,7 +7955,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=81)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_31_evar_risk_measure(
@@ -7868,7 +7999,7 @@ class PortfolioAllocator:
         try:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=80)
         eff_order = int(kwargs.get("order", order))
         return alloc.compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_30_evar_risk_measure(
@@ -7914,7 +8045,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             xi_eff = float(kwargs.get("xi_monster", xi_monster))
             eff_order = int(kwargs.get("order", order))
             return UnifiedPortfolioAllocator(version=79).compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_29_evar_risk_measure(
@@ -7931,7 +8062,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=79)
             self._unified_allocator = alloc
 
@@ -7980,7 +8111,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             xi_eff = float(kwargs.get("xi_monster", xi_monster))
             eff_order = int(kwargs.get("order", order))
             return UnifiedPortfolioAllocator(version=78).compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_28_evar_risk_measure(
@@ -7997,7 +8128,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=78)
             self._unified_allocator = alloc
 
@@ -8046,7 +8177,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             xi_eff = float(kwargs.get("xi_monster", xi_monster))
             eff_order = int(kwargs.get("order", order))
             return UnifiedPortfolioAllocator(version=77).compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_27_evar_risk_measure(
@@ -8063,7 +8194,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=77)
             self._unified_allocator = alloc
 
@@ -8112,7 +8243,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             xi_eff = float(kwargs.get("xi_monster", xi_monster))
             eff_order = int(kwargs.get("order", order))
             return UnifiedPortfolioAllocator(version=76).compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_26_evar_risk_measure(
@@ -8129,7 +8260,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=76)
             self._unified_allocator = alloc
 
@@ -8178,7 +8309,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             xi_eff = float(kwargs.get("xi_monster", xi_monster))
             eff_order = int(kwargs.get("order", order))
             return UnifiedPortfolioAllocator(version=75).compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_25_evar_risk_measure(
@@ -8195,7 +8326,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=75)
             self._unified_allocator = alloc
 
@@ -8244,7 +8375,7 @@ class PortfolioAllocator:
             try:
                 from .unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=74)
             self._unified_allocator = alloc
 
@@ -8431,7 +8562,7 @@ class PortfolioAllocator:
             try:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=70)
             self._unified_allocator = alloc
 
@@ -8478,7 +8609,7 @@ class PortfolioAllocator:
             try:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator()
             self._unified_allocator = alloc
 
@@ -8525,7 +8656,7 @@ class PortfolioAllocator:
             try:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
-                from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator()
             self._unified_allocator = alloc
 
@@ -8572,7 +8703,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         if returns is None and losses is not None:
             returns = -np.asarray(losses)
@@ -8648,7 +8779,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         eff_order = int(kwargs.get("order", order))
@@ -8717,7 +8848,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         eff_order = int(kwargs.get("order", order))
@@ -8786,7 +8917,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         eff_order = int(kwargs.get("order", order))
@@ -8855,7 +8986,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         eff_order = int(kwargs.get("order", order))
@@ -8924,7 +9055,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         eff_order = int(kwargs.get("order", order))
@@ -8993,7 +9124,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         eff_order = int(kwargs.get("order", order))
@@ -9062,7 +9193,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         eff_order = int(kwargs.get("order", order))
@@ -9131,7 +9262,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         eff_order = int(kwargs.get("order", order))
@@ -9200,7 +9331,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         eff_order = int(kwargs.get("order", order))
@@ -9269,7 +9400,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         eff_order = int(kwargs.get("order", order))
@@ -9338,7 +9469,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         eff_order = int(kwargs.get("order", order))
@@ -9404,7 +9535,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         eff_order = int(kwargs.get("order", order))
@@ -9454,7 +9585,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         eff_order = int(kwargs.get("order", order))
@@ -9504,7 +9635,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         eff_order = int(kwargs.get("order", order))
@@ -9554,7 +9685,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         eff_order = int(kwargs.get("order", order))
@@ -9631,7 +9762,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_borcherds_moonshine_whittaker_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -9677,7 +9808,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_43_val = xi_43 if xi_43 is not None else (kwargs.get("xi_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine", kwargs.get("xi_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine", kwargs.get("xi_moon", kwargs.get("xi_moonshine", xi_moon)))))
@@ -9752,7 +9883,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_42_val = xi_42 if xi_42 is not None else (kwargs.get("xi_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds", kwargs.get("xi_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds", kwargs.get("xi_borch", kwargs.get("xi_borcherds", xi_borch)))))
@@ -9812,7 +9943,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_41_val = xi_41 if xi_41 is not None else (kwargs.get("xi_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody", kwargs.get("xi_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody", kwargs.get("xi_km", kwargs.get("xi_kac_moody", xi_km)))))
@@ -9871,7 +10002,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_40_val = xi_40 if xi_40 is not None else (kwargs.get("xi_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro", kwargs.get("xi_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro", kwargs.get("xi_vir", kwargs.get("xi_virasoro", xi_vir)))))
@@ -9939,7 +10070,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_39_val = xi_39 if xi_39 is not None else (kwargs.get("xi_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra", kwargs.get("xi_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra", kwargs.get("xi_w_alg", kwargs.get("xi_w_algebra", xi_w_alg)))))
@@ -9995,7 +10126,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_38_val = xi_38 if xi_38 is not None else (kwargs.get("xi_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_fargues_beilinson", kwargs.get("xi_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_fargues_beilinson", kwargs.get("xi_beilinson", xi_beilinson))))
@@ -10049,7 +10180,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_37_val = xi_37 if xi_37 is not None else (kwargs.get("xi_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_fargues", kwargs.get("xi_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_fargues", kwargs.get("xi_fargues", xi_fargues))))
@@ -10096,7 +10227,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_langlands_deligne_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -10142,7 +10273,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_36_val = xi_36 if xi_36 is not None else (kwargs.get("xi_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne", kwargs.get("xi_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne", kwargs.get("xi_deligne", xi_deligne))))
@@ -10186,7 +10317,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_clausen_scholze_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -10225,7 +10356,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_35_val = xi_35 if xi_35 is not None else (kwargs.get("xi_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze", kwargs.get("xi_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze", xi_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze)))
@@ -10264,7 +10395,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_langlands_scholze_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -10303,7 +10434,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_34_val = xi_34 if xi_34 is not None else (kwargs.get("xi_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_scholze", kwargs.get("xi_singular_eternal_omni_cosmic_infinite_supreme_transcendent_scholze", xi_singular_eternal_omni_cosmic_infinite_supreme_transcendent_scholze)))
@@ -10341,7 +10472,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_wiles_taylor_kisin_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -10380,7 +10511,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_33_val = xi_33 if xi_33 is not None else (kwargs.get("xi_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_wiles", kwargs.get("xi_singular_eternal_omni_cosmic_infinite_supreme_transcendent_wiles", xi_singular_eternal_omni_cosmic_infinite_supreme_transcendent_wiles)))
@@ -10417,7 +10548,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_serre_mazur_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -10456,7 +10587,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_32_val = xi_32 if xi_32 is not None else (kwargs.get("xi_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent", kwargs.get("xi_singular_eternal_omni_cosmic_infinite_supreme_transcendent", xi_singular_eternal_omni_cosmic_infinite_supreme_transcendent)))
@@ -10493,7 +10624,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_shafarevich_fontaine_mazur_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -10532,7 +10663,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_31_val = xi_31 if xi_31 is not None else (kwargs.get("xi_trans_singular_eternal_omni_cosmic_infinite_supreme", kwargs.get("xi_singular_eternal_omni_cosmic_infinite_supreme", xi_singular_eternal_omni_cosmic_infinite_supreme)))
@@ -10569,7 +10700,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_bsd_gross_zagier_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -10608,7 +10739,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_30_val = xi_30 if xi_30 is not None else (kwargs.get("xi_trans_singular_eternal_omni_cosmic_infinite", kwargs.get("xi_singular_eternal_omni_cosmic_infinite", xi_singular_eternal_omni_cosmic_infinite)))
@@ -10645,7 +10776,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_tamagawa_bloch_kato_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -10684,7 +10815,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_29_val = xi_29 if xi_29 is not None else (kwargs.get("xi_trans_singular_eternal_omni_cosmic", kwargs.get("xi_singular_eternal_omni_cosmic", xi_singular_eternal_omni_cosmic)))
@@ -10721,7 +10852,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_beilinson_syntomic_motivic_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -10759,7 +10890,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_28_val = xi_28 if xi_28 is not None else (kwargs.get("xi_trans_singular_eternal_omni", kwargs.get("xi_singular_eternal_omni", xi_singular_eternal_omni)))
@@ -10796,7 +10927,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_kato_fontaine_motivic_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -10836,7 +10967,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_27_val = xi_27 if xi_27 is not None else (kwargs.get("xi_trans_singular_eternal", kwargs.get("xi_singular_eternal", xi_singular_eternal)))
@@ -10873,7 +11004,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_kolyvagin_iwasawa_motivic_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -10913,7 +11044,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_26_val = xi_26 if xi_26 is not None else (kwargs.get("xi_trans_singular_infinity", kwargs.get("xi_singular_infinity", xi_singular_infinity)))
@@ -10950,7 +11081,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_beilinson_flach_motivic_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -10990,7 +11121,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_25_val = xi_25 if xi_25 is not None else (kwargs.get("xi_trans_singular_supreme", kwargs.get("xi_singular_supreme", xi_singular_supreme)))
@@ -11027,7 +11158,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_tannakian_motivic_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -11076,7 +11207,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_24_val = xi_24 if xi_24 is not None else (kwargs.get("xi_trans_singular_extreme", kwargs.get("xi_singular_extreme", xi_singular_extreme)))
@@ -11111,7 +11242,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         return alloc.compute_lurie_anabelian_grothendieck_fisher_rao_barycenter_blend(
             model_weights=model_weights,
@@ -11154,7 +11285,7 @@ class PortfolioAllocator:
         try:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
-            from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator()
         rets = returns if returns is not None else (-np.asarray(losses, dtype=float) if losses is not None else np.array([]))
         xi_23_val = xi_23 if xi_23 is not None else (kwargs.get("xi_trans_singular_ultra", kwargs.get("xi_singular_ultra", xi_singular_ultra)))

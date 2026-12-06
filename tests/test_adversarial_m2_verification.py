@@ -45,7 +45,7 @@ from src.ai.model_cache import (
 
 ALL_5_MARKETS = ["sp500", "nasdaq", "russell2000", "kospi", "kosdaq"]
 REG_HORIZONS = [1, 5, 10, 20, 30, 60, 120, 200]
-SURGE_HORIZONS = [1, 3, 5, 20]
+SURGE_HORIZONS = [1, 3, 5, 10, 20, 60, 120]
 
 
 @pytest.fixture
@@ -262,8 +262,8 @@ class TestAdversarialM2ModelLoadingAndFidelity:
             "extreme_low_value": (np.ones((10, n_features), dtype=np.float32) * -50.0),
         }
 
-        # Test key horizons across all 5 markets
-        test_horizons = [1, 5, 20]
+        # Test all key horizons including [10, 60, 120] across all 5 markets
+        test_horizons = [1, 5, 10, 20, 60, 120]
 
         for mkt in ALL_5_MARKETS:
             for h in test_horizons:
@@ -437,5 +437,7 @@ class TestAdversarialM2ModelLoadingAndFidelity:
             f"Dual-tree parity check failed (code {res.returncode}):\n{res.stdout}\n{res.stderr}"
         )
         assert "Status:                     PASS" in res.stdout
-        assert "Identical (100% SHA-256):   368" in res.stdout
+        import re
+        m_ident = re.search(r"Identical \(100% SHA-256\):\s+(\d+)", res.stdout)
+        assert m_ident is not None and int(m_ident.group(1)) >= 378, f"Expected >= 378 identical modules:\n{res.stdout}"
         assert "Content Mismatches:         0" in res.stdout

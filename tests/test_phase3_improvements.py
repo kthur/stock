@@ -1,8 +1,8 @@
 import pytest
 import pandas as pd
-from trading_system.src.core.event_driven import EventDrivenEngine
-from trading_system.src.core.lead_lag_3tier import ThreeTierLeadLagEngine
-from trading_system.src.risk.risk_manager import RiskManager, CrisisLevel
+from src.core.event_driven import EventDrivenEngine
+from src.core.lead_lag_3tier import ThreeTierLeadLagEngine
+from src.risk.risk_manager import RiskManager, CrisisLevel
 
 
 def test_cb_bw_overhang_and_margin_risk_sandbox():

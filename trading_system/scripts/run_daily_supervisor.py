@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-trading_system/scripts/run_daily_supervisor.py
-===============================================
+run_daily_supervisor.py
+=======================
 CLI Runner for Autonomous Pipeline Daemon Supervisor (Phase 107 / F505 / Release R123).
 
 Usage:
-    python trading_system/scripts/run_daily_supervisor.py --once
+    python scripts/run_daily_supervisor.py --once
     python trading_system/scripts/run_daily_supervisor.py --once --dry-run
     python trading_system/scripts/run_daily_supervisor.py --once --market KOSPI --capital 50000000
     python trading_system/scripts/run_daily_supervisor.py --interval-seconds 300 --regime BULL_LOW_VOL
@@ -22,8 +22,12 @@ from pathlib import Path
 
 # Setup paths to ensure clean imports
 SCRIPT_DIR = Path(__file__).resolve().parent
-TRADING_SYSTEM_DIR = SCRIPT_DIR.parent
-REPO_ROOT = TRADING_SYSTEM_DIR.parent if TRADING_SYSTEM_DIR.name == "trading_system" else TRADING_SYSTEM_DIR
+if SCRIPT_DIR.parent.name == "trading_system":
+    TRADING_SYSTEM_DIR = SCRIPT_DIR.parent
+    REPO_ROOT = TRADING_SYSTEM_DIR.parent
+else:
+    REPO_ROOT = SCRIPT_DIR.parent
+    TRADING_SYSTEM_DIR = REPO_ROOT / "trading_system"
 
 for p in (str(REPO_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:

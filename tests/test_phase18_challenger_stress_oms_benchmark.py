@@ -42,7 +42,7 @@ from src.core.fast_lob_engine import (
 from src.execution.smart_order_router import SmartOrderRouter
 from src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
 
-from trading_system.scripts.benchmark_phase18_quant_performance import (
+from scripts.benchmark_phase18_quant_performance import (
     Phase18QuantBenchmarkEngine,
     compute_aggregate_metrics,
     QuantitativeMetrics,

@@ -3,7 +3,7 @@ import math
 import numpy as np
 import pandas as pd
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_tetracosihexadecagonal_hyperbolic_deadband,
     compute_phase76_deadband,
     apply_phase76_deadband,
@@ -17,7 +17,7 @@ from trading_system.src.ai.factor_suppression import (
     Phase76FactorSuppressionEngine,
     RegimeFactorSuppressionEngine,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     Phase76Coupler,
     Phase76WhittakerDrinfeldCoupler,

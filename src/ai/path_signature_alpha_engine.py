@@ -1098,5 +1098,5 @@ LevyAreaOutput = LevyAreaResult
 _curr_mod = sys.modules[__name__]
 if "src.ai.path_signature_alpha_engine" not in sys.modules:
     sys.modules["src.ai.path_signature_alpha_engine"] = _curr_mod
-if "trading_system.src.ai.path_signature_alpha_engine" not in sys.modules:
-    sys.modules["trading_system.src.ai.path_signature_alpha_engine"] = _curr_mod
+if "src.ai.path_signature_alpha_engine" not in sys.modules:
+    sys.modules["src.ai.path_signature_alpha_engine"] = _curr_mod

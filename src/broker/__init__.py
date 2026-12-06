@@ -66,7 +66,7 @@ try:
         ZeroCopyDMATransport,
     )
 except ImportError:
-    from trading_system.src.broker.kernel_bypass_transport import (
+    from src.broker.kernel_bypass_transport import (
         AFXDPRingQueue,
         AFXDPTransportEngine,
         BinaryLOBPacket,
@@ -100,17 +100,17 @@ try:
     from .interactive_brokers import InteractiveBrokersConnector
     from .fix_protocol_engine import FIXProtocolEngine, FIX44Engine
 except ImportError:
-    from trading_system.src.broker.protocol import BrokerProtocol
-    from trading_system.src.broker.multi_broker_manager import BrokerType, MultiBrokerManager
-    from trading_system.src.broker.daishin import DaishinConnector
-    from trading_system.src.broker.hanwha import HanwhaConnector
-    from trading_system.src.broker.kiwoom import KiwoomConnector
-    from trading_system.src.broker.korea_investment import KoreaInvestmentConnector
-    from trading_system.src.broker.ls import LSConnector
-    from trading_system.src.broker.miraeasset import MiraeAssetConnector
-    from trading_system.src.broker.nh import NHConnector
-    from trading_system.src.broker.interactive_brokers import InteractiveBrokersConnector
-    from trading_system.src.broker.fix_protocol_engine import FIXProtocolEngine, FIX44Engine
+    from src.broker.protocol import BrokerProtocol
+    from src.broker.multi_broker_manager import BrokerType, MultiBrokerManager
+    from src.broker.daishin import DaishinConnector
+    from src.broker.hanwha import HanwhaConnector
+    from src.broker.kiwoom import KiwoomConnector
+    from src.broker.korea_investment import KoreaInvestmentConnector
+    from src.broker.ls import LSConnector
+    from src.broker.miraeasset import MiraeAssetConnector
+    from src.broker.nh import NHConnector
+    from src.broker.interactive_brokers import InteractiveBrokersConnector
+    from src.broker.fix_protocol_engine import FIXProtocolEngine, FIX44Engine
 
 # Phase 118 Sub-Nanosecond DMA Broker Gateway (F563)
 try:
@@ -126,7 +126,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.broker.sub_nano_dma_broker_gateway import (
+        from src.broker.sub_nano_dma_broker_gateway import (
             SubNanoDMABrokerGateway,
             DMAGatewayConfig,
             DMAOrder,
@@ -250,7 +250,7 @@ try:
         ProtocolAdapter,
     )
 except ImportError:
-    from trading_system.src.broker.event_driven_multi_broker_bridge import (
+    from src.broker.event_driven_multi_broker_bridge import (
         BridgeEvent,
         BridgeEventType,
         BridgeOrderSide,
@@ -285,7 +285,7 @@ try:
         XDPRoutingVenue,
     )
 except ImportError:
-    from trading_system.src.broker.ebpf_xdp_order_router import (
+    from src.broker.ebpf_xdp_order_router import (
         EBPFXDPOrderRouter,
         XDPOrderPacket,
         XDPDescriptor,
@@ -318,7 +318,7 @@ try:
         PCIE_ORDER_SIZE,
     )
 except ImportError:
-    from trading_system.src.broker.pcie_dma_trading_engine import (
+    from src.broker.pcie_dma_trading_engine import (
         PCIeDMATradingEngine,
         PCIeOrderMessage,
         PCIeBAR0Registers,
@@ -346,7 +346,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.broker.kernel_bypass_routing_gateway import (
+        from src.broker.kernel_bypass_routing_gateway import (
             KernelBypassRoutingGateway,
             AFXDPKernelBypassGateway,
             ZeroCopyDPDKRoutingGateway,

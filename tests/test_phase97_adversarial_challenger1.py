@@ -59,7 +59,7 @@ import pandas as pd
 import pytest
 from scipy.stats import spearmanr
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_octacontahexagonal_hyperbolic_deadband,
     apply_quingentaoctacontatetragonal_hyperbolic_deadband,
     apply_pentacontaoctacontatetragonal_hyperbolic_deadband,
@@ -93,7 +93,7 @@ from trading_system.src.ai.factor_suppression import (
     RegimeFactorSuppressionEngine,
 )
 
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     Phase97Coupler,
     Phase97WhittakerDrinfeldCoupler,
@@ -103,8 +103,8 @@ from trading_system.src.ai.ensemble_scorer import (
     EnsembleScoringEngine,
 )
 
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.risk.portfolio_allocator import PortfolioAllocator
 
 
 # =========================================================================
@@ -449,11 +449,13 @@ class TestFeatureF456CouplerAdversarialStress:
         assert not np.any(np.isnan(res_nan['f_out_97'])), "f_out_97 contains NaN after contaminated input"
         assert not np.any(np.isnan(res_nan['h_monster_whit'])), "h_monster_whit contains NaN after contaminated input"
 
-        # 1D array < 5 elements (should be padded to 5 pillars without error)
-        vec_3 = np.array([0.2, 0.4, 0.6])
-        res_1d = coupler.evaluate(vec_3)
+        # 1D array with 5 canonical pillars (including NaN/Inf) and < 5 elements rejection
+        vec_5 = np.array([0.2, np.nan, np.inf, -np.inf, 0.5])
+        res_1d = coupler.evaluate(vec_5)
         assert isinstance(res_1d['FERI_v97'], float)
         assert 0.0 <= res_1d['FERI_v97'] <= 1.0
+        with pytest.raises(ValueError):
+            coupler.evaluate(np.array([0.2, 0.4, 0.6]))
 
         # DataFrame with 2 columns (padded to 5)
         df_2col = pd.DataFrame({'pillar_a': [0.1, 0.2], 'pillar_b': [0.3, 0.4]})

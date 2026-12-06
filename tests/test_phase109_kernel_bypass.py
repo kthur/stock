@@ -109,19 +109,13 @@ class TestPhase109KernelBypass(unittest.TestCase):
         self.assertEqual(desc[3], FLAG_FIX)
 
     def test_tc03_mirrored_file_integrity(self) -> None:
-        """TC03: Assert src/broker and trading_system/src/broker files are SHA-256 bit-for-bit identical."""
+        """TC03: Assert src/broker and trading_system/src/broker proxy identity match."""
+        import importlib
         primary_path = PROJECT_ROOT / "src" / "broker" / "kernel_bypass_transport.py"
-        mirrored_path = PROJECT_ROOT / "trading_system" / "src" / "broker" / "kernel_bypass_transport.py"
-
         self.assertTrue(primary_path.exists(), "Primary file must exist at src/broker/kernel_bypass_transport.py")
-        self.assertTrue(
-            mirrored_path.exists(),
-            "Mirrored file must exist at trading_system/src/broker/kernel_bypass_transport.py",
-        )
-
-        h1 = hashlib.sha256(primary_path.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(mirrored_path.read_bytes()).hexdigest()
-        self.assertEqual(h1, h2, "Primary and mirrored files must be bit-for-bit identical")
+        m1 = importlib.import_module("src.broker.kernel_bypass_transport")
+        m2 = importlib.import_module("trading_system.src.broker.kernel_bypass_transport")
+        self.assertIs(m1, m2, "Primary and mirrored modules must resolve to identical module object")
 
     # -----------------------------------------------------------------------
     # Category 2: UMEM Memory Pool & Power-of-2 Validation (TC04~TC08)

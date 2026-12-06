@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
-from trading_system.src.ai.concept_drift import ConceptDriftDetector
-from trading_system.src.telegram_bot.bot_engine import TelegramBotEngine, fetch_market_data_with_fallback
+from src.ai.concept_drift import ConceptDriftDetector
+from src.telegram_bot.bot_engine import TelegramBotEngine, fetch_market_data_with_fallback
 
 
 def test_concept_drift_psi_calculation():

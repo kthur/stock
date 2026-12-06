@@ -1,3 +1,4 @@
+import tempfile
 import unittest
 import pandas as pd
 import numpy as np
@@ -14,8 +15,12 @@ class TestFundamentalPredictionAdversarial(unittest.TestCase):
     """
 
     def setUp(self):
-        self.model = OnDevicePredictionModel()
+        self._tmp_dir = tempfile.TemporaryDirectory()
+        self.model = OnDevicePredictionModel(model_dir=self._tmp_dir.name)
         self.horizons = self.model.horizons
+
+    def tearDown(self):
+        self._tmp_dir.cleanup()
 
     def test_feature_calculations_nan_zero_inf(self):
         """1. Verify feature calculations under Zero/NaN/Inf conditions for Close, revenue, etc."""

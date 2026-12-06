@@ -95,20 +95,34 @@ class TestPhase157AdversarialChallenger2(unittest.TestCase):
         self.assertEqual(res_sup["allowed_leverage"], 0.50)
 
     def test_v1_03_drawdown_ratchet_boundary_stress(self):
-        """V1.03: Borderline HWM Drawdown stress: -0.1199 vs -0.1201."""
-        # DD = -0.1199 (Tier 4 inactive -> full 1.50x in BULL_LOW_VOL)
+        """V1.03: Borderline HWM Drawdown 4-stage ratchet stress: -0.0799 vs -0.1199 vs -0.1201 vs -0.1351."""
+        # DD = -0.0799 (Tier 4 inactive -> full 1.50x in BULL_LOW_VOL)
+        res_inactive = self.allocator.evaluate_6tier_protective_gating(
+            vix=20.0, tsr=0.90, drawdown=-0.0799, mean_corr=0.40, regime="BULL_LOW_VOL"
+        )
+        self.assertFalse(res_inactive["tier4_drawdown_ratchet_active"])
+        self.assertEqual(res_inactive["allowed_leverage"], 1.50)
+
+        # DD = -0.1199 (Tier 4 0.50x ratchet stage)
         res_sub = self.allocator.evaluate_6tier_protective_gating(
             vix=20.0, tsr=0.90, drawdown=-0.1199, mean_corr=0.40, regime="BULL_LOW_VOL"
         )
-        self.assertFalse(res_sub["tier4_drawdown_ratchet_active"])
-        self.assertEqual(res_sub["allowed_leverage"], 1.50)
+        self.assertTrue(res_sub["tier4_drawdown_ratchet_active"])
+        self.assertEqual(res_sub["allowed_leverage"], 0.50)
 
-        # DD = -0.1201 (Tier 4 active -> crisis collapse 0.15x)
+        # DD = -0.1201 (Tier 4 0.25x ratchet stage)
         res_sup = self.allocator.evaluate_6tier_protective_gating(
             vix=20.0, tsr=0.90, drawdown=-0.1201, mean_corr=0.40, regime="BULL_LOW_VOL"
         )
         self.assertTrue(res_sup["tier4_drawdown_ratchet_active"])
-        self.assertEqual(res_sup["allowed_leverage"], 0.15)
+        self.assertEqual(res_sup["allowed_leverage"], 0.25)
+
+        # DD = -0.1351 (Tier 4 0.15x crisis floor)
+        res_floor = self.allocator.evaluate_6tier_protective_gating(
+            vix=20.0, tsr=0.90, drawdown=-0.1351, mean_corr=0.40, regime="BULL_LOW_VOL"
+        )
+        self.assertTrue(res_floor["tier4_drawdown_ratchet_active"])
+        self.assertEqual(res_floor["allowed_leverage"], 0.15)
 
     def test_v1_04_mean_correlation_boundary_stress(self):
         """V1.04: Borderline Cross-Asset Mean Correlation stress: 0.849 vs 0.851."""
@@ -130,9 +144,9 @@ class TestPhase157AdversarialChallenger2(unittest.TestCase):
 
     def test_v1_05_simultaneous_multi_gate_envelope_invariance(self):
         """V1.05: Multi-gate envelope invariance: minimum allowable leverage strictly wins."""
-        # Simultaneously trigger TSR (0.50), Vol Spike (0.40), Drawdown (0.15), Correlation (0.70)
+        # Simultaneously trigger TSR (0.50), Vol Spike (0.40), Drawdown (-0.14 -> 0.15), Correlation (0.70)
         res = self.allocator.evaluate_6tier_protective_gating(
-            vix=35.0, tsr=1.12, drawdown=-0.13, mean_corr=0.89, regime="BULL_LOW_VOL"
+            vix=35.0, tsr=1.12, drawdown=-0.14, mean_corr=0.89, regime="BULL_LOW_VOL"
         )
         self.assertTrue(res["tier2_vol_spike_active"])
         self.assertTrue(res["tier3_tsr_lock_active"])

@@ -700,5 +700,5 @@ F556LOBTransformer = LOBTransformerEngine
 _curr_mod = sys.modules[__name__]
 if "src.ai.lob_transformer_engine" not in sys.modules:
     sys.modules["src.ai.lob_transformer_engine"] = _curr_mod
-if "trading_system.src.ai.lob_transformer_engine" not in sys.modules:
-    sys.modules["trading_system.src.ai.lob_transformer_engine"] = _curr_mod
+if "src.ai.lob_transformer_engine" not in sys.modules:
+    sys.modules["src.ai.lob_transformer_engine"] = _curr_mod

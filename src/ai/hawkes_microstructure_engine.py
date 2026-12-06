@@ -976,5 +976,5 @@ HawkesMicrostructureAlpha = HawkesMicrostructureEngine
 _curr_mod = sys.modules[__name__]
 if "src.ai.hawkes_microstructure_engine" not in sys.modules:
     sys.modules["src.ai.hawkes_microstructure_engine"] = _curr_mod
-if "trading_system.src.ai.hawkes_microstructure_engine" not in sys.modules:
-    sys.modules["trading_system.src.ai.hawkes_microstructure_engine"] = _curr_mod
+if "src.ai.hawkes_microstructure_engine" not in sys.modules:
+    sys.modules["src.ai.hawkes_microstructure_engine"] = _curr_mod

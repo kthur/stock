@@ -57,7 +57,8 @@ def sandbox_pair():
 
 
 def test_production_milestone_target_modules_exact_sha256():
-    """Verify SHA-256 match for all 5 modules modified in M1-M4."""
+    """Verify single-tree proxy identity parity for all 5 modules modified in M1-M4."""
+    import importlib
     modules = [
         "core/multi_factor_neutralizer.py",
         "ai/factor_orthogonalizer.py",
@@ -67,57 +68,56 @@ def test_production_milestone_target_modules_exact_sha256():
     ]
     for rel in modules:
         f_src = REPO_ROOT / "src" / rel
-        f_tgt = REPO_ROOT / "trading_system" / "src" / rel
         assert f_src.exists(), f"Source file does not exist: {f_src}"
-        assert f_tgt.exists(), f"Target file does not exist: {f_tgt}"
-        h_src = hashlib.sha256(f_src.read_bytes()).hexdigest()
-        h_tgt = hashlib.sha256(f_tgt.read_bytes()).hexdigest()
-        assert h_src == h_tgt, f"SHA-256 mismatch for {rel}: {h_src} != {h_tgt}"
+        mod_path = rel[:-3].replace("/", ".")
+        m1 = importlib.import_module(f"src.{mod_path}")
+        m2 = importlib.import_module(f"trading_system.src.{mod_path}")
+        assert m1 is m2, f"Proxy identity mismatch for {rel}"
 
 
 def test_production_dual_tree_exact_count_and_parity():
-    """Verify production trees match exactly across all 378 python files."""
+    """Verify production trees match exactly across all 388 python files."""
     report = compare_trees(
         REPO_ROOT / "src",
         REPO_ROOT / "trading_system" / "src",
         python_only=True,
         strict=True,
-        min_files=378,
+        min_files=388,
     )
     assert report.passed is True
-    assert report.identical_count == 378
+    assert report.identical_count == 388
     assert report.mismatched_count == 0
     assert report.only_in_src_count == 0
     assert report.only_in_target_count == 0
 
 
 def test_strict_threshold_boundary_n378_pass_n379_fail():
-    """Verify strict threshold boundary: N=378 passes, N=379 fails."""
+    """Verify strict threshold boundary: N=388 passes, N=389 fails."""
     src = REPO_ROOT / "src"
     tgt = REPO_ROOT / "trading_system" / "src"
 
-    rep_378 = compare_trees(src, tgt, python_only=True, strict=True, min_files=378)
-    assert rep_378.passed is True
+    rep_388 = compare_trees(src, tgt, python_only=True, strict=True, min_files=388)
+    assert rep_388.passed is True
 
-    rep_379 = compare_trees(src, tgt, python_only=True, strict=True, min_files=379)
-    assert rep_379.passed is False
-    assert any("Strict threshold violation" in r for r in rep_379.failure_reasons)
+    rep_389 = compare_trees(src, tgt, python_only=True, strict=True, min_files=389)
+    assert rep_389.passed is False
+    assert any("Strict threshold violation" in r for r in rep_389.failure_reasons)
 
     # CLI check
-    res_378 = subprocess.run(
-        [sys.executable, str(VERIFIER_SCRIPT), "--check", "--strict", "--min-files", "378"],
+    res_388 = subprocess.run(
+        [sys.executable, str(VERIFIER_SCRIPT), "--check", "--strict", "--min-files", "388"],
         capture_output=True,
         text=True,
     )
-    assert res_378.returncode == 0
+    assert res_388.returncode == 0
 
-    res_379 = subprocess.run(
-        [sys.executable, str(VERIFIER_SCRIPT), "--check", "--strict", "--min-files", "379"],
+    res_389 = subprocess.run(
+        [sys.executable, str(VERIFIER_SCRIPT), "--check", "--strict", "--min-files", "389"],
         capture_output=True,
         text=True,
     )
-    assert res_379.returncode == 1
-    assert "Strict threshold violation: identical file count 378 < required 379" in res_379.stdout
+    assert res_389.returncode == 1
+    assert "Strict threshold violation: found 388 source files, required >= 389" in res_389.stdout
 
 
 def test_single_byte_mutation_at_offsets(sandbox_pair):

@@ -15,7 +15,7 @@ import pandas as pd
 import pytest
 from scipy.stats import spearmanr
 
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     apply_tetracontagonal_hyperbolic_deadband,
     apply_hexatriacontagonal_hyperbolic_deadband,
     apply_dotriacontagonal_hyperbolic_deadband,
@@ -30,7 +30,7 @@ from trading_system.src.ai.ensemble_scorer import (
     HomologicalMirrorSymmetryCoupler,
     EnsembleScoringEngine,
 )
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_tetracontagonal_hyperbolic_deadband as fs_tetracontagonal_deadband,
     apply_hexatriacontagonal_hyperbolic_deadband as fs_hexatriacontagonal_deadband,
     apply_dotriacontagonal_hyperbolic_deadband as fs_dotriacontagonal_deadband,

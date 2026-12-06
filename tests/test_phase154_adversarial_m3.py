@@ -112,7 +112,7 @@ class TestF750DistributionalSACAdversarial:
 
             # Predict quantiles
             quantiles = critic.predict_quantiles(phi)
-            assert quantiles.shape == (4, 21), f"State {idx}: quantiles shape mismatch"
+            assert quantiles.shape == (4, 29), f"State {idx}: quantiles shape mismatch"
             assert np.all(np.isfinite(quantiles)), f"State {idx}: non-finite quantiles"
 
             # Verify sorting invariant

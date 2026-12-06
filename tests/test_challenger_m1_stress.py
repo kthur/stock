@@ -155,7 +155,7 @@ def test_vcp_ml_heuristic_fallback_when_models_absent(stress_temp_dir, sample_oh
     assert isinstance(preds_df, pd.DataFrame)
     assert len(preds_df) > 0
     assert "symbol" in preds_df.columns
-    for h in [1, 3, 5, 20]:
+    for h in [1, 3, 5, 10, 20, 60, 120]:
         col = f"vcp_{h}d"
         assert col in preds_df.columns
         vals = preds_df[col].values

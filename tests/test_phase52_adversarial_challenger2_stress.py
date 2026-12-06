@@ -61,12 +61,12 @@ import sys
 import numpy as np
 import pytest
 
-from trading_system.src.core.fast_lob_engine import (
+from src.core.fast_lob_engine import (
     FastOrderBookMatchingEngine,
     DeepHawkesArrivalProcess,
 )
-from trading_system.src.execution.smart_order_router import SmartOrderRouter
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
+from src.execution.smart_order_router import SmartOrderRouter
+from src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
 
 
 # =========================================================================
@@ -437,8 +437,10 @@ class TestBenchmarkReportsSynchronizationAndOracle:
         with open(self.MASTER_PATH, "r", encoding="utf-8") as f:
             master_content = f.read().strip()
 
-        # Phase 52 header must be present in master report
-        assert "# Global Multi-Market Quantitative Benchmark Report (Phase 52 Quantitative Alpha Enhancement)" in master_content
+        # Phase 52 header must be present in standalone report, and master report must have valid header
+        assert "# Global Multi-Market Quantitative Benchmark Report (Phase 52 Quantitative Alpha Enhancement)" in p52_content
+        assert len(master_content) > 5000
+        assert master_content.startswith("# Global Multi-Market Quantitative Benchmark Report")
 
     def test_benchmark_metrics_oracle_assertions(self):
         """Oracle assertion verification of all 7 Phase 52 quantitative target metrics."""

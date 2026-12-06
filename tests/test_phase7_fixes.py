@@ -1,12 +1,12 @@
 import unittest
 import numpy as np
 import pandas as pd
-from trading_system.src.config import TradingConfig
-from trading_system.src.ai.optuna_tuner import OptunaStrategyTuner
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
-from trading_system.src.core.latr_factor import LATRFactorEngine
-from trading_system.src.core.order_flow import OrderFlowEngine
-from trading_system.src.core.event_driven import EventDrivenEngine
+from src.config import TradingConfig
+from src.ai.optuna_tuner import OptunaStrategyTuner
+from src.risk.portfolio_allocator import PortfolioAllocator
+from src.core.latr_factor import LATRFactorEngine
+from src.core.order_flow import OrderFlowEngine
+from src.core.event_driven import EventDrivenEngine
 
 
 class TestPhase7Fixes(unittest.TestCase):
@@ -32,12 +32,23 @@ class TestPhase7Fixes(unittest.TestCase):
 
     def test_portfolio_allocator_sector_renormalization(self):
         allocator = PortfolioAllocator()
+        # 2 sectors capped at 0.40 => max feasible sum is 0.80 without breaching sector cap
         weights = {"AAPL": 0.5, "MSFT": 0.3, "GOOGL": 0.2}
         sector_map = {"AAPL": "TECH", "MSFT": "TECH", "GOOGL": "COMM"}
         res = allocator.apply_sector_and_factor_constraints(
             weights, sector_map, max_sector_cap=0.4
         )
-        self.assertAlmostEqual(sum(res.values()), 1.0, places=5)
+        self.assertAlmostEqual(sum(res.values()), 0.8, places=5)
+        self.assertLessEqual(res["AAPL"] + res["MSFT"], 0.4 + 1e-6)
+        self.assertLessEqual(res["GOOGL"], 0.4 + 1e-6)
+
+        # 3 sectors capped at 0.40 => 3 * 0.40 >= 1.00, full renormalization to 1.0
+        weights_3 = {"AAPL": 0.5, "MSFT": 0.2, "GOOGL": 0.2, "JPM": 0.1}
+        sector_map_3 = {"AAPL": "TECH", "MSFT": "TECH", "GOOGL": "COMM", "JPM": "FIN"}
+        res_3 = allocator.apply_sector_and_factor_constraints(
+            weights_3, sector_map_3, max_sector_cap=0.4
+        )
+        self.assertAlmostEqual(sum(res_3.values()), 1.0, places=5)
 
     def test_latr_factor_target_drawdown_config(self):
         engine = LATRFactorEngine(target_drawdown=0.20)

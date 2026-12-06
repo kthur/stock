@@ -215,26 +215,35 @@ def tune_hyperparameters(n_trials: int = 3, output_dir: Optional[str] = None, ma
     best_params['lgb'] = study_lgb_reg.best_params
 
     # 3. CatBoost Regressor
-    logger.info("Tuning CatBoost Regressor...")
-    def objective_cat_reg(trial):
-        params = {
-            'iterations': trial.suggest_int('iterations', 50, 150),
-            'depth': trial.suggest_int('depth', 3, 6),
-            'learning_rate': trial.suggest_float('learning_rate', 0.01, 0.15),
-            'l2_leaf_reg': trial.suggest_float('l2_leaf_reg', 0.1, 5.0),
-            'random_seed': 42,
-            'verbose': False,
-            'thread_count': -1
-        }
+    try:
         import catboost as cb
-        reg = cb.CatBoostRegressor(**params)
-        reg.fit(X_train, y_train_reg, verbose=False)
-        preds = reg.predict(X_val)
-        return mean_squared_error(y_val_reg, preds)
+        HAS_CATBOOST = True
+    except ImportError:
+        cb = None
+        HAS_CATBOOST = False
 
-    study_cat_reg = optuna.create_study(direction='minimize')
-    study_cat_reg.optimize(objective_cat_reg, n_trials=n_trials)
-    best_params['cat'] = study_cat_reg.best_params
+    if HAS_CATBOOST:
+        logger.info("Tuning CatBoost Regressor...")
+        def objective_cat_reg(trial):
+            params = {
+                'iterations': trial.suggest_int('iterations', 50, 150),
+                'depth': trial.suggest_int('depth', 3, 6),
+                'learning_rate': trial.suggest_float('learning_rate', 0.01, 0.15),
+                'l2_leaf_reg': trial.suggest_float('l2_leaf_reg', 0.1, 5.0),
+                'random_seed': 42,
+                'verbose': False,
+                'thread_count': -1
+            }
+            reg = cb.CatBoostRegressor(**params)
+            reg.fit(X_train, y_train_reg, verbose=False)
+            preds = reg.predict(X_val)
+            return mean_squared_error(y_val_reg, preds)
+
+        study_cat_reg = optuna.create_study(direction='minimize')
+        study_cat_reg.optimize(objective_cat_reg, n_trials=n_trials)
+        best_params['cat'] = study_cat_reg.best_params
+    else:
+        logger.info("CatBoost not installed; skipping CatBoost Regressor tuning.")
 
     # 4. XGBoost Classifier (Surge)
     logger.info("Tuning XGBoost Surge Classifier...")
@@ -293,29 +302,31 @@ def tune_hyperparameters(n_trials: int = 3, output_dir: Optional[str] = None, ma
     best_params['surge_lgb'] = study_lgb_clf.best_params
 
     # 6. CatBoost Classifier (Surge)
-    logger.info("Tuning CatBoost Surge Classifier...")
-    def objective_cat_clf(trial):
-        params = {
-            'iterations': trial.suggest_int('iterations', 50, 150),
-            'depth': trial.suggest_int('depth', 3, 6),
-            'learning_rate': trial.suggest_float('learning_rate', 0.01, 0.15),
-            'l2_leaf_reg': trial.suggest_float('l2_leaf_reg', 0.1, 5.0),
-            'random_seed': 42,
-            'verbose': False,
-            'thread_count': -1
-        }
-        import catboost as cb
-        clf = cb.CatBoostClassifier(**params)
-        clf.fit(X_train, y_train_clf, verbose=False)
-        probs = clf.predict_proba(X_val)[:, 1]
-        try:
-            return roc_auc_score(y_val_clf, probs)
-        except Exception:
-            return 0.5
+    if HAS_CATBOOST:
+        logger.info("Tuning CatBoost Surge Classifier...")
+        def objective_cat_clf(trial):
+            params = {
+                'iterations': trial.suggest_int('iterations', 50, 150),
+                'depth': trial.suggest_int('depth', 3, 6),
+                'learning_rate': trial.suggest_float('learning_rate', 0.01, 0.15),
+                'l2_leaf_reg': trial.suggest_float('l2_leaf_reg', 0.1, 5.0),
+                'random_seed': 42,
+                'verbose': False,
+                'thread_count': -1
+            }
+            clf = cb.CatBoostClassifier(**params)
+            clf.fit(X_train, y_train_clf, verbose=False)
+            probs = clf.predict_proba(X_val)[:, 1]
+            try:
+                return roc_auc_score(y_val_clf, probs)
+            except Exception:
+                return 0.5
 
-    study_cat_clf = optuna.create_study(direction='maximize')
-    study_cat_clf.optimize(objective_cat_clf, n_trials=n_trials)
-    best_params['surge_cat'] = study_cat_clf.best_params
+        study_cat_clf = optuna.create_study(direction='maximize')
+        study_cat_clf.optimize(objective_cat_clf, n_trials=n_trials)
+        best_params['surge_cat'] = study_cat_clf.best_params
+    else:
+        logger.info("CatBoost not installed; skipping CatBoost Surge Classifier tuning.")
 
     # Save to tuned_params[_market].json
     model_dir = _resolve_model_dir(output_dir)

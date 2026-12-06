@@ -19,7 +19,7 @@ import pandas as pd
 import pytest
 
 # 1. Execution Layer
-from trading_system.src.execution import (
+from src.execution import (
     ExecutionOMSEngine,
     OMSEngine,
     AlmgrenChrissScheduler,
@@ -32,7 +32,7 @@ from trading_system.src.execution import (
 )
 
 # 2. Risk Layer
-from trading_system.src.risk import (
+from src.risk import (
     RiskManager,
     RiskLevel,
     RiskMetrics,
@@ -45,7 +45,7 @@ from trading_system.src.risk import (
 )
 
 # 3. AI Layer
-from trading_system.src.ai import (
+from src.ai import (
     OnDevicePredictionModel,
     EnsembleScoringEngine,
     CrossSectionalScoreNormalizer,
@@ -54,7 +54,7 @@ from trading_system.src.ai import (
 )
 
 # 4. Analysis Layer
-from trading_system.src.analysis import (
+from src.analysis import (
     PortfolioOptimizer,
     StrategyCoverageAnalyzer,
     shrink_covariance_matrix,
@@ -65,7 +65,7 @@ from trading_system.src.analysis import (
 )
 
 # 5. Data Layer
-from trading_system.src.data_layer import (
+from src.data_layer import (
     MarketIndicatorStorage,
     DarkPoolTrackerEngine,
     PointInTimeUniverse,
@@ -74,14 +74,14 @@ from trading_system.src.data_layer import (
 )
 
 # 6. Persistence Layer
-from trading_system.src.persistence import (
+from src.persistence import (
     StockPriceDB,
     AIPredictionDB,
     TradeLogger,
 )
 
 # 7. Broker Layer
-from trading_system.src.broker import (
+from src.broker import (
     InteractiveBrokersConnector,
     FIXProtocolEngine,
     MultiBrokerManager,
@@ -90,7 +90,7 @@ from trading_system.src.broker import (
 )
 
 # 8. Core Layer
-from trading_system.src.core import (
+from src.core import (
     FastLOBEngine,
     ZeroCopyRingBuffer,
     FastOrderBookMatchingEngine,
@@ -99,7 +99,7 @@ from trading_system.src.core import (
 )
 
 # 9. Pipeline Layer
-from trading_system.src.pipeline import (
+from src.pipeline import (
     AlphaStrategyExecutor,
     PipelineStrategyContext,
     StrategySpec,

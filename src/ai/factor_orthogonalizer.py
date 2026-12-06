@@ -2583,7 +2583,7 @@ def compute_pairwise_available_covariance(
     ridge_epsilon: float = 1e-6
 ) -> np.ndarray:
     """
-    Feature F481: Pairwise available-data covariance estimator.
+    Feature F481: Pairwise available-data covariance estimator (vectorized BLAS).
     Computes pairwise sample covariance using complete cases for each factor pair (i, j).
     If overlapping valid observations < min_periods, sets covariance to 0.0.
     Optionally repairs the resulting matrix to guarantee positive semi-definiteness.
@@ -2596,35 +2596,36 @@ def compute_pairwise_available_covariance(
         raise ValueError(f"Input X must be 2-dimensional, got shape {X_arr.shape}")
 
     N, K = X_arr.shape
-    C = np.zeros((K, K), dtype=np.float64)
+    if K == 0:
+        return np.zeros((0, 0), dtype=np.float64)
 
-    valid_masks = [~np.isnan(X_arr[:, i]) for i in range(K)]
+    V = (~np.isnan(X_arr)).astype(np.float64)
+    X0 = np.where(V > 0.0, X_arr, 0.0)
 
-    for i in range(K):
-        v_i = valid_masks[i]
-        n_i = int(v_i.sum())
-        if n_i >= 2:
-            C[i, i] = float(np.var(X_arr[v_i, i], ddof=1))
-        elif n_i == 1:
-            C[i, i] = 1e-6
-        else:
-            C[i, i] = 1.0
-        if C[i, i] < 1e-8:
-            C[i, i] = 1e-6
+    # Vectorized exact pairwise sample covariance:
+    # N_ij = count(valid_i & valid_j), S_ij = sum_{k in ij} x_{ki}, P_ij = sum_{k in ij} x_{ki} * x_{kj}
+    N_ij = V.T @ V
+    S_ij = X0.T @ V
+    P_ij = X0.T @ X0
 
-        for j in range(i + 1, K):
-            v_j = valid_masks[j]
-            v_ij = v_i & v_j
-            n_ij = int(v_ij.sum())
-            if n_ij >= min_periods and n_ij >= 2:
-                ci = X_arr[v_ij, i] - np.mean(X_arr[v_ij, i])
-                cj = X_arr[v_ij, j] - np.mean(X_arr[v_ij, j])
-                cov_val = float(np.dot(ci, cj) / (n_ij - 1))
-                C[i, j] = cov_val
-                C[j, i] = cov_val
-            else:
-                C[i, j] = 0.0
-                C[j, i] = 0.0
+    req_n = max(2, int(min_periods))
+    valid_pairs = N_ij >= float(req_n)
+    denom_n = np.maximum(N_ij, 1.0)
+    num_ij = P_ij - (S_ij * S_ij.T) / denom_n
+    C = np.where(valid_pairs, num_ij / np.maximum(N_ij - 1.0, 1.0), 0.0)
+    C = 0.5 * (C + C.T)
+
+    # Diagonal variance handling matching exact single-column fallback rules
+    n_i = np.diag(N_ij)
+    sum_i = np.diag(S_ij)
+    sum2_i = np.diag(P_ij)
+    diag_var = np.where(
+        n_i >= 2.0,
+        np.maximum(0.0, (sum2_i - (sum_i * sum_i) / np.maximum(n_i, 1.0)) / np.maximum(n_i - 1.0, 1.0)),
+        np.where(n_i == 1.0, 1e-6, 1.0),
+    )
+    diag_var = np.where(diag_var < 1e-8, 1e-6, diag_var)
+    np.fill_diagonal(C, diag_var)
 
     if repair:
         C = repair_covariance_psd(C, ridge_epsilon=ridge_epsilon)
@@ -2644,13 +2645,15 @@ class FactorOrthogonalizerEngine:
         ridge_epsilon: float = 1e-6,
         shrinkage_alpha: float = 0.01,
         preserve_consensus_pc1: bool = False,
-        preserve_top_k: int = 0
+        preserve_top_k: int = 0,
+        cov_method: str = 'ledoit_wolf',
     ):
         self.default_method = default_method
         self.ridge_epsilon = ridge_epsilon
         self.shrinkage_alpha = shrinkage_alpha
         self.preserve_consensus_pc1 = preserve_consensus_pc1
         self.preserve_top_k = preserve_top_k
+        self.cov_method = cov_method
 
     compute_pairwise_available_covariance = staticmethod(compute_pairwise_available_covariance)
     repair_covariance_psd = staticmethod(repair_covariance_psd)
@@ -2666,6 +2669,7 @@ class FactorOrthogonalizerEngine:
         scaling_method: Optional[str] = None,
         preserve_consensus_pc1: Optional[bool] = None,
         preserve_top_k: Optional[int] = None,
+        cov_method: Optional[str] = None,
     ) -> pd.DataFrame:
         eff_method = method or self.default_method
         valid_cols = [c for c in strategy_cols if c in score_df.columns]
@@ -2749,14 +2753,14 @@ class FactorOrthogonalizerEngine:
                 col_stds,
                 preserve_pc1=(eff_top_k >= 1),
                 preserve_top_k=eff_top_k,
-                pairwise_cov=pairwise_cov
+                pairwise_cov=pairwise_cov,
+                cov_method=cov_method,
             )
 
 
         if has_nans:
             X_ortho[nan_mask] = np.nan
 
-        out_df = score_df.copy()
         if str(scaling_method).lower() == 'dynamic_dispersion':
             # Feature F941: Dynamic Dispersion Scaling without hard boundary clipping
             scaled_vals = DynamicDispersionScaler.dynamic_dispersion_scale(
@@ -2769,8 +2773,8 @@ class FactorOrthogonalizerEngine:
             # Scale by 3-sigma to preserve ~99.7% of dynamic range
             X_disp = col_means + 3.0 * col_stds * np.tanh(X_centered / 3.0)
             scaled_vals = np.clip(np.where(np.isfinite(X_disp), X_disp, 0.50), 0.0, 1.0)
-        elif len(out_df) >= 5:
-            ranks = pd.DataFrame(X_ortho, index=out_df.index, columns=valid_cols).rank(pct=True)
+        elif len(score_df) >= 5:
+            ranks = pd.DataFrame(X_ortho, index=score_df.index, columns=valid_cols).rank(pct=True)
             scaled_vals = np.clip(np.where(np.isfinite(ranks.values), ranks.values, 0.50), 0.0, 1.0)
         else:
             scaled_vals = np.clip(np.where(np.isfinite(X_ortho), X_ortho, 0.50), 0.0, 1.0)
@@ -2778,7 +2782,16 @@ class FactorOrthogonalizerEngine:
         if has_nans:
             scaled_vals = np.where(nan_mask, np.nan, scaled_vals)
 
-        out_df[valid_cols] = scaled_vals
+        scaled_df = pd.DataFrame(scaled_vals, index=score_df.index, columns=valid_cols)
+        if len(valid_cols) == len(score_df.columns) and list(score_df.columns) == valid_cols:
+            return scaled_df
+        valid_set = set(valid_cols)
+        other_cols = [c for c in score_df.columns if c not in valid_set]
+        if not other_cols:
+            return scaled_df.reindex(columns=score_df.columns)
+        out_df = pd.concat([score_df[other_cols], scaled_df], axis=1)
+        if list(out_df.columns) != list(score_df.columns):
+            out_df = out_df.reindex(columns=score_df.columns)
         return out_df
 
     def orthogonalize_phase140(
@@ -3795,7 +3808,8 @@ class FactorOrthogonalizerEngine:
         stds: np.ndarray,
         preserve_pc1: bool = False,
         preserve_top_k: int = 0,
-        pairwise_cov: Optional[np.ndarray] = None
+        pairwise_cov: Optional[np.ndarray] = None,
+        cov_method: Optional[str] = None,
     ) -> np.ndarray:
         N, K = X.shape
         if K <= 1 or N < 2:
@@ -3824,7 +3838,8 @@ class FactorOrthogonalizerEngine:
                     stds[active_idx],
                     preserve_pc1=preserve_pc1 if eff_top > 0 or preserve_pc1 else False,
                     preserve_top_k=eff_top,
-                    pairwise_cov=sub_pairwise
+                    pairwise_cov=sub_pairwise,
+                    cov_method=cov_method,
                 )
                 X_ortho[:, active_idx] = X_active_ortho
             else:
@@ -3848,8 +3863,12 @@ class FactorOrthogonalizerEngine:
             C_shrunk = (1.0 - delta) * C + delta * target + self.ridge_epsilon * np.eye(K)
         else:
             C = np.dot(X_bar.T, X_bar) / max(N - 1, 1)
-            # Dynamic Ledoit-Wolf Shrinkage or fallback
-            C_shrunk = self._compute_ledoit_wolf_covariance(X_bar, C)
+            eff_cov_method = str(cov_method or getattr(self, "cov_method", "ledoit_wolf")).lower()
+            if eff_cov_method == "oas":
+                C_shrunk, _ = compute_oas_covariance(X_bar, C_sample=C, ridge_epsilon=self.ridge_epsilon)
+            else:
+                # Dynamic Ledoit-Wolf Shrinkage or OAS fallback
+                C_shrunk = self._compute_ledoit_wolf_covariance(X_bar, C)
         C_sym = (C_shrunk + C_shrunk.T) * 0.5
 
         # Eigen-decomposition of symmetric correlation matrix
@@ -3878,10 +3897,10 @@ class FactorOrthogonalizerEngine:
         mp_lower = sigma2 * ((1.0 - np.sqrt(q)) ** 2) if N >= K else 0.0
         lambda_floor = float(np.clip(max(mp_lower, 0.01 * sigma2), 1e-4, 1.0))
 
-        # Apply Marchenko-Pastur spectral floor and ridge regularization
+        # Apply Marchenko-Pastur spectral floor and ZCA whitening filter
         lambdas_clean = np.maximum(eigenvalues, lambda_floor)
-        ridge_eps = float(np.clip(self.ridge_epsilon, 1e-6, 1e-3))
-        whitening_filter = 1.0 / np.sqrt(lambdas_clean + ridge_eps)
+        ridge_eps = float(np.clip(self.ridge_epsilon, 1e-6, 1.0))
+        whitening_filter = np.minimum(1.0 / np.sqrt(lambdas_clean + ridge_eps), 10.0)
 
         # Dual-Consensus Spectral Preservation (Feature 2 / R1):
         # Preserve top_k leading eigenvalues (PC1 Trend, PC2 Value/Quality) uncompressed (filter = 1.0)
@@ -3889,9 +3908,6 @@ class FactorOrthogonalizerEngine:
             num_to_preserve = min(eff_top_k, max(K - 1, 0))
             for i in range(1, num_to_preserve + 1):
                 whitening_filter[-i] = 1.0
-
-        # Cap maximum amplification to prevent noise explosion on weak spectral dimensions (C-05 / optimal bound)
-        whitening_filter = np.minimum(whitening_filter, 10.0)
 
         # Compute ZCA whitening operator: C^(-1/2) = V * diag(whitening_filter) * V^T
         inv_sqrt_lambda = np.diag(whitening_filter)

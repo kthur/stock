@@ -34,18 +34,18 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_sexcentoduotrigesimal_hyperbolic_deadband,
     compute_phase103_hyperconvex_rank_modulation,
     REGIME_GAMMA_TOP_V103,
     get_regime_adaptive_gamma_top_v103,
 )
-from trading_system.src.ai.prediction_model import (
+from src.ai.prediction_model import (
     isotonic_pava,
     regularize_multi_horizon_monotonicity,
     compute_cross_sectional_relative_rank_features,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     compute_phase103_coupling,
     FERI_v103,

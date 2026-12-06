@@ -479,7 +479,7 @@ class CrisisDetector:
             if p5 is not None and isinstance(p5, (int, float)) and np.isfinite(p5) and p5 > 0:
                 roc_candidates.append(max(0.0, (fv - p5) / max(p5, 0.1)) * 0.12)
         roc_bonus = min(0.3, max(roc_candidates)) if roc_candidates else 0.0
-        raw = (fv - 15.0) / 40.0
+        raw = max(0.0, (fv - 18.0) / 35.0)
 
         # MED-11: VIX Term Structure Backwardation Gate (VIX / SMA60 > 1.15)
         term_structure_bonus = 0.0
@@ -572,10 +572,20 @@ class CrisisDetector:
         return sum(scores) / max(len(scores), 1)
 
     def _check_recovery(self, vix: float, dd: float):
-        """위기 종료(회복) 감지: VIX와 낙폭이 안정화되면 신속하게 회복 모드 전환"""
+        """위기 종료(회복) 감지: VIX와 낙폭이 안정화되거나 V자 급반등 시 신속하게 회복 모드 전환"""
+        is_v_rebound = (
+            vix < 28.0
+            and hasattr(self, '_dd_history') and len(self._dd_history) >= 5
+            and (max(self._dd_history) - dd) >= 0.02
+            and hasattr(self, '_vix_history') and len(self._vix_history) >= 5
+            and self._vix_history[-5] is not None and float(self._vix_history[-5]) > 0.0
+            and (float(self._vix_history[-5]) - vix) / float(self._vix_history[-5]) >= 0.15
+        )
+        can_recover = (dd < 0.06 and vix < 26) or is_v_rebound
+
         if self._recovery_start_day is not None:
             days_since = self._days_since_crisis_ended - self._recovery_start_day
-            if days_since >= 2 and dd < 0.06 and vix < 26:
+            if days_since >= 2 and can_recover:
                 self._recovery_mode = True
                 self._recovery_days = 1
                 self._days_in_crisis = 0
@@ -584,7 +594,7 @@ class CrisisDetector:
                 self.logger.info("Recovery mode activated: crisis passed, gradually increasing exposure")
             return
 
-        if vix < 26 and dd < 0.06 and self._days_in_crisis >= 1:
+        if can_recover and self._days_in_crisis >= 1:
             self._recovery_start_day = self._days_since_crisis_ended
 
     @property
@@ -653,17 +663,20 @@ class CrisisDetector:
         """
         z = composite_score if composite_score is not None else getattr(self, "last_composite_score", 0.0)
         z = float(np.clip(z, 0.0, 1.0))
-        if z <= 0.0:
-            if composite_score is None and getattr(self, "crisis_level", None) not in (None, CrisisLevel.NONE):
-                return self.get_crisis_position_multiplier()
-            return 1.0
         kappa = 10.0
         z0 = 0.45
         g_min = 0.15
-        sigmoid_val = 1.0 / (1.0 + np.exp(-kappa * (z - z0)))
-        smooth_mult = 1.0 - (1.0 - g_min) * sigmoid_val
-        if composite_score is None and getattr(self, "crisis_level", None) not in (None, CrisisLevel.NONE):
-            return min(float(np.clip(smooth_mult, g_min, 1.0)), self.get_crisis_position_multiplier())
+        if z <= 0.0:
+            smooth_mult = 1.0
+        else:
+            sigmoid_val = 1.0 / (1.0 + np.exp(-kappa * (z - z0)))
+            smooth_mult = float(np.clip(1.0 - (1.0 - g_min) * sigmoid_val, g_min, 1.0))
+        if composite_score is None and self._recovery_mode and self.crisis_level == CrisisLevel.NONE:
+            rec_total = float(self._get_dynamic_recovery_period())
+            progress = min(1.0, (self._recovery_days or 1) / max(rec_total, 1.0))
+            rec_ramp = 0.15 + 0.85 * progress
+            ramped = max(smooth_mult * 0.5 + 0.5 * rec_ramp, 0.15 + (smooth_mult - 0.15) * progress)
+            return float(np.clip(ramped, g_min, 1.0))
         return float(np.clip(smooth_mult, g_min, 1.0))
 
     def get_smooth_crisis_cash_target(self, composite_score: Optional[float] = None) -> float:

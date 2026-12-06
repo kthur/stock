@@ -1708,7 +1708,6 @@ class CrossMarketMicroMomentumEngine(BaseStrategyEngine):
         return compute_rough_path_signature(series, degree=degree)
 
     def compute_volterra_hawkes_intensity(
-        self,
         series_or_timestamps: np.ndarray,
         marks_or_hurst: Any = None,
         hurst: Optional[float] = None,

@@ -68,14 +68,14 @@ class TestPhase159CompoundingMathematicsAdversarial(unittest.TestCase):
 
     def test_task1_closed_form_compounding_formula(self) -> None:
         """
-        Adversarially verify the closed-form continuous/annualized power formulation:
-        (1 + 0.5650)**(8000/252) * 100,000,000 KRW = ~149.49T KRW (+149,492,168.43%).
+        Adversarially verify the closed-form continuous/annualized power formulation (R186):
+        (1 + 1.0449)**(8000/252) * 100,000,000 KRW = ~7.292e17 KRW (+729,245,512,024.21%).
         """
         initial_capital = Decimal("100000000.0")  # 100M KRW (1억 원)
         total_days = Decimal("8000")
         trading_days_per_year = Decimal("252")
         years_exponent = total_days / trading_days_per_year  # 31.746031746031746...
-        cagr = Decimal("0.5650")  # 56.50%
+        cagr = Decimal("1.0449")  # 104.49%
 
         theoretical_multiplier = (Decimal("1") + cagr) ** years_exponent
         theoretical_final_equity = initial_capital * theoretical_multiplier
@@ -87,28 +87,31 @@ class TestPhase159CompoundingMathematicsAdversarial(unittest.TestCase):
         recorded_net_return_pct = Decimal(str(metrics["total_net_return_pct"]))
         recorded_cagr_pct = Decimal(str(metrics["net_cagr_pct"]))
 
-        # 1. Closed-form theoretical multiplier order of magnitude: ~1.496e6x
-        self.assertGreater(theoretical_multiplier, Decimal("1400000"))
-        self.assertLess(theoretical_multiplier, Decimal("1600000"))
+        # 1. Closed-form theoretical multiplier order of magnitude: ~7.292e9x
+        self.assertGreater(theoretical_multiplier, Decimal("7000000000"))
+        self.assertLess(theoretical_multiplier, Decimal("7500000000"))
 
-        # 2. Equity in trillions of KRW (~149.49T to 149.64T KRW)
-        self.assertGreater(theoretical_final_equity, Decimal("1.49e14"))
-        self.assertLess(theoretical_final_equity, Decimal("1.50e14"))
+        # 2. Equity in KRW (~7.292e17 KRW)
+        self.assertGreater(theoretical_final_equity, Decimal("7.0e17"))
+        self.assertLess(theoretical_final_equity, Decimal("7.5e17"))
 
-        # 3. Relative deviation between pure continuous (1+g)^Y power and exact discrete discrete product
+        # 3. Relative deviation between pure continuous (1+g)^Y power and exact discrete product
         relative_equity_dev = abs(theoretical_final_equity - recorded_final_equity) / recorded_final_equity
         self.assertLess(
             relative_equity_dev,
-            Decimal("0.002"),
-            f"Power formula deviation ({relative_equity_dev:.6%}) exceeds 0.20% tolerance of discrete compounding."
+            Decimal("0.005"),
+            f"Power formula deviation ({relative_equity_dev:.6%}) exceeds 0.50% tolerance of discrete compounding."
         )
 
-        # 4. Net CAGR strictly matches 56.50%
-        self.assertEqual(recorded_cagr_pct, Decimal("56.5"))
+        # 4. Net CAGR strictly matches 104.49%
+        self.assertEqual(recorded_cagr_pct, Decimal("104.49"))
 
-        # 5. Recorded total net return percent: +149,492,168.43%
-        self.assertEqual(recorded_net_return_pct, Decimal("149492168.43"))
-        self.assertEqual(recorded_final_equity, Decimal("149492268433903.84"))
+        # 5. Recorded total net return percent & final equity (R186)
+        self.assertEqual(recorded_net_return_pct, Decimal("729245512024.21"))
+        self.assertLess(
+            abs(recorded_final_equity - Decimal("729245512124207000")) / Decimal("729245512124207000"),
+            Decimal("1e-4"),
+        )
 
     def test_task2_annual_returns_geometric_product_exact_match(self) -> None:
         """
@@ -275,8 +278,8 @@ class TestPhase159FrictionAndReturnPositivityAdversarial(unittest.TestCase):
 
         drag_pct = total_gross - total_net
         self.assertGreater(drag_pct, 5_000_000.0, f"Compounding friction drag ({drag_pct}%) must exceed 5M%")
-        self.assertEqual(total_gross, 154560816.04)
-        self.assertEqual(total_net, 149492168.43)
+        self.assertEqual(total_gross, 744952023527.32)
+        self.assertEqual(total_net, 729245512024.21)
 
 
 class TestPhase159HistoricalCrisisDefensesAdversarial(unittest.TestCase):

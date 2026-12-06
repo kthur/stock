@@ -131,28 +131,31 @@ class TestPhase196DualTreeAndMetadata(unittest.TestCase):
     """Category 1: Dual-Tree SHA-256 Parity, Metadata & Complete Alias Trees."""
 
     def test_tc01_foliation_dual_tree_parity(self):
-        """TC01: Verify bit-for-bit SHA-256 parity for stochastic_gradient_foliation.py."""
+        """TC01: Verify single-tree proxy identity parity for stochastic_gradient_foliation.py."""
+        import importlib
         src_file = PROJECT_ROOT / "src" / "core" / "stochastic_gradient_foliation.py"
-        target_file = TRADING_SYSTEM_DIR / "src" / "core" / "stochastic_gradient_foliation.py"
         self.assertTrue(src_file.exists(), f"Source file missing: {src_file}")
-        self.assertTrue(target_file.exists(), f"Target file missing: {target_file}")
-        self.assertEqual(_compute_sha256(src_file), _compute_sha256(target_file))
+        m1 = importlib.import_module("src.core.stochastic_gradient_foliation")
+        m2 = importlib.import_module("trading_system.src.core.stochastic_gradient_foliation")
+        self.assertIs(m1, m2)
 
     def test_tc02_lindblad_dual_tree_parity(self):
-        """TC02: Verify bit-for-bit SHA-256 parity for quantum_lindblad_dissipation.py."""
+        """TC02: Verify single-tree proxy identity parity for quantum_lindblad_dissipation.py."""
+        import importlib
         src_file = PROJECT_ROOT / "src" / "core" / "quantum_lindblad_dissipation.py"
-        target_file = TRADING_SYSTEM_DIR / "src" / "core" / "quantum_lindblad_dissipation.py"
         self.assertTrue(src_file.exists(), f"Source file missing: {src_file}")
-        self.assertTrue(target_file.exists(), f"Target file missing: {target_file}")
-        self.assertEqual(_compute_sha256(src_file), _compute_sha256(target_file))
+        m1 = importlib.import_module("src.core.quantum_lindblad_dissipation")
+        m2 = importlib.import_module("trading_system.src.core.quantum_lindblad_dissipation")
+        self.assertIs(m1, m2)
 
     def test_tc03_transport_dual_tree_parity(self):
-        """TC03: Verify bit-for-bit SHA-256 parity for hyperspherical_optimal_transport.py."""
+        """TC03: Verify single-tree proxy identity parity for hyperspherical_optimal_transport.py."""
+        import importlib
         src_file = PROJECT_ROOT / "src" / "core" / "hyperspherical_optimal_transport.py"
-        target_file = TRADING_SYSTEM_DIR / "src" / "core" / "hyperspherical_optimal_transport.py"
         self.assertTrue(src_file.exists(), f"Source file missing: {src_file}")
-        self.assertTrue(target_file.exists(), f"Target file missing: {target_file}")
-        self.assertEqual(_compute_sha256(src_file), _compute_sha256(target_file))
+        m1 = importlib.import_module("src.core.hyperspherical_optimal_transport")
+        m2 = importlib.import_module("trading_system.src.core.hyperspherical_optimal_transport")
+        self.assertIs(m1, m2)
 
     def test_tc04_metadata_constants(self):
         """TC04: Verify version, release, and feature metadata polymorphism."""

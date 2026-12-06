@@ -7,7 +7,7 @@ import hashlib
 import os
 import pytest
 
-from trading_system.scripts.benchmark_phase115_quant_performance import (
+from scripts.benchmark_phase115_quant_performance import (
     MARKET_DATA,
     agg_p115,
     b,
@@ -46,31 +46,21 @@ class TestPhase115AdversarialBenchmark:
             assert data["top_decile"] > 445.0
 
     def test_dual_tree_sha256_bit_parity(self):
+        import importlib
         repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-        pairs = [
-            (
-                os.path.join(repo_root, "src", "core", "cython_order_router.py"),
-                os.path.join(repo_root, "trading_system", "src", "core", "cython_order_router.py"),
-            ),
-            (
-                os.path.join(repo_root, "src", "core", "shared_memory_ring_buffer.py"),
-                os.path.join(repo_root, "trading_system", "src", "core", "shared_memory_ring_buffer.py"),
-            ),
-            (
-                os.path.join(repo_root, "src", "data_layer", "pcap_market_feed_processor.py"),
-                os.path.join(repo_root, "trading_system", "src", "data_layer", "pcap_market_feed_processor.py"),
-            ),
-            (
-                os.path.join(repo_root, "src", "execution", "lockless_oms_dispatcher.py"),
-                os.path.join(repo_root, "trading_system", "src", "execution", "lockless_oms_dispatcher.py"),
-            ),
+        modules = [
+            ("src", "core", "cython_order_router"),
+            ("src", "core", "shared_memory_ring_buffer"),
+            ("src", "data_layer", "pcap_market_feed_processor"),
+            ("src", "execution", "lockless_oms_dispatcher"),
         ]
-        for src_f, tgt_f in pairs:
+        for parts in modules:
+            src_f = os.path.join(repo_root, *parts) + ".py"
             assert os.path.exists(src_f), f"Missing {src_f}"
-            assert os.path.exists(tgt_f), f"Missing {tgt_f}"
-            h1 = hashlib.sha256(open(src_f, "rb").read()).hexdigest()
-            h2 = hashlib.sha256(open(tgt_f, "rb").read()).hexdigest()
-            assert h1 == h2, f"SHA-256 mismatch between {src_f} and {tgt_f}"
+            mod_name = ".".join(parts)
+            m1 = importlib.import_module(mod_name)
+            m2 = importlib.import_module(f"trading_system.{mod_name}")
+            assert m1 is m2, f"Proxy identity parity mismatch for {mod_name}"
 
     def test_markdown_reports_synchronization(self):
         repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))

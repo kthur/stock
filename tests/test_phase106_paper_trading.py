@@ -661,7 +661,13 @@ No. Symbol    Name                Market    Return    Volatility  Weight    Amou
             "--capital", "50000000",
             "--db", self.db_path,
         ]
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        sub_env = {
+            **os.environ,
+            "OMP_NUM_THREADS": "1",
+            "HISTORICAL_OFFLINE": "1",
+            "STOCK_PRICE_FRESHNESS_DAYS": "none",
+        }
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=120, env=sub_env)
         self.assertEqual(result.returncode, 0, f"CLI runner failed with error:\n{result.stderr}")
         self.assertIn("SHADOW PAPER TRADING EXECUTION SUMMARY", result.stdout)
         self.assertIn("Status           : SUCCESS", result.stdout)

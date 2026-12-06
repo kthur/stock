@@ -44,21 +44,21 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from trading_system.src.core.fast_lob_engine import (
+from src.core.fast_lob_engine import (
     FastOrderBookMatchingEngine,
     DeepHawkesArrivalProcess,
 )
-from trading_system.src.execution.smart_order_router import SmartOrderRouter
-from trading_system.src.execution.oms_engine import (
+from src.execution.smart_order_router import SmartOrderRouter
+from src.execution.oms_engine import (
     ExecutionOMSEngine,
     AlmgrenChrissScheduler,
 )
-from trading_system.scripts.benchmark_phase42_quant_performance import (
+from scripts.benchmark_phase42_quant_performance import (
     MARKET_DATA as P42_MARKET_DATA,
     agg_bl as p42_agg_bl,
     agg_p42 as p42_agg_p42,
 )
-from trading_system.scripts.benchmark_phase41_quant_performance import (
+from scripts.benchmark_phase41_quant_performance import (
     MARKET_DATA as P41_MARKET_DATA,
     agg_p41 as p41_agg_p41,
 )

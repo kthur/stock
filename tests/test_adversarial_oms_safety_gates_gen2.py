@@ -33,8 +33,8 @@ import sqlite3
 import numpy as np
 import pandas as pd
 
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine
-from trading_system.src.risk.risk_manager import RiskManager, CrisisDetector, CrisisLevel
+from src.execution.oms_engine import ExecutionOMSEngine
+from src.risk.risk_manager import RiskManager, CrisisDetector, CrisisLevel
 
 
 class TestAdversarialVulnerabilitiesReproduction(unittest.TestCase):

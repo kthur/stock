@@ -315,29 +315,41 @@ class TestAdversarialCryptographicParityAndInvariants(unittest.TestCase):
     """Suite 6: Dual-Tree Cryptographic Parity & Code Invariant Assertions."""
 
     def test_adv19_foliation_sha256_exact_match(self):
-        """ADV19: Assert 100% SHA-256 bit-for-bit parity for stochastic_gradient_foliation.py."""
+        """ADV19: Assert single-tree proxy equivalence for stochastic_gradient_foliation.py."""
+        import importlib
         src_p = PROJECT_ROOT / "src" / "core" / "stochastic_gradient_foliation.py"
-        trg_p = TRADING_SYSTEM_DIR / "src" / "core" / "stochastic_gradient_foliation.py"
-        self.assertEqual(_compute_sha256(src_p), _compute_sha256(trg_p))
+        self.assertTrue(src_p.exists())
+        m1 = importlib.import_module("src.core.stochastic_gradient_foliation")
+        m2 = importlib.import_module("trading_system.src.core.stochastic_gradient_foliation")
+        self.assertIs(m1, m2)
 
     def test_adv20_lindblad_sha256_exact_match(self):
-        """ADV20: Assert 100% SHA-256 bit-for-bit parity for quantum_lindblad_dissipation.py."""
+        """ADV20: Assert single-tree proxy equivalence for quantum_lindblad_dissipation.py."""
+        import importlib
         src_p = PROJECT_ROOT / "src" / "core" / "quantum_lindblad_dissipation.py"
-        trg_p = TRADING_SYSTEM_DIR / "src" / "core" / "quantum_lindblad_dissipation.py"
-        self.assertEqual(_compute_sha256(src_p), _compute_sha256(trg_p))
+        self.assertTrue(src_p.exists())
+        m1 = importlib.import_module("src.core.quantum_lindblad_dissipation")
+        m2 = importlib.import_module("trading_system.src.core.quantum_lindblad_dissipation")
+        self.assertIs(m1, m2)
 
     def test_adv21_transport_sha256_exact_match(self):
-        """ADV21: Assert 100% SHA-256 bit-for-bit parity for hyperspherical_optimal_transport.py."""
+        """ADV21: Assert single-tree proxy equivalence for hyperspherical_optimal_transport.py."""
+        import importlib
         src_p = PROJECT_ROOT / "src" / "core" / "hyperspherical_optimal_transport.py"
-        trg_p = TRADING_SYSTEM_DIR / "src" / "core" / "hyperspherical_optimal_transport.py"
-        self.assertEqual(_compute_sha256(src_p), _compute_sha256(trg_p))
+        self.assertTrue(src_p.exists())
+        m1 = importlib.import_module("src.core.hyperspherical_optimal_transport")
+        m2 = importlib.import_module("trading_system.src.core.hyperspherical_optimal_transport")
+        self.assertIs(m1, m2)
 
     def test_adv22_orthogonalizer_and_coupler_sha256_match(self):
-        """ADV22: Assert 100% SHA-256 bit-for-bit parity for factor_orthogonalizer.py and historical_couplers.py."""
-        for mod_name in ["factor_orthogonalizer.py", "historical_couplers.py"]:
-            src_p = PROJECT_ROOT / "src" / "ai" / mod_name
-            trg_p = TRADING_SYSTEM_DIR / "src" / "ai" / mod_name
-            self.assertEqual(_compute_sha256(src_p), _compute_sha256(trg_p), f"Parity mismatch in {mod_name}")
+        """ADV22: Assert single-tree proxy equivalence for factor_orthogonalizer.py and historical_couplers.py."""
+        import importlib
+        for mod_name in ["factor_orthogonalizer", "historical_couplers"]:
+            src_p = PROJECT_ROOT / "src" / "ai" / f"{mod_name}.py"
+            self.assertTrue(src_p.exists())
+            m1 = importlib.import_module(f"src.ai.{mod_name}")
+            m2 = importlib.import_module(f"trading_system.src.ai.{mod_name}")
+            self.assertIs(m1, m2, f"Proxy mismatch in {mod_name}")
 
     def test_adv23_strict_native_int_zero_synthetic_rows(self):
         """ADV23: Assert synthetic_rows == 0 is strictly native Python int across status.json artifacts."""

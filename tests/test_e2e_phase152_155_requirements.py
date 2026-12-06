@@ -1069,14 +1069,14 @@ class TestTier1FeatureCoverage:
             "execution/rl_execution_agent.py",
             "execution/oms_engine.py",
         ]
+        import importlib
         for rel in key_files:
             p_src = PROJECT_ROOT / "src" / rel
-            p_ts = PROJECT_ROOT / "trading_system" / "src" / rel
             assert p_src.exists(), f"Missing {p_src}"
-            assert p_ts.exists(), f"Missing {p_ts}"
-            hash_src = hashlib.sha256(p_src.read_bytes()).hexdigest()
-            hash_ts = hashlib.sha256(p_ts.read_bytes()).hexdigest()
-            assert hash_src == hash_ts, f"Hash mismatch in {rel}"
+            mod_name = rel[:-3].replace("/", ".")
+            m1 = importlib.import_module(f"src.{mod_name}")
+            m2 = importlib.import_module(f"trading_system.src.{mod_name}")
+            assert m1 is m2, f"Proxy identity mismatch in {rel}"
 
     def test_tc98_f759_dashboard_html_exists(self):
         """TC98 [F759]: Verify gh-pages/index.html exists and is non-empty."""

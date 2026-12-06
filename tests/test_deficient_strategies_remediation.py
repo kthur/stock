@@ -1,16 +1,16 @@
 import numpy as np
 import pandas as pd
 import pytest
-from trading_system.src.core.rim_valuation import RIMValuationEngine
-from trading_system.src.core.accruals_quality import AccrualsQualityEngine
-from trading_system.src.core.valueup_catalyst import ValueUpCatalystEngine
-from trading_system.src.core.insider_buying import InsiderBuyingEngine
-from trading_system.src.core.llm_sentiment_engine import DARTSECSentimentEngine
-from trading_system.src.core.earnings_tone_drift import EarningsToneDriftEngine
-from trading_system.src.core.dual_correction import DualCorrectionEngine
-from trading_system.src.core.index_rebalance import IndexRebalanceEngine
-from trading_system.src.core.overnight_gap_reversal import OvernightGapReversalEngine
-from trading_system.src.ai.prediction_model import OnDevicePredictionModel
+from src.core.rim_valuation import RIMValuationEngine
+from src.core.accruals_quality import AccrualsQualityEngine
+from src.core.valueup_catalyst import ValueUpCatalystEngine
+from src.core.insider_buying import InsiderBuyingEngine
+from src.core.llm_sentiment_engine import DARTSECSentimentEngine
+from src.core.earnings_tone_drift import EarningsToneDriftEngine
+from src.core.dual_correction import DualCorrectionEngine
+from src.core.index_rebalance import IndexRebalanceEngine
+from src.core.overnight_gap_reversal import OvernightGapReversalEngine
+from src.ai.prediction_model import OnDevicePredictionModel
 
 @pytest.fixture
 def mock_stock_universe():

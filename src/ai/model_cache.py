@@ -117,9 +117,11 @@ class ModelCacheManager:
             try:
                 import catboost as cb
             except ImportError:
-                cb = None
+                from src.ai.prediction_model import cb
 
             if isinstance(model, xgb.XGBModel):
+                if not hasattr(model, "_estimator_type"):
+                    model._estimator_type = "classifier" if isinstance(model, xgb.XGBClassifier) else "regressor"
                 try:
                     model.save_model(str(tmp_path))
                 except Exception:
@@ -237,17 +239,26 @@ class ModelCacheManager:
             try:
                 import catboost as cb
             except ImportError:
-                cb = None
+                from src.ai.prediction_model import cb
 
             if "xgb" in fpath.name.lower() or suffix == ".json" or m_format == "xgboost_json" or "XGB" in m_class:
                 is_classifier = kwargs.get("is_classifier", False) or "classifier" in fpath.name.lower() or "Classifier" in m_class
                 xgb_kwargs = kwargs.get("xgb_kwargs", {"n_jobs": 1, "tree_method": "hist"})
                 if is_classifier:
                     loaded_model = xgb.XGBClassifier(**xgb_kwargs)
+                    loaded_model._estimator_type = "classifier"
                 else:
                     loaded_model = xgb.XGBRegressor(**xgb_kwargs)
+                    loaded_model._estimator_type = "regressor"
                 try:
                     loaded_model.load_model(str(fpath))
+                except TypeError as rank_err:
+                    if not is_classifier and "ranker" in str(rank_err).lower():
+                        loaded_model = xgb.XGBRanker(**{k: v for k, v in xgb_kwargs.items() if k != "objective"})
+                        loaded_model._estimator_type = "ranker"
+                        loaded_model.load_model(str(fpath))
+                    else:
+                        raise
                 except Exception:
                     booster = xgb.Booster()
                     booster.load_model(str(fpath))

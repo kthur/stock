@@ -842,10 +842,33 @@ class TestE2EConsolidated(unittest.TestCase):
         # Mock fdr.DataReader
         mock_fdr_reader.return_value = df_hist
 
-        # Override env vars for pipeline run
+        # Override env vars for pipeline run (isolated from repo models/ and network fundamentals)
+        orig_env = {
+            k: os.environ.get(k)
+            for k in (
+                "TRAIN_SAMPLE_SP500",
+                "TRAIN_SAMPLE_KRX",
+                "STOCK_PRICE_FRESHNESS_DAYS",
+                "OUTPUT_RESULT_DIR",
+                "FUNDAMENTAL_CACHE_EXPIRY_DAYS",
+                "SKIP_TRAINING",
+            )
+        }
+
+        def _restore_env():
+            for k, v in orig_env.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
+        self.addCleanup(_restore_env)
+
         os.environ["TRAIN_SAMPLE_SP500"] = "2"
         os.environ["TRAIN_SAMPLE_KRX"] = "2"
         os.environ["STOCK_PRICE_FRESHNESS_DAYS"] = "none" # Cache-only offline
+        os.environ["FUNDAMENTAL_CACHE_EXPIRY_DAYS"] = "-1"
+        os.environ["SKIP_TRAINING"] = "true"
         tmp_result_dir = tempfile.mkdtemp(prefix="pipeline_result_")
         os.environ["OUTPUT_RESULT_DIR"] = tmp_result_dir
         self.addCleanup(lambda: shutil.rmtree(tmp_result_dir, ignore_errors=True))
@@ -854,9 +877,36 @@ class TestE2EConsolidated(unittest.TestCase):
         for sym in ["AAPL", "005930", "^GSPC", "^TNX", "^FVX", "^IRX", "USDKRW=X", "^VIX", "DX-Y.NYB", "CL=F", "^KS11", "^KQ11", "^CPC", "091160.KS", "305720.KS", "273130.KS", "244580.KS", "XLK", "XLF", "XLV", "XLE"]:
             self.price_storage.update_prices(sym, df_hist)
 
-        # Run pipeline
+        from src.risk.risk_manager import CrisisDetector
+
+        orig_model_init = OnDevicePredictionModel.__init__
+        tmp_model_dir = self.tmp_model_dir
+        tmp_crisis_state = str(Path(self.tmp_model_dir) / "crisis_state.json")
+        orig_get_dyn = EnsembleScoringEngine.compute_dynamic_weights_from_sharpe
+
+        def _isolated_model_init(self_m, model_dir=None, *args, **kwargs):
+            return orig_model_init(
+                self_m,
+                model_dir=tmp_model_dir if model_dir is None else model_dir,
+                *args,
+                **kwargs,
+            )
+
+        def _isolated_get_dyn(self_s, *args, **kwargs):
+            saved_cfg = self_s.config
+            self_s.config = None
+            try:
+                return orig_get_dyn(self_s, *args, **kwargs)
+            finally:
+                self_s.config = saved_cfg
+
+        # Run pipeline with model_dir, CrisisDetector, and EnsembleScoringEngine disk state isolated
         try:
-            execute_prediction_pipeline()
+            with patch.object(OnDevicePredictionModel, "__init__", _isolated_model_init), \
+                 patch.object(CrisisDetector, "load_state", lambda _self, file_path=tmp_crisis_state: False), \
+                 patch.object(CrisisDetector, "save_state", lambda _self, file_path=tmp_crisis_state: None), \
+                 patch.object(EnsembleScoringEngine, "compute_dynamic_weights_from_sharpe", _isolated_get_dyn):
+                execute_prediction_pipeline()
         except Exception as e:
             self.fail(f"execute_prediction_pipeline failed: {e}")
 

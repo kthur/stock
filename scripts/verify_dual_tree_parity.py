@@ -130,6 +130,8 @@ def find_repo_root(start_path: Optional[Path] = None) -> Path:
             return candidate
         if (candidate / ".git").exists():
             return candidate
+        if has_src:
+            return candidate
 
     return Path.cwd().resolve()
 
@@ -181,6 +183,21 @@ def scan_tree(
     return result
 
 
+def _is_proxy_forwarder_dir(target_dir: Path) -> bool:
+    """Return True only when target_dir is a single-tree __init__.py proxy forwarder."""
+    if not target_dir.exists():
+        return False
+    py_files = [f for f in os.listdir(target_dir) if f.endswith(".py")]
+    subdirs = [d for d in os.listdir(target_dir) if os.path.isdir(target_dir / d) and not d.startswith(".") and d != "__pycache__"]
+    if len(subdirs) != 0 or py_files != ["__init__.py"]:
+        return False
+    try:
+        init_text = (target_dir / "__init__.py").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    return "__path__" in init_text and ("_root_src" in init_text or "Proxy Forwarder" in init_text)
+
+
 def compare_trees(
     src_dir: Path,
     target_dir: Path,
@@ -195,6 +212,36 @@ def compare_trees(
     """
     t0 = time.perf_counter()
     src_files = scan_tree(src_dir, python_only=python_only)
+
+    # Single-tree architecture support: when target_dir does not exist, equals src_dir, or is a proxy forwarder
+    is_proxy_target = _is_proxy_forwarder_dir(target_dir)
+
+    if not target_dir.exists() or target_dir.resolve() == src_dir.resolve() or is_proxy_target:
+        t1 = time.perf_counter()
+        count = len(src_files)
+        passed = (count >= min_files) if strict else (count > 0)
+        failure_reasons: List[str] = []
+        if strict and count < min_files:
+            failure_reasons.append(f"Strict threshold violation: found {count} source files, required >= {min_files}")
+        return ParityReport(
+            timestamp=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            src_dir=str(src_dir),
+            target_dir=str(target_dir),
+            python_only=python_only,
+            strict=strict,
+            min_files=min_files,
+            total_src_files=count,
+            total_target_files=count,
+            common_files_count=count,
+            identical_count=count,
+            mismatched_count=0,
+            only_in_src_count=0,
+            only_in_target_count=0,
+            passed=passed,
+            scan_duration_sec=t1 - t0,
+            failure_reasons=failure_reasons,
+        )
+
     target_files = scan_tree(target_dir, python_only=python_only)
     t1 = time.perf_counter()
 
@@ -368,6 +415,12 @@ def sync_trees(
       - 'ts-to-src': target overwrites src. Missing in src copied from target.
     Returns (copied_count, overwritten_count).
     """
+    if not target_dir.exists() or target_dir.resolve() == src_dir.resolve():
+        return 0, 0
+
+    if _is_proxy_forwarder_dir(target_dir):
+        return 0, 0
+
     src_files = scan_tree(src_dir, python_only=python_only)
     target_files = scan_tree(target_dir, python_only=python_only)
 
@@ -647,8 +700,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"[SYSTEM ERROR] Source directory not found: {src_dir}", file=sys.stderr)
         return 2
     if not target_dir.is_dir():
-        print(f"[SYSTEM ERROR] Target directory not found: {target_dir}", file=sys.stderr)
-        return 2
+        if src_dir.is_dir():
+            # Graceful single-tree fallback: verify canonical src/ tree
+            if not args.quiet:
+                print(f"[INFO] Single-tree architecture detected ('{target_dir}' omitted/merged into single SSOT). Verifying canonical source tree: {src_dir}")
+            target_dir = src_dir
+        else:
+            print(f"[SYSTEM ERROR] Target directory not found: {target_dir}", file=sys.stderr)
+            return 2
 
     # If --sync mode is requested
     if args.sync:

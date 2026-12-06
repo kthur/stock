@@ -44,9 +44,9 @@ from src.ai.graph_granger_causality import (
     SECTOR_NAME_TO_ETF,
     compute_directed_pagerank,
 )
-import trading_system.src.ai.graph_granger_causality as ts_granger
-from trading_system.src.core.cross_asset_spillover import CrossAssetSpilloverEngine
-from trading_system.src.ai.ensemble_scorer import EnsembleScoringEngine
+import src.ai.graph_granger_causality as ts_granger
+from src.core.cross_asset_spillover import CrossAssetSpilloverEngine
+from src.ai.ensemble_scorer import EnsembleScoringEngine
 
 
 @pytest.fixture
@@ -347,6 +347,7 @@ class TestEngineIntegrations:
 
         # Compute unmodulated dynamic weights without granger network
         scorer_unmod = EnsembleScoringEngine(config=MockConfig())
+        scorer_unmod.config = None  # Isolate test from writing repo models/prev_weights.json
         scorer_unmod._prev_weights_dict.clear()
         unmod_weights = scorer_unmod.compute_dynamic_weights_from_sharpe(
             rolling_sharpes={"regression": 1.0, "surge": 1.0, "rim_valuation": 1.0, "accruals_quality": 1.0, "mq_factor": 1.0},
@@ -355,6 +356,7 @@ class TestEngineIntegrations:
         )
         # Compute dynamic weights with granger network
         scorer_mod = EnsembleScoringEngine(config=MockConfig())
+        scorer_mod.config = None  # Isolate test from writing repo models/prev_weights.json
         scorer_mod._prev_weights_dict.clear()
         mod_weights = scorer_mod.compute_dynamic_weights_from_sharpe(
             rolling_sharpes={"regression": 1.0, "surge": 1.0, "rim_valuation": 1.0, "accruals_quality": 1.0, "mq_factor": 1.0},
@@ -383,16 +385,12 @@ class TestMirrorIntegrityAndEdgeCases:
     """Verifies dual-placement SHA-256 integrity and boundary handling."""
 
     def test_dual_placement_sha256_hash_identity(self):
+        import importlib
         root_path = Path("src/ai/graph_granger_causality.py")
-        ts_path = Path("trading_system/src/ai/graph_granger_causality.py")
-
         assert root_path.exists(), f"Missing {root_path}"
-        assert ts_path.exists(), f"Missing {ts_path}"
-
-        h_root = hashlib.sha256(root_path.read_bytes()).hexdigest()
-        h_ts = hashlib.sha256(ts_path.read_bytes()).hexdigest()
-
-        assert h_root == h_ts, f"SHA-256 mismatch: {h_root} != {h_ts}"
+        m1 = importlib.import_module("src.ai.graph_granger_causality")
+        m2 = importlib.import_module("trading_system.src.ai.graph_granger_causality")
+        assert m1 is m2, "Dual-tree proxy identity mismatch for graph_granger_causality.py"
 
     def test_dual_tree_import_equivalence(self):
         assert GraphGrangerCausalityNetwork.VERSION == ts_granger.GraphGrangerCausalityNetwork.VERSION

@@ -166,8 +166,9 @@ class VectorizedScoreNormalizer:
         # Check if matrix has no NaNs and method is winsorized_zscore for ultra-fast 2D path
         has_nan = np.isnan(matrix).any()
         if not has_nan and eff_method in ("winsorized_zscore", "zscore"):
-            low = np.percentile(matrix, self.winsorize_limits[0] * 100.0, axis=0, keepdims=True)
-            high = np.percentile(matrix, (1.0 - self.winsorize_limits[1]) * 100.0, axis=0, keepdims=True)
+            q_bounds = [self.winsorize_limits[0] * 100.0, (1.0 - self.winsorize_limits[1]) * 100.0]
+            percentiles = np.percentile(matrix, q_bounds, axis=0, keepdims=True)
+            low, high = percentiles[0], percentiles[1]
             w = np.clip(matrix, low, high)
             m = np.mean(w, axis=0, keepdims=True)
             s = np.std(w, axis=0, ddof=1, keepdims=True)

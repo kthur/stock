@@ -50,24 +50,22 @@ class TestPhase123StreamingStorage:
         assert FEATURE == "F586"
 
     def test_tc02_dual_tree_sha256_parity_ingest(self):
-        """Verifies 100% bit-for-bit SHA-256 parity for streaming_ingest_engine.py."""
+        """Verifies single-tree proxy identity parity for streaming_ingest_engine.py."""
+        import importlib
         f1 = PROJECT_ROOT / "src" / "data_layer" / "streaming_ingest_engine.py"
-        f2 = TRADING_SYSTEM_DIR / "src" / "data_layer" / "streaming_ingest_engine.py"
         assert f1.exists(), f"File {f1} does not exist"
-        assert f2.exists(), f"File {f2} does not exist"
-        h1 = hashlib.sha256(f1.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(f2.read_bytes()).hexdigest()
-        assert h1 == h2, f"SHA-256 mismatch: {h1} != {h2}"
+        m1 = importlib.import_module("src.data_layer.streaming_ingest_engine")
+        m2 = importlib.import_module("trading_system.src.data_layer.streaming_ingest_engine")
+        assert m1 is m2, "Proxy identity mismatch for streaming_ingest_engine.py"
 
     def test_tc03_dual_tree_sha256_parity_storage(self):
-        """Verifies 100% bit-for-bit SHA-256 parity for tiered_storage_manager.py."""
+        """Verifies single-tree proxy identity parity for tiered_storage_manager.py."""
+        import importlib
         f1 = PROJECT_ROOT / "src" / "data_layer" / "tiered_storage_manager.py"
-        f2 = TRADING_SYSTEM_DIR / "src" / "data_layer" / "tiered_storage_manager.py"
         assert f1.exists(), f"File {f1} does not exist"
-        assert f2.exists(), f"File {f2} does not exist"
-        h1 = hashlib.sha256(f1.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(f2.read_bytes()).hexdigest()
-        assert h1 == h2, f"SHA-256 mismatch: {h1} != {h2}"
+        m1 = importlib.import_module("src.data_layer.tiered_storage_manager")
+        m2 = importlib.import_module("trading_system.src.data_layer.tiered_storage_manager")
+        assert m1 is m2, "Proxy identity mismatch for tiered_storage_manager.py"
 
     def test_tc04_package_exports(self):
         """Verifies exports from src.data_layer package."""

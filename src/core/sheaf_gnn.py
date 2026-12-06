@@ -167,15 +167,26 @@ CANONICAL_VALUE_CHAIN_HYPEREDGES: Dict[str, List[Tuple[str, str, float]]] = {
 # =========================================================================
 
 def compute_clifford_embedding(
-    features: np.ndarray,
+    features: Any,
     dim: int = 16,
 ) -> np.ndarray:
     """
     Feature F861: Embeds tabular / time-series node features into the 16D Clifford Cl(3,1) space.
     Guarantees embedding lies strictly within the 16D open unit ball (||v|| < 1.0).
     """
+    if isinstance(features, str):
+        import hashlib
+        digest = hashlib.sha256(features.encode("utf-8")).digest()
+        seed_val = int.from_bytes(digest[:4], "big")
+        rng = np.random.RandomState(seed_val)
+        raw_vec = rng.normal(0.0, 1.0, size=(dim,)).astype(np.float64)
+        norm = float(np.linalg.norm(raw_vec))
+        return 0.95 * np.tanh(raw_vec / (norm + 1e-6))
+
     arr = np.asarray(features, dtype=np.float64)
-    if arr.ndim == 1:
+    if arr.ndim == 0:
+        arr = arr.reshape(1, 1)
+    elif arr.ndim == 1:
         arr = arr.reshape(1, -1)
     arr = np.nan_to_num(arr, nan=0.0, posinf=0.0, neginf=0.0)
     n, k = arr.shape

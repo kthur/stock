@@ -33,19 +33,23 @@ def test_regime_2d_weights_sum_exact_1():
     for r in regimes:
         # Check class dict
         w_class = EnsembleScoringEngine.REGIME_2D_WEIGHTS[r]
-        assert len(w_class) == 37, f"Class dict for {r} must have 37 strategies, got {len(w_class)}"
+        assert len(w_class) == 44, f"Class dict for {r} must have 44 strategies, got {len(w_class)}"
         sum_class = sum(w_class.values())
         assert abs(sum_class - 1.0000) < 1e-9, f"Class {r} sum = {sum_class} != 1.0000"
 
         # Check instance dict
         w_inst = engine.REGIME_2D_WEIGHTS[r]
-        assert len(w_inst) == 37, f"Instance dict for {r} must have 37 strategies, got {len(w_inst)}"
+        assert len(w_inst) == 44, f"Instance dict for {r} must have 44 strategies, got {len(w_inst)}"
         sum_inst = sum(w_inst.values())
         assert abs(sum_inst - 1.0000) < 1e-9, f"Instance {r} sum = {sum_inst} != 1.0000"
 
-        # Check all weights are strictly positive
+        # Check non-negative weights (5 speculative sleeves intentionally zeroed in CRISIS / BEAR_HIGH_VOL)
+        zero_allowed = {"surge", "vcp_rule", "short_squeeze", "gamma_squeeze", "range_expansion_breakout"} if r in ("CRISIS", "BEAR_HIGH_VOL") else set()
         for strat, val in w_inst.items():
-            assert val > 0, f"Strategy {strat} in {r} has non-positive weight {val}"
+            if strat in zero_allowed:
+                assert val == 0.0, f"Speculative strategy {strat} in {r} expected 0.0, got {val}"
+            else:
+                assert val > 0, f"Strategy {strat} in {r} has non-positive weight {val}"
 
 
 def test_regime_2d_weights_after_tuned_weights_loading():
@@ -64,11 +68,11 @@ def test_regime_2d_weights_after_tuned_weights_loading():
 
     # SIDEWAYS regimes must NOT have been overwritten
     w_side_low = engine.REGIME_2D_WEIGHTS['SIDEWAYS_LOW_VOL']
-    assert math.isclose(w_side_low['surge'], 0.015, abs_tol=1e-6)
+    assert math.isclose(w_side_low['surge'], 0.0133, abs_tol=1e-4)
     assert abs(sum(w_side_low.values()) - 1.0000) < 1e-9
 
     w_side_high = engine.REGIME_2D_WEIGHTS['SIDEWAYS_HIGH_VOL']
-    assert math.isclose(w_side_high['surge'], 0.015, abs_tol=1e-6)
+    assert math.isclose(w_side_high['surge'], 0.0133, abs_tol=1e-4)
     assert abs(sum(w_side_high.values()) - 1.0000) < 1e-9
 
 

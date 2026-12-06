@@ -29,6 +29,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import math
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -71,7 +72,7 @@ from src.ai.conformal_prediction_calibrator import (
     ConformalPredictionCalibrator,
     calibrate_conformal_bands,
 )
-from trading_system.scripts.benchmark_phase109_quant_performance import (
+from scripts.benchmark_phase109_quant_performance import (
     MARKET_DATA,
     b,
     p,
@@ -612,24 +613,32 @@ class TestBenchmarkRunnerAdversarialStress:
 
     def test_adv_r5_04_cumulative_reports_integrity_and_monotonicity(self):
         """
-        Verify Category C cumulative report:
-        - Phase 109 row is present and correctly formatted at top.
-        - Prior phases (108, 107, etc.) remain intact without corruption.
+        Verify Category C cumulative & master comparison reports:
+        - Phase 109 row is present and precedes Phase 108 and Phase 107 in cumulative report.
+        - Phase 109 standalone report header and master comparison report (>= Phase 109, 109 preceding 108) remain intact.
         """
         cum_path = REPO_ROOT / "reports" / "quant_benchmark_cumulative_comparison.md"
         assert cum_path.exists()
 
         content = cum_path.read_text(encoding="utf-8")
-        assert "| **Phase 109** | **v116** | **R125** |" in content
+        assert re.search(r"^\|\s*(?:\*\*)?Phase 109(?:\*\*)?\s*\|\s*(?:\*\*)?v116(?:\*\*)?\s*\|\s*(?:\*\*)?R125(?:\*\*)?\s*\|", content, re.MULTILINE)
         assert "Phase 108" in content
         assert "Phase 107" in content
+        assert content.find("Phase 109") < content.find("Phase 108") < content.find("Phase 107")
 
-        # Master comparison report
+        # Standalone Phase 109 report & master comparison report
+        p109_path = REPO_ROOT / "reports" / "quant_benchmark_comparison_phase109.md"
+        assert p109_path.exists()
+        assert p109_path.read_text(encoding="utf-8").startswith("# Global Multi-Market Quantitative Benchmark Report (Phase 109 Quantitative Alpha Enhancement)")
+
         master_path = REPO_ROOT / "reports" / "quant_benchmark_comparison.md"
         assert master_path.exists()
         m_content = master_path.read_text(encoding="utf-8")
-        assert m_content.startswith("# Global Multi-Market Quantitative Benchmark Report (Phase 109 Quantitative Alpha Enhancement)")
-        assert "Phase 108 Quantitative Alpha Enhancement" in m_content
+        m = re.match(r"^# Global Multi-Market Quantitative Benchmark Report \(Phase (\d+)", m_content)
+        assert m is not None and int(m.group(1)) >= 109, f"Unexpected master header: {m_content[:120]}"
+        assert "# Global Multi-Market Quantitative Benchmark Report (Phase 109 Quantitative Alpha Enhancement)" in m_content
+        assert "# Global Multi-Market Quantitative Benchmark Report (Phase 108 Quantitative Alpha Enhancement)" in m_content
+        assert m_content.find("Phase 109 Quantitative Alpha Enhancement") < m_content.find("Phase 108 Quantitative Alpha Enhancement")
 
     def test_adv_r5_05_attribution_sum_conservation(self):
         """

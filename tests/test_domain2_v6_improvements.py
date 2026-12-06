@@ -13,13 +13,13 @@ Unit and Integration Regression Tests for Domain 2 (V6-09 ~ V6-16) Improvements:
 import unittest
 import numpy as np
 
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
-from trading_system.src.analysis.portfolio_optimizer import (
+from src.risk.portfolio_allocator import PortfolioAllocator
+from src.analysis.portfolio_optimizer import (
     calculate_black_litterman_weights
 )
-from trading_system.src.risk.risk_manager import CrisisDetector, CrisisLevel
-from trading_system.src.analysis.coverage_analyzer import StrategyCoverageAnalyzer
-from trading_system.src.risk.fx_adjusted_covariance import FXAdjustedCovarianceEngine
+from src.risk.risk_manager import CrisisDetector, CrisisLevel
+from src.analysis.coverage_analyzer import StrategyCoverageAnalyzer
+from src.risk.fx_adjusted_covariance import FXAdjustedCovarianceEngine
 
 
 class TestDomain2V6Improvements(unittest.TestCase):

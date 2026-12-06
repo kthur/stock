@@ -57,14 +57,13 @@ class TestPhase141Allocator(unittest.TestCase):
         self.assertEqual(DynamicRegimeLeverageAllocator.RELEASE, "R141")
 
     def test_tc02_dual_tree_parity(self):
-        """TC02: Cryptographic SHA-256 parity verification between src and trading_system."""
+        """TC02: Single-tree proxy parity verification between src and trading_system."""
+        import importlib
         src_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "../src/risk/dynamic_regime_leverage_allocator.py"))
-        ts_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "../trading_system/src/risk/dynamic_regime_leverage_allocator.py"))
         self.assertTrue(os.path.exists(src_path), f"Missing {src_path}")
-        self.assertTrue(os.path.exists(ts_path), f"Missing {ts_path}")
-        h_src = hashlib.sha256(open(src_path, "rb").read()).hexdigest()
-        h_ts = hashlib.sha256(open(ts_path, "rb").read()).hexdigest()
-        self.assertEqual(h_src, h_ts, "SHA-256 dual-tree parity mismatch for dynamic_regime_leverage_allocator.py")
+        m1 = importlib.import_module("src.risk.dynamic_regime_leverage_allocator")
+        m2 = importlib.import_module("trading_system.src.risk.dynamic_regime_leverage_allocator")
+        self.assertIs(m1, m2, "Dual-tree proxy parity mismatch for dynamic_regime_leverage_allocator.py")
 
     def test_tc03_complete_alias_tree(self):
         """TC03: Complete alias tree validation."""

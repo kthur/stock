@@ -12,6 +12,7 @@ Deep empirical verification across all 7 dashboard pages:
 
 import os
 import re
+import sys
 import subprocess
 import tempfile
 import pytest
@@ -54,7 +55,7 @@ def test_fresh_regeneration_and_size_budgets():
     out_file = os.path.join(GH_PAGES_DIR, "index.html")
 
     cmd = [
-        "python",
+        sys.executable,
         gen_script,
         "--result-dir",
         result_dir,

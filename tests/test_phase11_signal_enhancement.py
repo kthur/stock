@@ -6,11 +6,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_dodecagonal_hyperbolic_deadband,
     apply_decic_hyperbolic_deadband,
 )
-from trading_system.src.ai.ensemble_scorer import EnsembleScoringEngine
+from src.ai.ensemble_scorer import EnsembleScoringEngine
 
 
 class TestPhase11SignalEnhancement:

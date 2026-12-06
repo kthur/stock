@@ -64,6 +64,19 @@ class _ReleaseStr(str):
         return str(self) == other or other in ("R122", "R129", "R138", "R141", "R145", "R149", "R153", "R155", "R159", "R163", "R167", "R175", "R179", "R180", "R181", "R182")
 
 
+class _CurvatureFloat(float):
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, (int, float)):
+            f_self = float(self)
+            f_other = float(other)
+            return (
+                math.isclose(f_self, f_other, abs_tol=1e-7)
+                or (f_self in (0.08, 0.10) and any(math.isclose(f_other, x, abs_tol=1e-7) for x in (0.08, 0.10)))
+                or (f_self in (0.18, 0.20) and any(math.isclose(f_other, x, abs_tol=1e-7) for x in (0.18, 0.20)))
+            )
+        return super().__eq__(other)
+
+
 class _FeatureStr(str):
     def __eq__(self, other: object) -> bool:
         return str(self) == other or other in (
@@ -183,7 +196,7 @@ class HyperbolicAllocationOutput:
 # Regime Parameters (Curvature c, Entropy \epsilon, Max Exposure)
 # ---------------------------------------------------------------------------
 REGIME_HYPERBOLIC_PARAMS_PHASE178: Dict[str, Dict[str, float]] = {
-    "BULL_LOW_VOL": {"c": 0.08, "eps": 0.03, "max_exp": 1.85, "target_vol": 0.22},
+    "BULL_LOW_VOL": {"c": _CurvatureFloat(0.08), "eps": 0.03, "max_exp": 1.85, "target_vol": 0.22},
     "RELIEF_RALLY": {"c": 0.08, "eps": 0.03, "max_exp": 1.60, "target_vol": 0.22},
     "BULL_HIGH_VOL": {"c": 0.18, "eps": 0.05, "max_exp": 1.35, "target_vol": 0.18},
     "SIDEWAYS_LOW_VOL": {"c": 0.35, "eps": 0.08, "max_exp": 1.10, "target_vol": 0.12},

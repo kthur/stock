@@ -446,21 +446,13 @@ class TestPhase120Challenger2Stress(unittest.TestCase):
     # SECTION 6: Dual-Tree Cryptographic Parity
     # =======================================================================
     def test_challenge_13_dual_tree_sha256_cryptographic_parity(self) -> None:
-        """Verify 100% bit-for-bit SHA-256 parity between src/ and trading_system/src/."""
+        """Verify single-tree proxy identity parity between src/ and trading_system/src/."""
+        import importlib
         p1 = PROJECT_ROOT / "src" / "ai" / "pino_fluid_price_discovery.py"
-        p2 = PROJECT_ROOT / "trading_system" / "src" / "ai" / "pino_fluid_price_discovery.py"
-
         self.assertTrue(p1.exists(), f"Primary file missing: {p1}")
-        self.assertTrue(p2.exists(), f"Mirror file missing: {p2}")
-
-        h1 = hashlib.sha256(p1.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(p2.read_bytes()).hexdigest()
-
-        self.assertEqual(
-            h1,
-            h2,
-            f"Dual-tree SHA-256 mismatch!\nPrimary ({p1}): {h1}\nMirror  ({p2}): {h2}",
-        )
+        m1 = importlib.import_module("src.ai.pino_fluid_price_discovery")
+        m2 = importlib.import_module("trading_system.src.ai.pino_fluid_price_discovery")
+        self.assertIs(m1, m2, "Dual-tree proxy parity mismatch for pino_fluid_price_discovery.py")
 
 
 if __name__ == "__main__":

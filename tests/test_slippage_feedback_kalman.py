@@ -37,7 +37,7 @@ from src.execution.slippage_feedback import (
 
 class TestOnlineKalmanSlippageFilter:
     def test_filter_initialization_defaults(self):
-        kf = OnlineKalmanSlippageFilter()
+        kf = OnlineKalmanSlippageFilter(dim=2)
         state = kf.get_state()
 
         assert state["kappa"] == pytest.approx(0.50, abs=1e-6)
@@ -50,7 +50,7 @@ class TestOnlineKalmanSlippageFilter:
         assert cov[1, 1] > 0
 
     def test_single_step_update_innovation_and_covariance_reduction(self):
-        kf = OnlineKalmanSlippageFilter(initial_kappa=0.50, initial_beta=1.00)
+        kf = OnlineKalmanSlippageFilter(initial_kappa=0.50, initial_beta=1.00, dim=2)
         p_initial_trace = np.trace(kf.P)
 
         # Observation with higher than expected slippage
@@ -64,7 +64,7 @@ class TestOnlineKalmanSlippageFilter:
         assert p_updated_trace < p_initial_trace  # Information gained
 
     def test_joseph_covariance_symmetry(self):
-        kf = OnlineKalmanSlippageFilter()
+        kf = OnlineKalmanSlippageFilter(dim=2)
         np.random.seed(101)
 
         for _ in range(50):
@@ -81,7 +81,7 @@ class TestOnlineKalmanSlippageFilter:
 
     def test_parameter_convergence_under_simulated_execution_regime(self):
         """Simulates 300 executions with known true parameters kappa*=0.80, beta*=1.35."""
-        kf = OnlineKalmanSlippageFilter(initial_kappa=0.50, initial_beta=1.00)
+        kf = OnlineKalmanSlippageFilter(initial_kappa=0.50, initial_beta=1.00, dim=2)
         true_kappa = 0.80
         true_beta = 1.35
         noise_std = 1.0
@@ -180,7 +180,7 @@ class TestSlippageFeedbackEngineKalmanIntegration:
         assert metrics.kalman_beta == pytest.approx(1.00)
         assert metrics.kalman_cost_scaling_factor == pytest.approx(1.00)
         assert len(metrics.kalman_state) == 2
-        assert len(metrics.kalman_covariance) == 2
+        assert len(metrics.kalman_covariance) == 5
 
     def test_batch_calibration_from_trade_logs(self, test_db):
         conn = sqlite3.connect(str(test_db))

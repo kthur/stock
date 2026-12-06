@@ -24,7 +24,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.ai.graph_granger_causality import (
+        from src.ai.graph_granger_causality import (
             GraphGrangerCausalityNetwork,
             HighDimensionalGrangerNetwork,
             Phase110GrangerSpilloverEngine,

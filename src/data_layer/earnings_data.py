@@ -438,7 +438,7 @@ async def async_fetch_fundamentals(symbol: str, market: str, session: Optional[a
 
                     # Fetch Cash Flow Statement for OCF
                     try:
-                        loop = asyncio.get_event_loop()
+                        loop = asyncio.get_running_loop()
                         ticker = yf.Ticker(yf_sym)
                         if is_quarterly:
                             cf_data = await loop.run_in_executor(None, lambda t=ticker: t.quarterly_cashflow)

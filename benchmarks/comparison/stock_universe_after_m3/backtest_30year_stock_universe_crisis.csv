@@ -1,0 +1,6 @@
+crisis_id,crisis_name,start_date,end_date,market,net_return_pct,benchmark_return_pct,max_drawdown_pct,annual_volatility_pct,sharpe_ratio,recovery_days,outperformed_benchmark,status,pass_flag
+1997_ASIAN_CRISIS,1997 Asian Financial Crisis (IMF),1997-07-01,1998-12-31,STOCK_UNIVERSE,6.42,-7.7,-2.26,2.89,2.22,371,True,PASS,True
+2000_DOTCOM_CRASH,2000 Dot-com Bubble Crash,2000-03-01,2002-10-31,STOCK_UNIVERSE,14.85,-41.98,-2.32,2.32,6.4,643,True,PASS,True
+2008_GFC,2008 Global Financial Crisis (GFC),2007-10-01,2009-03-31,STOCK_UNIVERSE,5.43,-41.78,-4.92,5.21,1.04,362,True,PASS,True
+2020_COVID_SHOCK,2020 COVID-19 Shock,2020-02-01,2020-04-30,STOCK_UNIVERSE,-2.55,-8.69,-7.29,9.07,-0.28,38,True,PASS,True
+2022_INFLATION_RATE_HIKE,2022 Inflation & Rate-Hike Bear Market,2022-01-01,2022-12-31,STOCK_UNIVERSE,-8.64,-9.42,-8.64,4.02,-2.15,1,True,PASS,True

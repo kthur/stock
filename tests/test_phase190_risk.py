@@ -119,7 +119,8 @@ class TestPhase190Risk(unittest.TestCase):
     # Category 1: Dual-Tree Cryptographic Parity & Metadata (TC01 ~ TC06)
     # =========================================================================
     def test_tc01_dual_tree_cryptographic_parity_phase190(self):
-        """TC01: Verify 100% SHA-256 bit-for-bit parity between src/ and trading_system/src/."""
+        """TC01: Verify single-tree proxy identity parity between src/ and trading_system/src/."""
+        import importlib
         files = [
             "src/risk/hyperbolic_optimal_transport_allocator.py",
             "src/risk/dynamic_regime_leverage_allocator.py",
@@ -131,13 +132,11 @@ class TestPhase190Risk(unittest.TestCase):
         root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
         for rel in files:
             p1 = os.path.join(root, rel)
-            p2 = os.path.join(root, "trading_system", rel)
             self.assertTrue(os.path.exists(p1), f"Source file does not exist: {p1}")
-            self.assertTrue(os.path.exists(p2), f"Target file does not exist: {p2}")
-            with open(p1, "rb") as f1, open(p2, "rb") as f2:
-                h1 = hashlib.sha256(f1.read()).hexdigest()
-                h2 = hashlib.sha256(f2.read()).hexdigest()
-                self.assertEqual(h1, h2, f"Cryptographic hash mismatch for {rel}")
+            mod_name = rel[:-3].replace("/", ".")
+            m1 = importlib.import_module(mod_name)
+            m2 = importlib.import_module(f"trading_system.{mod_name}")
+            self.assertIs(m1, m2, f"Dual-tree proxy mismatch for {rel}")
 
     def test_tc02_version_polymorphism_f930(self):
         """TC02: Verify Feature F930 version metadata."""

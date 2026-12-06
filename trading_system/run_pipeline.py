@@ -36,8 +36,13 @@ socket.setdefaulttimeout(30)
 # Ignore Pandas pct_change FutureWarning to keep logs clean
 warnings.filterwarnings('ignore', category=FutureWarning)
 
-# Add src to path
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__))))
+# Add root directory and src to sys.path
+_repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if _repo_root not in sys.path:
+    sys.path.insert(0, _repo_root)
+_ts_dir = os.path.abspath(os.path.dirname(__file__))
+if _ts_dir not in sys.path:
+    sys.path.append(_ts_dir)
 
 from src.config import TradingConfig
 from src.data_layer.global_market import GlobalMarketClient
@@ -379,7 +384,7 @@ def _fetch_pykrx(symbol: str, start_date: str) -> pd.DataFrame:
     try:
         from pykrx import stock
         code = symbol.zfill(6) if symbol.isdigit() and len(symbol) <= 6 else symbol.split('.')[0]
-        s_date = (start_date or "2018-01-01").replace('-', '')
+        s_date = (start_date or "2006-01-01").replace('-', '')
         e_date = datetime.now().strftime('%Y%m%d')
         df = stock.get_market_ohlcv_by_date(s_date, e_date, code)
         if df is not None and not df.empty:
@@ -2174,20 +2179,23 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
             ])
             res_df = pd.concat([res_df, _fallback_reg], ignore_index=True)
 
+    _SURGE_FALLBACK_DEFAULTS = {
+        'surge_1d': 0.08,
+        'surge_3d': 0.10,
+        'surge_5d': 0.12,
+        'surge_10d': 0.135,
+        'surge_20d': 0.15,
+        'surge_60d': 0.18,
+        'surge_120d': 0.21,
+    }
     if surge_df is None or surge_df.empty or 'symbol' not in surge_df.columns:
         logger.warning("Surge predictions are empty - generating momentum fallback probabilities.")
-        surge_df = pd.DataFrame([
-            {'symbol': s, 'surge_1d': 0.08, 'surge_3d': 0.10, 'surge_5d': 0.12, 'surge_20d': 0.15}
-            for s in _all_u_syms
-        ])
+        surge_df = pd.DataFrame([{'symbol': s, **_SURGE_FALLBACK_DEFAULTS} for s in _all_u_syms])
     else:
         surge_df['symbol'] = surge_df['symbol'].astype(str)
         _missing_surge = [s for s in _all_u_syms if s not in set(surge_df['symbol'])]
         if _missing_surge:
-            _fallback_surge = pd.DataFrame([
-                {'symbol': s, 'surge_1d': 0.08, 'surge_3d': 0.10, 'surge_5d': 0.12, 'surge_20d': 0.15}
-                for s in _missing_surge
-            ])
+            _fallback_surge = pd.DataFrame([{'symbol': s, **_SURGE_FALLBACK_DEFAULTS} for s in _missing_surge])
             surge_df = pd.concat([surge_df, _fallback_surge], ignore_index=True)
 
     logger.info(f"Regression: {len(res_df)} symbols, Surge: {len(surge_df) if not surge_df.empty else 0} symbols")
@@ -2453,6 +2461,8 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     current_regime = regime_detector.predict_regime(indicator_infer)
     regime_2d_info = regime_detector.predict_2d_regime(indicator_infer)
     current_2d_regime = regime_2d_info['combo_label']
+    current_regime_probs = regime_2d_info.get('regime_probs') or regime_detector.predict_regime_transition_probabilities(indicator_infer)
+    current_2d_regime_probs = regime_2d_info.get('regime_2d_probs') or regime_detector.predict_2d_regime_probabilities(indicator_infer)
 
     decoupling_info = regime_detector.predict_dual_market_regime(indicator_infer)
     us_2d_regime = decoupling_info['us_regime']['combo_2d_label']
@@ -2460,13 +2470,29 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     decoupling_status = decoupling_info.get('decoupling_status', 'COUPLED')
     logger.info(f"==> CURRENT MARKET REGIME DETECTED: {current_regime_label} (Code: {current_regime}), 2D: {current_2d_regime} | US: {us_2d_regime}, KR: {kr_2d_regime} ({decoupling_status})")
 
-    # Adjust maximum total allocation based on regime
-    if current_regime == 0:  # BEAR
-        max_alloc = 0.20
-        logger.info("Defensive mode active (BEAR market): restricting total allocation to 20.0%")
+    # Feature F5: Continuous Posterior-Weighted Exposure Scaling & Dynamic Compounding
+    p_dict = locals().get('current_regime_probs') or locals().get('regime_probs') or (current_regime_dict.get('probs') if 'current_regime_dict' in locals() and isinstance(current_regime_dict, dict) else None)
+    if p_dict and isinstance(p_dict, dict) and any(k in p_dict for k in ('BULL', 'bull', 2, 'p_bull')):
+        p_bull = float(p_dict.get('BULL', p_dict.get('bull', p_dict.get('p_bull', p_dict.get(2, 0.0)))))
+        p_side = float(p_dict.get('SIDEWAYS', p_dict.get('sideways', p_dict.get('p_sideways', p_dict.get(1, 0.0)))))
+        p_bear = float(p_dict.get('BEAR', p_dict.get('bear', p_dict.get('p_bear', p_dict.get(0, 0.0)))))
+        tot_p = p_bull + p_side + p_bear
+        if tot_p > 0:
+            p_bull, p_side, p_bear = p_bull / tot_p, p_side / tot_p, p_bear / tot_p
+            base_alloc = p_bull * 1.00 + p_side * 0.70 + p_bear * 0.25
+            if str(current_2d_regime).upper() == "BULL_LOW_VOL":
+                max_alloc = min(1.00, max(0.90, base_alloc * 1.10))
+            else:
+                max_alloc = float(np.clip(base_alloc, 0.20, 1.00))
+            logger.info(f"[DYNAMIC POSTERIOR SCALING] Continuous allocation computed: {max_alloc:.1%} (P(Bull)={p_bull:.1%}, P(Side)={p_side:.1%}, P(Bear)={p_bear:.1%})")
+        else:
+            max_alloc = 0.98 if str(current_2d_regime).upper() == "BULL_LOW_VOL" else (0.90 if current_regime == 2 else (0.50 if current_regime == 1 else 0.20))
+    elif current_regime == 0:  # BEAR
+        max_alloc = 0.25
+        logger.info("Defensive mode active (BEAR market): restricting total allocation to 25.0%")
     elif current_regime == 1:  # SIDEWAYS
-        max_alloc = 0.50
-        logger.info("Moderate risk mode active (SIDEWAYS market): restricting total allocation to 50.0%")
+        max_alloc = 0.70
+        logger.info("Moderate risk mode active (SIDEWAYS market): setting total allocation to 70.0%")
     else:  # BULL
         if str(current_2d_regime).upper() == "BULL_LOW_VOL":
             max_alloc = 0.98
@@ -2486,7 +2512,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     output_path = os.path.join(result_dir, "pipeline_result.txt")
     market_syms = _market_symbols(universe)
     symbol_to_name = dict(zip(universe['symbol'], universe['name']))
-    _SUMMARY_HORIZONS = [h for h in [1, 5, 20, 60] if h in res_df.columns]  # Key horizons only
+    _SUMMARY_HORIZONS = [h for h in [1, 5, 10, 20, 60, 120] if h in res_df.columns]  # Key horizons only
     pred_limit = _get_effective_limit(cfg)
     is_all_pred = _is_all_limit(pred_limit)
     _TOP_N = 100 if is_all_pred else int(pred_limit)
@@ -2569,7 +2595,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     with open(surge_output_path, "w", encoding="utf-8") as f:
         f.write("=== Surge Detection Results (Classifier Probabilities) ===\n")
         f.write(f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M')}\n")
-        f.write("Horizon Target Thresholds: 1d (>=3%), 3d (>=5%), 5d (>=8%), 20d (>=15%)\n")
+        f.write("Horizon Target Thresholds: 1d (>=3%), 3d (>=5%), 5d (>=8%), 10d (>=11%), 20d (>=15%), 60d (>=22%), 120d (>=30%)\n")
         f.write(f"Total symbols: {len(surge_df)}\n\n")
 
         if surge_df.empty:
@@ -2609,7 +2635,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
             with open(_mkt_surge_path, "w", encoding="utf-8") as _mf:
                 _mf.write("=== Surge Detection Results (Classifier Probabilities) ===\n")
                 _mf.write(f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M')}\n")
-                _mf.write("Horizon Target Thresholds: 1d (>=3%), 3d (>=5%), 5d (>=8%), 20d (>=15%)\n")
+                _mf.write("Horizon Target Thresholds: 1d (>=3%), 3d (>=5%), 5d (>=8%), 10d (>=11%), 20d (>=15%), 60d (>=22%), 120d (>=30%)\n")
                 _mf.write(f"Total symbols: {len(_m_df_surge)}\n\n")
                 for h in model.surge_horizons:
                     col = f'surge_{h}d'
@@ -2792,35 +2818,28 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     _vcp_rule_map = {str(r['symbol']): float(r.get('vcp_score', 50.0)) / 100.0 for r in vcp_results if isinstance(r, dict) and 'symbol' in r}
     _u_name_map = dict(zip(universe['symbol'].astype(str), universe.get('name', universe['symbol']))) if not universe.empty else {}
     _u_mkt_map = dict(zip(universe['symbol'].astype(str), universe.get('market', 'KOSPI'))) if not universe.empty else {}
+    def _build_vcp_ml_fallback_row(sym_str: str) -> Dict[str, Any]:
+        base_v = _vcp_rule_map.get(sym_str, 0.50)
+        return {
+            'symbol': sym_str,
+            'name': _u_name_map.get(sym_str, sym_str),
+            'market': _u_mkt_map.get(sym_str, symbol_market.get(sym_str, 'KOSPI')),
+            'vcp_1d': float(np.clip(base_v * 0.40, 0.05, 0.90)),
+            'vcp_3d': float(np.clip(base_v * 0.55, 0.05, 0.92)),
+            'vcp_5d': float(np.clip(base_v * 0.70, 0.05, 0.94)),
+            'vcp_10d': float(np.clip(base_v * 0.85, 0.05, 0.94)),
+            'vcp_20d': float(np.clip(base_v, 0.05, 0.95)),
+            'vcp_60d': float(np.clip(base_v * 1.05, 0.05, 0.96)),
+            'vcp_120d': float(np.clip(base_v * 1.10, 0.05, 0.97)),
+        }
+
     if vcp_ml_df is None or vcp_ml_df.empty or 'symbol' not in vcp_ml_df.columns:
-        vcp_ml_df = pd.DataFrame([
-            {
-                'symbol': s,
-                'name': _u_name_map.get(s, s),
-                'market': _u_mkt_map.get(s, symbol_market.get(s, 'KOSPI')),
-                'vcp_1d': float(np.clip(_vcp_rule_map.get(s, 0.50) * 0.40, 0.05, 0.90)),
-                'vcp_3d': float(np.clip(_vcp_rule_map.get(s, 0.50) * 0.55, 0.05, 0.92)),
-                'vcp_5d': float(np.clip(_vcp_rule_map.get(s, 0.50) * 0.70, 0.05, 0.94)),
-                'vcp_20d': float(np.clip(_vcp_rule_map.get(s, 0.50), 0.05, 0.95)),
-            }
-            for s in _all_u_syms
-        ])
+        vcp_ml_df = pd.DataFrame([_build_vcp_ml_fallback_row(s) for s in _all_u_syms])
     else:
         vcp_ml_df['symbol'] = vcp_ml_df['symbol'].astype(str)
         _missing_vml = [s for s in _all_u_syms if s not in set(vcp_ml_df['symbol'])]
         if _missing_vml:
-            _fb_vml = pd.DataFrame([
-                {
-                    'symbol': s,
-                    'name': _u_name_map.get(s, s),
-                    'market': _u_mkt_map.get(s, symbol_market.get(s, 'KOSPI')),
-                    'vcp_1d': float(np.clip(_vcp_rule_map.get(s, 0.50) * 0.40, 0.05, 0.90)),
-                    'vcp_3d': float(np.clip(_vcp_rule_map.get(s, 0.50) * 0.55, 0.05, 0.92)),
-                    'vcp_5d': float(np.clip(_vcp_rule_map.get(s, 0.50) * 0.70, 0.05, 0.94)),
-                    'vcp_20d': float(np.clip(_vcp_rule_map.get(s, 0.50), 0.05, 0.95)),
-                }
-                for s in _missing_vml
-            ])
+            _fb_vml = pd.DataFrame([_build_vcp_ml_fallback_row(s) for s in _missing_vml])
             vcp_ml_df = pd.concat([vcp_ml_df, _fb_vml], ignore_index=True)
 
     vcp_ml_output_path = os.path.join(result_dir, "vcp_ml_predictions.txt")
@@ -3084,6 +3103,70 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         logger.warning(f"Sector rotation score calculation skipped: {_sec_e}")
         sector_df = pd.DataFrame([{'symbol': s, 'sector_score': 0.50} for s in _all_u_syms])
 
+    # Extract filing-lagged fundamentals (BPS, ROE, operating_margin) once for RIM & Ensemble gates
+    def _prepare_lagged_fundamentals_df(
+        storage_obj: Any,
+        symbols_list: List[str],
+        cutoff_str: str,
+        universe_df: Optional[pd.DataFrame] = None,
+    ) -> pd.DataFrame:
+        """Fetch and compute KRX-45d / US-40d filing-lagged bps, roe, and operating_margin."""
+        if storage_obj is None or not symbols_list:
+            return pd.DataFrame()
+        f_df = storage_obj.get_all_fundamentals(list(symbols_list))
+        if f_df is None or f_df.empty:
+            return pd.DataFrame()
+        f_df = f_df.copy()
+        f_df['date'] = pd.to_datetime(f_df['date'])
+        if 'date_available' not in f_df.columns:
+            lag_days = f_df['symbol'].map(
+                lambda s: 45 if (str(s).isdigit() or str(s).endswith(('.KS', '.KQ'))) else 40
+            )
+            f_df['date_available'] = f_df['date'] + pd.to_timedelta(lag_days, unit='D')
+        else:
+            f_df['date_available'] = pd.to_datetime(f_df['date_available'])
+        cutoff_dt = pd.to_datetime(cutoff_str)
+        f_avail = f_df[f_df['date_available'] <= cutoff_dt]
+        if f_avail.empty:
+            # Fallback to latest records if statutory filing lag window excludes newly listed symbols
+            f_avail = f_df
+        f_df = f_avail.sort_values('date').groupby('symbol').last().reset_index()
+
+        if universe_df is not None and not universe_df.empty and 'shares_outstanding' in universe_df.columns:
+            u_shares = universe_df.set_index('symbol')['shares_outstanding'].to_dict()
+            if 'shares_outstanding' in f_df.columns:
+                f_df['shares_outstanding'] = f_df['shares_outstanding'].replace(0, np.nan).fillna(
+                    f_df['symbol'].map(u_shares)
+                ).fillna(0)
+            else:
+                f_df['shares_outstanding'] = f_df['symbol'].map(u_shares).fillna(0)
+
+        shares_s = pd.to_numeric(f_df.get('shares_outstanding', pd.Series(np.nan, index=f_df.index)), errors='coerce').replace(0, np.nan)
+        book_s = pd.to_numeric(f_df.get('book_value', pd.Series(np.nan, index=f_df.index)), errors='coerce').replace(0, np.nan)
+        net_inc_s = pd.to_numeric(f_df.get('net_income', pd.Series(np.nan, index=f_df.index)), errors='coerce')
+        op_inc_s = pd.to_numeric(f_df.get('operating_income', pd.Series(np.nan, index=f_df.index)), errors='coerce')
+        rev_s = pd.to_numeric(f_df.get('revenue', pd.Series(np.nan, index=f_df.index)), errors='coerce').replace(0, np.nan)
+
+        calc_bps = (book_s / shares_s).replace([float('inf'), float('-inf'), 0], np.nan)
+        if 'bps' in f_df.columns:
+            f_df['bps'] = pd.to_numeric(f_df['bps'], errors='coerce').replace([float('inf'), float('-inf'), 0], np.nan).fillna(calc_bps)
+        else:
+            f_df['bps'] = calc_bps
+
+        calc_roe = (net_inc_s / book_s).replace([float('inf'), float('-inf')], np.nan)
+        if 'roe' in f_df.columns:
+            f_df['roe'] = pd.to_numeric(f_df['roe'], errors='coerce').replace([float('inf'), float('-inf')], np.nan).fillna(calc_roe)
+        else:
+            f_df['roe'] = calc_roe
+
+        calc_om = (op_inc_s / rev_s).replace([float('inf'), float('-inf')], np.nan)
+        if 'operating_margin' in f_df.columns:
+            f_df['operating_margin'] = pd.to_numeric(f_df['operating_margin'], errors='coerce').replace([float('inf'), float('-inf')], np.nan).fillna(calc_om)
+        else:
+            f_df['operating_margin'] = calc_om
+        return f_df
+
+    fund_df_lagged = pd.DataFrame()
     # 10f. Strategy 9: RIM (Residual Income Model) Valuation Engine
     try:
         from src.core.rim_valuation import RIMValuationEngine
@@ -3097,61 +3180,23 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                 latest['market'] = symbol_market.get(sym, 'KOSPI')
                 rim_input_rows.append(latest)
         df_rim_input = pd.DataFrame(rim_input_rows) if rim_input_rows else pd.DataFrame()
-        # Merge fundamental data (BPS, ROE) into RIM input to avoid artificial -20% discount
+        # Merge fundamental data (BPS, ROE, operating_margin) into RIM input
         if not df_rim_input.empty:
             try:
-                fund_df = storage.get_all_fundamentals(df_rim_input['symbol'].tolist())
-                if fund_df is not None and not fund_df.empty:
-                    fund_df['date'] = pd.to_datetime(fund_df['date'])
-                    if 'date_available' not in fund_df.columns:
-                        lag_days = fund_df['symbol'].map(lambda s: 45 if (str(s).isdigit() or str(s).endswith(('.KS', '.KQ'))) else 40)
-                        fund_df['date_available'] = fund_df['date'] + pd.to_timedelta(lag_days, unit='D')
-                    else:
-                        fund_df['date_available'] = pd.to_datetime(fund_df['date_available'])
-                    cutoff_date = pd.to_datetime(date_str)
-                    fund_df_avail = fund_df[fund_df['date_available'] <= cutoff_date]
-                    if fund_df_avail.empty and not fund_df.empty:
-                        # Fallback to latest records if statutory filing lag window excludes newly listed or lagged symbols
-                        fund_df_avail = fund_df
-                    fund_df = fund_df_avail.sort_values('date').groupby('symbol').last().reset_index()
-
-                    # Fallback shares from universe if missing in fundamental data
-                    if 'universe' in locals() and universe is not None and not universe.empty:
-                        if 'shares_outstanding' in universe.columns:
-                            u_shares = universe.set_index('symbol')['shares_outstanding'].to_dict()
-                            if 'shares_outstanding' in fund_df.columns:
-                                fund_df['shares_outstanding'] = fund_df['shares_outstanding'].replace(0, np.nan).fillna(fund_df['symbol'].map(u_shares)).fillna(0)
-                            else:
-                                fund_df['shares_outstanding'] = fund_df['symbol'].map(u_shares).fillna(0)
-
-                    # Compute BPS and ROE from genuine fundamentals
-                    if 'bps' in fund_df.columns:
-                        fund_df['bps'] = pd.to_numeric(fund_df['bps'], errors='coerce').replace([float('inf'), float('-inf'), 0], None)
-                        calc_bps = (fund_df['book_value'] / fund_df['shares_outstanding']).replace([float('inf'), float('-inf'), 0], None)
-                        fund_df['bps'] = fund_df['bps'].fillna(calc_bps)
-                    else:
-                        calc_bps = (fund_df['book_value'] / fund_df['shares_outstanding']).replace([float('inf'), float('-inf'), 0], None)
-                        fund_df['bps'] = calc_bps
-
-                    if 'roe' in fund_df.columns:
-                        fund_df['roe'] = pd.to_numeric(fund_df['roe'], errors='coerce').replace([float('inf'), float('-inf')], None)
-                        calc_roe = (fund_df['net_income'] / fund_df['book_value']).replace([float('inf'), float('-inf')], None)
-                        fund_df['roe'] = fund_df['roe'].fillna(calc_roe)
-                    else:
-                        calc_roe = (fund_df['net_income'] / fund_df['book_value']).replace([float('inf'), float('-inf')], None)
-                        fund_df['roe'] = calc_roe
-
-                    # Merge into rim_input:
-                    # - operating_income/net_income: earnings quality filter
-                    # - book_value: normalize_roe() needs book_value for op_income/book_value ratio
-                    # - total_debt, cash_equivalents, shares_outstanding: holding-co net-debt deduction
-                    merge_cols = ['symbol', 'bps', 'roe', 'operating_income', 'net_income', 'book_value']
+                fund_df = _prepare_lagged_fundamentals_df(
+                    storage,
+                    df_rim_input['symbol'].tolist(),
+                    date_str,
+                    universe_df=universe if 'universe' in locals() else None,
+                )
+                if not fund_df.empty:
+                    fund_df_lagged = fund_df
+                    merge_cols = ['symbol', 'bps', 'roe', 'operating_margin', 'operating_income', 'net_income', 'book_value']
                     for _extra_col in ['total_debt', 'cash_equivalents', 'shares_outstanding', 'eps_growth_1y', 'revenue_growth_1y']:
                         if _extra_col in fund_df.columns:
                             merge_cols.append(_extra_col)
                     merge_cols = list(dict.fromkeys(merge_cols))  # deduplicate, preserve order
 
-                    # Cleanly drop existing overlapping columns from df_rim_input before merge to avoid _x/_y suffixes
                     cols_to_merge = [c for c in merge_cols if c in fund_df.columns]
                     for c in cols_to_merge:
                         if c != 'symbol' and c in df_rim_input.columns:
@@ -3160,10 +3205,8 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                     df_rim_input = df_rim_input.merge(
                         fund_df[cols_to_merge], on='symbol', how='left'
                     )
-                    # Pass name for holding-company name-pattern detection (지주·홀딩스 등)
                     if 'name' not in df_rim_input.columns and 'name' in universe.columns:
                         df_rim_input = df_rim_input.merge(universe[['symbol', 'name']], on='symbol', how='left')
-                    # Pass sector_code for GICS/KRX holding-company sector classification
                     if 'sector_code' not in df_rim_input.columns and 'sector_code' in universe.columns:
                         df_rim_input = df_rim_input.merge(universe[['symbol', 'sector_code']], on='symbol', how='left')
                     logger.info(f"Merged fundamental BPS/ROE for RIM: {fund_df['bps'].notna().sum()}/{len(df_rim_input)} symbols have BPS")
@@ -3425,6 +3468,13 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                 ('dual_correction', 'dual_correction_score'),
                 ('index_rebalance', 'index_rebalance_score'),
                 ('overnight_gap_reversal', 'overnight_gap_score'),
+                ('cross_market_micro_momentum', 'cross_market_micro_mom_score'),
+                ('stealth_accumulation', 'stealth_accumulation_score'),
+                ('vpin_toxicity', 'vpin_toxicity_score'),
+                ('macro_stress_spillover', 'macro_stress_spillover_score'),
+                ('sue_sur_decay', 'sue_sur_decay_score'),
+                ('sentiment_divergence', 'sentiment_divergence_score'),
+                ('fcf_velocity', 'fcf_velocity_score'),
             ]:
                 if col in hist_df.columns and 'outcome_return' in hist_df.columns:
                     valid_sub = hist_df[hist_df[col].notna() & hist_df['outcome_return'].notna()]
@@ -3526,11 +3576,40 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     if _strat_coverage < 0.20:
         _notify_telegram(f"🚨 [경고] 활성 전략 수 심각한 부족: {len(_active_strats)}/{len(_all_strategy_dfs)} ({_strat_coverage:.1%})", "CRITICAL")
 
-    # default target horizon is 20d (31-Strategy Ensemble)
+    # Safely load held_symbols from trade_logs.db ONLY if DB exists on disk (never auto-create empty DB)
+    held_symbols_set = set()
+    _trade_db_path = db_path_trade if 'db_path_trade' in locals() else os.environ.get(
+        "TRADE_LOGS_DB_PATH",
+        os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "trade_logs.db")),
+    )
+    if _trade_db_path and os.path.exists(_trade_db_path):
+        try:
+            from src.execution.oms_engine import ExecutionOMSEngine
+            _pre_oms = ExecutionOMSEngine(db_path=_trade_db_path)
+            _pre_holdings = _pre_oms.get_current_holdings_from_db() or {}
+            held_symbols_set = {str(s) for s, q in _pre_holdings.items() if q and float(q) > 0}
+        except Exception as _hs_e:
+            logger.debug(f"[Pipeline] Pre-ensemble held_symbols lookup skipped: {_hs_e}")
+
+    # Ensure filing-lag-compliant roe and operating_margin are available independently of RIM
+    if 'fund_df_lagged' not in locals() or fund_df_lagged is None or fund_df_lagged.empty:
+        try:
+            fund_df_lagged = _prepare_lagged_fundamentals_df(
+                storage,
+                _all_u_syms,
+                date_str,
+                universe_df=universe if 'universe' in locals() else None,
+            )
+        except Exception as _f_ens_e:
+            logger.debug(f"[Pipeline] Standalone lagged fundamentals fetch skipped: {_f_ens_e}")
+            fund_df_lagged = pd.DataFrame()
+
+    # Regime-adaptive multi-horizon [5, 10, 20, 60, 120]d Ensemble (target_horizon=None)
     ensemble_df = scorer.calculate_ensemble_score(
         regime=current_2d_regime,
         us_regime=us_2d_regime if 'us_2d_regime' in locals() else current_2d_regime,
         kr_regime=kr_2d_regime if 'kr_2d_regime' in locals() else current_2d_regime,
+        regime_probs=current_2d_regime_probs if 'current_2d_regime_probs' in locals() else None,
         decoupling_status=decoupling_status if 'decoupling_status' in locals() else 'COUPLED',
         dual_regimes=decoupling_info if 'decoupling_info' in locals() else None,
         regression_df=res_df,
@@ -3578,9 +3657,11 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         sentiment_divergence_df=sentiment_divergence_df,
         fcf_velocity_df=fcf_velocity_df,
         rolling_sharpes=rolling_sharpes,
-        target_horizon=20,
+        target_horizon=None,
+        held_symbols=held_symbols_set if held_symbols_set else None,
+        fundamentals_df=fund_df_lagged if ('fund_df_lagged' in locals() and isinstance(fund_df_lagged, pd.DataFrame) and not fund_df_lagged.empty) else None,
         prices_dict=infer_data_dict if 'infer_data_dict' in locals() else None,
-        version=15
+        version=196
     )
 
     # Pre-Market Overnight Gap Shifter calibration for KRX markets
@@ -3789,7 +3870,12 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         logger.warning(f"[PIN] Macro data-issue warnings detected ({len(macro_warnings)}): {{}}".format("; ".join(macro_warnings)))
 
 
-    ensemble_weights = scorer.compute_dynamic_weights_from_sharpe(rolling_sharpes or {}, current_2d_regime, vix_val=vix_report)
+    ensemble_weights = scorer.compute_dynamic_weights_from_sharpe(
+        rolling_sharpes or {},
+        current_2d_regime,
+        vix_val=vix_report,
+        regime_probs=current_2d_regime_probs if 'current_2d_regime_probs' in locals() else None,
+    )
 
     # ── RiskManager & CrisisDetector Integration ──
     try:
@@ -4067,8 +4153,8 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         logger.warning(f"Strategy Attribution analysis skipped: {_attr_e}")
 
     # ── Task 3: Black-Litterman Portfolio Allocation Output ──
+    from src.risk.position_sizing import PortfolioAllocator
     try:
-        from src.risk.position_sizing import PortfolioAllocator
         allocator = PortfolioAllocator()
         top_preds = ensemble_df.head(20).set_index('symbol')['ensemble_expected_return'].to_dict()
         bl_alloc_df = allocator.allocate_black_litterman(
@@ -4136,41 +4222,62 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         ensemble_df_merged['market'] = ensemble_df_merged['market'].fillna(ensemble_df_merged['symbol'].map(_infer_market_from_symbol))
     if 'name' not in ensemble_df_merged.columns:
         ensemble_df_merged['name'] = ensemble_df_merged['symbol']
+    if hasattr(ensemble_df, 'attrs') and 'effective_horizon_days' in ensemble_df.attrs:
+        ensemble_df_merged.attrs['effective_horizon_days'] = ensemble_df.attrs['effective_horizon_days']
 
     # ── Institutional Portfolio Optimization (Unified Multi-Model Allocator) ──
     unified_alloc_df = pd.DataFrame()
     try:
         from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         _curr_regime_str = str(current_2d_regime if 'current_2d_regime' in locals() else "BULL_LOW_VOL").upper()
-        _budget_cfg = UnifiedPortfolioAllocator.REGIME_ADAPTIVE_RISK_BUDGET.get(
-            _curr_regime_str,
-            UnifiedPortfolioAllocator.REGIME_ADAPTIVE_RISK_BUDGET.get("SIDEWAYS_LOW_VOL", {})
-        )
-        _target_vol = float(_budget_cfg.get("target_vol", 0.12))
-        _max_alloc = float(_budget_cfg.get("max_exposure", max_alloc if 'max_alloc' in locals() else 0.90))
+        _probs_2d = current_2d_regime_probs if 'current_2d_regime_probs' in locals() and isinstance(current_2d_regime_probs, dict) else None
+        if _probs_2d and sum(max(0.0, float(v)) for v in _probs_2d.values()) > 0:
+            _tot_2d = sum(max(0.0, float(v)) for v in _probs_2d.values())
+            _target_vol = 0.0
+            _max_alloc = 0.0
+            for _rk, _rp in _probs_2d.items():
+                _b_sub = UnifiedPortfolioAllocator.REGIME_ADAPTIVE_RISK_BUDGET.get(
+                    str(_rk).upper(),
+                    UnifiedPortfolioAllocator.REGIME_ADAPTIVE_RISK_BUDGET.get("SIDEWAYS_LOW_VOL", {})
+                )
+                _w_p = max(0.0, float(_rp)) / _tot_2d
+                _target_vol += _w_p * float(_b_sub.get("target_vol", 0.12))
+                _max_alloc += _w_p * float(_b_sub.get("max_exposure", 0.90))
+        else:
+            _budget_cfg = UnifiedPortfolioAllocator.REGIME_ADAPTIVE_RISK_BUDGET.get(
+                _curr_regime_str,
+                UnifiedPortfolioAllocator.REGIME_ADAPTIVE_RISK_BUDGET.get("SIDEWAYS_LOW_VOL", {})
+            )
+            _target_vol = float(_budget_cfg.get("target_vol", 0.12))
+            _max_alloc = float(_budget_cfg.get("max_exposure", max_alloc if 'max_alloc' in locals() else 0.90))
         logger.info(f"[PORTFOLIO OPTIMIZATION] Initializing UnifiedPortfolioAllocator with 30-year optimized budget for {_curr_regime_str}: target_vol={_target_vol:.1%}, max_exposure={_max_alloc:.1%}")
 
+        _has_probs_2d = bool(_probs_2d and sum(max(0.0, float(v)) for v in _probs_2d.values()) > 0)
         unified_allocator = UnifiedPortfolioAllocator(
             target_volatility=_target_vol,
             default_max_total_allocation=_max_alloc,
-            target_horizon=20
+            target_horizon=None,
+            enable_dynamic_regime_leverage=False,
+            regime_budget_already_applied=_has_probs_2d,
         )
         curr_holdings_dict: Dict[str, Any] = {}
-        try:
-            from src.execution.oms_engine import ExecutionOMSEngine
-            _temp_oms = ExecutionOMSEngine(db_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "trade_logs.db"))
-            if hasattr(_temp_oms, "get_current_holdings_details_from_db"):
-                curr_holdings_dict = _temp_oms.get_current_holdings_details_from_db()
-            else:
-                curr_holdings_dict = _temp_oms.get_current_holdings_from_db()
-        except Exception as _oms_e:
-            logger.warning(f"[Pipeline] Failed to load current holdings from ExecutionOMSEngine: {_oms_e}")
+        if _trade_db_path and os.path.exists(_trade_db_path):
+            try:
+                from src.execution.oms_engine import ExecutionOMSEngine
+                _temp_oms = ExecutionOMSEngine(db_path=_trade_db_path)
+                if hasattr(_temp_oms, "get_current_holdings_details_from_db"):
+                    curr_holdings_dict = _temp_oms.get_current_holdings_details_from_db()
+                else:
+                    curr_holdings_dict = _temp_oms.get_current_holdings_from_db()
+            except Exception as _oms_e:
+                logger.warning(f"[Pipeline] Failed to load current holdings from ExecutionOMSEngine: {_oms_e}")
 
         unified_alloc_df = unified_allocator.allocate(
             predictions_df=ensemble_df_merged,
             prices_dict=infer_data_dict,
             total_portfolio_value=getattr(cfg, 'portfolio_capital_krw', 100_000_000.0),
-            regime=current_2d_regime if 'current_2d_regime' in locals() else "BULL_LOW_VOL",
+            regime=(_probs_2d if _probs_2d else (current_2d_regime if 'current_2d_regime' in locals() else "BULL_LOW_VOL")),
+            regime_probs=_probs_2d,
             current_holdings=curr_holdings_dict,
             top_n=30,
             base_currency="KRW",
@@ -4192,8 +4299,16 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     # ── Execution OMS Order Plan Generation & DB Logging ──
     try:
         from src.execution.oms_engine import ExecutionOMSEngine
+        _oms_db_path = (
+            _trade_db_path
+            if '_trade_db_path' in locals() and _trade_db_path
+            else os.environ.get(
+                "TRADE_LOGS_DB_PATH",
+                os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "trade_logs.db")),
+            )
+        )
         oms_engine = ExecutionOMSEngine(
-            db_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "trade_logs.db"),
+            db_path=_oms_db_path,
             lot_size_krx=1
         )
         # Select all positive weight allocations first (up to top 30), or fallback to top 20
@@ -4253,15 +4368,19 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                         })
                     top_symbols.add(h_sym)
 
-        # UnifiedPortfolioAllocator already performed Leland dynamic buffer bands on target weights.
-        # If unified allocator succeeded, use_leland_buffer=False prevents redundant double-buffering.
+        # UnifiedPortfolioAllocator already performed Leland dynamic buffer bands and regime/crisis scaling.
+        # If unified allocator succeeded, disable redundant double-buffering and redundant OMS crisis multiplication.
         _applied_leland_in_alloc = ('unified_alloc_df' in locals() and not unified_alloc_df.empty)
         order_plans = oms_engine.generate_order_plan(
             top_picks_dicts, weight_dict,
             total_capital=cfg.portfolio_capital_krw,
             crisis_level=_crisis_lvl_str,
+            regime_label=(current_2d_regime if 'current_2d_regime' in locals() else "BULL"),
             current_holdings=curr_holdings,
-            use_leland_buffer=(not _applied_leland_in_alloc)
+            usdkrw_rate=float(usdkrw_report if 'usdkrw_report' in locals() and usdkrw_report else 1350.0),
+            use_leland_buffer=(not _applied_leland_in_alloc),
+            prices_dict=(infer_data_dict if 'infer_data_dict' in locals() else None),
+            crisis_already_applied=_applied_leland_in_alloc,
         )
         logger.info(f"[OMS ENGINE] Generated & saved {len(order_plans)} order execution plans to trade_logs.db (crisis_level={_crisis_lvl_str}, current_holdings={len(curr_holdings)})")
 
@@ -4404,11 +4523,11 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
             if m_df.empty:
                 continue
             f.write("\n=========================================\n")
-            _ens_header = f"[{market}] All Ensemble Picks ({len(m_df)} symbols) (Target Horizon: 20D Expected Return)\n" if is_all_pred else f"[{market}] Top {_TOP_N} Ensemble Picks (Target Horizon: 20D Expected Return)\n"
+            _ens_header = f"[{market}] All Ensemble Picks ({len(m_df)} symbols) (Target Horizon: Multi [5,10,20,60,120]d Expected Return)\n" if is_all_pred else f"[{market}] Top {_TOP_N} Ensemble Picks (Target Horizon: Multi [5,10,20,60,120]d Expected Return)\n"
             f.write(_ens_header)
             f.write("=========================================\n")
-            f.write(f"{'Rank':<5}{'Symbol':<10}{'Name':<18}{'Ens Score':<12}{'Exp Ret(20D)':<14}{'Reg':<5}{'Srg':<5}{'L-L':<5}{'VCP-R':<6}{'VCP-M':<6}{'LSTM':<5}{'S-Arb':<6}{'Sec-R':<6}{'RIM':<5}{'Event':<6}{'MQ':<5}{'IV-Sk':<6}{'Flow':<5}{'Rev':<5}{'ARM':<5}{'CARD':<6}{'LATR':<5}{'IFS':<5}{'Supply':<7}{'NLP':<5}{'Neutral':<8}{'Vol-T':<6}{'Micro':<6}{'Accrual':<8}{'S-Sq':<5}{'ValueUp':<8}{'TrendEff':<9}{'GammaSq':<8}{'Insider':<8}{'Darkpool':<9}{'ToneDrift':<10}{'Spillover':<10}{'SC-GNN':<8}{'RangeExp':<9}{'DualCorr':<9}{'IdxRebal':<9}{'OverGap':<8}\n")
-            f.write("-" * 333 + "\n")
+            f.write(f"{'Rank':<5}{'Symbol':<10}{'Name':<18}{'Ens Score':<12}{'Exp Ret(Multi)':<15}{'Reg':<5}{'Srg':<5}{'L-L':<5}{'VCP-R':<6}{'VCP-M':<6}{'LSTM':<5}{'S-Arb':<6}{'Sec-R':<6}{'RIM':<5}{'Event':<6}{'MQ':<5}{'IV-Sk':<6}{'Flow':<5}{'Rev':<5}{'ARM':<5}{'CARD':<6}{'LATR':<5}{'IFS':<5}{'Supply':<7}{'NLP':<5}{'Neutral':<8}{'Vol-T':<6}{'Micro':<6}{'Accrual':<8}{'S-Sq':<5}{'ValueUp':<8}{'TrendEff':<9}{'GammaSq':<8}{'Insider':<8}{'Darkpool':<9}{'ToneDrift':<10}{'Spillover':<10}{'SC-GNN':<8}{'RangeExp':<9}{'DualCorr':<9}{'IdxRebal':<9}{'OverGap':<8}\n")
+            f.write("-" * 334 + "\n")
             for rank, (_, row) in enumerate(_slice_top_df(m_df, pred_limit).iterrows(), 1):
                 name_val = row.get('name', 'Unknown')
                 name_str = str(name_val)[:16] if pd.notna(name_val) else "Unknown"
@@ -4476,11 +4595,11 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
             _mf.write(f"=== Dynamic Multi-Strategy Ensemble Predictions ({len(ensemble_weights)} Strategies) ===\n")
             _mf.write(f"Date: {kst_now_str}\n\n")
             _mf.write("\n=========================================\n")
-            _m_ens_header = f"[{_m}] All Ensemble Picks ({len(_m_df)} symbols) (Target Horizon: 20D Expected Return)\n" if is_all_pred else f"[{_m}] Top {_TOP_N} Ensemble Picks (Target Horizon: 20D Expected Return)\n"
+            _m_ens_header = f"[{_m}] All Ensemble Picks ({len(_m_df)} symbols) (Target Horizon: Multi [5,10,20,60,120]d Expected Return)\n" if is_all_pred else f"[{_m}] Top {_TOP_N} Ensemble Picks (Target Horizon: Multi [5,10,20,60,120]d Expected Return)\n"
             _mf.write(_m_ens_header)
             _mf.write("=========================================\n")
-            _mf.write(f"{'Rank':<5}{'Symbol':<10}{'Name':<18}{'Ens Score':<12}{'Exp Ret(20D)':<14}{'Reg':<5}{'Srg':<5}{'L-L':<5}{'VCP-R':<6}{'VCP-M':<6}{'LSTM':<5}{'S-Arb':<6}{'Sec-R':<6}{'RIM':<5}{'Event':<6}{'MQ':<5}{'IV-Sk':<6}{'Flow':<5}{'Rev':<5}{'ARM':<5}{'CARD':<6}{'LATR':<5}{'IFS':<5}{'Supply':<7}{'NLP':<5}{'Neutral':<8}{'Vol-T':<6}{'Micro':<6}{'Accrual':<8}{'S-Sq':<5}{'ValueUp':<8}{'TrendEff':<9}{'GammaSq':<8}{'Insider':<8}{'Darkpool':<9}{'ToneDrift':<10}{'Spillover':<10}{'SC-GNN':<8}{'RangeExp':<9}{'DualCorr':<9}{'IdxRebal':<9}{'OverGap':<8}\n")
-            _mf.write("-" * 333 + "\n")
+            _mf.write(f"{'Rank':<5}{'Symbol':<10}{'Name':<18}{'Ens Score':<12}{'Exp Ret(Multi)':<15}{'Reg':<5}{'Srg':<5}{'L-L':<5}{'VCP-R':<6}{'VCP-M':<6}{'LSTM':<5}{'S-Arb':<6}{'Sec-R':<6}{'RIM':<5}{'Event':<6}{'MQ':<5}{'IV-Sk':<6}{'Flow':<5}{'Rev':<5}{'ARM':<5}{'CARD':<6}{'LATR':<5}{'IFS':<5}{'Supply':<7}{'NLP':<5}{'Neutral':<8}{'Vol-T':<6}{'Micro':<6}{'Accrual':<8}{'S-Sq':<5}{'ValueUp':<8}{'TrendEff':<9}{'GammaSq':<8}{'Insider':<8}{'Darkpool':<9}{'ToneDrift':<10}{'Spillover':<10}{'SC-GNN':<8}{'RangeExp':<9}{'DualCorr':<9}{'IdxRebal':<9}{'OverGap':<8}\n")
+            _mf.write("-" * 334 + "\n")
             for _rank, (_, _row) in enumerate(_slice_top_df(_m_df, pred_limit).iterrows(), 1):
                 _name_str = str(_row['name'])[:16] if pd.notna(_row['name']) else "Unknown"
 
@@ -4565,14 +4684,20 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     # market; without it every symbol defaulted to KOSPI and the top-down layer
     # silently degenerated into a single-market budget.
     src_ens = ensemble_df_merged if 'ensemble_df_merged' in locals() and not ensemble_df_merged.empty else ensemble_df
-    ensemble_for_alloc = src_ens[['symbol', 'market', 'ensemble_expected_return']].rename(
-        columns={'ensemble_expected_return': 20}
+    ensemble_for_alloc = src_ens[['symbol', 'market', 'ensemble_expected_return']].copy()
+    if hasattr(src_ens, 'attrs') and 'effective_horizon_days' in src_ens.attrs:
+        ensemble_for_alloc.attrs['effective_horizon_days'] = src_ens.attrs['effective_horizon_days']
+    _alloc_eff_h = float(
+        ensemble_for_alloc.attrs.get(
+            'effective_horizon_days',
+            scorer.resolve_effective_horizon(None, regime=current_2d_regime),
+        )
     )
     if 'unified_alloc_df' in locals() and isinstance(unified_alloc_df, pd.DataFrame) and not unified_alloc_df.empty:
         alloc_df = unified_alloc_df.copy()
         logger.info("[Portfolio Allocation] Using Unified Institutional Multi-Model Allocator results for reporting")
     else:
-        allocator = PortfolioAllocator(target_horizon=20, max_total_allocation=max_alloc)
+        allocator = PortfolioAllocator(target_horizon=None, max_total_allocation=max_alloc)
         alloc_df = allocator.allocate(ensemble_for_alloc, infer_data_dict, total_portfolio_value=cfg.portfolio_capital_krw, use_hrp=True, regime=current_2d_regime)
 
     if not alloc_df.empty:
@@ -4589,7 +4714,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
             f.write("=== Portfolio Allocation Recommendations (Ensemble Kelly/Sharpe Optimized) ===\n")
             f.write(f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M')}\n")
             f.write(f"Total Capital: {cfg.portfolio_capital_krw:,.0f} KRW\n")
-            f.write("Target Horizon: 20d\n\n")
+            f.write(f"Target Horizon: Multi [5, 10, 20, 60, 120]d (Eff {int(round(_alloc_eff_h))}d)\n\n")
             f.write(f"Current Market Regime Detected: {current_regime_label} (Code: {current_regime})\n")
             f.write(f"Maximum Total Allocation Allowed: {max_alloc*100:.1f}%\n\n")
 
@@ -4745,27 +4870,27 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         except Exception as e:
             logger.warning(f"Verification failed: Error reading/parsing pipeline_result.txt: {e}")
 
-        # Finalize pipeline run tracking in DB
-        if current_run_id and storage is not None:
-            try:
-                total_syms = len(universe) if 'universe' in locals() and universe is not None else 0
-                dur_secs = time.time() - _pipeline_start_time if '_pipeline_start_time' in locals() else 0.0
-                active_mkts = list(universe['market'].unique()) if 'universe' in locals() and universe is not None and 'market' in universe.columns else []
-                regime_name = current_2d_regime if 'current_2d_regime' in locals() else ""
-                storage.finish_pipeline_run(
-                    run_id=current_run_id,
-                    status="SUCCESS",
-                    markets=active_mkts,
-                    total_symbols=total_syms,
-                    duration_seconds=dur_secs,
-                    regime_detected=regime_name
-                )
-                storage.prune_old_history(keep_days=180)
-                logger.info(f"[RUN HISTORY] Finalized run_id={current_run_id} (duration={dur_secs:.1f}s, symbols={total_syms})")
-            except Exception as _fin_e:
-                logger.warning(f"[RUN HISTORY] Failed to finalize pipeline run history: {_fin_e}")
+    # Finalize pipeline run tracking in DB
+    if current_run_id and storage is not None:
+        try:
+            total_syms = len(universe) if 'universe' in locals() and universe is not None else 0
+            dur_secs = time.time() - _pipeline_start_time if '_pipeline_start_time' in locals() else 0.0
+            active_mkts = list(universe['market'].unique()) if 'universe' in locals() and universe is not None and 'market' in universe.columns else []
+            regime_name = current_2d_regime if 'current_2d_regime' in locals() else ""
+            storage.finish_pipeline_run(
+                run_id=current_run_id,
+                status="SUCCESS",
+                markets=active_mkts,
+                total_symbols=total_syms,
+                duration_seconds=dur_secs,
+                regime_detected=regime_name
+            )
+            storage.prune_old_history(keep_days=180)
+            logger.info(f"[RUN HISTORY] Finalized run_id={current_run_id} (duration={dur_secs:.1f}s, symbols={total_syms})")
+        except Exception as _fin_e:
+            logger.warning(f"[RUN HISTORY] Failed to finalize pipeline run history: {_fin_e}")
 
-        return res_df, message_text
+    return res_df, message_text
 
 
 if __name__ == "__main__":

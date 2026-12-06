@@ -4,6 +4,7 @@ Execution & OMS Module:
 - Slippage Tracking & Tracking Error Logging to SQLite DB (trade_logs.db)
 """
 
+import os
 import re
 import math
 import sqlite3
@@ -582,7 +583,11 @@ class ExecutionOMSEngine:
         self.throttling_params = self.safety_gatekeeper.throttling_params
 
     def __init__(self, db_path: str = "trade_logs.db", lot_size_krx: int = 1, config: Optional[Any] = None, version: Optional[int] = None, lob_engine: Optional[Any] = None, account_id: Optional[str] = None, initial_capital: Optional[float] = None, **kwargs):
-        self.db_path = str(db_path) if db_path is not None else "trade_logs.db"
+        if db_path is None or str(db_path) == "trade_logs.db":
+            _env_trade_db = os.environ.get("TRADE_LOGS_DB_PATH", "").strip()
+            self.db_path = _env_trade_db if _env_trade_db else "trade_logs.db"
+        else:
+            self.db_path = str(db_path)
         self.config = config
         self.lot_size_krx = max(1, int(lot_size_krx)) if lot_size_krx is not None else 1
         self.lob_engine = lob_engine
@@ -635,7 +640,7 @@ class ExecutionOMSEngine:
             self.toxicity_filter = IntradayToxicityFilter()
         except Exception:
             try:
-                from trading_system.src.core.intraday_toxicity_filter import IntradayToxicityFilter
+                from src.core.intraday_toxicity_filter import IntradayToxicityFilter
                 self.toxicity_filter = IntradayToxicityFilter()
             except Exception:
                 self.toxicity_filter = None
@@ -645,7 +650,7 @@ class ExecutionOMSEngine:
             self.borrow_dynamics_model = BorrowDynamicsModel(version=self.version)
         except Exception:
             try:
-                from trading_system.src.risk.borrow_dynamics_model import BorrowDynamicsModel
+                from src.risk.borrow_dynamics_model import BorrowDynamicsModel
                 self.borrow_dynamics_model = BorrowDynamicsModel(version=self.version)
             except Exception:
                 self.borrow_dynamics_model = None
@@ -655,7 +660,7 @@ class ExecutionOMSEngine:
             self.triangular_slicer = TriangularArbitrageSlicer(version=self.version)
         except Exception:
             try:
-                from trading_system.src.execution.triangular_arbitrage_slicer import TriangularArbitrageSlicer
+                from src.execution.triangular_arbitrage_slicer import TriangularArbitrageSlicer
                 self.triangular_slicer = TriangularArbitrageSlicer(version=self.version)
             except Exception:
                 self.triangular_slicer = None
@@ -948,6 +953,7 @@ class ExecutionOMSEngine:
         usdkrw_rate: float = 1350.0,
         factor_shock_z: float = 0.0,
         crowding_shock_z: float = 0.0,
+        crisis_already_applied: bool = False,
         **kwargs
     ) -> Any:
         """
@@ -1034,13 +1040,15 @@ class ExecutionOMSEngine:
 
         cl_raw = crisis_level.value if hasattr(crisis_level, "value") else str(crisis_level)
         cl_upper = str(cl_raw).upper()
-        is_severe = "SEVERE" in cl_upper
+        is_severe = ("SEVERE" in cl_upper) and (not bool(crisis_already_applied))
         if is_severe:
             logger.warning("[OMS ENGINE] SEVERE crisis level - skipping BUY orders (except capitulation oversold plays), allowing SELL/liquidate orders.")
 
         # Continuous crisis regime scaling (0.15 to 1.0)
         crisis_mult = 1.0
-        if "ACTIVE" in cl_upper or "HIGH" in cl_upper:
+        if bool(crisis_already_applied):
+            crisis_mult = 1.0
+        elif "ACTIVE" in cl_upper or "HIGH" in cl_upper:
             crisis_mult = 0.40
         elif "WATCH" in cl_upper or "ELEVATED" in cl_upper:
             crisis_mult = 0.70
@@ -1168,6 +1176,7 @@ class ExecutionOMSEngine:
                 has_sor_col = False
 
             # Collect all predictions to process
+            curr_shares_by_order_id: Dict[str, int] = {}
             predictions_to_process = list(top_predictions) if top_predictions else []
             seen_symbols = set()
             for p in predictions_to_process:
@@ -2004,6 +2013,8 @@ class ExecutionOMSEngine:
                     "target_weight": round(weight, 4),
                     "target_amount": round(target_amount, 2),
                     "target_price": round(target_price, 2),
+                    "currency": curr_iso,
+                    "fx_rate": float(fx_rate_item),
                     "quantity": quantity,
                     "lot_size": lot_size,
                     "min_order_qty": min_order_qty,
@@ -2022,6 +2033,8 @@ class ExecutionOMSEngine:
                     "urgency": 0.0 if is_crowding_throttled else float(pred.get("urgency", 0.10 if exec_strategy == "PASSIVE_LIMIT" else 0.50)),
                     "throttled": is_crowding_throttled,
                 })
+                if current_holdings is not None and curr_shares > 0 and not is_full_liquidation:
+                    curr_shares_by_order_id[order_id] = int(curr_shares)
                 order_plans.append(plan_entry)
 
                 tranches_json = json.dumps(tranches) if tranches else "[]"
@@ -2087,25 +2100,114 @@ class ExecutionOMSEngine:
 
                     total_h_weight = sum(float(np.clip(h_info["hedge_weight"], 0.0, 0.50)) for h_info, _ in hedge_specs)
                     if total_h_weight > 0.0:
-                        long_scale = max(0.10, 1.0 - total_h_weight)
-                        # Pro-rata scale down existing long buy orders so total buy commitment does not exceed available capital
-                        for p in order_plans:
-                            if "BUY" in p.get("action", ""):
-                                p["target_weight"] = round(p.get("target_weight", 0.0) * long_scale, 4)
-                                p["target_amount"] = round(p.get("target_amount", 0.0) * long_scale, 2)
-                                p_price = p.get("target_price", 1.0) or 1.0
-                                p_lot = p.get("lot_size", 1) or 1
-                                p["quantity"] = (int(p["target_amount"] / max(p_price, 1e-6)) // p_lot) * p_lot
-                                if p.get("tranches"):
-                                    for tr in p["tranches"]:
-                                        tr["quantity"] = int(p["quantity"])
-                                try:
-                                    cursor.execute(
-                                        "UPDATE order_plans SET target_weight = ?, target_amount = ?, quantity = ?, tranches = ? WHERE order_id = ?",
-                                        (p["target_weight"], p["target_amount"], p["quantity"], json.dumps(p["tranches"]), p["order_id"])
+                        if bool(crisis_already_applied):
+                            total_long_amount = sum(
+                                float(p.get("target_amount", 0.0))
+                                for p in order_plans
+                                if "BUY" in p.get("action", "")
+                            )
+                            total_hedge_amount = tot_cap * total_h_weight
+                            if total_long_amount + total_hedge_amount > tot_cap and total_long_amount > 1e-6:
+                                long_scale = max(0.0, (tot_cap - total_hedge_amount) / total_long_amount)
+                            else:
+                                long_scale = 1.0
+                        else:
+                            long_scale = max(0.10, 1.0 - total_h_weight)
+                        # Pro-rata scale down existing long buy orders only when total buy commitment exceeds available capital
+                        if long_scale < 1.0 - 1e-9:
+                            _drop_order_ids = set()
+                            for p in order_plans:
+                                if "BUY" in p.get("action", ""):
+                                    p["target_weight"] = round(p.get("target_weight", 0.0) * long_scale, 4)
+                                    p["target_amount"] = round(p.get("target_amount", 0.0) * long_scale, 2)
+                                    p_price = p.get("target_price", 1.0) or 1.0
+                                    p_lot = p.get("lot_size", 1) or 1
+                                    p_curr = str(p.get("currency") or "KRW").upper()
+                                    p_fx = float(p.get("fx_rate") or (fx_rate if fx_rate > 0.01 else 1350.0))
+                                    eff_amt = (
+                                        p["target_amount"] / max(p_fx, 1e-4)
+                                        if p_curr not in ("KRW", "UNK")
+                                        else p["target_amount"]
                                     )
-                                except Exception:
-                                    pass
+                                    new_target_q = (int(eff_amt / max(p_price, 1e-6)) // p_lot) * p_lot
+                                    c_sh = curr_shares_by_order_id.get(p.get("order_id", ""), 0)
+                                    if c_sh > 0:
+                                        delta_sh = new_target_q - c_sh
+                                        p_min_qty = p.get("min_order_qty", p_lot) or p_lot
+                                        if delta_sh == 0 or abs(delta_sh) < p_min_qty:
+                                            _drop_order_ids.add(p["order_id"])
+                                            p["quantity"] = 0
+                                            p["order_amount"] = 0.0
+                                        elif delta_sh > 0:
+                                            p["quantity"] = int(delta_sh)
+                                            p["order_amount"] = round(float(p["quantity"] * p_price), 2)
+                                        else:
+                                            p["action"] = "SELL"
+                                            p["quantity"] = int(-delta_sh)
+                                            p["order_amount"] = round(float(p["quantity"] * p_price), 2)
+                                    else:
+                                        p_min_qty = p.get("min_order_qty", p_lot) or p_lot
+                                        if new_target_q <= 0 or new_target_q < p_min_qty:
+                                            _drop_order_ids.add(p["order_id"])
+                                            p["quantity"] = 0
+                                            p["order_amount"] = 0.0
+                                        else:
+                                            p["quantity"] = new_target_q
+                                            p["order_amount"] = round(float(p["quantity"] * p_price), 2)
+                                    if p.get("tranches"):
+                                        n_tr = len(p["tranches"])
+                                        if p["quantity"] <= 0:
+                                            p["tranches"] = []
+                                        elif n_tr == 1:
+                                            p["tranches"][0]["quantity"] = int(p["quantity"])
+                                            p["tranches"][0]["action"] = p["action"]
+                                        else:
+                                            rem_q = int(p["quantity"])
+                                            tot_prev_q = sum(int(tr.get("quantity", 0)) for tr in p["tranches"])
+                                            if tot_prev_q > 0 and rem_q >= p_lot:
+                                                new_tr_q = [
+                                                    ((int(round(int(tr.get("quantity", 0)) * (rem_q / tot_prev_q)))) // p_lot) * p_lot
+                                                    for tr in p["tranches"]
+                                                ]
+                                                diff_q = rem_q - sum(new_tr_q)
+                                                if diff_q > 0 and new_tr_q:
+                                                    new_tr_q[0] += diff_q
+                                                elif diff_q < 0 and new_tr_q:
+                                                    rem_sub = -diff_q
+                                                    for idx_sub in range(len(new_tr_q) - 1, -1, -1):
+                                                        take = min(new_tr_q[idx_sub], rem_sub)
+                                                        if p_lot > 1:
+                                                            take = (take // p_lot) * p_lot
+                                                        new_tr_q[idx_sub] -= take
+                                                        rem_sub -= take
+                                                        if rem_sub <= 0:
+                                                            break
+                                                    if rem_sub > 0:
+                                                        for idx_sub in range(len(new_tr_q) - 1, -1, -1):
+                                                            take = min(new_tr_q[idx_sub], rem_sub)
+                                                            new_tr_q[idx_sub] -= take
+                                                            rem_sub -= take
+                                                            if rem_sub <= 0:
+                                                                break
+                                                for idx_tr, tr in enumerate(p["tranches"]):
+                                                    tr["quantity"] = int(new_tr_q[idx_tr])
+                                                    tr["action"] = p["action"]
+                                            else:
+                                                for idx_tr, tr in enumerate(p["tranches"]):
+                                                    tr["quantity"] = int(p["quantity"]) if idx_tr == 0 else 0
+                                                    tr["action"] = p["action"]
+                                    try:
+                                        if p.get("order_id") in _drop_order_ids:
+                                            cursor.execute("DELETE FROM order_plans WHERE order_id = ?", (p["order_id"],))
+                                        else:
+                                            cursor.execute(
+                                                "UPDATE order_plans SET action = ?, target_weight = ?, target_amount = ?, quantity = ?, tranches = ? WHERE order_id = ?",
+                                                (p["action"], p["target_weight"], p["target_amount"], p["quantity"], json.dumps(p["tranches"]), p["order_id"])
+                                            )
+                                    except Exception:
+                                        pass
+                            if _drop_order_ids:
+                                order_plans[:] = [op for op in order_plans if op.get("order_id") not in _drop_order_ids]
 
                     for hedge_info, target_market in hedge_specs:
                         h_sym = hedge_info["hedge_symbol"]
@@ -2713,7 +2815,7 @@ class ExecutionOMSEngine:
         try:
             from src.risk.borrow_dynamics_model import BorrowDynamicsModel
         except ImportError:
-            from trading_system.src.risk.borrow_dynamics_model import BorrowDynamicsModel
+            from src.risk.borrow_dynamics_model import BorrowDynamicsModel
 
         model = getattr(self, "borrow_dynamics_model", None) or BorrowDynamicsModel(version=getattr(self, "version", 111))
         return model.evaluate_gate_8_1(
@@ -2738,7 +2840,7 @@ class ExecutionOMSEngine:
         try:
             from src.execution.triangular_arbitrage_slicer import TriangularArbitrageSlicer
         except ImportError:
-            from trading_system.src.execution.triangular_arbitrage_slicer import TriangularArbitrageSlicer
+            from src.execution.triangular_arbitrage_slicer import TriangularArbitrageSlicer
 
         engine = slicer or getattr(self, "triangular_slicer", None) or TriangularArbitrageSlicer(version=getattr(self, "version", 111))
         return engine.execute_full_arbitrage(triplet=triplet, quotes=quotes, target_size=target_size)

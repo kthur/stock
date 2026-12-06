@@ -1,8 +1,8 @@
 import sqlite3
 import pytest
 import pandas as pd
-from trading_system.src.data_layer.feature_store import FeatureStore
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
+from src.data_layer.feature_store import FeatureStore
+from src.risk.portfolio_allocator import PortfolioAllocator
 
 
 def test_feature_store_save_load_and_parallel_inference(tmp_path):

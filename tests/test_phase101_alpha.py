@@ -36,7 +36,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_sexcentosextennial_hyperbolic_deadband,
     apply_sexcentosextennial_deadband,
     apply_hexacosiahexadecadic_hyperbolic_deadband,
@@ -79,7 +79,7 @@ from trading_system.src.ai.factor_suppression import (
     RegimeFactorSuppressionEngine,
 )
 
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     EnsembleScoringEngine,
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     Phase101Coupler,
@@ -93,7 +93,7 @@ from trading_system.src.ai.ensemble_scorer import (
     f_out_101,
 )
 
-from trading_system.src.analysis.portfolio_optimizer import (
+from src.analysis.portfolio_optimizer import (
     calculate_black_litterman_weights,
     calculate_herc_weights,
 )
@@ -234,7 +234,7 @@ class TestPhase101AlphaEnhancements:
     # Feature F475: Strategy Executor Sector Map Propagation Tests
     # ─────────────────────────────────────────────────────────────────────────
     def test_feature_f475_strategy_executor_sector_map(self):
-        from trading_system.src.pipeline.strategy_executor import AlphaStrategyExecutor
+        from src.pipeline.strategy_executor import AlphaStrategyExecutor
         import inspect
 
         source = inspect.getsource(AlphaStrategyExecutor)

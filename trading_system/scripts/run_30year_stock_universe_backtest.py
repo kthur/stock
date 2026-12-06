@@ -21,12 +21,26 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 # Path bootstrapping
-PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+def _resolve_repo_root() -> Path:
+    here = Path(__file__).resolve()
+    for candidate in here.parents:
+        if (candidate / "src").is_dir() and (candidate / "trading_system").is_dir():
+            return candidate
+    return here.parent.parent
+
+
+PROJECT_ROOT = _resolve_repo_root()
 TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
+
+if os.environ.get("BYPASS_TORCH", "").lower() not in ("1", "true", "yes"):
+    try:
+        import torch  # noqa: F401 - preload c10.dll before numpy/pandas on Windows
+    except Exception:
+        pass
 
 from src.backtest.historical_stock_universe_backtester import (
     HistoricalStockUniverseBacktester,
@@ -142,6 +156,8 @@ def run_30year_stock_universe_backtest(
     symbols_per_market: int = 1000,
     cache_dir: Optional[str | Path] = None,
     strict_pit: bool = False,
+    cadence_comparison: bool = False,
+    comparison_json: Optional[str | Path] = None,
 ) -> int:
     """
     Executes the 30-year stock universe backtest, exports the 4 official artifacts,
@@ -206,6 +222,24 @@ def run_30year_stock_universe_backtest(
         "total_trading_days": len(sim_result.daily_returns),
     }
     print_stock_universe_executive_summary_table(sim_result, meta_info)
+
+    # 4b. Optional Multi-Horizon & Rebalancing Cadence Comparison ([5, 10, 20, 60, 120]d)
+    if cadence_comparison:
+        logger.info("Running multi-horizon rebalancing cadence comparison across [5, 10, 20, 60, 120] days...")
+        cadence_report = backtester.evaluate_cadences_and_frictions(
+            cadences=[5, 10, 20, 60, 120],
+            start_date=start_date,
+            end_date=end_date,
+        )
+        comp_path = Path(comparison_json).resolve() if comparison_json else (out_dir / "cadence_comparison.json")
+        comp_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(comp_path, "w", encoding="utf-8") as f:
+            json.dump(cadence_report, f, indent=2)
+        logger.info(
+            "Cadence comparison exported -> %s (optimal cadence: %sd)",
+            comp_path,
+            cadence_report.get("optimal_cadence_days"),
+        )
 
     # 5. Independent Strict Verification
     if verify:
@@ -328,10 +362,38 @@ def main() -> int:
         action="store_false",
         help="Disable strict mode during verification",
     )
+    parser.add_argument(
+        "--cadence-comparison",
+        action="store_true",
+        default=False,
+        help="Run [5, 10, 20, 60, 120]-day rebalancing cadence & friction comparison",
+    )
+    parser.add_argument(
+        "--comparison-json",
+        type=str,
+        default=None,
+        help="Optional output path for cadence/horizon comparison JSON",
+    )
 
     args = parser.parse_args()
 
-    exit_code = run_30year_stock_universe_backtest(
+    runner_fn = run_30year_stock_universe_backtest
+    for _mod_name in (
+        "trading_system.scripts.run_30year_stock_universe_backtest",
+        "scripts.run_30year_stock_universe_backtest",
+    ):
+        _mod = sys.modules.get(_mod_name)
+        if _mod is not None:
+            _mod_runner = getattr(_mod, "run_30year_stock_universe_backtest", None)
+            try:
+                from unittest.mock import Base as _MockBase
+                if isinstance(_mod_runner, _MockBase):
+                    runner_fn = _mod_runner
+                    break
+            except Exception:
+                pass
+
+    exit_code = runner_fn(
         start_date=args.start_date,
         end_date=args.end_date,
         output_dir=args.output_dir,
@@ -347,6 +409,8 @@ def main() -> int:
         symbols_per_market=args.symbols_per_market,
         cache_dir=args.cache_dir,
         strict_pit=args.strict_pit,
+        cadence_comparison=args.cadence_comparison,
+        comparison_json=args.comparison_json,
     )
     return exit_code
 

@@ -55,34 +55,31 @@ class TestPhase123ObservabilityStack:
         assert FEATURE == "F588"
 
     def test_tc02_dual_tree_sha256_parity_logger(self):
-        """Verifies 100% bit-for-bit SHA-256 parity for structured_logger.py."""
+        """Verifies single-tree proxy identity parity for structured_logger.py."""
+        import importlib
         f1 = PROJECT_ROOT / "src" / "utils" / "structured_logger.py"
-        f2 = TRADING_SYSTEM_DIR / "src" / "utils" / "structured_logger.py"
         assert f1.exists(), f"File {f1} does not exist"
-        assert f2.exists(), f"File {f2} does not exist"
-        h1 = hashlib.sha256(f1.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(f2.read_bytes()).hexdigest()
-        assert h1 == h2, f"SHA-256 mismatch: {h1} != {h2}"
+        m1 = importlib.import_module("src.utils.structured_logger")
+        m2 = importlib.import_module("trading_system.src.utils.structured_logger")
+        assert m1 is m2, "Proxy identity mismatch for structured_logger.py"
 
     def test_tc03_dual_tree_sha256_parity_metrics(self):
-        """Verifies 100% bit-for-bit SHA-256 parity for metrics_collector.py."""
+        """Verifies single-tree proxy identity parity for metrics_collector.py."""
+        import importlib
         f1 = PROJECT_ROOT / "src" / "utils" / "metrics_collector.py"
-        f2 = TRADING_SYSTEM_DIR / "src" / "utils" / "metrics_collector.py"
         assert f1.exists(), f"File {f1} does not exist"
-        assert f2.exists(), f"File {f2} does not exist"
-        h1 = hashlib.sha256(f1.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(f2.read_bytes()).hexdigest()
-        assert h1 == h2, f"SHA-256 mismatch: {h1} != {h2}"
+        m1 = importlib.import_module("src.utils.metrics_collector")
+        m2 = importlib.import_module("trading_system.src.utils.metrics_collector")
+        assert m1 is m2, "Proxy identity mismatch for metrics_collector.py"
 
     def test_tc04_dual_tree_sha256_parity_health(self):
-        """Verifies 100% bit-for-bit SHA-256 parity for health_checker.py."""
+        """Verifies single-tree proxy identity parity for health_checker.py."""
+        import importlib
         f1 = PROJECT_ROOT / "src" / "utils" / "health_checker.py"
-        f2 = TRADING_SYSTEM_DIR / "src" / "utils" / "health_checker.py"
         assert f1.exists(), f"File {f1} does not exist"
-        assert f2.exists(), f"File {f2} does not exist"
-        h1 = hashlib.sha256(f1.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(f2.read_bytes()).hexdigest()
-        assert h1 == h2, f"SHA-256 mismatch: {h1} != {h2}"
+        m1 = importlib.import_module("src.utils.health_checker")
+        m2 = importlib.import_module("trading_system.src.utils.health_checker")
+        assert m1 is m2, "Proxy identity mismatch for health_checker.py"
 
     def test_tc05_package_exports(self):
         """Verifies exports from src.utils package."""

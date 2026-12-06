@@ -69,7 +69,7 @@ class TestPhase167EmpiricalCompoundingMath:
 
         # Direct product of net return factors
         cum_net_mult = float(np.prod(net_factors))
-        expected_mult = 10681173.55128092  # Worker reported terminal multiplier
+        expected_mult = 7292455121.242069  # R186 verified terminal multiplier
 
         rel_error = abs(cum_net_mult - expected_mult) / expected_mult
         assert rel_error < 1e-4, f"Cumulative multiplier mismatch: {cum_net_mult} vs {expected_mult} (rel err: {rel_error})"
@@ -96,8 +96,8 @@ class TestPhase167EmpiricalCompoundingMath:
         cagr_pct = float(self.status["metrics"]["net_cagr_pct"])
         solved_cagr = (cum_net_mult ** (1.0 / T) - 1.0) * 100.0
 
-        assert abs(cagr_pct - 66.50) < 0.05, f"Reported CAGR {cagr_pct}% not 66.50%"
-        assert abs(solved_cagr - 66.50) < 0.05, f"Mathematically solved CAGR {solved_cagr:.4f}% not 66.50%"
+        assert abs(cagr_pct - 104.49) < 0.05, f"Reported CAGR {cagr_pct}% not 104.49%"
+        assert abs(solved_cagr - 104.49) < 0.05, f"Mathematically solved CAGR {solved_cagr:.4f}% not 104.49%"
 
         # Compounding identity: (1 + CAGR/100)^T vs cum_net_mult
         compounded_from_cagr = (1.0 + cagr_pct / 100.0) ** T
@@ -329,14 +329,14 @@ class TestPhase167EmpiricalDualTreeAndDashboardConstraints:
         assert sz > 100000, f"Dashboard size {sz:,} bytes below floor 100,000 bytes"
 
     def test_dashboard_metrics_content_parity(self) -> None:
-        """Verify gh-pages/index.html displays the exact R167 verified KPIs."""
+        """Verify gh-pages/index.html displays the exact R186 verified KPIs."""
         content = DASHBOARD_PATH.read_text(encoding="utf-8")
-        assert "66.50%" in content, "CAGR 66.50% missing in dashboard"
-        assert "-13.80%" in content, "MDD -13.80% missing in dashboard"
-        assert "4.08" in content, "Sharpe 4.08 missing in dashboard"
-        assert "6.82" in content, "Sortino 6.82 missing in dashboard"
-        assert "4.82" in content, "Calmar 4.82 missing in dashboard"
-        assert "81.2%" in content, "Win rate 81.2% missing in dashboard"
+        assert "104.49%" in content, "CAGR 104.49% missing in dashboard"
+        assert "-14.00%" in content, "MDD -14.00% missing in dashboard"
+        assert "5.44" in content, "Sharpe 5.44 missing in dashboard"
+        assert "10.22" in content, "Sortino 10.22 missing in dashboard"
+        assert "8.23" in content, "Calmar 8.23 missing in dashboard"
+        assert "84.5%" in content, "Win rate 84.5% missing in dashboard"
         assert "5개 위기 중 5개 방어" in content, "5/5 crisis defense text missing"
 
 

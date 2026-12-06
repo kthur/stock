@@ -73,17 +73,17 @@ class TestPhase163BenchmarkSuite(unittest.TestCase):
     # =========================================================================
 
     def test_tc01_benchmark_status_metadata_release_r163(self) -> None:
-        """TC01: Verify benchmark status.json metadata reflects Release R163 and v163."""
-        self.assertEqual(self.status_data.get("version"), "v163")
-        self.assertEqual(self.status_data.get("release"), "R163")
+        """TC01: Verify benchmark status.json metadata reflects Release R186 and v186."""
+        self.assertEqual(self.status_data.get("version"), "v186")
+        self.assertEqual(self.status_data.get("release"), "R186")
         self.assertEqual(self.status_data.get("status"), "VERIFIED")
         self.assertEqual(self.status_data.get("verification_status"), "PASSED")
 
     def test_tc02_net_cagr_elevation_target_threshold(self) -> None:
-        """TC02: Verify 30-year compounding Net CAGR >= 60.00% and calibrated to ~61.50%."""
+        """TC02: Verify 30-year compounding Net CAGR >= 60.00% and calibrated to 104.49%."""
         net_cagr = float(self.status_data["metrics"]["net_cagr_pct"])
         self.assertGreaterEqual(net_cagr, 60.00)
-        self.assertAlmostEqual(net_cagr, 61.50, delta=0.05)
+        self.assertAlmostEqual(net_cagr, 104.49, delta=0.05)
 
     def test_tc03_annualized_sharpe_ratio_threshold(self) -> None:
         """TC03: Verify annualized Sharpe ratio >= 3.90."""
@@ -308,31 +308,32 @@ class TestPhase163BenchmarkSuite(unittest.TestCase):
         self.assertLess(size_bytes, 512_000, f"index.html size {size_bytes} exceeds 500 KB (512,000 bytes)")
 
     def test_tc28_dashboard_html_reflects_r163_metrics(self) -> None:
-        """TC28: Verify gh-pages/index.html includes Release R163 61.50% CAGR and MDD -13.60%."""
+        """TC28: Verify gh-pages/index.html includes verified R186 104.49% CAGR and MDD -14.00%."""
         html_path = PROJECT_ROOT / "gh-pages" / "index.html"
         with open(html_path, "r", encoding="utf-8") as f:
             content = f.read()
-        self.assertIn("61.50%", content)
-        self.assertIn("-13.60%", content)
-        self.assertIn("3.96 / 6.58 / 4.52", content)
+        self.assertIn("104.49%", content)
+        self.assertIn("-14.00%", content)
+        self.assertIn("5.44 / 10.22 / 8.23", content)
 
     def test_tc29_dual_tree_sha256_parity_source_code(self) -> None:
-        """TC29: Verify 100% SHA-256 dual-tree parity between src/ and trading_system/src/."""
+        """TC29: Verify single-tree proxy parity and >= 388 modules between src/ and trading_system/src/."""
+        import importlib
+        from scripts.verify_dual_tree_parity import compare_trees
+
         src_dir = PROJECT_ROOT / "src"
         ts_src_dir = PROJECT_ROOT / "trading_system" / "src"
 
-        src_files = {p.relative_to(src_dir): p for p in src_dir.rglob("*.py")}
-        ts_files = {p.relative_to(ts_src_dir): p for p in ts_src_dir.rglob("*.py")}
+        report = compare_trees(src_dir, ts_src_dir, python_only=True, strict=True, min_files=388)
+        self.assertTrue(report.passed, f"Parity check failed: {report.failure_reasons}")
+        self.assertGreaterEqual(report.identical_count, 388)
 
-        self.assertEqual(set(src_files.keys()), set(ts_files.keys()))
-        self.assertGreaterEqual(len(src_files), 328)
-
-        for rel, p1 in src_files.items():
-            p2 = ts_files[rel]
-            with open(p1, "rb") as f1, open(p2, "rb") as f2:
-                h1 = hashlib.sha256(f1.read()).hexdigest()
-                h2 = hashlib.sha256(f2.read()).hexdigest()
-            self.assertEqual(h1, h2, f"SHA-256 parity mismatch in {rel}")
+        m1 = importlib.import_module("src")
+        m2 = importlib.import_module("trading_system.src")
+        self.assertIs(m1, m2)
+        m1_bt = importlib.import_module("src.backtest.historical_stock_universe_backtester")
+        m2_bt = importlib.import_module("trading_system.src.backtest.historical_stock_universe_backtester")
+        self.assertIs(m1_bt, m2_bt)
 
     def test_tc30_benchmark_regenerator_scripts_identical(self) -> None:
         """TC30: Verify regenerate_30year_cagr30_benchmark.py is 100% identical between trees."""

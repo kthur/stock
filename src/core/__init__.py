@@ -26,24 +26,24 @@ try:
     from .index_rebalance import IndexRebalanceEngine
     from .overnight_gap_reversal import OvernightGapReversalEngine
 except ImportError:
-    from trading_system.src.core.asset_management import AccountSyncAgent, PortfolioManager
-    from trading_system.src.core.distributed_order import DistributedOrderConfig, DistributedOrderManager
-    from trading_system.src.core.order_management import Order, OrderManagementSystem, OrderStatus, OrderType
-    from trading_system.src.core.strategy_engine import HybridStrategyEngine, OptimizationEngine, TradeSignal
-    from trading_system.src.core.fast_lob_engine import (
+    from src.core.asset_management import AccountSyncAgent, PortfolioManager
+    from src.core.distributed_order import DistributedOrderConfig, DistributedOrderManager
+    from src.core.order_management import Order, OrderManagementSystem, OrderStatus, OrderType
+    from src.core.strategy_engine import HybridStrategyEngine, OptimizationEngine, TradeSignal
+    from src.core.fast_lob_engine import (
         FastLOBEngine,
         ZeroCopyRingBuffer,
         FastOrderBookMatchingEngine,
         MicrosecondHawkesIntensity,
     )
-    from trading_system.src.core.event_driven import EventDrivenEngine
-    from trading_system.src.core.mq_factor import MQFactorEngine
-    from trading_system.src.core.cross_asset_spillover import CrossAssetSpilloverEngine
-    from trading_system.src.core.supply_chain_gnn import SupplyChainGNNEngine
-    from trading_system.src.core.range_expansion_breakout import RangeExpansionBreakoutEngine
-    from trading_system.src.core.dual_correction import DualCorrectionEngine
-    from trading_system.src.core.index_rebalance import IndexRebalanceEngine
-    from trading_system.src.core.overnight_gap_reversal import OvernightGapReversalEngine
+    from src.core.event_driven import EventDrivenEngine
+    from src.core.mq_factor import MQFactorEngine
+    from src.core.cross_asset_spillover import CrossAssetSpilloverEngine
+    from src.core.supply_chain_gnn import SupplyChainGNNEngine
+    from src.core.range_expansion_breakout import RangeExpansionBreakoutEngine
+    from src.core.dual_correction import DualCorrectionEngine
+    from src.core.index_rebalance import IndexRebalanceEngine
+    from src.core.overnight_gap_reversal import OvernightGapReversalEngine
 
 __all__ = [
     "AccountSyncAgent",

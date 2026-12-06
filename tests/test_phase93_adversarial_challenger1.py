@@ -59,7 +59,7 @@ import pandas as pd
 import pytest
 from scipy.stats import spearmanr
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_decacosidodecagonal_hyperbolic_deadband,
     apply_decacosidodecadihedral_hyperbolic_deadband,
     apply_quingentapentacontasagonal_hyperbolic_deadband,
@@ -91,7 +91,7 @@ from trading_system.src.ai.factor_suppression import (
     Phase93FactorSuppressionEngine,
     RegimeFactorSuppressionEngine,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     Phase93Coupler,
     Phase93WhittakerDrinfeldCoupler,
@@ -100,12 +100,12 @@ from trading_system.src.ai.ensemble_scorer import (
     compute_phase93_coupling,
     EnsembleScoringEngine,
 )
-from trading_system.src.risk.unified_portfolio_allocator import (
+from src.risk.unified_portfolio_allocator import (
     UnifiedPortfolioAllocator,
     compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_43_fisher_rao_barycenter_blend as module_phase93_barycenter,
     compute_trans_singular_eternal_omni_cosmic_infinite_supreme_transcendent_clausen_scholze_deligne_beilinson_w_algebra_virasoro_kac_moody_borcherds_moonshine_monster_whittaker_drinfeld_higher_homology_43_evar_risk_measure as module_phase93_evar,
 )
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.portfolio_allocator import PortfolioAllocator
 
 
 def _extract_evar_val(res):

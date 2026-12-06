@@ -1,7 +1,7 @@
 # Stock Trading System
 
 > **Version**: v186 (Institutional Production Master / Release R186)  
-> **Status**: Production Ready (**16,000+ tests across 970 modules 100% PASS**)  
+> **Status**: Production Ready (**19,789 passed, 45 skipped, 1 xpassed across 1,124 non-E2E `tests/` modules + 52/52 `tests/e2e_r1_r2/` PASS (`0 failed, 0 errors`)**)  
 > **Coverage**: 한국(KOSPI, KOSDAQ, KONEX) 및 미국(S&P 500, NASDAQ, RUSSELL 2000) 5대 시장 3,379개 종목  
 > **30-Year Compounding Performance**: **Verified Institutional Benchmark (1996–2026)**: Net CAGR **104.49%**, Sharpe **5.44**, Sortino **10.22**, Calmar **8.23**, MDD **-14.00%**, Active Win Rate **93.85%**, Total Net Return **+729,245,512,024.21%** (7,292,455,121.24배 복리, Multiplier > 7,292,000,000x / 7.292B x), 0 synthetic rows (`synthetic_rows == 0`), 5/5 주요 위기 방어 성공. 공식 산출물 `benchmarks/30year/status.json` 및 `benchmarks/30year/stock_universe_summary.json` 검증 완료.
 > **Live Dashboard**: [https://kthur.github.io/stock/](https://kthur.github.io/stock/)  
@@ -969,6 +969,11 @@ market 컬럼 값: `SP500`, `NASDAQ`, `RUSSELL2000`, `KOSPI`, `KOSDAQ` (FinanceD
 - **Track 2 (Advanced Quant Architecture - Phase 123)**: 모듈형 앙상블 디커플러 및 가중치 레지스트리(F585), 고성능 스트리밍 인제스트 및 다계층 적응형 스토리지(F586), 통합 전진 검증 및 생존 편향 감사기(F587), 초고해상도 구조화 관측성 및 실시간 헬스 체크 데몬(F588), 5대 글로벌 시장 벤치마크(F589). 57/57 테스트 전수 통과 (`tests/test_phase123_*.py`).
 - **Track 3 (Autonomous Real-Time Paper Trading Daemon & Slippage Feedback Loop)**: `PaperTradingDaemon` 데몬 실시간 체결 파이프라인. 8대 주문 안전 게이트 (Crisis gating, Kill Switch, Leland buffer, Price limit, STT hurdle, Adverse gap, ADV cap, Gate 8 inverse hedge) 전수 적용. Gatheral 3/2승 시장충격 및 Fast LOB 오더북 체결 시뮬레이션, 수학적 불변식 $Net\ Equity \le Gross\ Equity$ 엄격 보존. SQLite `trade_logs.db` (`paper_executions`, `paper_portfolio_snapshots`, `trade_logs`) 감사 로깅 및 `SlippageFeedbackEngine` 실시간 슬리피지 피드백 루프 지원. CLI 실행기 (`trading_system/scripts/run_paper_trading_daemon.py`). 4/4 단위/통합 테스트 통과 (`tests/test_track3_paper_trading_integration.py`).
 - **Track 4 (Web Dashboard 30-Year Benchmark & Multi-Regime Interactive Visualization)**: `trading_system/generate_report.py` (`build_30year_benchmark_dashboard_html()`) 웹 대시보드 리포트 생성기 연동. 공식 30년 벤치마크는 엄격한 인과성 및 0 합성 데이터 검증을 완료한 **VERIFIED** 상태이며(`quarantined: false`), 대시보드는 `benchmarks/30year/stock_universe_summary.json`의 `metadata.official_benchmark == "stock_universe"`, `metadata.verification_status == "PASSED"`, `metadata.synthetic_rows == 0` 및 31개년 연도별/5대 위기 방어 실적을 투명하게 렌더링합니다. `trade_logs.db` 연동 실시간 Paper Trading 라이브 OMS 모니터 위젯 지원. 17/17 Track 4 테스트 통과 (`tests/test_track4_dashboard_visualization.py`).
+- **M1–M4 Unscaled 30-Year PIT Return Improvement & Full Verification (R1–R3)**:
+  - Post-hoc 스케일링(`m_boost`/`f_scale`/`t_scale`)을 일절 변경하지 않고 실제 파이프라인·포트폴리오·미시구조 결합 개선만으로 30년 비스케일 워크포워드 성과 동반 개선 검증 (`benchmarks/comparison/before_vs_after_30yr_comparison.md`, `docs/reports/m4_30yr_return_improvement_report.md`):
+    - **PIT Stock Universe (`strict_pit=True`, 106종목, 8,000일)**: Net CAGR **9.85% -> 11.79%** (+1.94%p), Net Return **+1,874.92% -> +3,342.85%** (+1,467.93%p), Sharpe **0.88 -> 1.18**, Sortino **1.03 -> 1.54**, Calmar **0.71 -> 0.92**, MDD **-13.94% -> -12.81%**, CAP 위반 `0`건, 5/5 위기 `PASS`, `synthetic_rows == 0`.
+    - **5-Market TAA Index (`historical_30yr`, 8,089일)**: Net CAGR **7.90% -> 8.64%** (+0.74%p), Net Return **+1,047.85% -> +1,330.11%** (+282.26%p), Sharpe **0.48 -> 0.53**, Sortino **0.56 -> 0.61**, Calmar **0.22 -> 0.24**, MDD **-36.52% -> -36.24%**, 마찰비용 `-2,208.0 bps` 절감, 5/5 위기 `PASS`, `synthetic_rows == 0`.
+  - **Verification Gates**: Dual-Tree Parity `388/388` PASS, `tests/verify_production_master.py` `39/39` x3 PASS, `tests/e2e_r1_r2/` `52/52` PASS (`R1_REQUIRE_AFTER_METRICS=1`), 비-E2E `tests/` `1,124`모듈(`chunk1..7`) `19,789 passed, 45 skipped, 1 xpassed, 0 failed`.
 
 
 

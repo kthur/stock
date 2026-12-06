@@ -8,10 +8,10 @@ import math
 import numpy as np
 import pytest
 
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-from trading_system.src.core.fast_lob_engine import DeepHawkesArrivalProcess
-from trading_system.src.execution.smart_order_router import SmartOrderRouter
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.core.fast_lob_engine import DeepHawkesArrivalProcess
+from src.execution.smart_order_router import SmartOrderRouter
+from src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
 
 
 class TestAdversarialF69FisherRaoManifold:

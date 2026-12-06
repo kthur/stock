@@ -18,7 +18,7 @@ import pytest
 import numpy as np
 import pandas as pd
 
-from trading_system.src.backtest.historical_30yr_pipeline import (
+from src.backtest.historical_30yr_pipeline import (
     HistoricalDataPipeline,
     CaseInsensitiveDict,
     HISTORICAL_CRISIS_PERIODS,

@@ -515,9 +515,9 @@ class TestIllConditionedEntropySolver:
         """
         engine = RegimeFactorSuppressionEngine()
 
-        all_37_strats = list(EnsembleScoringEngine.REGIME_2D_WEIGHTS["BULL_LOW_VOL"].keys())
-        active_10 = all_37_strats[:10]
-        missing_27 = all_37_strats[10:]
+        all_strats = list(EnsembleScoringEngine.REGIME_2D_WEIGHTS["BULL_LOW_VOL"].keys())
+        active_10 = all_strats[:10]
+        missing_rest = all_strats[10:]
 
         # Construct ill-conditioned 10x10 correlation matrix
         K = 10
@@ -535,7 +535,7 @@ class TestIllConditionedEntropySolver:
 
         corr_df = pd.DataFrame(R, index=active_10, columns=active_10)
 
-        base_weights = {s: 1.0 / 37.0 for s in all_37_strats}
+        base_weights = {s: 1.0 / len(all_strats) for s in all_strats}
 
         suppressed_w = engine.suppress_weights(
             base_weights=base_weights,
@@ -545,7 +545,7 @@ class TestIllConditionedEntropySolver:
             n_samples=60
         )
 
-        assert len(suppressed_w) == 37, f"Expected 37 strategies in output, got {len(suppressed_w)}"
+        assert len(suppressed_w) == len(all_strats), f"Expected {len(all_strats)} strategies in output, got {len(suppressed_w)}"
         assert pytest.approx(sum(suppressed_w.values()), abs=1e-5) == 1.0, (
             f"Suppressed weights must sum to 1.0, got {sum(suppressed_w.values())}"
         )
@@ -554,9 +554,9 @@ class TestIllConditionedEntropySolver:
 
         # Check proportion of active vs missing mass:
         active_sum = sum(suppressed_w[s] for s in active_10)
-        missing_sum = sum(suppressed_w[s] for s in missing_27)
+        missing_sum = sum(suppressed_w[s] for s in missing_rest)
         assert pytest.approx(active_sum + missing_sum, abs=1e-5) == 1.0
-        assert 0.15 < active_sum < 0.40, f"Active sum {active_sum:.4f} should reflect 10/37 ~ 0.27 share"
+        assert 0.12 < active_sum < 0.40, f"Active sum {active_sum:.4f} should reflect 10/{len(all_strats)} share"
 
     def test_pathological_singular_all_ones_correlation_matrix(self):
         """

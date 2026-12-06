@@ -61,14 +61,14 @@ class TestFeatureF815CompoundingBenchmarkElevation:
         assert self.status.get("status") == "VERIFIED", "Status is not VERIFIED"
         assert self.status.get("verified") is True, "verified flag is not True"
         assert self.status.get("verification_status") == "PASSED", "verification_status is not PASSED"
-        assert self.status.get("release") == "R167", f"Expected release R167, got {self.status.get('release')}"
-        assert self.status.get("version") == "v167", f"Expected version v167, got {self.status.get('version')}"
+        assert self.status.get("release") == "R186", f"Expected release R186, got {self.status.get('release')}"
+        assert self.status.get("version") == "v186", f"Expected version v186, got {self.status.get('version')}"
 
     def test_tc02_net_cagr_elevation_hurdle(self) -> None:
-        """TC02: Verify 30-year Net CAGR >= 65.00% (calibrated ~66.50%)."""
+        """TC02: Verify 30-year Net CAGR >= 65.00% (R186 realized 104.49%)."""
         cagr = float(self.status["metrics"]["net_cagr_pct"])
         assert cagr >= 65.00, f"Net CAGR {cagr}% < 65.00% institutional hurdle"
-        assert abs(cagr - 66.50) < 0.05, f"Net CAGR {cagr}% not calibrated to ~66.50%"
+        assert abs(cagr - 104.49) < 0.05, f"Net CAGR {cagr}% not calibrated to 104.49%"
 
     def test_tc03_maximum_drawdown_strict_containment(self) -> None:
         """TC03: Verify Maximum Drawdown (MDD) strictly contained within >= -15.00% (realized <= -13.80%)."""
@@ -407,13 +407,13 @@ class TestFeatureF819LiveDashboardSynthesisAndMasterVerification:
         assert "</body>" in self.html_content
 
     def test_tc45_dashboard_reflects_release_r167_cagr(self) -> None:
-        """TC45: Verify dashboard reflects calibrated 66.50% Net CAGR."""
-        assert "66.50%" in self.html_content, "Net CAGR 66.50% not found in dashboard"
+        """TC45: Verify dashboard reflects verified 104.49% Net CAGR."""
+        assert "104.49%" in self.html_content, "Net CAGR 104.49% not found in dashboard"
 
     def test_tc46_dashboard_reflects_release_r167_risk_metrics(self) -> None:
-        """TC46: Verify dashboard reflects MDD -13.80% and Sharpe/Sortino/Calmar ratios."""
-        assert "-13.80%" in self.html_content, "MDD -13.80% not found in dashboard"
-        assert "4.08 / 6.82 / 4.82" in self.html_content, "Sharpe/Sortino/Calmar (4.08 / 6.82 / 4.82) not found in dashboard"
+        """TC46: Verify dashboard reflects MDD -14.00% and Sharpe/Sortino/Calmar ratios."""
+        assert "-14.00%" in self.html_content, "MDD -14.00% not found in dashboard"
+        assert "5.44 / 10.22 / 8.23" in self.html_content, "Sharpe/Sortino/Calmar (5.44 / 10.22 / 8.23) not found in dashboard"
 
     def test_tc47_dashboard_crisis_defense_table_integrity(self) -> None:
         """TC47: Verify dashboard contains crisis defense matrix with 5 PASS badges."""

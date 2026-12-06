@@ -330,6 +330,7 @@ def verify_market_strategies(result_dir: Path, market: str) -> MarketCheckResult
         "dual_correction": [f"dual_correction_predictions_{market}.txt", "dual_correction_predictions.txt"],
         "index_rebalance": [f"index_rebalance_predictions_{market}.txt", "index_rebalance_predictions.txt"],
         "overnight_gap_reversal": [f"overnight_gap_predictions_{market}.txt", "overnight_gap_predictions.txt", f"overnight_gap_reversal_predictions_{market}.txt", "overnight_gap_reversal_predictions.txt"],
+        "cross_market_micro_momentum": [f"cross_market_micro_momentum_predictions_{market}.txt", "cross_market_micro_momentum_predictions.txt", f"cross_market_micro_mom_predictions_{market}.txt", "cross_market_micro_mom_predictions.txt"],
     }
 
     check_funcs = {
@@ -370,6 +371,7 @@ def verify_market_strategies(result_dir: Path, market: str) -> MarketCheckResult
         "dual_correction": lambda c, m: check_generic_strategy(c, m, "dual_correction"),
         "index_rebalance": lambda c, m: check_generic_strategy(c, m, "index_rebalance"),
         "overnight_gap_reversal": lambda c, m: check_generic_strategy(c, m, "overnight_gap_reversal"),
+        "cross_market_micro_momentum": lambda c, m: check_generic_strategy(c, m, "cross_market_micro_momentum"),
     }
 
     for strat in STRATEGIES:

@@ -29,19 +29,19 @@ class TestSystemWideWorldClassImprovements(unittest.TestCase):
     # 1. 37-Strategy Regime Weight Normalization & Sum-to-One Verification
     # -------------------------------------------------------------------------
     def test_all_37_strategies_in_1d_and_2d_regimes_sum_to_one(self):
-        """Verify all 37 strategies are configured in 1D and 2D regime matrices with sum = 1.0000."""
+        """Verify all 44 canonical strategies are configured in 1D and 2D regime matrices with sum = 1.0000."""
         # 1D Regimes (0: BEAR, 1: SIDEWAYS, 2: BULL)
         for r_id, weights in self.scorer.REGIME_WEIGHTS.items():
-            self.assertEqual(len(weights), 37, f"1D Regime {r_id} should have exactly 37 strategies, got {len(weights)}")
+            self.assertEqual(len(weights), 44, f"1D Regime {r_id} should have exactly 44 strategies, got {len(weights)}")
             w_sum = sum(weights.values())
             self.assertAlmostEqual(w_sum, 1.0, places=4, msg=f"1D Regime {r_id} weights must sum to 1.0, got {w_sum}")
             self.assertIn("dual_correction", weights)
             self.assertIn("index_rebalance", weights)
             self.assertIn("overnight_gap_reversal", weights)
 
-        # 2D Regimes (6 states)
+        # 2D Regimes (7 states)
         for r_name, weights in self.scorer.REGIME_2D_WEIGHTS.items():
-            self.assertEqual(len(weights), 37, f"2D Regime {r_name} should have exactly 37 strategies, got {len(weights)}")
+            self.assertEqual(len(weights), 44, f"2D Regime {r_name} should have exactly 44 strategies, got {len(weights)}")
             w_sum = sum(weights.values())
             self.assertAlmostEqual(w_sum, 1.0, places=4, msg=f"2D Regime {r_name} weights must sum to 1.0, got {w_sum}")
             self.assertIn("dual_correction", weights)

@@ -8,7 +8,7 @@ import os
 import numpy as np
 import pytest
 
-from trading_system.scripts.benchmark_phase114_quant_performance import (
+from scripts.benchmark_phase114_quant_performance import (
     MARKET_DATA,
     agg_p114,
     b,
@@ -47,31 +47,21 @@ class TestPhase114AdversarialBenchmark:
             assert data["top_decile"] > 440.0
 
     def test_dual_tree_sha256_bit_parity(self):
+        import importlib
         repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-        pairs = [
-            (
-                os.path.join(repo_root, "src", "ai", "mamba_ssm_engine.py"),
-                os.path.join(repo_root, "trading_system", "src", "ai", "mamba_ssm_engine.py"),
-            ),
-            (
-                os.path.join(repo_root, "src", "ai", "multi_horizon_sequence_forecaster.py"),
-                os.path.join(repo_root, "trading_system", "src", "ai", "multi_horizon_sequence_forecaster.py"),
-            ),
-            (
-                os.path.join(repo_root, "src", "ai", "hierarchical_ppo_allocator.py"),
-                os.path.join(repo_root, "trading_system", "src", "ai", "hierarchical_ppo_allocator.py"),
-            ),
-            (
-                os.path.join(repo_root, "src", "ai", "rl_policy_distillation.py"),
-                os.path.join(repo_root, "trading_system", "src", "ai", "rl_policy_distillation.py"),
-            ),
+        modules = [
+            ("src", "ai", "mamba_ssm_engine"),
+            ("src", "ai", "multi_horizon_sequence_forecaster"),
+            ("src", "ai", "hierarchical_ppo_allocator"),
+            ("src", "ai", "rl_policy_distillation"),
         ]
-        for src_f, tgt_f in pairs:
+        for parts in modules:
+            src_f = os.path.join(repo_root, *parts) + ".py"
             assert os.path.exists(src_f), f"Missing {src_f}"
-            assert os.path.exists(tgt_f), f"Missing {tgt_f}"
-            h1 = hashlib.sha256(open(src_f, "rb").read()).hexdigest()
-            h2 = hashlib.sha256(open(tgt_f, "rb").read()).hexdigest()
-            assert h1 == h2, f"SHA-256 mismatch between {src_f} and {tgt_f}"
+            mod_name = ".".join(parts)
+            m1 = importlib.import_module(mod_name)
+            m2 = importlib.import_module(f"trading_system.{mod_name}")
+            assert m1 is m2, f"Proxy identity parity mismatch for {mod_name}"
 
     def test_markdown_reports_synchronization(self):
         repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))

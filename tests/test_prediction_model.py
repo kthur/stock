@@ -269,12 +269,12 @@ class TestMLThreadAllocation(unittest.TestCase):
 
     def test_merge_indicator_history_auxiliary_nan_isolation(self):
         """Verify that uncleaned auxiliary indicator columns with NaNs do not pollute training data."""
-        dates = pd.date_range("2024-01-01", periods=100)
+        dates = pd.date_range("2024-01-01", periods=130)
         df_stock = pd.DataFrame({
-            "Open": np.linspace(100, 110, 100),
-            "High": np.linspace(101, 111, 100),
-            "Low": np.linspace(99, 109, 100),
-            "Close": np.linspace(100, 110, 100),
+            "Open": np.linspace(100, 110, 130),
+            "High": np.linspace(101, 111, 130),
+            "Low": np.linspace(99, 109, 130),
+            "Close": np.linspace(100, 110, 130),
             "Volume": 1000.0,
         }, index=dates)
 
@@ -282,9 +282,9 @@ class TestMLThreadAllocation(unittest.TestCase):
         ind_df = pd.DataFrame({
             "vix_change": 0.1,
             "us10y": 4.0,
-            "vix_raw": [np.nan if i % 2 == 0 else 20.0 for i in range(100)],
-            "dxy_raw": [np.nan if i % 3 == 0 else 104.0 for i in range(100)],
-            "unrelated_raw_indicator": [np.nan] * 100,
+            "vix_raw": [np.nan if i % 2 == 0 else 20.0 for i in range(130)],
+            "dxy_raw": [np.nan if i % 3 == 0 else 104.0 for i in range(130)],
+            "unrelated_raw_indicator": [np.nan] * 130,
         }, index=dates)
 
         merged = self.model._merge_indicator_history(df_stock, ind_df)
@@ -295,7 +295,10 @@ class TestMLThreadAllocation(unittest.TestCase):
         self.assertIn("us10y", merged.columns)
 
         # Confirm prepare_training_data does not drop rows due to auxiliary indicator NaNs
+        ind_clean = pd.DataFrame({"vix_change": 0.1, "us10y": 4.0}, index=dates)
         res = self.model.prepare_training_data({"TEST_A": df_stock}, indicator_df=ind_df)
+        res_clean = self.model.prepare_training_data({"TEST_A": df_stock}, indicator_df=ind_clean)
+        self.assertEqual(len(res), len(res_clean))
         self.assertGreater(len(res), 50)
 
 

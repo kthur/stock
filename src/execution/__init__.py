@@ -12,7 +12,7 @@ try:
     from .oms_engine import ExecutionOMSEngine, OMSEngine, AlmgrenChrissScheduler
 except ImportError:
     try:
-        from trading_system.src.execution.oms_engine import ExecutionOMSEngine, OMSEngine, AlmgrenChrissScheduler
+        from src.execution.oms_engine import ExecutionOMSEngine, OMSEngine, AlmgrenChrissScheduler
     except ImportError:
         ExecutionOMSEngine = None
         OMSEngine = None
@@ -22,7 +22,7 @@ try:
     from .smart_order_router import SmartOrderRouter
 except ImportError:
     try:
-        from trading_system.src.execution.smart_order_router import SmartOrderRouter
+        from src.execution.smart_order_router import SmartOrderRouter
     except ImportError:
         SmartOrderRouter = None
 
@@ -31,7 +31,7 @@ try:
     from .adaptive_router import AdaptiveOrderRouter
 except ImportError:
     try:
-        from trading_system.src.execution.adaptive_router import AdaptiveOrderRouter
+        from src.execution.adaptive_router import AdaptiveOrderRouter
     except ImportError:
         AdaptiveOrderRouter = None
 
@@ -41,7 +41,7 @@ try:
     from .cross_impact import CrossAssetImpactEngine
 except ImportError:
     try:
-        from trading_system.src.execution.cross_impact import CrossAssetImpactEngine
+        from src.execution.cross_impact import CrossAssetImpactEngine
     except ImportError:
         CrossAssetImpactEngine = None
 
@@ -51,7 +51,7 @@ try:
     from .hawkes_vpin import HawkesVPINToxicityGate
 except ImportError:
     try:
-        from trading_system.src.execution.hawkes_vpin import HawkesVPINToxicityGate
+        from src.execution.hawkes_vpin import HawkesVPINToxicityGate
     except ImportError:
         HawkesVPINToxicityGate = None
 
@@ -61,7 +61,7 @@ try:
     from .slippage_feedback import SlippageFeedbackEngine
 except ImportError:
     try:
-        from trading_system.src.execution.slippage_feedback import SlippageFeedbackEngine
+        from src.execution.slippage_feedback import SlippageFeedbackEngine
     except ImportError:
         SlippageFeedbackEngine = None
 
@@ -69,7 +69,7 @@ try:
     from .turnover_optimizer import TurnoverOptimizer
 except ImportError:
     try:
-        from trading_system.src.execution.turnover_optimizer import TurnoverOptimizer
+        from src.execution.turnover_optimizer import TurnoverOptimizer
     except ImportError:
         TurnoverOptimizer = None
 
@@ -82,7 +82,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.execution.kill_switch import (
+        from src.execution.kill_switch import (
             is_kill_switch_active,
             engage,
             disengage,
@@ -98,7 +98,7 @@ try:
     from src.realtime.trade_executor import TradeExecutor, ExecResult
 except ImportError:
     try:
-        from trading_system.src.realtime.trade_executor import TradeExecutor, ExecResult
+        from src.realtime.trade_executor import TradeExecutor, ExecResult
     except ImportError:
         TradeExecutor = None
         ExecResult = None
@@ -177,7 +177,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.execution.lockless_oms_dispatcher import (
+        from src.execution.lockless_oms_dispatcher import (
             CircuitBreakerState,
             OverflowPolicy,
             DispatchStatus,
@@ -211,7 +211,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.execution.darkpool_liquidity_seeker import (
+        from src.execution.darkpool_liquidity_seeker import (
             DarkPoolLiquiditySeeker,
             DarkPoolSeekerConfig,
             DarkSweepResult,
@@ -235,7 +235,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.execution.realtime_tca_feedback_engine import (
+        from src.execution.realtime_tca_feedback_engine import (
             RealTimeTCAFeedbackEngine,
             TCAFeedbackConfig,
             PreTradeImpactEstimate,
@@ -261,7 +261,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.execution.adaptive_iceberg_pegged_router import (
+        from src.execution.adaptive_iceberg_pegged_router import (
             AdaptiveIcebergPeggedRouter,
             IcebergPeggedConfig,
             ParentIcebergOrder,
@@ -291,7 +291,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.execution.paper_trading_daemon import (
+        from src.execution.paper_trading_daemon import (
             PaperOrderAction,
             PaperExecutionStatus,
             PaperExecutionRecord,

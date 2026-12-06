@@ -23,12 +23,26 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 # Ensure repository root and trading_system are on sys.path
-PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+def _resolve_repo_root() -> Path:
+    here = Path(__file__).resolve()
+    for candidate in here.parents:
+        if (candidate / "src").is_dir() and (candidate / "trading_system").is_dir():
+            return candidate
+    return here.parent.parent
+
+
+PROJECT_ROOT = _resolve_repo_root()
 TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
+
+if os.environ.get("BYPASS_TORCH", "").lower() not in ("1", "true", "yes"):
+    try:
+        import torch  # noqa: F401 - preload c10.dll before numpy/pandas on Windows
+    except Exception:
+        pass
 
 from src.backtest.historical_30yr_backtester import (
     Historical30YrBacktester,

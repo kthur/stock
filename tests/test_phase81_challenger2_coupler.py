@@ -45,7 +45,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     Phase81Coupler,
     Phase81WhittakerDrinfeldCoupler,

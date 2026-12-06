@@ -31,8 +31,10 @@ class TestTuningAndRetry(unittest.TestCase):
 
     def test_optuna_tuning_runs_and_saves_params(self):
         """Verify that Optuna tuning script runs, saves tuned_params.json, and OnDevicePredictionModel loads them."""
-        # Run tuning with small trials
-        tune_hyperparameters(n_trials=2, output_dir=str(self.model_dir))
+        # Run tuning with small trials using isolated mock tuning data
+        from scripts.tune_models import create_mock_tuning_data
+        with patch('scripts.tune_models.load_tuning_data', return_value=create_mock_tuning_data(OnDevicePredictionModel(model_dir=str(self.model_dir)))):
+            tune_hyperparameters(n_trials=2, output_dir=str(self.model_dir))
 
         # Verify JSON file exists
         json_path = self.model_dir / "tuned_params.json"

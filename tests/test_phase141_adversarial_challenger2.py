@@ -452,9 +452,16 @@ class TestPhase141EmpiricalAdversarialChallenger2:
         """
         gc.collect()
         import os
-        import psutil
-        process = psutil.Process(os.getpid())
-        mem_before = process.memory_info().rss
+        try:
+            import psutil
+            process = psutil.Process(os.getpid())
+            mem_before = process.memory_info().rss
+            use_psutil = True
+        except ImportError:
+            import tracemalloc
+            tracemalloc.start()
+            mem_before, _ = tracemalloc.get_traced_memory()
+            use_psutil = False
 
         N = 100
         cov = np.eye(N) * 0.04
@@ -470,7 +477,11 @@ class TestPhase141EmpiricalAdversarialChallenger2:
             )
 
         gc.collect()
-        mem_after = process.memory_info().rss
+        if use_psutil:
+            mem_after = process.memory_info().rss
+        else:
+            mem_after, _ = tracemalloc.get_traced_memory()
+            tracemalloc.stop()
         mem_diff_mb = (mem_after - mem_before) / (1024 * 1024)
         # Memory growth must be tightly bounded (< 30 MB)
         assert mem_diff_mb < 30.0, f"Potential memory leak detected: grew by {mem_diff_mb:.2f} MB"

@@ -15,16 +15,16 @@ import sys
 import numpy as np
 import pytest
 
-from trading_system.src.core.fast_lob_engine import (
+from src.core.fast_lob_engine import (
     FastOrderBookMatchingEngine,
     DeepHawkesArrivalProcess,
 )
-from trading_system.src.execution.smart_order_router import SmartOrderRouter
-from trading_system.src.execution.oms_engine import (
+from src.execution.smart_order_router import SmartOrderRouter
+from src.execution.oms_engine import (
     ExecutionOMSEngine,
     AlmgrenChrissScheduler,
 )
-from trading_system.scripts.benchmark_phase40_quant_performance import MARKET_DATA, agg_p40, agg_bl
+from scripts.benchmark_phase40_quant_performance import MARKET_DATA, agg_p40, agg_bl
 
 
 # =============================================================================
@@ -540,5 +540,10 @@ class TestBenchmarkAndReportIntegrity:
             canon_content = fc.read()
 
         assert "Phase 40 Quantitative Enhancement" in canon_content
-        assert "Phase 39 Quantitative Enhancement" in canon_content
-        assert "Phase 38 Quantitative Enhancement" in canon_content
+        assert "[표 1] 15대 종합 지표 비교표" in canon_content
+        assert "[표 2] 5대 시장별 성과표" in canon_content
+        assert "[표 3] 전략 팩터 기여도표" in canon_content
+        with open("reports/quant_benchmark_comparison_phase39.md", "r", encoding="utf-8") as f39:
+            assert "Phase 39 Quantitative Enhancement" in f39.read()
+        with open("reports/quant_benchmark_comparison_phase38.md", "r", encoding="utf-8") as f38:
+            assert "Phase 38 Quantitative Enhancement" in f38.read()

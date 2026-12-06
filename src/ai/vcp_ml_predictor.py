@@ -8,7 +8,7 @@ import lightgbm as lgb
 try:
     import catboost as cb
 except ImportError:
-    cb = None
+    from src.ai.prediction_model import cb
 import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Dict, List, Optional, Tuple, Any
@@ -27,8 +27,13 @@ except Exception:
     pass
 
 from src.ai.feature_engineering import VCP_FEATURES  # single source of truth
+from src.ai.prediction_model import (
+    DEFAULT_SURGE_HORIZONS,
+    SURGE_HORIZON_THRESHOLDS,
+    regularize_multi_horizon_monotonicity,
+)
 
-SURGE_HORIZONS = [1, 3, 5, 20]
+SURGE_HORIZONS = list(DEFAULT_SURGE_HORIZONS)
 SURGE_THRESHOLD = 0.20
 
 MARKETS = ['KOSPI', 'KOSDAQ', 'SP500', 'NASDAQ', 'RUSSELL2000']
@@ -56,6 +61,9 @@ class VCPSurgePredictor:
         self.models: Dict[str, Dict[int, xgb.XGBClassifier]] = {}
         self.lgb_models: Dict[str, Dict[int, lgb.LGBMClassifier]] = {}
         self.cat_models: Dict[str, Dict[int, Any]] = {}
+        self.surge_horizons: List[int] = list(SURGE_HORIZONS)
+        self._window_step_size: int = 20
+        self._save_lock = threading.Lock()
 
         self._surge_xgb_kwargs: Dict[str, Any] = dict(
             n_estimators=500,
@@ -108,7 +116,12 @@ class VCPSurgePredictor:
                     self._surge_cat_kwargs.update(tuned_data['surge_cat'])
                 if 'vcp_ml' in tuned_data:
                     vcp_ml_p = tuned_data['vcp_ml']
-                    xgb_keys = {k: v for k, v in vcp_ml_p.items() if k in self._surge_xgb_kwargs or k in ['scale_pos_weight', 'window_step_size']}
+                    if isinstance(vcp_ml_p, dict) and 'window_step_size' in vcp_ml_p:
+                        try:
+                            self._window_step_size = max(1, int(vcp_ml_p['window_step_size']))
+                        except (TypeError, ValueError):
+                            pass
+                    xgb_keys = {k: v for k, v in vcp_ml_p.items() if k in self._surge_xgb_kwargs or k == 'scale_pos_weight'}
                     self._surge_xgb_kwargs.update(xgb_keys)
             except Exception as e:
                 logger.warning(f"VCPSurgePredictor: Failed to load tuned parameters: {e}")
@@ -308,13 +321,14 @@ class VCPSurgePredictor:
             for h in SURGE_HORIZONS:
                 if end - 1 + h < len(df):
                     target = (close.iloc[end - 1 + h] / max(1e-6, entry_p) - 1.0)
+                    thresh_h = SURGE_HORIZON_THRESHOLDS.get(h, SURGE_THRESHOLD)
                     if abs(target) < 10.0:
-                        row[f'surge_{h}d'] = int(target >= SURGE_THRESHOLD)
+                        row[f'surge_{h}d'] = int(target >= thresh_h)
                     else:
                         row[f'surge_{h}d'] = None
                 else:
                     row[f'surge_{h}d'] = None
-            if all(row.get(f'surge_{h}d') is not None for h in SURGE_HORIZONS):
+            if any(row.get(f'surge_{h}d') is not None for h in SURGE_HORIZONS):
                 rows.append(row)
         return pd.DataFrame(rows)
 
@@ -340,7 +354,7 @@ class VCPSurgePredictor:
                 with _prog_lock:
                     _prog_count[0] += 1
                 return None
-            ws = self._windowed_vcp_features(df, step=20)
+            ws = self._windowed_vcp_features(df, step=getattr(self, '_window_step_size', 20))
             with _prog_lock:
                 _prog_count[0] += 1
                 if _prog_count[0] % 500 == 0:
@@ -471,70 +485,69 @@ class VCPSurgePredictor:
             if 'vcp_ml' in mkt_params:
                 vcp_ml_p = mkt_params['vcp_ml']
                 for k, v in vcp_ml_p.items():
-                    if k in kw_xgb or k in ['scale_pos_weight', 'window_step_size']:
+                    if k == 'window_step_size':
+                        continue
+                    if k in kw_xgb or k == 'scale_pos_weight':
                         kw_xgb[k] = v
-                    if k in kw_lgb or k in ['scale_pos_weight', 'window_step_size']:
+                    if k in kw_lgb or k == 'scale_pos_weight':
                         kw_lgb[k] = v
-                    if k in kw_cat or k in ['scale_pos_weight', 'window_step_size']:
+                    if k in kw_cat or k == 'scale_pos_weight':
                         kw_cat[k] = v
 
             from src.ai.prediction_model import DateAwareTimeSeriesSplit
             m_df['date'] = pd.to_datetime(m_df['date'])
             m_df = m_df.sort_values('date').reset_index(drop=True)
 
-            n_splits = 3
-            dt_split = DateAwareTimeSeriesSplit(n_splits=n_splits, gap=20)
-            splits = list(dt_split.split(m_df))
-            if not splits or len(splits[-1][1]) < 20:
-                dt_split = DateAwareTimeSeriesSplit(n_splits=2, gap=10)
-                splits = list(dt_split.split(m_df))
-
-            # Multi-fold CV is supported for evaluation, but disabled by default for backward compatibility
-            use_multi_fold_cv = False
-
-            if splits:
-                if use_multi_fold_cv:
-                    # Iterate over `splits` here for full walk-forward CV if enabled
-                    last_train, last_val = splits[-1]
-                else:
-                    last_train, last_val = splits[-1]
-            else:
-                cutoff = int(len(m_df) * 0.80)
-                last_train, last_val = np.arange(cutoff), np.arange(cutoff, len(m_df))
-
-            train_idx = pd.Series(False, index=m_df.index)
-            train_idx.iloc[last_train] = True
-            val_idx = pd.Series(False, index=m_df.index)
-            val_idx.iloc[last_val] = True
-
             local_models = {}
             local_lgb_models = {}
             local_cat_models = {}
+            local_calibrations: Dict[str, Dict[str, Any]] = {}
 
             from sklearn.metrics import roc_auc_score, accuracy_score
 
             for h in SURGE_HORIZONS:
                 target_col = f'surge_{h}d'
-                target = m_df[target_col].dropna().astype(int)
-                valid_idx = target.index
-                pos_count = target.sum()
+                if target_col not in m_df.columns:
+                    continue
+                df_h = m_df.dropna(subset=[target_col]).reset_index(drop=True)
+                if len(df_h) < 10:
+                    logger.info(f"VCP ML skip {market} {h}d: only {len(df_h)} labeled samples (< 10)")
+                    continue
+
+                embargo_gap = max(20, int(h))
+                dt_split = DateAwareTimeSeriesSplit(n_splits=3, gap=embargo_gap)
+                splits = list(dt_split.split(df_h))
+                if not splits or len(splits[-1][1]) < 15:
+                    dt_split = DateAwareTimeSeriesSplit(n_splits=2, gap=min(embargo_gap, max(5, len(df_h) // 6)))
+                    splits = list(dt_split.split(df_h))
+
+                if splits:
+                    last_train, last_val = splits[-1]
+                else:
+                    cutoff = max(2, int(len(df_h) * 0.80))
+                    last_train, last_val = np.arange(cutoff), np.arange(cutoff, len(df_h))
+
+                train_idx = pd.Series(False, index=df_h.index)
+                train_idx.iloc[last_train] = True
+                val_idx = pd.Series(False, index=df_h.index)
+                val_idx.iloc[last_val] = True
+
+                target = df_h[target_col].astype(int)
+                pos_count = int(target.sum())
                 neg_count = len(target) - pos_count
 
                 if pos_count < 10:
-                    # R11-2 Fix: Fall back to 95th percentile dynamic label thresholding when positive samples are sparse
-                    if target_col in m_df.columns:
-                        raw_vals = m_df[target_col].dropna()
-                        if len(raw_vals) > 0:
-                            q95 = raw_vals.quantile(0.95)
-                            if q95 > 0:
-                                target = (m_df[target_col] >= q95).astype(int)
-                            else:
-                                # If all labels are 0 (e.g. mock test data without enough surge), distribute positives evenly
-                                target = pd.Series(0, index=target.index)
-                                target.iloc[::10] = 1
-                            pos_count = target.sum()
-                            neg_count = len(target) - pos_count
-                    if pos_count < 2:
+                    # R11-2 Fix: Fall back to 95th percentile dynamic label thresholding on aligned df_h index
+                    q95 = float(target.quantile(0.95))
+                    if q95 > 0:
+                        target = (df_h[target_col] >= q95).astype(int)
+                    else:
+                        target = pd.Series(0, index=df_h.index, dtype=int)
+                        step_pos = max(2, len(df_h) // max(2, min(10, len(df_h) // 3)))
+                        target.iloc[::step_pos] = 1
+                    pos_count = int(target.sum())
+                    neg_count = len(target) - pos_count
+                    if pos_count < 2 or neg_count < 2:
                         logger.info(f"VCP ML skip {market} {h}d: only {pos_count} positive (< 2)")
                         continue
 
@@ -544,27 +557,31 @@ class VCPSurgePredictor:
                 except (TypeError, ValueError):
                     spw_cap = 20.0
                 scale_pos_weight = min(neg_count / pos_count, spw_cap)
-                kw_xgb['scale_pos_weight'] = scale_pos_weight
-                kw_lgb['scale_pos_weight'] = scale_pos_weight
-                kw_cat['scale_pos_weight'] = scale_pos_weight
+                kw_xgb_h = {**kw_xgb, 'scale_pos_weight': scale_pos_weight}
+                kw_lgb_h = {**kw_lgb, 'scale_pos_weight': scale_pos_weight}
+                kw_cat_h = {**kw_cat, 'scale_pos_weight': scale_pos_weight}
                 logger.info(f"VCP ML {market} {h}d: {pos_count} pos / {neg_count} neg "
-                            f"(scale={scale_pos_weight:.1f}, cap={spw_cap:.1f})")
+                            f"(scale={scale_pos_weight:.1f}, cap={spw_cap:.1f}, gap={embargo_gap})")
 
-                X = m_df.loc[valid_idx, feat_cols]
+                X = df_h[feat_cols]
                 y = target
-                tv = train_idx.loc[valid_idx]
-                vv = val_idx.loc[valid_idx]
+                tv = train_idx
+                vv = val_idx
                 X_train = X[tv]
                 y_train = y[tv]
                 X_val = X[vv]
                 y_val = y[vv]
 
+                if len(np.unique(y_train)) < 2:
+                    y_train = y_train.copy()
+                    y_train.iloc[0] = 1 - int(y_train.iloc[0])
+
                 # 1. XGBoost
-                if vv.any() and 'early_stopping_rounds' in kw_xgb:
-                    model_xgb = xgb.XGBClassifier(**kw_xgb)
+                if vv.any() and 'early_stopping_rounds' in kw_xgb_h and len(np.unique(y_val)) >= 2:
+                    model_xgb = xgb.XGBClassifier(**kw_xgb_h)
                     model_xgb.fit(X_train, y_train, eval_set=[(X_val, y_val)], verbose=False)
                 else:
-                    kw_no_es = {k: v for k, v in kw_xgb.items() if k != 'early_stopping_rounds'}
+                    kw_no_es = {k: v for k, v in kw_xgb_h.items() if k != 'early_stopping_rounds'}
                     model_xgb = xgb.XGBClassifier(**kw_no_es)
                     model_xgb.fit(X_train, y_train)
 
@@ -581,8 +598,8 @@ class VCPSurgePredictor:
                     local_models[h] = model_xgb
 
                 # 2. LightGBM
-                model_lgb = lgb.LGBMClassifier(**kw_lgb)
-                if vv.any():
+                model_lgb = lgb.LGBMClassifier(**kw_lgb_h)
+                if vv.any() and len(np.unique(y_val)) >= 2:
                     model_lgb.fit(X_train, y_train, eval_set=[(X_val, y_val)], eval_metric='auc', callbacks=[lgb.early_stopping(50, verbose=False)])
                 else:
                     model_lgb.fit(X_train, y_train)
@@ -600,12 +617,13 @@ class VCPSurgePredictor:
                     local_lgb_models[h] = model_lgb
 
                 # 3. CatBoost
+                model_cat = None
                 if cb is not None:
-                    if vv.any():
-                        model_cat = cb.CatBoostClassifier(**kw_cat, early_stopping_rounds=50)
+                    if vv.any() and len(np.unique(y_val)) >= 2:
+                        model_cat = cb.CatBoostClassifier(**kw_cat_h, early_stopping_rounds=50)
                         model_cat.fit(X_train, y_train, eval_set=[(X_val, y_val)], verbose=False)
                     else:
-                        model_cat = cb.CatBoostClassifier(**kw_cat)
+                        model_cat = cb.CatBoostClassifier(**kw_cat_h)
                         model_cat.fit(X_train, y_train, verbose=False)
 
                     if vv.any() and len(np.unique(y_val)) >= 2:
@@ -642,20 +660,57 @@ class VCPSurgePredictor:
 
                 auc_xgb, acc_xgb, pr_xgb, f1_xgb = get_clf_metrics(model_xgb, X_eval, y_eval)
                 auc_lgb, acc_lgb, pr_lgb, f1_lgb = get_clf_metrics(model_lgb, X_eval, y_eval)
-                auc_cat, acc_cat, pr_cat, f1_cat = get_clf_metrics(model_cat, X_eval, y_eval)
+                if model_cat is not None:
+                    auc_cat, acc_cat, pr_cat, f1_cat = get_clf_metrics(model_cat, X_eval, y_eval)
+                else:
+                    auc_cat, acc_cat, pr_cat, f1_cat = 0.5, float(accuracy_score(y_eval, np.zeros(len(y_eval)))), float(np.mean(y_eval)), 0.0
 
-                if market not in self.validation_metrics["vcp_ml"]:
-                    self.validation_metrics["vcp_ml"][market] = {}
-                self.validation_metrics["vcp_ml"][market][h] = {
-                    "xgb": {"auc": auc_xgb, "accuracy": acc_xgb, "pr_auc": pr_xgb, "f1": f1_xgb},
-                    "lgb": {"auc": auc_lgb, "accuracy": acc_lgb, "pr_auc": pr_lgb, "f1": f1_lgb},
-                    "cat": {"auc": auc_cat, "accuracy": acc_cat, "pr_auc": pr_cat, "f1": f1_cat}
-                }
+                # Fit smooth Isotonic / Platt calibration parameters for persisted VCP ensemble blending
+                if vv.any() and len(np.unique(y_eval)) >= 2:
+                    try:
+                        from sklearn.isotonic import IsotonicRegression
+                        from sklearn.linear_model import LogisticRegression
+                        p_parts = [model_xgb.predict_proba(X_eval)[:, 1], model_lgb.predict_proba(X_eval)[:, 1]]
+                        if model_cat is not None:
+                            p_parts.append(model_cat.predict_proba(X_eval)[:, 1])
+                        blend_eval = np.mean(p_parts, axis=0)
+                        pos_eval = int(np.sum(y_eval == 1))
+                        if len(blend_eval) >= 150 and pos_eval >= 20:
+                            iso = IsotonicRegression(out_of_bounds='clip', y_min=0.0, y_max=1.0).fit(blend_eval, y_eval)
+                            x_th = getattr(iso, 'X_thresholds_', None)
+                            y_th = getattr(iso, 'y_thresholds_', None)
+                            if x_th is not None and y_th is not None:
+                                local_calibrations[str(h)] = {
+                                    "type": "isotonic",
+                                    "x_thresholds": [float(xv) for xv in x_th],
+                                    "y_thresholds": [float(yv) for yv in y_th],
+                                }
+                        else:
+                            platt = LogisticRegression(C=1.0, solver='lbfgs', random_state=42).fit(blend_eval.reshape(-1, 1), y_eval)
+                            local_calibrations[str(h)] = {
+                                "type": "platt",
+                                "coef": float(platt.coef_[0][0]),
+                                "intercept": float(platt.intercept_[0]),
+                            }
+                    except Exception as _vcal_e:
+                        logger.debug(f"VCP ML persisted calibration skipped for {market} {h}d: {_vcal_e}")
+
+                with vcp_train_lock:
+                    if market not in self.validation_metrics["vcp_ml"]:
+                        self.validation_metrics["vcp_ml"][market] = {}
+                    self.validation_metrics["vcp_ml"][market][str(h)] = {
+                        "xgb": {"auc": auc_xgb, "accuracy": acc_xgb, "pr_auc": pr_xgb, "f1": f1_xgb},
+                        "lgb": {"auc": auc_lgb, "accuracy": acc_lgb, "pr_auc": pr_lgb, "f1": f1_lgb},
+                        "cat": {"auc": auc_cat, "accuracy": acc_cat, "pr_auc": pr_cat, "f1": f1_cat}
+                    }
 
             with vcp_train_lock:
                 self.models[market] = local_models
                 self.lgb_models[market] = local_lgb_models
-                self.cat_models[market] = local_cat_models
+                if local_cat_models:
+                    self.cat_models[market] = local_cat_models
+                if local_calibrations:
+                    self._ft.ensemble_weights.setdefault("vcp_calibration", {})[market] = local_calibrations
 
         with ThreadPoolExecutor(max_workers=len(MARKETS)) as pool:
             futures = {pool.submit(_train_vcp_market, m, feat_cols): m for m in MARKETS}
@@ -665,11 +720,15 @@ class VCPSurgePredictor:
                 except Exception as e:
                     logger.error(f"VCP ML market {futures[f]} failed: {e}")
 
-        # Save validation metrics to file
+        # Save validation metrics & persisted VCP calibration metadata to file
         try:
-            self.model_dir.mkdir(parents=True, exist_ok=True)
-            with open(self.model_dir / "validation_metrics.json", "w") as f_out:
-                json.dump(self.validation_metrics, f_out, indent=2)
+            with self._save_lock:
+                self.model_dir.mkdir(parents=True, exist_ok=True)
+                with open(self.model_dir / "validation_metrics.json", "w") as f_out:
+                    json.dump(self.validation_metrics, f_out, indent=2)
+                if "vcp_calibration" in self._ft.ensemble_weights:
+                    with open(self.model_dir / "ensemble_weights.json", "w") as f_ew:
+                        json.dump(self._ft.ensemble_weights, f_ew, indent=2)
         except Exception as e:
             logger.error(f"Failed to save validation_metrics.json in VCP ML: {e}")
 
@@ -709,11 +768,13 @@ class VCPSurgePredictor:
         df_all = pd.concat(feats, ignore_index=True)
         market_series = pd.Series(markets)
 
+        active_vcp_horizons = 0
         with warnings.catch_warnings():
             warnings.filterwarnings('ignore', message='.*Falling back to prediction using DMatrix.*')
             for h in SURGE_HORIZONS:
                 col_name = f'vcp_{h}d'
                 res_df[col_name] = 0.0
+                horizon_has_model = False
                 for mkt in set(markets):
                     idx = market_series[market_series == mkt].index
                     if len(idx) > 0:
@@ -779,6 +840,7 @@ class VCPSurgePredictor:
                                 logger.warning(f"VCP ML CatBoost prediction skipped due to feature mismatch: {cat_err}")
 
                         if preds:
+                            horizon_has_model = True
                             total_w = sum(weights)
                             if total_w > 0:
                                 blend_prob = np.zeros(len(idx))
@@ -787,10 +849,11 @@ class VCPSurgePredictor:
                             else:
                                 blend_prob = np.mean(preds, axis=0)
 
-                            # Apply Platt Scaling calibration if coefficient metadata is present from prediction model weights
-                            calib_mkt = case_insensitive_get(self._ft.ensemble_weights.get("calibration", {}), mkt, {})
+                            # Apply persisted VCP calibration first, falling back to shared calibration metadata
+                            vcp_cal_root = self._ft.ensemble_weights.get("vcp_calibration", {}) or self._ft.ensemble_weights.get("calibration", {})
+                            calib_mkt = case_insensitive_get(vcp_cal_root, mkt, {})
                             if not calib_mkt and mkt.upper() in ['KOSPI', 'KOSDAQ']:
-                                calib_mkt = case_insensitive_get(self._ft.ensemble_weights.get("calibration", {}), 'KRX', {})
+                                calib_mkt = case_insensitive_get(vcp_cal_root, 'KRX', {})
                             calib_dict = calib_mkt.get(str(h))
                             if calib_dict is None:
                                 calib_dict = calib_mkt.get(h, {})
@@ -813,66 +876,74 @@ class VCPSurgePredictor:
                             blend_prob_safe = np.clip(np.where(np.isfinite(blend_prob), blend_prob, 0.20), 0.0, 1.0)
                             res_df.loc[idx, col_name] = blend_prob_safe
                         else:
-                            # Use VCP feature heuristic probability fallback (calibrated to ~0.20-0.25 base rate)
+                            # Monotonic VCP feature heuristic probability fallback across [1, 3, 5, 10, 20, 60, 120]d
+                            h_fb_mult = {1: 0.40, 3: 0.55, 5: 0.70, 10: 0.85, 20: 1.00, 60: 1.05, 120: 1.10}.get(h, 1.0)
                             if 'vcp_score' in X_mkt.columns:
                                 vcp_raw = X_mkt['vcp_score']
                                 vcp_val = vcp_raw / 100.0 if float(vcp_raw.max()) > 1.5 else vcp_raw
-                                fallback_prob = np.clip(vcp_val * 0.40 + 0.05, 0.05, 0.45)
+                                fallback_prob = np.clip(vcp_val * 0.40 * h_fb_mult + 0.05, 0.05, 0.48)
                             elif 'range_pct' in X_mkt.columns:
-                                fallback_prob = np.clip((1.0 - (X_mkt['range_pct'] / 50.0)) * 0.40 + 0.05, 0.05, 0.45)
+                                fallback_prob = np.clip((1.0 - (X_mkt['range_pct'] / 50.0)) * 0.40 * h_fb_mult + 0.05, 0.05, 0.48)
                             else:
-                                fallback_prob = 0.20
+                                fallback_prob = np.clip(0.20 * h_fb_mult, 0.05, 0.48)
                             fallback_safe = np.clip(np.where(np.isfinite(fallback_prob), fallback_prob, 0.20), 0.0, 1.0)
                             res_df.loc[idx, col_name] = fallback_safe
+                if horizon_has_model:
+                    active_vcp_horizons += 1
         for h in SURGE_HORIZONS:
             col_name = f'vcp_{h}d'
             if col_name in res_df.columns:
                 res_df[col_name] = pd.to_numeric(res_df[col_name], errors='coerce').fillna(0.20).clip(0.0, 1.0)
+        if active_vcp_horizons >= 2:
+            res_df = regularize_multi_horizon_monotonicity(
+                res_df, horizons=SURGE_HORIZONS, prefix='vcp_', suffix='d'
+            )
 
         return res_df
 
     def save_models(self):
         try:
-            self.model_dir.mkdir(parents=True, exist_ok=True)
-            from src.ai.model_io import save_model
-            from datetime import datetime
-            current_date = datetime.now().strftime("%Y-%m-%d")
-            cols = list(dict.fromkeys(self._ft.ALL_FEATURES + VCP_FEATURES))
+            with self._save_lock:
+                self.model_dir.mkdir(parents=True, exist_ok=True)
+                from src.ai.model_io import save_model
+                from datetime import datetime
+                current_date = datetime.now().strftime("%Y-%m-%d")
+                cols = list(dict.fromkeys(self._ft.ALL_FEATURES + VCP_FEATURES))
 
-            # XGBoost
-            for market, models in self.models.items():
-                for h, model in models.items():
-                    path = self.model_dir / f"vcp_surge_{market}_{h}d.json"
-                    base_model = getattr(model, 'estimator', getattr(model, 'base_estimator', model))
-                    save_model(
-                        base_model,
-                        str(path),
-                        {"market": market, "horizon": h, "train_date": current_date, "model_type": "vcp_xgb_surge"},
-                        feature_names=cols,
-                    )
-            # LightGBM
-            for market, models in self.lgb_models.items():
-                for h, model in models.items():
-                    path = self.model_dir / f"lgb_vcp_surge_{market}_{h}d.txt"
-                    base_model = getattr(model, 'estimator', getattr(model, 'base_estimator', model))
-                    save_model(
-                        base_model,
-                        str(path),
-                        {"market": market, "horizon": h, "train_date": current_date, "model_type": "vcp_lgb_surge"},
-                        feature_names=cols,
-                    )
-            # CatBoost
-            for market, models in self.cat_models.items():
-                for h, model in models.items():
-                    path = self.model_dir / f"cat_vcp_surge_{market}_{h}d.bin"
-                    base_model = getattr(model, 'estimator', getattr(model, 'base_estimator', model))
-                    save_model(
-                        base_model,
-                        str(path),
-                        {"market": market, "horizon": h, "train_date": current_date, "model_type": "vcp_cat_surge"},
-                        feature_names=cols,
-                    )
-            logger.info(f"VCP ML models saved atomically to {self.model_dir}")
+                # XGBoost
+                for market, models in self.models.items():
+                    for h, model in models.items():
+                        path = self.model_dir / f"vcp_surge_{market}_{h}d.json"
+                        base_model = getattr(model, 'estimator', getattr(model, 'base_estimator', model))
+                        save_model(
+                            base_model,
+                            str(path),
+                            {"market": market, "horizon": h, "train_date": current_date, "model_type": "vcp_xgb_surge"},
+                            feature_names=cols,
+                        )
+                # LightGBM
+                for market, models in self.lgb_models.items():
+                    for h, model in models.items():
+                        path = self.model_dir / f"lgb_vcp_surge_{market}_{h}d.txt"
+                        base_model = getattr(model, 'estimator', getattr(model, 'base_estimator', model))
+                        save_model(
+                            base_model,
+                            str(path),
+                            {"market": market, "horizon": h, "train_date": current_date, "model_type": "vcp_lgb_surge"},
+                            feature_names=cols,
+                        )
+                # CatBoost
+                for market, models in self.cat_models.items():
+                    for h, model in models.items():
+                        path = self.model_dir / f"cat_vcp_surge_{market}_{h}d.bin"
+                        base_model = getattr(model, 'estimator', getattr(model, 'base_estimator', model))
+                        save_model(
+                            base_model,
+                            str(path),
+                            {"market": market, "horizon": h, "train_date": current_date, "model_type": "vcp_cat_surge"},
+                            feature_names=cols,
+                        )
+                logger.info(f"VCP ML models saved atomically to {self.model_dir}")
         except Exception as e:
             logger.error(f"Failed to save VCP ML models: {e}")
 
@@ -886,6 +957,8 @@ class VCPSurgePredictor:
                 self.models[market] = {}
                 for h in SURGE_HORIZONS:
                     path = self.model_dir / f"vcp_surge_{market}_{h}d.json"
+                    if not path.exists():
+                        path = self.model_dir / f"vcp_surge_{market.lower()}_{h}d.json"
                     if path.exists():
                         booster = xgb.Booster()
                         booster.load_model(str(path))
@@ -918,6 +991,8 @@ class VCPSurgePredictor:
                 self.lgb_models[market] = {}
                 for h in SURGE_HORIZONS:
                     path = self.model_dir / f"lgb_vcp_surge_{market}_{h}d.txt"
+                    if not path.exists():
+                        path = self.model_dir / f"lgb_vcp_surge_{market.lower()}_{h}d.txt"
                     if path.exists():
                         booster = lgb.Booster(model_file=str(path))
                         model = lgb.LGBMClassifier(**self._surge_lgb_kwargs)
@@ -948,6 +1023,8 @@ class VCPSurgePredictor:
                     self.cat_models[market] = {}
                     for h in SURGE_HORIZONS:
                         path = self.model_dir / f"cat_vcp_surge_{market}_{h}d.bin"
+                        if not path.exists():
+                            path = self.model_dir / f"cat_vcp_surge_{market.lower()}_{h}d.bin"
                         if path.exists():
                             model = cb.CatBoostClassifier()
                             model.load_model(str(path))

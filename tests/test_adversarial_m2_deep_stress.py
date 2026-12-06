@@ -159,7 +159,7 @@ class TestAdversarialM2DeepStress:
             )
             assert math.isclose(L, 0.90, abs_tol=1e-5), f"Day {day} must be 0.90"
 
-        # Day 5: 5th consecutive day with TSR < 0.95 -> expands to 1.25
+        # Day 5: 5th consecutive day with TSR < 0.95 -> expands to 1.85
         hist_5 = [0.90, 0.91, 0.89, 0.92, 0.90]
         L_5 = alloc.evaluate_dynamic_leverage_frontier(
             current_nav=100.0,
@@ -169,7 +169,7 @@ class TestAdversarialM2DeepStress:
             regime="RELIEF_RALLY",
             tsr_history=hist_5,
         )
-        assert math.isclose(L_5, 1.25, abs_tol=1e-5), f"Day 5 must expand to 1.25"
+        assert math.isclose(L_5, 1.85, abs_tol=1e-5), f"Day 5 must expand to 1.85"
 
         # Day 6: Single-day breach (TSR = 0.96) -> immediately drops to 0.90
         hist_6 = [0.91, 0.89, 0.92, 0.90, 0.96]
@@ -196,7 +196,7 @@ class TestAdversarialM2DeepStress:
         )
         assert math.isclose(L_7, 0.90, abs_tol=1e-5), f"Day 7 must remain 0.90"
 
-        # Day 11: 5 new consecutive days with TSR < 0.95 -> expands to 1.25
+        # Day 11: 5 new consecutive days with TSR < 0.95 -> expands to 1.85
         hist_11 = [0.88, 0.90, 0.91, 0.89, 0.87]
         L_11 = alloc.evaluate_dynamic_leverage_frontier(
             current_nav=100.0,
@@ -206,7 +206,7 @@ class TestAdversarialM2DeepStress:
             regime="RELIEF_RALLY",
             tsr_history=hist_11,
         )
-        assert math.isclose(L_11, 1.25, abs_tol=1e-5), f"Day 11 must expand back to 1.25"
+        assert math.isclose(L_11, 1.85, abs_tol=1e-5), f"Day 11 must expand back to 1.85"
 
         # Missing / None / Empty history -> safely clamps to 0.90
         for bad_hist in [None, [], [0.90]]:
@@ -240,7 +240,7 @@ class TestAdversarialM2DeepStress:
         alloc.hwm_peak = 100.0
 
         nav_sweep = np.linspace(100.0, 70.0, 1000)
-        prev_L = 1.25
+        prev_L = 1.85
 
         for nav in nav_sweep:
             dd = (nav - 100.0) / 100.0
@@ -257,7 +257,7 @@ class TestAdversarialM2DeepStress:
 
             # Boundary checks
             if dd >= -0.040:
-                assert math.isclose(L, 1.25, abs_tol=1e-5), f"dd={dd}: expected 1.25, got {L}"
+                assert math.isclose(L, 1.85, abs_tol=1e-5), f"dd={dd}: expected 1.85, got {L}"
             elif dd <= -0.120:
                 assert math.isclose(L, 0.15, abs_tol=1e-5), f"dd={dd}: expected 0.15, got {L}"
             elif dd <= -0.100:
@@ -266,7 +266,7 @@ class TestAdversarialM2DeepStress:
                 assert math.isclose(L, 0.85, abs_tol=1e-5), f"dd={dd}: expected 0.85, got {L}"
             else:
                 # dd in (-0.070, -0.040): linear interpolation
-                expected_L = 1.00 + 0.25 * ((-0.070 - dd) / (-0.030))
+                expected_L = 1.00 + 0.85 * ((-0.070 - dd) / (-0.030))
                 assert math.isclose(L, expected_L, abs_tol=1e-5), f"dd={dd}: expected {expected_L}, got {L}"
 
     def test_hwm_peak_recovery_dynamics(self):
@@ -286,10 +286,10 @@ class TestAdversarialM2DeepStress:
         assert alloc.hwm_peak == 120.0
         assert math.isclose(L_pb, 0.85, abs_tol=1e-5)
 
-        # Breakout to NAV 130 -> new peak 130 -> dd = 0.0 -> L = 1.25
+        # Breakout to NAV 130 -> new peak 130 -> dd = 0.0 -> L = 1.85
         L_bo = alloc.evaluate_dynamic_leverage_frontier(130.0, 15.0, [15.0]*5, 0.90, "BULL_LOW_VOL")
         assert alloc.hwm_peak == 130.0
-        assert math.isclose(L_bo, 1.25, abs_tol=1e-5)
+        assert math.isclose(L_bo, 1.85, abs_tol=1e-5)
 
     # =========================================================================
     # 5. MULTI-GATE INTERACTION & CRISIS FLOOR

@@ -26,7 +26,7 @@ import pandas as pd
 import pytest
 
 try:
-    from trading_system.src.ai.factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_enneacontadigonal_hyperbolic_deadband,
         apply_nonacontadigonal_hyperbolic_deadband,
         apply_quingentaenneacontadigonal_hyperbolic_deadband,
@@ -67,7 +67,7 @@ try:
         RegimeFactorSuppressionEngine,
     )
 except ImportError:
-    import trading_system.src.ai.factor_suppression as _fs
+    import src.ai.factor_suppression as _fs
 
     def _missing_fs(name):
         val = getattr(_fs, name, None)
@@ -116,13 +116,13 @@ except ImportError:
     Phase98FactorSuppressionEngine = getattr(_fs, 'Phase98FactorSuppressionEngine', None)
     RegimeFactorSuppressionEngine = getattr(_fs, 'RegimeFactorSuppressionEngine', None)
 
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     EnsembleScoringEngine,
 )
 
 try:
-    from trading_system.src.ai.ensemble_scorer import (
+    from src.ai.ensemble_scorer import (
         Phase98Coupler,
         Phase98WhittakerDrinfeldCoupler,
         Phase98BorcherdsMoonshineCoupler,
@@ -130,7 +130,7 @@ try:
         compute_phase98_coupling,
     )
 except ImportError:
-    import trading_system.src.ai.ensemble_scorer as _es
+    import src.ai.ensemble_scorer as _es
     def _missing_es(name):
         val = getattr(_es, name, None)
         if val is not None:

@@ -1164,5 +1164,5 @@ FluidForecastResult = PINOFluidForecastResult
 _curr_mod = sys.modules[__name__]
 if "src.ai.pino_fluid_price_discovery" not in sys.modules:
     sys.modules["src.ai.pino_fluid_price_discovery"] = _curr_mod
-if "trading_system.src.ai.pino_fluid_price_discovery" not in sys.modules:
-    sys.modules["trading_system.src.ai.pino_fluid_price_discovery"] = _curr_mod
+if "src.ai.pino_fluid_price_discovery" not in sys.modules:
+    sys.modules["src.ai.pino_fluid_price_discovery"] = _curr_mod

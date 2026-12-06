@@ -66,9 +66,11 @@ class PipelineStrategyContext:
             self.fund_input = self.df_rim_input
 
         if not self.sector_mapping and 'symbol' in self.universe.columns:
-            self.sector_mapping = dict(
-                zip(self.universe['symbol'], self.universe.get('sector', self.universe.get('industry', 'DEFAULT')))
-            )
+            sec_col = 'sector' if 'sector' in self.universe.columns else ('industry' if 'industry' in self.universe.columns else None)
+            if sec_col:
+                self.sector_mapping = dict(zip(self.universe['symbol'], self.universe[sec_col]))
+            else:
+                self.sector_mapping = {s: 'DEFAULT' for s in self.universe['symbol']}
 
 # Backward-compatibility alias
 StrategyContext = PipelineStrategyContext

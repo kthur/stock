@@ -15,11 +15,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.realtime.trade_executor import TradeExecutor, ExecResult
-from trading_system.src.execution import kill_switch
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine
-from trading_system.src.risk.intraday_stop_loss import IntradayStopLossEngine
-from trading_system.src.pipeline.prediction_reporter import (
+from src.realtime.trade_executor import TradeExecutor, ExecResult
+from src.execution import kill_switch
+from src.execution.oms_engine import ExecutionOMSEngine
+from src.risk.intraday_stop_loss import IntradayStopLossEngine
+from src.pipeline.prediction_reporter import (
     save_strategy_predictions_report,
     slice_top_dataframe,
 )

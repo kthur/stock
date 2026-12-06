@@ -269,7 +269,7 @@ class AccountReconciliationEngine:
                 self.borrow_model = BorrowDynamicsModel()
             except Exception:
                 try:
-                    from trading_system.src.risk.borrow_dynamics_model import BorrowDynamicsModel
+                    from src.risk.borrow_dynamics_model import BorrowDynamicsModel
                     self.borrow_model = BorrowDynamicsModel()
                 except Exception:
                     self.borrow_model = None

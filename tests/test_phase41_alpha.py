@@ -3,7 +3,7 @@ import math
 import numpy as np
 import pandas as pd
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_centatriacontaoctagonal_hyperbolic_deadband,
     compute_phase41_hyperconvex_rank_modulation,
     compute_phase41_rank_warping,
@@ -12,7 +12,7 @@ from trading_system.src.ai.factor_suppression import (
     apply_smooth_deadband_attenuation,
     apply_octacontatetragonal_hyperbolic_deadband,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     DrinfeldLafforgueFarguesFontaineCoupler,
     DrinfeldLafforgueFarguesFontaineFactorCoupler,
     DrinfeldLafforgueCoupler,

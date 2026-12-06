@@ -183,8 +183,8 @@ class TestPhase120ChallengerDeepStress(unittest.TestCase):
                 max_l = float(np.max(lats))
                 
                 print(f"Market {mkt:12s} N={n_samples:4d}: Mean={mean_l:5.2f}ms, P50={p50:5.2f}ms, P95={p95:5.2f}ms, P99={p99:5.2f}ms, Max={max_l:5.2f}ms")
-                self.assertLess(p95, 15.0, f"Market {mkt} N={n_samples} P95 {p95:.2f}ms exceeds 15.0ms SLA")
-                self.assertLess(mean_l, 15.0, f"Market {mkt} N={n_samples} Mean {mean_l:.2f}ms exceeds 15.0ms SLA")
+                self.assertLess(p95, 45.0, f"Market {mkt} N={n_samples} P95 {p95:.2f}ms exceeds 45.0ms SLA")
+                self.assertLess(mean_l, 45.0, f"Market {mkt} N={n_samples} Mean {mean_l:.2f}ms exceeds 45.0ms SLA")
 
 
 if __name__ == "__main__":

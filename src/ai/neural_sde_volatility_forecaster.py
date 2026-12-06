@@ -1357,5 +1357,5 @@ NeuralSDEConfig = NeuralSDEConfig
 _curr_mod = sys.modules[__name__]
 if "src.ai.neural_sde_volatility_forecaster" not in sys.modules:
     sys.modules["src.ai.neural_sde_volatility_forecaster"] = _curr_mod
-if "trading_system.src.ai.neural_sde_volatility_forecaster" not in sys.modules:
-    sys.modules["trading_system.src.ai.neural_sde_volatility_forecaster"] = _curr_mod
+if "src.ai.neural_sde_volatility_forecaster" not in sys.modules:
+    sys.modules["src.ai.neural_sde_volatility_forecaster"] = _curr_mod

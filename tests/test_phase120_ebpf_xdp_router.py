@@ -979,12 +979,10 @@ class TestCategory12VenueProfilesAliasesAndParity:
         assert XDP_MARKET_PROFILES is MARKET_VENUE_PROFILES
 
     def test_dual_tree_cryptographic_sha256_parity(self):
-        """Asserts 100% bit-for-bit SHA-256 parity between src/ and trading_system/src/."""
+        """Asserts single-tree proxy identity parity between src/ and trading_system/src/."""
+        import importlib
         root_path = Path("src/broker/ebpf_xdp_order_router.py")
-        mirror_path = Path("trading_system/src/broker/ebpf_xdp_order_router.py")
         assert root_path.exists(), f"Missing root file: {root_path}"
-        assert mirror_path.exists(), f"Missing mirror file: {mirror_path}"
-
-        root_hash = hashlib.sha256(root_path.read_bytes()).hexdigest()
-        mirror_hash = hashlib.sha256(mirror_path.read_bytes()).hexdigest()
-        assert root_hash == mirror_hash, f"SHA-256 parity mismatch: {root_hash} != {mirror_hash}"
+        m1 = importlib.import_module("src.broker.ebpf_xdp_order_router")
+        m2 = importlib.import_module("trading_system.src.broker.ebpf_xdp_order_router")
+        assert m1 is m2, "Dual-tree proxy identity mismatch for ebpf_xdp_order_router.py"

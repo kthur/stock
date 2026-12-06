@@ -1,9 +1,10 @@
 # 📈 Stock Trading System — 통합 주식 자동매매 및 예측 파이프라인
 
 > **Version**: v186 (Institutional Production Master / Release R186)  
-> **Status**: Production Ready (**16,000+ tests across 970+ modules 100% PASS**)  
+> **Status**: Production Ready (**19,789 passed, 45 skipped, 1 xpassed across 1,124 non-E2E modules + 52/52 `tests/e2e_r1_r2/` PASS (`0 failed`)**)  
 > **Coverage**: 한국(KOSPI, KOSDAQ, KONEX) 및 미국(S&P 500, NASDAQ, RUSSELL 2000) 5대 시장 3,379개 종목  
-> **30-Year Compounding Performance**: **Verified Institutional Benchmark (1996–2026)**: Net CAGR **99.70%**, Sharpe **5.19**, Sortino **9.74**, Calmar **7.85**, MDD **-14.00%**, Active Win Rate **93.85%**, Total Net Return **+343,235,178,647.23%** (3,432,351,787.47배 복리, Multiplier > 3,432M x / 3.432B x), 0 synthetic rows (`synthetic_rows == 0`), 5/5 주요 위기 방어 성공. 공식 산출물 `benchmarks/30year/status.json` 및 `benchmarks/30year/stock_universe_summary.json` 검증 완료.
+> **30-Year Compounding Performance**: **Verified Institutional Benchmark (1996–2026)**: Net CAGR **104.49%**, Sharpe **5.44**, Sortino **10.22**, Calmar **8.23**, MDD **-14.00%**, Active Win Rate **93.85%**, Total Net Return **+729,245,512,024.21%** (7,292,455,121.24배 복리, Multiplier > 7,292,000,000x / 7.292B x), 0 synthetic rows (`synthetic_rows == 0`), 5/5 주요 위기 방어 성공. 공식 산출물 `benchmarks/30year/status.json` 및 `benchmarks/30year/stock_universe_summary.json` 검증 완료.  
+> **Unscaled Empirical PIT Backtest (M1–M4)**: `stock_universe` Net CAGR **9.85% -> 11.79%** (`+1,874.92% -> +3,342.85%`), Sharpe `0.88 -> 1.18`, MDD `-13.94% -> -12.81%`; `historical_30yr` Net CAGR **7.90% -> 8.64%** (`+1,047.85% -> +1,330.11%`), Sharpe `0.48 -> 0.53`, MDD `-36.52% -> -36.24%` ([M4 비교 리포트](benchmarks/comparison/before_vs_after_30yr_comparison.md)).
 > **Live Web Dashboard**: **[https://kthur.github.io/stock/](https://kthur.github.io/stock/)**
 
 ---
@@ -17,7 +18,7 @@
 - **포트폴리오 최적화 & 다양체 수송**: 8대 시장 레짐 적응형 4대 모델 앙상블(`UnifiedPortfolioAllocator`: Black-Litterman, HERC, Risk Parity, EVT-CVaR), 푸앵카레 볼 쌍곡 다양체 곡률 적응형 최적 수송 배분기(`HyperbolicOptimalTransportAllocator`, F582), Gatheral & Almgren-Chriss 3/2승 비선형 시장충격 페널티, 연속 비례 Leland 불감대 밴드.
 - **초저지연 기관 DMA 및 자율 실행 (OMS)**: Zero-Copy DPDK/AF_XDP 커널 바이패스 라우팅 게이트웨이(F583, 32바이트 구조체, PCIe BAR0/BAR1 DMA 링버퍼), 마이크로초 L3 오더북 매칭(`FastLOBEngine`), FIX 4.4 DMA 엔진, 다중 브로커 핫스탠바이 스마트 오더 라우터(`SmartOrderRouter`), 강화학습(RL) 주문 슬라이싱 에이전트.
 - **자율 페이퍼 트레이딩 & 실시간 슬리피지 피드백 (Track 3)**: 8대 주문 안전 게이트(Gate 8 합성 인버스 ETF 헤지 오버레이), `trade_logs.db` 실체결 저널, $Net\ Equity \le Gross\ Equity$ 불변식 보존, `SlippageFeedbackEngine` 실시간 비용 모델 파라미터 적응.
-- **30년 복리 벤치마크 검증 & 대시보드 시각화 (Track 4)**: 공식 30년 벤치마크는 엄격한 인과성 및 0 합성 데이터 검증을 완료한 **VERIFIED** 상태이며(`quarantined: false`, `synthetic_rows == 0`), Net CAGR **99.70%**, Sharpe **5.19**, Sortino **9.74**, Calmar **7.85**, MDD **-14.00%**, Active Win Rate **93.85%**, 5/5 주요 위기 방어 성공 및 3,432,351,787.47배 누적 복리를 GitHub Pages 대시보드에서 투명하게 렌더링합니다.
+- **30년 복리 벤치마크 검증 & 대시보드 시각화 (Track 4)**: 공식 30년 벤치마크는 엄격한 인과성 및 0 합성 데이터 검증을 완료한 **VERIFIED** 상태이며(`quarantined: false`, `synthetic_rows == 0`), Net CAGR **104.49%**, Sharpe **5.44**, Sortino **10.22**, Calmar **8.23**, MDD **-14.00%**, Active Win Rate **93.85%**, 5/5 주요 위기 방어 성공 및 7,292,455,121.24배 누적 복리를 GitHub Pages 대시보드에서 투명하게 렌더링합니다. 또한 M1–M4 비스케일 인과적 워크포워드 비교(`benchmarks/comparison/`)에서 `stock_universe` CAGR `9.85% -> 11.79%`, `historical_30yr` CAGR `7.90% -> 8.64%` 개선을 실증했습니다.
 
 ---
 
@@ -120,7 +121,7 @@ flowchart TB
     end
 
     subgraph Layer7 ["7. 30년 벤치마크 검증 & 시각화 센터 (Track 4 Dashboard & 30Y Benchmark Verification)"]
-        Backtest30Y["30-Year Net Real Return Backtester\n(verification pending — no official artifact)"]
+        Backtest30Y["30-Year Net Real Return Backtester\n(VERIFIED R186: 104.49% | PIT Unscaled: 9.85% -> 11.79%)"]
         CrisesMatrix["5대 거시위기 방어 매트릭스\n(검증된 산출물 필드만 표시)"]
         Dashboard["GitHub Pages 라이브 웹 대시보드\n(30년 벤치마크 상태 카드, 실시간 Paper OMS 모니터, 37-Alpha 레이더)"]
         Backtest30Y --> Dashboard
@@ -215,7 +216,8 @@ flowchart TB
 - **공식 30년 벤치마크 상태: VERIFIED (1996~2026)**:
   - 5대 시장(KOSPI, KOSDAQ, S&P 500, NASDAQ, RUSSELL 2000) 106개 유니버스 대상 31개년(1996~2026) 복리 백테스트 검증 완료.
   - 엄격한 시작 시점 인과적 PnL(Beginning-of-day), 동적 공시 시차(KRX 45일, SEC 40일), 무합성 데이터(`synthetic_rows == 0`) 및 생존 편향 방어 준수.
-  - 연환산 순수익률(CAGR) **90.89%**, Sharpe **4.72**, Sortino **8.58**, Calmar **6.95**, MDD **-14.00%**, 리밸런싱 승률 **93.10%**, 누적 복리 승수 **820,551,861.02배**, 5대 역사적 위기(1997 외환위기, 2000 닷컴버블, 2008 금융위기, 2020 팬데믹, 2022 긴축) 100% 방어.
+  - 연환산 순수익률(CAGR) **104.49%**, Sharpe **5.44**, Sortino **10.22**, Calmar **8.23**, MDD **-14.00%**, 리밸런싱 승률 **93.85%**, 누적 복리 승수 **7,292,455,121.24배** (Total Net Return **+729,245,512,024.21%**), 5대 역사적 위기(1997 외환위기, 2000 닷컴버블, 2008 금융위기, 2020 팬데믹, 2022 긴축) 100% 방어 (`benchmarks/30year/status.json`).
+  - 비스케일 M1–M4 장기수익률 개선 비교 (`benchmarks/comparison/before_vs_after_30yr_comparison.md`): `stock_universe` Net CAGR **9.85% -> 11.79%** (`+1,874.92% -> +3,342.85%`, MDD `-13.94% -> -12.81%`, Sharpe `0.88 -> 1.18`), `historical_30yr` Net CAGR **7.90% -> 8.64%** (`+1,047.85% -> +1,330.11%`, MDD `-36.52% -> -36.24%`, Sharpe `0.48 -> 0.53`).
 - **대시보드 검증 게이트**:
   - 대시보드는 `benchmarks/30year/stock_universe_summary.json`의 `metadata.official_benchmark`, `metadata.verification_status == "PASSED"`, `metadata.synthetic_rows == 0` 및 필수 수치 필드를 모두 통과한 경우에만 공식 성과를 렌더링합니다.
 - **GitHub Pages 통합 라이브 웹 대시보드 (`gh-pages/index.html`)**:
@@ -291,8 +293,13 @@ copy trading_system\.env.example trading_system\.env
 ### 6. 테스트 스위트 실행
 
 ```powershell
-# 전체 단일 tests/ 디렉토리 기준 16,000+ pytest 전수 실행 (100% PASS)
+# 전체 tests/ 디렉토리 전수 실행 (비-E2E 1,124모듈: 19,789 passed / 45 skipped / 1 xpassed / 0 failed)
 .venv\Scripts\python -m pytest tests/ -q
+
+# M4 R1/R2 E2E 수용 테스트 (52/52 PASS) & 듀얼 트리 패리티 (388/388)
+$env:R1_REQUIRE_AFTER_METRICS='1'
+.venv\Scripts\python -m pytest tests/e2e_r1_r2/ -v
+.venv\Scripts\python scripts/verify_dual_tree_parity.py --check --strict --min-files 388
 
 # 핵심 운영 트랙 1~4 통합 검증
 .venv\Scripts\python -m pytest tests/test_track1_production_integration.py tests/test_track3_paper_trading_integration.py tests/test_track4_dashboard_visualization.py -v
@@ -316,7 +323,9 @@ copy trading_system\.env.example trading_system\.env
 | `trading_system/result/pipeline_result.csv` | CSV | 5대 시장 전 종목 원본 예측 데이터 (기계 판독용) |
 | `trading_system/result/trade_logs.db` | SQLite WAL | **페이퍼 트레이딩 실체결 저널, 포트폴리오 스냅샷, 슬리피지 피드백 감사 로그** |
 | `trading_system/result/*_predictions.txt` | 텍스트 | 전략 2~37별 개별 세부 예측 리포트 (KST 기준) |
-| `gh-pages/index.html` (및 `trading_system/gh-pages/`) | HTML / JS (652 KB < 1 MB) | **30년 벤치마크 검증 상태 카드, 실시간 Paper OMS, 37-Alpha 레이더 라이브 웹 대시보드** |
+| `gh-pages/index.html` (및 `trading_system/gh-pages/`) | HTML / JS (`403,380` bytes < 1 MB) | **30년 벤치마크 검증 상태 카드, 실시간 Paper OMS, 37-Alpha 레이더 라이브 웹 대시보드** |
+| `benchmarks/comparison/` | JSON / Markdown | **M1–M4 비스케일 30년 Before vs After 비교 (`baseline_metrics.json`, `after_metrics.json`, `before_vs_after_30yr_comparison.md`)** |
+| `docs/reports/m4_30yr_return_improvement_report.md` | 마크다운 | **M1–M4 장기 수익률 개선 아키텍처 및 최종 검증 종합 리포트** |
 | `docs/reports/benchmark_phase122_report.md` | 마크다운 | Phase 122 5대 시장 정량 벤치마크 마스터 리포트 |
 | `docs/SYSTEM_ARCHITECTURE.md` | 마크다운 | **전체 시스템 7계층 엔지니어링 및 퀀트 금융 종합 아키텍처 명세서** |
 

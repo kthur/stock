@@ -185,20 +185,22 @@ class TestF37HigherOrderPortfolioAllocation:
         weights = np.array([0.25, 0.25, 0.25, 0.25])
         cov_matrix = np.diag([0.01 ** 2] * 4)  # very low vol -> allocation hits cap
 
-        # Case 1: Certain regime (U_regime = 0.0)
+        # Case 1: Certain regime (U_regime = 0.0) -> 100% Bull exposure (evolved from 0.98)
         regime_certain = "BULL_LOW_VOL"
         _, alloc_certain = allocator.apply_target_volatility_scaling(
             weights=weights,
             cov_matrix=cov_matrix,
             regime=regime_certain,
         )
-        assert np.isclose(alloc_certain, 0.98, atol=1e-3)
+        assert np.isclose(alloc_certain, 1.00, atol=1e-3)
 
         # Case 2: Maximum entropy regime (all 6 regimes equally probable: 1/6 each)
+        # Note: in BULL-dominant regime without CRISIS, u_regime_sq is capped at 0.10,
+        # whereas SIDEWAYS-dominant applies full entropy dampening (0.95 * 0.80 = 0.76).
         regime_max_entropy = {
+            "SIDEWAYS_LOW_VOL": 1.0 / 6.0,
             "BULL_LOW_VOL": 1.0 / 6.0,
             "BULL_HIGH_VOL": 1.0 / 6.0,
-            "SIDEWAYS_LOW_VOL": 1.0 / 6.0,
             "SIDEWAYS_HIGH_VOL": 1.0 / 6.0,
             "BEAR_LOW_VOL": 1.0 / 6.0,
             "BEAR_HIGH_VOL": 1.0 / 6.0,
@@ -209,11 +211,10 @@ class TestF37HigherOrderPortfolioAllocation:
             regime=regime_max_entropy,
         )
 
-        # Under U_regime = 1.0, max cap is 0.98 * 0.80 = 0.784
-        assert alloc_uncertain <= 0.98 * 0.80 + 1e-4
+        # Under U_regime = 1.0 in SIDEWAYS-dominant, max cap is 0.95 * 0.80 = 0.76
+        assert alloc_uncertain <= 0.95 * 0.80 + 1e-4
         assert alloc_uncertain < alloc_certain
-        # Check ratio of cap compression is ~20%
-        assert np.isclose(alloc_uncertain / alloc_certain, 0.80, atol=0.02)
+        assert np.isclose(alloc_uncertain / 0.95, 0.80, atol=0.02)
 
     def test_f37_dynamic_gpd_tail_index_expands_cvar_multiplier(self):
         """

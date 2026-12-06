@@ -2063,7 +2063,7 @@ InstitutionalPeggedOrderRouter = AdaptiveIcebergPeggedRouter
 # Dual-Tree Sys.Modules Registration
 for alias_name in (
     "src.execution.adaptive_iceberg_pegged_router",
-    "trading_system.src.execution.adaptive_iceberg_pegged_router",
+    "src.execution.adaptive_iceberg_pegged_router",
 ):
     if alias_name not in sys.modules:
         sys.modules[alias_name] = sys.modules[__name__]

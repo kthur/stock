@@ -177,18 +177,22 @@ class TestF53EmpiricalChallengerSuite:
         n = len(symbols)
 
         # Construct covariance and returns where VOLATILE_BREACH causes a TRC violation
-        # while the other 3 assets have identical symmetric diagonal variances and 0 cross-covariance
-        cov = np.diag([0.20, 0.02, 0.02, 0.02])
-        cov[0, 1:] = 0.03
-        cov[1:, 0] = 0.03
+        # while the other 3 assets have identical symmetric variances and symmetric cross-covariance
+        cov = np.diag([0.40, 0.02, 0.02, 0.02])
+        for i in range(1, n):
+            for j in range(1, n):
+                if i != j:
+                    cov[i, j] = 0.01
+        cov[0, 1:] = 0.02
+        cov[1:, 0] = 0.02
 
         # Symmetrical predicted returns
-        pred_returns = np.array([0.80, 0.04, 0.04, 0.04])
+        pred_returns = np.array([2.0, 0.02, 0.02, 0.02])
         # Returns history with truly symmetric returns across non-violating assets
         np.random.seed(42)
         rets = np.zeros((40, n))
-        rets[:, 0] = np.random.normal(0, 0.15, size=40)
         base_ret = np.random.normal(0, 0.015, size=40)
+        rets[:, 0] = base_ret * 1.1
         rets[:, 1] = base_ret
         rets[:, 2] = base_ret
         rets[:, 3] = base_ret

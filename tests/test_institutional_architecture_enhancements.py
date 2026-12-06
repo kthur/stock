@@ -91,8 +91,8 @@ class TestInstitutionalArchitectureEnhancements(unittest.TestCase):
         self.assertEqual(MARKET_COST_REGISTRY["SP500"]["stt"], 0.00003)
 
     def test_coverage_analyzer_registered_strategy_count(self):
-        """Verify StrategyCoverageAnalyzer dynamically discovers all 37 non-standalone strategies."""
-        self.assertEqual(self.coverage_analyzer.strategy_count, 37)
+        """Verify StrategyCoverageAnalyzer dynamically discovers all 71 non-standalone strategies."""
+        self.assertEqual(self.coverage_analyzer.strategy_count, 71)
         self.assertNotIn("opening_auction_arbitrage", self.coverage_analyzer.strategies)
         self.assertIn("dual_correction", self.coverage_analyzer.strategies)
         self.assertIn("index_rebalance", self.coverage_analyzer.strategies)

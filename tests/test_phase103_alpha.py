@@ -32,7 +32,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_sexcentoduotrigesimal_hyperbolic_deadband,
     apply_sexcentoduotrigesimal_deadband,
     apply_hexacosiatriacontadigonal_hyperbolic_deadband,
@@ -75,7 +75,7 @@ from trading_system.src.ai.factor_suppression import (
     RegimeFactorSuppressionEngine,
 )
 
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     EnsembleScoringEngine,
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     Phase103Coupler,
@@ -89,7 +89,7 @@ from trading_system.src.ai.ensemble_scorer import (
     f_out_103,
 )
 
-from trading_system.src.ai.prediction_model import (
+from src.ai.prediction_model import (
     OnDevicePredictionModel,
     isotonic_pava,
     regularize_multi_horizon_monotonicity,

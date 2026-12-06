@@ -10,8 +10,8 @@ if str(root_dir) not in sys.path:
     sys.path.insert(0, str(root_dir))
 
 import pandas as pd
-from trading_system.src.execution.slippage_feedback import SlippageMetrics
-from trading_system.src.ai.ensemble_scorer import EnsembleScoringEngine
+from src.execution.slippage_feedback import SlippageMetrics
+from src.ai.ensemble_scorer import EnsembleScoringEngine
 
 def main():
     print("=== EMPIRICAL VERIFICATION DATA REPORT ===")

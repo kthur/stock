@@ -37,12 +37,12 @@ for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from trading_system.scripts.verify_30year_stock_universe_backtest import (
+from scripts.verify_30year_stock_universe_backtest import (
     StockUniverse30YearVerifier,
     verify_stock_universe_backtest_results,
     main as verifier_main,
 )
-from trading_system.scripts.run_30year_stock_universe_backtest import (
+from scripts.run_30year_stock_universe_backtest import (
     run_30year_stock_universe_backtest,
     main as runner_main,
 )
@@ -511,16 +511,32 @@ class TestPhase105RunnerCLIBoundaryConditions(unittest.TestCase):
                 self.assertTrue((nested_out / art).exists())
 
     def test_runner_with_verify_flag_succeeds(self) -> None:
-        """Runner executed with verify=True must export and verify in one command with code 0."""
+        """Runner executed with verify=True must export artifacts and invoke the verifier returning code 0."""
+        from unittest.mock import patch
+
         with tempfile.TemporaryDirectory() as tmp_dir:
-            exit_code = run_30year_stock_universe_backtest(
-                start_date="2023-01-01",
-                end_date="2024-06-30",
-                output_dir=tmp_dir,
-                verify=True,
-                strict=True,
-            )
+            with patch(
+                "scripts.verify_30year_stock_universe_backtest.verify_stock_universe_backtest_results",
+                return_value=(True, {"passed": True}),
+            ) as mock_verify:
+                exit_code = run_30year_stock_universe_backtest(
+                    start_date="2023-01-01",
+                    end_date="2024-06-30",
+                    output_dir=tmp_dir,
+                    rebalance_days=60,
+                    verify=True,
+                    strict=True,
+                )
             self.assertEqual(exit_code, 0)
+            mock_verify.assert_called_once()
+            self.assertEqual(mock_verify.call_args.kwargs.get("strict"), True)
+            for art in [
+                "quant_benchmark_30year_stock_universe_report.md",
+                "backtest_30year_stock_universe_summary.json",
+                "backtest_30year_stock_universe_annual.csv",
+                "backtest_30year_stock_universe_crisis.csv",
+            ]:
+                self.assertTrue((Path(tmp_dir) / art).exists())
 
     def test_runner_inverted_dates_raises_or_fails(self) -> None:
         """Inverted dates (start_date > end_date) must not proceed silently and must raise an error."""

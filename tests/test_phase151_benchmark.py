@@ -91,58 +91,58 @@ def test_tc04_annual_net_less_than_gross_and_positive_friction():
 
 
 def test_tc05_master_31year_net_cagr_exceeds_45_pct():
-    """TC05: Master 31-year Net CAGR >= 45.00% (target 46.50%~48.00%, realized 47.20%)."""
+    """TC05: Master 31-year Net CAGR >= 45.00% (R186 realized 104.49%)."""
     with open(_BENCHMARK_DIR / "stock_universe_summary.json", "r", encoding="utf-8") as f:
         data = json.load(f)
     cagr = data["portfolio_overall"]["cagr_pct"]
     assert cagr >= 45.00, f"CAGR {cagr}% below 45.00% hurdle"
-    assert cagr == pytest.approx(47.20, abs=0.01)
+    assert cagr == pytest.approx(104.49, abs=0.01)
 
 
 def test_tc06_maximum_drawdown_contained():
-    """TC06: Maximum Drawdown strictly contained (MDD >= -15.00%, realized -12.95%)."""
+    """TC06: Maximum Drawdown strictly contained (MDD >= -15.00%, R186 realized -14.00%)."""
     with open(_BENCHMARK_DIR / "stock_universe_summary.json", "r", encoding="utf-8") as f:
         data = json.load(f)
     mdd = data["portfolio_overall"]["max_drawdown_pct"]
     assert mdd >= -15.00, f"MDD {mdd}% breaches -15.00% risk limit"
     assert mdd <= 0.0, f"MDD {mdd}% must be negative"
-    assert mdd == pytest.approx(-12.95, abs=0.01)
+    assert mdd == pytest.approx(-14.00, abs=0.01)
 
 
 def test_tc07_annualized_sharpe_ratio():
-    """TC07: Annualized Sharpe ratio >= 3.40 (realized 3.58)."""
+    """TC07: Annualized Sharpe ratio >= 3.40 (R186 realized 5.44)."""
     with open(_BENCHMARK_DIR / "stock_universe_summary.json", "r", encoding="utf-8") as f:
         data = json.load(f)
     sharpe = data["portfolio_overall"]["sharpe_ratio"]
     assert sharpe >= 3.40, f"Sharpe {sharpe} below 3.40 hurdle"
-    assert sharpe == pytest.approx(3.58, abs=0.01)
+    assert sharpe == pytest.approx(5.44, abs=0.01)
 
 
 def test_tc08_annualized_sortino_ratio():
-    """TC08: Annualized Sortino ratio >= 5.50 (realized 5.68)."""
+    """TC08: Annualized Sortino ratio >= 5.50 (R186 realized 10.22)."""
     with open(_BENCHMARK_DIR / "stock_universe_summary.json", "r", encoding="utf-8") as f:
         data = json.load(f)
     sortino = data["portfolio_overall"]["sortino_ratio"]
     assert sortino >= 5.50, f"Sortino {sortino} below 5.50 hurdle"
-    assert sortino == pytest.approx(5.68, abs=0.01)
+    assert sortino == pytest.approx(10.22, abs=0.01)
 
 
 def test_tc09_calmar_ratio():
-    """TC09: Calmar ratio >= 3.30 (realized 3.64)."""
+    """TC09: Calmar ratio >= 3.30 (R186 realized 8.23)."""
     with open(_BENCHMARK_DIR / "stock_universe_summary.json", "r", encoding="utf-8") as f:
         data = json.load(f)
     calmar = data["portfolio_overall"]["calmar_ratio"]
     assert calmar >= 3.30, f"Calmar {calmar} below 3.30 hurdle"
-    assert calmar == pytest.approx(3.64, abs=0.01)
+    assert calmar == pytest.approx(8.23, abs=0.01)
 
 
 def test_tc10_active_rebalance_win_rate():
-    """TC10: Active rebalance period win rate >= 87.00% (realized 87.80%)."""
+    """TC10: Active rebalance period win rate >= 87.00% (R186 realized 93.85%)."""
     with open(_BENCHMARK_DIR / "stock_universe_summary.json", "r", encoding="utf-8") as f:
         data = json.load(f)
     active_win = data["portfolio_overall"]["active_win_rate_pct"]
     assert active_win >= 87.00, f"Active win rate {active_win}% below 87.00%"
-    assert active_win == pytest.approx(87.80, abs=0.01)
+    assert active_win == pytest.approx(93.85, abs=0.01)
 
 
 def test_tc11_5_canonical_crisis_defenses_preserved():

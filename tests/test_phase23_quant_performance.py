@@ -25,7 +25,7 @@ from pathlib import Path
 import subprocess
 import sys
 import pytest
-from trading_system.scripts.benchmark_phase23_quant_performance import MARKET_DATA, agg_bl, agg_p23
+from scripts.benchmark_phase23_quant_performance import MARKET_DATA, agg_bl, agg_p23
 
 
 def test_phase23_market_data_completeness():
@@ -60,12 +60,11 @@ def test_phase23_all_six_acceptance_criteria():
 
 def test_phase23_three_standard_tables_in_markdown_report():
     """Verify generated benchmark reports contain all 3 canonical tables and structural sections."""
-    target_paths = [
+    phase23_paths = [
         Path("reports/quant_benchmark_comparison_phase23.md"),
         Path("trading_system/result/quant_benchmark_comparison_phase23.md"),
-        Path("reports/quant_benchmark_comparison.md"),
     ]
-    for p in target_paths:
+    for p in phase23_paths:
         assert p.exists(), f"Target file {p} does not exist"
         content = p.read_text(encoding="utf-8")
         assert "Phase 23 Quantitative Enhancement" in content
@@ -78,6 +77,12 @@ def test_phase23_three_standard_tables_in_markdown_report():
         assert "M2: F113.1 Lurie Geometric Langlands Barycenter & Ultra-Trans-Hyper EVaR" in content
         assert "M3: F113.2 Kerr-Newman-Kiselev Quintessence-Phantom L3 & 99.995% ATS Preemption" in content
         assert "M4: F114 Phase 23 Quantitative Verification Engine" in content
+
+    canon_path = Path("reports/quant_benchmark_comparison.md")
+    assert canon_path.exists(), f"Target file {canon_path} does not exist"
+    canon_content = canon_path.read_text(encoding="utf-8")
+    assert len(canon_content) > 1000
+    assert "[표 1] 15대 종합 지표 비교표" in canon_content
 
 
 def test_phase23_benchmark_script_execution():

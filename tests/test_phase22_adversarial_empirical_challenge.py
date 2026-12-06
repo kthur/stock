@@ -46,7 +46,7 @@ import pandas as pd
 import pytest
 from scipy.stats import spearmanr, cauchy, pareto, t as student_t
 
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     apply_doquinquagintagonal_hyperbolic_deadband,
     apply_smooth_deadband_attenuation,
     compute_phase22_hyperconvex_rank_modulation,
@@ -54,18 +54,18 @@ from trading_system.src.ai.ensemble_scorer import (
     CondensedMathematicsCoupler,
     EnsembleScoringEngine,
 )
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_doquinquagintagonal_hyperbolic_deadband as fs_doquinquagintagonal_deadband,
     apply_smooth_deadband_attenuation as fs_smooth_deadband,
 )
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
-from trading_system.src.core.fast_lob_engine import (
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.risk.portfolio_allocator import PortfolioAllocator
+from src.core.fast_lob_engine import (
     FastOrderBookMatchingEngine,
     DeepHawkesArrivalProcess,
 )
-from trading_system.src.execution.smart_order_router import SmartOrderRouter
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
+from src.execution.smart_order_router import SmartOrderRouter
+from src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
 
 
 # =============================================================================

@@ -1,11 +1,11 @@
 import numpy as np
 import pandas as pd
-from trading_system.src.ai.cpcv_stress_tester import (
+from src.ai.cpcv_stress_tester import (
     CPCVStressTester,
     StressTestReport,
     run_historical_stress_test,
 )
-from trading_system.src.risk.risk_manager import RiskManager, RiskLevel
+from src.risk.risk_manager import RiskManager, RiskLevel
 
 
 def test_generate_purged_folds_combinatorics():

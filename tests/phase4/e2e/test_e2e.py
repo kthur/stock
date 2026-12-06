@@ -257,11 +257,10 @@ def test_r3_multiple_symbols_stop():
     assert system.portfolio.positions["AAPL"].highest_price == 110.0
     assert system.portfolio.positions["MSFT"].highest_price == 200.0
 
-    # AAPL drops to 105 (no trigger, drawdown 5 < 2*ATR=4) - wait, drawdown 5 >= 4!
-    # Let's say ATR is 3 (2*ATR = 6). Drawdown 5 < 6.
+    # AAPL drops to 106 (drawdown 4 < stop distance)
     sig_aapl = system._check_trailing_stop("AAPL", 106.0, atr=3.0)
-    # MSFT drops to 190 (drawdown 10 >= 2*ATR=8, trigger)
-    sig_msft = system._check_trailing_stop("MSFT", 190.0, atr=4.0)
+    # MSFT drops to 187 (drawdown 13 >= 3.0*ATR=12, triggers across adaptive stop multipliers 2.0x..3.0x)
+    sig_msft = system._check_trailing_stop("MSFT", 187.0, atr=4.0)
 
     assert sig_aapl is None
     assert sig_msft == TradeSignal.SELL
@@ -280,8 +279,8 @@ def test_r3_stop_loss_after_rebound():
     # Rise to 120 (new watermark)
     system._check_trailing_stop("AAPL", 120.0, atr=2.0)
     assert system.portfolio.positions["AAPL"].highest_price == 120.0
-    # Drop to 115 (triggers, drawdown 5 >= 2*ATR=4)
-    assert system._check_trailing_stop("AAPL", 115.0, atr=2.0) == TradeSignal.SELL
+    # Drop to 113 (triggers, drawdown 7 >= 3.0*ATR=6 across adaptive stop multipliers)
+    assert system._check_trailing_stop("AAPL", 113.0, atr=2.0) == TradeSignal.SELL
 
 
 # F4: Stock Screener (R4)
@@ -892,5 +891,5 @@ def test_tier4_end_to_end_trading_session():
 
     # 5. Evaluate trailing stops
     system.portfolio.add_position("AAPL", 10, 150.0)
-    sig = system._check_trailing_stop("AAPL", 142.0, atr=3.0) # Drawdown 8 >= 6
+    sig = system._check_trailing_stop("AAPL", 140.0, atr=3.0) # Drawdown 10 >= 3.0*ATR=9
     assert sig == TradeSignal.SELL

@@ -15,7 +15,7 @@ import pandas as pd
 import pytest
 from scipy.stats import spearmanr
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_hendecacosidodecagonal_hyperbolic_deadband,
     apply_560th_order_hyperbolic_deadband,
     apply_560_deadband,
@@ -35,7 +35,7 @@ from trading_system.src.ai.factor_suppression import (
     Phase94FactorSuppressionEngine,
     RegimeFactorSuppressionEngine,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     Phase94Coupler,
     Phase94WhittakerDrinfeldCoupler,

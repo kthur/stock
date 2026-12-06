@@ -214,13 +214,13 @@ class TestPhase141RiskGating(unittest.TestCase):
         self.assertAlmostEqual(L, 1.25, places=5)
 
     def test_tc15_continuous_linear_trim_tier(self):
-        """TC15: Continuous linear trim tier: DD = -5.5% in (-7%, -4%) --> dd_cap = 1.125x."""
+        """TC15: Continuous linear trim tier: DD = -5.5% in (-7%, -4%) --> dd_cap = 1.425x (PHASE178)."""
         alloc = DynamicRegimeLeverageAllocator()
         alloc.hwm_peak = 100.0
         # dd = -0.055
-        # dd_cap = 1.00 + 0.25 * ((-0.070 - (-0.055)) / -0.030) = 1.00 + 0.25 * (0.015 / 0.030) = 1.125
+        # dd_cap = 1.00 + 0.85 * ((-0.070 - (-0.055)) / -0.030) = 1.00 + 0.85 * (0.015 / 0.030) = 1.425
         L = alloc.evaluate_dynamic_leverage_frontier(94.5, 15.0, [15.0]*5, 0.90, "BULL_LOW_VOL")
-        self.assertAlmostEqual(L, 1.125, places=5)
+        self.assertAlmostEqual(L, 1.425, places=5)
 
     def test_tc16_defensive_drawdown_tier(self):
         """TC16: Defensive drawdown tier: DD = -8.0% in (-10%, -7%] --> dd_cap = 0.85x."""
@@ -312,12 +312,12 @@ class TestPhase141RiskGating(unittest.TestCase):
         self.assertAlmostEqual(L, 0.75, places=5)
 
     def test_tc26_bear_and_crisis_regime_clamping(self):
-        """TC26: Bear and crisis regime clamping: in BEAR_HIGH_VOL (0.30x) and PANIC_CRISIS (0.15x), leverage cannot expand."""
+        """TC26: Bear and crisis regime clamping: in BEAR_HIGH_VOL (0.25x) and PANIC_CRISIS (0.15x), leverage cannot expand."""
         # Low VIX and contango, but regime is BEAR_HIGH_VOL
         L_bear = self.allocator.evaluate_dynamic_leverage_frontier(
             current_nav=100.0, vix=14.0, vix_history=[14.0]*5, tsr_ratio=0.90, regime="BEAR_HIGH_VOL"
         )
-        self.assertAlmostEqual(L_bear, 0.30, places=5)
+        self.assertAlmostEqual(L_bear, 0.25, places=5)
 
         L_crisis = self.allocator.evaluate_dynamic_leverage_frontier(
             current_nav=100.0, vix=14.0, vix_history=[14.0]*5, tsr_ratio=0.90, regime="PANIC_CRISIS"
@@ -381,7 +381,7 @@ class TestPhase141RiskGating(unittest.TestCase):
 
         # Day 4: Liquidation panic (NAV=90, VIX=35, vel=4.2, TSR=1.12)
         L4 = alloc.evaluate_dynamic_leverage_frontier(90.0, 35.0, [14.0]*5, 1.12, "BEAR_HIGH_VOL")
-        self.assertAlmostEqual(L4, 0.30, places=5)
+        self.assertAlmostEqual(L4, 0.25, places=5)
 
         # Day 5: Full systemic crash (NAV=85, VIX=48, vel=6.8, TSR=1.25)
         L5 = alloc.evaluate_dynamic_leverage_frontier(85.0, 48.0, [14.0]*5, 1.25, "PANIC_CRISIS")

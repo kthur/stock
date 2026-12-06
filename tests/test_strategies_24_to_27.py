@@ -6,10 +6,10 @@ Unit tests for Strategy Engines #24 through #27.
 import numpy as np
 import pandas as pd
 
-from trading_system.src.core.accruals_quality import AccrualsQualityEngine
-from trading_system.src.core.short_interest_squeeze import ShortInterestSqueezeEngine
-from trading_system.src.core.valueup_catalyst import ValueUpCatalystEngine
-from trading_system.src.core.trend_efficiency import TrendEfficiencyEngine
+from src.core.accruals_quality import AccrualsQualityEngine
+from src.core.short_interest_squeeze import ShortInterestSqueezeEngine
+from src.core.valueup_catalyst import ValueUpCatalystEngine
+from src.core.trend_efficiency import TrendEfficiencyEngine
 
 
 def test_accruals_quality_engine():

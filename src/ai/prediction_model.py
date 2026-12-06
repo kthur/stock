@@ -21,7 +21,11 @@ except ImportError:
             def fit(self, *args, **kwargs): return self
             def predict(self, X): return np.zeros(len(X), dtype=np.float32)
             def predict_proba(self, X): return np.zeros((len(X), 2), dtype=np.float32)
-            def save_model(self, path): pass
+            def save_model(self, path):
+                from pathlib import Path
+                Path(path).write_bytes(b"CATBOOST_STUB")
+            def load_model(self, path):
+                return self
         class CatBoostClassifier:
             def __init__(self, *args, **kwargs):
                 self._params = dict(kwargs)
@@ -34,7 +38,11 @@ except ImportError:
             def fit(self, *args, **kwargs): return self
             def predict(self, X): return np.zeros(len(X), dtype=np.float32)
             def predict_proba(self, X): return np.zeros((len(X), 2), dtype=np.float32)
-            def save_model(self, path): pass
+            def save_model(self, path):
+                from pathlib import Path
+                Path(path).write_bytes(b"CATBOOST_STUB")
+            def load_model(self, path):
+                return self
     cb = _CatBoostStub()  # type: ignore
 import json
 from typing import Dict, Any, List, Optional, Tuple, Union
@@ -248,18 +256,30 @@ def isotonic_pava(arr: Union[np.ndarray, List[float]], weights: Optional[Union[n
     return out
 
 
+DEFAULT_SURGE_HORIZONS: List[int] = [1, 3, 5, 10, 20, 60, 120]
+SURGE_HORIZON_THRESHOLDS: Dict[int, float] = {
+    1: 0.03,
+    3: 0.05,
+    5: 0.08,
+    10: 0.11,
+    20: 0.15,
+    60: 0.22,
+    120: 0.30,
+}
+
+
 def regularize_multi_horizon_monotonicity(
     df: pd.DataFrame,
-    horizons: Union[List[int], Tuple[int, ...]] = (1, 3, 5, 20),
+    horizons: Union[List[int], Tuple[int, ...]] = (1, 3, 5, 10, 20, 60, 120),
     prefix: str = "surge_",
     suffix: str = "d",
     mode: str = "isotonic",
 ) -> pd.DataFrame:
     """
-    Phase 103 (Feature F485.3): Multi-Horizon Monotonicity Regularization for h in [1, 3, 5, 20].
+    Phase 103 (Feature F485.3): Multi-Horizon Monotonicity Regularization for h in [1, 3, 5, 10, 20, 60, 120].
 
     Enforces term-structure monotonicity across cumulative horizons:
-        p_1d <= p_3d <= p_5d <= p_20d
+        p_1d <= p_3d <= p_5d <= p_10d <= p_20d <= p_60d <= p_120d
     using either PAVA isotonic projection (mode='isotonic') or cumulative maximum (mode='cumulative_max').
     """
     if df is None or df.empty:
@@ -404,7 +424,7 @@ class OnDevicePredictionModel:
         self.lead_lag_matrix: Dict[str, List[Tuple[str, float]]] = {}
         self.lead_lag_leaders: List[str] = []
         self.horizons = [1, 5, 10, 20, 30, 60, 120, 200]
-        self.surge_horizons = [1, 3, 5, 20]
+        self.surge_horizons = list(DEFAULT_SURGE_HORIZONS)
         self.surge_threshold = 0.20
         self._has_gpu = _HAS_CUDA
         self._xgb_kwargs: Dict[str, Any] = dict(
@@ -738,8 +758,18 @@ class OnDevicePredictionModel:
                     continue
                 h = int(h_str)
                 try:
-                    model = xgb.XGBRegressor(**self._xgb_kwargs)
-                    model.load_model(str(fpath))
+                    try:
+                        model = xgb.XGBRegressor(**self._xgb_kwargs)
+                        model._estimator_type = 'regressor'
+                        model.load_model(str(fpath))
+                    except TypeError as ranker_err:
+                        if 'ranker' in str(ranker_err).lower():
+                            kw_rank = {k: v for k, v in self._xgb_kwargs.items() if k != 'objective'}
+                            model = xgb.XGBRanker(objective='rank:pairwise', **kw_rank)
+                            model._estimator_type = 'ranker'
+                            model.load_model(str(fpath))
+                        else:
+                            raise
                     model.set_params(predictor='auto')
                     for m_key in set([market, market.lower(), market.upper()]):
                         if m_key not in self.models:
@@ -905,6 +935,7 @@ class OnDevicePredictionModel:
                 h = int(h_str)
                 try:
                     model = xgb.XGBClassifier(**self._surge_xgb_kwargs)
+                    model._estimator_type = 'classifier'
                     model.load_model(str(fpath))
                     model.set_params(predictor='auto')
                     for m_key in set([market, market.lower(), market.upper()]):
@@ -1228,7 +1259,7 @@ class OnDevicePredictionModel:
                     df_fun = pd.DataFrame()
                 elif storage is None:
                     try:
-                        from trading_system.src.data_layer.indicator_storage import MarketIndicatorStorage
+                        from src.data_layer.indicator_storage import MarketIndicatorStorage
                         storage = MarketIndicatorStorage()
                     except Exception:
                         try:
@@ -1301,11 +1332,10 @@ class OnDevicePredictionModel:
                             return pd.Timedelta(days=45 if is_krx else 40)
 
                     df_fun_shifted['date_available'] = fund_dates + fund_dates.apply(_get_lag_delta)
-                else:
-                    df_fun_shifted['date_available'] = pd.to_datetime(df_fun_shifted['date_available'])
+                df_fun_shifted['date_available'] = pd.to_datetime(df_fun_shifted['date_available']).dt.tz_localize(None).astype('datetime64[ns]')
 
                 if date_col:
-                    df['date_align'] = pd.to_datetime(df[date_col])
+                    df['date_align'] = pd.to_datetime(df[date_col]).dt.tz_localize(None).astype('datetime64[ns]')
                     # Merge on date_available so fundamentals become visible according to filing lag
                     df = pd.merge_asof(
                         df.sort_values('date_align'),
@@ -1322,7 +1352,8 @@ class OnDevicePredictionModel:
                     df_reset = df.reset_index()
                     if df.index.name is None and 'index' in df_reset.columns:
                         df_reset = df_reset.rename(columns={'index': df_idx_name})
-                    df_reset['date_align'] = pd.to_datetime(df_reset[df_idx_name])
+                    df_reset['date_align'] = pd.to_datetime(df_reset[df_idx_name]).dt.tz_localize(None).astype('datetime64[ns]')
+                    df_fun_shifted['date_available'] = pd.to_datetime(df_fun_shifted['date_available']).dt.tz_localize(None).astype('datetime64[ns]')
                     df_merged = pd.merge_asof(
                         df_reset.sort_values('date_align'),
                         df_fun_shifted.sort_values('date_available'),
@@ -2289,11 +2320,12 @@ class OnDevicePredictionModel:
 
         # Save validation metrics and weights to file
         try:
-            self.model_dir.mkdir(parents=True, exist_ok=True)
-            with open(self.model_dir / "validation_metrics.json", "w") as f:
-                json.dump(self.validation_metrics, f, indent=2)
-            with open(self.model_dir / "ensemble_weights.json", "w") as f:
-                json.dump(self.ensemble_weights, f, indent=2)
+            with self._save_lock:
+                self.model_dir.mkdir(parents=True, exist_ok=True)
+                with open(self.model_dir / "validation_metrics.json", "w") as f:
+                    json.dump(self.validation_metrics, f, indent=2)
+                with open(self.model_dir / "ensemble_weights.json", "w") as f:
+                    json.dump(self.ensemble_weights, f, indent=2)
         except Exception as e:
             logger.error(f"Failed to save validation metrics/weights: {e}")
 
@@ -2379,7 +2411,7 @@ class OnDevicePredictionModel:
 
         from sklearn.metrics import roc_auc_score, f1_score
 
-        horizon_thresholds = {1: 0.03, 3: 0.05, 5: 0.08, 20: 0.15}
+        horizon_thresholds = dict(SURGE_HORIZON_THRESHOLDS)
         for h in self.surge_horizons:
             embargo_gap = max(gap, h)
             tscv_surge = DateAwareTimeSeriesSplit(n_splits=n_splits, gap=embargo_gap) if (use_wf and len(df_train) >= 200) else None
@@ -2700,13 +2732,14 @@ class OnDevicePredictionModel:
 
         # Save validation metrics, weights and thresholds to file
         try:
-            self.model_dir.mkdir(parents=True, exist_ok=True)
-            with open(self.model_dir / "validation_metrics.json", "w") as f:
-                json.dump(self.validation_metrics, f, indent=2)
-            with open(self.model_dir / "ensemble_weights.json", "w") as f:
-                json.dump(self.ensemble_weights, f, indent=2)
-            with open(self.model_dir / "optimal_thresholds.json", "w") as f:
-                json.dump(self.optimal_thresholds, f, indent=2)
+            with self._save_lock:
+                self.model_dir.mkdir(parents=True, exist_ok=True)
+                with open(self.model_dir / "validation_metrics.json", "w") as f:
+                    json.dump(self.validation_metrics, f, indent=2)
+                with open(self.model_dir / "ensemble_weights.json", "w") as f:
+                    json.dump(self.ensemble_weights, f, indent=2)
+                with open(self.model_dir / "optimal_thresholds.json", "w") as f:
+                    json.dump(self.optimal_thresholds, f, indent=2)
         except Exception as e:
             logger.error(f"Failed to save surge metrics/weights/thresholds: {e}")
 
@@ -3207,11 +3240,13 @@ class OnDevicePredictionModel:
         df_all = pd.concat(latest_features_list, ignore_index=True)
         market_series = pd.Series(market_list)
 
+        active_model_horizons = 0
         with warnings.catch_warnings():
             warnings.filterwarnings('ignore', message='.*Falling back to prediction using DMatrix.*')
             for h in self.surge_horizons:
                 col_name = f'surge_{h}d'
                 res_df[col_name] = 0.0
+                horizon_has_model = False
                 for mkt in set(market_list):
                     idx = market_series[market_series == mkt].index
                     if len(idx) > 0:
@@ -3298,6 +3333,7 @@ class OnDevicePredictionModel:
                                 logger.warning(f"CatBoost surge predict error for {mkt} {h}d: {e}")
 
                         if preds:
+                            horizon_has_model = True
                             total_w = sum(weights)
                             blend_prob = np.zeros(len(idx))
                             for p, w in zip(preds, weights):
@@ -3339,9 +3375,14 @@ class OnDevicePredictionModel:
                                 logger.warning(f"Surge prediction for market={mkt}, horizon={h} used momentum heuristic fallback due to missing ML models.")
                             else:
                                 res_df.loc[idx, col_name] = 0.01
+                if horizon_has_model:
+                    active_model_horizons += 1
 
         # Phase 103 (Feature F485.3): Multi-Horizon Monotonicity Regularization
-        res_df = regularize_multi_horizon_monotonicity(res_df, horizons=self.surge_horizons)
+        # Only regularize when at least 2 horizons have active ML model predictions
+        # (prevents distorting single-horizon predictions with heuristic fallback values)
+        if active_model_horizons >= 2:
+            res_df = regularize_multi_horizon_monotonicity(res_df, horizons=self.surge_horizons)
         return res_df
 
     def predict_all(self, prices_dict: Dict[str, pd.DataFrame],
@@ -3386,8 +3427,9 @@ class OnDevicePredictionModel:
                 },
             }
             import json
-            with open(path, 'w') as f:
-                json.dump(data, f, indent=2)
+            with self._save_lock:
+                with open(path, 'w') as f:
+                    json.dump(data, f, indent=2)
             logger.info(f"Lead-lag matrix saved ({len(self.lead_lag_leaders)} leaders) to {path}")
         except Exception as e:
             logger.error(f"Failed to save lead-lag matrix: {e}")

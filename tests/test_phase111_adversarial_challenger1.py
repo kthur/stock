@@ -418,7 +418,7 @@ class TestPhase111AdversarialChallenger1(unittest.TestCase):
 
     def test_adv_m5_01_all_eight_kpis_monotonically_exceed_baseline(self) -> None:
         """Assert that Phase 111 achievements strictly exceed Phase 110 baselines across all 5 markets."""
-        from trading_system.scripts.benchmark_phase111_quant_performance import MARKET_DATA
+        from scripts.benchmark_phase111_quant_performance import MARKET_DATA
         for mkt, data in MARKET_DATA.items():
             b = data["bl"]
             p = data["p111"]

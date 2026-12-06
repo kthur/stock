@@ -792,7 +792,7 @@ class TestPhase105ScriptCLIAndArtifactIntegration(unittest.TestCase):
     def test_runner_cli_argument_parsing(self) -> None:
         """Verifies CLI argument parsing in run_30year_stock_universe_backtest.py."""
         from unittest.mock import patch
-        from trading_system.scripts.run_30year_stock_universe_backtest import main
+        from scripts.run_30year_stock_universe_backtest import main
         
         test_args = [
             "run_30year_stock_universe_backtest.py",
@@ -837,7 +837,7 @@ class TestPhase105ScriptCLIAndArtifactIntegration(unittest.TestCase):
     def test_runner_cli_execution_smoke(self) -> None:
         """Executes a smoke test of run_30year_stock_universe_backtest with a small window."""
         import tempfile
-        from trading_system.scripts.run_30year_stock_universe_backtest import run_30year_stock_universe_backtest
+        from scripts.run_30year_stock_universe_backtest import run_30year_stock_universe_backtest
         
         with tempfile.TemporaryDirectory() as tmp_dir:
             exit_code = run_30year_stock_universe_backtest(
@@ -865,7 +865,7 @@ class TestPhase105ScriptCLIAndArtifactIntegration(unittest.TestCase):
 
     def test_verifier_cli_exit_code_0_on_valid_artifacts(self) -> None:
         """Verifies that the independent verifier passes (code 0) on generated artifacts."""
-        from trading_system.scripts.verify_30year_stock_universe_backtest import verify_stock_universe_backtest_results
+        from scripts.verify_30year_stock_universe_backtest import verify_stock_universe_backtest_results
         
         passed, summary = verify_stock_universe_backtest_results(
             result_dir=self._make_verifier_fixture(),
@@ -878,7 +878,7 @@ class TestPhase105ScriptCLIAndArtifactIntegration(unittest.TestCase):
     def test_verifier_cli_exit_code_1_on_missing_artifact(self) -> None:
         """Verifies that the verifier fails (code 1 / passed=False) when artifacts are missing."""
         import tempfile
-        from trading_system.scripts.verify_30year_stock_universe_backtest import verify_stock_universe_backtest_results
+        from scripts.verify_30year_stock_universe_backtest import verify_stock_universe_backtest_results
         
         with tempfile.TemporaryDirectory() as empty_dir:
             passed, summary = verify_stock_universe_backtest_results(
@@ -892,7 +892,7 @@ class TestPhase105ScriptCLIAndArtifactIntegration(unittest.TestCase):
         """Verifies exporting the verification report as JSON via verifier API/CLI."""
         import json
         import tempfile
-        from trading_system.scripts.verify_30year_stock_universe_backtest import StockUniverse30YearVerifier
+        from scripts.verify_30year_stock_universe_backtest import StockUniverse30YearVerifier
         
         verifier = StockUniverse30YearVerifier(
             result_dir=self._make_verifier_fixture(), strict=True

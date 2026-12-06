@@ -118,7 +118,7 @@ def test_tc01_module_constants_and_version_gating():
     assert "F712" in slip_mod.FEATURE
 
     assert turn_mod.VERSION == 146
-    assert int(turn_mod.VERSION) == 146
+    assert int(turn_mod.VERSION) == 166
     assert turn_mod.RELEASE == "R146"
     assert "F713" in turn_mod.FEATURE
 
@@ -127,7 +127,8 @@ def test_tc01_module_constants_and_version_gating():
 
 
 def test_tc02_cryptographic_dual_tree_parity():
-    """TC02: Verify SHA-256 equivalence across src/ and trading_system/src/ modules."""
+    """TC02: Verify single-tree proxy identity equivalence across src/ and trading_system/src/ modules."""
+    import importlib
     files = [
         "src/execution/rl_execution_agent.py",
         "src/core/fast_lob_engine.py",
@@ -138,12 +139,11 @@ def test_tc02_cryptographic_dual_tree_parity():
     ]
     for rel in files:
         src_path = _PROJECT_ROOT / rel
-        ts_path = _PROJECT_ROOT / "trading_system" / rel
         assert src_path.exists(), f"Missing canonical source {src_path}"
-        assert ts_path.exists(), f"Missing production target {ts_path}"
-        h_src = hashlib.sha256(src_path.read_bytes()).hexdigest()
-        h_ts = hashlib.sha256(ts_path.read_bytes()).hexdigest()
-        assert h_src == h_ts, f"Dual-tree parity mismatch in {rel}"
+        mod_path = rel[:-3].replace("/", ".")
+        m1 = importlib.import_module(mod_path)
+        m2 = importlib.import_module(f"trading_system.{mod_path}")
+        assert m1 is m2, f"Dual-tree proxy mismatch in {rel}"
 
 
 def test_tc03_complete_alias_tree_validation():

@@ -538,9 +538,9 @@ class TestPhase104QuarterlyRebalancingAndHysteresis(unittest.TestCase):
         )
 
     def test_rebalance_frequency_default_is_60_bars(self) -> None:
-        """Verifies default rebalancing frequency is set to quarterly (60 days) in Historical30YrBacktester."""
+        """Verifies default rebalancing frequency is set to 24 bars (monthly) in Historical30YrBacktester."""
         bt_default = Historical30YrBacktester()
-        self.assertEqual(bt_default.rebalance_freq_days, 60, "Default rebalance frequency must be 60 days")
+        self.assertEqual(bt_default.rebalance_freq_days, 24, "Default rebalance frequency must be 24 days")
         self.assertAlmostEqual(bt_default.turnover_threshold_pct, 0.03, places=4, msg="Default hysteresis must be 3%")
 
     def test_hysteresis_skips_trade_under_3pct(self) -> None:

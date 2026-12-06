@@ -48,24 +48,22 @@ class TestPhase123WalkForwardAuditor:
         assert FEATURE == "F587"
 
     def test_tc02_dual_tree_sha256_parity_walk_forward(self):
-        """Verifies 100% bit-for-bit SHA-256 parity for walk_forward_validation_framework.py."""
+        """Verifies single-tree proxy identity parity for walk_forward_validation_framework.py."""
+        import importlib
         f1 = PROJECT_ROOT / "src" / "analysis" / "walk_forward_validation_framework.py"
-        f2 = TRADING_SYSTEM_DIR / "src" / "analysis" / "walk_forward_validation_framework.py"
         assert f1.exists(), f"File {f1} does not exist"
-        assert f2.exists(), f"File {f2} does not exist"
-        h1 = hashlib.sha256(f1.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(f2.read_bytes()).hexdigest()
-        assert h1 == h2, f"SHA-256 mismatch: {h1} != {h2}"
+        m1 = importlib.import_module("src.analysis.walk_forward_validation_framework")
+        m2 = importlib.import_module("trading_system.src.analysis.walk_forward_validation_framework")
+        assert m1 is m2, "Proxy identity mismatch for walk_forward_validation_framework.py"
 
     def test_tc03_dual_tree_sha256_parity_auditor(self):
-        """Verifies 100% bit-for-bit SHA-256 parity for survivorship_bias_auditor.py."""
+        """Verifies single-tree proxy identity parity for survivorship_bias_auditor.py."""
+        import importlib
         f1 = PROJECT_ROOT / "src" / "analysis" / "survivorship_bias_auditor.py"
-        f2 = TRADING_SYSTEM_DIR / "src" / "analysis" / "survivorship_bias_auditor.py"
         assert f1.exists(), f"File {f1} does not exist"
-        assert f2.exists(), f"File {f2} does not exist"
-        h1 = hashlib.sha256(f1.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(f2.read_bytes()).hexdigest()
-        assert h1 == h2, f"SHA-256 mismatch: {h1} != {h2}"
+        m1 = importlib.import_module("src.analysis.survivorship_bias_auditor")
+        m2 = importlib.import_module("trading_system.src.analysis.survivorship_bias_auditor")
+        assert m1 is m2, "Proxy identity mismatch for survivorship_bias_auditor.py"
 
     def test_tc04_package_exports(self):
         """Verifies exports from src.analysis package."""

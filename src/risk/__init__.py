@@ -16,13 +16,13 @@ try:
     from src.risk.delta_beta_hedge import DeltaBetaHedgeEngine
 except ImportError:
     try:
-        from trading_system.src.risk.risk_manager import RiskLevel, RiskManager, RiskMetrics
-        from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-        from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
-        from trading_system.src.risk.portfolio_optimizer import PortfolioOptimizer
-        from trading_system.src.risk.intraday_stop_loss import IntradayStopLossEngine, StopLossSignal, StopLossResult
-        from trading_system.src.risk.pretrade_gatekeeper import PreTradeRiskGatekeeper
-        from trading_system.src.risk.delta_beta_hedge import DeltaBetaHedgeEngine
+        from src.risk.risk_manager import RiskLevel, RiskManager, RiskMetrics
+        from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+        from src.risk.portfolio_allocator import PortfolioAllocator
+        from src.risk.portfolio_optimizer import PortfolioOptimizer
+        from src.risk.intraday_stop_loss import IntradayStopLossEngine, StopLossSignal, StopLossResult
+        from src.risk.pretrade_gatekeeper import PreTradeRiskGatekeeper
+        from src.risk.delta_beta_hedge import DeltaBetaHedgeEngine
     except ImportError:
         pass
 
@@ -36,7 +36,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.risk.avellaneda_stoikov_controller import (
+        from src.risk.avellaneda_stoikov_controller import (
             AvellanedaStoikovController,
             AvellanedaStoikovConfig,
         )
@@ -53,7 +53,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.risk.dynamic_liquidity_risk_parity import (
+        from src.risk.dynamic_liquidity_risk_parity import (
             DynamicLiquidityRiskParityAllocator,
             LiquidityRiskParityConfig,
             AssetLiquidityMetrics,
@@ -73,7 +73,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.risk.cross_asset_graph_flow_allocator import (
+        from src.risk.cross_asset_graph_flow_allocator import (
             CrossAssetGraphFlowAllocator,
             GraphFlowConfig,
             GraphCentralityMetrics,
@@ -157,7 +157,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.risk.quantum_annealing_portfolio_optimizer import (
+        from src.risk.quantum_annealing_portfolio_optimizer import (
             QuantumAnnealingPortfolioOptimizer,
             QuantumAnnealingConfig,
             QuantumPortfolioAllocationResult,
@@ -184,7 +184,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.risk.riemannian_manifold_portfolio_allocator import (
+        from src.risk.riemannian_manifold_portfolio_allocator import (
             RiemannianManifoldPortfolioAllocator,
             RiemannianAllocatorConfig,
             RiemannianOptimizationResult,
@@ -215,7 +215,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.risk.symplectic_hamiltonian_allocator import (
+        from src.risk.symplectic_hamiltonian_allocator import (
             SymplecticManifoldHMCAllocator,
             SymplecticAllocatorConfig,
             SymplecticOptimizationResult,
@@ -240,7 +240,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.risk.hyperbolic_optimal_transport_allocator import (
+        from src.risk.hyperbolic_optimal_transport_allocator import (
             HyperbolicOptimalTransportAllocator,
             HyperbolicWassersteinAllocator,
             PoincareOptimalTransportAllocator,

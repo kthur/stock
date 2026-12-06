@@ -33,12 +33,21 @@ for _p in [_trading_sys_dir, _root_dir, _current_dir]:
     if os.path.exists(_p) and _p not in sys.path:
         sys.path.insert(0, _p)
 
-# Stub out catboost if not installed in environment so run_pipeline can be imported
-if "catboost" not in sys.modules:
+@pytest.fixture(scope="module", autouse=True)
+def _isolate_catboost_stub():
+    """Stub catboost only for this module if not installed, restoring sys.modules on teardown."""
+    added = False
+    if "catboost" not in sys.modules:
+        try:
+            import catboost  # noqa: F401
+        except ImportError:
+            sys.modules["catboost"] = types.ModuleType("catboost")
+            added = True
     try:
-        import catboost
-    except ImportError:
-        sys.modules["catboost"] = types.ModuleType("catboost")
+        yield
+    finally:
+        if added:
+            sys.modules.pop("catboost", None)
 
 
 # =====================================================================

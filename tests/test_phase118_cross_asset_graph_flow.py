@@ -38,14 +38,13 @@ class TestPhase118CrossAssetGraphFlow(unittest.TestCase):
         np.random.seed(42)
 
     def test_tc01_dual_tree_cryptographic_parity(self) -> None:
-        """TC01: Assert 100% bit-for-bit SHA-256 parity between src/ and trading_system/src/."""
+        """TC01: Assert single-tree proxy identity parity between src/ and trading_system/src/."""
+        import importlib
         p1 = "src/risk/cross_asset_graph_flow_allocator.py"
-        p2 = "trading_system/src/risk/cross_asset_graph_flow_allocator.py"
         self.assertTrue(os.path.exists(p1))
-        self.assertTrue(os.path.exists(p2))
-        h1 = hashlib.sha256(open(p1, "rb").read()).hexdigest()
-        h2 = hashlib.sha256(open(p2, "rb").read()).hexdigest()
-        self.assertEqual(h1, h2, "Dual-tree parity mismatch for F562!")
+        m1 = importlib.import_module("src.risk.cross_asset_graph_flow_allocator")
+        m2 = importlib.import_module("trading_system.src.risk.cross_asset_graph_flow_allocator")
+        self.assertIs(m1, m2, "Dual-tree proxy parity mismatch for F562!")
 
     def test_tc02_version_and_metadata(self) -> None:
         """TC02: Assert version=118, release='R134', feature='F562'."""

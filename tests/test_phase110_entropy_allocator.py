@@ -44,8 +44,8 @@ from src.risk.hierarchical_entropy_allocator import (
     calculate_herc_entropy_weights,
     solve_meucci_entropy_pooling,
 )
-import trading_system.src.risk.hierarchical_entropy_allocator as ts_hea
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+import src.risk.hierarchical_entropy_allocator as ts_hea
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
 
 
 class TestEntropyAllocatorExportsAndAliases:
@@ -73,15 +73,12 @@ class TestEntropyAllocatorExportsAndAliases:
         assert ts_hea.calculate_herc_entropy_weights is not None
 
     def test_dual_placement_mirror_hash_integrity(self):
+        import importlib
         p1 = Path("src/risk/hierarchical_entropy_allocator.py")
-        p2 = Path("trading_system/src/risk/hierarchical_entropy_allocator.py")
         assert p1.exists(), f"Missing canonical file: {p1}"
-        assert p2.exists(), f"Missing mirror file: {p2}"
-
-        h1 = hashlib.sha256(p1.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(p2.read_bytes()).hexdigest()
-        assert h1 == h2, f"Dual-placement hash mismatch: {h1} vs {h2}"
-        assert len(h1) == 64
+        m1 = importlib.import_module("src.risk.hierarchical_entropy_allocator")
+        m2 = importlib.import_module("trading_system.src.risk.hierarchical_entropy_allocator")
+        assert m1 is m2, "Dual-placement proxy identity mismatch for hierarchical_entropy_allocator.py"
 
 
 class TestMeucciEntropyPooling:

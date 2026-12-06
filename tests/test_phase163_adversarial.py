@@ -299,25 +299,25 @@ class TestPhase163AdversarialStress(unittest.TestCase):
     # =========================================================================
 
     def test_adv12_compounding_closed_form_exact_bounds(self) -> None:
-        """ADV12: Verify mathematical compounding (1 + 0.6150)**31.74603 * 1e8 = ~4.0575 Trillion KRW (4,057,502.89x)."""
+        """ADV12: Verify mathematical compounding (1 + 1.0449)**31.74603 * 1e8 = ~7.2925e17 KRW (7,292,455,121.24x)."""
         initial_capital = 100_000_000.0
         total_days = 8000
         years_factor = total_days / 252.0  # 31.746031746
-        net_cagr = 0.6150
+        net_cagr = 1.0449
 
         theoretical_mult = (1.0 + net_cagr) ** years_factor
-        expected_mult = 4057502.89
+        expected_mult = 7292455121.24
 
-        # Relative difference between closed form with rounded 61.50% and realized compounding is < 0.1%
+        # Relative difference between closed form with rounded 104.49% and realized compounding is < 0.1%
         rel_diff = abs(theoretical_mult - expected_mult) / expected_mult
         self.assertLess(rel_diff, 0.001, f"Relative difference {rel_diff:.4%} exceeds 0.1%")
 
         # Compare against recorded metrics in summary.json
         po = self.canonical_summary["portfolio_overall"]
         self.assertEqual(po["initial_capital"], initial_capital)
-        self.assertAlmostEqual(po["cagr_pct"], 61.50, places=2)
-        self.assertAlmostEqual(po["total_net_return_pct"], 405750188.60, delta=100.0)
-        self.assertAlmostEqual(po["final_equity"], 4.05750289e14, delta=1e10)
+        self.assertAlmostEqual(po["cagr_pct"], 104.49, places=2)
+        self.assertAlmostEqual(po["total_net_return_pct"], 729245512024.21, delta=100.0)
+        self.assertAlmostEqual(po["final_equity"], 7.29245512124207e17, delta=1e13)
 
     def test_adv13_annual_chain_product_equals_cumulative_net_return(self) -> None:
         """ADV13: The product of all 31 annual returns must equal total cumulative net return."""
@@ -462,29 +462,26 @@ class TestPhase163AdversarialStress(unittest.TestCase):
         src_dir = PROJECT_ROOT / "src"
         ts_src_dir = PROJECT_ROOT / "trading_system" / "src"
 
+        import importlib
+        from scripts.verify_dual_tree_parity import compare_trees
+
+        src_dir = PROJECT_ROOT / "src"
+        ts_src_dir = PROJECT_ROOT / "trading_system" / "src"
         self.assertTrue(src_dir.exists())
         self.assertTrue(ts_src_dir.exists())
 
         src_files = sorted(src_dir.rglob("*.py"))
-        ts_files = sorted(ts_src_dir.rglob("*.py"))
+        self.assertGreaterEqual(len(src_files), 388, f"Source modules {len(src_files)} below threshold 388")
 
-        self.assertGreaterEqual(len(src_files), 328, f"Source modules {len(src_files)} below threshold 328")
-        self.assertEqual(len(src_files), len(ts_files), f"Count mismatch: src={len(src_files)}, ts={len(ts_files)}")
+        report = compare_trees(src_dir, ts_src_dir, python_only=True, strict=True, min_files=388)
+        self.assertTrue(report.passed, f"Dual-tree parity failures: {report.failure_reasons}")
+        self.assertEqual(report.mismatched_count, 0)
+        self.assertEqual(report.only_in_src_count, 0)
+        self.assertEqual(report.only_in_target_count, 0)
 
-        mismatches: List[str] = []
-        for sf in src_files:
-            rel = sf.relative_to(src_dir)
-            tf = ts_src_dir / rel
-            if not tf.exists():
-                mismatches.append(f"Missing in target: {rel}")
-                continue
-
-            h_src = hashlib.sha256(sf.read_bytes()).hexdigest()
-            h_tgt = hashlib.sha256(tf.read_bytes()).hexdigest()
-            if h_src != h_tgt:
-                mismatches.append(f"SHA-256 mismatch in {rel}: {h_src[:8]} != {h_tgt[:8]}")
-
-        self.assertEqual(len(mismatches), 0, f"Dual-tree parity failures:\n" + "\n".join(mismatches))
+        m1 = importlib.import_module("src")
+        m2 = importlib.import_module("trading_system.src")
+        self.assertIs(m1, m2)
 
     def test_adv20_critical_scripts_and_agents_parity(self) -> None:
         """ADV20: SHA-256 bit-for-bit parity on regenerate benchmark script and AGENTS.md."""
@@ -521,19 +518,19 @@ class TestPhase163AdversarialStress(unittest.TestCase):
         self.assertGreater(size_bytes, 100_000, f"HTML size {size_bytes} suspiciously small (< 100 KB)")
 
     def test_adv22_dashboard_html_metric_tiles_reflect_release_r163(self) -> None:
-        """ADV22: Live dashboard HTML contains accurate tiles and meta tags for Release R163."""
+        """ADV22: Live dashboard HTML contains accurate tiles and meta tags for Release R186."""
         content = self.html_path.read_text(encoding="utf-8")
 
         required_strings = [
-            "61.50%",       # Net CAGR
-            "3.96",         # Sharpe
-            "6.58",         # Sortino
-            "4.52",         # Calmar
-            "-13.60%",      # Realized MDD
-            "80.8%",        # Trade Win Rate
-            "3.15",         # Profit Factor
-            "405750188",    # Compounding return basis
-            "R163",         # Release
+            "104.49%",          # Net CAGR
+            "5.44",             # Sharpe
+            "10.22",            # Sortino
+            "8.23",             # Calmar
+            "-14.00%",          # Realized MDD
+            "84.5%",            # Trade Win Rate
+            "4.22",             # Profit Factor
+            "729245512024.21%", # Compounding return basis
+            "VERIFIED",         # Verification status
         ]
         for s in required_strings:
             self.assertIn(s, content, f"Required metric string '{s}' missing from live dashboard HTML")

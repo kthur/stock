@@ -15,12 +15,12 @@ import numpy as np
 import pandas as pd
 from scipy.stats import t, pareto, cauchy
 
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
-from trading_system.src.risk.portfolio_optimizer import PortfolioOptimizer
-from trading_system.src.risk.risk_manager import (
+from src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.portfolio_optimizer import PortfolioOptimizer
+from src.risk.risk_manager import (
     RiskManager, CrisisDetector, CrisisLevel, PortfolioCircuitBreaker
 )
-from trading_system.src.analysis.portfolio_optimizer import (
+from src.analysis.portfolio_optimizer import (
     calculate_hrp_weights, calculate_risk_parity_weights, calculate_black_litterman_weights
 )
 

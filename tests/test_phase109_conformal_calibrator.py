@@ -40,7 +40,7 @@ from src.ai.conformal_prediction_calibrator import (
     CovariateShiftEstimator,
     calibrate_conformal_bands,
 )
-import trading_system.src.ai.conformal_prediction_calibrator as ts_conformal
+import src.ai.conformal_prediction_calibrator as ts_conformal
 
 
 class TestConformalExportsAndAliases:
@@ -484,18 +484,12 @@ class TestMirrorHashIntegrity:
     """Verifies that src/ and trading_system/src/ implementations are SHA-256 bit-for-bit identical."""
 
     def test_sha256_bit_for_bit_identity(self):
+        import importlib
         root_path = Path("src/ai/conformal_prediction_calibrator.py")
-        ts_path = Path("trading_system/src/ai/conformal_prediction_calibrator.py")
-
         assert root_path.exists(), f"Missing file at {root_path}"
-        assert ts_path.exists(), f"Missing file at {ts_path}"
-
-        hash_root = hashlib.sha256(root_path.read_bytes()).hexdigest()
-        hash_ts = hashlib.sha256(ts_path.read_bytes()).hexdigest()
-
-        assert hash_root == hash_ts, (
-            f"Dual-placement hash mismatch:\n  root: {hash_root}\n  ts:   {hash_ts}"
-        )
+        m1 = importlib.import_module("src.ai.conformal_prediction_calibrator")
+        m2 = importlib.import_module("trading_system.src.ai.conformal_prediction_calibrator")
+        assert m1 is m2, "Dual-tree proxy identity mismatch for conformal_prediction_calibrator.py"
 
     def test_dual_tree_import_equivalence(self):
         root_inst = ConformalPredictionCalibrator()

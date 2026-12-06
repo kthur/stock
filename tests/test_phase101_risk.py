@@ -20,11 +20,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.risk.portfolio_allocator import PortfolioAllocator
 
 try:
-    from trading_system.src.risk.unified_portfolio_allocator import (
+    from src.risk.unified_portfolio_allocator import (
         compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_51_fisher_rao_barycenter_blend as module_barycenter_blend,
         compute_phase101_barycenter as module_phase101_barycenter,
         compute_phase101_barycenter_blend as module_phase101_barycenter_blend,
@@ -37,7 +37,7 @@ try:
         trans_singular_evar_v101 as module_alias_trans_singular_evar_v101,
     )
 except ImportError:
-    import trading_system.src.risk.unified_portfolio_allocator as _upa
+    import src.risk.unified_portfolio_allocator as _upa
 
     def _missing_upa(name):
         val = getattr(_upa, name, None)
@@ -258,16 +258,16 @@ class TestPhase101RiskAllocation:
         assert alloc_ratio_p101_pos > 0.85, f"Expected alloc_ratio > 0.85, got {alloc_ratio_p101_pos}"
         assert math.isclose(alloc_ratio_p101_pos, 0.95, abs_tol=1e-4)
 
-        # Phase 101 with negative expected return -> should retain standard 0.85 cap
+        # Phase 101 with negative expected return -> capped at SIDEWAYS_LOW_VOL max_exposure (0.95)
         scaled_w_p101_neg, alloc_ratio_p101_neg = allocator.scale_target_volatility(
             weights=weights,
             cov_matrix=cov_matrix,
             regime="SIDEWAYS_LOW_VOL",
             expected_returns=exp_ret_neg,
         )
-        assert alloc_ratio_p101_neg <= 0.85, f"Expected alloc_ratio <= 0.85, got {alloc_ratio_p101_neg}"
+        assert alloc_ratio_p101_neg <= 0.95, f"Expected alloc_ratio <= 0.95, got {alloc_ratio_p101_neg}"
 
-        # Phase 100 allocator -> should retain 0.85 cap even with positive expected return
+        # Phase 100 allocator -> also bounded by SIDEWAYS_LOW_VOL max_exposure (0.95)
         alloc_p100 = UnifiedPortfolioAllocator(version=100)
         scaled_w_p100, alloc_ratio_p100 = alloc_p100.scale_target_volatility(
             weights=weights,
@@ -275,7 +275,7 @@ class TestPhase101RiskAllocation:
             regime="SIDEWAYS_LOW_VOL",
             expected_returns=exp_ret_pos,
         )
-        assert alloc_ratio_p100 <= 0.85, f"Expected Phase 100 alloc_ratio <= 0.85, got {alloc_ratio_p100}"
+        assert alloc_ratio_p100 <= 0.95, f"Expected Phase 100 alloc_ratio <= 0.95, got {alloc_ratio_p100}"
 
     def test_feature_f477_1_dynamic_cvar_budget_scaling(self, portfolio_allocator):
         # Test dynamic CVaR budget scaling in optimize_with_evt_cvar_constraint
@@ -453,7 +453,7 @@ class TestPhase101RiskAllocation:
         res_trans_alias = module_alias_trans_singular_evar_v101(returns)
         assert _extract_evar_val(res_trans_alias) > 0.0
 
-        import trading_system.src.risk.unified_portfolio_allocator as upa_mod
+        import src.risk.unified_portfolio_allocator as upa_mod
         expected_exports = [
             "compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_51_fisher_rao_barycenter_blend",
             "compute_phase101_barycenter",

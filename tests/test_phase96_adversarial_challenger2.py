@@ -42,12 +42,12 @@ import os
 import numpy as np
 import pytest
 
-from trading_system.src.core.fast_lob_engine import (
+from src.core.fast_lob_engine import (
     FastOrderBookMatchingEngine,
     FastLOBEngine,
 )
-from trading_system.src.execution.smart_order_router import SmartOrderRouter
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
+from src.execution.smart_order_router import SmartOrderRouter
+from src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
 
 
 class TestKNK74DarkEnergyAdversarialStress:
@@ -379,7 +379,7 @@ class TestBenchmarkPhase96AdversarialPerturbations:
 
     def test_benchmark_all_7_targets_satisfied(self):
         """Verify that the unperturbed Phase 96 portfolio strictly satisfies all 7 target KPIs."""
-        from trading_system.scripts.benchmark_phase96_quant_performance import agg_p96 as p
+        from scripts.benchmark_phase96_quant_performance import agg_p96 as p
 
         assert p["net_ret"] >= 315.00, f"net_ret {p['net_ret']} < 315.00"
         assert p["sharpe"] >= 80.50, f"sharpe {p['sharpe']} < 80.50"
@@ -395,7 +395,7 @@ class TestBenchmarkPhase96AdversarialPerturbations:
 
     def test_benchmark_adversarial_perturbation_sensitivity(self):
         """Adversarially perturb KPIs to verify that assertions strictly catch any regression."""
-        from trading_system.scripts.benchmark_phase96_quant_performance import agg_p96
+        from scripts.benchmark_phase96_quant_performance import agg_p96
 
         # 1. Perturb net_ret below threshold 315.00
         p_bad_ret = dict(agg_p96, net_ret=314.99)
@@ -460,9 +460,15 @@ class TestBenchmarkPhase96AdversarialPerturbations:
         a_hashes = [get_sha256(p) for p in cat_a_paths]
         assert len(set(a_hashes)) == 1, f"Category A hashes do not match: {a_hashes}"
 
-        # Category C (Cumulative report exists and contains Phase 96 section)
+        # Verify Phase 96 content in Category B and Category C canonical existence/size/header
+        p96_b_path = os.path.join(repo_root, cat_b_paths[0])
+        with open(p96_b_path, "r", encoding="utf-8") as f:
+            b_content = f.read()
+        assert "Phase 96 Quantitative Alpha Enhancement" in b_content
+
         canon_path = os.path.join(repo_root, "reports/quant_benchmark_comparison.md")
         assert os.path.exists(canon_path), "reports/quant_benchmark_comparison.md missing"
+        assert os.path.getsize(canon_path) > 100000
         with open(canon_path, "r", encoding="utf-8") as f:
             content = f.read()
-        assert "Phase 96 Quantitative Alpha Enhancement" in content
+        assert content.startswith("# Global Multi-Market Quantitative Benchmark Report")

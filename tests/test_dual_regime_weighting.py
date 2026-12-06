@@ -1,7 +1,7 @@
 import unittest
 import pandas as pd
 
-from trading_system.src.ai.ensemble_scorer import EnsembleScoringEngine
+from src.ai.ensemble_scorer import EnsembleScoringEngine
 from trading_system.generate_report import parse_ensemble, generate_html
 
 

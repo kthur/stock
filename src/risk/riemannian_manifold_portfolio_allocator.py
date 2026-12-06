@@ -1130,7 +1130,7 @@ LelandBandDiagnostics = GeodesicLelandBand
 # sys.modules Registration for Dual-Tree Import Consistency
 # ---------------------------------------------------------------------------
 _MODULE_NAME_PRIMARY = "src.risk.riemannian_manifold_portfolio_allocator"
-_MODULE_NAME_MIRROR = "trading_system.src.risk.riemannian_manifold_portfolio_allocator"
+_MODULE_NAME_MIRROR = "src.risk.riemannian_manifold_portfolio_allocator"
 
 if _MODULE_NAME_PRIMARY not in sys.modules:
     sys.modules[_MODULE_NAME_PRIMARY] = sys.modules[__name__]

@@ -51,7 +51,7 @@ for p_dir in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p_dir not in sys.path:
         sys.path.insert(0, p_dir)
 
-from trading_system.scripts.benchmark_phase112_quant_performance import (  # noqa: E402
+from scripts.benchmark_phase112_quant_performance import (  # noqa: E402
     MARKET_DATA,
     b,
     p,
@@ -236,33 +236,33 @@ class TestPhase112BenchmarkAdversarial:
         data_rows = [line for line in lines if line.startswith("| ") and "Phase" in line and not line.startswith("| Phase |")]
         assert len(data_rows) >= 5, f"Expected multiple phase rows, found {len(data_rows)}"
 
-        # The first data row must be Phase 112 bolded
-        first_row = data_rows[0]
-        assert "**Phase 112**" in first_row
-        assert "**v119**" in first_row
-        assert "**R128**" in first_row
-        assert "**430.29%**" in first_row
-        assert "**115.13**" in first_row
-        assert "**6080.50**" in first_row
-        assert "**10900000000.00**" in first_row
-
-        # The second row must be Phase 111 unbolded
-        second_row = data_rows[1]
-        assert "Phase 111" in second_row
-        assert "**Phase 111**" not in second_row
+        # Phase 112 row must exist with expected metrics and Phase 111 row must follow in descending order
+        p112_rows = [i for i, r in enumerate(data_rows) if "Phase 112" in r]
+        p111_rows = [i for i, r in enumerate(data_rows) if "Phase 111" in r]
+        assert len(p112_rows) == 1, f"Expected 1 Phase 112 row, found {len(p112_rows)}"
+        assert len(p111_rows) == 1, f"Expected 1 Phase 111 row, found {len(p111_rows)}"
+        assert p112_rows[0] < p111_rows[0], "Phase 112 must precede Phase 111 in cumulative table"
+        p112_row = data_rows[p112_rows[0]]
+        assert "v119" in p112_row
+        assert "R128" in p112_row
+        assert "430.29%" in p112_row
+        assert "115.13" in p112_row
+        assert "6080.50" in p112_row
+        assert "10900000000.00" in p112_row
 
     def test_tc19_category_c_master_comparison_prepend(self) -> None:
-        """Verify reports/quant_benchmark_comparison.md has Phase 112 at the top."""
+        """Verify Phase 112 standalone report header and valid master comparison report (>= Phase 112)."""
+        import re
+        p112_path = PROJECT_ROOT / "reports" / "quant_benchmark_comparison_phase112.md"
+        assert p112_path.exists(), f"Phase 112 report not found at {p112_path}"
+        p112_content = p112_path.read_text(encoding="utf-8")
+        assert p112_content.startswith("# Global Multi-Market Quantitative Benchmark Report (Phase 112 Quantitative Alpha Enhancement)")
+
         m_path = PROJECT_ROOT / "reports" / "quant_benchmark_comparison.md"
         assert m_path.exists(), f"Master comparison report not found at {m_path}"
-
         content = m_path.read_text(encoding="utf-8")
-        assert content.startswith("# Global Multi-Market Quantitative Benchmark Report (Phase 112 Quantitative Alpha Enhancement)")
-        assert "Phase 111 Quantitative Alpha Enhancement" in content
-        # Ensure Phase 112 section appears before Phase 111
-        idx_112 = content.find("Phase 112 Quantitative Alpha Enhancement")
-        idx_111 = content.find("Phase 111 Quantitative Alpha Enhancement")
-        assert idx_112 < idx_111, "Phase 112 must precede Phase 111 in master comparison report"
+        m = re.match(r"^# Global Multi-Market Quantitative Benchmark Report \(Phase (\d+)", content)
+        assert m is not None and int(m.group(1)) >= 112, f"Unexpected master header: {content[:120]}"
 
     def test_tc20_adversarial_perturbed_returns_kpi_robustness(self) -> None:
         """Verify that any adversarial negative shock breaching 420% raises AssertionError."""

@@ -25,16 +25,16 @@ try:
         modulate_macro_factor_weights,
     )
 except ImportError:
-    from trading_system.src.ai.prediction_model import OnDevicePredictionModel
-    from trading_system.src.ai.ensemble_scorer import EnsembleScoringEngine
-    from trading_system.src.ai.score_normalizer import CrossSectionalScoreNormalizer
-    from trading_system.src.ai.vectorized_score_normalizer import VectorizedScoreNormalizer
-    from trading_system.src.ai.factor_orthogonalizer import FactorOrthogonalizerEngine
-    from trading_system.src.ai.factor_suppression import FactorSuppressionEngine
-    from trading_system.src.ai.llm_earnings_agent import LLMEarningsAgent
-    from trading_system.src.ai.llm_integration import InvestmentOpinion, LLMEngine, SentimentType
-    from trading_system.src.ai.sentiment import SentimentAnalyzer
-    from trading_system.src.ai.macro_factor_timing import (
+    from src.ai.prediction_model import OnDevicePredictionModel
+    from src.ai.ensemble_scorer import EnsembleScoringEngine
+    from src.ai.score_normalizer import CrossSectionalScoreNormalizer
+    from src.ai.vectorized_score_normalizer import VectorizedScoreNormalizer
+    from src.ai.factor_orthogonalizer import FactorOrthogonalizerEngine
+    from src.ai.factor_suppression import FactorSuppressionEngine
+    from src.ai.llm_earnings_agent import LLMEarningsAgent
+    from src.ai.llm_integration import InvestmentOpinion, LLMEngine, SentimentType
+    from src.ai.sentiment import SentimentAnalyzer
+    from src.ai.macro_factor_timing import (
         DynamicMacroFactorTimingEngine,
         MacroFactorTimingEngine,
         Phase106MacroFactorTimingEngine,
@@ -60,7 +60,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.ai.hawkes_microstructure_engine import (
+        from src.ai.hawkes_microstructure_engine import (
             HawkesMicrostructureEngine,
             HawkesChannel,
             MicrostructureEvent,
@@ -68,7 +68,7 @@ except ImportError:
             HawkesIntensitySnapshot,
             HawkesFitResult,
         )
-        from trading_system.src.ai.microprice_drift_forecaster import (
+        from src.ai.microprice_drift_forecaster import (
             MicropriceDriftForecaster,
             MicropriceDriftConfig,
             DriftProjection,
@@ -96,14 +96,14 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.ai.diffusion_denoiser_engine import (
+        from src.ai.diffusion_denoiser_engine import (
             DiffusionDenoiserEngine,
             DiffusionDenoiserConfig,
             SdeType,
             TimeDecomposition,
             DiffusionDenoiserOutput,
         )
-        from trading_system.src.ai.lob_transformer_engine import (
+        from src.ai.lob_transformer_engine import (
             LOBTransformerEngine,
             LOBTransformerConfig,
             PriceDirection,
@@ -125,7 +125,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.ai.neural_sde_volatility_forecaster import (
+        from src.ai.neural_sde_volatility_forecaster import (
             NeuralSDEVolatilityForecaster,
             NeuralSDEConfig,
             JumpProcessType,
@@ -242,7 +242,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.ai.temporal_gat_lead_lag_forecaster import (
+        from src.ai.temporal_gat_lead_lag_forecaster import (
             TemporalGATLeadLagForecaster,
             TemporalGATConfig,
             GATDriftPrediction,
@@ -273,7 +273,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.ai.pino_fluid_price_discovery import (
+        from src.ai.pino_fluid_price_discovery import (
             PINOFluidPriceDiscoveryEngine,
             PINOFluidConfig,
             PINOFluidForecastResult,
@@ -282,7 +282,7 @@ except ImportError:
             SpectralConv2dNumPy,
             PINONetworkNumPy,
         )
-        from trading_system.src.ai.mfdfa_singularity_alpha_engine import (
+        from src.ai.mfdfa_singularity_alpha_engine import (
             MFDFASingularityAlphaEngine,
             MFDFAConfig,
             SingularitySpectrumResult,
@@ -309,7 +309,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.ai.path_signature_alpha_engine import (
+        from src.ai.path_signature_alpha_engine import (
             PathSignatureAlphaEngine,
             PathSignatureConfig,
             PathSignatureOutput,
@@ -346,7 +346,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.ai.marl_liquidity_harvester import (
+        from src.ai.marl_liquidity_harvester import (
             MARLLiquidityHarvester,
             MARLHarvesterConfig,
             MARLLiquidityConfig,
@@ -379,7 +379,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.ai.diffusion_volatility_surface_forecaster import (
+        from src.ai.diffusion_volatility_surface_forecaster import (
             ScoreDiffusionVolatilityForecaster,
             DiffusionVolatilitySurfaceForecaster,
             DiffusionVolatilityEngine,
@@ -403,7 +403,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.ai.hawkes_cross_excitation_alpha_engine import (
+        from src.ai.hawkes_cross_excitation_alpha_engine import (
             HawkesCrossExcitationAlphaEngine,
             HawkesCrossExcitationEngine,
             HawkesQueueImbalanceEngine,
@@ -431,7 +431,7 @@ try:
     )
 except ImportError:
     try:
-        from trading_system.src.ai.ensemble_weight_registry import (
+        from src.ai.ensemble_weight_registry import (
             EnsembleWeightRegistry,
             StrategyWeightProfile,
             StrategyCategory,
@@ -439,7 +439,7 @@ except ImportError:
             CANONICAL_37_STRATEGIES,
             DEFAULT_WEIGHT_REGISTRY,
         )
-        from trading_system.src.ai.modular_ensemble_decoupler import (
+        from src.ai.modular_ensemble_decoupler import (
             ModularEnsembleDecoupler,
             DecoupledEnsembleOutput,
         )

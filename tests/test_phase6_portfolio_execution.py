@@ -140,7 +140,7 @@ class TestF43RegimeAdaptiveReliabilityAndTailBudgeting:
         reg_mild = {"BULL_LOW_VOL": 0.80, "BULL_HIGH_VOL": 0.20}
         reg_extreme = {
             r: 1.0 / 6.0
-            for r in ["BULL_LOW_VOL", "BULL_HIGH_VOL", "SIDEWAYS_LOW_VOL", "SIDEWAYS_HIGH_VOL", "BEAR_LOW_VOL", "BEAR_HIGH_VOL"]
+            for r in ["SIDEWAYS_LOW_VOL", "BULL_LOW_VOL", "BULL_HIGH_VOL", "SIDEWAYS_HIGH_VOL", "BEAR_LOW_VOL", "BEAR_HIGH_VOL"]
         }
 
         _, alloc_mild = allocator.apply_target_volatility_scaling(weights, cov, regime=reg_mild)

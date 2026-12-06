@@ -7,24 +7,24 @@ import pytest
 import numpy as np
 import pandas as pd
 
-from trading_system.src.ai.score_normalizer import CrossSectionalScoreNormalizer
-from trading_system.src.ai.factor_orthogonalizer import FactorOrthogonalizerEngine
-from trading_system.src.ai.factor_suppression import RegimeFactorSuppressionEngine
-from trading_system.src.ai.ensemble_scorer import EnsembleScoringEngine
-from trading_system.src.risk.position_sizing import PortfolioAllocator
-from trading_system.src.risk.risk_manager import CrisisDetector, CrisisLevel
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine
-from trading_system.src.analysis.portfolio_optimizer import (
+from src.ai.score_normalizer import CrossSectionalScoreNormalizer
+from src.ai.factor_orthogonalizer import FactorOrthogonalizerEngine
+from src.ai.factor_suppression import RegimeFactorSuppressionEngine
+from src.ai.ensemble_scorer import EnsembleScoringEngine
+from src.risk.position_sizing import PortfolioAllocator
+from src.risk.risk_manager import CrisisDetector, CrisisLevel
+from src.execution.oms_engine import ExecutionOMSEngine
+from src.analysis.portfolio_optimizer import (
     apply_portfolio_constraints,
     discretize_weights_to_lot_sizes
 )
-from trading_system.src.core.stat_arb import StatisticalArbitrageEngine
-from trading_system.src.core.sector_rotation import SectorRotationEngine
-from trading_system.src.core.event_driven import EventDrivenEngine
-from trading_system.src.core.mq_factor import MQFactorEngine
-from trading_system.src.config import TradingConfig
-from trading_system.src.data_layer.earnings_data import invalidate_cache_for_symbols
-from trading_system.src.execution.slippage_feedback import SlippageFeedbackEngine
+from src.core.stat_arb import StatisticalArbitrageEngine
+from src.core.sector_rotation import SectorRotationEngine
+from src.core.event_driven import EventDrivenEngine
+from src.core.mq_factor import MQFactorEngine
+from src.config import TradingConfig
+from src.data_layer.earnings_data import invalidate_cache_for_symbols
+from src.execution.slippage_feedback import SlippageFeedbackEngine
 
 
 # ─── Phase 1 Tests ─────────────────────────────────────────────────────────────
@@ -300,7 +300,7 @@ def test_v7_19_config_production_defaults():
     """V7-19: Production defaults in TradingConfig."""
     assert TradingConfig.__dataclass_fields__['train_sample_sp500'].default == "all"
     assert TradingConfig.__dataclass_fields__['train_sample_krx'].default == "all"
-    assert TradingConfig.__dataclass_fields__['train_start_date'].default == "2018-01-01"
+    assert TradingConfig.__dataclass_fields__['train_start_date'].default == "2006-01-01"
     assert TradingConfig.__dataclass_fields__['stock_price_freshness_days'].default == 1
 
 

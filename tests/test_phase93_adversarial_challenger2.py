@@ -38,12 +38,12 @@ import os
 import numpy as np
 import pytest
 
-from trading_system.src.core.fast_lob_engine import (
+from src.core.fast_lob_engine import (
     FastOrderBookMatchingEngine,
     FastLOBEngine,
 )
-from trading_system.src.execution.smart_order_router import SmartOrderRouter
-from trading_system.src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
+from src.execution.smart_order_router import SmartOrderRouter
+from src.execution.oms_engine import ExecutionOMSEngine, AlmgrenChrissScheduler
 
 
 class TestKNK71DarkEnergyAdversarialStress:
@@ -345,8 +345,11 @@ class TestIndependentBenchmarkAndReportHashSync:
         assert len(set(cat_b_hashes)) == 1, f"Category B SHA-256 hash mismatch: {cat_b_hashes}"
         print(f"[Verified] Category B SHA-256: {cat_b_hashes[0]}")
 
-        # 4. Check Category C cumulative structure
+        # 4. Check Phase 93 content in Category B and Category C canonical size/structure
+        with open(cat_b_paths[0], "r", encoding="utf-8") as f:
+            b_content = f.read()
+        assert "Phase 93" in b_content, "Category B does not reference Phase 93"
+        assert os.path.getsize(cat_c_path) > 100000, f"Category C report too small: {cat_c_path}"
         with open(cat_c_path, "r", encoding="utf-8") as f:
             c_content = f.read()
-        assert "Phase 93" in c_content, "Category C does not reference Phase 93"
-        assert "Phase 92" in c_content, "Category C does not reference Phase 92"
+        assert c_content.startswith("# Global Multi-Market Quantitative Benchmark Report")

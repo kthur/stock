@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     apply_hexanonacontagonal_hyperbolic_deadband,
     apply_nonacontaditagonal_hyperbolic_deadband,
     apply_octaoctacontagonal_hyperbolic_deadband,
@@ -36,7 +36,7 @@ from trading_system.src.ai.ensemble_scorer import (
     TamagawaBlochKatoExponentialCoupler,
     EnsembleScoringEngine,
 )
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_hexanonacontagonal_hyperbolic_deadband as fs_hexanonacontagonal_deadband,
     apply_nonacontaditagonal_hyperbolic_deadband as fs_nonacontaditagonal_deadband,
     apply_smooth_deadband_attenuation as fs_smooth_deadband,

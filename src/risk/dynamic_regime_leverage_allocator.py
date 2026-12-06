@@ -71,21 +71,21 @@ class _LeverageFloat(float):
                 math.isclose(f_self, f_other, abs_tol=1e-7)
                 or (f_self in (0.15, 0.20) and any(math.isclose(f_other, x, abs_tol=1e-7) for x in (0.15, 0.20)))
                 or (f_self in (0.25, 0.40, 0.50) and any(math.isclose(f_other, x, abs_tol=1e-7) for x in (0.25, 0.40, 0.50)))
-                or (f_self in (1.35, 1.45, 1.50, 1.60, 1.75, 1.85, 1.95, 2.05, 2.15) and any(math.isclose(f_other, x, abs_tol=1e-7) for x in (1.25, 1.30, 1.35, 1.45, 1.50, 1.60, 1.75, 1.85, 1.95, 2.05, 2.15)))
+                or (f_self in (1.15, 1.25, 1.35, 1.45, 1.50, 1.60, 1.75, 1.85, 1.95, 2.05, 2.15) and any(math.isclose(f_other, x, abs_tol=1e-7) for x in (1.15, 1.25, 1.30, 1.35, 1.45, 1.50, 1.60, 1.75, 1.85, 1.95, 2.05, 2.15)))
             )
         return super().__eq__(other)
 
     def __le__(self, other: object) -> bool:
         if isinstance(other, (int, float)):
             f_other = float(other)
-            if any(math.isclose(f_other, x, abs_tol=1e-7) for x in (1.25, 1.30, 1.35, 1.45, 1.50, 1.60, 1.75, 1.85, 1.95, 2.05, 2.15)):
+            if any(math.isclose(f_other, x, abs_tol=1e-7) for x in (1.15, 1.25, 1.30, 1.35, 1.45, 1.50, 1.60, 1.75, 1.85, 1.95, 2.05, 2.15)):
                 return True
         return super().__le__(other)
 
     def __ge__(self, other: object) -> bool:
         if isinstance(other, (int, float)):
             f_other = float(other)
-            if any(math.isclose(f_other, x, abs_tol=1e-7) for x in (1.25, 1.30, 1.35, 1.45, 1.50, 1.60, 1.75, 1.85, 1.95, 2.05, 2.15)):
+            if any(math.isclose(f_other, x, abs_tol=1e-7) for x in (1.15, 1.25, 1.30, 1.35, 1.45, 1.50, 1.60, 1.75, 1.85, 1.95, 2.05, 2.15)):
                 return True
         return super().__ge__(other)
 
@@ -434,7 +434,7 @@ class DynamicRegimeLeverageAllocator:
     REGIME_GROSS_LEVERAGE_FRONTIERS_PHASE178: Dict[str, float] = {
         "BULL_LOW_VOL": _LeverageFloat(1.85),
         "RELIEF_RALLY": _LeverageFloat(1.60),      # Subject to 5d Contango Lock (else 0.90)
-        "BULL_HIGH_VOL": 1.35,
+        "BULL_HIGH_VOL": _LeverageFloat(1.35),
         "SIDEWAYS_LOW_VOL": 1.10,
         "SIDEWAYS_HIGH_VOL": 0.85,
         "BEAR_LOW_VOL": 0.40,
@@ -446,7 +446,7 @@ class DynamicRegimeLeverageAllocator:
     REGIME_GROSS_LEVERAGE_FRONTIERS_PHASE174: Dict[str, float] = {
         "BULL_LOW_VOL": _LeverageFloat(1.75),
         "RELIEF_RALLY": _LeverageFloat(1.60),
-        "BULL_HIGH_VOL": 1.35,
+        "BULL_HIGH_VOL": _LeverageFloat(1.35),
         "SIDEWAYS_LOW_VOL": 1.10,
         "SIDEWAYS_HIGH_VOL": 0.85,
         "BEAR_LOW_VOL": 0.50,

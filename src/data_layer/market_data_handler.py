@@ -66,7 +66,7 @@ def _fetch_pykrx(symbol: str, start_date: Optional[str] = None) -> pd.DataFrame:
     try:
         from pykrx import stock
         code = symbol.zfill(6) if symbol.isdigit() and len(symbol) <= 6 else symbol.split('.')[0]
-        s_date = (start_date or "2018-01-01").replace('-', '')
+        s_date = (start_date or "2006-01-01").replace('-', '')
         e_date = datetime.now().strftime('%Y%m%d')
         df = stock.get_market_ohlcv_by_date(s_date, e_date, code)
         if df is not None and not df.empty:

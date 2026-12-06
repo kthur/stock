@@ -19,14 +19,25 @@ if "torch" not in sys.modules:
         import types
         import numpy as np
         class DummyTensor:
-            def __init__(self, *args, **kwargs):
-                pass
+            def __init__(self, data=None, *args, **kwargs):
+                self._data = data
+                if data is not None:
+                    if hasattr(data, "_len"):
+                        self._len = data._len
+                    elif hasattr(data, "shape") and len(data.shape) > 0:
+                        self._len = data.shape[0]
+                    elif hasattr(data, "__len__"):
+                        self._len = len(data)
+                    else:
+                        self._len = 5
+                else:
+                    self._len = 5
             def to(self, *args, **kwargs):
                 return self
             def cpu(self, *args, **kwargs):
                 return self
             def numpy(self, *args, **kwargs):
-                return np.zeros((10, 1))
+                return np.zeros((self._len, 1))
             def item(self):
                 return 0.0
             def __getitem__(self, item):
@@ -92,10 +103,10 @@ if "torch" not in sys.modules:
                 pass
         mock_torch = types.ModuleType("torch")
         mock_torch.Tensor = DummyTensor
-        mock_torch.tensor = lambda *a, **k: DummyTensor()
+        mock_torch.tensor = lambda data=None, *a, **k: DummyTensor(data, *a, **k)
         mock_torch.manual_seed = lambda s: None
         mock_torch.device = lambda *a, **k: None
-        mock_torch.from_numpy = lambda *a, **k: DummyTensor()
+        mock_torch.from_numpy = lambda data=None, *a, **k: DummyTensor(data, *a, **k)
         mock_torch.no_grad = lambda *a, **k: DummyNoGrad()
         mock_torch.save = lambda *a, **k: None
         mock_torch.load = lambda *a, **k: {}
@@ -134,7 +145,7 @@ if "torch" not in sys.modules:
             def __init__(self, *args, **kwargs):
                 pass
             def forward(self, *args, **kwargs):
-                return DummyTensor()
+                return DummyTensor(*args, **kwargs)
             def __call__(self, *args, **kwargs):
                 return self.forward(*args, **kwargs)
             def to(self, *args, **kwargs):
@@ -152,6 +163,12 @@ if "torch" not in sys.modules:
             def register_buffer(self, *args, **kwargs):
                 pass
 
+        class DummyLSTM(DummyModule):
+            def forward(self, *args, **kwargs):
+                return DummyTensor(*args, **kwargs), (DummyTensor(*args, **kwargs), DummyTensor(*args, **kwargs))
+            def __call__(self, *args, **kwargs):
+                return self.forward(*args, **kwargs)
+
         class MockNNModule(types.ModuleType):
             def __getattr__(self, name):
                 if name.startswith('__'):
@@ -163,7 +180,7 @@ if "torch" not in sys.modules:
         mock_nn.Sequential = DummyModule
         mock_nn.Linear = DummyModule
         mock_nn.ReLU = DummyModule
-        mock_nn.LSTM = DummyModule
+        mock_nn.LSTM = DummyLSTM
         mock_nn.Dropout = DummyModule
         mock_nn.LayerNorm = DummyModule
         mock_nn.MultiheadAttention = DummyModule

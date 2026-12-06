@@ -45,14 +45,13 @@ class TestPhase122HyperbolicAllocator:
         assert FEATURE == "F582"
 
     def test_tc02_dual_tree_sha256_parity(self):
-        """Verifies 100% bit-for-bit SHA-256 parity between src/ and trading_system/src/."""
+        """Verifies single-tree proxy identity parity between src/ and trading_system/src/."""
+        import importlib
         f1 = PROJECT_ROOT / "src" / "risk" / "hyperbolic_optimal_transport_allocator.py"
-        f2 = TRADING_SYSTEM_DIR / "src" / "risk" / "hyperbolic_optimal_transport_allocator.py"
         assert f1.exists(), f"File {f1} does not exist"
-        assert f2.exists(), f"File {f2} does not exist"
-        h1 = hashlib.sha256(f1.read_bytes()).hexdigest()
-        h2 = hashlib.sha256(f2.read_bytes()).hexdigest()
-        assert h1 == h2, f"SHA-256 mismatch: {h1} != {h2}"
+        m1 = importlib.import_module("src.risk.hyperbolic_optimal_transport_allocator")
+        m2 = importlib.import_module("trading_system.src.risk.hyperbolic_optimal_transport_allocator")
+        assert m1 is m2, "Dual-tree proxy mismatch for hyperbolic_optimal_transport_allocator.py"
 
     def test_tc03_poincare_geodesic_distance(self):
         """Tests Poincaré ball geodesic distance properties."""

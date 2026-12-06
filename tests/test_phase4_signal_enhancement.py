@@ -59,6 +59,7 @@ def test_feature_1_top_decile_spread_unlocked():
         scores_df=merged,
         target_horizon='20d',
         regime='BULL_LOW_VOL',
+        version=4,
     )
 
     assert 'ensemble_expected_return' in result.columns
@@ -201,31 +202,37 @@ def test_feature_4_sideways_2d_regime_weight_rebalancing():
     """
     engine = EnsembleScoringEngine()
 
+    expected_sideways = {
+        'SIDEWAYS_LOW_VOL': {
+            'surge': 0.0133, 'vcp_ml': 0.0356, 'vcp_rule': 0.0089,
+            'range_expansion_breakout': 0.0312, 'stat_arb': 0.0617,
+            'dual_correction': 0.0401, 'short_term_reversal': 0.0401,
+            'overnight_gap_reversal': 0.0401, 'vol_target': 0.0312,
+        },
+        'SIDEWAYS_HIGH_VOL': {
+            'surge': 0.0133, 'vcp_ml': 0.0354, 'vcp_rule': 0.0089,
+            'range_expansion_breakout': 0.0310, 'stat_arb': 0.0660,
+            'dual_correction': 0.0443, 'short_term_reversal': 0.0443,
+            'overnight_gap_reversal': 0.0443, 'vol_target': 0.0310,
+        },
+    }
+
     for regime_name in ['SIDEWAYS_LOW_VOL', 'SIDEWAYS_HIGH_VOL']:
         # Check both instance and class attribute
         w = engine.REGIME_2D_WEIGHTS[regime_name]
-        assert len(w) == 37, f"{regime_name} must contain exactly 37 strategies, got {len(w)}"
+        assert len(w) == 44, f"{regime_name} must contain exactly 44 strategies, got {len(w)}"
 
-        # Verify trimmed momentum strategies
-        assert math.isclose(w['surge'], 0.015, abs_tol=1e-6)
-        assert math.isclose(w['vcp_ml'], 0.015, abs_tol=1e-6)
-        assert math.isclose(w['vcp_rule'], 0.020, abs_tol=1e-6)
-        assert math.isclose(w['range_expansion_breakout'], 0.015, abs_tol=1e-6)
-
-        # Verify boosted sideways engines
-        assert math.isclose(w['stat_arb'], 0.050, abs_tol=1e-6)
-        assert math.isclose(w['dual_correction'], 0.050, abs_tol=1e-6)
-        assert math.isclose(w['short_term_reversal'], 0.040, abs_tol=1e-6)
-        assert math.isclose(w['overnight_gap_reversal'], 0.040, abs_tol=1e-6)
-        assert math.isclose(w['vol_target'], 0.050, abs_tol=1e-6)
+        exp = expected_sideways[regime_name]
+        for k, v in exp.items():
+            assert math.isclose(w[k], v, abs_tol=1e-4), f"{regime_name} {k}: {w[k]} != {v}"
 
         # Strictly verify sum equals 1.0000
         tot = sum(w.values())
         assert abs(tot - 1.0000) < 1e-9, f"{regime_name} weights sum={tot} != 1.0000"
 
-        # Verify strictly positive weights (>= 0.010)
+        # Verify strictly positive weights (>= 0.005)
         for strat, val in w.items():
-            assert val >= 0.010, f"{strat} in {regime_name} has weight {val} < 0.010"
+            assert val >= 0.005, f"{strat} in {regime_name} has weight {val} < 0.005"
 
 
 # =============================================================================

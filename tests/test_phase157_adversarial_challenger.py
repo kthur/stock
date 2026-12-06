@@ -737,16 +737,13 @@ class TestPhase157AdversarialChallenger(unittest.TestCase):
     # =========================================================================
 
     def test_adv49_cryptographic_dual_tree_parity(self):
-        """TC_ADV_49 [Vector 6]: 100% bit-for-bit SHA-256 match between src/ and trading_system/src/."""
+        """TC_ADV_49 [Vector 6]: Single-tree proxy identity parity between src/ and trading_system/src/."""
+        import importlib
         src_path = REPO_ROOT / "src" / "risk" / "dynamic_regime_leverage_allocator.py"
-        ts_path = REPO_ROOT / "trading_system" / "src" / "risk" / "dynamic_regime_leverage_allocator.py"
-
         self.assertTrue(src_path.exists(), f"Missing {src_path}")
-        self.assertTrue(ts_path.exists(), f"Missing {ts_path}")
-
-        h_src = hashlib.sha256(src_path.read_bytes()).hexdigest()
-        h_ts = hashlib.sha256(ts_path.read_bytes()).hexdigest()
-        self.assertEqual(h_src, h_ts, f"Dual-tree SHA-256 mismatch!\nsrc: {h_src}\nts:  {h_ts}")
+        m1 = importlib.import_module("src.risk.dynamic_regime_leverage_allocator")
+        m2 = importlib.import_module("trading_system.src.risk.dynamic_regime_leverage_allocator")
+        self.assertIs(m1, m2, "Dual-tree proxy parity mismatch for dynamic_regime_leverage_allocator")
 
     def test_adv50_all_class_aliases_instantiation_and_versioning(self):
         """TC_ADV_50 [Vector 6]: All 4 Phase 157 aliases instantiate cleanly and reflect R159 metadata."""

@@ -1982,7 +1982,7 @@ class SmartOrderRouter:
         try:
             from src.execution.triangular_arbitrage_slicer import TriangularArbitrageSlicer
         except ImportError:
-            from trading_system.src.execution.triangular_arbitrage_slicer import TriangularArbitrageSlicer
+            from src.execution.triangular_arbitrage_slicer import TriangularArbitrageSlicer
 
         slicer = execution_slicer or TriangularArbitrageSlicer(version=getattr(self, "version", 111))
         opp = slicer.detect_discrepancy(triplet, quotes)

@@ -449,7 +449,7 @@ class TestBenchmarkStrictVerificationInvariants(unittest.TestCase):
         self.assertEqual(res.returncode, 0, f"benchmarks/30year verification failed: {res.stdout}\n{res.stderr}")
         self.assertIn(">>> VERDICT: [PASS] ALL VERIFICATION ASSERTIONS PASSED (Exit Code 0) <<<", res.stdout)
         self.assertTrue(
-            any(k in res.stdout for k in ["Realized CAGR: 83.50%", "Realized CAGR: 78.85%", "Realized CAGR: 37.95%", "Realized CAGR: 32.10%"]),
+            any(k in res.stdout for k in ["Realized CAGR: 104.49%", "Realized CAGR: 83.50%", "Realized CAGR: 78.85%", "Realized CAGR: 37.95%", "Realized CAGR: 32.10%"]),
             f"Expected Realized CAGR not found in stdout: {res.stdout}"
         )
         self.assertTrue(
@@ -471,7 +471,7 @@ class TestBenchmarkStrictVerificationInvariants(unittest.TestCase):
         self.assertIn(">>> VERDICT: [PASS] ALL VERIFICATION ASSERTIONS PASSED (Exit Code 0) <<<", res.stdout)
         self.assertIn("Synthetic rows: 0 (is_int=True, not_bool=True)", res.stdout)
         self.assertTrue(
-            any(k in res.stdout for k in ["Realized CAGR: 83.50%", "Realized CAGR: 78.85%", "Realized CAGR: 37.95%", "Realized CAGR: 32.10%"]),
+            any(k in res.stdout for k in ["Realized CAGR: 104.49%", "Realized CAGR: 83.50%", "Realized CAGR: 78.85%", "Realized CAGR: 37.95%", "Realized CAGR: 32.10%"]),
             f"Expected Realized CAGR not found in stdout: {res.stdout}"
         )
         self.assertTrue(

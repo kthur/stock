@@ -6,14 +6,14 @@ import pandas as pd
 import pytest
 from scipy import stats
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_centatetracontatetragonal_hyperbolic_deadband,
     compute_phase42_hyperconvex_rank_modulation,
     get_regime_adaptive_gamma_top_v42,
     REGIME_GAMMA_TOP_V42,
     apply_smooth_deadband_attenuation,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     BeilinsonDrinfeldChiralKacMoodyCoupler,
     BeilinsonDrinfeldChiralKacMoodyFactorCoupler,
     BeilinsonDrinfeldCoupler,
@@ -25,8 +25,8 @@ from trading_system.src.ai.ensemble_scorer import (
     BeilinsonKacMoodyCoupler,
     EnsembleScoringEngine,
 )
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-from trading_system.src.risk.portfolio_allocator import PortfolioAllocator
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.risk.portfolio_allocator import PortfolioAllocator
 
 class TestPhase42Challenger1Stress:
     # 1. 144th-Order Centatetracontatetragonal Hyperbolic Deadband Adversarial Tests

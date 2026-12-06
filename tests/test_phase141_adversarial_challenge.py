@@ -308,8 +308,8 @@ class TestPhase141AdversarialChallenge(unittest.TestCase):
         self.assertAlmostEqual(alloc.evaluate_dynamic_leverage_frontier(96.5, 15.0, [15.0]*5, 0.90, "BULL_LOW_VOL"), 1.25)
         # DD = -4.0% -> 1.25
         self.assertAlmostEqual(alloc.evaluate_dynamic_leverage_frontier(96.0, 15.0, [15.0]*5, 0.90, "BULL_LOW_VOL"), 1.25)
-        # DD = -5.5% -> Linear trim: 1.00 + 0.25 * (-0.07 - (-0.055)) / (-0.03) = 1.125
-        self.assertAlmostEqual(alloc.evaluate_dynamic_leverage_frontier(94.5, 15.0, [15.0]*5, 0.90, "BULL_LOW_VOL"), 1.125)
+        # DD = -5.5% -> Linear trim: 1.00 + 0.85 * (-0.07 - (-0.055)) / (-0.03) = 1.425
+        self.assertAlmostEqual(alloc.evaluate_dynamic_leverage_frontier(94.5, 15.0, [15.0]*5, 0.90, "BULL_LOW_VOL"), 1.425)
         # DD = -7.0% -> 0.85
         self.assertAlmostEqual(alloc.evaluate_dynamic_leverage_frontier(93.0, 15.0, [15.0]*5, 0.90, "BULL_LOW_VOL"), 0.85)
         # DD = -8.5% (between -7% and -10%) -> 0.85

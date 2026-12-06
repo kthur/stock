@@ -19,7 +19,7 @@ import pandas as pd
 import pytest
 from scipy.stats import spearmanr
 
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     apply_hexatetrahedral_hyperbolic_deadband,
     apply_hexacontagonal_hyperbolic_deadband,
     apply_hexaquinquagintagonal_hyperbolic_deadband,
@@ -49,7 +49,7 @@ from trading_system.src.ai.ensemble_scorer import (
     ToposicGeometricLanglandsCoupler,
     EnsembleScoringEngine,
 )
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_hexatetrahedral_hyperbolic_deadband as fs_hexatetrahedral_deadband,
     apply_hexacontagonal_hyperbolic_deadband as fs_hexacontagonal_deadband,
     apply_smooth_deadband_attenuation as fs_smooth_deadband,

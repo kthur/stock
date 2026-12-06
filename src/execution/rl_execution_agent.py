@@ -999,7 +999,7 @@ class RLOrderExecutionAgent:
         u_route = raw[2:6].copy()
 
         # Guardrails:
-        is_terminal_urgency = (state.time_ratio > 0.90 and state.inventory_ratio > 0.0)
+        is_terminal_urgency = (state.time_ratio >= 0.90 and state.inventory_ratio > 0.0)
         is_toxic_cascade = (
             (state.vpin > self.vpin_threshold or max(state.hawkes_buy, state.hawkes_sell) > 3.0)
             and state.time_ratio < 0.70

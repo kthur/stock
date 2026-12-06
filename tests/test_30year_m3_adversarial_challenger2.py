@@ -427,7 +427,7 @@ class TestAdversarialRunnerCLIExecution(unittest.TestCase):
 
     def test_runner_execution_with_verify_flag_in_temp_dir(self) -> None:
         """Run run_30year_backtest into a clean temporary directory with verify=True."""
-        from trading_system.scripts.run_30year_historical_backtest import run_30year_backtest
+        from scripts.run_30year_historical_backtest import run_30year_backtest
 
         with tempfile.TemporaryDirectory() as tmp_dir:
             exit_code = run_30year_backtest(

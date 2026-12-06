@@ -1,8 +1,8 @@
 # 🧪 테스트 가이드 (Testing Guide)
 
-> **Last Updated**: 2026-09-03 (KST)  
-> **Test Framework**: pytest (2,182+ tests 100% pass)  
-> **Test Suite Root**: `tests/`
+> **Last Updated**: 2026-12-06 (KST)  
+> **Test Framework**: pytest (**19,789 passed, 45 skipped, 1 xpassed across 1,124 non-E2E modules + 52/52 `tests/e2e_r1_r2/` PASS, `0 failed, 0 errors`**)  
+> **Test Suite Root**: `tests/` (including `tests/e2e_r1_r2/`)
 
 ---
 
@@ -93,7 +93,21 @@ tests/
 .venv\Scripts\python -m pytest tests/test_verify_gha_artifacts.py tests/test_merge_generic_strategies.py -v
 ```
 
-### 2.3 커버리지 리포트 생성
+### 2.3 M4 E2E, 듀얼 트리 패리티 및 프로덕션 마스터 검증
+
+```powershell
+# M4 E2E R1/R2 장기수익률 및 인과성 수용 테스트 (52/52 PASS)
+$env:STOCK_PRICE_FRESHNESS_DAYS='none'; $env:HISTORICAL_OFFLINE='1'; $env:R1_REQUIRE_AFTER_METRICS='1'
+.venv\Scripts\python -m pytest tests/e2e_r1_r2/ -v
+
+# 듀얼 트리 388+ 모듈 SHA-256 패리티 검증
+.venv\Scripts\python scripts/verify_dual_tree_parity.py --check --strict --min-files 388
+
+# Release R186 프로덕션 마스터 39/39 검증 (3개 미러 디렉터리)
+.venv\Scripts\python tests/verify_production_master.py
+```
+
+### 2.4 커버리지 리포트 생성
 
 ```powershell
 .venv\Scripts\python -m pytest tests/ --cov=trading_system/src --cov-report=html
@@ -103,7 +117,7 @@ tests/
 
 ## 3. 핵심 테스트 검증 기준 (SLA Gates)
 
-1. **Pass Rate**: 2,182개 이상의 테스트가 **100% PASS** (0 failures, 0 errors).
+1. **Pass Rate**: 전체 `1,128`개 테스트 모듈 (`19,789 passed, 45 skipped, 1 xpassed` across non-E2E `tests/` + `52/52` `tests/e2e_r1_r2/`) **0 failures, 0 errors**.
 2. **Lookahead Bias 원천 차단**: 재무 데이터는 시장별 법정 시차(KRX 45일, US 40일) 및 실공시일(`filing_date`)이 우선 적용되며, 포트폴리오 수익률 시계열에 `.bfill()` 역방향 참조가 원천 배제됨.
 3. **횡단면 정규화 보장**: 37개 전략 신호가 `CrossSectionalScoreNormalizer`를 통해 균일한 분산의 $[0.0, 1.0]$ 범위로 변환되며 결측 시 가중치 0 자동 재정규화.
 4. **직교화 SLA Gate**: 순수 알파 팩터와 Fama-French 5-Factor 간 최대 상관계수 $\|\rho\| < 0.15$ 통과.

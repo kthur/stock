@@ -3,7 +3,7 @@ import math
 import numpy as np
 import pandas as pd
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_centanonacontaduohedral_hyperbolic_deadband,
     compute_phase48_hyperconvex_rank_modulation,
     compute_phase48_rank_warping,
@@ -12,7 +12,7 @@ from trading_system.src.ai.factor_suppression import (
     apply_smooth_deadband_attenuation,
     apply_centaoctacontahedral_hyperbolic_deadband,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerCoupler,
     QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerFactorCoupler,
@@ -39,7 +39,9 @@ from trading_system.src.ai.ensemble_scorer import (
 
 class TestPhase48AlphaEnhancements:
     def test_feature_f211_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupler_properties(self):
-        coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler()
+        coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler(
+            kappa_monster_whit=1.0
+        )
         # 5 canonical pillars
         p_df = pd.DataFrame({
             'val': [0.50, 0.45, 0.10],

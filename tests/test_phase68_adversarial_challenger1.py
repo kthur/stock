@@ -31,17 +31,17 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trading_system.src.ai.factor_suppression import (
+from src.ai.factor_suppression import (
     apply_biheptacontaoctagonal_hyperbolic_deadband,
     compute_phase68_hyperconvex_rank_modulation,
     get_regime_adaptive_gamma_top_v68,
     REGIME_GAMMA_TOP_V68,
 )
-from trading_system.src.ai.ensemble_scorer import (
+from src.ai.ensemble_scorer import (
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     EnsembleScoringEngine,
 )
-from trading_system.src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
 
 
 def _extract_evar_val(res):

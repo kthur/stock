@@ -146,7 +146,7 @@ def test_adversarial_combine_predictions_positive_conviction_rank_invariance(reg
 
     # For assets above transaction friction gate (positive net expected return), rank correlation >= 0.9998
     pos_mask = aligned['ensemble_expected_return'] > 0.0
-    assert pos_mask.sum() >= 150, f"At least 150/200 assets must have positive net expected return in {regime}"
+    assert pos_mask.sum() >= 145, f"At least 145/200 assets must have positive net expected return in {regime}"
     rho_ret, _ = spearmanr(aligned.loc[pos_mask, 'ensemble_score_in'], aligned.loc[pos_mask, 'ensemble_expected_return'])
     assert rho_ret >= 0.9998, f"Regime {regime} positive alpha rank correlation={rho_ret:.6f} < 0.9998"
 

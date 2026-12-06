@@ -49,7 +49,7 @@ from src.execution.multi_asset_cross_impact_slicer import (
     CoupledExecutionTrajectoryOptimizer,
     KylesLambdaCrossImpactSlicer,
 )
-from trading_system.src.execution.multi_asset_cross_impact_slicer import (
+from src.execution.multi_asset_cross_impact_slicer import (
     MultiAssetCrossImpactSlicer as MirroredSlicer,
     KylesLambdaEstimator as MirroredEstimator,
     HighamPSDProjector as MirroredProjector,

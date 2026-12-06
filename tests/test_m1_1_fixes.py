@@ -2,10 +2,10 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from trading_system.src.analysis.portfolio_optimizer import calculate_hrp_weights
-from trading_system.src.ai.ensemble_scorer import EnsembleScoringEngine
-from trading_system.src.ai.prediction_model import OnDevicePredictionModel
-from trading_system.src.analysis.statistics import AdvancedStatistics
+from src.analysis.portfolio_optimizer import calculate_hrp_weights
+from src.ai.ensemble_scorer import EnsembleScoringEngine
+from src.ai.prediction_model import OnDevicePredictionModel
+from src.analysis.statistics import AdvancedStatistics
 
 
 class TestMilestone1Fixes(unittest.TestCase):

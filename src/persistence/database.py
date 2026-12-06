@@ -358,6 +358,7 @@ class AIPredictionDB(AsyncDBBase):
             ) as cursor:
                 rows = await cursor.fetchall()
 
+            updates = []
             for row in rows:
                 symbol = row["symbol"]
                 rec = row["recommendation"]
@@ -395,15 +396,17 @@ class AIPredictionDB(AsyncDBBase):
                         else:
                             score = 0.0
 
-                    await conn.execute(
-                        "UPDATE predictions SET evaluated = 1, accuracy_score = ? WHERE id = ?", (score, row["id"])
-                    )
+                    updates.append((
+                        "UPDATE predictions SET evaluated = 1, accuracy_score = ? WHERE id = ?",
+                        (score, row["id"]),
+                    ))
                     self.logger.info(f"Evaluated AI prediction for {symbol} (Rec: {rec}, Score: {score})")
 
                 except Exception as e:
                     self.logger.warning(f"Failed to evaluate prediction for {symbol}: {e}")
 
-            await conn.commit()
+            if updates:
+                await self._conn_mgr.execute_write_batch(updates)
         except Exception as e:
             self.logger.error(f"Error evaluating AI predictions: {e}")
 
