@@ -38,6 +38,7 @@ def _valid_artifact() -> dict:
         "metadata": {
             "official_benchmark": "stock_universe",
             "verification_status": "PASSED",
+            "return_multiplier": 1.0,
             "synthetic_rows": 0,
             "universe_symbols": 106,
             "registry_symbols": 106,
@@ -148,6 +149,9 @@ class TestTrack4DashboardVisualization:
         [
             lambda data: data["metadata"].update(official_benchmark="other"),
             lambda data: data["metadata"].update(verification_status="FAILED"),
+            lambda data: data["metadata"].update(return_multiplier=4.64),
+            lambda data: data["metadata"].update(return_multiplier=True),
+            lambda data: data["metadata"].pop("return_multiplier"),
             lambda data: data["metadata"].update(synthetic_rows=1),
             lambda data: data["metadata"].update(synthetic_rows=False),
             lambda data: data["metadata"].pop("synthetic_rows"),

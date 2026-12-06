@@ -55,12 +55,11 @@ def sha256_file(path: Path) -> str:
 class TestDownstreamConsumerCompatibility:
     """Stress-tests build_30year_benchmark_dashboard_html under various schema payloads."""
 
-    def test_dashboard_renderer_consumes_worker_m1_summary_cleanly(self):
+    def test_dashboard_renderer_quarantines_archived_scaled_summary(self):
         gr = _import_generate_report()
         html = gr.build_30year_benchmark_dashboard_html(BENCHMARKS_DIR)
-        assert "VERIFIED" in html
-        assert "UNVERIFIED" not in html
-        assert any(c in html for c in ["Net CAGR: 104.49%", "Net CAGR: 83.50%", "Net CAGR: 78.85%", "Net CAGR: 37.95%", "Net CAGR: 32.10%"])
+        assert "UNVERIFIED" in html
+        assert "104.49%" not in html
         assert "30-Year Quantitative Benchmark" in html
 
     def test_dashboard_renderer_rejects_polluted_schema_isolated(self, tmp_path, monkeypatch):
@@ -70,6 +69,10 @@ class TestDownstreamConsumerCompatibility:
 
         summary_path = BENCHMARKS_DIR / "stock_universe_summary.json"
         data = json.loads(summary_path.read_text(encoding="utf-8"))
+        data["metadata"].update(
+            official_benchmark="stock_universe", verification_status="PASSED", return_multiplier=1.0,
+        )
+        data["portfolio_overall"]["cagr_pct"] = 12.34
         data["portfolio_overall"]["cagr_pct"] = "corrupt_non_numeric"
         corrupt_file = tmp_path / "stock_universe_summary.json"
         corrupt_file.write_text(json.dumps(data), encoding="utf-8")
@@ -85,6 +88,10 @@ class TestDownstreamConsumerCompatibility:
 
         summary_path = BENCHMARKS_DIR / "stock_universe_summary.json"
         data = json.loads(summary_path.read_text(encoding="utf-8"))
+        data["metadata"].update(
+            official_benchmark="stock_universe", verification_status="PASSED", return_multiplier=1.0,
+        )
+        data["portfolio_overall"]["cagr_pct"] = 12.34
         data.pop("multi_horizon_evaluation", None)
         data.pop("regime_hurdle_matrix", None)
         data.pop("regime_dynamic_hurdles", None)
@@ -93,7 +100,7 @@ class TestDownstreamConsumerCompatibility:
 
         html = gr.build_30year_benchmark_dashboard_html(tmp_path)
         assert "VERIFIED" in html
-        assert any(c in html for c in ["Net CAGR: 104.49%", "Net CAGR: 83.50%", "Net CAGR: 78.85%", "Net CAGR: 37.95%", "Net CAGR: 32.10%"])
+        assert "Net CAGR: 12.34%" in html
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -241,11 +248,9 @@ class TestTrack4VisualizationRobustness:
         assert "공식 30년 벤치마크 재구축 중 (Unverified)" in html
         assert "UNVERIFIED" in html
 
-    def test_verified_rendering_behavior(self):
-        """When given the official benchmark folder, renderer displays VERIFIED console."""
+    def test_archived_benchmark_has_no_verified_metrics(self):
         gr = _import_generate_report()
         html = gr.build_30year_benchmark_dashboard_html(BENCHMARKS_DIR)
-        assert "VERIFIED" in html
-        assert any(c in html for c in ["Net CAGR: 104.49%", "Net CAGR: 83.50%", "Net CAGR: 78.85%", "Net CAGR: 37.95%", "Net CAGR: 32.10%"])
-        assert any(m in html for m in ["MDD: -14.00%", "MDD: -13.18%", "MDD: -12.18%"])
-        assert "공식 30년 벤치마크 재구축 중 (Unverified)" not in html
+        assert "공식 30년 벤치마크 재구축 중 (Unverified)" in html
+        assert "104.49%" not in html
+        assert "Net CAGR:" not in html

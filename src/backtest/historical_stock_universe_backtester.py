@@ -2564,6 +2564,11 @@ class HistoricalStockUniverseBacktester:
                 }
                 target_w = {s: w for s, w in target_w.items() if w > 0.0}
 
+        execution_options = {}
+        if kwargs.get("locked_symbols") is not None:
+            execution_options["locked_symbols"] = kwargs["locked_symbols"]
+        if kwargs.get("cash_limit") is not None:
+            execution_options["cash_limit"] = kwargs["cash_limit"]
         exec_w, turnover, friction_bps = self._execute_rebalance_orders(
             target_weights=target_w,
             current_weights=curr_w,
@@ -2571,6 +2576,7 @@ class HistoricalStockUniverseBacktester:
             portfolio_value=port_val,
             panel=p,
             cooldown_symbols=cooldown_symbols,
+            **execution_options,
         )
 
         return target_w, exec_w, turnover, friction_bps
@@ -2583,6 +2589,8 @@ class HistoricalStockUniverseBacktester:
         portfolio_value: float,
         panel: MultiStockPanel,
         cooldown_symbols: Optional[set] = None,
+        locked_symbols: Optional[set] = None,
+        cash_limit: Optional[float] = None,
     ) -> Tuple[Dict[str, float], float, float]:
         """
         Applies:
@@ -2632,6 +2640,15 @@ class HistoricalStockUniverseBacktester:
             adv_map[sym] = adv_20d
             fric_cfg_map[sym] = fric_cfg
             max_adv_dw_map[sym] = (self.max_adv_participation * adv_20d) / max(1.0, portfolio_value)
+
+            if locked_symbols is not None:
+                frame = panel.price_tensor.get(sym)
+                close = float(frame.at[date, "close"]) if frame is not None and date in frame.index else 0.0
+                if sym in locked_symbols or not math.isfinite(close) or close <= 0.0:
+                    max_adv_dw_map[sym] = 0.0
+                    if curr_w > 0.0:
+                        executed_weights[sym] = curr_w
+                    continue
 
             if delta_w < 1e-6:
                 if curr_w > 1e-6:
@@ -2800,7 +2817,33 @@ class HistoricalStockUniverseBacktester:
             executed_weights[s] = max(lb_map[s], min(ub_map[s], executed_weights[s]))
         executed_weights = {s: w for s, w in executed_weights.items() if w > 1e-6}
 
-        # Phase 3: Compute final turnover, true ADV participation, Gatheral 3/2 impact & statutory frictions on FINAL executed_weights
+        def execution_cost(sym: str, change: float) -> float:
+            notional = abs(change) * portfolio_value
+            cfg = fric_cfg_map[sym]
+            impact = self.gatheral_kappa * cfg.get("base_volatility", 0.25) * (notional / adv_map[sym]) ** 1.5
+            tax = cfg["sell_stt_rate"] if change < 0.0 else 0.0
+            return notional * (tax + cfg["brokerage_fee_rate"] + cfg["base_half_spread"] + impact)
+
+        if cash_limit is not None:
+            changes = {s: executed_weights.get(s, 0.0) - current_weights.get(s, 0.0) for s in all_syms}
+            available = cash_limit - sum(
+                change * portfolio_value + execution_cost(s, change)
+                for s, change in changes.items() if change < 0.0
+            )
+            buys = {s: change for s, change in changes.items() if change > 0.0}
+            if sum(w * portfolio_value + execution_cost(s, w) for s, w in buys.items()) > available:
+                low, high = 0.0, 1.0
+                for _ in range(30):
+                    mid = (low + high) / 2.0
+                    if sum(mid * w * portfolio_value + execution_cost(s, mid * w) for s, w in buys.items()) <= available:
+                        low = mid
+                    else:
+                        high = mid
+                for s, w in buys.items():
+                    executed_weights[s] = current_weights.get(s, 0.0) + w * low
+                executed_weights = {s: w for s, w in executed_weights.items() if w > 0.0}
+
+        # Compute turnover and frictions on final executed weights.
         total_turnover = 0.0
         total_friction_currency = 0.0
         max_observed_part_rate = 0.0
@@ -2808,20 +2851,11 @@ class HistoricalStockUniverseBacktester:
             curr_w = float(current_weights.get(sym, 0.0))
             final_w = float(executed_weights.get(sym, 0.0))
             final_delta_w = abs(final_w - curr_w)
-            if final_delta_w < 1e-6:
+            if final_delta_w <= 0.0:
                 continue
-            is_sell = (final_w < curr_w)
-            adv_20d = adv_map[sym]
-            fric_cfg = fric_cfg_map[sym]
-            exec_delta_krw = final_delta_w * portfolio_value
-            true_part_rate = (exec_delta_krw / adv_20d) if adv_20d > 1e-8 else 0.0
-            annual_vol = float(fric_cfg.get("base_volatility", 0.25))
-            impact_cost = float(self.gatheral_kappa) * annual_vol * (true_part_rate ** 1.5) * exec_delta_krw
-            max_observed_part_rate = max(max_observed_part_rate, float(true_part_rate))
-            stt_fee = (exec_delta_krw * fric_cfg["sell_stt_rate"]) if is_sell else 0.0
-            brokerage = exec_delta_krw * fric_cfg["brokerage_fee_rate"]
-            half_spread = exec_delta_krw * fric_cfg["base_half_spread"]
-            total_friction_currency += (stt_fee + brokerage + half_spread + impact_cost)
+            true_part_rate = final_delta_w * portfolio_value / adv_map[sym]
+            max_observed_part_rate = max(max_observed_part_rate, true_part_rate)
+            total_friction_currency += execution_cost(sym, final_w - curr_w)
             total_turnover += final_delta_w
 
         self._last_max_part_rate = float(max_observed_part_rate)
@@ -2868,11 +2902,22 @@ class HistoricalStockUniverseBacktester:
         )
 
         returns_df = p.get_returns_matrix(horizon=1)
+        # Skip weekdays on which none of the input markets has a price bar.
+        trading_dates = pd.DatetimeIndex(sorted({
+            date for frame in p.price_tensor.values() for date in frame.index
+        }))
+        if trading_dates.empty:
+            raise ValueError("No historical price bars available for the backtest")
+        sim_dates = sim_dates[:1].union(sim_dates[1:].intersection(trading_dates))
+        n_bars = len(sim_dates)
+        if n_bars < 2:
+            raise ValueError("At least two simulation dates with historical coverage are required")
 
         # Simulation State
         current_equity = self.initial_capital
         gross_equity = self.initial_capital
         current_holdings: Dict[str, float] = {}
+        previous_pre_fee_equity = self.initial_capital
 
         daily_net_equities: List[float] = [self.initial_capital]
         daily_gross_equities: List[float] = [self.initial_capital]
@@ -2889,6 +2934,7 @@ class HistoricalStockUniverseBacktester:
         peak_prices: Dict[str, float] = {}
         last_prices: Dict[str, float] = {}
         stop_cooldown: Dict[str, int] = {}
+        pending_stops: set = set()
         pending_redeploy_w: float = 0.0
         period_start_eq = current_equity
         rebal_won = 0
@@ -2898,21 +2944,41 @@ class HistoricalStockUniverseBacktester:
             cur_date = sim_dates[i]
             prev_date = sim_dates[i - 1]
 
-            # Signals are formed from data strictly before cur_date and executed
-            # at today's close. Today's PnL must therefore accrue on the
-            # beginning-of-day book, before any stop-loss, delisting, or
-            # rebalance changes holdings.
-            holdings_for_pnl = dict(current_holdings)
+            opening_equity = current_equity
+            day_rets = returns_df.loc[cur_date]
+            position_values = {}
+            delisted_today = set()
+            for sym, weight in current_holdings.items():
+                value = weight * previous_pre_fee_equity
+                meta = p.delisting_registry.get(sym)
+                if meta and meta.delisting_date is not None and prev_date < meta.delisting_date <= cur_date:
+                    position_values[sym] = value * (1.0 + meta.terminal_loss_pct)
+                    delisted_today.add(sym)
+                else:
+                    position_values[sym] = value * (1.0 + float(day_rets.get(sym, 0.0)))
+            opening_cash = opening_equity - previous_pre_fee_equity * sum(current_holdings.values())
+            current_equity = opening_cash * (1.0 + self.risk_free_rate / 252.0) + sum(position_values.values())
+            gross_day_ret = current_equity / opening_equity - 1.0
+            pre_fee_equity = current_equity
+            current_holdings = {
+                sym: value / pre_fee_equity for sym, value in position_values.items()
+                if sym not in delisted_today and value > 0.0
+            }
+            for sym in delisted_today:
+                entry_prices.pop(sym, None)
+                peak_prices.pop(sym, None)
+                last_prices.pop(sym, None)
+                pending_stops.discard(sym)
+
+            # Keep orders on the next available close after a stop signal.
             turnover_today = 0.0
             friction_bps_today = 0.0
             friction_cost_today = 0.0
             newly_freed_w = 0.0
+            stop_orders_today = set(pending_stops)
 
             # 1. Stop-Loss and Trailing-Stop Daily Exit Monitoring (with realistic sell friction)
             for sym in list(current_holdings.keys()):
-                meta_s = p.delisting_registry.get(sym)
-                if meta_s and meta_s.delisting_date is not None and prev_date < meta_s.delisting_date <= cur_date:
-                    continue
                 df_s = p.price_tensor.get(sym)
                 if df_s is not None and cur_date in df_s.index:
                     p_cur = float(df_s.loc[cur_date, "close"])
@@ -2937,7 +3003,7 @@ class HistoricalStockUniverseBacktester:
                             and peak_p > p_entry * (1.0 + max(0.10, self.trailing_stop_pct))
                         )
                     )
-                    if triggered_stop:
+                    if sym in pending_stops:
                         curr_w = float(current_holdings.get(sym, 0.0))
                         if curr_w > 1e-6:
                             mkt_s = normalize_market(p.market_map.get(sym, "SP500"))
@@ -2957,13 +3023,13 @@ class HistoricalStockUniverseBacktester:
                             fx_to_krw = float(fric_cfg.get("fx_to_krw", 1.0 if fric_cfg.get("is_krx", 0.0) == 1.0 else 1200.0))
                             adv_20d = max(100.0, adv_20d * fx_to_krw)
                             exec_delta_krw, _, impact_cost = apply_gatheral_impact_and_adv_cap(
-                                target_delta_krw=curr_w * current_equity,
+                                target_delta_krw=curr_w * pre_fee_equity,
                                 adv_20d_krw=adv_20d,
                                 annual_vol=fric_cfg.get("base_volatility", 0.25),
                                 max_adv_participation=self.max_adv_participation,
                                 kappa=self.gatheral_kappa,
                             )
-                            actual_delta_w = exec_delta_krw / max(1.0, current_equity)
+                            actual_delta_w = exec_delta_krw / pre_fee_equity
                             sell_fric = (
                                 exec_delta_krw * fric_cfg["sell_stt_rate"]
                                 + exec_delta_krw * fric_cfg["brokerage_fee_rate"]
@@ -2977,29 +3043,15 @@ class HistoricalStockUniverseBacktester:
                             rem_w = max(0.0, curr_w - actual_delta_w)
                             stop_cooldown[sym] = i + max(5, self.rebalance_freq_days // 2)
                             if rem_w <= 1e-6:
+                                pending_stops.discard(sym)
                                 current_holdings.pop(sym, None)
                                 entry_prices.pop(sym, None)
                                 peak_prices.pop(sym, None)
                                 last_prices.pop(sym, None)
                             else:
                                 current_holdings[sym] = rem_w
-
-            # 2. Delisting / Bankruptcy Terminal Salvage Loss Realization
-            delisted_today = []
-            for sym, w_held in list(current_holdings.items()):
-                meta = p.delisting_registry.get(sym)
-                if meta and meta.delisting_date is not None and prev_date < meta.delisting_date <= cur_date:
-                    pos_val = w_held * current_equity
-                    loss_rate = meta.terminal_loss_pct  # -1.0 for bankruptcy
-                    loss = pos_val * abs(loss_rate)
-                    current_equity -= loss
-                    gross_equity -= loss
-                    delisted_today.append(sym)
-            for sym in delisted_today:
-                del current_holdings[sym]
-                entry_prices.pop(sym, None)
-                peak_prices.pop(sym, None)
-                last_prices.pop(sym, None)
+                    elif triggered_stop:
+                        pending_stops.add(sym)
 
             # 3. Check Rebalance Trigger
             is_rebal = (i - last_rebal_idx >= self.rebalance_freq_days) or (i == 1)
@@ -3057,7 +3109,9 @@ class HistoricalStockUniverseBacktester:
                         cur_gross_r = sum(current_holdings.values())
                         deploy_w = min(pending_redeploy_w, max(0.0, reg_scale_r - cur_gross_r), max(0.0, 1.0 - cur_gross_r))
                     if deploy_w >= 0.01:
-                        eff_hw_r = {20: 0.30, 60: 0.40, 120: 0.30} if (target_horizon is None and self.rebalance_freq_days >= 10) else None
+                        eff_hw_r = horizon_weights
+                        if eff_hw_r is None and target_horizon is None and self.rebalance_freq_days >= 10:
+                            eff_hw_r = {20: 0.30, 60: 0.40, 120: 0.30}
                         scores_r = self.compute_alpha_scores(
                             cur_date,
                             reg_r,
@@ -3107,6 +3161,8 @@ class HistoricalStockUniverseBacktester:
                                 portfolio_value=current_equity,
                                 panel=p,
                                 cooldown_symbols={s for s, until_i in stop_cooldown.items() if until_i > i},
+                                locked_symbols=stop_orders_today,
+                                cash_limit=current_equity - pre_fee_equity * sum(current_holdings.values()) - friction_cost_today,
                             )
                             current_holdings = exec_r
                             for s, new_w in exec_r.items():
@@ -3171,7 +3227,9 @@ class HistoricalStockUniverseBacktester:
                     target_horizon=target_horizon,
                     horizon_weights=horizon_weights,
                     unrealized_returns=unrealized_map,
-                    cooldown_symbols=active_cooldown,
+                    cooldown_symbols=active_cooldown | stop_orders_today,
+                    locked_symbols=stop_orders_today,
+                    cash_limit=current_equity - pre_fee_equity * sum(current_holdings.values()) - friction_cost_today,
                 )
 
                 turnover_today += turnover
@@ -3231,21 +3289,12 @@ class HistoricalStockUniverseBacktester:
                 snap.update({s: round(w, 5) for s, w in exec_w.items()})
                 weights_snapshots.append(snap)
 
-            # 4. Daily Mark-to-Market Performance
-            day_rets = returns_df.loc[cur_date] if cur_date in returns_df.index else pd.Series()
-            stock_pnl = sum(holdings_for_pnl.get(s, 0.0) * float(day_rets.get(s, 0.0)) for s in holdings_for_pnl)
-
-            # Cash portion earns risk-free rate
-            cash_w = max(0.0, 1.0 - sum(holdings_for_pnl.values()))
-            cash_pnl = cash_w * (self.risk_free_rate / 252.0)
-
-            gross_day_ret = stock_pnl + cash_pnl
-            friction_drag = (friction_cost_today / max(1.0, current_equity)) if current_equity > 0 else 0.0
-            net_day_ret = gross_day_ret - friction_drag
-
-            # Update Equities
+            # Executed weights are fractions of pre-fee equity. Fees come from cash.
             gross_equity *= (1.0 + gross_day_ret)
-            current_equity *= (1.0 + net_day_ret)
+            current_equity -= friction_cost_today
+            net_day_ret = current_equity / opening_equity - 1.0
+            previous_pre_fee_equity = pre_fee_equity
+            pending_stops.intersection_update(current_holdings)
 
             daily_net_equities.append(current_equity)
             daily_gross_equities.append(gross_equity)
@@ -4047,6 +4096,7 @@ class HistoricalStockUniverseBacktester:
                 "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S KST"),
                 "official_benchmark": "stock_universe",
                 "verification_status": "NOT_VERIFIED",
+                "return_multiplier": 1.0,
                 "synthetic_rows": int(getattr(self, "synthetic_rows", 0)),
                 "simulation_period": f"{self.start_date} ~ {self.end_date}",
                 "total_trading_days": int(result.summary.get("total_trading_days", len(result.daily_returns))),

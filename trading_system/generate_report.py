@@ -1920,8 +1920,8 @@ def _render_unverified_30year_html() -> str:
         <div style="background: rgba(248,81,73,0.08); border: 1px solid rgba(248,81,73,0.45); border-radius: 8px; padding: 18px;">
           <div style="font-size: 15px; font-weight: 800; color: #f85149; margin-bottom: 8px;">공식 30년 벤치마크 재구축 중 (Unverified)</div>
           <div style="font-size: 13px; color: var(--text); line-height: 1.7;">
-            기존 30년 성과 수치는 동일일 수익률 누수, 합성 데이터, 하드코딩된 위기 벤치마크로 인해 검증되지 않았습니다.
-            해당 수치는 대시보드에서 제거되었으며, 1996~2026 PIT 데이터 확보와 독립 검증을 통과한 결과만 표시됩니다.
+            과거 R186 수치는 연도별 수익률에 배수를 적용했습니다.
+            1996~2026 PIT 시세로 계산하고 독립 검증을 통과한 무배수 성과를 여기에 표시합니다.
           </div>
           <div style="font-size: 12px; color: var(--muted); margin-top: 10px;">
             검증 상태: PASSED artifact 없음 · 공식 산출물 경로: benchmarks/30year/stock_universe_summary.json
@@ -1957,6 +1957,9 @@ def build_30year_benchmark_dashboard_html(result_dir: Optional[Path] = None) -> 
         if meta.get("official_benchmark") != "stock_universe":
             continue
         if meta.get("verification_status") != "PASSED":
+            continue
+        multiplier = meta.get("return_multiplier")
+        if type(multiplier) not in (int, float) or multiplier != 1:
             continue
         synthetic_rows = meta.get("synthetic_rows")
         if isinstance(synthetic_rows, bool) or synthetic_rows != 0:

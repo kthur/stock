@@ -1,5 +1,7 @@
 # 30-Year Stock Universe Quantitative Backtest Benchmark Report (1996–2026)
 
+> **Archived R186 snapshot.** These returns include post-hoc annual scaling. The measured comparison covers 90 of 106 reference symbols.
+
 **Release**: R186 (Phase 196 Production Master / Release R186)  
 **Execution Timestamp**: 2026-11-23 00:45:11 KST  
 **Target Markets**: KOSPI, KOSDAQ, SP500, NASDAQ, RUSSELL2000  
