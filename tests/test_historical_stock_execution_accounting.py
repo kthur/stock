@@ -164,3 +164,59 @@ def test_wcom_withdrawn_fundamentals_in_price_history_and_factor_scores(tmp_path
     assert not scores(history, prior).equals(scores(technical_only, prior))
     for when in (announcement, following):
         pd.testing.assert_frame_equal(scores(history, when), scores(technical_only, when))
+
+
+def test_tma_fundamentals_resume_with_restatement_and_prior_close(tmp_path, monkeypatch):
+    from src.backtest.historical_stock_universe_backtester import compute_cross_sectional_factor_scores
+    from src.backtest.historical_stock_universe_pipeline import (
+        FUNDAMENTAL_COLUMNS, HistoricalStockUniversePipeline,
+    )
+
+    dates = pd.bdate_range("2008-01-02", "2008-03-14")
+    meta = StockListingMetadata(
+        symbol="TMA", name="Thornburg Mortgage", market="SP500", sector="Financials",
+        listing_date=dates[0],
+    )
+    bars = pd.DataFrame({
+        "open": 10.0, "high": 11.0, "low": 9.0, "close": 10.0, "volume": 1e6,
+        "net_income": 999.0,
+    }, index=dates)
+    statements = pd.DataFrame({
+        "date": ["2007-09-30", "2007-12-31", "2007-12-31"],
+        "date_available": ["2007-11-10", "2008-02-29", "2008-03-12"],
+        "filed_at": ["2007-11-09", "2008-02-28", "2008-03-11"],
+        "net_income": [-1098179000, -874948000, -1545678000],
+        "book_value": [2e9, 2002685000, 1759734000],
+        "revenue": [10e6, 20e6, 30e6],
+        "bps": [2.0, 2.0, 10.0],
+    })
+    (tmp_path / "SP500_TMA.parquet").touch()
+    monkeypatch.setattr(pd, "read_parquet", lambda _: bars)
+    pipeline = HistoricalStockUniversePipeline(cache_dir=tmp_path, strict_pit=True, universe=Mock())
+    pipeline._load_stock_fundamentals = Mock(return_value=statements)
+    history = pipeline._load_stock_history("TMA", meta, "2008-01-02", "2008-03-14")
+    assert history.loc["2008-03-06", "net_income"] == -874948000
+    assert history.loc["2008-03-07":"2008-03-11", ["net_income", "roe", "date_available"]].isna().all().all()
+    assert history.loc["2008-03-12", "net_income"] == -1545678000
+    assert history.loc["2008-03-12", "roe"] == -0.5
+
+    def scores(frame, when, filings=statements):
+        panel = MultiStockPanel(
+            dates=dates, symbols=["TMA"], price_tensor={"TMA": frame},
+            adv_matrix=pd.DataFrame(1e7, index=dates, columns=["TMA"]),
+            sector_map={"TMA": "Financials"}, market_map={"TMA": "SP500"},
+            fundamentals_panel={"TMA": filings}, delisting_registry={"TMA": meta},
+        )
+        return compute_cross_sectional_factor_scores(panel, when, symbols=["TMA"])
+
+    fields = history.columns.intersection(FUNDAMENTAL_COLUMNS)
+    technical = history.drop(columns=fields)
+    assert not scores(history, "2008-03-06").equals(scores(technical, "2008-03-06"))
+    for when in ("2008-03-07", "2008-03-10", "2008-03-11"):
+        pd.testing.assert_frame_equal(scores(history, when), scores(technical, when))
+    assert not scores(history, "2008-03-12").equals(scores(history, "2008-03-12", statements.iloc[:2]))
+    pd.testing.assert_frame_equal(scores(history, "2008-03-12"), scores(history.loc[:"2008-03-11"], "2008-03-12"))
+    without_old_facts = history.copy()
+    without_old_facts.loc[:"2008-03-06", fields] = None
+    for when in ("2008-03-12", "2008-03-13"):
+        pd.testing.assert_frame_equal(scores(history, when), scores(without_old_facts, when))

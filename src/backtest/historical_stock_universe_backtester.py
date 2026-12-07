@@ -98,8 +98,10 @@ from src.backtest.historical_stock_universe_pipeline import (
     TARGET_MARKETS,
     GLOBAL_MARKETS,
     CANONICAL_SECTORS,
-    FUNDAMENTALS_WITHDRAWN_ON,
+    FUNDAMENTALS_WITHDRAWAL_WINDOWS,
     FUNDAMENTAL_COLUMNS,
+    align_fundamentals_causally,
+    compute_pit_fundamental_ratios,
     normalize_market,
     is_krx_market,
 )
@@ -456,10 +458,21 @@ def compute_cross_sectional_factor_scores(
             continue
 
         is_mono, idx_ns, cols_np = _get_panel_sym_cache(panel, sym, df)
-        withdrawn_on = FUNDAMENTALS_WITHDRAWN_ON.get(sym)
-        if withdrawn_on is not None and as_of_ts >= withdrawn_on:
-            # The T-1 bar and the trailing surprise window can both contain withdrawn facts.
-            cols_np = {name: values for name, values in cols_np.items() if name not in FUNDAMENTAL_COLUMNS}
+        resume_today = False
+        window = FUNDAMENTALS_WITHDRAWAL_WINDOWS.get(sym)
+        if window is not None and as_of_ts >= window[0]:
+            resumes_on = window[1]
+            resume_today = as_of_ts == resumes_on
+            if resumes_on is None or as_of_ts < resumes_on or "date_available" not in df:
+                # The T-1 bar and trailing surprise window can contain withdrawn facts.
+                cols_np = {name: values for name, values in cols_np.items() if name not in FUNDAMENTAL_COLUMNS}
+            else:
+                available = pd.to_datetime(df["date_available"], errors="coerce")
+                valid = (available >= resumes_on).to_numpy() & (df.index >= resumes_on)
+                cols_np = {
+                    name: np.where(valid, values, np.nan) if name in FUNDAMENTAL_COLUMNS else values
+                    for name, values in cols_np.items()
+                }
         if is_mono and idx_ns is not None:
             end_pos = int(np.searchsorted(idx_ns, slice_end_ns, side="right"))
             if end_pos < 10:
@@ -589,14 +602,34 @@ def compute_cross_sectional_factor_scores(
         vol_accel = float(vol_arr[-1]) / vol_mean20
         vol_5d_ratio = vol_mean5 / vol_mean60
 
+        recovery_facts = None
+        if resume_today:
+            # Match the now-public statement against T-1's price without accessing today's bar.
+            filings = panel.fundamentals_panel.get(sym)
+            if filings is not None and "filed_at" in filings and "date_available" in filings:
+                released = filings.loc[pd.to_datetime(filings["date_available"]) == as_of_ts]
+                if not released.empty:
+                    prev_close = pd.DataFrame({"close": [p_curr]}, index=[as_of_ts])
+                    recovery_snapshot = align_fundamentals_causally(prev_close, released, is_krx=False)
+                    compute_pit_fundamental_ratios(recovery_snapshot)
+                    recovery_facts = recovery_snapshot.iloc[0]
+
         def _col_last(name: str, default_val: float) -> float:
             arr_c = cols_np.get(name)
-            if arr_c is None:
+            use_fundamental_default = (
+                window is not None and (window[1] is not None or as_of_ts >= window[0])
+                and name in FUNDAMENTAL_COLUMNS
+            )
+            if recovery_facts is not None and name in FUNDAMENTAL_COLUMNS:
+                value = float(pd.to_numeric(recovery_facts.get(name), errors="coerce"))
+            elif arr_c is None:
                 return default_val
-            if use_end_idx >= 0:
-                return float(arr_c[use_end_idx])
-            sub_m = arr_c[df.index <= slice_end]
-            return float(sub_m[-1]) if len(sub_m) > 0 else default_val
+            elif use_end_idx >= 0:
+                value = float(arr_c[use_end_idx])
+            else:
+                sub_m = arr_c[df.index <= slice_end]
+                value = float(sub_m[-1]) if len(sub_m) > 0 else default_val
+            return default_val if use_fundamental_default and not math.isfinite(value) else value
 
         adv20 = _col_last("adv_20d", p_curr * vol_mean20)
         if not math.isfinite(adv20) or adv20 <= 0.0:

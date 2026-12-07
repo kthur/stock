@@ -245,9 +245,12 @@ def apply_statutory_filing_lag(
     return df
 
 
-# WorldCom announced non-reliance on June 25, 2002 (SEC accession 0000912057-02-025338).
 # Daily simulations treat the announcement date as the first unavailable date.
-FUNDAMENTALS_WITHDRAWN_ON = {"WCOM": pd.Timestamp("2002-06-25")}
+# Thornburg's release and restated 10-K/A: 0001193125-08-050190 and 0001193125-08-052236.
+FUNDAMENTALS_WITHDRAWAL_WINDOWS = {
+    "WCOM": (pd.Timestamp("2002-06-25"), None),
+    "TMA": (pd.Timestamp("2008-03-07"), pd.Timestamp("2008-03-12")),
+}
 FUNDAMENTAL_COLUMNS = frozenset({
     "revenue", "operating_income", "net_income", "eps", "shares_outstanding",
     "dividend_per_share", "book_value", "bps", "total_debt", "cash_equivalents",
@@ -257,14 +260,35 @@ FUNDAMENTAL_COLUMNS = frozenset({
 
 
 def _mask_withdrawn_fundamentals(symbol: str, daily: pd.DataFrame) -> pd.DataFrame:
-    withdrawn_on = FUNDAMENTALS_WITHDRAWN_ON.get(symbol)
-    if withdrawn_on is None:
+    window = FUNDAMENTALS_WITHDRAWAL_WINDOWS.get(symbol)
+    if window is None:
         return daily
-    affected = daily.index.tz_localize(None) >= withdrawn_on
+    withdrawn_on, resumes_on = window
+    dates = daily.index.tz_localize(None)
+    affected = dates >= withdrawn_on
+    if resumes_on is not None and "date_available" in daily:
+        available = pd.to_datetime(daily["date_available"], errors="coerce")
+        affected &= (dates < resumes_on) | ~(available >= resumes_on).to_numpy()
     return daily.assign(**{
         column: daily[column].mask(affected)
         for column in daily.columns.intersection(FUNDAMENTAL_COLUMNS)
     })
+
+
+def compute_pit_fundamental_ratios(out: pd.DataFrame) -> None:
+    """Populate ratios from disclosed facts and the supplied price."""
+    numeric = out.reindex(columns=[
+        "eps", "bps", "net_income", "book_value", "operating_income",
+        "revenue", "shares_outstanding", "total_debt", "dividend_per_share",
+    ]).apply(pd.to_numeric, errors="coerce")
+    book = numeric["book_value"].where(numeric["book_value"] > 0)
+    out["pe_ratio"] = (out["close"] / numeric["eps"].where(numeric["eps"] > 0.01)).clip(2.0, 150.0)
+    out["pb_ratio"] = (out["close"] / numeric["bps"].where(numeric["bps"] > 0.01)).clip(0.2, 50.0)
+    out["roe"] = (numeric["net_income"] / book).clip(-0.50, 0.60)
+    out["operating_margin"] = (numeric["operating_income"] / numeric["revenue"].where(numeric["revenue"] > 0)).clip(-0.40, 0.50)
+    out["market_cap"] = out["close"] * numeric["shares_outstanding"]
+    out["debt_to_equity"] = (numeric["total_debt"] / book).clip(0.0, 10.0)
+    out["dividend_yield"] = (numeric["dividend_per_share"] / out["close"].where(out["close"] > 0)).clip(0.0, 0.15)
 
 
 def align_fundamentals_causally(
@@ -1727,18 +1751,7 @@ class HistoricalStockUniversePipeline:
         out["adv_shares_20d"] = np.maximum(10.0, raw_adv_shares)
 
         if "filed_at" in out.columns:
-            numeric = out.reindex(columns=[
-                "eps", "bps", "net_income", "book_value", "operating_income",
-                "revenue", "shares_outstanding", "total_debt", "dividend_per_share",
-            ]).apply(pd.to_numeric, errors="coerce")
-            book = numeric["book_value"].where(numeric["book_value"] > 0)
-            out["pe_ratio"] = (out["close"] / numeric["eps"].where(numeric["eps"] > 0.01)).clip(2.0, 150.0)
-            out["pb_ratio"] = (out["close"] / numeric["bps"].where(numeric["bps"] > 0.01)).clip(0.2, 50.0)
-            out["roe"] = (numeric["net_income"] / book).clip(-0.50, 0.60)
-            out["operating_margin"] = (numeric["operating_income"] / numeric["revenue"].where(numeric["revenue"] > 0)).clip(-0.40, 0.50)
-            out["market_cap"] = out["close"] * numeric["shares_outstanding"]
-            out["debt_to_equity"] = (numeric["total_debt"] / book).clip(0.0, 10.0)
-            out["dividend_yield"] = (numeric["dividend_per_share"] / out["close"].where(out["close"] > 0)).clip(0.0, 0.15)
+            compute_pit_fundamental_ratios(out)
             return out
 
         # Fundamental Financial Ratios (from causally merged fundamental statements)
