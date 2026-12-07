@@ -119,3 +119,48 @@ def test_pit_filing_availability_and_older_amendment():
     assert result.at[pd.Timestamp("2008-04-03"), "revenue"] == 10.0
     assert result.at[pd.Timestamp("2008-06-03"), "revenue"] == 20.0
     assert result.at[pd.Timestamp("2008-08-03"), "revenue"] == 22.0
+
+
+def test_wcom_withdrawn_fundamentals_in_price_history_and_factor_scores(tmp_path, monkeypatch):
+    from src.backtest.historical_stock_universe_backtester import compute_cross_sectional_factor_scores
+    from src.backtest.historical_stock_universe_pipeline import HistoricalStockUniversePipeline
+
+    dates = pd.bdate_range("2002-04-01", "2002-06-28")
+    prior, announcement, following = pd.to_datetime(["2002-06-24", "2002-06-25", "2002-06-26"])
+    meta = StockListingMetadata(
+        symbol="WCOM", name="WorldCom", market="NASDAQ", sector="Technology",
+        listing_date=dates[0],
+    )
+    cached = pd.DataFrame({
+        "open": 10.0, "high": 11.0, "low": 9.0, "close": 10.0, "volume": 1e6,
+        "revenue": 999.0, "eps": 999.0,
+    }, index=dates)
+    (tmp_path / "NASDAQ_WCOM.parquet").touch()
+    monkeypatch.setattr(pd, "read_parquet", lambda _: cached)
+    pipeline = HistoricalStockUniversePipeline(cache_dir=tmp_path, strict_pit=True, universe=Mock())
+    pipeline._load_stock_fundamentals = Mock(return_value=pd.DataFrame({
+        "date": ["2001-12-31", "2002-03-31"],
+        "date_available": ["2002-03-14", "2002-05-16"],
+        "filed_at": ["2002-03-13", "2002-05-15"],
+        "revenue": [9e9, 8.12e9], "net_income": [1.5e9, 172e6], "eps": [0.5, 0.06],
+    }))
+    history = pipeline._load_stock_history("WCOM", meta, "2002-04-01", "2002-06-28")
+    assert history.at[prior, "net_income"] == 172e6
+    assert history.loc[[announcement, following], ["revenue", "net_income", "eps", "pe_ratio"]].isna().all().all()
+    assert history.at[announcement, "close"] == 10.0
+
+    def scores(frame, when):
+        panel = MultiStockPanel(
+            dates=dates, symbols=["WCOM"], price_tensor={"WCOM": frame},
+            adv_matrix=pd.DataFrame(1e7, index=dates, columns=["WCOM"]),
+            sector_map={"WCOM": "Technology"}, market_map={"WCOM": "NASDAQ"},
+            fundamentals_panel={}, delisting_registry={"WCOM": meta},
+        )
+        return compute_cross_sectional_factor_scores(panel, when, symbols=["WCOM"])
+
+    technical_only = history.drop(columns=["revenue", "net_income", "eps", "pe_ratio", "pb_ratio",
+                                           "roe", "operating_margin", "market_cap", "dividend_yield",
+                                           "debt_to_equity"])
+    assert not scores(history, prior).equals(scores(technical_only, prior))
+    for when in (announcement, following):
+        pd.testing.assert_frame_equal(scores(history, when), scores(technical_only, when))

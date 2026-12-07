@@ -245,6 +245,28 @@ def apply_statutory_filing_lag(
     return df
 
 
+# WorldCom announced non-reliance on June 25, 2002 (SEC accession 0000912057-02-025338).
+# Daily simulations treat the announcement date as the first unavailable date.
+FUNDAMENTALS_WITHDRAWN_ON = {"WCOM": pd.Timestamp("2002-06-25")}
+FUNDAMENTAL_COLUMNS = frozenset({
+    "revenue", "operating_income", "net_income", "eps", "shares_outstanding",
+    "dividend_per_share", "book_value", "bps", "total_debt", "cash_equivalents",
+    "pe_ratio", "pb_ratio", "roe", "operating_margin", "market_cap", "debt_to_equity",
+    "dividend_yield", "filed_at", "date_available", "period_type", "date_fund",
+})
+
+
+def _mask_withdrawn_fundamentals(symbol: str, daily: pd.DataFrame) -> pd.DataFrame:
+    withdrawn_on = FUNDAMENTALS_WITHDRAWN_ON.get(symbol)
+    if withdrawn_on is None:
+        return daily
+    affected = daily.index.tz_localize(None) >= withdrawn_on
+    return daily.assign(**{
+        column: daily[column].mask(affected)
+        for column in daily.columns.intersection(FUNDAMENTAL_COLUMNS)
+    })
+
+
 def align_fundamentals_causally(
     prices_df: pd.DataFrame,
     fundamentals_df: pd.DataFrame,
@@ -1282,6 +1304,7 @@ class HistoricalStockUniversePipeline:
                                     df_slice, fund_df, is_krx=is_krx_market(meta.market)
                                 )
                                 df_slice = self._compute_vectorized_features(df_slice, meta)
+                            df_slice = _mask_withdrawn_fundamentals(symbol, df_slice)
                             self._in_memory_price_cache[cache_key] = df_slice
                             return df_slice.copy()
                     if self.strict_pit:
@@ -1320,7 +1343,7 @@ class HistoricalStockUniversePipeline:
             df_final = align_fundamentals_causally(df_stitched, fund_df, is_krx=is_krx)
 
             # Calculate 20-day rolling ADV and return metrics
-            df_final = self._compute_vectorized_features(df_final, meta)
+            df_final = _mask_withdrawn_fundamentals(symbol, self._compute_vectorized_features(df_final, meta))
 
             # Save to Tier 1 Parquet Cache if use_cache is True
             if self.use_cache:

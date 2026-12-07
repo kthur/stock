@@ -98,6 +98,8 @@ from src.backtest.historical_stock_universe_pipeline import (
     TARGET_MARKETS,
     GLOBAL_MARKETS,
     CANONICAL_SECTORS,
+    FUNDAMENTALS_WITHDRAWN_ON,
+    FUNDAMENTAL_COLUMNS,
     normalize_market,
     is_krx_market,
 )
@@ -454,6 +456,10 @@ def compute_cross_sectional_factor_scores(
             continue
 
         is_mono, idx_ns, cols_np = _get_panel_sym_cache(panel, sym, df)
+        withdrawn_on = FUNDAMENTALS_WITHDRAWN_ON.get(sym)
+        if withdrawn_on is not None and as_of_ts >= withdrawn_on:
+            # The T-1 bar and the trailing surprise window can both contain withdrawn facts.
+            cols_np = {name: values for name, values in cols_np.items() if name not in FUNDAMENTAL_COLUMNS}
         if is_mono and idx_ns is not None:
             end_pos = int(np.searchsorted(idx_ns, slice_end_ns, side="right"))
             if end_pos < 10:
