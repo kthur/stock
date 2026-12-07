@@ -83,3 +83,39 @@ def test_rebalance_reserves_fees_and_does_not_fill_without_a_close():
     assert fees_bps > 0.0
     assert weights["A"] < 0.8
     assert weights["A"] + weights["B"] + fees_bps / 1e4 <= 1.0 + 1e-10
+
+
+def test_stock_merger_values_share_consideration_at_effective_close():
+    dates = pd.to_datetime(["2008-05-29", "2008-05-30", "2008-06-02"])
+    meta = StockListingMetadata(
+        symbol="BSC", name="Bear Stearns", market="SP500", sector="Financials",
+        listing_date=dates[0], delisting_date=dates[1],
+        merger_acquirer="JPM", merger_share_ratio=0.21753,
+    )
+    panel = Mock(price_tensor={
+        "BSC": pd.DataFrame({"unadjusted_close": [10.0, 1.0]}, index=dates[:2]),
+        "JPM": pd.DataFrame({"unadjusted_close": [42.0, 45.0, 100.0]}, index=dates),
+    })
+    settle = HistoricalStockUniverseBacktester._delisting_value_multiplier
+    assert settle("BSC", meta, panel, dates[0]) == pytest.approx(0.21753 * 45 / 10)
+    panel.price_tensor["JPM"] = panel.price_tensor["JPM"].drop(index=dates[1])
+    with pytest.raises(ValueError, match="valid unadjusted close"):
+        settle("BSC", meta, panel, dates[0])
+
+
+def test_pit_filing_availability_and_older_amendment():
+    from src.backtest.historical_stock_universe_pipeline import align_fundamentals_causally
+
+    dates = pd.date_range("2008-04-01", "2008-08-06", freq="D")
+    prices = pd.DataFrame({"close": 100.0, "revenue": 999.0}, index=dates)
+    statements = pd.DataFrame({
+        "date": ["2007-12-31", "2008-03-31", "2007-12-31", "2008-03-31"],
+        "date_available": ["2008-04-03", "2008-05-03", "2008-06-03", "2008-08-03"],
+        "filed_at": ["2008-04-02T17:00:00", "2008-05-02T17:00:00", "2008-06-02T17:00:00", "2008-08-02T17:00:00"],
+        "revenue": [10.0, 20.0, 15.0, 22.0],
+    })
+    result = align_fundamentals_causally(prices, statements)
+    assert pd.isna(result.at[pd.Timestamp("2008-04-02"), "revenue"])
+    assert result.at[pd.Timestamp("2008-04-03"), "revenue"] == 10.0
+    assert result.at[pd.Timestamp("2008-06-03"), "revenue"] == 20.0
+    assert result.at[pd.Timestamp("2008-08-03"), "revenue"] == 22.0

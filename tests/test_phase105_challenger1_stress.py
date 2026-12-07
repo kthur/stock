@@ -282,13 +282,19 @@ def test_delisting_bankruptcy_losses_catalog():
         ("WM", "2008-09-20", "2008-09-26", -1.0),    # Washington Mutual (-100%)
         ("CC", "2008-06-01", "2008-11-10", -1.0),    # Circuit City (-100%)
         ("NEW", "2006-12-01", "2007-04-02", -1.0),   # New Century Financial (-100%)
-        ("BSC", "2008-01-01", "2008-05-30", -0.90),  # Bear Stearns (-90% salvage)
-        ("WB", "2008-06-01", "2008-12-31", -0.85),   # Wachovia (-85% salvage)
     ]
     for sym, pre_dt, delist_dt, expected_loss in gfc_events:
         assert universe.is_symbol_active(sym, pre_dt) is True, f"{sym} should be active at {pre_dt}"
         assert universe.is_delisted(sym, delist_dt) is True, f"{sym} should be delisted at {delist_dt}"
         assert universe.get_delisting_terminal_loss(sym, delist_dt) == expected_loss, f"{sym} loss should be {expected_loss}"
+
+    for symbol, effective, acquirer, ratio in (
+        ("BSC", "2008-05-30", "JPM", 0.21753),
+        ("WB", "2008-12-31", "WFC", 0.1991),
+    ):
+        meta = universe.get_listing_metadata(symbol)
+        assert universe.is_delisted(symbol, effective)
+        assert (meta.merger_acquirer, meta.merger_share_ratio) == (acquirer, ratio)
 
 
 # ==============================================================================

@@ -115,7 +115,7 @@ def test_survivorship_bias_defense_c_and_heavy_industries(universe):
     """
     Verifies C& Heavy Industries (008400) tracking in KOSPI during 2008 GFC:
     - Active during early 2008
-    - Delisted in Apr 2009 with terminal bankruptcy loss
+    - Tradable through the May 12 liquidation trading session; delisted on May 13
     """
     meta = universe.get_listing_metadata("008400")
     assert meta is not None
@@ -125,9 +125,9 @@ def test_survivorship_bias_defense_c_and_heavy_industries(universe):
     assert universe.is_symbol_active("008400", "2008-01-01") is True
     assert universe.is_delisted("008400", "2008-01-01") is False
 
-    assert universe.is_symbol_active("008400", "2009-05-01") is False
-    assert universe.is_delisted("008400", "2009-05-01") is True
-    assert universe.get_delisting_terminal_loss("008400", "2009-05-01") == -1.0
+    assert universe.is_symbol_active("008400", "2009-05-12") is True
+    assert universe.is_delisted("008400", "2009-05-13") is True
+    assert universe.get_delisting_terminal_loss("008400", "2009-05-13") == -1.0
 
 
 def test_survivorship_bias_defense_dotcom_bankruptcies(universe):

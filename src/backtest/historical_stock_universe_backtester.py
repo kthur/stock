@@ -2866,6 +2866,29 @@ class HistoricalStockUniverseBacktester:
     # 5. Full 30-Year Walk-Forward Simulation Loop (1996–2026)
     # --------------------------------------------------------------------------
 
+    @staticmethod
+    def _delisting_value_multiplier(
+        symbol: str, meta: Any, panel: MultiStockPanel, prior_date: pd.Timestamp,
+    ) -> float:
+        if meta.merger_acquirer is None:
+            return 1.0 + meta.terminal_loss_pct
+
+        def raw_close(ticker: str, date: pd.Timestamp, *, exact: bool) -> float:
+            frame = panel.price_tensor.get(ticker)
+            if frame is None or "unadjusted_close" not in frame:
+                raise ValueError(f"{symbol} merger requires unadjusted close for {ticker}")
+            closes = frame.loc[frame.index == date if exact else frame.index <= date, "unadjusted_close"]
+            close = float(closes.iloc[-1]) if not closes.empty else float("nan")
+            if not math.isfinite(close) or close <= 0.0:
+                raise ValueError(f"{symbol} merger lacks a valid unadjusted close for {ticker} at {date.date()}")
+            return close
+
+        # Value the stock consideration at the effective-date close. The target
+        # position is still marked at the preceding close in the opening book.
+        target_close = raw_close(symbol, prior_date, exact=False)
+        acquirer_close = raw_close(meta.merger_acquirer, meta.delisting_date, exact=True)
+        return meta.merger_share_ratio * acquirer_close / target_close
+
     def run_backtest(
         self,
         start_date: Optional[str] = None,
@@ -2952,7 +2975,7 @@ class HistoricalStockUniverseBacktester:
                 value = weight * previous_pre_fee_equity
                 meta = p.delisting_registry.get(sym)
                 if meta and meta.delisting_date is not None and prev_date < meta.delisting_date <= cur_date:
-                    position_values[sym] = value * (1.0 + meta.terminal_loss_pct)
+                    position_values[sym] = value * self._delisting_value_multiplier(sym, meta, p, prev_date)
                     delisted_today.add(sym)
                 else:
                     position_values[sym] = value * (1.0 + float(day_rets.get(sym, 0.0)))

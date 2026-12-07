@@ -230,6 +230,8 @@ def apply_statutory_filing_lag(
         return fundamentals_df.copy()
 
     df = fundamentals_df.copy()
+    if "date_available" in df.columns and df["date_available"].notna().all():
+        return df
     date_col = "date" if "date" in df.columns else df.columns[0]
     period_col = "period_type" if "period_type" in df.columns else None
 
@@ -258,9 +260,20 @@ def align_fundamentals_causally(
 
     f_df = apply_statutory_filing_lag(fundamentals_df, is_krx=is_krx)
     f_df["_date_avail_dt"] = pd.to_datetime(f_df["date_available"]).dt.tz_localize(None).astype("datetime64[ns]")
-    f_df = f_df.sort_values("_date_avail_dt")
+    f_df = f_df.sort_values("_date_avail_dt", kind="stable")
+    if "filed_at" in f_df.columns:
+        f_df = f_df.sort_values(["_date_avail_dt", "filed_at", "date"], kind="stable")
+        periods = pd.to_datetime(f_df["date"])
+        # An amendment to an old period must not replace a newer period.
+        f_df = f_df.loc[periods.eq(periods.cummax())]
 
     p_df = prices_df.copy()
+    if "filed_at" in f_df.columns:
+        cached_fields = {
+            "pe_ratio", "pb_ratio", "roe", "operating_margin", "market_cap", "debt_to_equity", "dividend_yield",
+        }
+        cached_fields.update(f_df.columns.difference(["date"]))
+        p_df = p_df.drop(columns=list(cached_fields.intersection(p_df.columns)))
     orig_index = p_df.index
     orig_index_name = p_df.index.name
 
@@ -317,6 +330,8 @@ class StockListingMetadata:
     industry: str = ""
     currency: str = "USD"                   # USD or KRW
     investable: bool = True                 # False = historical reference only, no backtest data
+    merger_acquirer: Optional[str] = None
+    merger_share_ratio: Optional[float] = None
 
     def is_active_at(self, date: Union[str, pd.Timestamp]) -> bool:
         ts = pd.to_datetime(date)
@@ -341,10 +356,12 @@ class StockListingMetadata:
             "listing_date": str(self.listing_date.strftime("%Y-%m-%d")),
             "delisting_date": str(self.delisting_date.strftime("%Y-%m-%d")) if self.delisting_date else None,
             "delisting_reason": self.delisting_reason,
-            "terminal_loss_pct": self.terminal_loss_pct,
+            "terminal_loss_pct": self.terminal_loss_pct if self.merger_acquirer is None else None,
             "industry": self.industry,
             "currency": self.currency,
             "investable": self.investable,
+            "merger_acquirer": self.merger_acquirer,
+            "merger_share_ratio": self.merger_share_ratio,
         }
 
 
@@ -442,18 +459,15 @@ class PointInTimeStockUniverse:
         self,
         symbol: str,
         date: Union[str, pd.Timestamp]
-    ) -> float:
-        """
-        Returns the terminal liquidation loss salvage for a symbol on date t.
-        E.g., -1.0 for bankruptcy (-100%), -0.90 for distressed restructuring, 0.0 for merger.
-        """
+    ) -> Optional[float]:
+        """Return fixed liquidation loss, or None for market-valued merger consideration."""
         meta = self.get_listing_metadata(symbol)
         if not meta or meta.delisting_date is None:
             return 0.0
 
         ts = pd.to_datetime(date)
         if ts >= meta.delisting_date:
-            return float(meta.terminal_loss_pct)
+            return float(meta.terminal_loss_pct) if meta.merger_acquirer is None else None
         return 0.0
 
     def get_delistings(
@@ -594,16 +608,20 @@ class PointInTimeStockUniverse:
             ("ENE", "Enron Corp.", "Energy", "1985-01-01", "2001-12-02", "BANKRUPTCY", -1.0),
             ("LEH", "Lehman Brothers", "Financials", "1994-05-31", "2008-09-15", "BANKRUPTCY", -1.0),
             ("WM", "Washington Mutual", "Financials", "1983-03-11", "2008-09-26", "BANKRUPTCY", -1.0),
-            ("BSC", "Bear Stearns", "Financials", "1985-10-28", "2008-05-30", "DISTRESSED_MERGER", -0.90),
-            ("WB", "Wachovia Corp.", "Financials", "1985-01-01", "2008-12-31", "DISTRESSED_MERGER", -0.85),
+            ("BSC", "Bear Stearns", "Financials", "1985-10-28", "2008-05-30", "DISTRESSED_MERGER", 0.0),
+            ("WB", "Wachovia Corp.", "Financials", "1985-01-01", "2008-12-31", "DISTRESSED_MERGER", 0.0),
             ("CC", "Circuit City Stores", "Consumer Discretionary", "1984-01-01", "2008-11-10", "BANKRUPTCY", -1.0),
         ]
+        # SEC merger filings: BSC 0001193125-08-092860 and WB 0000898822-09-000002.
+        stock_mergers = {"BSC": ("JPM", 0.21753), "WB": ("WFC", 0.1991)}
         for sym, name, sec, l_dt, d_dt, d_rs, loss in sp500_symbols:
+            acquirer, ratio = stock_mergers.get(sym, (None, None))
             self.register_symbol(StockListingMetadata(
                 symbol=sym, name=name, market="SP500", sector=sec,
                 listing_date=pd.to_datetime(l_dt),
                 delisting_date=pd.to_datetime(d_dt) if d_dt else None,
-                delisting_reason=d_rs, terminal_loss_pct=loss, currency="USD"
+                delisting_reason=d_rs, terminal_loss_pct=loss, currency="USD",
+                merger_acquirer=acquirer, merger_share_ratio=ratio,
             ))
 
         # ======================================================================
@@ -700,7 +718,7 @@ class PointInTimeStockUniverse:
             # 1997-2001 bankruptcies are registered as reference-only metadata
             # below (investable=False): their Naver codes were recycled or have
             # no retrievable delisted price history.
-            ("008400", "C&중공업", "Industrials", "1990-01-01", "2009-04-20", "BANKRUPTCY", -1.0),
+            ("008400", "C&중공업", "Industrials", "1990-01-01", "2009-05-13", "BANKRUPTCY", -1.0),
         ]
         for sym, name, sec, l_dt, d_dt, d_rs, loss in kospi_symbols:
             self.register_symbol(StockListingMetadata(
@@ -1528,7 +1546,7 @@ class HistoricalStockUniversePipeline:
 
             # Check SQLite MarketIndicatorStorage
             fund_df = self._query_fundamentals_db(symbol)
-            if self.strict_pit:
+            if self.strict_pit or "filed_at" in fund_df.columns:
                 is_krx = is_krx_market(meta.market)
                 if not fund_df.empty:
                     fund_df["date"] = pd.to_datetime(fund_df["date"])
@@ -1565,6 +1583,19 @@ class HistoricalStockUniversePipeline:
 
         try:
             conn = sqlite3.connect(str(self.indicators_db_path), timeout=10.0)
+            if conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='stock_fundamentals_pit'"
+            ).fetchone():
+                with_pit = pd.read_sql_query(
+                    "SELECT period_end AS date, period_type, filed_at, date_available, "
+                    "revenue, operating_income, net_income, eps, shares_outstanding, "
+                    "dividend_per_share, book_value, bps, total_debt, cash_equivalents "
+                    "FROM stock_fundamentals_pit WHERE symbol = ? "
+                    "ORDER BY date_available, filed_at, period_end", conn, params=(symbol,),
+                )
+                if not with_pit.empty:
+                    conn.close()
+                    return with_pit
             query = """
                 SELECT date, revenue, operating_income, dividend_per_share,
                        net_income, eps, shares_outstanding, book_value, bps,
@@ -1671,6 +1702,21 @@ class HistoricalStockUniversePipeline:
         out["adv_20d"] = np.maximum(100.0, raw_adv)
         raw_adv_shares = out["volume"].rolling(20, min_periods=5).mean().shift(1).ffill().fillna(1e4)
         out["adv_shares_20d"] = np.maximum(10.0, raw_adv_shares)
+
+        if "filed_at" in out.columns:
+            numeric = out.reindex(columns=[
+                "eps", "bps", "net_income", "book_value", "operating_income",
+                "revenue", "shares_outstanding", "total_debt", "dividend_per_share",
+            ]).apply(pd.to_numeric, errors="coerce")
+            book = numeric["book_value"].where(numeric["book_value"] > 0)
+            out["pe_ratio"] = (out["close"] / numeric["eps"].where(numeric["eps"] > 0.01)).clip(2.0, 150.0)
+            out["pb_ratio"] = (out["close"] / numeric["bps"].where(numeric["bps"] > 0.01)).clip(0.2, 50.0)
+            out["roe"] = (numeric["net_income"] / book).clip(-0.50, 0.60)
+            out["operating_margin"] = (numeric["operating_income"] / numeric["revenue"].where(numeric["revenue"] > 0)).clip(-0.40, 0.50)
+            out["market_cap"] = out["close"] * numeric["shares_outstanding"]
+            out["debt_to_equity"] = (numeric["total_debt"] / book).clip(0.0, 10.0)
+            out["dividend_yield"] = (numeric["dividend_per_share"] / out["close"].where(out["close"] > 0)).clip(0.0, 0.15)
+            return out
 
         # Fundamental Financial Ratios (from causally merged fundamental statements)
         if "eps" in out.columns and "bps" in out.columns:
