@@ -30,7 +30,7 @@ import sys
 import tempfile
 import threading
 import time
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
@@ -1218,7 +1218,7 @@ class TestTier2BoundaryCases:
 
     def test_tc095_f967_boundary_cross_platform_posix_path_normalization(self):
         """TC095 [F967]: Cross-platform POSIX path normalization during tree comparison."""
-        win_path = Path("src\\core\\engine.py")
+        win_path = PureWindowsPath("src\\core\\engine.py")
         posix_str = win_path.as_posix()
         assert "\\" not in posix_str
         assert posix_str == "src/core/engine.py"
