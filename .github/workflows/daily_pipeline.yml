@@ -465,6 +465,8 @@ jobs:
 
       - name: Generate HTML dashboard
         timeout-minutes: 5
+        env:
+          FORCE_CPU: '1'
         run: |
           mkdir -p gh-pages
           uv python install 3.12
