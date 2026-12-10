@@ -73,6 +73,7 @@ jobs:
           uv python install 3.12
           uv venv --python 3.12 .venv
           uv pip sync trading_system/requirements.lock
+          uv pip install --python .venv/bin/python --index-url https://download.pytorch.org/whl/cpu torch==2.12.1
 
       - name: Get current date
         id: date
