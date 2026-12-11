@@ -22,8 +22,16 @@ on:
           - 'NASDAQ'
           - 'RUSSELL2000'
           - 'CHINA'
+          - 'JAPAN'
+          - 'INDIA'
           - 'EUROPE'
+          - 'VIETNAM'
+          - 'TAIWAN'
+          - 'AUSTRALIA'
+          - 'BRAZIL'
           - 'HKEX'
+          - 'SINGAPORE'
+          - 'CANADA'
 
 concurrency:
   group: preseed-${{ github.ref }}
@@ -39,8 +47,10 @@ jobs:
         run: |
           TARGET="${{ inputs.target_market || 'ALL' }}"
           echo "Selected preseed target market input: $TARGET"
-          if [ "$TARGET" = "CORE_5" ] || [ "$TARGET" = "ALL" ]; then
+          if [ "$TARGET" = "CORE_5" ]; then
             echo 'matrix=["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"]' >> $GITHUB_OUTPUT
+          elif [ "$TARGET" = "ALL" ]; then
+            echo 'matrix=["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ", "CHINA", "JAPAN", "INDIA", "EUROPE", "VIETNAM", "TAIWAN", "AUSTRALIA", "BRAZIL", "HKEX", "SINGAPORE", "CANADA"]' >> $GITHUB_OUTPUT
           else
             echo "matrix=[\"$TARGET\"]" >> $GITHUB_OUTPUT
           fi

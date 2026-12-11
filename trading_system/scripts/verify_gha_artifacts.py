@@ -2,7 +2,7 @@
 """
 verify_gha_artifacts.py — GHA Artifact & Pipeline Result Verification Utility
 
-Verifies prediction pipeline outputs for 5 markets (SP500, NASDAQ, RUSSELL2000, KOSPI, KOSDAQ)
+Verifies prediction pipeline outputs for all 16 supported markets
 across all 31 multi-factor strategies.
 
 Usage:
@@ -26,7 +26,11 @@ if sys.stdout and hasattr(sys.stdout, "reconfigure"):
     except Exception:
         pass
 
-MARKETS = ["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"]
+MARKETS = [
+    "SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ",
+    "CHINA", "JAPAN", "INDIA", "EUROPE", "VIETNAM", "TAIWAN",
+    "AUSTRALIA", "BRAZIL", "HKEX", "SINGAPORE", "CANADA",
+]
 STRATEGIES = [
     "regression", "surge", "lead_lag", "vcp_rule", "vcp_ml", "lstm",
     "stat_arb", "sector_rotation", "rim_valuation", "event_driven", "mq_factor",

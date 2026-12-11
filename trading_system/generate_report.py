@@ -28,8 +28,11 @@ logger = logging.getLogger(__name__)
 KST = timezone(timedelta(hours=9))
 
 _CORE_ORDER = ["KOSPI", "KOSDAQ", "SP500", "NASDAQ", "RUSSELL2000"]
-_INTL_ORDER = []
-KNOWN_ALL_MKTS = set(_CORE_ORDER)
+_INTL_ORDER = [
+    "CHINA", "JAPAN", "INDIA", "EUROPE", "VIETNAM", "TAIWAN",
+    "AUSTRALIA", "BRAZIL", "HKEX", "SINGAPORE", "CANADA",
+]
+KNOWN_ALL_MKTS = set(_CORE_ORDER + _INTL_ORDER)
 
 
 def _safe_json(obj: Any) -> str:
@@ -672,9 +675,7 @@ def parse_sector(text: str) -> tuple[str, list[SectorRow]]:
         return "", []
     date = ""
     rows: list[SectorRow] = []
-    KNOWN_MKTS = {
-        "SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"
-    }
+    KNOWN_MKTS = KNOWN_ALL_MKTS
     for line in text.splitlines():
         line = line.strip()
         if not line or line.startswith("===") or line.startswith("Rank") or line.startswith("---") or line.startswith("Total symbols"):
@@ -814,9 +815,7 @@ def _parse_simple_strategy(text: str, score_col: str) -> tuple[str, list[SimpleS
         return "", []
     date = ""
     rows: list[SimpleStrategyRow] = []
-    KNOWN_MKTS = {
-        "SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"
-    }
+    KNOWN_MKTS = KNOWN_ALL_MKTS
     current_market = ""
     for line in text.splitlines():
         line = line.strip()
@@ -1233,6 +1232,17 @@ MARKET_FLAGS = {
     "NASDAQ": "🇺🇸",
     "RUSSELL2000": "🇺🇸",
     "US": "🇺🇸",
+    "CHINA": "🇨🇳",
+    "JAPAN": "🇯🇵",
+    "INDIA": "🇮🇳",
+    "EUROPE": "🇪🇺",
+    "VIETNAM": "🇻🇳",
+    "TAIWAN": "🇹🇼",
+    "AUSTRALIA": "🇦🇺",
+    "BRAZIL": "🇧🇷",
+    "HKEX": "🇭🇰",
+    "SINGAPORE": "🇸🇬",
+    "CANADA": "🇨🇦",
 }
 
 REGIME_INFO = {
@@ -2695,6 +2705,9 @@ def _prepare_report_context(
 
     active_markets_ordered = []
     for mkt in _CORE_ORDER:
+        if mkt in all_seen_markets and mkt not in active_markets_ordered:
+            active_markets_ordered.append(mkt)
+    for mkt in _INTL_ORDER:
         if mkt in all_seen_markets and mkt not in active_markets_ordered:
             active_markets_ordered.append(mkt)
     for mkt in sorted(all_seen_markets):

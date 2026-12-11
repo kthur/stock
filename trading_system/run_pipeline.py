@@ -1545,6 +1545,21 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     }
     universe = universe[universe['market'].astype(str).str.upper().isin(valid_markets)]
 
+    market_group_aliases = {
+        "CHINA_SSE": "CHINA", "CHINA_SZSE": "CHINA", "SSE": "CHINA", "SZSE": "CHINA",
+        "JAPAN_TSE": "JAPAN", "TSE": "JAPAN",
+        "INDIA_NSE": "INDIA", "INDIA_BSE": "INDIA", "NSE": "INDIA", "BSE": "INDIA",
+        "EUROPE_STOXX": "EUROPE", "STOXX": "EUROPE", "DAX": "EUROPE", "FTSE": "EUROPE", "CAC": "EUROPE",
+        "VIETNAM_HOSE": "VIETNAM", "HOSE": "VIETNAM",
+        "TAIWAN_TWSE": "TAIWAN", "TWSE": "TAIWAN",
+        "AUSTRALIA_ASX": "AUSTRALIA", "ASX": "AUSTRALIA",
+        "BRAZIL_B3": "BRAZIL", "B3": "BRAZIL",
+        "HONGKONG": "HKEX",
+        "SINGAPORE_SGX": "SINGAPORE", "SGX": "SINGAPORE",
+        "CANADA_TSX": "CANADA", "TSX": "CANADA",
+    }
+    universe["market"] = universe["market"].astype(str).str.upper().replace(market_group_aliases)
+
     # Single-market or regional pipeline runs (GHA matrix / CLI target)
     _target_env_raw = os.environ.get("INFERENCE_TARGET", "").strip().upper()
     if _target_env_raw:
@@ -1568,33 +1583,33 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
             elif _t == "KRX":
                 _allowed_markets.extend(("KOSPI", "KOSDAQ"))
             elif _t in ("CHINA", "CN"):
-                _allowed_markets.extend(("CHINA_SSE", "CHINA_SZSE", "SSE", "SZSE"))
+                _allowed_markets.extend(("CHINA", "CHINA_SSE", "CHINA_SZSE", "SSE", "SZSE"))
             elif _t in ("JAPAN", "JP"):
-                _allowed_markets.extend(("JAPAN_TSE", "TSE"))
+                _allowed_markets.extend(("JAPAN", "JAPAN_TSE", "TSE"))
             elif _t in ("INDIA", "IN"):
-                _allowed_markets.extend(("INDIA_NSE", "INDIA_BSE", "NSE", "BSE"))
+                _allowed_markets.extend(("INDIA", "INDIA_NSE", "INDIA_BSE", "NSE", "BSE"))
             elif _t in ("EUROPE", "EU"):
-                _allowed_markets.extend(("EUROPE_STOXX", "STOXX", "DAX", "FTSE", "CAC"))
+                _allowed_markets.extend(("EUROPE", "EUROPE_STOXX", "STOXX", "DAX", "FTSE", "CAC"))
             elif _t in ("VIETNAM", "VN"):
-                _allowed_markets.extend(("VIETNAM_HOSE", "HOSE"))
+                _allowed_markets.extend(("VIETNAM", "VIETNAM_HOSE", "HOSE"))
             elif _t in ("TAIWAN", "TW"):
-                _allowed_markets.extend(("TAIWAN_TWSE", "TWSE"))
+                _allowed_markets.extend(("TAIWAN", "TAIWAN_TWSE", "TWSE"))
             elif _t in ("AUSTRALIA", "AU"):
-                _allowed_markets.extend(("AUSTRALIA_ASX", "ASX"))
+                _allowed_markets.extend(("AUSTRALIA", "AUSTRALIA_ASX", "ASX"))
             elif _t in ("BRAZIL", "BR"):
-                _allowed_markets.extend(("BRAZIL_B3", "B3"))
+                _allowed_markets.extend(("BRAZIL", "BRAZIL_B3", "B3"))
             elif _t in ("HONGKONG", "HK", "HKEX"):
                 _allowed_markets.append("HKEX")
             elif _t in ("SINGAPORE", "SG"):
-                _allowed_markets.extend(("SINGAPORE_SGX", "SGX"))
+                _allowed_markets.extend(("SINGAPORE", "SINGAPORE_SGX", "SGX"))
             elif _t in ("CANADA", "CA"):
-                _allowed_markets.extend(("CANADA_TSX", "TSX"))
+                _allowed_markets.extend(("CANADA", "CANADA_TSX", "TSX"))
             elif _t == "ASIA_DEV":
-                _allowed_markets.extend(("JAPAN_TSE", "TSE", "TAIWAN_TWSE", "TWSE", "HKEX", "SINGAPORE_SGX", "SGX"))
+                _allowed_markets.extend(("JAPAN", "JAPAN_TSE", "TSE", "TAIWAN", "TAIWAN_TWSE", "TWSE", "HKEX", "SINGAPORE", "SINGAPORE_SGX", "SGX"))
             elif _t == "ASIA_EMG":
-                _allowed_markets.extend(("CHINA_SSE", "CHINA_SZSE", "SSE", "SZSE", "INDIA_NSE", "NSE", "VIETNAM_HOSE", "HOSE"))
+                _allowed_markets.extend(("CHINA", "CHINA_SSE", "CHINA_SZSE", "SSE", "SZSE", "INDIA", "INDIA_NSE", "NSE", "VIETNAM", "VIETNAM_HOSE", "HOSE"))
             elif _t == "COMMODITY":
-                _allowed_markets.extend(("AUSTRALIA_ASX", "ASX", "BRAZIL_B3", "B3", "CANADA_TSX", "TSX"))
+                _allowed_markets.extend(("AUSTRALIA", "AUSTRALIA_ASX", "ASX", "BRAZIL", "BRAZIL_B3", "B3", "CANADA", "CANADA_TSX", "TSX"))
             elif _t in valid_markets:
                 _allowed_markets.append(_t)
         if _allowed_markets:
@@ -1604,9 +1619,9 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                 logger.info(f"INFERENCE_TARGET={_target_env_raw}: universe restricted to {len(_filtered)} symbols ({sorted(_allowed_set)}).")
                 universe = _filtered
             else:
-                logger.warning(
+                raise ValueError(
                     f"INFERENCE_TARGET={_target_env_raw}: no symbols matched markets {sorted(_allowed_set)}; "
-                    "falling back to the full universe."
+                    "refusing to run this target against an unrelated market universe."
                 )
 
     # Build symbol→market mapping for adjusted price fetching
