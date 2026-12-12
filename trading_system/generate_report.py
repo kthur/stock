@@ -23,6 +23,11 @@ import html
 
 from src.data_layer.data_validator import DataValidator
 
+try:
+    from .market_catalog import ALL_MARKETS
+except ImportError:
+    from market_catalog import ALL_MARKETS
+
 logger = logging.getLogger(__name__)
 
 KST = timezone(timedelta(hours=9))
@@ -32,7 +37,8 @@ _INTL_ORDER = [
     "CHINA", "JAPAN", "INDIA", "EUROPE", "VIETNAM", "TAIWAN",
     "AUSTRALIA", "BRAZIL", "HKEX", "SINGAPORE", "CANADA",
 ]
-KNOWN_ALL_MKTS = set(_CORE_ORDER + _INTL_ORDER)
+_OTHER_MARKET_ORDER = ["NYSE", "AMEX", "US", "KONEX", "KRX"]
+KNOWN_ALL_MKTS = set(ALL_MARKETS)
 
 
 def _safe_json(obj: Any) -> str:
@@ -1227,10 +1233,13 @@ def parse_portfolio_allocation(text: str, ensemble: Optional[EnsembleData] = Non
 MARKET_FLAGS = {
     "KOSPI": "🇰🇷",
     "KOSDAQ": "🇰🇷",
+    "KONEX": "🇰🇷",
     "KRX": "🇰🇷",
     "SP500": "🇺🇸",
     "NASDAQ": "🇺🇸",
     "RUSSELL2000": "🇺🇸",
+    "NYSE": "🇺🇸",
+    "AMEX": "🇺🇸",
     "US": "🇺🇸",
     "CHINA": "🇨🇳",
     "JAPAN": "🇯🇵",
@@ -2708,6 +2717,9 @@ def _prepare_report_context(
         if mkt in all_seen_markets and mkt not in active_markets_ordered:
             active_markets_ordered.append(mkt)
     for mkt in _INTL_ORDER:
+        if mkt in all_seen_markets and mkt not in active_markets_ordered:
+            active_markets_ordered.append(mkt)
+    for mkt in _OTHER_MARKET_ORDER:
         if mkt in all_seen_markets and mkt not in active_markets_ordered:
             active_markets_ordered.append(mkt)
     for mkt in sorted(all_seen_markets):

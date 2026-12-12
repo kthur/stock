@@ -18,9 +18,14 @@ on:
           - 'CORE_5'
           - 'KOSPI'
           - 'KOSDAQ'
+          - 'KONEX'
+          - 'KRX'
           - 'SP500'
           - 'NASDAQ'
           - 'RUSSELL2000'
+          - 'NYSE'
+          - 'AMEX'
+          - 'US'
           - 'CHINA'
           - 'JAPAN'
           - 'INDIA'
@@ -43,17 +48,13 @@ jobs:
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
     steps:
+      - uses: actions/checkout@v4
       - id: set-matrix
         run: |
           TARGET="${{ inputs.target_market || 'ALL' }}"
           echo "Selected target market input: $TARGET"
-          if [ "$TARGET" = "CORE_5" ]; then
-            echo 'matrix=["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"]' >> $GITHUB_OUTPUT
-          elif [ "$TARGET" = "ALL" ]; then
-            echo 'matrix=["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ", "CHINA", "JAPAN", "INDIA", "EUROPE", "VIETNAM", "TAIWAN", "AUSTRALIA", "BRAZIL", "HKEX", "SINGAPORE", "CANADA"]' >> $GITHUB_OUTPUT
-          else
-            echo "matrix=[\"$TARGET\"]" >> $GITHUB_OUTPUT
-          fi
+          MATRIX=$(python3 trading_system/market_catalog.py "$TARGET")
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
 
   run-training:
     needs: setup-matrix

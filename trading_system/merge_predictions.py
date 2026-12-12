@@ -8,6 +8,10 @@ import json
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+try:
+    from .market_catalog import ALL_MARKETS
+except ImportError:
+    from market_catalog import ALL_MARKETS
 
 ALL_38_STRATEGIES = [
     'regression', 'surge', 'lead_lag', 'vcp_rule', 'vcp_ml',
@@ -27,12 +31,7 @@ ALL_34_STRATEGIES = ALL_38_STRATEGIES
 ALL_31_STRATEGIES = ALL_38_STRATEGIES[:31]
 _STRATEGY_COUNT = len(ALL_38_STRATEGIES)
 
-KNOWN_MARKETS = [
-    "SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ",
-    "CHINA", "JAPAN", "INDIA", "EUROPE", "VIETNAM", "TAIWAN",
-    "AUSTRALIA", "BRAZIL", "HKEX", "SINGAPORE", "CANADA",
-    "KONEX",
-]
+KNOWN_MARKETS = list(ALL_MARKETS)
 
 
 

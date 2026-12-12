@@ -2,7 +2,7 @@
 """
 verify_gha_artifacts.py — GHA Artifact & Pipeline Result Verification Utility
 
-Verifies prediction pipeline outputs for all 16 supported markets
+Verifies prediction pipeline outputs for all supported markets
 across all 31 multi-factor strategies.
 
 Usage:
@@ -20,17 +20,22 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Dict, List
 
+_TRADING_SYSTEM_DIR = str(Path(__file__).resolve().parents[1])
+if _TRADING_SYSTEM_DIR not in sys.path:
+    sys.path.insert(0, _TRADING_SYSTEM_DIR)
+
+try:
+    from ..market_catalog import ALL_MARKETS, resolve_market_target
+except ImportError:
+    from market_catalog import ALL_MARKETS, resolve_market_target
+
 if sys.stdout and hasattr(sys.stdout, "reconfigure"):
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
 
-MARKETS = [
-    "SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ",
-    "CHINA", "JAPAN", "INDIA", "EUROPE", "VIETNAM", "TAIWAN",
-    "AUSTRALIA", "BRAZIL", "HKEX", "SINGAPORE", "CANADA",
-]
+MARKETS = list(ALL_MARKETS)
 STRATEGIES = [
     "regression", "surge", "lead_lag", "vcp_rule", "vcp_ml", "lstm",
     "stat_arb", "sector_rotation", "rim_valuation", "event_driven", "mq_factor",
@@ -687,11 +692,18 @@ def main():
     parser = argparse.ArgumentParser(description="Verify pipeline outputs and GitHub Pages artifacts.")
     parser.add_argument("--result-dir", type=str, default="trading_system/result", help="Path to result directory")
     parser.add_argument("--gh-pages-dir", type=str, default="gh-pages", help="Path to gh-pages directory")
+    parser.add_argument("--target", type=str, default="ALL", help="Market target selected for this workflow run")
     parser.add_argument("--strict", action="store_true", help="Exit with code 1 if verification fails")
     parser.add_argument("--json", action="store_true", help="Output JSON report")
     parser.add_argument("--step-summary", action="store_true", help="Generate and append Markdown summary to GITHUB_STEP_SUMMARY or step_summary.md")
 
     args = parser.parse_args()
+
+    try:
+        global MARKETS
+        MARKETS = resolve_market_target(args.target)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     result_dir = Path(args.result_dir)
     gh_pages_dir = Path(args.gh_pages_dir)

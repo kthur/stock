@@ -44,6 +44,11 @@ _ts_dir = os.path.abspath(os.path.dirname(__file__))
 if _ts_dir not in sys.path:
     sys.path.append(_ts_dir)
 
+try:
+    from .market_catalog import MARKET_ALIASES, SUPPORTED_MARKET_CODES, resolve_market_target
+except ImportError:
+    from market_catalog import MARKET_ALIASES, SUPPORTED_MARKET_CODES, resolve_market_target
+
 from src.config import TradingConfig
 from src.data_layer.global_market import GlobalMarketClient
 from src.data_layer.indicator_storage import MarketIndicatorStorage
@@ -268,6 +273,19 @@ _MARKET_SUFFIX_MAP = {
     'KOSPI': '.KS',
     'KOSDAQ': '.KQ',
     'KRX': '.KS',
+    'JAPAN': '.T',
+    'VIETNAM': '.VN',
+    'INDIA': '.NS',
+    'TAIWAN': '.TW',
+    'AUSTRALIA': '.AX',
+    'BRAZIL': '.SA',
+    'HKEX': '.HK',
+    'HONGKONG': '.HK',
+    'SINGAPORE': '.SI',
+    'CANADA': '.TO',
+    'DAX': '.DE',
+    'FTSE': '.L',
+    'CAC': '.PA',
     'CHINA_SSE': '.SS',
     'SSE': '.SS',
     'CHINA_SZSE': '.SZ',
@@ -309,6 +327,7 @@ def format_canonical_yf_symbol(symbol: str, market: str) -> str:
     # Handles both bare codes ("01281", "700") and already-suffixed ("01281.HK")
     # regardless of whether market is explicit or inferred from the .HK suffix.
     is_hk_market = (m == 'HKEX')
+    is_hk_market = is_hk_market or m == 'HONGKONG'
     is_hk_suffix = s.upper().endswith('.HK')
     if is_hk_market or is_hk_suffix:
         numeric_part = s.split('.')[0]  # "01281.HK" → "01281", "1281" → "1281"
@@ -323,10 +342,19 @@ def format_canonical_yf_symbol(symbol: str, market: str) -> str:
     if any(s.upper().endswith(sfx) for sfx in known_suffixes):
         return s
 
-    if m in ('KOSPI', 'KOSDAQ', 'KRX'):
+    if m in ('KOSPI', 'KOSDAQ'):
         canonical = s.zfill(6) if s.isdigit() and len(s) <= 6 else s
         suffix = _MARKET_SUFFIX_MAP.get(m, '.KS')
         return f"{canonical}{suffix}"
+
+    if m in ('KONEX', 'KRX') and s.isdigit() and len(s) <= 6:
+        # KONEX and composite KRX listings are served through FinanceDataReader;
+        # a Yahoo .KS guess can collide with an unrelated KOSPI instrument.
+        return s.zfill(6)
+
+    if m == 'CHINA' and s.isdigit():
+        suffix = '.SS' if s.startswith(('6', '9')) else '.SZ'
+        return f"{s}{suffix}"
 
     if m in _MARKET_SUFFIX_MAP:
         suffix = _MARKET_SUFFIX_MAP[m]
@@ -445,7 +473,10 @@ def _fetch_data_fdr_network(symbol: str, market: str, start_date: str) -> pd.Dat
     get_global_rate_limiter().wait()
 
     # Symbol normalization
-    is_krx = market in ('KOSPI', 'KOSDAQ', 'KRX') or (symbol.isdigit() and len(symbol) <= 6)
+    market = str(market).strip().upper()
+    is_krx = market in ('KOSPI', 'KOSDAQ', 'KONEX', 'KRX') or (
+        market not in SUPPORTED_MARKET_CODES and symbol.isdigit() and len(symbol) <= 6
+    )
     canonical_symbol = symbol.zfill(6) if is_krx and symbol.isdigit() and len(symbol) <= 6 else symbol
     yf_symbol = format_canonical_yf_symbol(canonical_symbol, market)
 
@@ -453,14 +484,15 @@ def _fetch_data_fdr_network(symbol: str, market: str, start_date: str) -> pd.Dat
     tier_source = None
 
     # Tier 1: Try yfinance primary download (with automatic Tenacity retries)
-    try:
-        df = _fetch_yf_primary(yf_symbol, start_date)
-        if df is not None and not df.empty:
-            result = df
-            tier_source = 'yf'
-            logger.debug(f"Tier 1 (yfinance) succeeded for {yf_symbol}")
-    except Exception as e:
-        logger.debug(f"Tier 1 (yfinance) network fetch failed for {yf_symbol}: {e}")
+    if market not in ('KONEX', 'KRX'):
+        try:
+            df = _fetch_yf_primary(yf_symbol, start_date)
+            if df is not None and not df.empty:
+                result = df
+                tier_source = 'yf'
+                logger.debug(f"Tier 1 (yfinance) succeeded for {yf_symbol}")
+        except Exception as e:
+            logger.debug(f"Tier 1 (yfinance) network fetch failed for {yf_symbol}: {e}")
 
     # Tier 2: Secondary provider fallback (FinanceDataReader)
     if result is None or result.empty:
@@ -566,7 +598,12 @@ def prefetch_prices_batch(symbols: list, symbol_market: dict, start_date: str,
     for fetch_start, group_syms in date_groups.items():
         batch_size = 100
         for i in range(0, len(group_syms), batch_size):
-            batch = group_syms[i:i+batch_size]
+            batch = [
+                sym for sym in group_syms[i:i+batch_size]
+                if symbol_market.get(sym, 'SP500') not in ('KONEX', 'KRX')
+            ]
+            if not batch:
+                continue
 
             ticker_to_sym = {}
             yf_tickers = []
@@ -1527,105 +1564,31 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     if 'market' not in universe.columns:
         universe['market'] = universe['symbol'].map(lambda s: 'KOSPI' if str(s).isdigit() else 'SP500')
 
-    # Enforce active global markets (US, KR, CN, JP, IN, EU, VN, TW, AU, BR, HK, SG, CA)
-    valid_markets = {
-        'KOSPI', 'KOSDAQ', 'KRX',
-        'SP500', 'NASDAQ', 'RUSSELL2000', 'NYSE', 'AMEX', 'US',
-        'CHINA_SSE', 'CHINA_SZSE', 'SSE', 'SZSE', 'CHINA',
-        'JAPAN_TSE', 'TSE', 'JAPAN',
-        'INDIA_NSE', 'INDIA_BSE', 'NSE', 'BSE', 'INDIA',
-        'EUROPE_STOXX', 'EUROPE', 'STOXX', 'DAX', 'FTSE', 'CAC',
-        'VIETNAM_HOSE', 'HOSE', 'VIETNAM',
-        'TAIWAN_TWSE', 'TWSE', 'TAIWAN',
-        'AUSTRALIA_ASX', 'ASX', 'AUSTRALIA',
-        'BRAZIL_B3', 'B3', 'BRAZIL',
-        'HKEX', 'HONGKONG',
-        'SINGAPORE_SGX', 'SGX', 'SINGAPORE',
-        'CANADA_TSX', 'TSX', 'CANADA',
-    }
-    universe = universe[universe['market'].astype(str).str.upper().isin(valid_markets)]
-
-    market_group_aliases = {
-        "CHINA_SSE": "CHINA", "CHINA_SZSE": "CHINA", "SSE": "CHINA", "SZSE": "CHINA",
-        "JAPAN_TSE": "JAPAN", "TSE": "JAPAN",
-        "INDIA_NSE": "INDIA", "INDIA_BSE": "INDIA", "NSE": "INDIA", "BSE": "INDIA",
-        "EUROPE_STOXX": "EUROPE", "STOXX": "EUROPE", "DAX": "EUROPE", "FTSE": "EUROPE", "CAC": "EUROPE",
-        "VIETNAM_HOSE": "VIETNAM", "HOSE": "VIETNAM",
-        "TAIWAN_TWSE": "TAIWAN", "TWSE": "TAIWAN",
-        "AUSTRALIA_ASX": "AUSTRALIA", "ASX": "AUSTRALIA",
-        "BRAZIL_B3": "BRAZIL", "B3": "BRAZIL",
-        "HONGKONG": "HKEX",
-        "SINGAPORE_SGX": "SINGAPORE", "SGX": "SINGAPORE",
-        "CANADA_TSX": "CANADA", "TSX": "CANADA",
-    }
-    universe["market"] = universe["market"].astype(str).str.upper().replace(market_group_aliases)
+    # Keep filtering and workflow matrices aligned with the canonical market catalog.
+    valid_markets = SUPPORTED_MARKET_CODES
+    universe["_source_market"] = universe["market"].astype(str).str.upper()
+    universe = universe[universe["_source_market"].isin(valid_markets)]
+    universe["market"] = universe["_source_market"].replace(MARKET_ALIASES)
 
     # Single-market or regional pipeline runs (GHA matrix / CLI target)
     _target_env_raw = os.environ.get("INFERENCE_TARGET", "").strip().upper()
     if _target_env_raw:
-        _targets = [t.strip() for t in _target_env_raw.split(",") if t.strip()]
-        _allowed_markets: list[str] = []
-        for _t in _targets:
-            if _t in ("ALL", "GLOBAL"):
-                _allowed_markets.extend(valid_markets)
-            elif _t in ("CORE_5", "CORE5"):
-                _allowed_markets.extend(("SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"))
-            elif _t == "SP500":
-                _allowed_markets.append("SP500")
-            elif _t == "NASDAQ":
-                _allowed_markets.append("NASDAQ")
-            elif _t in ("RUSSELL2000", "RUSSELL"):
-                _allowed_markets.append("RUSSELL2000")
-            elif _t == "KOSPI":
-                _allowed_markets.append("KOSPI")
-            elif _t == "KOSDAQ":
-                _allowed_markets.append("KOSDAQ")
-            elif _t == "KRX":
-                _allowed_markets.extend(("KOSPI", "KOSDAQ"))
-            elif _t in ("CHINA", "CN"):
-                _allowed_markets.extend(("CHINA", "CHINA_SSE", "CHINA_SZSE", "SSE", "SZSE"))
-            elif _t in ("JAPAN", "JP"):
-                _allowed_markets.extend(("JAPAN", "JAPAN_TSE", "TSE"))
-            elif _t in ("INDIA", "IN"):
-                _allowed_markets.extend(("INDIA", "INDIA_NSE", "INDIA_BSE", "NSE", "BSE"))
-            elif _t in ("EUROPE", "EU"):
-                _allowed_markets.extend(("EUROPE", "EUROPE_STOXX", "STOXX", "DAX", "FTSE", "CAC"))
-            elif _t in ("VIETNAM", "VN"):
-                _allowed_markets.extend(("VIETNAM", "VIETNAM_HOSE", "HOSE"))
-            elif _t in ("TAIWAN", "TW"):
-                _allowed_markets.extend(("TAIWAN", "TAIWAN_TWSE", "TWSE"))
-            elif _t in ("AUSTRALIA", "AU"):
-                _allowed_markets.extend(("AUSTRALIA", "AUSTRALIA_ASX", "ASX"))
-            elif _t in ("BRAZIL", "BR"):
-                _allowed_markets.extend(("BRAZIL", "BRAZIL_B3", "B3"))
-            elif _t in ("HONGKONG", "HK", "HKEX"):
-                _allowed_markets.append("HKEX")
-            elif _t in ("SINGAPORE", "SG"):
-                _allowed_markets.extend(("SINGAPORE", "SINGAPORE_SGX", "SGX"))
-            elif _t in ("CANADA", "CA"):
-                _allowed_markets.extend(("CANADA", "CANADA_TSX", "TSX"))
-            elif _t == "ASIA_DEV":
-                _allowed_markets.extend(("JAPAN", "JAPAN_TSE", "TSE", "TAIWAN", "TAIWAN_TWSE", "TWSE", "HKEX", "SINGAPORE", "SINGAPORE_SGX", "SGX"))
-            elif _t == "ASIA_EMG":
-                _allowed_markets.extend(("CHINA", "CHINA_SSE", "CHINA_SZSE", "SSE", "SZSE", "INDIA", "INDIA_NSE", "NSE", "VIETNAM", "VIETNAM_HOSE", "HOSE"))
-            elif _t == "COMMODITY":
-                _allowed_markets.extend(("AUSTRALIA", "AUSTRALIA_ASX", "ASX", "BRAZIL", "BRAZIL_B3", "B3", "CANADA", "CANADA_TSX", "TSX"))
-            elif _t in valid_markets:
-                _allowed_markets.append(_t)
-        if _allowed_markets:
-            _allowed_set = set(_allowed_markets)
-            _filtered = universe[universe['market'].astype(str).str.upper().isin(_allowed_set)]
-            if not _filtered.empty:
-                logger.info(f"INFERENCE_TARGET={_target_env_raw}: universe restricted to {len(_filtered)} symbols ({sorted(_allowed_set)}).")
-                universe = _filtered
-            else:
-                raise ValueError(
-                    f"INFERENCE_TARGET={_target_env_raw}: no symbols matched markets {sorted(_allowed_set)}; "
-                    "refusing to run this target against an unrelated market universe."
-                )
+        try:
+            _allowed_set = set(resolve_market_target(_target_env_raw))
+        except ValueError as exc:
+            raise ValueError(f"Invalid INFERENCE_TARGET={_target_env_raw}: {exc}") from exc
+        _filtered = universe[universe['market'].astype(str).str.upper().isin(_allowed_set)]
+        if not _filtered.empty:
+            logger.info(f"INFERENCE_TARGET={_target_env_raw}: universe restricted to {len(_filtered)} symbols ({sorted(_allowed_set)}).")
+            universe = _filtered
+        else:
+            raise ValueError(
+                f"INFERENCE_TARGET={_target_env_raw}: no symbols matched markets {sorted(_allowed_set)}; "
+                "refusing to run this target against an unrelated market universe."
+            )
 
     # Build symbol→market mapping for adjusted price fetching
-    symbol_market = dict(zip(universe['symbol'], universe['market']))
+    symbol_market = dict(zip(universe['symbol'], universe['_source_market']))
 
     def _bg_fundamentals(syms, label):
         logger.info(f"[BG] Fetching fundamentals for {label} ({len(syms)} symbols)...")
@@ -2017,8 +1980,8 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
 
     # 8. Fetch fundamentals for all inference symbols (non-blocking background)
     # Universe has already been filtered by INFERENCE_TARGET at the beginning of the pipeline.
-    # Derive all_symbols directly from the active universe to support all 16 global markets
-    # (SP500, NASDAQ, RUSSELL2000, KOSPI, KOSDAQ, CHINA, JAPAN, INDIA, EUROPE, VIETNAM, TAIWAN, AUSTRALIA, BRAZIL, HKEX, SINGAPORE, CANADA).
+    # Derive symbols from the active all-market universe; preserve source exchange
+    # codes separately so regional normalization does not corrupt ticker suffixes.
     all_symbols = universe['symbol'].tolist() if not universe.empty else []
     if not all_symbols:
         logger.warning("Active universe symbol list is empty. Falling back to default symbols.")
@@ -4926,7 +4889,7 @@ Examples:
         "--target",
         default=None,
         metavar="MARKET",
-        help="Market to run inference/preseed on: SP500 / NASDAQ / RUSSELL2000 / KOSPI / KOSDAQ / CHINA / JAPAN / INDIA / EUROPE / VIETNAM / TAIWAN / AUSTRALIA / BRAZIL / HKEX / SINGAPORE / CANADA / ASIA_DEV / ASIA_EMG / COMMODITY / ALL "
+        help="Market target: CORE_5, any market in market_catalog.py, ASIA_DEV, ASIA_EMG, COMMODITY, or ALL"
              "(default: reads INFERENCE_TARGET env var, or all markets)",
     )
     parser.add_argument(

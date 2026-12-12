@@ -15,9 +15,14 @@ on:
           - 'CORE_5'
           - 'KOSPI'
           - 'KOSDAQ'
+          - 'KONEX'
+          - 'KRX'
           - 'SP500'
           - 'NASDAQ'
           - 'RUSSELL2000'
+          - 'NYSE'
+          - 'AMEX'
+          - 'US'
           - 'CHINA'
           - 'JAPAN'
           - 'INDIA'
@@ -52,17 +57,13 @@ jobs:
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
     steps:
+      - uses: actions/checkout@v4
       - id: set-matrix
         run: |
           TARGET="${{ inputs.target_market || 'ALL' }}"
           echo "Selected target market input: $TARGET"
-          if [ "$TARGET" = "CORE_5" ]; then
-            echo 'matrix=["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"]' >> $GITHUB_OUTPUT
-          elif [ "$TARGET" = "ALL" ]; then
-            echo 'matrix=["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ", "CHINA", "JAPAN", "INDIA", "EUROPE", "VIETNAM", "TAIWAN", "AUSTRALIA", "BRAZIL", "HKEX", "SINGAPORE", "CANADA"]' >> $GITHUB_OUTPUT
-          else
-            echo "matrix=[\"$TARGET\"]" >> $GITHUB_OUTPUT
-          fi
+          MATRIX=$(python3 trading_system/market_catalog.py "$TARGET")
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
 
   run-pipeline:
     needs: setup-matrix
@@ -362,7 +363,10 @@ jobs:
 
       - name: Verify merged artifacts
         run: |
-          python3 trading_system/scripts/verify_gha_artifacts.py --result-dir trading_system/result --step-summary
+          python3 trading_system/scripts/verify_gha_artifacts.py \
+            --result-dir trading_system/result \
+            --target "${{ inputs.target_market || 'ALL' }}" \
+            --step-summary
 
       - name: Write Merge & Release Step Summary
         if: always()
@@ -371,7 +375,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| 항목 | 내용 |" >> $GITHUB_STEP_SUMMARY
           echo "|:---|:---|" >> $GITHUB_STEP_SUMMARY
-          echo "| 병합 대상 마켓 | CORE_5 또는 전체 16개 시장 |" >> $GITHUB_STEP_SUMMARY
+          echo "| 병합 대상 마켓 | CORE_5 또는 전체 21개 시장 |" >> $GITHUB_STEP_SUMMARY
           TOTAL_RECS=$(grep -c '^[0-9]' trading_system/result/ensemble_predictions.txt 2>/dev/null || echo "N/A")
           echo "| 총 추천 종목 수 | ${TOTAL_RECS}개 종목 |" >> $GITHUB_STEP_SUMMARY
           REGIME=$(grep -m1 -o 'Regime: [^,]*' trading_system/result/ensemble_predictions.txt 2>/dev/null || echo "정상")
@@ -397,7 +401,7 @@ jobs:
             TAG_NAME="v${{ steps.date.outputs.date }}"
             gh release create "$TAG_NAME" \
               --title "Daily Predictions $TAG_NAME" \
-              --notes "Daily prediction results for $TAG_NAME. The workflow merges the selected markets, including all 16 supported markets when target is ALL." \
+              --notes "Daily prediction results for $TAG_NAME. The workflow merges the selected markets, including all 21 supported markets when target is ALL." \
               || echo "Release $TAG_NAME already exists"
             
             # Upload all strategy files and report outputs
@@ -501,6 +505,7 @@ jobs:
           .venv/bin/python trading_system/scripts/verify_gha_artifacts.py \
             --result-dir trading_system/result \
             --gh-pages-dir gh-pages \
+            --target "${{ inputs.target_market || 'ALL' }}" \
             --strict \
             --step-summary
 
