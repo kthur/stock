@@ -317,7 +317,7 @@ def compute_cross_sectional_relative_rank_features(
     """
     Phase 103 (Feature F485.3): Cross-Sectional Relative Rank Feature Generator.
 
-    Computes group-wise (market/sector) percentile rankings bounded in clip_range.
+    Computes group-wise (date/market/sector) percentile rankings bounded in clip_range.
     NaNs are strictly preserved. Singletons (groups with count < 2) fall back to neutral 0.50.
     """
     if df is None or df.empty:
@@ -328,9 +328,11 @@ def compute_cross_sectional_relative_rank_features(
         feature_cols = [c for c in num_cols if not c.endswith(suffix) and c != "symbol"]
 
     if group_cols is None:
-        group_cols = [c for c in ["market", "sector"] if c in out_df.columns]
-        if not group_cols and "market" in out_df.columns:
-            group_cols = ["market"]
+        group_cols = [c for c in ["date", "market", "sector"] if c in out_df.columns]
+    elif isinstance(group_cols, str):
+        group_cols = [group_cols] if group_cols in out_df.columns else []
+    else:
+        group_cols = [c for c in group_cols if c in out_df.columns]
 
     min_c, max_c = clip_range
     for col in feature_cols:
@@ -360,6 +362,21 @@ def compute_cross_sectional_relative_rank_features(
     return out_df
 
 
+try:
+    from src.ai.feature_engineering import ALPHA_FEATURES as _FE_ALPHA_FEATURES
+except Exception:
+    _FE_ALPHA_FEATURES = [
+        'residual_mom_20d', 'dist_52w_high', 'amihud_illiquidity',
+        'inst_net_buy_5d', 'foreigner_net_buy_5d',
+    ]
+
+RANK_SOURCE_FEATURES: List[str] = [
+    'ret_5d', 'ret_20d', 'ret_60d', 'vol_20d', 'rsi_14',
+    'residual_mom_20d', 'dist_52w_high', 'amihud_illiquidity',
+]
+RANK_FEATURES: List[str] = [f"{col}_rel_rank" for col in RANK_SOURCE_FEATURES]
+
+
 class OnDevicePredictionModel:
     # Core OHLCV + feature engineered columns
     FEATURES = [
@@ -381,7 +398,10 @@ class OnDevicePredictionModel:
         # Technical Indicators
         'adx_14', 'tenkan_sen', 'kijun_sen', 'stoch_rsi_k', 'stoch_rsi_d',
         # Institutional Flow / Alternative Data Features
-        'dark_pool_ratio', 'block_trade_net_usd', 'fx_beta_60d'
+        'dark_pool_ratio', 'block_trade_net_usd', 'fx_beta_60d',
+        # Advanced Alpha & Causal Cross-Sectional Relative Rank Features
+        *_FE_ALPHA_FEATURES,
+        *RANK_FEATURES,
     ]
     # Global market indicators added as features (날짜별 히스토리 merge)
     GLOBAL_FEATURES = [
@@ -408,6 +428,8 @@ class OnDevicePredictionModel:
         self.config = config
         self._save_lock = threading.Lock()
         self.lstm_models: Dict[str, Dict[int, Any]] = {}
+        self.sequence_forecasters: Dict[str, Any] = {}
+        self.last_quantile_forecasts: pd.DataFrame = pd.DataFrame()
         self.models: Dict[str, Dict[int, xgb.XGBRegressor]] = {}
         self.lgb_models: Dict[str, Dict[int, lgb.LGBMRegressor]] = {}
         self.cat_models: Dict[str, Dict[int, cb.CatBoostRegressor]] = {}
@@ -712,8 +734,14 @@ class OnDevicePredictionModel:
                                 model,
                                 str(model_path),
                                 {"market": mkt, "horizon": h, "train_date": current_date, "model_type": "lstm_regression"},
-                                feature_names=self.ALL_FEATURES,
+                                feature_names=getattr(model, 'feature_names', None) or self.ALL_FEATURES,
                             )
+                # Multi-Horizon Sequence Forecasters
+                for market, forecaster in self.sequence_forecasters.items():
+                    if getattr(forecaster, 'is_trained', False) and hasattr(forecaster, 'save_model'):
+                        mkt = market.lower()
+                        mh_path = self.model_dir / f"mh_forecaster_{mkt}.pt"
+                        forecaster.save_model(str(mh_path))
                 logger.info(f"All models saved atomically to {self.model_dir}")
         except Exception as e:
             logger.error(f"Failed to save models: {e}")
@@ -834,6 +862,20 @@ class OnDevicePredictionModel:
                         logger.debug(f"Loaded LSTM model for {market} {h}d from {fpath}")
                 except Exception as e:
                     logger.warning(f"LSTM model {market} {h}d load failed: {e}. Skipping.")
+
+            # Load Multi-Horizon Sequence Forecasters
+            for fpath in self.model_dir.glob("mh_forecaster_*.pt"):
+                market = fpath.stem.replace("mh_forecaster_", "")
+                try:
+                    from src.ai.multi_horizon_sequence_forecaster import MultiHorizonSequenceForecaster
+                    mh_model = MultiHorizonSequenceForecaster()
+                    mh_model.load_model(str(fpath))
+                    if getattr(mh_model, 'is_trained', False):
+                        for m_key in set([market, market.lower(), market.upper()]):
+                            self.sequence_forecasters[m_key] = mh_model
+                        logger.debug(f"Loaded MultiHorizonSequenceForecaster for {market} from {fpath}")
+                except Exception as e:
+                    logger.warning(f"MultiHorizonSequenceForecaster {market} load failed: {e}. Skipping.")
 
             # Fallback check for missing models (compatibility block)
             if not self.models:
@@ -1390,12 +1432,14 @@ class OnDevicePredictionModel:
             if col in df.columns:
                 df[col] = df[col].ffill().fillna(meta.get(col, 0.0))
 
-        # Add has_fundamental feature to explicitly differentiate true 0.0 from missing data (point-in-time, no lookahead)
+        # Add has_fundamental feature to explicitly differentiate true valid filings from 0.0/NaN placeholders (point-in-time, no lookahead)
         if 'has_fundamental' not in df.columns:
             if 'revenue' in df.columns:
-                df['has_fundamental'] = df['revenue'].notna().astype(np.float32)
+                rev_num = pd.to_numeric(df['revenue'], errors='coerce')
+                has_fund_mask = rev_num.notna() & np.isfinite(rev_num) & (rev_num > 0.0)
+                df['has_fundamental'] = has_fund_mask.astype(np.float32)
             else:
-                df['has_fundamental'] = 0.0
+                df['has_fundamental'] = np.float32(0.0)
 
         # Ensure index has no duplicates to prevent reindexing errors
         if df.index.has_duplicates:
@@ -1491,7 +1535,13 @@ class OnDevicePredictionModel:
 
         # Ensure fundamental columns exist
         if 'has_fundamental' not in df.columns:
-            df['has_fundamental'] = 1.0 if ('revenue' in df.columns and not df['revenue'].isna().all()) else 0.0
+            if 'revenue' in df.columns:
+                rev_num = pd.to_numeric(df['revenue'], errors='coerce')
+                df['has_fundamental'] = (
+                    rev_num.notna() & np.isfinite(rev_num) & (rev_num > 0.0)
+                ).astype(np.float32)
+            else:
+                df['has_fundamental'] = np.float32(0.0)
 
         op_inc = df['operating_income'] if 'operating_income' in df.columns else pd.Series(0.0, index=df.index)
         rev = df['revenue'] if 'revenue' in df.columns else pd.Series(0.0, index=df.index)
@@ -1686,6 +1736,48 @@ class OnDevicePredictionModel:
         else:
             df['fx_beta_60d'] = 0.0
 
+        # 13b. Causal Money Flow Index (MFI 14) for unified LSTM feature parity
+        if {'High', 'Low', 'Close', 'Volume'}.issubset(df.columns):
+            tp = (high + low + close) / 3.0
+            rmf = tp * volume.clip(lower=0.0)
+            tp_diff = tp.diff()
+            pos_mf = pd.Series(np.where(tp_diff > 0, rmf, 0.0), index=df.index)
+            neg_mf = pd.Series(np.where(tp_diff < 0, rmf, 0.0), index=df.index)
+            pos_sum = pos_mf.rolling(14, min_periods=1).sum()
+            neg_sum = neg_mf.rolling(14, min_periods=1).sum()
+            mfi_vals = np.where(
+                (pos_sum == 0.0) & (neg_sum == 0.0),
+                50.0,
+                100.0 - (100.0 / (1.0 + pos_sum / (neg_sum + 1e-9))),
+            )
+            df['mfi_14'] = pd.Series(mfi_vals, index=df.index).replace([np.inf, -np.inf], 50.0).fillna(50.0).clip(0.0, 100.0)
+        else:
+            df['mfi_14'] = 50.0
+
+        # 14. Advanced Alpha Features (residual_mom_20d, dist_52w_high, amihud_illiquidity, inst/foreigner 5d flow)
+        try:
+            from src.ai.feature_engineering import compute_advanced_alpha_features
+            mkt_col = 'kospi_change' if is_krx_symbol else 'sp500_change'
+            mkt_idx = None
+            if mkt_col in df.columns:
+                mkt_chg = pd.to_numeric(df[mkt_col], errors='coerce').fillna(0.0) / 100.0
+                mkt_idx = (1.0 + mkt_chg.clip(-0.5, 0.5)).cumprod()
+            alpha_df = compute_advanced_alpha_features(df, market_returns=mkt_idx)
+            for _acol in _FE_ALPHA_FEATURES:
+                if _acol in alpha_df.columns:
+                    df[_acol] = pd.to_numeric(alpha_df[_acol], errors='coerce').replace([np.inf, -np.inf], 0.0).fillna(0.0)
+                else:
+                    df[_acol] = 0.0
+        except Exception:
+            for _acol in _FE_ALPHA_FEATURES:
+                if _acol not in df.columns:
+                    df[_acol] = 0.0
+
+        # 15. Cross-sectional relative rank placeholders (overwritten causally per-date in batch/training)
+        for _rcol in RANK_FEATURES:
+            if _rcol not in df.columns:
+                df[_rcol] = 0.50
+
         # Fill NaNs in return and volatility columns with 0.0 before dropna
         new_tech_cols = ['ret_1d', 'ret_5d', 'ret_20d', 'ret_60d', 'vol_20d', 'sma_20', 'sma_60', 'dist_sma_20',
                     'rsi_14', 'rsi_5', 'macd', 'macd_signal', 'macd_hist_norm', 'bb_upper_dist', 'bb_lower_dist',
@@ -1694,7 +1786,8 @@ class OnDevicePredictionModel:
                     'range_5v20', 'range_10v20', 'range_20v40', 'range_40v60', 'vol_20v60',
                     'dist_ma50', 'dist_ma200', 'range_pos_10d', 'range_pos_20d', 'atr_14d_norm',
                     'monotonic', 'vcp_score', 'ret_1d_lag1', 'ret_5d_lag1', 'adx_14', 'tenkan_sen', 'kijun_sen',
-                    'stoch_rsi_k', 'stoch_rsi_d', 'dark_pool_ratio', 'block_trade_net_usd', 'fx_beta_60d']
+                    'stoch_rsi_k', 'stoch_rsi_d', 'dark_pool_ratio', 'block_trade_net_usd', 'fx_beta_60d',
+                    'mfi_14', *_FE_ALPHA_FEATURES]
         for col in new_tech_cols:
             if col in df.columns:
                 df[col] = df[col].replace([np.inf, -np.inf], 0.0).fillna(0.0)
@@ -1722,7 +1815,7 @@ class OnDevicePredictionModel:
             'revenue', 'operating_income', 'net_income', 'eps', 'dividend_per_share'
         ]
 
-        # If has_fundamental is 0, explicitly set fundamental features to NaN
+        # If has_fundamental is 0, explicitly keep fundamental features as NaN
         if 'has_fundamental' in df.columns:
             mask_no_fund = (df['has_fundamental'] == 0.0)
             for col in fundamental_cols:
@@ -1828,6 +1921,27 @@ class OnDevicePredictionModel:
             return pd.DataFrame()
         df_merged = pd.concat(all_data, ignore_index=True)
 
+        # Causal per-date x market cross-sectional relative rank computation (strictly zero look-ahead)
+        if not df_merged.empty and 'date' in df_merged.columns:
+            try:
+                df_merged = df_merged.copy()
+                if 'symbol' in df_merged.columns:
+                    df_merged['_cs_mkt'] = np.where(df_merged['symbol'].map(self.is_krx_symbol), 'KRX', 'US')
+                    grp_cs = ['date', '_cs_mkt']
+                else:
+                    grp_cs = ['date']
+                df_merged = compute_cross_sectional_relative_rank_features(
+                    df_merged,
+                    feature_cols=RANK_SOURCE_FEATURES,
+                    group_cols=grp_cs,
+                )
+                for _rcol in RANK_FEATURES:
+                    if _rcol in df_merged.columns:
+                        df_merged[_rcol] = pd.to_numeric(df_merged[_rcol], errors='coerce').fillna(0.50).astype(np.float32)
+                df_merged = df_merged.drop(columns=['_cs_mkt'], errors='ignore')
+            except Exception as _cs_e:
+                logger.debug(f"Causal cross-sectional rank computation skipped: {_cs_e}")
+
         # Clip extreme Sharpe-scaled target values to prevent model bias from anomalous data
         # (e.g. stock splits, near-zero prices, data errors).
         # Sharpe values can legitimately reach ±5–10 for short horizons, so limits are
@@ -1863,7 +1977,73 @@ class OnDevicePredictionModel:
         """
         from src.ai.lstm_predictor import LSTMPredictor
         seq_len = window_size if window_size is not None else seq_len
-        return LSTMPredictor.prepare_multivariate_sequences(df, target_col, seq_len=seq_len)
+        return LSTMPredictor.prepare_multivariate_sequences(
+            df,
+            target_col,
+            seq_len=seq_len,
+            features=kwargs.get('features'),
+            dropna_target=bool(kwargs.get('dropna_target', False)),
+            latest_only=bool(kwargs.get('latest_only', False)),
+        )
+
+    @staticmethod
+    def _compute_sample_weights(df_sub: pd.DataFrame, y_vals: Union[pd.Series, np.ndarray]) -> np.ndarray:
+        """Compute aligned asymmetric-alpha + causal recency sample weights for WF and final refit."""
+        y_arr = np.nan_to_num(np.asarray(y_vals, dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
+        w = np.where(y_arr > 0.05, 1.50, 1.0).astype(np.float64)
+        if df_sub is not None and not df_sub.empty and 'date' in df_sub.columns:
+            try:
+                dates = pd.to_datetime(df_sub['date'], errors='coerce')
+                valid_d = dates.dropna()
+                if len(valid_d) >= 2:
+                    max_dt = valid_d.max()
+                    age_days = (max_dt - dates).dt.days.clip(lower=0).fillna(0).values.astype(np.float64)
+                    recency = np.maximum(0.50, np.exp(-np.log(2.0) * age_days / 756.0))
+                    w = w * recency
+            except Exception:
+                pass
+        return w
+
+    @staticmethod
+    def _compute_group_weights(dates_arr: np.ndarray, sample_weights: np.ndarray) -> np.ndarray:
+        """Aggregate row-level sample weights into per-date group weights matching groupby(sort=True) order."""
+        s = pd.Series(np.asarray(sample_weights, dtype=np.float64))
+        return s.groupby(dates_arr, sort=True).mean().values
+
+    def _safe_apply_scaler(
+        self,
+        df_raw: pd.DataFrame,
+        scaler: Any,
+        preserve_non_features: bool = False,
+    ) -> pd.DataFrame:
+        """Apply StandardScaler while remaining compatible with legacy 66-feature scalers."""
+        from src.ai.feature_engineering import apply_scaler
+        scaler_feats = getattr(scaler, 'feature_names_in_', None)
+        if scaler_feats is not None and len(scaler_feats) > 0:
+            scale_cols = list(scaler_feats)
+        else:
+            n_exp = getattr(scaler, 'n_features_in_', None)
+            if n_exp is None and getattr(scaler, 'mean_', None) is not None:
+                n_exp = len(scaler.mean_)
+            if isinstance(n_exp, int) and 0 < n_exp <= len(self.ALL_FEATURES):
+                if n_exp == len(self.ALL_FEATURES):
+                    scale_cols = list(self.ALL_FEATURES)
+                else:
+                    legacy_66 = [
+                        c for c in self.ALL_FEATURES
+                        if c not in _FE_ALPHA_FEATURES and c not in RANK_FEATURES
+                    ]
+                    scale_cols = legacy_66 if n_exp == len(legacy_66) else list(self.ALL_FEATURES[:n_exp])
+            else:
+                scale_cols = list(self.ALL_FEATURES)
+        df_scaled = apply_scaler(df_raw, scale_cols, scaler)
+        for c in self.ALL_FEATURES:
+            if c not in df_scaled.columns:
+                df_scaled[c] = df_raw[c] if c in df_raw.columns else 0.0
+        if preserve_non_features:
+            non_feat_cols = [c for c in df_scaled.columns if c not in self.ALL_FEATURES]
+            return df_scaled[non_feat_cols + list(self.ALL_FEATURES)].copy()
+        return df_scaled[self.ALL_FEATURES].copy()
 
     def train(self, df_train: pd.DataFrame, market: str = "sp500", save_after: bool = True, n_jobs: Optional[int] = None, **kwargs):
         """Train XGBoost, LightGBM, and CatBoost regressors for each horizon.
@@ -1997,10 +2177,8 @@ class OnDevicePredictionModel:
                     y_tr = transform_sharpe(df_tr[target_col])
                     y_va = transform_sharpe(df_va[target_col])
 
-                    # Asymmetric Profit-Weighted Alpha Boosting (captures explosive breakout surges):
-                    # Samples with strong positive returns are given elevated sample weight (1.5x),
-                    # preventing tree algorithms from shrinking positive predictions to zero.
-                    sample_weights_tr = np.where(y_tr > 0.05, 1.50, 1.0)
+                    # Asymmetric Profit-Weighted Alpha Boosting + Causal Recency Decay
+                    sample_weights_tr = self._compute_sample_weights(df_tr, y_tr)
 
                     # XGBoost fold: Use rank:pairwise when ranking mode is active for
                     # cross-sectional stock ranking optimization. Fall back to MSE regressor otherwise.
@@ -2012,14 +2190,21 @@ class OnDevicePredictionModel:
                             va_dates = df_h.iloc[va_idx]['date'].values
                             tr_groups = pd.Series(tr_dates).groupby(tr_dates).size().values
                             va_groups = pd.Series(va_dates).groupby(va_dates).size().values
+                            tr_group_weights = self._compute_group_weights(tr_dates, sample_weights_tr)
                             kw_rank = {k: v for k, v in kw_xgb.items()
                                        if k not in ('early_stopping_rounds', 'objective')}
                             kw_rank['objective'] = 'rank:pairwise'
                             kw_rank['eval_metric'] = 'ndcg'
                             _m_xgb = xgb.XGBRanker(**kw_rank)
-                            _m_xgb.fit(X_tr, y_tr, group=tr_groups,
-                                       eval_set=[(X_va, y_va)], eval_group=[va_groups],
-                                       verbose=False)
+                            try:
+                                _m_xgb.fit(X_tr, y_tr, group=tr_groups,
+                                           sample_weight=tr_group_weights,
+                                           eval_set=[(X_va, y_va)], eval_group=[va_groups],
+                                           verbose=False)
+                            except Exception:
+                                _m_xgb.fit(X_tr, y_tr, group=tr_groups,
+                                           eval_set=[(X_va, y_va)], eval_group=[va_groups],
+                                           verbose=False)
                             if hasattr(_m_xgb, 'best_iteration') and _m_xgb.best_iteration is not None:
                                 best_iters_xgb.append(_m_xgb.best_iteration)
                         except Exception as rank_ex:
@@ -2136,11 +2321,12 @@ class OnDevicePredictionModel:
                 avg_mse_xgb = avg_mse_lgb = avg_mse_cat = 1.0
                 avg_ic_xgb = avg_ic_lgb = avg_ic_cat = 0.0
 
-            # ── Final model: retrain on ALL data ────────────────────────────
+            # ── Final model: retrain on ALL data with aligned sample weights ──────────
             scaler = fit_scaler(df_h, features, str(self.model_dir), market, h)
             df_scaled = apply_scaler(df_h, features, scaler)
             X_all = df_scaled[features]
             y_all = transform_sharpe(df_h[target_col])
+            sample_weights_all = self._compute_sample_weights(df_h, y_all)
 
             kw_no_es = {k: v for k, v in kw_xgb.items() if k != 'early_stopping_rounds'}
             if best_iters_xgb:
@@ -2149,23 +2335,27 @@ class OnDevicePredictionModel:
                 try:
                     all_dates = df_h['date'].values
                     all_groups = pd.Series(all_dates).groupby(all_dates).size().values
+                    all_group_weights = self._compute_group_weights(all_dates, sample_weights_all)
                     kw_rank = {k: v for k, v in kw_no_es.items() if k != 'objective'}
                     kw_rank['objective'] = 'rank:pairwise'
                     model_xgb = xgb.XGBRanker(**kw_rank)
-                    model_xgb.fit(X_all, y_all, group=all_groups)
+                    try:
+                        model_xgb.fit(X_all, y_all, group=all_groups, sample_weight=all_group_weights)
+                    except Exception:
+                        model_xgb.fit(X_all, y_all, group=all_groups)
                 except Exception as rank_ex:
                     logger.debug(f"Final XGBRanker retraining fallback to XGBRegressor: {rank_ex}")
                     model_xgb = xgb.XGBRegressor(**kw_no_es)
-                    model_xgb.fit(X_all, y_all)
+                    model_xgb.fit(X_all, y_all, sample_weight=sample_weights_all)
             else:
                 model_xgb = xgb.XGBRegressor(**kw_no_es)
                 try:
-                    model_xgb.fit(X_all, y_all)
+                    model_xgb.fit(X_all, y_all, sample_weight=sample_weights_all)
                 except Exception as ex:
                     if _is_gpu_error(ex):
                         kw_xgb_cpu = {k: v for k, v in kw_no_es.items() if k not in ('device', 'device_type', 'tree_method')}
                         model_xgb = xgb.XGBRegressor(**kw_xgb_cpu)
-                        model_xgb.fit(X_all, y_all)
+                        model_xgb.fit(X_all, y_all, sample_weight=sample_weights_all)
                     else:
                         raise ex
             self.models[market][h] = model_xgb
@@ -2178,20 +2368,23 @@ class OnDevicePredictionModel:
                     kw_lgb_final_rank = {k: v for k, v in kw_lgb_final.items() if k not in ('objective', 'metric')}
                     kw_lgb_final_rank['objective'] = 'lambdarank'
                     model_lgb = lgb.LGBMRanker(**kw_lgb_final_rank)
-                    model_lgb.fit(X_all, y_all, group=all_groups)
+                    try:
+                        model_lgb.fit(X_all, y_all, group=all_groups, sample_weight=all_group_weights)
+                    except Exception:
+                        model_lgb.fit(X_all, y_all, group=all_groups)
                 except Exception as lgb_rank_ex:
                     logger.debug(f"Final LGBMRanker retraining fallback to LGBMRegressor: {lgb_rank_ex}")
                     model_lgb = lgb.LGBMRegressor(**kw_lgb_final)
-                    model_lgb.fit(X_all, y_all)
+                    model_lgb.fit(X_all, y_all, sample_weight=sample_weights_all)
             else:
                 model_lgb = lgb.LGBMRegressor(**kw_lgb_final)
                 try:
-                    model_lgb.fit(X_all, y_all)
+                    model_lgb.fit(X_all, y_all, sample_weight=sample_weights_all)
                 except Exception as ex:
                     if _is_gpu_error(ex):
                         kw_lgb_cpu = {k: v for k, v in kw_lgb_final.items() if k != 'device_type'}
                         model_lgb = lgb.LGBMRegressor(**kw_lgb_cpu)
-                        model_lgb.fit(X_all, y_all)
+                        model_lgb.fit(X_all, y_all, sample_weight=sample_weights_all)
                     else:
                         raise ex
             self.lgb_models[market][h] = model_lgb
@@ -2199,50 +2392,113 @@ class OnDevicePredictionModel:
             kw_cat_final = dict(kw_cat)
             if best_iters_cat:
                 kw_cat_final['iterations'] = max(30, int(np.median(best_iters_cat) * 1.15))
-            try:
-                model_cat = cb.CatBoostRegressor(**kw_cat_final)
-                model_cat.fit(X_all, y_all, verbose=False)
-            except Exception as ex:
-                if _is_gpu_error(ex):
-                    kw_cat_cpu = {k: v for k, v in kw_cat_final.items() if k != 'task_type'}
-                    model_cat = cb.CatBoostRegressor(**kw_cat_cpu)
-                    model_cat.fit(X_all, y_all, verbose=False)
-                else:
-                    raise ex
-            self.cat_models[market][h] = model_cat
+            model_cat = None
+            if len(np.unique(y_all)) > 1:
+                try:
+                    model_cat = cb.CatBoostRegressor(**kw_cat_final)
+                    model_cat.fit(X_all, y_all, sample_weight=sample_weights_all, verbose=False)
+                except Exception as ex:
+                    if _is_gpu_error(ex):
+                        kw_cat_cpu = {k: v for k, v in kw_cat_final.items() if k != 'task_type'}
+                        model_cat = cb.CatBoostRegressor(**kw_cat_cpu)
+                        model_cat.fit(X_all, y_all, sample_weight=sample_weights_all, verbose=False)
+                    else:
+                        raise ex
+            if model_cat is not None:
+                self.cat_models[market][h] = model_cat
 
-            # ── PyTorch LSTM (Evaluated Out-of-Sample via temporal holdout split) ───────────────
+            # ── PyTorch LSTM (Strict Chronological OOS Holdout with h-Day Embargo) ────
             if market not in self.lstm_models:
                 self.lstm_models[market] = {}
 
             mse_lstm = 1e6
             mae_lstm = 1e6
             ic_lstm = 0.0
+            n_lstm_va = 0
             if _has_lstm:
                 try:
-                    lstm_predictor = LSTMPredictor(sequence_length=20, epochs=5)
-                    X_lstm_all, y_lstm_all, df_lstm_idx = self._prepare_lstm_data(
-                        df_train, f'target_{h}d', seq_len=20
+                    from src.ai.lstm_predictor import DEFAULT_LSTM_FEATURES
+                    used_lstm_features = LSTMPredictor.resolve_multivariate_features(
+                        df_h.columns, DEFAULT_LSTM_FEATURES
                     )
-                    if len(X_lstm_all) >= 20:
-                        split_idx = int(len(X_lstm_all) * 0.8)
-                        X_tr_lstm, y_tr_lstm = X_lstm_all[:split_idx], y_lstm_all[:split_idx]
-                        X_va_lstm, y_va_lstm = X_lstm_all[split_idx:], y_lstm_all[split_idx:]
 
-                        # Train on 80% train split and evaluate Out-of-Sample on 20% validation split
-                        lstm_predictor.train_model(X_tr_lstm, y_tr_lstm)
-                        pred_lstm_va = lstm_predictor.predict(X_va_lstm)
-                        y_va_clean = np.nan_to_num(y_va_lstm, nan=0.0, posinf=0.0, neginf=0.0)
-                        pred_va_clean = np.nan_to_num(pred_lstm_va, nan=0.0, posinf=0.0, neginf=0.0)
-                        mse_lstm = float(mean_squared_error(y_va_clean, pred_va_clean))
-                        mae_lstm = float(mean_absolute_error(y_va_clean, pred_va_clean))
-                        ic_lstm = _calc_rank_ic(y_va_clean, pred_va_clean)
+                    lstm_predictor = LSTMPredictor(sequence_length=20, epochs=15)
+                    X_lstm_all, y_lstm_all, df_lstm_idx = self._prepare_lstm_data(
+                        df_h, target_col, seq_len=20, features=DEFAULT_LSTM_FEATURES, dropna_target=True
+                    )
+                    if (
+                        len(X_lstm_all) > 0
+                        and X_lstm_all.ndim == 3
+                        and used_lstm_features is not None
+                        and len(used_lstm_features) != X_lstm_all.shape[2]
+                    ):
+                        logger.warning(
+                            f"Resolved LSTM feature count ({len(used_lstm_features)}) != sequence width ({X_lstm_all.shape[2]}); clearing feature_names metadata."
+                        )
+                        used_lstm_features = None
+                    if len(X_lstm_all) >= 20:
+                        lstm_dates = None
+                        if 'date' in df_h.columns and len(df_lstm_idx) == len(X_lstm_all):
+                            try:
+                                lstm_dates = pd.to_datetime(df_h.loc[df_lstm_idx, 'date']).values
+                            except Exception:
+                                lstm_dates = None
+
+                        if lstm_dates is not None and len(np.unique(lstm_dates)) >= 10:
+                            u_dates = np.sort(np.unique(lstm_dates))
+                            split_d_idx = max(2, int(len(u_dates) * 0.8))
+                            min_va_dates = max(2, int(len(u_dates) * 0.1))
+                            max_emb = max(0, len(u_dates) - split_d_idx - min_va_dates)
+                            emb_dates = min(int(h), max_emb) if max_emb > 0 else 0
+                            train_end_dt = u_dates[split_d_idx]
+                            val_start_dt = u_dates[min(len(u_dates) - 1, split_d_idx + emb_dates)]
+                            tr_mask = lstm_dates < train_end_dt
+                            va_mask = lstm_dates >= val_start_dt
+                            X_tr_lstm, y_tr_lstm = X_lstm_all[tr_mask], y_lstm_all[tr_mask]
+                            X_va_lstm, y_va_lstm = X_lstm_all[va_mask], y_lstm_all[va_mask]
+                            tr_dates_lstm = lstm_dates[tr_mask]
+                        else:
+                            # Chronological index fallback when date column is absent
+                            if lstm_dates is not None and len(lstm_dates) == len(X_lstm_all):
+                                order = np.argsort(lstm_dates)
+                                X_lstm_all = X_lstm_all[order]
+                                y_lstm_all = y_lstm_all[order]
+                                lstm_dates = lstm_dates[order]
+                            split_idx = int(len(X_lstm_all) * 0.8)
+                            X_tr_lstm, y_tr_lstm = X_lstm_all[:split_idx], y_lstm_all[:split_idx]
+                            X_va_lstm, y_va_lstm = X_lstm_all[split_idx:], y_lstm_all[split_idx:]
+                            tr_dates_lstm = lstm_dates[:split_idx] if lstm_dates is not None else None
+
+                        if len(X_tr_lstm) >= 5 and len(X_va_lstm) >= 3:
+                            n_lstm_va = len(X_va_lstm)
+                            # Train on strictly earlier chronological split and evaluate Out-of-Sample
+                            lstm_predictor.train_model(
+                                X_tr_lstm, y_tr_lstm,
+                                date_labels=tr_dates_lstm,
+                                feature_names=used_lstm_features,
+                            )
+                            pred_lstm_va = lstm_predictor.predict(X_va_lstm)
+                            y_va_clean = np.nan_to_num(y_va_lstm, nan=0.0, posinf=0.0, neginf=0.0)
+                            pred_va_clean = np.nan_to_num(pred_lstm_va, nan=0.0, posinf=0.0, neginf=0.0)
+                            mse_lstm = float(mean_squared_error(y_va_clean, pred_va_clean))
+                            mae_lstm = float(mean_absolute_error(y_va_clean, pred_va_clean))
+                            ic_lstm = _calc_rank_ic(y_va_clean, pred_va_clean)
+                        else:
+                            mse_lstm = 1.0
+                            mae_lstm = 1.0
 
                         # Final model: retrain on ALL sequence data for live prediction
-                        lstm_predictor.train_model(X_lstm_all, y_lstm_all)
+                        lstm_predictor.train_model(
+                            X_lstm_all, y_lstm_all,
+                            date_labels=lstm_dates,
+                            feature_names=used_lstm_features,
+                        )
                         self.lstm_models[market][h] = lstm_predictor
                     elif len(X_lstm_all) >= 5:
-                        lstm_predictor.train_model(X_lstm_all, y_lstm_all)
+                        lstm_predictor.train_model(
+                            X_lstm_all, y_lstm_all,
+                            feature_names=used_lstm_features,
+                        )
                         self.lstm_models[market][h] = lstm_predictor
                         mse_lstm = 1.0
                         mae_lstm = 1.0
@@ -2260,8 +2516,9 @@ class OnDevicePredictionModel:
 
             score_xgb = (1.0 / max(avg_mse_xgb, 1e-6)) * float(np.exp(5.0 * ic_xgb_clamped))
             score_lgb = (1.0 / max(avg_mse_lgb, 1e-6)) * float(np.exp(5.0 * ic_lgb_clamped))
-            score_cat = (1.0 / max(avg_mse_cat, 1e-6)) * float(np.exp(5.0 * ic_cat_clamped))
-            score_lstm = (1.0 / max(mse_lstm, 1e-6)) * float(np.exp(5.0 * ic_lstm_clamped)) if use_lstm else 0.0
+            score_cat = ((1.0 / max(avg_mse_cat, 1e-6)) * float(np.exp(5.0 * ic_cat_clamped))) if model_cat is not None else 0.0
+            mse_lstm_eff = max(float(mse_lstm), 0.05)
+            score_lstm = (1.0 / mse_lstm_eff) * float(np.exp(5.0 * ic_lstm_clamped)) if use_lstm else 0.0
 
             sum_scores = score_xgb + score_lgb + score_cat + score_lstm
             if sum_scores > 0:
@@ -2269,6 +2526,14 @@ class OnDevicePredictionModel:
                 w_lgb = score_lgb / sum_scores
                 w_cat = score_cat / sum_scores
                 w_lstm = (score_lstm / sum_scores) if use_lstm else 0.0
+                if use_lstm and w_lstm > 0.35:
+                    w_lstm = 0.35
+                    tree_sum = w_xgb + w_lgb + w_cat
+                    if tree_sum > 0:
+                        scale_trees = (1.0 - w_lstm) / tree_sum
+                        w_xgb *= scale_trees
+                        w_lgb *= scale_trees
+                        w_cat *= scale_trees
             else:
                 w_xgb, w_lgb, w_cat, w_lstm = 0.33, 0.33, 0.34, 0.0
 
@@ -2284,7 +2549,7 @@ class OnDevicePredictionModel:
                     self.validation_metrics["regression"][market][h] = {
                         "xgb": {"wf_mse": avg_mse_xgb, "mae": float(mean_absolute_error(y_eval, model_xgb.predict(X_eval)))},
                         "lgb": {"wf_mse": avg_mse_lgb, "mae": float(mean_absolute_error(y_eval, model_lgb.predict(X_eval)))},
-                        "cat": {"wf_mse": avg_mse_cat, "mae": float(mean_absolute_error(y_eval, model_cat.predict(X_eval)))},
+                        "cat": {"wf_mse": avg_mse_cat, "mae": float(mean_absolute_error(y_eval, model_cat.predict(X_eval))) if model_cat is not None else None},
                         "lstm": {"mse": mse_lstm, "mae": mae_lstm},
                         "n_folds": n_splits,
                     }
@@ -2317,6 +2582,52 @@ class OnDevicePredictionModel:
                 f"{market} {h}d trained on full {len(df_train)} rows. "
                 f"WF weights: XGB={w_xgb:.3f} LGB={w_lgb:.3f} Cat={w_cat:.3f} LSTM={w_lstm:.3f}"
             )
+
+        # Train MultiHorizonSequenceForecaster once per market across joint horizons (1, 5, 20, 60, 120)
+        try:
+            from src.ai.feature_engineering import load_scaler as _load_mh_scaler
+            from src.ai.target_transform import transform_sharpe as _mh_transform_sharpe
+            from src.ai.multi_horizon_sequence_forecaster import MultiHorizonSequenceForecaster
+            mh_horizons = tuple(
+                mh for mh in (1, 5, 20, 60, 120) if f'target_{mh}d' in df_train.columns and df_train[f'target_{mh}d'].notna().sum() >= 15
+            )
+            if len(df_train) >= 30 and len(mh_horizons) >= 2:
+                anchor_h = 20 if 20 in mh_horizons else mh_horizons[0]
+                mh_scaler = _load_mh_scaler(str(self.model_dir), market, anchor_h)
+                X_mh_df = self._safe_apply_scaler(df_train, mh_scaler)
+                X_mh_arr = np.nan_to_num(X_mh_df.values, nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32)
+                targets_mh: Dict[int, np.ndarray] = {}
+                for mh in mh_horizons:
+                    raw_s = pd.to_numeric(df_train[f'target_{mh}d'], errors='coerce')
+                    valid_m = np.isfinite(raw_s.values)
+                    t_arr = _mh_transform_sharpe(raw_s.fillna(0.0)).values.astype(np.float32)
+                    t_arr[~valid_m] = np.nan
+                    targets_mh[mh] = t_arr
+                mh_weights = self._compute_sample_weights(
+                    df_train, df_train[f'target_{anchor_h}d'].fillna(0.0).values
+                )
+                forecaster = MultiHorizonSequenceForecaster(
+                    d_model=len(self.ALL_FEATURES),
+                    hidden_dim=128,
+                    horizons=mh_horizons,
+                    use_torch=True,
+                )
+                mh_metrics = forecaster.fit(
+                    X_mh_arr,
+                    targets_mh,
+                    sample_weights=mh_weights,
+                    epochs=20,
+                    val_split=0.15,
+                )
+                if getattr(forecaster, 'is_trained', False):
+                    for m_key in {market, market.lower(), market.upper()}:
+                        self.sequence_forecasters[m_key] = forecaster
+                    logger.info(
+                        f"{market} MultiHorizonSequenceForecaster trained (horizons={mh_horizons}, "
+                        f"val_loss={mh_metrics.get('val_loss', 0.0):.4f})"
+                    )
+        except Exception as _mh_err:
+            logger.warning(f"MultiHorizonSequenceForecaster training skipped for {market}: {_mh_err}")
 
         # Save validation metrics and weights to file
         try:
@@ -2793,10 +3104,10 @@ class OnDevicePredictionModel:
                 w_lgb_val = w_dict.get("lgb", 0.3) if w_dict else 0.3
                 w_cat_val = w_dict.get("cat", 0.3) if w_dict else 0.3
 
-                # Apply feature scaling
-                from src.ai.feature_engineering import load_scaler, apply_scaler
+                # Apply feature scaling (legacy 66-feature scaler safe)
+                from src.ai.feature_engineering import load_scaler
                 scaler = load_scaler(str(self.model_dir), market, h)
-                X_scaled = apply_scaler(latest, self.ALL_FEATURES, scaler)[self.ALL_FEATURES].copy()
+                X_scaled = self._safe_apply_scaler(latest, scaler)
                 for c in self.ALL_FEATURES:
                     if c in X_scaled.columns:
                         X_scaled[c] = pd.to_numeric(X_scaled[c], errors='coerce')
@@ -2899,10 +3210,161 @@ class OnDevicePredictionModel:
         market_list = [r[1] for r in results]
         latest_features_list = [r[2] for r in results]
 
+        # Compute causal cross-sectional relative ranks across current batch per market
+        if latest_features_list:
+            try:
+                df_inf_cs = pd.concat(latest_features_list, ignore_index=True)
+                df_inf_cs['_cs_mkt'] = market_list
+                df_inf_cs = compute_cross_sectional_relative_rank_features(
+                    df_inf_cs,
+                    feature_cols=RANK_SOURCE_FEATURES,
+                    group_cols=['_cs_mkt'],
+                )
+                for _rcol in RANK_FEATURES:
+                    if _rcol in df_inf_cs.columns:
+                        df_inf_cs[_rcol] = pd.to_numeric(df_inf_cs[_rcol], errors='coerce').fillna(0.50)
+                df_inf_cs = df_inf_cs.drop(columns=['_cs_mkt'], errors='ignore')
+                latest_features_list = [df_inf_cs.iloc[i:i+1][features].copy() for i in range(len(df_inf_cs))]
+            except Exception as _cs_inf_e:
+                logger.debug(f"Inference cross-sectional rank computation skipped: {_cs_inf_e}")
+
         return symbols_list, market_list, latest_features_list
 
+    def _build_lstm_inference_sequences(
+        self,
+        prices_dict: Dict[str, pd.DataFrame],
+        indicator_df: Optional[pd.DataFrame] = None,
+        symbols: Optional[List[str]] = None,
+        seq_len: int = 20,
+    ) -> Tuple[List[str], List[np.ndarray], List[float], List[str]]:
+        """Build causal 8D multivariate LSTM sequences matching training normalization."""
+        from src.ai.lstm_predictor import LSTMPredictor, DEFAULT_LSTM_FEATURES
+
+        all_symbols = list(prices_dict.keys()) if symbols is None else [s for s in symbols if s in prices_dict]
+        valid_symbols: List[str] = []
+        sequences: List[np.ndarray] = []
+        momentum_fallbacks: List[float] = []
+
+        for sym in all_symbols:
+            df_p = prices_dict.get(sym)
+            if df_p is None or len(df_p) < seq_len:
+                continue
+
+            c_col = 'Close' if 'Close' in df_p.columns else ('close' if 'close' in df_p.columns else None)
+            if not c_col:
+                continue
+
+            work = df_p.copy()
+            # Standardize OHLCV column names without mutating caller DataFrame
+            rename_map = {}
+            for col_c in list(work.columns):
+                low_c = str(col_c).lower()
+                if low_c in ('open', 'high', 'low', 'close', 'volume'):
+                    cap_c = low_c.capitalize()
+                    if cap_c not in work.columns:
+                        rename_map[col_c] = cap_c
+            if rename_map:
+                work = work.rename(columns=rename_map)
+            if work.columns.has_duplicates:
+                work = work.loc[:, ~work.columns.duplicated(keep='first')]
+
+            c_series = pd.to_numeric(work['Close'], errors='coerce').ffill().dropna()
+            if len(c_series) < seq_len:
+                continue
+
+            daily_rets = c_series.pct_change().fillna(0.0).tail(seq_len).values
+            if len(daily_rets) != seq_len or np.isnan(daily_rets).any():
+                continue
+
+            weights = np.exp(np.linspace(-2.0, 0.0, seq_len))
+            weights /= weights.sum()
+            ew_ret = float(np.sum(daily_rets * weights))
+            vol_20 = float(np.std(daily_rets) + 1e-6)
+            momentum_fallbacks.append(ew_ret / vol_20)
+
+            work = work.loc[c_series.index].copy()
+            close_s = c_series.astype(float)
+            high_s = pd.to_numeric(work['High'], errors='coerce').ffill().fillna(close_s) if 'High' in work.columns else close_s
+            low_s = pd.to_numeric(work['Low'], errors='coerce').ffill().fillna(close_s) if 'Low' in work.columns else close_s
+            vol_s = pd.to_numeric(work['Volume'], errors='coerce').fillna(0.0).clip(lower=0.0) if 'Volume' in work.columns else pd.Series(0.0, index=work.index)
+
+            work['High'] = high_s
+            work['Low'] = low_s
+            work['Close'] = close_s
+            work['Volume'] = vol_s
+
+            work['ret_1d'] = close_s.pct_change(1).replace([np.inf, -np.inf], 0.0).fillna(0.0)
+            vol_sma_20 = vol_s.rolling(20, min_periods=1).mean()
+            work['volume_ratio'] = (vol_s / (vol_sma_20 + 1e-9)).replace([np.inf, -np.inf], 0.0).fillna(0.0)
+
+            low_20 = low_s.rolling(20, min_periods=1).min()
+            high_20 = high_s.rolling(20, min_periods=1).max()
+            work['range_pos_20d'] = ((close_s - low_20) / (high_20 - low_20).replace(0.0, 1e-10)).replace([np.inf, -np.inf], 0.5).fillna(0.5)
+
+            delta = close_s.diff()
+            gain = delta.where(delta > 0, 0.0)
+            loss = -delta.where(delta < 0, 0.0)
+            avg_gain14 = gain.ewm(alpha=1.0 / 14.0, adjust=False).mean()
+            avg_loss14 = loss.ewm(alpha=1.0 / 14.0, adjust=False).mean()
+            work['rsi_14'] = np.where(
+                (avg_gain14 == 0) & (avg_loss14 == 0),
+                50.0,
+                100.0 - (100.0 / (1.0 + avg_gain14 / (avg_loss14 + 1e-9))),
+            )
+
+            ema_12 = close_s.ewm(span=12, adjust=False).mean()
+            ema_26 = close_s.ewm(span=26, adjust=False).mean()
+            macd = (ema_12 - ema_26) / (close_s + 1e-9)
+            macd_sig = macd.ewm(span=9, adjust=False).mean()
+            work['macd_hist_norm'] = (macd - macd_sig).replace([np.inf, -np.inf], 0.0).fillna(0.0)
+
+            work['mfi_14'] = LSTMPredictor._compute_mfi_14(work)
+
+            work = self._merge_indicator_history(
+                work, indicator_df, shift_us_indicators=self.is_krx_symbol(sym)
+            )
+
+            X_seq, _, _ = LSTMPredictor.prepare_multivariate_sequences(
+                work,
+                target_col='_dummy_target',
+                seq_len=seq_len,
+                features=DEFAULT_LSTM_FEATURES,
+                dropna_target=False,
+                latest_only=True,
+            )
+            if len(X_seq) == 1 and X_seq.shape[1] == seq_len:
+                valid_symbols.append(sym)
+                sequences.append(np.nan_to_num(X_seq[0], nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32))
+            else:
+                momentum_fallbacks.pop()
+
+        return valid_symbols, sequences, momentum_fallbacks, list(DEFAULT_LSTM_FEATURES)
+
+    @staticmethod
+    def _adapt_lstm_batch_for_model(
+        X_batch: np.ndarray,
+        lstm_model: Any,
+        avail_features: List[str],
+    ) -> np.ndarray:
+        """Align 8D LSTM batch to model's persisted feature_names or legacy input_size."""
+        if X_batch.ndim != 3:
+            return X_batch
+        model_feats = getattr(lstm_model, 'feature_names', None)
+        if isinstance(model_feats, (list, tuple)) and len(model_feats) > 0:
+            col_indices = []
+            for f in model_feats:
+                if f in avail_features:
+                    col_indices.append(avail_features.index(f))
+            if len(col_indices) == len(model_feats):
+                return X_batch[:, :, col_indices]
+        exp_in = getattr(lstm_model, 'input_size', None)
+        if isinstance(exp_in, int) and 0 < exp_in < X_batch.shape[2]:
+            return X_batch[:, :, :exp_in]
+        return X_batch
+
     def _predict_regression(self, symbols_list, market_list,
-                            latest_features_list, prices_dict: Optional[Dict[str, pd.DataFrame]] = None) -> pd.DataFrame:
+                            latest_features_list, prices_dict: Optional[Dict[str, pd.DataFrame]] = None,
+                            indicator_df: Optional[pd.DataFrame] = None) -> pd.DataFrame:
         """Run regression predictions on pre-computed features (batch optimized)."""
         if not latest_features_list:
             return pd.DataFrame()
@@ -2911,6 +3373,22 @@ class OnDevicePredictionModel:
         res_df = pd.DataFrame({'symbol': symbols_list})
         df_all = pd.concat(latest_features_list, ignore_index=True)
         market_series = pd.Series(market_list)
+
+        # Pre-compute unified 8D LSTM sequences once across all symbols
+        lstm_seq_map: Dict[str, np.ndarray] = {}
+        lstm_feat_order: List[str] = []
+        if prices_dict is not None and self.lstm_models:
+            try:
+                v_syms, v_seqs, _, lstm_feat_order = self._build_lstm_inference_sequences(
+                    prices_dict, indicator_df=indicator_df, symbols=symbols_list, seq_len=20
+                )
+                lstm_seq_map = dict(zip(v_syms, v_seqs))
+            except Exception as _seq_err:
+                logger.debug(f"Unified LSTM inference sequence build skipped: {_seq_err}")
+
+        # Pre-compute MultiHorizonSequenceForecaster conformal quantile predictions once per market
+        mh_cache: Dict[str, Any] = {}
+        quant_rows: List[Dict[str, Any]] = []
 
         with warnings.catch_warnings():
             warnings.filterwarnings('ignore', message='.*Falling back to prediction using DMatrix.*')
@@ -2921,8 +3399,8 @@ class OnDevicePredictionModel:
                     if len(idx) > 0:
                         X_mkt_raw = df_all.iloc[idx]
 
-                        # Apply feature scaling
-                        from src.ai.feature_engineering import load_scaler, apply_scaler
+                        # Apply feature scaling (legacy 66-feature scaler safe)
+                        from src.ai.feature_engineering import load_scaler
                         scaler_mkt = mkt
                         if mkt.lower() in ['kospi', 'kosdaq']:
                             import os
@@ -2936,7 +3414,41 @@ class OnDevicePredictionModel:
                             if not specific_exists:
                                 scaler_mkt = 'krx'
                         scaler = load_scaler(str(self.model_dir), scaler_mkt, h)
-                        X_mkt = apply_scaler(X_mkt_raw, self.ALL_FEATURES, scaler)[self.ALL_FEATURES]
+                        X_mkt = self._safe_apply_scaler(X_mkt_raw, scaler)
+
+                        if mkt not in mh_cache:
+                            mh_cache[mkt] = None
+                            mh_f = case_insensitive_get(self.sequence_forecasters, mkt, None)
+                            if mh_f is None and mkt.lower() in ['kospi', 'kosdaq']:
+                                mh_f = case_insensitive_get(self.sequence_forecasters, 'krx', None)
+                            if mh_f is not None and getattr(mh_f, 'is_trained', False):
+                                try:
+                                    anchor_h = 20 if 20 in self.horizons else self.horizons[0]
+                                    mh_scaler = load_scaler(str(self.model_dir), scaler_mkt, anchor_h)
+                                    X_mh_in = self._safe_apply_scaler(X_mkt_raw, mh_scaler)
+                                    mh_arr = np.nan_to_num(X_mh_in.values, nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32)
+                                    if mh_arr.shape[1] == getattr(mh_f, 'd_model', mh_arr.shape[1]):
+                                        mh_out = mh_f.predict(mh_arr, mc_passes=5, apply_conformal=True)
+                                        mh_cache[mkt] = mh_out
+                                        from src.ai.target_transform import inverse_transform_sharpe as _inv_sh
+                                        vol_s_mh = X_mkt_raw['vol_20d'].reset_index(drop=True) if 'vol_20d' in X_mkt_raw.columns else pd.Series(0.01, index=range(len(idx)))
+                                        for mh_h, ci in mh_out.conformal_intervals.items():
+                                            p10_r = np.nan_to_num(_inv_sh(pd.Series(ci['p10']), vol_s_mh, horizon=mh_h).values, nan=0.0, posinf=0.0, neginf=0.0)
+                                            p50_r = np.nan_to_num(_inv_sh(pd.Series(ci['p50']), vol_s_mh, horizon=mh_h).values, nan=0.0, posinf=0.0, neginf=0.0)
+                                            p90_r = np.nan_to_num(_inv_sh(pd.Series(ci['p90']), vol_s_mh, horizon=mh_h).values, nan=0.0, posinf=0.0, neginf=0.0)
+                                            for row_i, idx_v in enumerate(idx):
+                                                quant_rows.append({
+                                                    'symbol': symbols_list[idx_v],
+                                                    'market': mkt,
+                                                    'horizon': int(mh_h),
+                                                    'p10': float(p10_r[row_i]),
+                                                    'p50': float(p50_r[row_i]),
+                                                    'p90': float(p90_r[row_i]),
+                                                    'aleatoric_std': float(ci['aleatoric_std'][row_i]),
+                                                    'epistemic_std': float(ci['epistemic_std'][row_i]),
+                                                })
+                                except Exception as _mh_pred_e:
+                                    logger.debug(f"MultiHorizonSequenceForecaster inference skipped for {mkt}: {_mh_pred_e}")
 
                         xgb_m = case_insensitive_get(self.models, mkt, {}).get(h)
                         if xgb_m is None and mkt.lower() in ['kospi', 'kosdaq']:
@@ -3004,28 +3516,23 @@ class OnDevicePredictionModel:
                             preds.append(cat_m.predict(_align(cat_m, X_mkt)))
                             weights.append(w_cat_val)
 
-                        if lstm_m is not None and w_lstm_val > 0 and prices_dict is not None:
+                        if lstm_m is not None and w_lstm_val > 0 and lstm_seq_map:
                             valid_indices = []
                             seq_list = []
                             for i, idx_val in enumerate(idx):
                                 sym = symbols_list[idx_val]
-                                df_price = prices_dict.get(sym)
-                                if df_price is not None and len(df_price) >= 20:
-                                    close_col = 'Close' if 'Close' in df_price.columns else ('close' if 'close' in df_price.columns else None)
-                                    if close_col is not None:
-                                        close_series = df_price[close_col]
-                                        if isinstance(close_series, pd.DataFrame):
-                                            close_series = close_series.iloc[:, 0]
-                                        ret_seq = close_series.pct_change().dropna().tail(20).values
-                                    else:
-                                        ret_seq = np.array([])
-                                    if len(ret_seq) == 20:
-                                        valid_indices.append(i)
-                                        seq_list.append(ret_seq.reshape(20, 1))
+                                seq_arr = lstm_seq_map.get(sym)
+                                if seq_arr is not None:
+                                    valid_indices.append(i)
+                                    seq_list.append(seq_arr)
 
                             lstm_preds = np.zeros(len(idx), dtype=np.float32)
                             if seq_list:
-                                X_batch = np.array(seq_list, dtype=np.float32)
+                                X_batch = self._adapt_lstm_batch_for_model(
+                                    np.array(seq_list, dtype=np.float32),
+                                    lstm_m,
+                                    lstm_feat_order,
+                                )
                                 batch_preds = lstm_m.predict(X_batch)
                                 if hasattr(batch_preds, "ravel"):
                                     batch_preds = batch_preds.ravel()
@@ -3056,6 +3563,17 @@ class OnDevicePredictionModel:
                             blend_pred_inv = np.nan_to_num(
                                 blend_pred_inv, nan=0.0, posinf=0.0, neginf=0.0
                             )
+                            # Uncertainty-gated blend with MultiHorizonSequenceForecaster conformal P50
+                            mh_out = mh_cache.get(mkt)
+                            if mh_out is not None and h in mh_out.conformal_intervals:
+                                ci = mh_out.conformal_intervals[h]
+                                p10_inv = np.nan_to_num(inverse_transform_sharpe(pd.Series(ci['p10']), vol_scale, horizon=h).values, nan=0.0, posinf=0.0, neginf=0.0)
+                                p50_inv = np.nan_to_num(inverse_transform_sharpe(pd.Series(ci['p50']), vol_scale, horizon=h).values, nan=0.0, posinf=0.0, neginf=0.0)
+                                p90_inv = np.nan_to_num(inverse_transform_sharpe(pd.Series(ci['p90']), vol_scale, horizon=h).values, nan=0.0, posinf=0.0, neginf=0.0)
+                                spread = np.maximum(1e-4, p90_inv - p10_inv)
+                                conv = np.abs(p50_inv) / spread
+                                w_mh = np.clip(0.15 * (conv / (1.0 + conv)), 0.0, 0.15)
+                                blend_pred_inv = (1.0 - w_mh) * blend_pred_inv + w_mh * p50_inv
                             blend_pred_inv = np.clip(blend_pred_inv, -0.75, 1.5)
                             if not np.isfinite(blend_pred_inv).all():
                                 logger.warning(f"Regression prediction for market={mkt}, horizon={h} contained non-finite values; clipped to 0.")
@@ -3085,17 +3603,32 @@ class OnDevicePredictionModel:
                         f"Max={vals.max():.4f}, Min={vals.min():.4f}."
                     )
                     res_df[h] = vals.clip(lower=-5.0, upper=5.0)
+
+        self.last_quantile_forecasts = pd.DataFrame(quant_rows) if quant_rows else pd.DataFrame()
+        res_df.attrs['sequence_quantiles'] = self.last_quantile_forecasts.copy()
         return res_df
 
-    def predict_lstm(self, prices_dict: Any = None, horizon: int = 20, symbols: Optional[List[str]] = None, **kwargs) -> pd.DataFrame:
+    def predict_lstm(
+        self,
+        prices_dict: Any = None,
+        horizon: int = 20,
+        symbols: Optional[List[str]] = None,
+        indicator_df: Optional[pd.DataFrame] = None,
+        horizons: Optional[Union[List[int], Tuple[int, ...]]] = None,
+        horizon_weights: Optional[Dict[int, float]] = None,
+        **kwargs,
+    ) -> pd.DataFrame:
         """Run Strict Causal LSTM deep learning time-series predictions.
 
         Args:
             prices_dict: Dictionary mapping symbol to OHLCV DataFrame (or symbols list)
             horizon: Target prediction horizon (default 20d)
+            indicator_df: Optional global macro indicator DataFrame for vix_change / usdkrw_change parity
+            horizons: Optional multi-horizon sequence (e.g., (20, 60, 120)) to blend
+            horizon_weights: Optional horizon blend weights dict
 
         Returns:
-            DataFrame with ['symbol', 'lstm_score']
+            DataFrame with ['symbol', 'lstm_score'] (and diagnostic lstm_{h}d columns if multi-horizon)
         """
         if isinstance(prices_dict, (list, tuple, set)):
             symbols = list(prices_dict)
@@ -3105,82 +3638,18 @@ class OnDevicePredictionModel:
         if not prices_dict or not isinstance(prices_dict, dict):
             return pd.DataFrame(columns=['symbol', 'lstm_score'])
 
-        # 1. Prepare 20-day returns sequences
-        all_symbols = list(prices_dict.keys()) if symbols is None else [s for s in symbols if s in prices_dict]
-        valid_symbols = []
-        sequences = []
-        momentum_fallbacks = []
-
-        for sym in all_symbols:
-            df_p = prices_dict.get(sym)
-            if df_p is None or len(df_p) < 20:
-                continue
-
-            c_col = 'Close' if 'Close' in df_p.columns else ('close' if 'close' in df_p.columns else None)
-            if not c_col:
-                continue
-
-            c_series = df_p[c_col]
-            if isinstance(c_series, pd.DataFrame):
-                c_series = c_series.iloc[:, 0]
-            c_series = c_series.dropna()
-
-            if len(c_series) < 20:
-                continue
-
-            # Calculate daily returns for last 20 bars
-            daily_rets = c_series.pct_change().dropna().tail(20).values
-            if len(daily_rets) != 20 or np.isnan(daily_rets).any():
-                continue
-
-            # Rolling causal momentum metrics:
-            # Exponentially weighted return with decay
-            weights = np.exp(np.linspace(-2.0, 0.0, 20))
-            weights /= weights.sum()
-            ew_ret = float(np.sum(daily_rets * weights))
-            vol_20 = float(np.std(daily_rets) + 1e-6)
-            sharpe_like = ew_ret / vol_20
-
-            # Construct 7 multivariate causal features matching LSTM input_size=7
-            v_col = next((c for c in ['Volume', 'volume'] if c in df_p.columns), None)
-            h_col = next((c for c in ['High', 'high'] if c in df_p.columns), None)
-            l_col = next((c for c in ['Low', 'low'] if c in df_p.columns), None)
-            o_col = next((c for c in ['Open', 'open'] if c in df_p.columns), None)
-
-            if v_col and h_col and l_col and o_col and len(df_p) >= 20:
-                v_s = df_p[v_col].iloc[:, 0] if isinstance(df_p[v_col], pd.DataFrame) else df_p[v_col]
-                h_s = df_p[h_col].iloc[:, 0] if isinstance(df_p[h_col], pd.DataFrame) else df_p[h_col]
-                l_s = df_p[l_col].iloc[:, 0] if isinstance(df_p[l_col], pd.DataFrame) else df_p[l_col]
-                o_s = df_p[o_col].iloc[:, 0] if isinstance(df_p[o_col], pd.DataFrame) else df_p[o_col]
-
-                f_ret = daily_rets
-                v_tail = v_s.tail(20).fillna(0.0).values
-                v_ma = float(np.mean(v_tail) + 1e-6)
-                f_vol = np.clip(v_tail / v_ma, 0.1, 10.0)
-                c_tail = c_series.tail(20).values
-                h_tail = h_s.tail(20).values
-                l_tail = l_s.tail(20).values
-                denom = np.maximum(h_tail - l_tail, 1e-4)
-                f_pos = np.clip((c_tail - l_tail) / denom, 0.0, 1.0)
-                f_hl = np.clip((h_tail - l_tail) / np.maximum(c_tail, 1e-4), 0.0, 0.5)
-                o_tail = o_s.tail(20).values
-                f_co = np.clip((c_tail - o_tail) / np.maximum(o_tail, 1e-4), -0.3, 0.3)
-                f_v20 = np.full(20, vol_20)
-                f_mom = np.clip(f_ret * weights * 20.0, -1.0, 1.0)
-
-                seq_7d = np.column_stack([f_ret, f_vol, f_pos, f_hl, f_co, f_v20, f_mom])
-            else:
-                seq_7d = np.repeat(daily_rets.reshape(20, 1), 7, axis=1)
-
-            valid_symbols.append(sym)
-            sequences.append(seq_7d)
-            momentum_fallbacks.append(sharpe_like)
+        valid_symbols, sequences, momentum_fallbacks, avail_lstm_feats = self._build_lstm_inference_sequences(
+            prices_dict, indicator_df=indicator_df, symbols=symbols, seq_len=20
+        )
 
         if not valid_symbols:
             return pd.DataFrame(columns=['symbol', 'lstm_score'])
 
-        # 2. Market-Aware Batch Prediction using market-specific LSTM models
-        raw_scores = np.array(momentum_fallbacks, dtype=np.float32)
+        target_horizons = [int(h) for h in horizons] if horizons is not None and len(horizons) > 0 else [int(horizon)]
+        default_hw = {20: 0.40, 60: 0.35, 120: 0.25}
+        if horizon_weights:
+            default_hw.update({int(k): float(v) for k, v in horizon_weights.items()})
+
         sym_to_mkt = {}
         for sym in valid_symbols:
             sym_str = str(sym).upper()
@@ -3192,28 +3661,44 @@ class OnDevicePredictionModel:
             else:
                 sym_to_mkt[sym] = 'SP500'
 
-        for mkt in set(sym_to_mkt.values()):
-            mkt_indices = [i for i, sym in enumerate(valid_symbols) if sym_to_mkt[sym] == mkt]
-            if not mkt_indices:
-                continue
-            mkt_model = case_insensitive_get(self.lstm_models, mkt, {}).get(horizon) or case_insensitive_get(self.lstm_models, mkt, {}).get(20)
-            if mkt_model is None and mkt in ['KOSPI', 'KOSDAQ']:
-                mkt_model = case_insensitive_get(self.lstm_models, 'KRX', {}).get(horizon) or case_insensitive_get(self.lstm_models, 'KRX', {}).get(20)
-            if mkt_model is None:
-                # Global fallback
-                for m_dict in self.lstm_models.values():
-                    if isinstance(m_dict, dict) and (m_dict.get(horizon) or m_dict.get(20)):
-                        mkt_model = m_dict.get(horizon) or m_dict.get(20)
-                        break
+        per_h_raw: Dict[int, np.ndarray] = {}
+        for h_cur in target_horizons:
+            h_scores = np.array(momentum_fallbacks, dtype=np.float32)
+            for mkt in set(sym_to_mkt.values()):
+                mkt_indices = [i for i, sym in enumerate(valid_symbols) if sym_to_mkt[sym] == mkt]
+                if not mkt_indices:
+                    continue
+                mkt_model = case_insensitive_get(self.lstm_models, mkt, {}).get(h_cur) or case_insensitive_get(self.lstm_models, mkt, {}).get(20)
+                if mkt_model is None and mkt in ['KOSPI', 'KOSDAQ']:
+                    mkt_model = case_insensitive_get(self.lstm_models, 'KRX', {}).get(h_cur) or case_insensitive_get(self.lstm_models, 'KRX', {}).get(20)
+                if mkt_model is None:
+                    for m_dict in self.lstm_models.values():
+                        if isinstance(m_dict, dict) and (m_dict.get(h_cur) or m_dict.get(20)):
+                            mkt_model = m_dict.get(h_cur) or m_dict.get(20)
+                            break
 
-            if mkt_model is not None and getattr(mkt_model, 'is_trained', False):
-                try:
-                    X_mkt_batch = np.array([sequences[i] for i in mkt_indices], dtype=np.float32)
-                    mkt_preds = mkt_model.predict(X_mkt_batch)
-                    mkt_preds = mkt_preds.ravel() if hasattr(mkt_preds, 'ravel') else np.array(mkt_preds).ravel()
-                    raw_scores[mkt_indices] = np.nan_to_num(mkt_preds, nan=0.0, posinf=0.0, neginf=0.0)
-                except Exception as e:
-                    logger.warning(f"LSTM prediction failed for market {mkt}: {e}")
+                if mkt_model is not None and getattr(mkt_model, 'is_trained', False):
+                    try:
+                        X_mkt_batch = self._adapt_lstm_batch_for_model(
+                            np.array([sequences[i] for i in mkt_indices], dtype=np.float32),
+                            mkt_model,
+                            avail_lstm_feats,
+                        )
+                        mkt_preds = mkt_model.predict(X_mkt_batch)
+                        mkt_preds = mkt_preds.ravel() if hasattr(mkt_preds, 'ravel') else np.array(mkt_preds).ravel()
+                        h_scores[mkt_indices] = np.nan_to_num(mkt_preds, nan=0.0, posinf=0.0, neginf=0.0)
+                    except Exception as e:
+                        logger.warning(f"LSTM prediction failed for market {mkt} ({h_cur}d): {e}")
+            per_h_raw[h_cur] = h_scores
+
+        if len(target_horizons) == 1:
+            raw_scores = per_h_raw[target_horizons[0]]
+        else:
+            raw_weights = [max(0.0, default_hw.get(h_cur, 1.0 / len(target_horizons))) for h_cur in target_horizons]
+            w_sum = sum(raw_weights) or 1.0
+            raw_scores = np.zeros(len(valid_symbols), dtype=np.float64)
+            for h_cur, w_val in zip(target_horizons, raw_weights):
+                raw_scores += per_h_raw[h_cur].astype(np.float64) * (w_val / w_sum)
 
         # 3. Cross-sectional percentile rank normalization into [0.05, 0.95]
         s_series = pd.Series(raw_scores, index=valid_symbols)
@@ -3225,8 +3710,11 @@ class OnDevicePredictionModel:
 
         df_out = pd.DataFrame({
             'symbol': valid_symbols,
-            'lstm_score': norm_scores.values
+            'lstm_score': norm_scores.values,
         })
+        if len(target_horizons) > 1:
+            for h_cur in target_horizons:
+                df_out[f'lstm_{h_cur}d'] = per_h_raw[h_cur]
         return df_out.sort_values(by='lstm_score', ascending=False).reset_index(drop=True)
 
     def _predict_surge(self, symbols_list, market_list,
@@ -3397,7 +3885,7 @@ class OnDevicePredictionModel:
         """
         syms, markets, feats = self._batch_compute_inference_features(
             prices_dict, indicator_df, symbol_to_market, storage, fundamentals_cache)
-        res_df = self._predict_regression(syms, markets, feats, prices_dict)
+        res_df = self._predict_regression(syms, markets, feats, prices_dict, indicator_df=indicator_df)
         surge_df = self._predict_surge(syms, markets, feats)
         return res_df, surge_df
 
@@ -3605,7 +4093,14 @@ class OnDevicePredictionModel:
                      f"avg {sum(len(v) for v in self.lead_lag_matrix.values()) // max(len(self.lead_lag_matrix), 1)} followers each")
         self.save_lead_lag()
 
-    def predict_lead_lag(self, prices_dict: Any = None, indicator_df: Optional[pd.DataFrame] = None, symbols: Optional[List[str]] = None, **kwargs) -> pd.DataFrame:
+    def predict_lead_lag(
+        self,
+        prices_dict: Any = None,
+        indicator_df: Optional[pd.DataFrame] = None,
+        symbols: Optional[List[str]] = None,
+        fallback_on_error: bool = True,
+        **kwargs,
+    ) -> pd.DataFrame:
         """Predict follower surges based on ALL leaders' today returns."""
         if isinstance(prices_dict, (list, tuple, set)):
             symbols = list(prices_dict)
@@ -3682,18 +4177,19 @@ class OnDevicePredictionModel:
                     follower_scores[follower] = max(follower_scores.get(follower, 0.0), score)
 
         # Full-universe coverage fallback: assign score for any symbols in prices_dict
-        for sym, df in prices_dict.items():
-            if symbols is not None and sym not in symbols:
-                continue
-            if sym not in follower_scores and df is not None and len(df) >= 2:
-                c = df['Close'] if 'Close' in df.columns else (df['close'] if 'close' in df.columns else None)
-                if c is not None:
-                    if isinstance(c, pd.DataFrame):
-                        c = c.iloc[:, 0]
-                    c = c.dropna()
-                    if len(c) >= 2:
-                        ret_1d = float((c.iloc[-1] / c.iloc[-2]) - 1.0)
-                        follower_scores[sym] = float(np.clip(0.50 + 2.5 * ret_1d, 0.05, 0.95))
+        if fallback_on_error:
+            for sym, df in prices_dict.items():
+                if symbols is not None and sym not in symbols:
+                    continue
+                if sym not in follower_scores and df is not None and len(df) >= 2:
+                    c = df['Close'] if 'Close' in df.columns else (df['close'] if 'close' in df.columns else None)
+                    if c is not None:
+                        if isinstance(c, pd.DataFrame):
+                            c = c.iloc[:, 0]
+                        c = c.dropna()
+                        if len(c) >= 2:
+                            ret_1d = float((c.iloc[-1] / c.iloc[-2]) - 1.0)
+                            follower_scores[sym] = float(np.clip(0.50 + 2.5 * ret_1d, 0.05, 0.95))
 
         if not follower_scores:
             return pd.DataFrame()

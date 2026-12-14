@@ -8,6 +8,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Optional, List, Dict, Any, Union
 import pandas as pd
+import numpy as np
 import FinanceDataReader as fdr
 
 KST = timezone(timedelta(hours=9))
@@ -632,9 +633,13 @@ class MarketIndicatorStorage:
                 ("ensemble_prediction_history", "actual_return_1d", "REAL"),
                 ("ensemble_prediction_history", "actual_return_5d", "REAL"),
                 ("ensemble_prediction_history", "actual_return_20d", "REAL"),
+                ("ensemble_prediction_history", "actual_return_60d", "REAL"),
+                ("ensemble_prediction_history", "actual_return_120d", "REAL"),
                 ("ensemble_prediction_history", "hit_1d", "INTEGER"),
                 ("ensemble_prediction_history", "hit_5d", "INTEGER"),
                 ("ensemble_prediction_history", "hit_20d", "INTEGER"),
+                ("ensemble_prediction_history", "hit_60d", "INTEGER"),
+                ("ensemble_prediction_history", "hit_120d", "INTEGER"),
                 ("ensemble_prediction_history", "cross_asset_spillover_score", "REAL"),
                 ("ensemble_prediction_history", "supply_chain_gnn_score", "REAL"),
                 ("ensemble_prediction_history", "range_expansion_score", "REAL"),
@@ -1430,12 +1435,17 @@ class MarketIndicatorStorage:
     def update_ensemble_outcomes(self, prices_getter, horizon: int = 20,
                                  days: int = 90, min_date: Optional[str] = None,
                                  label_threshold: float = 0.0) -> int:
-        """Backfill realized forward returns (1D, 5D, 20D) for stored ensemble predictions."""
-        cutoff_date = (datetime.now(KST) - pd.Timedelta(days=days)).strftime("%Y-%m-%d")
+        """Backfill causal t+1 realized forward returns (1D, 5D, 20D, 60D, 120D) for stored ensemble predictions."""
+        cutoff_date = min_date if min_date else (datetime.now(KST) - pd.Timedelta(days=days)).strftime("%Y-%m-%d")
         with self._connect() as conn:
             query_hist = """
-                SELECT DISTINCT run_id, date, symbol FROM ensemble_prediction_history
-                WHERE (actual_return_20d IS NULL OR outcome_return IS NULL)
+                SELECT DISTINCT run_id, date, symbol,
+                       outcome_return, actual_return_1d, actual_return_5d,
+                       actual_return_20d, actual_return_60d, actual_return_120d
+                FROM ensemble_prediction_history
+                WHERE (outcome_return IS NULL OR actual_return_1d IS NULL
+                       OR actual_return_5d IS NULL OR actual_return_20d IS NULL
+                       OR actual_return_60d IS NULL OR actual_return_120d IS NULL)
                   AND date >= ?
             """  # nosec B608
             rows_hist = conn.execute(query_hist, (cutoff_date,)).fetchall()
@@ -1445,19 +1455,23 @@ class MarketIndicatorStorage:
                 WHERE outcome_return IS NULL AND date >= ?
             """
             rows_legacy = conn.execute(query_legacy, (cutoff_date,)).fetchall()
-            rows = list(rows_hist) + list(rows_legacy)
 
-        if not rows:
+        if not rows_hist and not rows_legacy:
             return 0
 
         updates_legacy = []
         updates_hist = []
 
-        date_sym_map: Dict[tuple[Any, str], List[Any]] = {}
-        for r_id, d, sym in rows:
-            date_sym_map.setdefault((d, str(sym)), []).append(r_id)
+        date_sym_map: Dict[tuple[Any, str], List[tuple[Any, Optional[tuple]]]] = {}
+        for r in rows_hist:
+            r_id, d, sym, prev_out, prev_1d, prev_5d, prev_20d, prev_60d, prev_120d = r
+            date_sym_map.setdefault((d, str(sym)), []).append(
+                (r_id, (prev_out, prev_1d, prev_5d, prev_20d, prev_60d, prev_120d))
+            )
+        for r_id, d, sym in rows_legacy:
+            date_sym_map.setdefault((d, str(sym)), []).append((r_id, None))
 
-        for (d, sym), r_ids in date_sym_map.items():
+        for (d, sym), entries in date_sym_map.items():
             try:
                 is_us = not _is_krx_symbol(str(sym))
                 fetch_start = d if not is_us else (
@@ -1468,57 +1482,122 @@ class MarketIndicatorStorage:
                 continue
             if px is None or px.empty:
                 continue
-            closes = px['Close']
+
+            px_norm = px.copy()
+            if not isinstance(px_norm.index, pd.DatetimeIndex):
+                px_norm.index = pd.to_datetime(px_norm.index, errors='coerce')
+            px_norm = px_norm[px_norm.index.notna()]
+            if px_norm.index.tz is not None:
+                px_norm.index = px_norm.index.tz_localize(None)
+            px_norm = px_norm.sort_index()
+            px_norm = px_norm[~px_norm.index.duplicated(keep="last")]
+
+            close_col = 'Close' if 'Close' in px_norm.columns else ('close' if 'close' in px_norm.columns else None)
+            if close_col is None:
+                continue
+            closes = px_norm[close_col]
             if isinstance(closes, pd.DataFrame):
                 closes = closes.iloc[:, 0]
-            closes = closes.dropna()
+            closes = pd.to_numeric(closes, errors='coerce').dropna()
             if closes.empty:
                 continue
 
-            if not isinstance(closes.index, pd.DatetimeIndex):
-                closes.index = pd.to_datetime(closes.index)
+            open_col = 'Open' if 'Open' in px_norm.columns else ('open' if 'open' in px_norm.columns else None)
+            opens = None
+            if open_col is not None:
+                opens_raw = px_norm[open_col]
+                if isinstance(opens_raw, pd.DataFrame):
+                    opens_raw = opens_raw.iloc[:, 0]
+                opens = pd.to_numeric(opens_raw, errors='coerce').reindex(closes.index)
 
-            # Slice prices from prediction date d onwards for forward performance evaluation
+            # Strict causal post-prediction slice: strictly t > pred_dt (no signal-day or prior fallback)
             pred_dt = pd.Timestamp(d)
-            target_slice = closes[closes.index >= pred_dt]
-            if len(target_slice) < 2:
-                # If date d itself is not yet in closes or at end, try closest prior date entry
-                prior_slice = closes[closes.index <= pred_dt]
-                if len(prior_slice) >= 1:
-                    entry_dt = prior_slice.index[-1]
-                    target_slice = closes[closes.index >= entry_dt]
-
-            if len(target_slice) < 2:
+            if pred_dt.tzinfo is not None:
+                pred_dt = pred_dt.tz_localize(None)
+            post_closes = closes[closes.index > pred_dt]
+            if len(post_closes) < 1:
                 continue
 
-            entry = float(target_slice.iloc[0])
-            rest_closes = target_slice.values
+            t1_dt = post_closes.index[0]
+            open_t1 = float(opens.loc[t1_dt]) if (opens is not None and pd.notna(opens.loc[t1_dt])) else np.nan
+            use_open_t1 = bool(np.isfinite(open_t1) and open_t1 > 0.0)
 
-            if entry <= 0:
+            if use_open_t1:
+                entry = open_t1
+                offset = -1  # h=1 -> iloc[0] (Close[t+1]/Open[t+1]-1), h=20 -> iloc[19] (Close[t+20]/Open[t+1]-1)
+            else:
+                entry = float(post_closes.iloc[0])
+                offset = 0   # h=1 -> iloc[1] (Close[t+2]/Close[t+1]-1), h=20 -> iloc[20] (Close[t+21]/Close[t+1]-1)
+
+            if not np.isfinite(entry) or entry <= 0.0:
                 continue
 
-            ret_1d = (float(rest_closes[1]) / entry - 1.0) if len(rest_closes) > 1 else None
-            hit_1d = (1 if ret_1d > label_threshold else 0) if ret_1d is not None else None
+            post_vals = post_closes.values
 
-            ret_5d = (float(rest_closes[5]) / entry - 1.0) if len(rest_closes) > 5 else None
-            hit_5d = (1 if ret_5d > label_threshold else 0) if ret_5d is not None else None
+            def _calc_h(h_days: int) -> tuple[Optional[float], Optional[int]]:
+                exit_idx = h_days + offset
+                if exit_idx < 0 or exit_idx >= len(post_vals):
+                    return None, None
+                exit_px = float(post_vals[exit_idx])
+                if not np.isfinite(exit_px):
+                    return None, None
+                ret = exit_px / entry - 1.0
+                if not np.isfinite(ret):
+                    return None, None
+                hit = 1 if ret > label_threshold else 0
+                return float(ret), hit
 
-            ret_20d = (float(rest_closes[20]) / entry - 1.0) if len(rest_closes) > 20 else None
-            hit_20d = (1 if ret_20d > label_threshold else 0) if ret_20d is not None else None
+            ret_1d, hit_1d = _calc_h(1)
+            ret_5d, hit_5d = _calc_h(5)
+            ret_20d, hit_20d = _calc_h(20)
+            ret_60d, hit_60d = _calc_h(60)
+            ret_120d, hit_120d = _calc_h(120)
 
-            main_ret = ret_20d if ret_20d is not None else (ret_5d if ret_5d is not None else ret_1d)
-            main_hit = hit_20d if hit_20d is not None else (hit_5d if hit_5d is not None else hit_1d)
+            h_map = {1: (ret_1d, hit_1d), 5: (ret_5d, hit_5d), 20: (ret_20d, hit_20d), 60: (ret_60d, hit_60d), 120: (ret_120d, hit_120d)}
+            if horizon == 120:
+                prio = [120, 60, 20, 5, 1]
+            elif horizon == 60:
+                prio = [60, 20, 5, 1]
+            elif horizon == 5:
+                prio = [5, 1]
+            elif horizon == 1:
+                prio = [1]
+            else:
+                prio = [20, 5, 1]
 
-            if main_ret is not None:
-                updates_legacy.append((float(main_ret), int(main_hit or 0), d, sym))
-                for r_id in r_ids:
-                    if r_id != 'legacy':
+            main_ret: Optional[float] = None
+            main_hit: Optional[int] = None
+            for p_h in prio:
+                r_v, h_v = h_map[p_h]
+                if r_v is not None:
+                    main_ret, main_hit = r_v, h_v
+                    break
+
+            for r_id, prev_vals in entries:
+                if r_id == 'legacy':
+                    if main_ret is not None:
+                        updates_legacy.append((float(main_ret), int(main_hit or 0), d, sym))
+                else:
+                    if prev_vals is None:
+                        prev_vals = (None, None, None, None, None, None)
+                    prev_out, prev_1d, prev_5d, prev_20d, prev_60d, prev_120d = prev_vals
+                    new_flags = (
+                        (prev_out is None and main_ret is not None)
+                        or (prev_1d is None and ret_1d is not None)
+                        or (prev_5d is None and ret_5d is not None)
+                        or (prev_20d is None and ret_20d is not None)
+                        or (prev_60d is None and ret_60d is not None)
+                        or (prev_120d is None and ret_120d is not None)
+                    )
+                    if new_flags:
                         updates_hist.append((
-                            float(main_ret),
+                            float(main_ret) if main_ret is not None else None,
                             ret_1d, hit_1d,
                             ret_5d, hit_5d,
                             ret_20d, hit_20d,
-                            r_id, sym
+                            ret_60d, hit_60d,
+                            ret_120d, hit_120d,
+                            r_id, sym, d
                         ))
 
         if not updates_hist and not updates_legacy:
@@ -1535,9 +1614,18 @@ class MarketIndicatorStorage:
                 if updates_hist:
                     conn.executemany(
                         "UPDATE ensemble_prediction_history SET "
-                        "outcome_return = ?, actual_return_1d = ?, hit_1d = ?, "
-                        "actual_return_5d = ?, hit_5d = ?, actual_return_20d = ?, hit_20d = ? "
-                        "WHERE run_id = ? AND symbol = ?",
+                        "outcome_return = COALESCE(?, outcome_return), "
+                        "actual_return_1d = COALESCE(?, actual_return_1d), "
+                        "hit_1d = COALESCE(?, hit_1d), "
+                        "actual_return_5d = COALESCE(?, actual_return_5d), "
+                        "hit_5d = COALESCE(?, hit_5d), "
+                        "actual_return_20d = COALESCE(?, actual_return_20d), "
+                        "hit_20d = COALESCE(?, hit_20d), "
+                        "actual_return_60d = COALESCE(?, actual_return_60d), "
+                        "hit_60d = COALESCE(?, hit_60d), "
+                        "actual_return_120d = COALESCE(?, actual_return_120d), "
+                        "hit_120d = COALESCE(?, hit_120d) "
+                        "WHERE run_id = ? AND symbol = ? AND date = ?",
                         updates_hist
                     )
                 conn.commit()
@@ -1558,20 +1646,29 @@ class MarketIndicatorStorage:
                 AVG(CASE WHEN hit_5d = 1 THEN 1.0 WHEN hit_5d = 0 THEN 0.0 ELSE NULL END) as hit_rate_5d,
                 COUNT(actual_return_20d) as evaluated_20d,
                 AVG(actual_return_20d) as avg_ret_20d,
-                AVG(CASE WHEN hit_20d = 1 THEN 1.0 WHEN hit_20d = 0 THEN 0.0 ELSE NULL END) as hit_rate_20d
+                AVG(CASE WHEN hit_20d = 1 THEN 1.0 WHEN hit_20d = 0 THEN 0.0 ELSE NULL END) as hit_rate_20d,
+                COUNT(actual_return_60d) as evaluated_60d,
+                AVG(actual_return_60d) as avg_ret_60d,
+                AVG(CASE WHEN hit_60d = 1 THEN 1.0 WHEN hit_60d = 0 THEN 0.0 ELSE NULL END) as hit_rate_60d,
+                COUNT(actual_return_120d) as evaluated_120d,
+                AVG(actual_return_120d) as avg_ret_120d,
+                AVG(CASE WHEN hit_120d = 1 THEN 1.0 WHEN hit_120d = 0 THEN 0.0 ELSE NULL END) as hit_rate_120d
             FROM ensemble_prediction_history
             WHERE date >= ?
         """  # nosec B608
+        _empty_summary = {
+            "total_predictions": 0,
+            "evaluated_1d": 0, "hit_rate_1d": 0.0, "avg_ret_1d": 0.0,
+            "evaluated_5d": 0, "hit_rate_5d": 0.0, "avg_ret_5d": 0.0,
+            "evaluated_20d": 0, "hit_rate_20d": 0.0, "avg_ret_20d": 0.0,
+            "evaluated_60d": 0, "hit_rate_60d": 0.0, "avg_ret_60d": 0.0,
+            "evaluated_120d": 0, "hit_rate_120d": 0.0, "avg_ret_120d": 0.0,
+        }
         try:
             with self._connect() as conn:
                 row = conn.execute(sql, (cutoff_date,)).fetchone()
                 if not row or row[0] == 0:
-                    return {
-                        "total_predictions": 0,
-                        "evaluated_1d": 0, "hit_rate_1d": 0.0, "avg_ret_1d": 0.0,
-                        "evaluated_5d": 0, "hit_rate_5d": 0.0, "avg_ret_5d": 0.0,
-                        "evaluated_20d": 0, "hit_rate_20d": 0.0, "avg_ret_20d": 0.0,
-                    }
+                    return dict(_empty_summary)
                 return {
                     "total_predictions": row[0],
                     "evaluated_1d": row[1] or 0,
@@ -1583,14 +1680,15 @@ class MarketIndicatorStorage:
                     "evaluated_20d": row[7] or 0,
                     "avg_ret_20d": round(float(row[8] or 0.0) * 100, 2),
                     "hit_rate_20d": round(float(row[9] or 0.0) * 100, 1),
+                    "evaluated_60d": row[10] or 0,
+                    "avg_ret_60d": round(float(row[11] or 0.0) * 100, 2),
+                    "hit_rate_60d": round(float(row[12] or 0.0) * 100, 1),
+                    "evaluated_120d": row[13] or 0,
+                    "avg_ret_120d": round(float(row[14] or 0.0) * 100, 2),
+                    "hit_rate_120d": round(float(row[15] or 0.0) * 100, 1),
                 }
         except Exception:
-            return {
-                "total_predictions": 0,
-                "evaluated_1d": 0, "hit_rate_1d": 0.0, "avg_ret_1d": 0.0,
-                "evaluated_5d": 0, "hit_rate_5d": 0.0, "avg_ret_5d": 0.0,
-                "evaluated_20d": 0, "hit_rate_20d": 0.0, "avg_ret_20d": 0.0,
-            }
+            return dict(_empty_summary)
 
     def get_filing_sentiment(
         self,

@@ -638,6 +638,7 @@ class Historical30YrAnalytics:
         end_date: str = "2026-08-31",
         rebalance_freq_days: int = 20,
         target_volatility: float = 0.12,
+        synthetic_rows: int = 0,
     ) -> Tuple[Dict[str, Any], pd.DataFrame, pd.DataFrame]:
         """
         Orchestrates full analytics on a BacktestSimulationResult:
@@ -714,6 +715,8 @@ class Historical30YrAnalytics:
                 "sec_filing_lag_days": 40,
                 "regulatory_filing_lag_enforced": True,
                 "lookahead_bias_detected": False,
+                "synthetic_rows": int(synthetic_rows),
+                "return_multiplier": 1.0,
             },
             "portfolio_overall": {
                 "initial_capital": metrics["initial_capital"],

@@ -5,13 +5,14 @@ import sys
 import pytest
 from pathlib import Path
 
-# Add project root to sys.path
+# Add project root to sys.path (strictly ahead of trading_system/ so `trading_system` resolves as a package)
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
-if str(_PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(_PROJECT_ROOT))
 _TRADING_SYS = _PROJECT_ROOT / "trading_system"
 if str(_TRADING_SYS) not in sys.path:
     sys.path.insert(0, str(_TRADING_SYS))
+if str(_PROJECT_ROOT) in sys.path:
+    sys.path.remove(str(_PROJECT_ROOT))
+sys.path.insert(0, str(_PROJECT_ROOT))
 
 
 @pytest.fixture
@@ -121,6 +122,20 @@ def _isolate_global_runtime_state(tmp_path, monkeypatch):
     except Exception:
         pass
 
+    yield
+
+    # Clean up dummy namespace-less ModuleType('trading_system') injected by legacy sys.modules shims
+    # (e.g., src/core/simd_lob_matching_core.py) so subsequent package imports resolve cleanly.
+    import types
+    for _mod_name in ("trading_system", "trading_system.src"):
+        _mod_obj = sys.modules.get(_mod_name)
+        if (
+            type(_mod_obj) is types.ModuleType
+            and getattr(_mod_obj, "__spec__", None) is None
+            and not hasattr(_mod_obj, "__path__")
+        ):
+            sys.modules.pop(_mod_name, None)
+
 
 @pytest.fixture(scope="module", autouse=True)
 def _protect_shared_repo_reports(request):
@@ -134,6 +149,7 @@ def _protect_shared_repo_reports(request):
         repo_root / "docs",
         repo_root / "reports",
         repo_root / "gh-pages",
+        repo_root / "trading_system" / "gh-pages",
         repo_root / "trading_system" / "reports",
         repo_root / "trading_system" / "result",
     ]

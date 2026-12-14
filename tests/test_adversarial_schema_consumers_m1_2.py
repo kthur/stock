@@ -88,9 +88,20 @@ class TestDownstreamConsumerCompatibility:
 
         summary_path = BENCHMARKS_DIR / "stock_universe_summary.json"
         data = json.loads(summary_path.read_text(encoding="utf-8"))
+        data.pop("return_provenance", None)
+        data.pop("quarantined", None)
+        data.pop("status", None)
         data["metadata"].update(
-            official_benchmark="stock_universe", verification_status="PASSED", return_multiplier=1.0,
+            official_benchmark="stock_universe",
+            verification_status="PASSED",
+            return_multiplier=1.0,
+            return_provenance="unscaled",
+            synthetic_rows=0,
+            universe_symbols=106,
+            registry_symbols=106,
+            quarantined=False,
         )
+        data["portfolio_overall"].pop("return_provenance", None)
         data["portfolio_overall"]["cagr_pct"] = 12.34
         data.pop("multi_horizon_evaluation", None)
         data.pop("regime_hurdle_matrix", None)
@@ -100,6 +111,7 @@ class TestDownstreamConsumerCompatibility:
 
         html = gr.build_30year_benchmark_dashboard_html(tmp_path)
         assert "VERIFIED" in html
+        assert "UNVERIFIED" not in html
         assert "Net CAGR: 12.34%" in html
 
 

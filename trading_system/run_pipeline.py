@@ -263,6 +263,118 @@ def is_empty_result(result):
     return False
 
 
+def _prepare_lagged_fundamentals_df(
+    storage_obj: Any,
+    symbols_list: List[str],
+    cutoff_str: str,
+    universe_df: Optional[pd.DataFrame] = None,
+) -> pd.DataFrame:
+    """Fetch and compute causal filing-lagged bps, roe, and operating_margin (KRX 45d/90d, US 40d/60d)."""
+    if storage_obj is None or not symbols_list:
+        return pd.DataFrame()
+    f_df = storage_obj.get_all_fundamentals(list(symbols_list))
+    if f_df is None or f_df.empty:
+        return pd.DataFrame()
+    f_df = f_df.copy()
+
+    def _to_naive_dt_series(series: pd.Series) -> pd.Series:
+        try:
+            dt = pd.to_datetime(series, errors='coerce')
+            if dt.dtype == object:
+                raise TypeError("Mixed timezone-aware and naive datetimes")
+        except (ValueError, TypeError):
+            def _conv(v: Any) -> Any:
+                if pd.isna(v):
+                    return pd.NaT
+                try:
+                    ts = pd.Timestamp(v)
+                    if pd.isna(ts):
+                        return pd.NaT
+                    if getattr(ts, 'tzinfo', None) is not None:
+                        ts = ts.tz_localize(None)
+                    return ts
+                except Exception:
+                    return pd.NaT
+            dt = pd.to_datetime([_conv(v) for v in series], errors='coerce')
+            dt = pd.Series(dt, index=series.index)
+        if getattr(dt.dt, 'tz', None) is not None:
+            dt = dt.dt.tz_localize(None)
+        return dt
+
+    f_df['date'] = _to_naive_dt_series(f_df['date'])
+    f_df = f_df[f_df['date'].notna()]
+    if f_df.empty:
+        return pd.DataFrame()
+
+    if 'date_available' not in f_df.columns:
+        f_df['date_available'] = pd.Series(pd.NaT, index=f_df.index, dtype='datetime64[ns]')
+    else:
+        f_df['date_available'] = _to_naive_dt_series(f_df['date_available'])
+
+    missing_avail_mask = f_df['date_available'].isna()
+    if missing_avail_mask.any():
+        is_krx_mask = f_df.loc[missing_avail_mask, 'symbol'].map(
+            lambda s: str(s).isdigit() or str(s).endswith(('.KS', '.KQ'))
+        )
+        is_annual_mask = (f_df.loc[missing_avail_mask, 'date'].dt.month == 12)
+        if 'period_type' in f_df.columns:
+            is_annual_mask = is_annual_mask | (
+                f_df.loc[missing_avail_mask, 'period_type'].astype(str).str.lower() == 'annual'
+            )
+        lag_days = np.where(
+            is_krx_mask,
+            np.where(is_annual_mask, 90, 45),
+            np.where(is_annual_mask, 60, 40),
+        )
+        f_df.loc[missing_avail_mask, 'date_available'] = (
+            f_df.loc[missing_avail_mask, 'date'] + pd.to_timedelta(lag_days, unit='D')
+        )
+
+    cutoff_dt = pd.to_datetime(cutoff_str)
+    if getattr(cutoff_dt, 'tzinfo', None) is not None:
+        cutoff_dt = cutoff_dt.tz_localize(None)
+
+    f_avail = f_df[f_df['date_available'].notna() & (f_df['date_available'] <= cutoff_dt)]
+    if f_avail.empty:
+        return pd.DataFrame()
+
+    f_df = f_avail.sort_values('date').groupby('symbol').last().reset_index()
+
+    if universe_df is not None and not universe_df.empty and 'shares_outstanding' in universe_df.columns:
+        u_shares = universe_df.set_index('symbol')['shares_outstanding'].to_dict()
+        if 'shares_outstanding' in f_df.columns:
+            f_df['shares_outstanding'] = f_df['shares_outstanding'].replace(0, np.nan).fillna(
+                f_df['symbol'].map(u_shares)
+            ).fillna(0)
+        else:
+            f_df['shares_outstanding'] = f_df['symbol'].map(u_shares).fillna(0)
+
+    shares_s = pd.to_numeric(f_df.get('shares_outstanding', pd.Series(np.nan, index=f_df.index)), errors='coerce').replace(0, np.nan)
+    book_s = pd.to_numeric(f_df.get('book_value', pd.Series(np.nan, index=f_df.index)), errors='coerce').replace(0, np.nan)
+    net_inc_s = pd.to_numeric(f_df.get('net_income', pd.Series(np.nan, index=f_df.index)), errors='coerce')
+    op_inc_s = pd.to_numeric(f_df.get('operating_income', pd.Series(np.nan, index=f_df.index)), errors='coerce')
+    rev_s = pd.to_numeric(f_df.get('revenue', pd.Series(np.nan, index=f_df.index)), errors='coerce').replace(0, np.nan)
+
+    calc_bps = (book_s / shares_s).replace([float('inf'), float('-inf'), 0], np.nan)
+    if 'bps' in f_df.columns:
+        f_df['bps'] = pd.to_numeric(f_df['bps'], errors='coerce').replace([float('inf'), float('-inf'), 0], np.nan).fillna(calc_bps)
+    else:
+        f_df['bps'] = calc_bps
+
+    calc_roe = (net_inc_s / book_s).replace([float('inf'), float('-inf')], np.nan)
+    if 'roe' in f_df.columns:
+        f_df['roe'] = pd.to_numeric(f_df['roe'], errors='coerce').replace([float('inf'), float('-inf')], np.nan).fillna(calc_roe)
+    else:
+        f_df['roe'] = calc_roe
+
+    calc_om = (op_inc_s / rev_s).replace([float('inf'), float('-inf')], np.nan)
+    if 'operating_margin' in f_df.columns:
+        f_df['operating_margin'] = pd.to_numeric(f_df['operating_margin'], errors='coerce').replace([float('inf'), float('-inf')], np.nan).fillna(calc_om)
+    else:
+        f_df['operating_margin'] = calc_om
+    return f_df
+
+
 # yfinance suffix mapping for global stock markets
 _MARKET_SUFFIX_MAP = {
     'KOSPI': '.KS',
@@ -2227,31 +2339,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
             except Exception:
                 continue
 
-    # Ensure every active symbol has a VCP evaluation entry for complete market coverage
-    _vcp_seen = {str(r['symbol']) for r in vcp_results if isinstance(r, dict) and 'symbol' in r}
-    for _s in _all_u_syms:
-        if _s not in _vcp_seen:
-            _df_s = infer_data_dict.get(_s)
-            _score_fb = 50.0
-            if _df_s is not None and not _df_s.empty and 'Close' in _df_s.columns:
-                _c_s = _df_s['Close'].iloc[:, 0] if isinstance(_df_s['Close'], pd.DataFrame) else _df_s['Close']
-                _c_s = pd.to_numeric(_c_s, errors='coerce').dropna()
-                if len(_c_s) >= 10 and float(_c_s.iloc[-10]) > 0:
-                    _r10 = (float(_c_s.iloc[-1]) / float(_c_s.iloc[-10])) - 1.0
-                    _score_fb = float(np.clip(50.0 + _r10 * 100.0, 20.0, 80.0))
-            vcp_results.append({
-                'symbol': _s,
-                'is_vcp': False,
-                'vcp_score': _score_fb,
-                'current_range_pct': 3.5,
-                'contraction_peaks': [8.0, 5.0, 3.5],
-                'above_sma50': True,
-                'above_sma200': True,
-                'near_high': False,
-                'volume_declining': True,
-            })
-
-    vcp_results.sort(key=lambda x: -x['vcp_score'])
+    vcp_results.sort(key=lambda x: -float(x.get('vcp_score', 0.0)))
     logger.info(f"VCP patterns evaluated: {len(vcp_results)} symbols")
 
     # ── Phase 5-C: VCP Real-Time Breakout Trigger ────────────────────────────
@@ -2309,21 +2397,34 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
 
     # 10d. Run lead-lag inference (which stocks may surge based on leader movements)
     logger.info("Running lead-lag inference...")
-    lead_lag_df = model.predict_lead_lag(infer_data_dict, indicator_df=indicator_infer)
+    lead_lag_df = model.predict_lead_lag(
+        infer_data_dict, indicator_df=indicator_infer, fallback_on_error=False
+    )
     if lead_lag_df is None or lead_lag_df.empty or 'symbol' not in lead_lag_df.columns:
-        lead_lag_df = pd.DataFrame([{'symbol': s, 'lead_lag_score': 0.50, 'll_score': 0.50} for s in _all_u_syms])
+        lead_lag_df = pd.DataFrame({
+            'symbol': list(_all_u_syms),
+            'lead_lag_score': np.full(len(_all_u_syms), np.nan, dtype=np.float64),
+            'll_score': np.full(len(_all_u_syms), np.nan, dtype=np.float64),
+        })
     else:
+        lead_lag_df = lead_lag_df.copy()
         lead_lag_df['symbol'] = lead_lag_df['symbol'].astype(str)
         if 'lead_lag_score' not in lead_lag_df.columns and 'll_score' in lead_lag_df.columns:
-            lead_lag_df['lead_lag_score'] = lead_lag_df['ll_score']
+            lead_lag_df['lead_lag_score'] = pd.to_numeric(lead_lag_df['ll_score'], errors='coerce').astype(np.float64)
         elif 'll_score' not in lead_lag_df.columns and 'lead_lag_score' in lead_lag_df.columns:
-            lead_lag_df['ll_score'] = lead_lag_df['lead_lag_score']
+            lead_lag_df['ll_score'] = pd.to_numeric(lead_lag_df['lead_lag_score'], errors='coerce').astype(np.float64)
         elif 'lead_lag_score' not in lead_lag_df.columns:
-            lead_lag_df['lead_lag_score'] = 0.50
-            lead_lag_df['ll_score'] = 0.50
+            lead_lag_df['lead_lag_score'] = np.nan
+            lead_lag_df['ll_score'] = np.nan
+        lead_lag_df['lead_lag_score'] = pd.to_numeric(lead_lag_df['lead_lag_score'], errors='coerce').astype(np.float64)
+        lead_lag_df['ll_score'] = pd.to_numeric(lead_lag_df['ll_score'], errors='coerce').astype(np.float64)
         _missing_ll = [s for s in _all_u_syms if s not in set(lead_lag_df['symbol'])]
         if _missing_ll:
-            _fb_ll = pd.DataFrame([{'symbol': s, 'lead_lag_score': 0.50, 'll_score': 0.50} for s in _missing_ll])
+            _fb_ll = pd.DataFrame({
+                'symbol': _missing_ll,
+                'lead_lag_score': np.full(len(_missing_ll), np.nan, dtype=np.float64),
+                'll_score': np.full(len(_missing_ll), np.nan, dtype=np.float64),
+            })
             lead_lag_df = pd.concat([lead_lag_df, _fb_ll], ignore_index=True)
     logger.info(f"Lead-lag predictions generated for {len(lead_lag_df)} symbols")
 
@@ -2670,6 +2771,16 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
 
     # Save lead-lag predictions to separate file
     lead_lag_output_path = os.path.join(result_dir, "lead_lag_predictions.txt")
+    _ll_valid_df = pd.DataFrame()
+    if lead_lag_df is not None and not lead_lag_df.empty and 'symbol' in lead_lag_df.columns:
+        _ll_score_col = 'lead_lag_score' if 'lead_lag_score' in lead_lag_df.columns else ('ll_score' if 'll_score' in lead_lag_df.columns else None)
+        if _ll_score_col is not None:
+            _ll_scores_num = pd.to_numeric(lead_lag_df[_ll_score_col], errors='coerce')
+            _ll_valid_mask = _ll_scores_num.notna() & np.isfinite(_ll_scores_num)
+            if _ll_valid_mask.any():
+                _ll_valid_df = lead_lag_df.loc[_ll_valid_mask].copy()
+                _ll_valid_df['lead_lag_score'] = _ll_scores_num.loc[_ll_valid_mask].astype(np.float64).clip(0.0, 1.0)
+
     with open(lead_lag_output_path, "w", encoding="utf-8") as f:
         f.write("=== Lead-Lag Surge Predictions ===\n")
         f.write(f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M')}\n")
@@ -2677,18 +2788,20 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         f.write("Metric: Lead-Lag Pearson Correlation Index [0.0 ~ 1.0]\n")
         f.write("        (Higher = stronger historical co-movement with market leaders)\n\n")
 
-        if lead_lag_df.empty:
+        if _ll_valid_df.empty:
             f.write("데이터 없음\n")
         else:
-            lead_lag_df = lead_lag_df.merge(universe[['symbol', 'name', 'market']], on='symbol', how='left')
+            _ll_valid_df = _ll_valid_df.merge(universe[['symbol', 'name', 'market']], on='symbol', how='left')
             # P1: clip correlation index to [0, 1] — values >1.0 indicate scaling issues
-            lead_lag_df = lead_lag_df.copy()
-            lead_lag_df['lead_lag_score'] = lead_lag_df['lead_lag_score'].clip(0.0, 1.0)
-            all_ll_mkts = _get_target_markets_to_save(df=lead_lag_df, universe=universe)
+            _ll_valid_df = _ll_valid_df.copy()
+            _ll_valid_df['lead_lag_score'] = pd.to_numeric(_ll_valid_df['lead_lag_score'], errors='coerce').clip(0.0, 1.0)
+            all_ll_mkts = _get_target_markets_to_save(df=_ll_valid_df, universe=universe)
+            _wrote_ll_rows = False
             for m in all_ll_mkts:
-                m_df = lead_lag_df[lead_lag_df['market'] == m].sort_values(by='lead_lag_score', ascending=False)
+                m_df = _ll_valid_df[_ll_valid_df['market'] == m].sort_values(by='lead_lag_score', ascending=False)
                 if m_df.empty:
                     continue
+                _wrote_ll_rows = True
                 m_df_sliced = _slice_top_df(m_df, pred_limit)
                 _ll_title = f"--- {m} All ({len(m_df_sliced)}) ---\n" if is_all_pred else f"--- {m} Top {_TOP_N} ---\n"
                 f.write(_ll_title)
@@ -2697,6 +2810,8 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                     score = row['lead_lag_score'] * 100  # now guaranteed <= 100%
                     f.write(f"  {rank}. [{m}] {row['symbol']} ({name}): {score:.2f}%\n")
                 f.write("\n")
+            if not _wrote_ll_rows:
+                f.write("데이터 없음\n\n")
             # P1: filter leader returns outliers (>±30% likely corporate actions / data errors)
             _OUTLIER_THRESHOLD = 0.30
             f.write("--- Leaders with highest today return ---\n")
@@ -2720,21 +2835,23 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                     f.write(f"  {rank}. {sym} ({name}): {ret*100:+.2f}%\n")
             else:
                 f.write("  (No valid leader returns within normal range today)\n")
-    logger.info(f"Saved lead-lag predictions ({len(lead_lag_df)} symbols) to {lead_lag_output_path}")
+    logger.info(f"Saved lead-lag predictions ({len(_ll_valid_df)} symbols) to {lead_lag_output_path}")
 
     # Also save per-market suffix files so merge_predictions.py can find them when
     # running in a matrix environment where each job processes one market at a time.
-    if not lead_lag_df.empty:
-        # Ensure market column is available (lead_lag_df may already have it from merge above)
-        if 'market' not in lead_lag_df.columns:
-            _ll_merged = lead_lag_df.merge(universe[['symbol', 'market']], on='symbol', how='left')
+    if not _ll_valid_df.empty:
+        # Ensure market column is available
+        if 'market' not in _ll_valid_df.columns:
+            _ll_merged = _ll_valid_df.merge(universe[['symbol', 'market']], on='symbol', how='left')
         else:
-            _ll_merged = lead_lag_df.copy()
+            _ll_merged = _ll_valid_df.copy()
         # Also ensure name column is available
         if 'name' not in _ll_merged.columns:
             _ll_merged = _ll_merged.merge(universe[['symbol', 'name']], on='symbol', how='left')
         for _m in _get_target_markets_to_save(df=_ll_merged, universe=universe):
             _m_df = _ll_merged[_ll_merged['market'] == _m]
+            _m_scores = pd.to_numeric(_m_df['lead_lag_score'], errors='coerce')
+            _m_df = _m_df[_m_scores.notna() & np.isfinite(_m_scores)].sort_values(by='lead_lag_score', ascending=False)
             if _m_df.empty:
                 continue
             _mkt_path = os.path.join(result_dir, f"lead_lag_predictions_{_m}.txt")
@@ -3103,69 +3220,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         logger.warning(f"Sector rotation score calculation skipped: {_sec_e}")
         sector_df = pd.DataFrame([{'symbol': s, 'sector_score': 0.50} for s in _all_u_syms])
 
-    # Extract filing-lagged fundamentals (BPS, ROE, operating_margin) once for RIM & Ensemble gates
-    def _prepare_lagged_fundamentals_df(
-        storage_obj: Any,
-        symbols_list: List[str],
-        cutoff_str: str,
-        universe_df: Optional[pd.DataFrame] = None,
-    ) -> pd.DataFrame:
-        """Fetch and compute KRX-45d / US-40d filing-lagged bps, roe, and operating_margin."""
-        if storage_obj is None or not symbols_list:
-            return pd.DataFrame()
-        f_df = storage_obj.get_all_fundamentals(list(symbols_list))
-        if f_df is None or f_df.empty:
-            return pd.DataFrame()
-        f_df = f_df.copy()
-        f_df['date'] = pd.to_datetime(f_df['date'])
-        if 'date_available' not in f_df.columns:
-            lag_days = f_df['symbol'].map(
-                lambda s: 45 if (str(s).isdigit() or str(s).endswith(('.KS', '.KQ'))) else 40
-            )
-            f_df['date_available'] = f_df['date'] + pd.to_timedelta(lag_days, unit='D')
-        else:
-            f_df['date_available'] = pd.to_datetime(f_df['date_available'])
-        cutoff_dt = pd.to_datetime(cutoff_str)
-        f_avail = f_df[f_df['date_available'] <= cutoff_dt]
-        if f_avail.empty:
-            # Fallback to latest records if statutory filing lag window excludes newly listed symbols
-            f_avail = f_df
-        f_df = f_avail.sort_values('date').groupby('symbol').last().reset_index()
-
-        if universe_df is not None and not universe_df.empty and 'shares_outstanding' in universe_df.columns:
-            u_shares = universe_df.set_index('symbol')['shares_outstanding'].to_dict()
-            if 'shares_outstanding' in f_df.columns:
-                f_df['shares_outstanding'] = f_df['shares_outstanding'].replace(0, np.nan).fillna(
-                    f_df['symbol'].map(u_shares)
-                ).fillna(0)
-            else:
-                f_df['shares_outstanding'] = f_df['symbol'].map(u_shares).fillna(0)
-
-        shares_s = pd.to_numeric(f_df.get('shares_outstanding', pd.Series(np.nan, index=f_df.index)), errors='coerce').replace(0, np.nan)
-        book_s = pd.to_numeric(f_df.get('book_value', pd.Series(np.nan, index=f_df.index)), errors='coerce').replace(0, np.nan)
-        net_inc_s = pd.to_numeric(f_df.get('net_income', pd.Series(np.nan, index=f_df.index)), errors='coerce')
-        op_inc_s = pd.to_numeric(f_df.get('operating_income', pd.Series(np.nan, index=f_df.index)), errors='coerce')
-        rev_s = pd.to_numeric(f_df.get('revenue', pd.Series(np.nan, index=f_df.index)), errors='coerce').replace(0, np.nan)
-
-        calc_bps = (book_s / shares_s).replace([float('inf'), float('-inf'), 0], np.nan)
-        if 'bps' in f_df.columns:
-            f_df['bps'] = pd.to_numeric(f_df['bps'], errors='coerce').replace([float('inf'), float('-inf'), 0], np.nan).fillna(calc_bps)
-        else:
-            f_df['bps'] = calc_bps
-
-        calc_roe = (net_inc_s / book_s).replace([float('inf'), float('-inf')], np.nan)
-        if 'roe' in f_df.columns:
-            f_df['roe'] = pd.to_numeric(f_df['roe'], errors='coerce').replace([float('inf'), float('-inf')], np.nan).fillna(calc_roe)
-        else:
-            f_df['roe'] = calc_roe
-
-        calc_om = (op_inc_s / rev_s).replace([float('inf'), float('-inf')], np.nan)
-        if 'operating_margin' in f_df.columns:
-            f_df['operating_margin'] = pd.to_numeric(f_df['operating_margin'], errors='coerce').replace([float('inf'), float('-inf')], np.nan).fillna(calc_om)
-        else:
-            f_df['operating_margin'] = calc_om
-        return f_df
-
+    # Lagged fundamentals helper is defined at module level as _prepare_lagged_fundamentals_df
     fund_df_lagged = pd.DataFrame()
     # 10f. Strategy 9: RIM (Residual Income Model) Valuation Engine
     try:
@@ -3374,7 +3429,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     )
 
     _strat_executor = AlphaStrategyExecutor()
-    _strat_result = _strat_executor.execute_all(_strat_ctx, fallback_on_error=True)
+    _strat_result = _strat_executor.execute_all(_strat_ctx, fallback_on_error=False)
     _raw_strat_outputs = _strat_result.raw_outputs
 
     # Expose shared context variables for downstream compatibility
@@ -3426,7 +3481,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     # rolling Sharpe weighting & calibrator fitting operate on real realized returns.
     try:
         _outcome_updated = storage.update_ensemble_outcomes(
-            prices_getter=price_db.get_prices, horizon=20, days=90
+            prices_getter=price_db.get_prices, horizon=20, days=240
         )
         if _outcome_updated > 0:
             logger.info(f"[OUTCOME] Backfilled realized returns for {_outcome_updated} ensemble predictions.")
@@ -3490,58 +3545,87 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     gc.collect()
 
     # ── M1: Strategy Defect & Baseline Alignment for Sparse Strategies ──
-    # 1. Align vcp_rule across full universe with neutral baseline (0.50)
+    # 1. Align vcp_rule across full universe preserving np.nan for missing/non-triggered entries
     all_u_symbols = universe['symbol'].astype(str).tolist() if ('symbol' in universe.columns and not universe.empty) else list(infer_data_dict.keys())
-    vcp_dict = {}
+    vcp_dict: Dict[str, float] = {}
     if vcp_results:
         if isinstance(vcp_results, list):
             for r in vcp_results:
                 if isinstance(r, dict) and 'symbol' in r:
-                    s_val = r.get('vcp_score', 50.0)
+                    s_val = r.get('vcp_score', np.nan)
                     try:
-                        s_float = float(s_val) / 100.0 if float(s_val) > 1.0 else float(s_val)
-                        vcp_dict[str(r['symbol'])] = float(np.clip(s_float, 0.05, 0.98))
+                        s_raw = float(s_val)
+                        if not np.isfinite(s_raw):
+                            vcp_dict[str(r['symbol'])] = np.nan
+                        else:
+                            s_float = s_raw / 100.0 if s_raw > 1.0 else s_raw
+                            vcp_dict[str(r['symbol'])] = float(np.clip(s_float, 0.05, 0.98))
                     except (ValueError, TypeError):
-                        vcp_dict[str(r['symbol'])] = 0.50
+                        vcp_dict[str(r['symbol'])] = np.nan
         elif isinstance(vcp_results, pd.DataFrame) and not vcp_results.empty:
             c_name = 'vcp_rule_score' if 'vcp_rule_score' in vcp_results.columns else ('vcp_score' if 'vcp_score' in vcp_results.columns else None)
             if c_name:
                 for _, r in vcp_results.iterrows():
-                    s_val = r.get(c_name, 50.0)
+                    s_val = r.get(c_name, np.nan)
                     try:
-                        s_float = float(s_val) / 100.0 if float(s_val) > 1.0 else float(s_val)
-                        vcp_dict[str(r['symbol'])] = float(np.clip(s_float, 0.05, 0.98))
+                        s_raw = float(s_val)
+                        if not np.isfinite(s_raw):
+                            vcp_dict[str(r['symbol'])] = np.nan
+                        else:
+                            s_float = s_raw / 100.0 if s_raw > 1.0 else s_raw
+                            vcp_dict[str(r['symbol'])] = float(np.clip(s_float, 0.05, 0.98))
                     except (ValueError, TypeError):
-                        vcp_dict[str(r['symbol'])] = 0.50
+                        vcp_dict[str(r['symbol'])] = np.nan
     vcp_rule_df = pd.DataFrame([
-        {'symbol': s, 'vcp_rule_score': vcp_dict.get(s, 0.50)}
+        {'symbol': s, 'vcp_rule_score': vcp_dict.get(s, np.nan)}
         for s in all_u_symbols
     ])
+    vcp_rule_df['vcp_rule_score'] = pd.to_numeric(vcp_rule_df['vcp_rule_score'], errors='coerce').astype(np.float64)
 
-    # 2. Align lead_lag across full universe with neutral baseline (0.50)
+    # 2. Align lead_lag across full universe preserving np.nan for missing/non-triggered entries
     if lead_lag_df is None or lead_lag_df.empty:
-        lead_lag_df = pd.DataFrame([{'symbol': s, 'll_score': 0.50} for s in all_u_symbols])
+        lead_lag_df = pd.DataFrame({
+            'symbol': all_u_symbols,
+            'll_score': np.full(len(all_u_symbols), np.nan, dtype=np.float64),
+        })
     else:
         ll_col = 'll_score' if 'll_score' in lead_lag_df.columns else ('lead_lag_score' if 'lead_lag_score' in lead_lag_df.columns else None)
         if ll_col and ll_col != 'll_score':
             lead_lag_df = lead_lag_df.rename(columns={ll_col: 'll_score'})
         if 'll_score' not in lead_lag_df.columns:
-            lead_lag_df['ll_score'] = 0.50
-        ll_dict = dict(zip(lead_lag_df['symbol'].astype(str), pd.to_numeric(lead_lag_df['ll_score'], errors='coerce').fillna(0.50)))
+            lead_lag_df['ll_score'] = np.nan
+        ll_vals = pd.to_numeric(lead_lag_df['ll_score'], errors='coerce').astype(np.float64)
+        ll_vals = ll_vals.where(np.isfinite(ll_vals), np.nan)
+        ll_dict = dict(zip(lead_lag_df['symbol'].astype(str), ll_vals))
         lead_lag_df = pd.DataFrame([
-            {'symbol': s, 'll_score': float(np.clip(ll_dict.get(s, 0.50), 0.05, 0.98))}
+            {
+                'symbol': s,
+                'll_score': float(np.clip(ll_dict[s], 0.05, 0.98)) if (s in ll_dict and np.isfinite(ll_dict[s])) else np.nan,
+            }
             for s in all_u_symbols
         ])
+        lead_lag_df['ll_score'] = pd.to_numeric(lead_lag_df['ll_score'], errors='coerce').astype(np.float64)
 
-    # 3. Align stat_arb across full universe with neutral baseline (0.50)
+    # 3. Align stat_arb across full universe preserving np.nan for missing/non-triggered entries
     if stat_arb_df is None or stat_arb_df.empty:
-        stat_arb_df = pd.DataFrame([{'symbol': s, 'stat_arb_score': 0.50, 'long_only_mode': False} for s in all_u_symbols])
+        stat_arb_df = pd.DataFrame({
+            'symbol': all_u_symbols,
+            'stat_arb_score': np.full(len(all_u_symbols), np.nan, dtype=np.float64),
+            'long_only_mode': False,
+        })
     else:
-        sa_dict = dict(zip(stat_arb_df['symbol'].astype(str), pd.to_numeric(stat_arb_df['stat_arb_score'], errors='coerce').fillna(0.50)))
+        sa_vals = pd.to_numeric(stat_arb_df.get('stat_arb_score', pd.Series(np.nan, index=stat_arb_df.index)), errors='coerce').astype(np.float64)
+        sa_vals = sa_vals.where(np.isfinite(sa_vals), np.nan)
+        sa_dict = dict(zip(stat_arb_df['symbol'].astype(str), sa_vals))
         stat_arb_df = pd.DataFrame([
-            {'symbol': s, 'stat_arb_score': float(np.clip(sa_dict.get(s, 0.50), 0.05, 0.98)), 'long_only_mode': False}
+            {
+                'symbol': s,
+                'stat_arb_score': float(np.clip(sa_dict[s], 0.05, 0.98)) if (s in sa_dict and np.isfinite(sa_dict[s])) else np.nan,
+                'long_only_mode': False,
+            }
             for s in all_u_symbols
         ])
+        stat_arb_df['stat_arb_score'] = pd.to_numeric(stat_arb_df['stat_arb_score'], errors='coerce').astype(np.float64)
 
     # Strategy Execution Health Gate: Check non-empty strategies
     _all_strategy_dfs = {
@@ -3909,6 +3993,8 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                 ensemble_df['ensemble_expected_return'] *= scale_factor
                 if crisis_lvl == CrisisLevel.SEVERE:
                     ensemble_df['ensemble_score'] *= 0.10
+            if 'expected_excess_return_bps' in ensemble_df.columns:
+                ensemble_df['expected_excess_return_bps'] = ensemble_df['ensemble_expected_return'] * 100.0
 
         # Intraday Microstructure Risk Evaluation
         if 'infer_data_dict' in locals() and infer_data_dict:
@@ -3918,11 +4004,15 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                 logger.warning(f"[INTRADAY RISK] Intraday stop-loss triggered for {len(triggered_symbols)} symbols: {triggered_symbols}")
                 ensemble_df.loc[ensemble_df['symbol'].isin(triggered_symbols), 'ensemble_expected_return'] = -0.99
                 ensemble_df.loc[ensemble_df['symbol'].isin(triggered_symbols), 'ensemble_score'] = 0.0
+                if 'expected_excess_return_bps' in ensemble_df.columns:
+                    ensemble_df.loc[ensemble_df['symbol'].isin(triggered_symbols), 'expected_excess_return_bps'] = -99.0
     except Exception as _rm_e:
         logger.warning(f"RiskManager evaluation failed: {_rm_e}. Applying conservative VIX crisis fallback (scaling expected returns by 0.50).")
         if 'ensemble_df' in locals() and ensemble_df is not None and not ensemble_df.empty:
             if 'ensemble_expected_return' in ensemble_df.columns:
                 ensemble_df['ensemble_expected_return'] = ensemble_df['ensemble_expected_return'] * 0.50
+                if 'expected_excess_return_bps' in ensemble_df.columns:
+                    ensemble_df['expected_excess_return_bps'] = ensemble_df['ensemble_expected_return'] * 100.0
 
     # Milestone 3: CPCV & Historical Stress Testing Engine
     m3_report_str = ""
@@ -4155,12 +4245,18 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     # ── Task 3: Black-Litterman Portfolio Allocation Output ──
     from src.risk.position_sizing import PortfolioAllocator
     try:
-        allocator = PortfolioAllocator()
+        allocator = PortfolioAllocator(config=cfg)
         top_preds = ensemble_df.head(20).set_index('symbol')['ensemble_expected_return'].to_dict()
+        _bl_ret_is_pct = (
+            str(ensemble_df.attrs.get('expected_return_unit', '')).lower() == 'pct'
+            if hasattr(ensemble_df, 'attrs') and 'expected_return_unit' in ensemble_df.attrs
+            else None
+        )
         bl_alloc_df = allocator.allocate_black_litterman(
             prices_dict=infer_data_dict, 
             predicted_returns=top_preds,
-            total_portfolio_value=getattr(cfg, 'portfolio_capital_krw', 100_000_000.0)
+            total_portfolio_value=getattr(cfg, 'portfolio_capital_krw', 100_000_000.0),
+            returns_are_percentage=_bl_ret_is_pct,
         )
         if not bl_alloc_df.empty:
             bl_path = os.path.join(result_dir, "portfolio_allocation_black_litterman.txt")
@@ -4222,8 +4318,10 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         ensemble_df_merged['market'] = ensemble_df_merged['market'].fillna(ensemble_df_merged['symbol'].map(_infer_market_from_symbol))
     if 'name' not in ensemble_df_merged.columns:
         ensemble_df_merged['name'] = ensemble_df_merged['symbol']
-    if hasattr(ensemble_df, 'attrs') and 'effective_horizon_days' in ensemble_df.attrs:
-        ensemble_df_merged.attrs['effective_horizon_days'] = ensemble_df.attrs['effective_horizon_days']
+    if hasattr(ensemble_df, 'attrs'):
+        for _ak in ('effective_horizon_days', 'expected_return_unit', 'ensemble_version'):
+            if _ak in ensemble_df.attrs:
+                ensemble_df_merged.attrs[_ak] = ensemble_df.attrs[_ak]
 
     # ── Institutional Portfolio Optimization (Unified Multi-Model Allocator) ──
     unified_alloc_df = pd.DataFrame()
@@ -4259,6 +4357,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
             target_horizon=None,
             enable_dynamic_regime_leverage=False,
             regime_budget_already_applied=_has_probs_2d,
+            config=cfg,
         )
         curr_holdings_dict: Dict[str, Any] = {}
         if _trade_db_path and os.path.exists(_trade_db_path):
@@ -4309,7 +4408,8 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         )
         oms_engine = ExecutionOMSEngine(
             db_path=_oms_db_path,
-            lot_size_krx=1
+            lot_size_krx=1,
+            config=cfg,
         )
         # Select all positive weight allocations first (up to top 30), or fallback to top 20
         if 'portfolio_weight' in ensemble_df_merged.columns:
@@ -4333,10 +4433,13 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                     _last_close_map[str(_sym)] = float(_cl.iloc[-1])
                 except Exception:
                     continue
+        _ens_ret_unit = getattr(ensemble_df_merged, 'attrs', {}).get('expected_return_unit')
         for _pick in top_picks_dicts:
             _p_sym = _pick.get('symbol')
             if _pick.get('close_price') is None and _p_sym is not None:
                 _pick['close_price'] = _last_close_map.get(str(_p_sym), _pick.get('close'))
+            if _ens_ret_unit and 'expected_return_unit' not in _pick:
+                _pick['expected_return_unit'] = _ens_ret_unit
         _crisis_lvl_str = "NORMAL"
         if 'crisis_lvl' in locals() and crisis_lvl is not None:
             _crisis_lvl_str = getattr(crisis_lvl, 'value', str(crisis_lvl))
@@ -4357,6 +4460,8 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                         h_dict = h_row.iloc[0].to_dict()
                         h_dict['portfolio_weight'] = 0.0
                         h_dict['action'] = "SELL"
+                        if _ens_ret_unit and 'expected_return_unit' not in h_dict:
+                            h_dict['expected_return_unit'] = _ens_ret_unit
                         top_picks_dicts.append(h_dict)
                     else:
                         top_picks_dicts.append({
@@ -4684,9 +4789,14 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     # market; without it every symbol defaulted to KOSPI and the top-down layer
     # silently degenerated into a single-market budget.
     src_ens = ensemble_df_merged if 'ensemble_df_merged' in locals() and not ensemble_df_merged.empty else ensemble_df
-    ensemble_for_alloc = src_ens[['symbol', 'market', 'ensemble_expected_return']].copy()
-    if hasattr(src_ens, 'attrs') and 'effective_horizon_days' in src_ens.attrs:
-        ensemble_for_alloc.attrs['effective_horizon_days'] = src_ens.attrs['effective_horizon_days']
+    _alloc_cols = ['symbol', 'market', 'ensemble_expected_return']
+    if 'expected_excess_return_bps' in src_ens.columns:
+        _alloc_cols.append('expected_excess_return_bps')
+    ensemble_for_alloc = src_ens[_alloc_cols].copy()
+    if hasattr(src_ens, 'attrs'):
+        for _ak in ('effective_horizon_days', 'expected_return_unit', 'ensemble_version'):
+            if _ak in src_ens.attrs:
+                ensemble_for_alloc.attrs[_ak] = src_ens.attrs[_ak]
     _alloc_eff_h = float(
         ensemble_for_alloc.attrs.get(
             'effective_horizon_days',
@@ -4695,16 +4805,21 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     )
     if 'unified_alloc_df' in locals() and isinstance(unified_alloc_df, pd.DataFrame) and not unified_alloc_df.empty:
         alloc_df = unified_alloc_df.copy()
+        if hasattr(unified_alloc_df, 'attrs') and unified_alloc_df.attrs:
+            alloc_df.attrs.update(unified_alloc_df.attrs)
         logger.info("[Portfolio Allocation] Using Unified Institutional Multi-Model Allocator results for reporting")
     else:
-        allocator = PortfolioAllocator(target_horizon=None, max_total_allocation=max_alloc)
+        allocator = PortfolioAllocator(target_horizon=None, max_total_allocation=max_alloc, config=cfg)
         alloc_df = allocator.allocate(ensemble_for_alloc, infer_data_dict, total_portfolio_value=cfg.portfolio_capital_krw, use_hrp=True, regime=current_2d_regime)
 
     if not alloc_df.empty:
+        _alloc_attrs = dict(getattr(alloc_df, 'attrs', {}) or {})
         cols_to_drop = [c for c in ['name', 'market'] if c in alloc_df.columns]
         alloc_df_clean = alloc_df.drop(columns=cols_to_drop) if cols_to_drop else alloc_df
         target_cols = [c for c in ['name', 'market'] if c in universe.columns]
         alloc_df = alloc_df_clean.merge(universe[['symbol'] + target_cols], on='symbol', how='left')
+        if _alloc_attrs:
+            alloc_df.attrs.update(_alloc_attrs)
         if 'market' not in alloc_df.columns:
             alloc_df['market'] = alloc_df['symbol'].map(lambda s: 'KOSPI' if str(s).isdigit() else 'SP500')
         if 'name' not in alloc_df.columns:
@@ -4728,7 +4843,13 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                 vol_val = float(row.get('volatility', row.get('volatility_20d', 0.02)) or 0.02)
                 wt_val = float(row.get('weight', 0.0) or 0.0)
                 amt_val = float(row.get('allocation_amount', 0.0) or 0.0)
-                ret_disp = ret_val * 100.0 if abs(ret_val) <= 1.0 and ret_val != 0.0 else ret_val
+                _pred_ret_unit = str(getattr(alloc_df, 'attrs', {}).get('predicted_return_unit', '') or '').lower()
+                if _pred_ret_unit == 'pct':
+                    ret_disp = ret_val
+                elif _pred_ret_unit == 'decimal':
+                    ret_disp = ret_val * 100.0
+                else:
+                    ret_disp = ret_val * 100.0 if abs(ret_val) <= 1.0 and ret_val != 0.0 else ret_val
                 f.write(f"{rank:<4} {str(row.get('symbol', '')):<12} {name_str:<18} {str(row.get('market', '')):<12} {sh_val:>8,d} {lot_val:>4d} {ret_disp:>7.2f}% {vol_val*100:>7.2f}% {wt_val*100:>8.2f}% {amt_val:>13,.0f}\n")
 
             allocated_weight = alloc_df['weight'].sum() if 'weight' in alloc_df.columns else 0.0
@@ -4758,15 +4879,45 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     # ── Phase 6-D: Generate GitHub Pages HTML Dashboard ─────────────────────
     try:
         from generate_report import main as generate_html_report
-        gh_pages_dir = Path(__file__).resolve().parent / "gh-pages"
+        default_result_dir = (Path(__file__).resolve().parent / "result").resolve()
+        resolved_result_dir = Path(result_dir).resolve()
+        output_result_env = os.environ.get("OUTPUT_RESULT_DIR", "").strip()
+        is_isolated_result_dir = bool(output_result_env) and (resolved_result_dir != default_result_dir)
+        if is_isolated_result_dir:
+            gh_pages_dir = resolved_result_dir.parent / "gh-pages"
+        else:
+            gh_pages_dir = Path(__file__).resolve().parent / "gh-pages"
         gh_pages_dir.mkdir(parents=True, exist_ok=True)
-        generate_html_report(args_list=["--result-dir", str(result_dir), "--out", str(gh_pages_dir / "index.html")])
-        logger.info(f"[6-D] Updated GitHub Pages HTML dashboard at {gh_pages_dir / 'index.html'}")
-        root_gh_pages_dir = Path(__file__).resolve().parent.parent / "gh-pages"
-        root_gh_pages_dir.mkdir(parents=True, exist_ok=True)
-        import shutil
-        shutil.copy2(gh_pages_dir / "index.html", root_gh_pages_dir / "index.html")
-        logger.info(f"[6-D] Synced GitHub Pages HTML dashboard to {root_gh_pages_dir / 'index.html'}")
+        target_html = gh_pages_dir / "index.html"
+        if target_html.exists():
+            _pre_stat = target_html.stat()
+            _pre_html_sig = (True, _pre_stat.st_mtime_ns, _pre_stat.st_size)
+        else:
+            _pre_html_sig = (False, 0, 0)
+        generate_html_report(args_list=["--result-dir", str(result_dir), "--out", str(target_html)])
+        if target_html.exists():
+            _post_stat = target_html.stat()
+            _post_html_sig = (True, _post_stat.st_mtime_ns, _post_stat.st_size)
+        else:
+            _post_html_sig = (False, 0, 0)
+        html_updated = _post_html_sig[0] and (_post_html_sig != _pre_html_sig)
+        if is_isolated_result_dir:
+            logger.info(
+                f"[6-D] Isolated OUTPUT_RESULT_DIR run ({resolved_result_dir}); "
+                f"redirected dashboard to {target_html} and skipped repo gh-pages sync"
+            )
+        elif html_updated:
+            logger.info(f"[6-D] Updated GitHub Pages HTML dashboard at {target_html}")
+            root_gh_pages_dir = Path(__file__).resolve().parent.parent / "gh-pages"
+            root_gh_pages_dir.mkdir(parents=True, exist_ok=True)
+            import shutil
+            shutil.copy2(target_html, root_gh_pages_dir / "index.html")
+            logger.info(f"[6-D] Synced GitHub Pages HTML dashboard to {root_gh_pages_dir / 'index.html'}")
+        else:
+            logger.info(
+                f"[6-D] Skipped syncing {target_html} to repo gh-pages/ "
+                "(target HTML was not created or modified by generate_html_report)"
+            )
 
         # ── Phase 6-E: Dispatch Telegram Signal Card Alert ───────────────────
         try:

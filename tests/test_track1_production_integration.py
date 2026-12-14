@@ -104,14 +104,20 @@ class TestTrack1ProductionIntegration:
         assert total_realized <= 0.15 + 1e-6, f"Leland buffer leaked cash reserve: {total_realized} > 0.15"
 
     def test_dynamic_us_tech_expansion_tilt_in_allocate(self):
-        """Tests that US tech assets receive expansion multipliers during Bull regimes."""
+        """Tests causal volatility-parity / Sharpe scaling and market-label permutation invariance in Bull regimes."""
         allocator = UnifiedPortfolioAllocator()
         symbols = ["AAPL", "NVDA", "005930.KS", "068270.KQ"]
         dates = pd.date_range("2024-01-01", periods=100, freq="B")
-        prices_dict = {}
-        for s in symbols:
-            px = 100.0 * np.cumprod(1 + np.random.normal(0.001, 0.015, len(dates)))
-            prices_dict[s] = pd.DataFrame({"Close": px}, index=dates)
+        rng = np.random.default_rng(42)
+        # Market A (NASDAQ) has lower realized vol & stronger trailing Sharpe than Market B (KOSDAQ)
+        low_vol_ret = 0.0020 + rng.normal(0.0, 0.006, len(dates))
+        high_vol_ret = 0.0001 + rng.normal(0.0, 0.025, len(dates))
+        prices_dict = {
+            "AAPL": pd.DataFrame({"Close": 100.0 * np.cumprod(1.0 + low_vol_ret)}, index=dates),
+            "NVDA": pd.DataFrame({"Close": 100.0 * np.cumprod(1.0 + low_vol_ret)}, index=dates),
+            "005930.KS": pd.DataFrame({"Close": 100.0 * np.cumprod(1.0 + high_vol_ret)}, index=dates),
+            "068270.KQ": pd.DataFrame({"Close": 100.0 * np.cumprod(1.0 + high_vol_ret)}, index=dates),
+        }
 
         pred_df = pd.DataFrame({
             "symbol": symbols,
@@ -129,10 +135,26 @@ class TestTrack1ProductionIntegration:
         )
         assert not alloc_bull.empty
 
-        # NASDAQ symbols (AAPL, NVDA) should have higher predicted_return after tilt
         res_map = dict(zip(alloc_bull["symbol"], alloc_bull["predicted_return"]))
+        w_map = dict(zip(alloc_bull["symbol"], alloc_bull["weight"]))
         assert res_map["AAPL"] > res_map["005930.KS"]
         assert res_map["NVDA"] > res_map["068270.KQ"]
+        assert w_map["AAPL"] > w_map["068270.KQ"]
+
+        # Market-label permutation invariance: swapping NASDAQ <-> KOSDAQ labels with identical prices
+        # must leave causal risk-parity predicted returns & weights invariant!
+        pred_swapped = pred_df.copy()
+        pred_swapped["market"] = ["KOSDAQ", "KOSDAQ", "SP500", "NASDAQ"]
+        alloc_swapped = allocator.allocate(
+            predictions_df=pred_swapped,
+            prices_dict=prices_dict,
+            total_portfolio_value=100_000_000.0,
+            regime="BULL_LOW_VOL",
+            top_n=10,
+        )
+        swap_map = dict(zip(alloc_swapped["symbol"], alloc_swapped["predicted_return"]))
+        for sym in symbols:
+            assert swap_map[sym] == pytest.approx(res_map[sym], rel=1e-9, abs=1e-9)
 
     def test_turnover_optimizer_market_adaptive_thresholds(self):
         """Verifies market-adaptive hysteresis thresholds (theta_US = 0.025, theta_KRX = 0.045)."""

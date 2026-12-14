@@ -286,7 +286,7 @@ class PortfolioAllocator:
             from .unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-        self._unified_allocator = UnifiedPortfolioAllocator(version=self.version)
+        self._unified_allocator = UnifiedPortfolioAllocator(version=self.version, config=self.config)
 
     def get_effective_horizon(
         self,
@@ -1491,40 +1491,40 @@ class PortfolioAllocator:
         slip_mult = max(0.5, float(slippage_multiplier))
 
         if market_upper in ['KOSDAQ', 'KQ'] or symbol.endswith('.KQ'):
-            stt_tax = 0.0020  # KOSDAQ STT tax = 0.20%
-            brokerage_fee = 0.0003
-            base_spread = getattr(self.config, 'base_spread_kosdaq', 0.0010) if self.config else 0.0010
+            stt_tax = float(self.config.get_stt_tax('KOSDAQ')) if (self.config and hasattr(self.config, 'get_stt_tax')) else 0.0020
+            brokerage_fee = float(self.config.get_brokerage_fee('KOSDAQ')) if (self.config and hasattr(self.config, 'get_brokerage_fee')) else 0.0003
+            base_spread = float(self.config.get_base_spread('KOSDAQ')) if (self.config and hasattr(self.config, 'get_base_spread')) else 0.0010
             spread_min, spread_max = 0.0003, 0.0250
             adv_ref = 1_000_000_000.0
-            impact_coeff = getattr(self.config, 'market_impact_coeff_krx', 0.75) if self.config else 0.75
+            impact_coeff = float(self.config.get_market_impact_coeff('KOSDAQ')) if (self.config and hasattr(self.config, 'get_market_impact_coeff')) else (getattr(self.config, 'market_impact_coeff_krx', 0.75) if self.config else 0.75)
         elif market_upper == 'NASDAQ':
-            stt_tax = 0.00003
-            brokerage_fee = 0.00005
-            base_spread = getattr(self.config, 'base_spread_nasdaq', 0.0003) if self.config else 0.0003
+            stt_tax = float(self.config.get_stt_tax('NASDAQ')) if (self.config and hasattr(self.config, 'get_stt_tax')) else 0.00003
+            brokerage_fee = float(self.config.get_brokerage_fee('NASDAQ')) if (self.config and hasattr(self.config, 'get_brokerage_fee')) else 0.00005
+            base_spread = float(self.config.get_base_spread('NASDAQ')) if (self.config and hasattr(self.config, 'get_base_spread')) else 0.0003
             spread_min, spread_max = 0.0001, 0.0080
             adv_ref = 1_000_000.0
-            impact_coeff = getattr(self.config, 'market_impact_coeff_sp500', 0.50) if self.config else 0.50
+            impact_coeff = float(self.config.get_market_impact_coeff('NASDAQ')) if (self.config and hasattr(self.config, 'get_market_impact_coeff')) else (getattr(self.config, 'market_impact_coeff_sp500', 0.50) if self.config else 0.50)
         elif market_upper == 'RUSSELL2000':
-            stt_tax = 0.00003
-            brokerage_fee = 0.00005
-            base_spread = getattr(self.config, 'base_spread_russell2000', 0.0008) if self.config else 0.0008
+            stt_tax = float(self.config.get_stt_tax('RUSSELL2000')) if (self.config and hasattr(self.config, 'get_stt_tax')) else 0.00003
+            brokerage_fee = float(self.config.get_brokerage_fee('RUSSELL2000')) if (self.config and hasattr(self.config, 'get_brokerage_fee')) else 0.00005
+            base_spread = float(self.config.get_base_spread('RUSSELL2000')) if (self.config and hasattr(self.config, 'get_base_spread')) else 0.0008
             spread_min, spread_max = 0.0002, 0.0150
             adv_ref = 500_000.0
-            impact_coeff = getattr(self.config, 'market_impact_coeff_sp500', 0.50) if self.config else 0.50
+            impact_coeff = float(self.config.get_market_impact_coeff('RUSSELL2000')) if (self.config and hasattr(self.config, 'get_market_impact_coeff')) else (getattr(self.config, 'market_impact_coeff_sp500', 0.50) if self.config else 0.50)
         elif is_us_stock:
-            stt_tax = 0.00003
-            brokerage_fee = 0.00005
-            base_spread = getattr(self.config, 'base_spread_sp500', 0.0002) if self.config else 0.0002
+            stt_tax = float(self.config.get_stt_tax('SP500')) if (self.config and hasattr(self.config, 'get_stt_tax')) else 0.00003
+            brokerage_fee = float(self.config.get_brokerage_fee('SP500')) if (self.config and hasattr(self.config, 'get_brokerage_fee')) else 0.00005
+            base_spread = float(self.config.get_base_spread('SP500')) if (self.config and hasattr(self.config, 'get_base_spread')) else 0.0002
             spread_min, spread_max = 0.0001, 0.0050
             adv_ref = 1_000_000.0
-            impact_coeff = getattr(self.config, 'market_impact_coeff_sp500', 0.50) if self.config else 0.50
+            impact_coeff = float(self.config.get_market_impact_coeff('SP500')) if (self.config and hasattr(self.config, 'get_market_impact_coeff')) else (getattr(self.config, 'market_impact_coeff_sp500', 0.50) if self.config else 0.50)
         else:  # KOSPI default
-            stt_tax = 0.0018  # KOSPI STT tax = 0.18%
-            brokerage_fee = 0.0003
-            base_spread = getattr(self.config, 'base_spread_kospi', 0.0006) if self.config else 0.0006
+            stt_tax = float(self.config.get_stt_tax('KOSPI')) if (self.config and hasattr(self.config, 'get_stt_tax')) else 0.0018
+            brokerage_fee = float(self.config.get_brokerage_fee('KOSPI')) if (self.config and hasattr(self.config, 'get_brokerage_fee')) else 0.0003
+            base_spread = float(self.config.get_base_spread('KOSPI')) if (self.config and hasattr(self.config, 'get_base_spread')) else 0.0006
             spread_min, spread_max = 0.0002, 0.0150
             adv_ref = 1_000_000_000.0
-            impact_coeff = getattr(self.config, 'market_impact_coeff_krx', 0.75) if self.config else 0.75
+            impact_coeff = float(self.config.get_market_impact_coeff('KOSPI')) if (self.config and hasattr(self.config, 'get_market_impact_coeff')) else (getattr(self.config, 'market_impact_coeff_krx', 0.75) if self.config else 0.75)
 
         # Direct STT application depending on order side
         if is_sell is True:

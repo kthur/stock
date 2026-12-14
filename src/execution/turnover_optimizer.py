@@ -301,7 +301,9 @@ class TurnoverOptimizer:
         market_thresholds: Optional[Dict[str, float]] = None,
         gamma: float = 3.0,
         risk_aversion: float = 1e-4,
+        config: Optional[Any] = None,
     ) -> None:
+        self.config = config
         try:
             safe_thresh = (
                 float(turnover_threshold_pct)
@@ -428,39 +430,57 @@ class TurnoverOptimizer:
 
     def resolve_cost_bps(self, symbol: str, market: Optional[str] = None) -> float:
         """Resolves market execution transaction cost c_i in basis points across all 18 markets."""
+        resolved_mkt: Optional[str] = None
+        legacy_bps: float = 10.0
+
         if market:
             m_clean = str(market).upper().strip()
             if m_clean in self.MARKET_COST_BPS:
-                return self.MARKET_COST_BPS[m_clean]
-            m_canon = self._normalize_market_name(m_clean)
-            if m_canon in self.MARKET_COST_BPS:
-                return self.MARKET_COST_BPS[m_canon]
-            return 10.0
+                resolved_mkt = m_clean
+                legacy_bps = self.MARKET_COST_BPS[m_clean]
+            else:
+                m_canon = self._normalize_market_name(m_clean)
+                if m_canon in self.MARKET_COST_BPS:
+                    resolved_mkt = m_canon
+                    legacy_bps = self.MARKET_COST_BPS[m_canon]
+        else:
+            sym = str(symbol).upper().strip()
+            if sym in self.MARKET_COST_BPS:
+                resolved_mkt = sym
+                legacy_bps = self.MARKET_COST_BPS[sym]
+            else:
+                sym_canon = self._normalize_market_name(sym)
+                if sym_canon in self.MARKET_COST_BPS:
+                    resolved_mkt = sym_canon
+                    legacy_bps = self.MARKET_COST_BPS[sym_canon]
+                else:
+                    # Exchange suffix check before bare ticker heuristic
+                    suffix_mkt = self._infer_market_from_suffix(sym)
+                    if suffix_mkt and suffix_mkt in self.MARKET_COST_BPS:
+                        resolved_mkt = suffix_mkt
+                        legacy_bps = self.MARKET_COST_BPS[suffix_mkt]
+                    elif sym in ("SP500", "NASDAQ", "RUSSELL2000") or (
+                        "." not in sym and not sym.isdigit() and len(sym) <= 5 and not sym.startswith("0")
+                    ):
+                        resolved_mkt = "SP500"
+                        legacy_bps = self.MARKET_COST_BPS.get("US", 5.0)
+                    elif (
+                        sym in ("KOSPI", "KOSDAQ")
+                        or (sym.isdigit() and len(sym) == 6)
+                        or sym.endswith(".KS")
+                        or sym.endswith(".KQ")
+                    ):
+                        resolved_mkt = "KOSPI"
+                        legacy_bps = self.MARKET_COST_BPS.get("KRX", 25.0)
 
-        sym = str(symbol).upper().strip()
-        if sym in self.MARKET_COST_BPS:
-            return self.MARKET_COST_BPS[sym]
-        sym_canon = self._normalize_market_name(sym)
-        if sym_canon in self.MARKET_COST_BPS:
-            return self.MARKET_COST_BPS[sym_canon]
-
-        # Exchange suffix check before bare ticker heuristic
-        suffix_mkt = self._infer_market_from_suffix(sym)
-        if suffix_mkt and suffix_mkt in self.MARKET_COST_BPS:
-            return self.MARKET_COST_BPS[suffix_mkt]
-
-        if sym in ("SP500", "NASDAQ", "RUSSELL2000") or (
-            "." not in sym and not sym.isdigit() and len(sym) <= 5 and not sym.startswith("0")
-        ):
-            return self.MARKET_COST_BPS.get("US", 5.0)
-        if (
-            sym in ("KOSPI", "KOSDAQ")
-            or (sym.isdigit() and len(sym) == 6)
-            or sym.endswith(".KS")
-            or sym.endswith(".KQ")
-        ):
-            return self.MARKET_COST_BPS.get("KRX", 25.0)
-        return 10.0
+        if resolved_mkt is not None and self.config is not None and hasattr(self.config, "get_one_way_cost_bps"):
+            try:
+                cfg_bps = float(self.config.get_one_way_cost_bps(resolved_mkt))
+                if math.isfinite(cfg_bps) and cfg_bps >= 0.0:
+                    return cfg_bps
+            except Exception:
+                pass
+        return float(legacy_bps)
 
     def compute_leland_bands(
         self,
@@ -936,7 +956,7 @@ def compute_asymmetric_leland_bands(
     **kwargs: Any,
 ) -> Dict[str, float]:
     """Module-level entry point for computing asymmetric Leland buffer bands."""
-    opt = TurnoverOptimizer()
+    opt = TurnoverOptimizer(config=kwargs.pop("config", None))
     return opt.compute_asymmetric_leland_bands(
         target_weight=target_weight,
         pnl_ratio=pnl_ratio,

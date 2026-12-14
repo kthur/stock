@@ -1106,14 +1106,25 @@ class ExecutionOMSEngine:
 
         try:
             from src.risk.portfolio_allocator import PortfolioAllocator
-            shared_allocator = PortfolioAllocator()
+            shared_allocator = PortfolioAllocator(config=getattr(self, "config", None))
         except Exception:
             shared_allocator = None
 
-        is_batch_percent_scale = any(
-            abs(float(p.get("expected_return", p.get("ensemble_expected_return", 0.0)) or 0.0)) > 1.0
-            for p in (top_predictions or []) if isinstance(p, dict)
-        )
+        def _is_pred_percent_scale(
+            pred_item: Dict[str, Any],
+            raw_val: float,
+            threshold: float = 0.50,
+            strict_gt: bool = False,
+        ) -> bool:
+            unit_s = str(pred_item.get("expected_return_unit", "") or "").strip().lower()
+            if unit_s in ("pct", "percent", "percentage"):
+                return True
+            if unit_s == "decimal":
+                return False
+            if "expected_excess_return_bps" in pred_item and "ensemble_expected_return" in pred_item:
+                return True
+            mag = abs(float(raw_val))
+            return (mag > threshold) if strict_gt else (mag >= threshold)
 
         def _get_holding_weight(h_item: Any) -> float:
             if h_item is None:
@@ -1336,7 +1347,7 @@ class ExecutionOMSEngine:
                             p_alloc = shared_allocator
                             if p_alloc is None:
                                 from src.risk.portfolio_allocator import PortfolioAllocator
-                                p_alloc = PortfolioAllocator()
+                                p_alloc = PortfolioAllocator(config=getattr(self, "config", None))
                             mkt = str(pred.get("market", "KOSPI"))
                             vol_20d = float(pred.get("volatility_20d", 0.02) or 0.02)
                             c_rate = p_alloc.estimate_transaction_cost_rate(
@@ -1358,7 +1369,7 @@ class ExecutionOMSEngine:
                             if exp_ret is not None:
                                 try:
                                     f_ret = float(exp_ret)
-                                    if abs(f_ret) > 1.0:
+                                    if _is_pred_percent_scale(pred, f_ret, threshold=1.0, strict_gt=True):
                                         f_ret = f_ret / 100.0
                                     trade_delta = abs(curr_w - weight)
                                     regime_str = str(pred.get("regime") or pred.get("market_regime") or regime_label or "BULL").upper()
@@ -1465,7 +1476,7 @@ class ExecutionOMSEngine:
                         allocator = shared_allocator
                         if allocator is None:
                             from src.risk.portfolio_allocator import PortfolioAllocator
-                            allocator = PortfolioAllocator()
+                            allocator = PortfolioAllocator(config=getattr(self, "config", None))
                         slip_mult = cached_slip_mult
                         adv_val = float(pred.get("adv", pred.get("trading_value", 1_000_000_000.0)) or 1_000_000_000.0)
                         vol_val = float(pred.get("volatility_20d", 0.02) or 0.02)
@@ -1501,7 +1512,8 @@ class ExecutionOMSEngine:
                         _exp_ret_raw = pred.get("ensemble_expected_return") if _is_net else pred.get("expected_return", 0.0)
                         raw_exp_ret = float(_exp_ret_raw or 0.0)
                         # Pipeline expected returns are percentage scale (e.g. 15.0 for 15%, 0.15 for 0.15%) or decimal (0.05 for 5%)
-                        if is_batch_percent_scale or abs(raw_exp_ret) >= 0.50:
+                        _is_pct_g7 = _is_pred_percent_scale(pred, raw_exp_ret, threshold=0.50)
+                        if _is_pct_g7:
                             exp_ret_frac = raw_exp_ret / 100.0
                         else:
                             exp_ret_frac = raw_exp_ret
@@ -1832,7 +1844,8 @@ class ExecutionOMSEngine:
                 except (ValueError, TypeError):
                     raw_exp_alpha = 0.0
 
-                exp_ret_decimal = (raw_exp_alpha / 100.0) if (is_batch_percent_scale or abs(raw_exp_alpha) >= 0.50) else raw_exp_alpha
+                _is_pct_tp = _is_pred_percent_scale(pred, raw_exp_alpha, threshold=0.50)
+                exp_ret_decimal = (raw_exp_alpha / 100.0) if _is_pct_tp else raw_exp_alpha
                 target_reward = max(tp_t2, min_reward, max(0.0, exp_ret_decimal) * 1.25)
                 dynamic_tp_pct = float(np.clip(target_reward, 0.08, 0.40))
                 if not math.isfinite(dynamic_tp_pct):

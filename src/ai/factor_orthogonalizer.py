@@ -1,5 +1,6 @@
 import functools
 import logging
+import warnings
 import numpy as np
 import pandas as pd
 from typing import Any, Dict, List, Optional, Tuple, Union, cast
@@ -2647,6 +2648,9 @@ class FactorOrthogonalizerEngine:
         preserve_consensus_pc1: bool = False,
         preserve_top_k: int = 0,
         cov_method: str = 'ledoit_wolf',
+        adaptive_mp: bool = False,
+        mp_min_k: int = 10,
+        mp_max_k: int = 14,
     ):
         self.default_method = default_method
         self.ridge_epsilon = ridge_epsilon
@@ -2654,6 +2658,9 @@ class FactorOrthogonalizerEngine:
         self.preserve_consensus_pc1 = preserve_consensus_pc1
         self.preserve_top_k = preserve_top_k
         self.cov_method = cov_method
+        self.adaptive_mp = bool(adaptive_mp)
+        self.mp_min_k = int(mp_min_k)
+        self.mp_max_k = int(mp_max_k)
 
     compute_pairwise_available_covariance = staticmethod(compute_pairwise_available_covariance)
     repair_covariance_psd = staticmethod(repair_covariance_psd)
@@ -2670,6 +2677,7 @@ class FactorOrthogonalizerEngine:
         preserve_consensus_pc1: Optional[bool] = None,
         preserve_top_k: Optional[int] = None,
         cov_method: Optional[str] = None,
+        adaptive_mp: Optional[bool] = None,
     ) -> pd.DataFrame:
         eff_method = method or self.default_method
         valid_cols = [c for c in strategy_cols if c in score_df.columns]
@@ -2683,7 +2691,16 @@ class FactorOrthogonalizerEngine:
         nan_mask = np.isnan(X_raw)
         has_nans = nan_mask.any()
         if has_nans:
-            # Handle potential completely empty columns safely
+            # Compute observed valid-entry column statistics BEFORE median imputation
+            # so sparse NaN columns do not suffer variance shrinkage -> pairwise_cov inflation.
+            with warnings.catch_warnings(), np.errstate(all='ignore'):
+                warnings.simplefilter('ignore', RuntimeWarning)
+                raw_col_means = np.nanmean(X_raw, axis=0)
+                raw_col_stds = np.nanstd(X_raw, axis=0)
+            col_means = np.where(np.isfinite(raw_col_means), raw_col_means, 0.5)
+            col_stds = np.where(np.isfinite(raw_col_stds) & (raw_col_stds >= 1e-8), raw_col_stds, 1e-6)
+
+            # Handle potential completely empty columns safely for imputed fallback paths
             X_clean = X_raw.copy()
             for j in range(K):
                 col_j = X_clean[:, j]
@@ -2702,13 +2719,11 @@ class FactorOrthogonalizerEngine:
                         valid_j = col_j[~nan_idx]
                         med_val = float(np.median(valid_j)) if len(valid_j) > 0 else 0.5
                         col_j[nan_idx] = med_val
-            col_means = np.mean(X_clean, axis=0)
         else:
             X_clean = X_raw
             col_means = np.mean(X_clean, axis=0)
-
-        col_stds = np.std(X_clean, axis=0)
-        col_stds = np.where(np.isnan(col_stds) | (col_stds < 1e-8), 1e-6, col_stds)
+            col_stds = np.std(X_clean, axis=0)
+            col_stds = np.where(np.isnan(col_stds) | (col_stds < 1e-8), 1e-6, col_stds)
 
         use_dispersion = (
             scaling_method is None or
@@ -2738,14 +2753,17 @@ class FactorOrthogonalizerEngine:
             X_decorr = self._esrw_whitening(X_bar, C_shrunk)
             X_ortho = col_means + X_decorr * col_stds
         else:
-            # Resolve effective top_k leading eigenvalues to preserve (Feature 2 / R1)
+            # Resolve effective top_k leading eigenvalues to preserve (Feature 2 / R1 / M2 F5)
             if preserve_top_k is not None:
                 eff_top_k = int(preserve_top_k)
-            elif getattr(self, 'preserve_top_k', 0) > 0:
-                eff_top_k = int(self.preserve_top_k)
+                eff_adaptive_mp = bool(adaptive_mp) if adaptive_mp is True else False
             else:
-                eff_pc1 = self.preserve_consensus_pc1 if preserve_consensus_pc1 is None else preserve_consensus_pc1
-                eff_top_k = 1 if eff_pc1 else 0
+                eff_adaptive_mp = bool(getattr(self, 'adaptive_mp', False)) if adaptive_mp is None else bool(adaptive_mp)
+                if getattr(self, 'preserve_top_k', 0) > 0:
+                    eff_top_k = int(self.preserve_top_k)
+                else:
+                    eff_pc1 = self.preserve_consensus_pc1 if preserve_consensus_pc1 is None else preserve_consensus_pc1
+                    eff_top_k = 1 if eff_pc1 else 0
 
             X_ortho = self._pca_zca_symmetric(
                 X_clean,
@@ -2755,6 +2773,7 @@ class FactorOrthogonalizerEngine:
                 preserve_top_k=eff_top_k,
                 pairwise_cov=pairwise_cov,
                 cov_method=cov_method,
+                adaptive_mp=eff_adaptive_mp,
             )
 
 
@@ -3810,6 +3829,7 @@ class FactorOrthogonalizerEngine:
         preserve_top_k: int = 0,
         pairwise_cov: Optional[np.ndarray] = None,
         cov_method: Optional[str] = None,
+        adaptive_mp: Optional[bool] = None,
     ) -> np.ndarray:
         N, K = X.shape
         if K <= 1 or N < 2:
@@ -3840,6 +3860,7 @@ class FactorOrthogonalizerEngine:
                     preserve_top_k=eff_top,
                     pairwise_cov=sub_pairwise,
                     cov_method=cov_method,
+                    adaptive_mp=adaptive_mp,
                 )
                 X_ortho[:, active_idx] = X_active_ortho
             else:
@@ -3855,15 +3876,18 @@ class FactorOrthogonalizerEngine:
         X_bar = (X - means) / stds
 
         # Compute sample covariance matrix
+        eff_cov_method = str(cov_method or getattr(self, "cov_method", "ledoit_wolf")).lower()
         if pairwise_cov is not None:
             C = (pairwise_cov + pairwise_cov.T) * 0.5
-            mu = np.trace(C) / max(K, 1)
-            target = mu * np.eye(K)
-            delta = self.shrinkage_alpha if self.shrinkage_alpha > 0 else 0.01
-            C_shrunk = (1.0 - delta) * C + delta * target + self.ridge_epsilon * np.eye(K)
+            if eff_cov_method == "oas":
+                C_shrunk, _ = compute_oas_covariance(X_bar, C_sample=C, ridge_epsilon=self.ridge_epsilon)
+            else:
+                mu = np.trace(C) / max(K, 1)
+                target = mu * np.eye(K)
+                delta = self.shrinkage_alpha if self.shrinkage_alpha > 0 else 0.01
+                C_shrunk = (1.0 - delta) * C + delta * target + self.ridge_epsilon * np.eye(K)
         else:
             C = np.dot(X_bar.T, X_bar) / max(N - 1, 1)
-            eff_cov_method = str(cov_method or getattr(self, "cov_method", "ledoit_wolf")).lower()
             if eff_cov_method == "oas":
                 C_shrunk, _ = compute_oas_covariance(X_bar, C_sample=C, ridge_epsilon=self.ridge_epsilon)
             else:
@@ -3874,15 +3898,29 @@ class FactorOrthogonalizerEngine:
         # Eigen-decomposition of symmetric correlation matrix
         eigenvalues, eigenvectors = np.linalg.eigh(C_sym.astype(np.float64))
 
-        # Determine effective top components to preserve (Feature 2 / R1)
-        eff_top_k = preserve_top_k
+        # Determine effective top components to preserve (Feature 2 / R1 / M2 F5)
+        eff_top_k = int(preserve_top_k) if preserve_top_k is not None else 0
         if eff_top_k <= 0 and preserve_pc1:
             eff_top_k = 1
 
+        eff_adaptive_mp = bool(getattr(self, "adaptive_mp", False)) if adaptive_mp is None else bool(adaptive_mp)
+        if eff_adaptive_mp and K >= 3:
+            sigma2_init = max(float(np.median(eigenvalues)), 1e-4)
+            q_mp = min(float(K) / max(float(N), 1.0), 1.0)
+            mp_upper = sigma2_init * ((1.0 + np.sqrt(q_mp)) ** 2)
+            k_mp = int(np.sum(eigenvalues > mp_upper))
+            min_k = min(int(getattr(self, "mp_min_k", 10)), K - 1)
+            max_k = min(int(getattr(self, "mp_max_k", 14)), K - 1)
+            if min_k > max_k:
+                min_k = max_k
+            eff_top_k = int(np.clip(k_mp, min_k, max_k))
+
+        num_to_preserve = min(eff_top_k, max(K - 1, 0))
+
         # Estimate noise subspace variance sigma2 for Marchenko-Pastur lower spectral edge
         # In Random Matrix Theory (RMT), noise bulk eigenvalues are distributed around sigma2.
-        if eff_top_k > 0 and K > eff_top_k:
-            noise_evals = eigenvalues[:-eff_top_k]
+        if num_to_preserve > 0 and K > num_to_preserve:
+            noise_evals = eigenvalues[:-num_to_preserve]
         elif K > 1:
             noise_evals = eigenvalues[:-1]
         else:
@@ -3902,10 +3940,9 @@ class FactorOrthogonalizerEngine:
         ridge_eps = float(np.clip(self.ridge_epsilon, 1e-6, 1.0))
         whitening_filter = np.minimum(1.0 / np.sqrt(lambdas_clean + ridge_eps), 10.0)
 
-        # Dual-Consensus Spectral Preservation (Feature 2 / R1):
-        # Preserve top_k leading eigenvalues (PC1 Trend, PC2 Value/Quality) uncompressed (filter = 1.0)
-        if eff_top_k > 0 and K > 1:
-            num_to_preserve = min(eff_top_k, max(K - 1, 0))
+        # Dual-Consensus Spectral Preservation (Feature 2 / R1 / M2 F5):
+        # Preserve top_k leading eigenvalues uncompressed (filter = 1.0)
+        if num_to_preserve > 0 and K > 1:
             for i in range(1, num_to_preserve + 1):
                 whitening_filter[-i] = 1.0
 

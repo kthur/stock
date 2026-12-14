@@ -291,10 +291,12 @@ class Historical30YrBacktester:
         enable_sma200_gating: bool = True,
         enable_12m1m_momentum: bool = True,
         enable_bull_drag_elim: bool = True,
+        config: Optional[Any] = None,
     ) -> None:
         """
         Initializes 30-Year Historical Backtest Engine.
         """
+        self.config = config
         self.data_pipeline = data_pipeline or HistoricalDataPipeline()
         self.start_date = str(start_date)
         self.end_date = str(end_date)
@@ -322,7 +324,8 @@ class Historical30YrBacktester:
                 "RUSSELL2000": 0.025,
                 "KOSPI": 0.045,
                 "KOSDAQ": 0.045,
-            }
+            },
+            config=self.config,
         )
         self.unified_allocator = UnifiedPortfolioAllocator(
             target_volatility=self.target_volatility,
@@ -376,13 +379,15 @@ class Historical30YrBacktester:
         for m in self.TARGET_MARKETS:
             df = self._panels[m]
             close_series = pd.to_numeric(df["Close"], errors="coerce")
-            # Reindex to master calendar and forward-fill non-trading days
-            aligned_close = close_series.reindex(unified_index).ffill().bfill()
-            price_dict[m] = aligned_close
+            # Reindex to master calendar and forward-fill non-trading days causally (no backward-fill)
+            reindexed_close = close_series.reindex(unified_index)
+            ffilled_close = reindexed_close.ffill()
 
-            # Calculate causal daily returns (0 on non-trading days)
-            daily_ret = aligned_close.pct_change().fillna(0.0)
+            # Calculate causal daily returns before bar-0 so unstarted series return 0.0 at inception
+            daily_ret = ffilled_close.pct_change(fill_method=None).fillna(0.0)
             return_dict[m] = daily_ret
+            # Preserve leading NaNs prior to a market's first real trading date (no future-bar backward-fill)
+            price_dict[m] = ffilled_close
 
         self._price_matrix = pd.DataFrame(price_dict, index=unified_index)
         self._return_matrix = pd.DataFrame(return_dict, index=unified_index)
@@ -415,11 +420,17 @@ class Historical30YrBacktester:
         if len(hist_idx) < 20:
             return "SIDEWAYS_LOW_VOL", False, {"vix": 18.0, "sp500_ret_20d": 0.0}
 
-        # S&P 500 up to T-1
-        sp_prices = self._price_matrix.loc[hist_idx, "SP500"]
+        # S&P 500 up to T-1 (drop leading NaNs if unstarted)
+        sp_prices = self._price_matrix.loc[hist_idx, "SP500"].dropna()
+        if len(sp_prices) < 20:
+            return "SIDEWAYS_LOW_VOL", False, {"vix": 18.0, "sp500_ret_20d": 0.0}
         sp_last = float(sp_prices.iloc[-1])
+        sp_5d_ago = float(sp_prices.iloc[-5]) if len(sp_prices) >= 5 else sp_last
         sp_20d_ago = float(sp_prices.iloc[-20]) if len(sp_prices) >= 20 else sp_last
+        sp_60d_ago = float(sp_prices.iloc[-60]) if len(sp_prices) >= 60 else sp_20d_ago
+        sp_ret_5d = (sp_last - sp_5d_ago) / sp_5d_ago if sp_5d_ago > 0 else 0.0
         sp_ret_20d = (sp_last - sp_20d_ago) / sp_20d_ago if sp_20d_ago > 0 else 0.0
+        sp_ret_60d = (sp_last - sp_60d_ago) / sp_60d_ago if sp_60d_ago > 0 else sp_ret_20d
 
         sp_rets = sp_prices.pct_change().dropna()
         sp_vol_20d = float(sp_rets.tail(20).std() * math.sqrt(252)) if len(sp_rets) >= 20 else 0.15
@@ -429,34 +440,43 @@ class Historical30YrBacktester:
         # Pull macro series from SP500 panel if available, else defaults
         sp_df = self._panels.get("SP500") if self._panels else None
         vix_val = 18.0
+        vix_5d_ago = 18.0
+        vix_10d_max = 18.0
         if sp_df is not None and not sp_df.empty and "vix" in sp_df.columns:
             v_hist = sp_df.loc[sp_df.index < date, "vix"].dropna()
             if not v_hist.empty:
                 vix_val = float(v_hist.iloc[-1])
+                vix_5d_ago = float(v_hist.iloc[-min(len(v_hist), 6)])
+                vix_10d_max = float(v_hist.tail(10).max())
 
-        # Dual-Speed Shock & Crisis Detection:
-        # Panic condition: VIX >= 35.0, or 1d return < -3.5%, or 2d return < -6.0%
-        is_crisis = (vix_val >= 35.0) or (sp_ret_1d <= -0.035) or (sp_ret_2d <= -0.060)
+        # Dual-Speed Shock & Crisis Detection with causal VIX velocity:
+        # Panic condition: VIX >= 35.0, rapid VIX spike (>=32 & +8 in 5d), 1d <= -3.5%, or 2d <= -6.0%
+        vix_spike = (vix_val >= 32.0 and (vix_val - vix_5d_ago) >= 8.0)
+        is_crisis = (vix_val >= 35.0) or vix_spike or (sp_ret_1d <= -0.035) or (sp_ret_2d <= -0.060)
 
-        # SMA200 trend anchor
+        # SMA200 & SMA50 trend anchors
         sma_len = min(len(sp_prices), 200)
         sma_200 = float(sp_prices.iloc[-sma_len:].mean())
+        sma_50 = float(sp_prices.iloc[-min(len(sp_prices), 50):].mean())
         is_above_sma = sp_last > sma_200
 
-        # Directional classification
+        # Directional classification (prevents BULL <-> SIDEWAYS whipsaws during healthy secular uptrends)
         if sp_ret_1d <= -0.030 or sp_ret_2d <= -0.050:
             dir_label = "BEAR"
-        elif sp_ret_20d >= 0.015:
+        elif sp_ret_20d >= 0.015 or (is_above_sma and sp_ret_60d >= -0.01 and sp_ret_20d > -0.030):
             dir_label = "BULL"
         elif sp_ret_20d <= -0.015:
             dir_label = "BEAR" if not is_above_sma else "SIDEWAYS"
         else:
             dir_label = "SIDEWAYS"
 
-        # Fast V-bottom recovery check: 3-day rebound >= 3.0% and VIX drop (guarded against bear-market dead-cat bounces)
+        # Fast V-bottom recovery check: 3-day rebound >= 3.0% or sharp VIX compression with 5d rebound
         if len(sp_rets) >= 3 and float(sp_rets.tail(3).sum()) >= 0.030 and dir_label == "BEAR":
             if is_above_sma or sp_ret_20d >= -0.02:
                 dir_label = "BULL"
+        elif is_crisis and vix_val < 33.0 and vix_val <= 0.85 * vix_10d_max and sp_ret_5d >= 0.025:
+            is_crisis = False
+            dir_label = "BULL" if is_above_sma else "SIDEWAYS"
 
         # Volatility classification
         is_high_vol = (vix_val >= 20.0) or (sp_vol_20d >= 0.18)
@@ -492,15 +512,20 @@ class Historical30YrBacktester:
 
         date_ts = pd.Timestamp(date)
         hist_idx = self._aligned_dates[self._aligned_dates < date_ts]
-        if len(hist_idx) <= 252:
-            return {m: True for m in self.TARGET_MARKETS}
-
+        if hist_idx.empty:
+            return {m: False for m in self.TARGET_MARKETS}
         prices_sub = self._price_matrix.loc[hist_idx]
+        if len(hist_idx) <= 252:
+            return {m: bool(not prices_sub[m].dropna().empty) for m in self.TARGET_MARKETS}
+
         trends: Dict[str, bool] = {}
         regime, is_crisis, _ = self.classify_2d_regime(date_ts)
         is_bull = regime in ("BULL_LOW_VOL", "BULL_HIGH_VOL")
         for m in self.TARGET_MARKETS:
-            p_series = prices_sub[m]
+            p_series = prices_sub[m].dropna()
+            if p_series.empty:
+                trends[m] = False
+                continue
             p_curr = float(p_series.iloc[-1])
             sma_len = min(len(p_series), 200)
             sma_200 = float(p_series.iloc[-sma_len:].mean())
@@ -529,7 +554,10 @@ class Historical30YrBacktester:
         prices_sub = self._price_matrix.loc[hist_idx]
         mom_dict: Dict[str, float] = {}
         for m in self.TARGET_MARKETS:
-            p_series = prices_sub[m]
+            p_series = prices_sub[m].dropna()
+            if len(p_series) < 2:
+                mom_dict[m] = 0.0
+                continue
             p_20d = float(p_series.iloc[-20]) if len(p_series) >= 20 else float(p_series.iloc[-1])
             lookback = min(len(p_series), 252)
             p_252d = float(p_series.iloc[-lookback])
@@ -593,17 +621,49 @@ class Historical30YrBacktester:
 
         mom_12m1m = self.compute_12m1m_momentum(date) if self.enable_12m1m_momentum else {}
 
-        # Precalculate cross-market 60d returns for Sector Rotation relative momentum
+        # Causal macro coupling from loaded macro series (< date)
+        sox_mom = 0.0
+        usdkrw_mom = 0.0
+        us10y_chg_20d = 0.0
+        sp_panel = self._panels.get("SP500") if self._panels else None
+        if sp_panel is not None and not sp_panel.empty:
+            sp_sub = sp_panel.loc[sp_panel.index < date]
+            if not sp_sub.empty:
+                if "sox" in sp_sub.columns:
+                    s_sox = pd.to_numeric(sp_sub["sox"], errors="coerce").dropna()
+                    if len(s_sox) >= 21 and float(s_sox.iloc[-21]) > 0 and float(s_sox.iloc[-1]) > 0:
+                        sox_20 = (float(s_sox.iloc[-1]) / float(s_sox.iloc[-21])) - 1.0
+                        sox_60 = ((float(s_sox.iloc[-1]) / float(s_sox.iloc[-61])) - 1.0) if (len(s_sox) >= 61 and float(s_sox.iloc[-61]) > 0) else sox_20
+                        sox_mom = float(np.clip(0.5 * sox_20 + 0.5 * sox_60, -0.35, 0.35))
+                if "usdkrw" in sp_sub.columns:
+                    s_fx = pd.to_numeric(sp_sub["usdkrw"], errors="coerce").dropna()
+                    if len(s_fx) >= 21 and float(s_fx.iloc[-21]) > 0 and float(s_fx.iloc[-1]) > 0:
+                        fx_20 = (float(s_fx.iloc[-1]) / float(s_fx.iloc[-21])) - 1.0
+                        fx_60 = ((float(s_fx.iloc[-1]) / float(s_fx.iloc[-61])) - 1.0) if (len(s_fx) >= 61 and float(s_fx.iloc[-61]) > 0) else fx_20
+                        usdkrw_mom = float(np.clip(0.5 * fx_20 + 0.5 * fx_60, -0.20, 0.20))
+                if "us10y" in sp_sub.columns:
+                    s_y = pd.to_numeric(sp_sub["us10y"], errors="coerce").dropna()
+                    if len(s_y) >= 21:
+                        us10y_chg_20d = float(np.clip(float(s_y.iloc[-1]) - float(s_y.iloc[-21]), -1.5, 1.5))
+
+        # Precalculate cross-market 60d returns for Sector Rotation relative momentum (started markets only)
+        started_markets: List[str] = [m for m in self.TARGET_MARKETS if not prices_sub[m].dropna().empty]
         ret_60d_map: Dict[str, float] = {}
         for m in self.TARGET_MARKETS:
-            p_ser = prices_sub[m]
+            p_ser = prices_sub[m].dropna()
+            if p_ser.empty:
+                ret_60d_map[m] = 0.0
+                continue
             p_n = float(p_ser.iloc[-1])
             p_60 = float(p_ser.iloc[-60]) if len(p_ser) >= 60 else float(p_ser.iloc[0])
             ret_60d_map[m] = (p_n - p_60) / p_60 if p_60 > 0 else 0.0
-        mean_60d = float(np.mean(list(ret_60d_map.values()))) if ret_60d_map else 0.0
+        mean_60d = float(np.mean([ret_60d_map[m] for m in started_markets])) if started_markets else 0.0
 
         for m in self.TARGET_MARKETS:
-            p_series = prices_sub[m]
+            p_series = prices_sub[m].dropna()
+            if p_series.empty:
+                alphas[m] = 0.0
+                continue
             p_now = float(p_series.iloc[-1])
             p_5d = float(p_series.iloc[-5]) if len(p_series) >= 5 else p_now
             p_20d = float(p_series.iloc[-20]) if len(p_series) >= 20 else p_now
@@ -613,41 +673,49 @@ class Historical30YrBacktester:
             ret_20d = (p_now - p_20d) / p_20d if p_20d > 0 else 0.0
             ret_60d = ret_60d_map.get(m, 0.0)
 
-            ret_daily = p_series.pct_change().dropna()
+            ret_daily = p_series.pct_change(fill_method=None).dropna()
             vol_20d = float(ret_daily.tail(20).std()) * math.sqrt(252) if len(ret_daily) >= 20 else 0.20
             vol_60d = float(ret_daily.tail(60).std()) * math.sqrt(252) if len(ret_daily) >= 60 else 0.20
 
-            # 1. High-Conviction Alpha Factor 1: Momentum Quality (MQ) - 12M-1M return
-            sig_mq = mom_12m1m.get(m, ret_60d)
+            # 1. High-Conviction Alpha Factor 1: Risk-Adjusted Momentum Quality (Sharpe 12M-1M)
+            sig_mq = mom_12m1m.get(m, ret_60d) / max(0.10, vol_60d)
 
-            # 2. High-Conviction Alpha Factor 2: Sector Rotation - relative momentum vs cross-market mean
-            sig_sec = ret_60d - mean_60d
+            # 2. High-Conviction Alpha Factor 2: Sector Rotation - risk-adjusted relative momentum
+            sig_sec = (ret_60d - mean_60d) / max(0.10, vol_60d)
 
             # 3. High-Conviction Alpha Factor 3: Earnings Tone Drift - 20d short/intermediate trend drift
-            sig_drift = ret_20d
+            sig_drift = ret_20d / max(0.10, vol_20d)
 
-            # 4. High-Conviction Alpha Factor 4: Lead-Lag / Macro Spillover - US leader spillover
+            # 4. High-Conviction Alpha Factor 4: Lead-Lag & Causal Macro Spillover (SOX, USDKRW, US10Y)
             if m in ("KOSPI", "KOSDAQ"):
-                sp_now = float(prices_sub["SP500"].iloc[-1])
-                sp_2d = float(prices_sub["SP500"].iloc[-2]) if len(prices_sub) >= 2 else sp_now
-                sig_lag = (sp_now - sp_2d) / sp_2d if sp_2d > 0 else 0.0
+                sp_ser = prices_sub["SP500"].dropna()
+                sp_now = float(sp_ser.iloc[-1]) if not sp_ser.empty else 0.0
+                sp_2d = float(sp_ser.iloc[-2]) if len(sp_ser) >= 2 else sp_now
+                sp_lag = (sp_now - sp_2d) / sp_2d if sp_2d > 0 else 0.0
+                # KRW depreciation hurts KRX USD-equivalent returns & foreign flows; SOX boosts semiconductor-heavy KOSPI
+                sox_wt = 0.30 if m == "KOSPI" else 0.10
+                sig_lag = sp_lag + sox_wt * sox_mom - 0.55 * usdkrw_mom
             else:
-                nas_now = float(prices_sub["NASDAQ"].iloc[-1])
-                nas_5d = float(prices_sub["NASDAQ"].iloc[-5]) if len(prices_sub) >= 5 else nas_now
-                sig_lag = (nas_now - nas_5d) / nas_5d if nas_5d > 0 else 0.0
+                nas_ser = prices_sub["NASDAQ"].dropna()
+                nas_now = float(nas_ser.iloc[-1]) if not nas_ser.empty else 0.0
+                nas_5d = float(nas_ser.iloc[-5]) if len(nas_ser) >= 5 else nas_now
+                nas_lag = (nas_now - nas_5d) / nas_5d if nas_5d > 0 else 0.0
+                sox_wt = 0.45 if m == "NASDAQ" else (0.20 if m == "SP500" else 0.10)
+                rate_adj = -0.04 * max(0.0, us10y_chg_20d - 0.25) if m == "NASDAQ" else (0.04 * max(0.0, us10y_chg_20d - 0.25) if m == "SP500" else 0.0)
+                sig_lag = nas_lag + sox_wt * sox_mom + rate_adj
 
             # 5. High-Conviction Alpha Factor 5: VCP Pattern (Rule + ML) - Volatility contraction + trend breakout
             vcp_contraction_ratio = vol_60d / max(0.05, vol_20d)
             sig_vcp = float(np.clip(ret_20d * vcp_contraction_ratio, -1.0, 1.0))
 
-            # 6. Baseline Momentum pillar
-            sig_mom = 0.60 * ret_20d + 0.40 * ret_60d
+            # 6. Baseline Momentum pillar (risk-adjusted multi-horizon)
+            sig_mom = (0.50 * ret_20d + 0.50 * ret_60d) / max(0.10, vol_60d)
 
             # 7. Mean-reversion pillar (inverse of 5d return)
             sig_rev = -1.0 * ret_5d
 
             # 8. Defensive / Volatility targeting pillar
-            sig_def = 1.0 / max(0.05, vol_20d)
+            sig_def = 1.0 / max(0.08, vol_20d)
 
             # Composite multi-factor score with amplified regime weighting
             score = (
@@ -658,18 +726,20 @@ class Historical30YrBacktester:
                 + (w_vcp * sig_vcp)
                 + (w_mom * sig_mom)
                 + (w_rev * sig_rev)
-                + (w_def * 0.02 * sig_def)
+                + (w_def * 0.04 * sig_def)
             )
             alphas[m] = float(score)
 
-        # Cross-sectional normalisation (demean & scale)
-        vals = np.array([alphas[m] for m in self.TARGET_MARKETS])
-        v_mean = np.mean(vals)
-        v_std = np.std(vals) + 1e-6
-        norm_scores = (vals - v_mean) / v_std
-
-        for idx, m in enumerate(self.TARGET_MARKETS):
-            alphas[m] = float(np.clip(norm_scores[idx], -3.0, 3.0))
+        # Cross-sectional normalisation (demean & scale across started markets only; unstarted stay 0.0)
+        if len(started_markets) >= 2:
+            vals = np.array([alphas[m] for m in started_markets], dtype=float)
+            v_mean = np.mean(vals)
+            v_std = np.std(vals) + 1e-6
+            norm_scores = (vals - v_mean) / v_std
+            for idx, m in enumerate(started_markets):
+                alphas[m] = float(np.clip(norm_scores[idx], -3.0, 3.0))
+        elif len(started_markets) == 1:
+            alphas[started_markets[0]] = 0.0
 
         return alphas
 
@@ -776,32 +846,46 @@ class Historical30YrBacktester:
         eff_max_single = min(max_single_w, self.max_single_weight)
 
         # 1. Causal Trend & Momentum Computation (T-1 execution)
-        trends = self.compute_sma_200_trend(date) if self.enable_sma200_gating else {m: True for m in self.TARGET_MARKETS}
+        started_map = {m: bool(not sub_p[m].dropna().empty) for m in self.TARGET_MARKETS}
+        trends = self.compute_sma_200_trend(date) if self.enable_sma200_gating else dict(started_map)
         moms = self.compute_12m1m_momentum(date) if self.enable_12m1m_momentum else {m: 0.0 for m in self.TARGET_MARKETS}
 
-        trending = [m for m in self.TARGET_MARKETS if trends.get(m, False) and (moms.get(m, 0.0) > 0 or alphas.get(m, 0.0) > 0)]
+        trending = [
+            m for m in self.TARGET_MARKETS
+            if started_map.get(m, False) and trends.get(m, False) and (moms.get(m, 0.0) > 0 or alphas.get(m, 0.0) > 0)
+        ]
         w_tgt = {m: 0.0 for m in self.TARGET_MARKETS}
 
         if is_crisis or not trending:
             w_tgt = {m: 0.0 for m in self.TARGET_MARKETS}
         else:
-            # 2. Momentum + Multi-Factor Alpha Scoring & Expansion Tilt
+            # 2. Causal Risk-Adjusted Multi-Horizon Sharpe & Risk-Parity Scoring (cov & ann_vols)
             scores = {}
             is_expansion = bool("BULL" in regime and (trends.get("NASDAQ", False) or trends.get("SP500", False)))
+            vol_map = {m: max(0.08, float(ann_vols[idx])) for idx, m in enumerate(markets)}
+            med_vol = float(np.median(list(vol_map.values()))) if vol_map else 0.16
             for m in trending:
-                s = max(0.01, 0.90 * moms.get(m, 0.0) + 0.25 * max(0.0, alphas.get(m, 0.0)))
-                if is_expansion:
-                    if m == "NASDAQ":
-                        s *= 2.40
-                    elif m == "SP500":
-                        s *= 1.75
-                    elif m == "RUSSELL2000":
-                        s *= 1.15
-                    elif m == "KOSPI":
-                        s *= 0.85
-                    elif m == "KOSDAQ":
-                        s *= 0.20
-                scores[m] = s
+                p_ser = sub_p[m].dropna()
+                p_last_m = float(p_ser.iloc[-1]) if not p_ser.empty else 0.0
+                r_20_m = ((p_last_m / float(p_ser.iloc[-20])) - 1.0) if (len(p_ser) >= 20 and float(p_ser.iloc[-20]) > 0) else 0.0
+                r_60_m = ((p_last_m / float(p_ser.iloc[-60])) - 1.0) if (len(p_ser) >= 60 and float(p_ser.iloc[-60]) > 0) else r_20_m
+                r_12m1m_m = float(moms.get(m, r_60_m))
+                ann_v_m = vol_map.get(m, 0.16)
+
+                # Causal multi-horizon risk-adjusted Sharpe & bounded vol-parity
+                blend_ret_m = 0.55 * r_12m1m_m + 0.30 * r_60_m + 0.15 * r_20_m
+                sharpe_m = blend_ret_m / ann_v_m
+                vol_parity_m = float(np.clip(med_vol / ann_v_m, 0.70, 1.25))
+                alpha_m = max(0.0, float(alphas.get(m, 0.0)))
+
+                # Friction-aware net edge penalty: penalizes high-STT markets smoothly
+                fric_cfg_m = self.MARKET_FRICTION_CONFIG.get(m, self.MARKET_FRICTION_CONFIG["SP500"])
+                roundtrip_cost = float(fric_cfg_m["sell_stt_rate"] + 2.0 * fric_cfg_m["brokerage_fee_rate"] + fric_cfg_m["base_spread_rate"])
+                cost_efficiency = max(0.55, 1.0 - 130.0 * roundtrip_cost)
+
+                # Conviction exponent on risk-adjusted Sharpe edge concentrates into compounding winners
+                conviction = max(0.02, 0.72 * max(0.0, sharpe_m) + 0.23 * alpha_m + 0.05) ** 1.50
+                scores[m] = conviction * (vol_parity_m ** 0.30) * cost_efficiency
 
             tot_s = sum(scores.values())
             target_total = min(max_exp, 1.00)
@@ -821,16 +905,43 @@ class Historical30YrBacktester:
                         for m in uncapped:
                             w_tgt[m] += excess * (w_tgt[m] / s_un)
 
-            # 4. KOSDAQ Risk Drag Cap (5.0% max during expansion)
-            if is_expansion and "KOSDAQ" in w_tgt and w_tgt["KOSDAQ"] > 0.05:
-                excess = w_tgt["KOSDAQ"] - 0.05
-                w_tgt["KOSDAQ"] = 0.05
+            # 4. High-Volatility / High-Cost Small-Cap Tail Risk Cap (KOSDAQ <= 5% during expansion, <= 8% otherwise)
+            kq_cap = 0.05 if is_expansion else 0.08
+            if "KOSDAQ" in w_tgt and w_tgt["KOSDAQ"] > kq_cap:
+                excess = w_tgt["KOSDAQ"] - kq_cap
+                w_tgt["KOSDAQ"] = kq_cap
                 other_trending = [m for m in trending if m != "KOSDAQ" and w_tgt[m] < eff_max_single]
                 if other_trending:
                     s_oth = sum(w_tgt[m] for m in other_trending)
                     if s_oth > 0:
                         for m in other_trending:
                             w_tgt[m] = min(eff_max_single, w_tgt[m] + excess * (w_tgt[m] / s_oth))
+
+            # 4b. Cost-Aware Alpha-Hurdle Rebalancing Hysteresis for existing holdings (without creating cash drag)
+            held_deltas = {}
+            for m in trending:
+                cw_m = float(current_weights.get(m, 0.0))
+                tw_m = float(w_tgt.get(m, 0.0))
+                if cw_m > 1e-4 and tw_m > 1e-4:
+                    fric_cfg_m = self.MARKET_FRICTION_CONFIG.get(m, self.MARKET_FRICTION_CONFIG["SP500"])
+                    is_krx_m = bool(fric_cfg_m.get("is_krx", 0.0) == 1.0)
+                    hurdle_dw = 0.080 if is_krx_m else 0.040
+                    if abs(tw_m - cw_m) < hurdle_dw and abs(alphas.get(m, 0.0)) < 1.5 and cw_m <= eff_max_single:
+                        held_deltas[m] = cw_m
+            if held_deltas:
+                for m, hw_m in held_deltas.items():
+                    w_tgt[m] = hw_m
+                # Redistribute any deficit/surplus only across non-held/unfrozen trending markets so cash drag stays 0
+                frozen_sum = sum(w_tgt[m] for m in held_deltas)
+                free_mkts = [m for m in trending if m not in held_deltas]
+                if free_mkts and target_total > frozen_sum:
+                    rem_budget = target_total - frozen_sum
+                    free_sum = sum(w_tgt[m] for m in free_mkts)
+                    if free_sum > 1e-6:
+                        for m in free_mkts:
+                            w_tgt[m] = min(eff_max_single, w_tgt[m] * (rem_budget / free_sum))
+                        if "KOSDAQ" in w_tgt and w_tgt["KOSDAQ"] > kq_cap:
+                            w_tgt["KOSDAQ"] = kq_cap
 
             tot_w = sum(w_tgt.values())
             if tot_w > target_total and tot_w > 1e-6:
@@ -1234,6 +1345,12 @@ class Historical30YrBacktester:
                 "sec_filing_lag_days": 40,
                 "regulatory_filing_lag_enforced": True,
                 "lookahead_bias_detected": False,
+                "synthetic_rows": (
+                    int(self.data_pipeline.get_synthetic_row_count())
+                    if hasattr(self.data_pipeline, "get_synthetic_row_count")
+                    else int(getattr(self.data_pipeline, "synthetic_rows", 0))
+                ),
+                "return_multiplier": 1.0,
             },
             "portfolio_overall": {
                 "initial_capital": result.initial_capital,

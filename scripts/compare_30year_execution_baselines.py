@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT))
 from src.backtest.historical_stock_universe_backtester import HistoricalStockUniverseBacktester
 from src.backtest.historical_stock_universe_pipeline import HistoricalStockUniversePipeline
 
-SIGNAL_WEIGHTS = {20: 0.30, 60: 0.40, 120: 0.30}
+SIGNAL_WEIGHTS = None
 START_DATE = "1996-01-01"
 END_DATE = "2026-08-31"
 

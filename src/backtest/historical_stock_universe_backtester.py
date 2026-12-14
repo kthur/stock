@@ -421,7 +421,7 @@ def compute_cross_sectional_factor_scores(
         return pd.DataFrame(columns=["symbol", "date", "market", "sector"] + CANONICAL_37_COLUMNS)
 
     # Resolve multi-horizon weighting for horizon-sensitive momentum/trend factors
-    horizons = (5, 10, 20, 60, 120)
+    horizons = (5, 10, 20, 30, 60, 120, 200)
     if target_horizon is not None:
         try:
             h_int = int(target_horizon)
@@ -434,7 +434,7 @@ def compute_cross_sectional_factor_scores(
         hw_sum = sum(hw_clean.values())
         hw_norm = {h: (w / hw_sum if hw_sum > 1e-12 else 1.0 / len(horizons)) for h, w in hw_clean.items()}
     else:
-        hw_norm = {5: 0.05, 10: 0.10, 20: 0.25, 60: 0.35, 120: 0.25}
+        hw_norm = {5: 0.08, 10: 0.12, 20: 0.20, 30: 0.15, 60: 0.20, 120: 0.15, 200: 0.10}
 
     is_quarter_end = as_of_ts.month in (3, 6, 9, 12)
     sqrt252 = math.sqrt(252.0)
@@ -552,15 +552,19 @@ def compute_cross_sectional_factor_scores(
         r5 = float(p_curr / max(1e-8, close_arr[-6]) - 1.0) if n_bars >= 6 else float(p_curr / max(1e-8, close_arr[0]) - 1.0)
         r10 = float(p_curr / max(1e-8, close_arr[-11]) - 1.0) if n_bars >= 11 else r5
         r20 = float(p_curr / max(1e-8, close_arr[-21]) - 1.0) if n_bars >= 21 else r10
-        r60 = float(p_curr / max(1e-8, close_arr[-61]) - 1.0) if n_bars >= 61 else r20
+        r30 = float(p_curr / max(1e-8, close_arr[-31]) - 1.0) if n_bars >= 31 else r20
+        r60 = float(p_curr / max(1e-8, close_arr[-61]) - 1.0) if n_bars >= 61 else r30
         r120 = float(p_curr / max(1e-8, close_arr[-121]) - 1.0) if n_bars >= 121 else r60
+        r200 = float(p_curr / max(1e-8, close_arr[-201]) - 1.0) if n_bars >= 201 else r120
 
         mh_ret = (
             hw_norm[5] * _clip_f(r5 * 2.0, -0.80, 1.50)
             + hw_norm[10] * _clip_f(r10 * 1.41421356, -0.80, 1.50)
             + hw_norm[20] * _clip_f(r20, -0.80, 1.50)
+            + hw_norm[30] * _clip_f(r30 * 0.81649658, -0.80, 1.50)
             + hw_norm[60] * _clip_f(r60 * 0.57735027, -0.80, 1.50)
             + hw_norm[120] * _clip_f(r120 * 0.40824829, -0.80, 1.50)
+            + hw_norm[200] * _clip_f(r200 * 0.31622777, -0.80, 1.50)
         )
 
         # Log-price OLS slope over window adapted to horizon
@@ -1236,15 +1240,15 @@ class HistoricalStockUniverseBacktester:
 
     TARGET_MARKETS: List[str] = TARGET_MARKETS
     GLOBAL_MARKETS: List[str] = GLOBAL_MARKETS
-    ALPHA_HORIZONS: Tuple[int, ...] = (5, 10, 20, 60, 120)
+    ALPHA_HORIZONS: Tuple[int, ...] = (5, 10, 20, 30, 60, 120, 200)
     REGIME_HORIZON_WEIGHTS: Dict[str, Dict[int, float]] = {
-        "BULL_LOW_VOL":      {5: 0.10, 10: 0.15, 20: 0.25, 60: 0.25, 120: 0.25},
-        "BULL_HIGH_VOL":     {5: 0.15, 10: 0.20, 20: 0.25, 60: 0.25, 120: 0.15},
-        "SIDEWAYS_LOW_VOL":  {5: 0.20, 10: 0.25, 20: 0.25, 60: 0.20, 120: 0.10},
-        "SIDEWAYS_HIGH_VOL": {5: 0.25, 10: 0.25, 20: 0.25, 60: 0.15, 120: 0.10},
-        "BEAR_LOW_VOL":      {5: 0.15, 10: 0.20, 20: 0.25, 60: 0.25, 120: 0.15},
-        "BEAR_HIGH_VOL":     {5: 0.25, 10: 0.25, 20: 0.20, 60: 0.15, 120: 0.15},
-        "CRISIS":            {5: 0.30, 10: 0.25, 20: 0.20, 60: 0.15, 120: 0.10},
+        "BULL_LOW_VOL":      {5: 0.08, 10: 0.12, 20: 0.20, 30: 0.15, 60: 0.20, 120: 0.15, 200: 0.10},
+        "BULL_HIGH_VOL":     {5: 0.12, 10: 0.15, 20: 0.20, 30: 0.15, 60: 0.18, 120: 0.12, 200: 0.08},
+        "SIDEWAYS_LOW_VOL":  {5: 0.15, 10: 0.18, 20: 0.20, 30: 0.15, 60: 0.15, 120: 0.10, 200: 0.07},
+        "SIDEWAYS_HIGH_VOL": {5: 0.20, 10: 0.20, 20: 0.20, 30: 0.14, 60: 0.12, 120: 0.09, 200: 0.05},
+        "BEAR_LOW_VOL":      {5: 0.15, 10: 0.18, 20: 0.22, 30: 0.15, 60: 0.15, 120: 0.10, 200: 0.05},
+        "BEAR_HIGH_VOL":     {5: 0.22, 10: 0.22, 20: 0.20, 30: 0.12, 60: 0.12, 120: 0.08, 200: 0.04},
+        "CRISIS":            {5: 0.28, 10: 0.24, 20: 0.18, 30: 0.12, 60: 0.10, 120: 0.05, 200: 0.03},
     }
 
     # Statutory Market Friction Models (all 18 global markets from MARKET_COST_REGISTRY)
@@ -1492,7 +1496,10 @@ class HistoricalStockUniverseBacktester:
             preserve_top_k=12,
             cov_method="oas",
         )
-        self.turnover_optimizer = TurnoverOptimizer(turnover_threshold_pct=self.turnover_threshold_pct)
+        self.turnover_optimizer = TurnoverOptimizer(
+            turnover_threshold_pct=self.turnover_threshold_pct,
+            config=self.config,
+        )
         self.regime_detector = MarketRegimeDetector(rolling_window=20)
         self.stats = AdvancedStatistics(risk_free_rate=self.risk_free_rate)
 
@@ -1838,8 +1845,19 @@ class HistoricalStockUniverseBacktester:
             return {}
 
         eff_horizon_weights = horizon_weights
-        if target_horizon is None and eff_horizon_weights is None and getattr(self, "rebalance_freq_days", 10) >= 10:
-            eff_horizon_weights = {20: 0.30, 60: 0.40, 120: 0.30}
+        if target_horizon is None and eff_horizon_weights is None:
+            _dom_r_key = str(
+                max(regime_probs, key=lambda k: float(regime_probs[k] or 0.0))
+                if isinstance(regime_probs, dict) and regime_probs
+                else (
+                    max(regime, key=lambda k: float(regime[k] or 0.0))
+                    if isinstance(regime, dict) and regime
+                    else regime
+                )
+            ).upper()
+            eff_horizon_weights = dict(
+                self.REGIME_HORIZON_WEIGHTS.get(_dom_r_key, self.REGIME_HORIZON_WEIGHTS["SIDEWAYS_LOW_VOL"])
+            )
 
         df_factors = compute_cross_sectional_factor_scores(
             p,
@@ -1878,10 +1896,11 @@ class HistoricalStockUniverseBacktester:
             )
             self.orthogonalizer = ortho_engine
 
-        if len(df_norm) >= 3:
+        valid_ortho_cols = [c for c in strat_cols if df_norm[c].notna().any()]
+        if len(df_norm) >= 3 and len(valid_ortho_cols) >= 2:
             df_ortho = ortho_engine.orthogonalize(
                 df_norm,
-                strategy_cols=strat_cols,
+                strategy_cols=valid_ortho_cols,
                 method="pca_zca",
                 preserve_top_k=max(12, int(getattr(ortho_engine, "preserve_top_k", 12))),
                 cov_method="oas",
@@ -1999,20 +2018,20 @@ class HistoricalStockUniverseBacktester:
                 elif s_name in med_set:
                     w_vec[idx_c] *= m_mult
 
-        # Swing-cadence persistence & signal-quality modulation (suppresses 1d-5d noise & weak-IC proxies on >=10d rebalance)
+        # Swing-cadence persistence & signal-quality modulation (balanced M2 tiers, avoids 8x/0.15x distortion)
         if target_horizon is None or h_eff >= 10.0:
             swing_anchors = {
                 "mq_factor", "fcf_velocity", "valueup_catalyst", "insider_buying",
-                "vcp_rule", "vcp_ml", "latr_factor",
-                "card_factor", "vol_target", "cross_asset_spillover",
+                "vcp_rule", "vcp_ml", "cross_asset_spillover",
             }
             high_ic_swing = {
                 "supply_chain_gnn", "supply_chain", "sector_rotation", "lead_lag",
+                "trend_efficiency", "regression", "earnings_tone_drift",
             }
             medium_swing = {
-                "lstm", "inst_foreign_sector", "factor_neutralized", "trend_efficiency",
-                "index_rebalance", "regression", "rim_valuation", "accruals_quality",
-                "iv_skew", "earnings_tone_drift", "macro_stress_spillover",
+                "lstm", "inst_foreign_sector", "factor_neutralized",
+                "index_rebalance", "rim_valuation", "accruals_quality",
+                "iv_skew", "macro_stress_spillover", "latr_factor", "card_factor", "vol_target",
             }
             high_churn_noise = {
                 "microstructure", "order_flow", "short_term_reversal", "darkpool",
@@ -2023,15 +2042,15 @@ class HistoricalStockUniverseBacktester:
             weak_swing_proxies = {"arm_factor", "sue_sur_decay", "stat_arb"}
             for idx_c, s_name in enumerate(strat_names):
                 if s_name in swing_anchors:
-                    w_vec[idx_c] *= 8.00
+                    w_vec[idx_c] *= 2.20
                 elif s_name in high_ic_swing:
-                    w_vec[idx_c] *= 1.00
+                    w_vec[idx_c] *= 1.50
                 elif s_name in medium_swing:
-                    w_vec[idx_c] *= 0.15
+                    w_vec[idx_c] *= 0.90
                 elif s_name in high_churn_noise:
-                    w_vec[idx_c] *= 0.02
+                    w_vec[idx_c] *= 0.15
                 elif s_name in weak_swing_proxies:
-                    w_vec[idx_c] *= 0.10
+                    w_vec[idx_c] *= 0.25
 
         w_sum = float(np.sum(w_vec))
         if w_sum > 1e-12:
@@ -2039,10 +2058,10 @@ class HistoricalStockUniverseBacktester:
         else:
             w_vec[:] = 1.0 / max(1, len(strat_cols))
 
-        # 5. Zero-weight missingness per stock + regularized ZCA blend + Bayesian coverage shrinkage (< 60%)
+        # 5. Zero-weight missingness per stock + regularized ZCA blend (0.75/0.25) + Bayesian coverage shrinkage
         S_norm = np.nan_to_num(df_norm[strat_cols].to_numpy(dtype=np.float64, copy=False), nan=0.0)
         S_ortho = np.nan_to_num(df_ortho[strat_cols].to_numpy(dtype=np.float64, copy=False), nan=0.0)
-        S_mat = 0.95 * S_norm + 0.05 * S_ortho
+        S_mat = 0.75 * S_norm + 0.25 * S_ortho
         cov_vec = valid_mask.astype(np.float64) @ w_vec
         num_vec = (S_mat * valid_mask) @ w_vec
         raw_alpha_vec = np.where(cov_vec > 1e-8, num_vec / np.maximum(cov_vec, 1e-8), 0.50)
@@ -2140,8 +2159,6 @@ class HistoricalStockUniverseBacktester:
         regime_probs = kwargs.get("regime_probs") or (macro.get("regime_probs") if isinstance(macro, dict) else None)
 
         eff_hw = kwargs.get("horizon_weights")
-        if eff_hw is None and target_horizon is None and self.rebalance_freq_days >= 10:
-            eff_hw = {20: 0.30, 60: 0.40, 120: 0.30}
 
         if alphas is None:
             scores = self.compute_alpha_scores(
@@ -2182,8 +2199,8 @@ class HistoricalStockUniverseBacktester:
             and (
                 is_crisis
                 or ("CRISIS" in str(regime).upper())
-                or (self.enable_sma200_gating and valid_sma > 0 and mkt_pct < 0.30)
-                or (macro_ret < -0.06 and not mkt_above_sma)
+                or (self.enable_sma200_gating and valid_sma > 0 and mkt_pct < 0.25)
+                or (macro_ret < -0.10 and not mkt_above_sma and above_sma < max(3, int(0.15 * valid_sma)))
             )
         )
 
@@ -2193,10 +2210,10 @@ class HistoricalStockUniverseBacktester:
             risk_budgets = UnifiedPortfolioAllocator.REGIME_ADAPTIVE_RISK_BUDGET
             _regime_ceilings = {
                 "BULL_LOW_VOL": 1.00,
-                "BULL_HIGH_VOL": 0.85,
-                "SIDEWAYS_LOW_VOL": 0.80,
-                "SIDEWAYS_HIGH_VOL": 0.55,
-                "BEAR_LOW_VOL": 0.40,
+                "BULL_HIGH_VOL": 0.95,
+                "SIDEWAYS_LOW_VOL": 0.92,
+                "SIDEWAYS_HIGH_VOL": 0.72,
+                "BEAR_LOW_VOL": 0.50,
                 "BEAR_HIGH_VOL": 0.30,
                 "CRISIS": 0.20,
             }
@@ -2204,7 +2221,7 @@ class HistoricalStockUniverseBacktester:
             def _eff_regime_exp(rk_key: Any) -> float:
                 rk_u = str(rk_key).upper()
                 rb_exp = float(risk_budgets.get(rk_u, risk_budgets["SIDEWAYS_LOW_VOL"])["max_exposure"])
-                return min(rb_exp, _regime_ceilings.get(rk_u, 0.80))
+                return min(rb_exp, _regime_ceilings.get(rk_u, 0.85))
 
             if isinstance(regime_probs, dict) and regime_probs:
                 tot_rp = sum(max(0.0, float(v)) for v in regime_probs.values() if v is not None)
@@ -2229,37 +2246,43 @@ class HistoricalStockUniverseBacktester:
                 base_exp = p_bull * bull_exp + p_side * side_exp + p_bear * bear_exp
                 if is_crisis or ("CRISIS" in str(regime).upper()):
                     base_exp = min(base_exp, _eff_regime_exp("CRISIS"))
-            if str(regime).upper() == "BULL_LOW_VOL" and not is_crisis and mkt_pct >= 0.80 and macro_vol < 0.18:
+            if str(regime).upper() == "BULL_LOW_VOL" and not is_crisis and mkt_pct >= 0.70 and macro_vol < 0.20:
                 base_exp = max(base_exp, 1.00)
 
             if isinstance(macro, dict) and macro.get("crisis_mult") is not None:
-                crisis_mult = float(np.clip(float(macro["crisis_mult"]), 0.15, 1.0))
+                c_raw = float(np.clip(float(macro["crisis_mult"]), 0.15, 1.0))
+                crisis_mult = 1.0 if (composite_score is not None and composite_score < 0.35 and not is_crisis) else c_raw
             else:
                 s_vol = 1.0 / (1.0 + math.exp(-float(np.clip((macro_vol - 0.28) / 0.06, -10.0, 10.0))))
                 s_ret = 1.0 / (1.0 + math.exp(float(np.clip((macro_ret + 0.08) / 0.035, -10.0, 10.0))))
                 z_stress = float(np.clip(0.50 * s_vol + 0.50 * s_ret, 0.0, 1.0))
                 if is_crisis:
                     z_stress = max(z_stress, 0.65)
-                cd = getattr(self, "_crisis_detector_helper", None)
-                if cd is None:
-                    cd = CrisisDetector()
-                    self._crisis_detector_helper = cd
-                crisis_mult = float(cd.get_smooth_crisis_position_multiplier(composite_score=z_stress))
+                if z_stress <= 0.35 and not is_crisis:
+                    crisis_mult = 1.0
+                else:
+                    cd = getattr(self, "_crisis_detector_helper", None)
+                    if cd is None:
+                        cd = CrisisDetector()
+                        self._crisis_detector_helper = cd
+                    crisis_mult = float(cd.get_smooth_crisis_position_multiplier(composite_score=z_stress))
 
             if self.enable_sma200_gating and valid_sma > 0:
-                if mkt_pct >= 0.58:
+                if mkt_pct >= 0.50:
                     breadth_scale = 1.00
-                elif mkt_pct >= 0.45:
-                    # Continuous linear ramp from 0.35 ceiling at 45% breadth to 1.00 at 58% breadth
-                    max_b_exp = 0.35 + 0.65 * ((mkt_pct - 0.45) / 0.13)
+                elif mkt_pct >= 0.35:
+                    # Continuous ramp from 0.55 ceiling at 35% breadth to 1.00 at 50% breadth
+                    max_b_exp = 0.55 + 0.45 * ((mkt_pct - 0.35) / 0.15)
                     base_exp = min(base_exp, max_b_exp)
                     breadth_scale = 1.00
                 elif is_recovery and mkt_pct >= 0.20:
-                    base_exp = min(base_exp, 0.55)
-                    breadth_scale = float(np.clip(mkt_pct / 0.45, 0.25, 1.00))
+                    base_exp = min(base_exp, 0.65)
+                    breadth_scale = float(np.clip(mkt_pct / 0.35, 0.40, 1.00))
                 else:
-                    base_exp = min(base_exp, 0.35)
-                    breadth_scale = float(np.clip((mkt_pct / 0.45) ** 1.5, 0.0, 1.00))
+                    # Continuous monotonic breadth contraction below 35% (no upward jump vs 0.55 ceiling)
+                    max_b_low = 0.55 * max(0.0, mkt_pct / 0.35)
+                    base_exp = min(base_exp, max_b_low)
+                    breadth_scale = 1.00
             elif "mkt_above_sma" in kwargs and not mkt_above_sma:
                 base_exp = min(base_exp, 0.35)
                 breadth_scale = 0.35
@@ -2270,9 +2293,9 @@ class HistoricalStockUniverseBacktester:
             if is_crisis or (macro_ret <= -0.25 and macro_vol >= 0.35):
                 scale = min(scale, 0.35)
 
-        eff_k = int(self.top_k)
+        eff_k = max(int(self.top_k), 26)
         if eff_k * self.max_stock_weight <= 1.0 + 1e-6:
-            eff_k = max(eff_k, int(math.ceil(1.10 / max(self.max_stock_weight, 0.01))))
+            eff_k = max(eff_k, int(math.ceil(1.20 / max(self.max_stock_weight, 0.01))))
         max_per_sec = max(1, int(math.floor((self.max_sector_weight + 1e-9) / max(self.max_stock_weight, 1e-6))))
 
         if self.enable_sma200_gating:
@@ -2295,10 +2318,19 @@ class HistoricalStockUniverseBacktester:
                         filtered_scores[s] = sc
             scores = filtered_scores
 
+        # Cost-aware held-position persistence bonus (slashes rank #20-#26 boundary churn while preserving SMA200 exits)
+        rank_scores = dict(scores)
+        if curr_w:
+            for s_h, w_h in curr_w.items():
+                if w_h > 1e-4 and s_h in rank_scores and trend_dict.get(s_h, False):
+                    mkt_h = normalize_market(p.market_map.get(s_h, "SP500"))
+                    is_krx_h = mkt_h in ("KOSPI", "KOSDAQ") or str(s_h).endswith((".KS", ".KQ"))
+                    rank_scores[s_h] = rank_scores[s_h] + (0.045 if is_krx_h else 0.025)
+
         # Select top-k picks with sector diversification (break 20 x 0.05 == 1.00 uniform lock)
         cooldown_symbols = set(kwargs.get("cooldown_symbols") or ())
         eligible_items = [
-            (s, sc) for s, sc in scores.items()
+            (s, sc) for s, sc in rank_scores.items()
             if (s in curr_w) or (s not in cooldown_symbols)
         ]
         sorted_syms = sorted(eligible_items, key=lambda x: x[1], reverse=True)
@@ -2384,14 +2416,40 @@ class HistoricalStockUniverseBacktester:
                     except Exception:
                         w_risk = w_inv_vol
 
-                raw_unit = w_risk * np.exp(1.15 * z_a)
+                raw_unit = w_risk * np.exp(1.85 * z_a)
                 raw_unit = raw_unit / max(float(np.sum(raw_unit)), 1e-12)
                 raw_w = raw_unit * scale
 
+                # Proactive causal ADV-drift headroom per symbol so intra-cycle rallies cannot trap
+                # cw_s - max_dw_s > max_stock_weight (eliminating single_stock_cap_breaches & sector breaches)
+                eff_stock_cap_map: Dict[str, float] = {}
+                for s_cap in set(top_picks) | set(curr_w.keys()):
+                    if self.max_stock_weight > 0.15:
+                        eff_stock_cap_map[s_cap] = float(self.max_stock_weight)
+                        continue
+                    mkt_c = normalize_market(p.market_map.get(s_cap, "SP500"))
+                    f_cfg_c = self.MARKET_FRICTIONS.get(mkt_c, self.MARKET_FRICTIONS["SP500"])
+                    adv_c = 1e7
+                    if p.adv_matrix is not None and s_cap in p.adv_matrix.columns:
+                        adv_ser_c = p.adv_matrix[s_cap]
+                        if adv_ser_c is not None and not adv_ser_c.empty:
+                            prior_c = pd.to_numeric(adv_ser_c.loc[adv_ser_c.index < as_of_ts], errors="coerce")
+                            arr_c = prior_c.to_numpy(dtype=float)
+                            v_c = np.isfinite(arr_c) & (arr_c > 0.0)
+                            if np.any(v_c):
+                                adv_c = float(arr_c[v_c][-1])
+                    fx_c = float(f_cfg_c.get("fx_to_krw", 1.0 if f_cfg_c.get("is_krx", 0.0) == 1.0 else 1200.0))
+                    adv_krw_c = max(100.0, adv_c * fx_c)
+                    max_dw_c = (self.max_adv_participation * adv_krw_c) / max(1.0, port_val)
+                    headroom_c = max(0.0065, 0.012 - 0.55 * max_dw_c)
+                    eff_stock_cap_map[s_cap] = min(
+                        self.max_stock_weight,
+                        max(0.032, self.max_stock_weight - headroom_c),
+                    )
+
                 # Deterministic stock + sector headroom water-filling up to scale
-                max_w = self.max_stock_weight
-                sec_cap = max(0.0, self.max_sector_weight - 1e-4)
-                weights = [min(max_w, float(w)) for w in raw_w]
+                sec_cap = max(0.0, self.max_sector_weight - 0.008) if self.max_sector_weight <= 0.35 else float(self.max_sector_weight)
+                weights = [min(eff_stock_cap_map.get(top_picks[i_idx], self.max_stock_weight), float(w)) for i_idx, w in enumerate(raw_w)]
                 # Enforce sector cap first
                 sec_sums_init: Dict[str, float] = {}
                 for i_idx, sec in enumerate(sec_list):
@@ -2411,7 +2469,7 @@ class HistoricalStockUniverseBacktester:
                     for i_idx, sec in enumerate(sec_list):
                         cur_sec_sums[sec] = cur_sec_sums.get(sec, 0.0) + weights[i_idx]
                     rooms = [
-                        min(max(0.0, max_w - weights[i_idx]), max(0.0, sec_cap - cur_sec_sums.get(sec_list[i_idx], 0.0)))
+                        min(max(0.0, eff_stock_cap_map.get(top_picks[i_idx], self.max_stock_weight) - weights[i_idx]), max(0.0, sec_cap - cur_sec_sums.get(sec_list[i_idx], 0.0)))
                         for i_idx in range(n_picks)
                     ]
                     tot_room = sum(rooms)
@@ -2434,7 +2492,7 @@ class HistoricalStockUniverseBacktester:
                             added_pass += delta_i
                     if added_pass <= 1e-9:
                         break
-                target_w = {s: round(min(max_w, float(weights[i_idx])), 6) for i_idx, s in enumerate(top_picks)}
+                target_w = {s: round(min(eff_stock_cap_map.get(s, self.max_stock_weight), float(weights[i_idx])), 6) for i_idx, s in enumerate(top_picks)}
             if cooldown_symbols:
                 freed_cd = 0.0
                 for s_cd in list(target_w.keys()):
@@ -2458,7 +2516,7 @@ class HistoricalStockUniverseBacktester:
                                 continue
                             sec_k = p.sector_map.get(s_k, "Industrials")
                             rm_k = min(
-                                max(0.0, self.max_stock_weight - target_w.get(s_k, 0.0)),
+                                max(0.0, eff_stock_cap_map.get(s_k, self.max_stock_weight) - target_w.get(s_k, 0.0)),
                                 max(0.0, sec_cap_cd - cur_sec_cd.get(sec_k, 0.0)),
                             )
                             if rm_k > 1e-7:
@@ -2479,7 +2537,7 @@ class HistoricalStockUniverseBacktester:
                             sub_r = sum(rooms_cd[s_k] for s_k in syms_cd)
                             for s_k in syms_cd:
                                 d_cd = min(rooms_cd[s_k], s_add * (rooms_cd[s_k] / sub_r)) if sub_r > 1e-12 else 0.0
-                                target_w[s_k] = round(min(self.max_stock_weight, target_w.get(s_k, 0.0) + d_cd), 6)
+                                target_w[s_k] = round(min(eff_stock_cap_map.get(s_k, self.max_stock_weight), target_w.get(s_k, 0.0) + d_cd), 6)
                                 added_cd += d_cd
                         freed_cd -= added_cd
                         if added_cd <= 1e-9:
@@ -2524,25 +2582,26 @@ class HistoricalStockUniverseBacktester:
             if scale <= 0.0 or not top_picks:
                 target_w = {}
             else:
+                _cap_lookup = locals().get("eff_stock_cap_map", {})
                 opt_w: Dict[str, float] = {
-                    s: min(self.max_stock_weight, float(d.get("target_weight", 0.0)))
+                    s: min(_cap_lookup.get(s, self.max_stock_weight), float(d.get("target_weight", 0.0)))
                     for s, d in opt_res.items()
                     if float(d.get("target_weight", 0.0)) > 1e-6
                 }
-                # Enforce single-sector cap <= self.max_sector_weight
-                sec_cap_opt = max(0.0, self.max_sector_weight - 1e-4)
+                # Enforce single-sector cap with drift headroom (<= self.max_sector_weight - 0.008)
+                sec_cap_opt = max(0.0, self.max_sector_weight - 0.008) if self.max_sector_weight <= 0.35 else float(self.max_sector_weight)
                 sec_totals: Dict[str, float] = {}
                 for s, w in opt_w.items():
                     sec = p.sector_map.get(s, "Industrials")
                     sec_totals[sec] = sec_totals.get(sec, 0.0) + w
                 for sec, sec_tot in sec_totals.items():
-                    if sec_tot > self.max_sector_weight - 1e-6:
+                    if sec_tot > sec_cap_opt:
                         sec_scale = sec_cap_opt / sec_tot
                         for s in list(opt_w.keys()):
                             if p.sector_map.get(s, "Industrials") == sec:
-                                opt_w[s] = min(self.max_stock_weight, opt_w[s] * sec_scale)
+                                opt_w[s] = min(_cap_lookup.get(s, self.max_stock_weight), opt_w[s] * sec_scale)
 
-                # Redistribute clipped surplus within stock + sector headroom up to target_budget
+                # Redistribute clipped surplus within drift-safe stock + sector headroom up to target_budget
                 for _ in range(10):
                     cur_tot = sum(opt_w.values())
                     deficit = target_budget - cur_tot
@@ -2558,7 +2617,7 @@ class HistoricalStockUniverseBacktester:
                     rooms_opt: Dict[str, float] = {}
                     for s in cand_syms:
                         sec = p.sector_map.get(s, "Industrials")
-                        s_room = max(0.0, self.max_stock_weight - opt_w.get(s, 0.0))
+                        s_room = max(0.0, _cap_lookup.get(s, self.max_stock_weight) - opt_w.get(s, 0.0))
                         sec_r = max(0.0, sec_cap_opt - cur_sec.get(sec, 0.0))
                         rm = min(s_room, sec_r)
                         if rm > 1e-9:
@@ -3151,17 +3210,17 @@ class HistoricalStockUniverseBacktester:
                     else:
                         r_ceilings = {
                             "BULL_LOW_VOL": 1.00,
-                            "BULL_HIGH_VOL": 0.85,
-                            "SIDEWAYS_LOW_VOL": 0.80,
-                            "SIDEWAYS_HIGH_VOL": 0.55,
-                            "BEAR_LOW_VOL": 0.40,
+                            "BULL_HIGH_VOL": 0.95,
+                            "SIDEWAYS_LOW_VOL": 0.92,
+                            "SIDEWAYS_HIGH_VOL": 0.72,
+                            "BEAR_LOW_VOL": 0.50,
                             "BEAR_HIGH_VOL": 0.30,
                             "CRISIS": 0.20,
                         }
-                        reg_scale_r = r_ceilings.get(r_u, 0.55)
-                        if self.enable_sma200_gating and valid_r > 0 and mkt_pct_r < 0.58:
-                            if mkt_pct_r >= 0.45:
-                                reg_scale_r = min(reg_scale_r, 0.35 + 0.65 * ((mkt_pct_r - 0.45) / 0.13))
+                        reg_scale_r = r_ceilings.get(r_u, 0.65)
+                        if self.enable_sma200_gating and valid_r > 0 and mkt_pct_r < 0.50:
+                            if mkt_pct_r >= 0.35:
+                                reg_scale_r = min(reg_scale_r, 0.55 + 0.45 * ((mkt_pct_r - 0.35) / 0.15))
                             else:
                                 reg_scale_r = min(reg_scale_r, 0.35)
                     if reg_scale_r < 0.80:
@@ -3172,8 +3231,6 @@ class HistoricalStockUniverseBacktester:
                         deploy_w = min(pending_redeploy_w, max(0.0, reg_scale_r - cur_gross_r), max(0.0, 1.0 - cur_gross_r))
                     if deploy_w >= 0.01:
                         eff_hw_r = horizon_weights
-                        if eff_hw_r is None and target_horizon is None and self.rebalance_freq_days >= 10:
-                            eff_hw_r = {20: 0.30, 60: 0.40, 120: 0.30}
                         scores_r = self.compute_alpha_scores(
                             cur_date,
                             reg_r,
@@ -3182,9 +3239,9 @@ class HistoricalStockUniverseBacktester:
                             horizon_weights=eff_hw_r,
                             regime_probs=(macro_r.get("regime_probs") if isinstance(macro_r, dict) else None),
                         )
-                        eff_k_r = int(self.top_k)
+                        eff_k_r = max(int(self.top_k), 26)
                         if eff_k_r * self.max_stock_weight <= 1.0 + 1e-6:
-                            eff_k_r = max(eff_k_r, int(math.ceil(1.10 / max(self.max_stock_weight, 0.01))))
+                            eff_k_r = max(eff_k_r, int(math.ceil(1.20 / max(self.max_stock_weight, 0.01))))
                         elig_r = [
                             (s, sc) for s, sc in scores_r.items()
                             if stop_cooldown.get(s, -1) <= i
@@ -3192,12 +3249,13 @@ class HistoricalStockUniverseBacktester:
                         ]
                         elig_r.sort(key=lambda x: x[1], reverse=True)
                         elig_r = elig_r[:eff_k_r]
-                        redeploy_target_w = dict(current_holdings)
+                        _rd_cap = min(self.max_stock_weight, max(0.032, self.max_stock_weight - 0.0065)) if self.max_stock_weight <= 0.15 else self.max_stock_weight
+                        redeploy_target_w = {hs: min(_rd_cap, float(hw)) for hs, hw in current_holdings.items()}
                         sec_cur_r: Dict[str, float] = {}
                         for hs, hw in redeploy_target_w.items():
                             hsec = p.sector_map.get(hs, "Industrials")
                             sec_cur_r[hsec] = sec_cur_r.get(hsec, 0.0) + hw
-                        sec_cap_r = max(0.0, self.max_sector_weight - 1e-4)
+                        sec_cap_r = max(0.0, self.max_sector_weight - 0.008) if self.max_sector_weight <= 0.35 else float(self.max_sector_weight)
                         rem_deploy = deploy_w
                         for cand_s, _ in [(cs, sc) for cs, sc in elig_r if cs not in current_holdings]:
                             if rem_deploy <= 1e-6:
@@ -3205,7 +3263,7 @@ class HistoricalStockUniverseBacktester:
                             if stop_cooldown.get(cand_s, -1) > i:
                                 continue
                             c_sec = p.sector_map.get(cand_s, "Industrials")
-                            s_room = max(0.0, self.max_stock_weight - redeploy_target_w.get(cand_s, 0.0))
+                            s_room = max(0.0, _rd_cap - redeploy_target_w.get(cand_s, 0.0))
                             sec_room = max(0.0, sec_cap_r - sec_cur_r.get(c_sec, 0.0))
                             add_w = min(rem_deploy, s_room, sec_room)
                             if add_w > 1e-6:

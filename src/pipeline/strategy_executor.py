@@ -348,9 +348,12 @@ class AlphaStrategyExecutor:
             arm_fund=ctx.arm_fund
         )
 
-        def _ensure_complete_strategy_df(df_res: pd.DataFrame, spec: StrategySpec) -> pd.DataFrame:
+        def _ensure_complete_strategy_df(df_res: pd.DataFrame, spec: StrategySpec, preserve_nan: bool = True) -> pd.DataFrame:
             u_syms = [str(s) for s in ctx.symbols_list] if ctx.symbols_list else []
-            if not u_syms:
+            if not u_syms and preserve_nan:
+                if not isinstance(df_res, pd.DataFrame) or df_res.empty:
+                    return pd.DataFrame()
+            elif not u_syms:
                 return df_res if isinstance(df_res, pd.DataFrame) else pd.DataFrame()
 
             def _fallback_score_for_sym(s: str) -> float:
@@ -368,6 +371,11 @@ class AlphaStrategyExecutor:
                 return 0.50
 
             if not isinstance(df_res, pd.DataFrame) or df_res.empty or 'symbol' not in df_res.columns:
+                if preserve_nan:
+                    cols = ['symbol', spec.col]
+                    if spec.key == 'factor_neutralized' and 'neutralized_score' not in cols:
+                        cols.append('neutralized_score')
+                    return pd.DataFrame(columns=cols)
                 rows = [{'symbol': s, spec.col: _fallback_score_for_sym(s)} for s in u_syms]
                 out_df = pd.DataFrame(rows)
                 if spec.key == 'factor_neutralized' and 'neutralized_score' not in out_df.columns:
@@ -388,28 +396,36 @@ class AlphaStrategyExecutor:
                     if num_cols:
                         df_out[spec.col] = pd.to_numeric(df_out[num_cols[-1]], errors='coerce')
                     else:
-                        df_out[spec.col] = 0.50
+                        df_out[spec.col] = np.nan if preserve_nan else 0.50
 
-            df_out[spec.col] = pd.to_numeric(df_out[spec.col], errors='coerce')
-            # Scale [0, 100] scores down to [0, 1] if needed
-            max_v = df_out[spec.col].max()
-            if pd.notna(max_v) and max_v > 1.5:
+            df_out[spec.col] = pd.to_numeric(df_out[spec.col], errors='coerce').astype(np.float64)
+            df_out[spec.col] = df_out[spec.col].where(np.isfinite(df_out[spec.col]), np.nan)
+
+            # Scale [0, 100] scores down to [0, 1] if needed using finite values only
+            finite_vals = df_out[spec.col].dropna()
+            if not finite_vals.empty and float(finite_vals.max()) > 1.5:
                 df_out[spec.col] = df_out[spec.col] / 100.0
 
-            existing_syms = set(df_out['symbol'].tolist())
-            missing_syms = [s for s in u_syms if s not in existing_syms]
-            if missing_syms:
-                missing_df = pd.DataFrame([
-                    {'symbol': s, spec.col: _fallback_score_for_sym(s)}
-                    for s in missing_syms
-                ])
-                df_out = pd.concat([df_out, missing_df], ignore_index=True)
+            if preserve_nan:
+                valid_m = df_out[spec.col].notna() & np.isfinite(df_out[spec.col])
+                if valid_m.any():
+                    df_out.loc[valid_m, spec.col] = df_out.loc[valid_m, spec.col].clip(0.05, 0.98)
+            else:
+                existing_syms = set(df_out['symbol'].tolist())
+                missing_syms = [s for s in u_syms if s not in existing_syms]
+                if missing_syms:
+                    missing_df = pd.DataFrame([
+                        {'symbol': s, spec.col: _fallback_score_for_sym(s)}
+                        for s in missing_syms
+                    ])
+                    df_out = pd.concat([df_out, missing_df], ignore_index=True)
 
-            na_mask = df_out[spec.col].isna() | ~np.isfinite(df_out[spec.col])
-            if na_mask.any():
-                df_out.loc[na_mask, spec.col] = df_out.loc[na_mask, 'symbol'].map(_fallback_score_for_sym)
+                na_mask = df_out[spec.col].isna() | ~np.isfinite(df_out[spec.col])
+                if na_mask.any():
+                    df_out.loc[na_mask, spec.col] = df_out.loc[na_mask, 'symbol'].map(_fallback_score_for_sym)
 
-            df_out[spec.col] = df_out[spec.col].clip(0.05, 0.98)
+                df_out[spec.col] = df_out[spec.col].clip(0.05, 0.98)
+
             if spec.key == 'factor_neutralized' and 'neutralized_score' not in df_out.columns:
                 df_out['neutralized_score'] = df_out[spec.col]
             return df_out
@@ -419,7 +435,7 @@ class AlphaStrategyExecutor:
             try:
                 df_res = spec.evaluator(ctx)
                 if fallback_on_error or (isinstance(df_res, pd.DataFrame) and not df_res.empty):
-                    df_res = _ensure_complete_strategy_df(df_res, spec)
+                    df_res = _ensure_complete_strategy_df(df_res, spec, preserve_nan=not fallback_on_error)
                 elif not isinstance(df_res, pd.DataFrame):
                     df_res = pd.DataFrame()
                 elapsed = time.time() - t0
@@ -428,7 +444,7 @@ class AlphaStrategyExecutor:
                 elapsed = time.time() - t0
                 if fallback_on_error:
                     logger.warning(f"[STRATEGY EXECUTOR] Strategy '{spec.key}' ({spec.name}) failed: {err}. Applying momentum fallback.")
-                    df_res = _ensure_complete_strategy_df(pd.DataFrame(), spec)
+                    df_res = _ensure_complete_strategy_df(pd.DataFrame(), spec, preserve_nan=False)
                 else:
                     logger.warning(f"[STRATEGY EXECUTOR] Strategy '{spec.key}' ({spec.name}) failed: {err}")
                     df_res = pd.DataFrame()
@@ -466,6 +482,8 @@ class AlphaStrategyExecutor:
                         break
 
             if target_col in df_s.columns:
+                if pd.to_numeric(df_s[target_col], errors='coerce').dropna().empty:
+                    continue
                 save_strategy_predictions_report(
                     df_strat=df_s,
                     score_col=target_col,
@@ -483,7 +501,14 @@ class AlphaStrategyExecutor:
 
         def _eval_lstm(ctx: PipelineStrategyContext) -> pd.DataFrame:
             if hasattr(ctx.model, "predict_lstm"):
-                return ctx.model.predict_lstm(ctx.infer_data_dict, horizon=20)
+                try:
+                    return ctx.model.predict_lstm(
+                        ctx.infer_data_dict,
+                        horizons=(20, 60, 120),
+                        indicator_df=ctx.indicator_infer,
+                    )
+                except TypeError:
+                    return ctx.model.predict_lstm(ctx.infer_data_dict, horizon=20)
             from src.ai.ml_strategy_adapters import LSTMStrategyAdapter
             return LSTMStrategyAdapter(model_instance=ctx.model, config=ctx.cfg).compute_scores(ctx.infer_data_dict)
 

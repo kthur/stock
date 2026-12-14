@@ -79,7 +79,11 @@ class TestHistorical30YrBacktesterUnit(unittest.TestCase):
         self.assertIsNotNone(r_mat)
         self.assertEqual(len(p_mat), len(r_mat))
         self.assertTrue(all(c in p_mat.columns for c in self.backtester.TARGET_MARKETS))
-        self.assertTrue(np.all(p_mat.values > 0.0), "All asset prices must be strictly positive")
+        # Leading NaNs prior to a market's first trading date are causally preserved (no future-bar backward-fill);
+        # all realized (non-NaN) asset prices must be strictly positive.
+        valid_prices = p_mat.values[~np.isnan(p_mat.values)]
+        self.assertGreater(len(valid_prices), 0)
+        self.assertTrue(np.all(valid_prices > 0.0), "All realized asset prices must be strictly positive")
         self.assertFalse(np.isnan(r_mat.values).any(), "Return matrix must contain zero NaNs")
 
     def test_2d_regime_classification_states(self) -> None:

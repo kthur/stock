@@ -447,7 +447,7 @@ def apply_geographical_shift(
     US macro indicators are shifted by +1 business day when aligned with KRX trading dates.
     """
     us_shifted = us_series.shift(1)
-    aligned = us_shifted.reindex(krx_calendar).ffill().bfill()
+    aligned = us_shifted.reindex(krx_calendar).ffill()
     return aligned
 
 
@@ -475,6 +475,7 @@ class HistoricalDataPipeline:
         """
         self.use_cache = use_cache
         self.auto_download = auto_download
+        self.synthetic_rows: int = 0
 
         # Resolve project root and paths
         curr_dir = os.path.dirname(os.path.abspath(__file__))
@@ -501,6 +502,36 @@ class HistoricalDataPipeline:
         ])
 
         logger.info("HistoricalDataPipeline initialized with cache_dir=%s", self.cache_dir)
+
+    def get_synthetic_row_count(self) -> int:
+        """Returns the number of synthetic fallback rows generated during the last load."""
+        return int(self.synthetic_rows)
+
+    def _provenance_file(self) -> str:
+        return os.path.join(self.cache_dir, "cache_provenance.json")
+
+    def _read_cache_provenance(self) -> Dict[str, Any]:
+        p_path = self._provenance_file()
+        if not os.path.exists(p_path):
+            return {}
+        try:
+            import json
+            with open(p_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            return data if isinstance(data, dict) else {}
+        except Exception:
+            return {}
+
+    def _write_cache_provenance(self, updates: Dict[str, Any]) -> None:
+        import json
+        p_path = self._provenance_file()
+        data = self._read_cache_provenance()
+        data.update(updates)
+        try:
+            with open(p_path, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2)
+        except Exception as exc:
+            logger.debug("Failed writing cache provenance sidecar %s: %s", p_path, exc)
 
     def _find_file(self, candidates: List[str]) -> Optional[str]:
         for c in candidates:
@@ -532,6 +563,7 @@ class HistoricalDataPipeline:
         """
         markets = ["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"]
         panel_dict = CaseInsensitiveDict()
+        self.synthetic_rows = 0
 
         # Check if all 5 cached panels exist
         all_cached = True
@@ -543,6 +575,11 @@ class HistoricalDataPipeline:
 
         if self.use_cache and all_cached and not force_refresh:
             logger.info("Loading 30-year panels from local cache: %s", self.cache_dir)
+            prov = self._read_cache_provenance()
+            if "panel_total_synthetic_rows" in prov:
+                self.synthetic_rows = int(prov["panel_total_synthetic_rows"])
+            else:
+                self.synthetic_rows = int(prov.get("macro_synthetic_rows", 0)) + int(prov.get("panel_synthetic_rows", 0))
             for m in markets:
                 p_file = os.path.join(self.cache_dir, f"{m.lower()}_panel.parquet")
                 df = pd.read_parquet(p_file)
@@ -554,6 +591,7 @@ class HistoricalDataPipeline:
         # Build or re-fetch panels
         logger.info("Building 30-year panels (1996–2026)...")
         macro_df = self.load_macro_series(start_date="1996-01-01", end_date=end_date, force_refresh=force_refresh)
+        macro_syn = int(self.synthetic_rows)
 
         for m in markets:
             df = self._build_market_panel(m, macro_df, start_date="1996-01-01", end_date=end_date)
@@ -562,6 +600,13 @@ class HistoricalDataPipeline:
             df.to_parquet(p_file)
             # Slice requested dates
             panel_dict[m] = self._slice_date_range(df, start_date, end_date)
+
+        panel_only_syn = max(0, int(self.synthetic_rows) - macro_syn)
+        self._write_cache_provenance({
+            "macro_synthetic_rows": macro_syn,
+            "panel_synthetic_rows": panel_only_syn,
+            "panel_total_synthetic_rows": int(self.synthetic_rows),
+        })
 
         return panel_dict
 
@@ -590,8 +635,11 @@ class HistoricalDataPipeline:
         """
         Loads 30-year daily macro indicator series (VIX, US10Y, USDKRW, WTI, SOX).
         """
+        self.synthetic_rows = 0
         cache_file = os.path.join(self.cache_dir, "macro_series.parquet")
         if self.use_cache and os.path.exists(cache_file) and not force_refresh:
+            prov = self._read_cache_provenance()
+            self.synthetic_rows = int(prov.get("macro_synthetic_rows", 0))
             df = pd.read_parquet(cache_file)
             return self._slice_date_range(df, start_date, end_date)
 
@@ -607,8 +655,19 @@ class HistoricalDataPipeline:
         macro_df.index = pd.to_datetime(macro_df.index)
         macro_df = macro_df.sort_index()
 
-        # Handle non-trading days forward-fill, then backfill
-        macro_df = macro_df.ffill().bfill()
+        # Handle non-trading days strictly causally with forward-fill and neutral priors
+        macro_df = macro_df.ffill()
+        _macro_priors = {
+            "vix": 18.0,
+            "us10y": 4.0,
+            "usdkrw": 1100.0,
+            "wti": 30.0,
+            "sox": 200.0,
+        }
+        for col_m, prior_v in _macro_priors.items():
+            if col_m in macro_df.columns:
+                macro_df[col_m] = macro_df[col_m].fillna(prior_v)
+        macro_df = macro_df.fillna(0.0)
 
         # Compute percentage changes
         for col in list(macro_df.columns):
@@ -621,6 +680,7 @@ class HistoricalDataPipeline:
 
         # Save to cache
         macro_df.to_parquet(cache_file)
+        self._write_cache_provenance({"macro_synthetic_rows": int(self.synthetic_rows)})
         return self._slice_date_range(macro_df, start_date, end_date)
 
     def load_market_universe(
@@ -733,7 +793,8 @@ class HistoricalDataPipeline:
             # Geographic Shift (+1d): US macro indicators shifted by +1 day for KRX trading calendar
             aligned_macro = apply_geographical_shift(macro_df, df.index)
         else:
-            aligned_macro = macro_df.reindex(df.index).ffill().bfill()
+            aligned_macro = macro_df.reindex(df.index).ffill()
+        aligned_macro = aligned_macro.fillna(0.0)
 
         # Merge macro columns into market panel
         for col in aligned_macro.columns:
@@ -760,8 +821,8 @@ class HistoricalDataPipeline:
         df["volatility_20d_lag1"] = df["return_lag1"].rolling(20, min_periods=5).std().fillna(0.0) * math.sqrt(252)
         df["momentum_20d_lag1"] = (df["close_lag1"] / df["close_lag1"].shift(20) - 1.0).fillna(0.0)
 
-        # Forward fill any initial bar artifacts
-        df = df.ffill().bfill()
+        # Forward fill any initial bar artifacts strictly causally (no temporal backward fill)
+        df = df.ffill().fillna(0.0)
 
         # Ensure index is monotonically increasing DatetimeIndex
         df.index = pd.to_datetime(df.index)
@@ -939,6 +1000,7 @@ class HistoricalDataPipeline:
         """
         dates = pd.date_range(start_date, end_date, freq="B")
         n = len(dates)
+        self.synthetic_rows += int(n)
         np.random.seed(42 + hash(ticker) % 1000)
 
         # Base price anchors mapped to canonical market levels and primary ticker aliases
@@ -1011,6 +1073,7 @@ class HistoricalDataPipeline:
         """
         dates = pd.date_range(start_date, end_date, freq="B")
         n = len(dates)
+        self.synthetic_rows += int(n)
         np.random.seed(101 + hash(ticker) % 1000)
 
         sym_upper = str(ticker).upper()

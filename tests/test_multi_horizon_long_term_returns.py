@@ -52,9 +52,9 @@ def _make_ohlcv(seed: int = 42, n: int = 260, drift: float = 0.0008, vol: float 
 
 class TestR1MultiHorizonEnsemble:
     def test_regime_horizon_weights_and_resolution(self):
-        assert EnsembleScoringEngine.MULTI_HORIZON_TARGETS == (5, 10, 20, 60, 120)
+        assert EnsembleScoringEngine.MULTI_HORIZON_TARGETS == (5, 10, 20, 30, 60, 120, 200)
         for regime, hw in EnsembleScoringEngine.REGIME_HORIZON_WEIGHTS.items():
-            assert set(hw.keys()) == {5, 10, 20, 60, 120}, f"Bad keys for {regime}"
+            assert set(hw.keys()) == {5, 10, 20, 30, 60, 120, 200}, f"Bad keys for {regime}"
             assert abs(sum(hw.values()) - 1.0) < 1e-6, f"Weights do not sum to 1.0 for {regime}"
 
         assert EnsembleScoringEngine.parse_target_horizon(None) is None
@@ -145,6 +145,47 @@ class TestR1MultiHorizonEnsemble:
             target_horizon=None,
         )
         assert not out_pipe.empty and out_pipe.attrs.get("effective_horizon_days", 0.0) > 25.0
+
+    def test_f4_30d_200d_dispersion_scaling_and_tier_balance(self):
+        engine = EnsembleScoringEngine()
+        # Verify 200d compounders remain discriminated across top decile without saturating at 1.0
+        n = 20
+        reg_df = pd.DataFrame(
+            {
+                "symbol": [f"CMP_{i:02d}" for i in range(n)],
+                "market": ["SP500"] * n,
+                "volatility_20d": np.linspace(0.012, 0.032, n),
+                "expected_return_5d": np.full(n, 0.005),
+                "expected_return_10d": np.full(n, 0.010),
+                "expected_return_20d": np.linspace(0.01, 0.08, n),
+                "expected_return_30d": np.linspace(0.02, 0.14, n),
+                "expected_return_60d": np.linspace(0.04, 0.28, n),
+                "expected_return_120d": np.linspace(0.06, 0.45, n),
+                "expected_return_200d": np.linspace(0.08, 0.85, n),
+            }
+        )
+        hw = engine.get_regime_horizon_weights("BULL_LOW_VOL")
+        blended, found_h = engine._blend_multi_horizon_regression(reg_df, hw)
+        assert 30 in found_h and 200 in found_h
+        assert blended is not None and blended.notna().all()
+        assert blended.iloc[-1] > blended.iloc[-2] > blended.iloc[-3]
+        assert blended.iloc[-1] < 0.9999
+
+        # Zero-return neutrality under heteroskedastic volatility_20d
+        zero_df = reg_df.copy()
+        for h in (5, 10, 20, 30, 60, 120, 200):
+            zero_df[f"expected_return_{h}d"] = 0.0
+        zero_blended, _ = engine._blend_multi_horizon_regression(zero_df, hw)
+        assert zero_blended is not None
+        np.testing.assert_allclose(zero_blended.to_numpy(dtype=float), 0.50, atol=1e-9)
+
+        # Tier balance restoration in Bull / Sideways
+        tw_bull = engine.get_regime_adaptive_tier_weights("BULL_LOW_VOL")
+        tw_side = engine.get_regime_adaptive_tier_weights("SIDEWAYS_LOW_VOL")
+        assert tw_bull["slow"] >= 0.32 and tw_bull["fast"] >= 0.25
+        assert tw_side["slow"] >= 0.32
+        assert abs(sum(tw_bull.values()) - 1.0) < 1e-8
+        assert abs(sum(tw_side.values()) - 1.0) < 1e-8
 
 
 class TestR1MultiHorizonAllocators:

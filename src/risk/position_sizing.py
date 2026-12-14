@@ -64,7 +64,8 @@ class PortfolioAllocator:
                  max_sector_exposure: float = 0.30,
                  target_horizon: Optional[Union[int, str]] = None,
                  use_kelly: bool = True,
-                 kelly_fraction: float = 0.5):
+                 kelly_fraction: float = 0.5,
+                 config: Optional[Any] = None):
         s_single = float(max_single_position) if (max_single_position is not None and np.isfinite(max_single_position)) else 0.15
         s_single = s_single / 100.0 if s_single > 1.0 else s_single
         self.max_single_position = max(0.0, min(1.0, s_single))
@@ -86,6 +87,7 @@ class PortfolioAllocator:
         self.use_kelly = bool(use_kelly)
         s_kelly = float(kelly_fraction) if (kelly_fraction is not None and np.isfinite(kelly_fraction)) else 0.5
         self.kelly_fraction = max(0.05, min(2.0, s_kelly))
+        self.config = config
 
     def compute_market_budgets(self,
                                regime: Optional[Any] = None,
@@ -320,9 +322,25 @@ class PortfolioAllocator:
             DataFrame with columns ['symbol', 'market', 'predicted_return', 'volatility',
                                     'raw_score', 'weight', 'market_budget', 'allocation_amount']
         """
+        _raw_unit = str(getattr(predictions_df, "attrs", {}).get("expected_return_unit", "") or "").strip().lower()
+        if _raw_unit in ("pct", "percent", "percentage"):
+            _input_unit = "pct"
+            _unit_explicit = True
+        elif _raw_unit == "decimal":
+            _input_unit = "decimal"
+            _unit_explicit = True
+        elif "ensemble_expected_return" in predictions_df.columns and "expected_excess_return_bps" in predictions_df.columns:
+            _input_unit = "pct"
+            _unit_explicit = False
+        else:
+            _input_unit = "decimal"
+            _unit_explicit = False
+
         if predictions_df.empty or not prices_dict or self.max_total_allocation <= 0.0 or self.max_single_position <= 0.0:
             logger.warning("Empty predictions, prices_dict, or zero allocation limit. Allocation skipped.")
-            return pd.DataFrame()
+            empty_df = pd.DataFrame()
+            empty_df.attrs["predicted_return_unit"] = _input_unit
+            return empty_df
 
         if use_kelly is None:
             use_kelly = self.use_kelly
@@ -367,13 +385,31 @@ class PortfolioAllocator:
             numeric_cols = [c for c in work_df.columns if isinstance(c, (int, float))]
             if not numeric_cols:
                 logger.error("No numeric prediction horizons found in DataFrame.")
-                return pd.DataFrame()
+                empty_df = pd.DataFrame()
+                empty_df.attrs["predicted_return_unit"] = _input_unit
+                return empty_df
             target_ref = self._explicit_target_horizon if self._explicit_target_horizon is not None else self.target_horizon
             horizon_col = min(numeric_cols, key=lambda x: abs(x - target_ref))
             eff_horizon_days = float(horizon_col) if isinstance(horizon_col, (int, float)) and horizon_col > 0 else float(self.target_horizon)
             logger.warning(f"Horizon {target_ref}d not found. Falling back to {horizon_col}d.")
         elif isinstance(horizon_col, (int, float)) and not is_multi_horizon_blend:
             eff_horizon_days = float(max(1, int(horizon_col)))
+
+        if not _unit_explicit and _input_unit == "decimal":
+            _cols_to_check = []
+            if is_multi_horizon_blend:
+                for _h in found_h:
+                    for _cand in (f"expected_return_{_h}d", _h, str(_h)):
+                        if _cand in predictions_df.columns:
+                            _cols_to_check.append(predictions_df[_cand])
+                            break
+            if horizon_col in work_df.columns:
+                _cols_to_check.append(work_df[horizon_col])
+            for _raw_s in _cols_to_check:
+                _col_nums = pd.to_numeric(_raw_s, errors='coerce')
+                if bool((_col_nums.abs() > 1.0).any()):
+                    _input_unit = "pct"
+                    break
 
         sym_col = next((c for c in work_df.columns if str(c).lower() in ('symbol', 'ticker')), 'symbol')
         records = []
@@ -414,7 +450,13 @@ class PortfolioAllocator:
             if isinstance(volume_series, pd.DataFrame):
                 volume_series = volume_series.iloc[:, 0]
 
-            if volume_series is not None and len(volume_series) >= 20:
+            if self.config is not None and hasattr(self.config, "get_one_way_cost_bps"):
+                _mkt_raw = r_dict.get(market_col) if (market_col and market_col in r_dict and r_dict.get(market_col)) else None
+                if not _mkt_raw:
+                    _s_u = str(sym).upper()
+                    _mkt_raw = "KOSPI" if (_s_u.isdigit() or _s_u.endswith((".KS", ".KQ"))) else "SP500"
+                cost = max(0.0, 2.0 * float(self.config.get_one_way_cost_bps(str(_mkt_raw))) / 10_000.0)
+            elif volume_series is not None and len(volume_series) >= 20:
                 avg_vol = float(volume_series.tail(20).mean())
                 last_price = float(close.iloc[-1])
                 daily_val = avg_vol * last_price
@@ -439,7 +481,12 @@ class PortfolioAllocator:
             if is_net:
                 net_pred_ret = pred_ret
             else:
-                eff_cost = cost if pred_ret <= 1.0 else (cost * 100.0)
+                if _input_unit == "pct":
+                    eff_cost = cost * 100.0
+                elif _unit_explicit:
+                    eff_cost = cost
+                else:
+                    eff_cost = cost if pred_ret <= 1.0 else (cost * 100.0)
                 net_pred_ret = pred_ret - eff_cost
             if net_pred_ret <= 0:
                 continue
@@ -456,16 +503,19 @@ class PortfolioAllocator:
 
         if not records:
             logger.warning("No symbols with positive predicted returns and sufficient price data.")
-            return pd.DataFrame()
+            empty_df = pd.DataFrame()
+            empty_df.attrs["predicted_return_unit"] = _input_unit
+            return empty_df
 
         df_candidates = pd.DataFrame(records)
+        net_ret_for_sizing = (df_candidates['net_return'] / 100.0) if _input_unit == "pct" else df_candidates['net_return']
 
         # ── Layer 1 + 2: Market Budget 계산 ──────────────────────────────────
         market_budgets = self.compute_market_budgets(regime=regime, decoupling_info=decoupling_info)
 
         # 종목별 시장 레이블 매핑 (predictions_df에 market 컬럼이 있을 경우 활용)
-        if market_col and market_col in predictions_df.columns:
-            sym_to_market = predictions_df.set_index('symbol')[market_col].to_dict()
+        if market_col and market_col in predictions_df.columns and sym_col in predictions_df.columns:
+            sym_to_market = predictions_df.set_index(sym_col)[market_col].to_dict()
             df_candidates['market'] = df_candidates['symbol'].map(sym_to_market).fillna('KOSPI')
         else:
             df_candidates['market'] = 'KOSPI'  # 기본값
@@ -521,7 +571,7 @@ class PortfolioAllocator:
                 else:
                     cov_mat = np.eye(len(symbols)) * 0.0004
 
-            df_candidates['raw_score'] = df_candidates['net_return'] / (df_candidates['volatility'] * np.sqrt(eff_horizon_days))
+            df_candidates['raw_score'] = net_ret_for_sizing / (df_candidates['volatility'] * np.sqrt(eff_horizon_days))
             if len(symbols) > 1 and 'cov_mat' in locals() and cov_mat.shape == (len(symbols), len(symbols)):
                 if np.any(np.isnan(cov_mat)):
                     np.fill_diagonal(cov_mat, np.nan_to_num(np.diag(cov_mat), nan=1e-4))
@@ -544,9 +594,9 @@ class PortfolioAllocator:
             # Target Volatility Scaling (15% target annualized vol anchoring)
             ann_vol = vols * np.sqrt(252)
             vol_scale = np.clip(0.15 / np.maximum(ann_vol, 0.05), 0.30, 2.0)
-            df_candidates['raw_score'] = kelly_fraction * (df_candidates['net_return'] / var_horizon) * vol_scale
+            df_candidates['raw_score'] = kelly_fraction * (net_ret_for_sizing / var_horizon) * vol_scale
         else:
-            df_candidates['raw_score'] = df_candidates['net_return'] / (df_candidates['volatility'] * np.sqrt(eff_horizon_days))
+            df_candidates['raw_score'] = net_ret_for_sizing / (df_candidates['volatility'] * np.sqrt(eff_horizon_days))
 
         # Resolve Regime-Adaptive Max Candidates, Effective Max Allocation, & Minimum Position Threshold
         regime_str = str(regime).upper() if regime is not None else ""
@@ -569,7 +619,7 @@ class PortfolioAllocator:
         if use_conviction:
             # Conviction Alpha Precision Sizing (Information Ratio Maximizer)
             conv_w = self.calculate_conviction_alpha_weights(
-                expected_returns=df_candidates['net_return'].values,
+                expected_returns=net_ret_for_sizing.loc[df_candidates.index].values,
                 volatilities=df_candidates['volatility'].values,
                 gamma=1.5,
                 max_single_cap=self.max_single_position
@@ -691,7 +741,9 @@ class PortfolioAllocator:
             df_candidates['is_executable'] = True
             df_candidates['allocation_amount'] = df_candidates['weight'] * total_portfolio_value
 
-        return df_candidates.sort_values('weight', ascending=False).reset_index(drop=True)
+        out_df = df_candidates.sort_values('weight', ascending=False).reset_index(drop=True)
+        out_df.attrs['predicted_return_unit'] = _input_unit
+        return out_df
 
     def allocate_black_litterman(
         self,
@@ -699,7 +751,8 @@ class PortfolioAllocator:
         predicted_returns: Dict[str, float],
         total_portfolio_value: float = 100_000_000,
         tau: float = 0.05,
-        risk_aversion: float = 2.5
+        risk_aversion: float = 2.5,
+        returns_are_percentage: Optional[bool] = None,
     ) -> pd.DataFrame:
         """
         Calculates Black-Litterman optimal asset allocation weights.
@@ -738,7 +791,8 @@ class PortfolioAllocator:
             predicted_returns=np.array(preds),
             prior_weights=prior_weights,
             risk_aversion=risk_aversion,
-            tau=tau
+            tau=tau,
+            returns_are_percentage=returns_are_percentage,
         )
 
         latest_prices = []

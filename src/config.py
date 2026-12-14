@@ -453,9 +453,42 @@ class TradingConfig:
     def get_update_interval(self) -> int:
         return int(str(self.update_interval).strip())
 
+    def _get_market_info(self, market: str) -> Optional[dict]:
+        """Resolve market cost registry entry, honoring runtime MARKET_COSTS_JSON overrides."""
+        mkt = str(market).strip().upper()
+        env_costs = os.environ.get("MARKET_COSTS_JSON")
+        if env_costs:
+            try:
+                custom_costs = json.loads(env_costs)
+                if isinstance(custom_costs, dict):
+                    base_info = dict(_MARKET_LOOKUP.get(mkt, {}))
+                    for k_m, cfg_m in custom_costs.items():
+                        if not isinstance(cfg_m, dict):
+                            continue
+                        k_u = str(k_m).strip().upper()
+                        aliases = tuple(str(a).strip().upper() for a in MARKET_COST_REGISTRY.get(k_u, {}).get('aliases', ()))
+                        if k_u == mkt or mkt in aliases:
+                            base_info.update(cfg_m)
+                            return base_info
+            except Exception:
+                pass
+        return _MARKET_LOOKUP.get(mkt)
+
     def get_base_spread(self, market: str) -> float:
         """Return baseline bid-ask spread ratio for a given market from declarative registry."""
         mkt = str(market).strip().upper()
+        # Check runtime MARKET_COSTS_JSON override first if explicitly set
+        env_costs = os.environ.get("MARKET_COSTS_JSON")
+        if env_costs:
+            info_env = self._get_market_info(mkt)
+            if info_env and 'spread_bps' in info_env:
+                try:
+                    v_env = float(info_env['spread_bps'])
+                    if math.isfinite(v_env):
+                        return v_env
+                except (ValueError, TypeError):
+                    pass
+
         # Direct override attributes take precedence for core markets
         if mkt in ('KOSPI', 'KRX'):
             return self.base_spread_kospi
@@ -468,7 +501,7 @@ class TradingConfig:
         if mkt in ('SP500', 'S&P500', 'NYSE', 'US'):
             return self.base_spread_sp500
 
-        info = _MARKET_LOOKUP.get(mkt)
+        info = self._get_market_info(mkt)
         if info and 'spread_bps' in info:
             try:
                 v = float(info['spread_bps'])
@@ -480,7 +513,7 @@ class TradingConfig:
     def get_stt_tax(self, market: str) -> float:
         """Return sell-side securities transaction tax (STT) / Stamp duty for a given market."""
         mkt = str(market).strip().upper()
-        info = _MARKET_LOOKUP.get(mkt)
+        info = self._get_market_info(mkt)
         if info and 'stt' in info:
             try:
                 v = float(info['stt'])
@@ -492,7 +525,7 @@ class TradingConfig:
     def get_brokerage_fee(self, market: str) -> float:
         """Return one-way estimated brokerage fee ratio for a given market."""
         mkt = str(market).strip().upper()
-        info = _MARKET_LOOKUP.get(mkt)
+        info = self._get_market_info(mkt)
         if info and 'brokerage' in info:
             try:
                 v = float(info['brokerage'])
@@ -506,6 +539,79 @@ class TradingConfig:
         if mkt in ('VIETNAM', 'VIETNAM_HOSE', 'HOSE', 'BRAZIL', 'BRAZIL_B3'):
             return 0.0010
         return 0.0005
+
+    def get_order_size(self, market: str) -> float:
+        """Return assumed order size Q in local market currency for impact modeling."""
+        mkt = str(market).strip().upper()
+        info = self._get_market_info(mkt)
+        if info and 'order_size' in info:
+            try:
+                v = float(info['order_size'])
+                if math.isfinite(v) and v > 0:
+                    return v
+            except (ValueError, TypeError):
+                pass
+        if mkt in ('KOSPI', 'KOSDAQ', 'KRX'):
+            return float(self.order_size_krx)
+        if mkt in ('SP500', 'S&P500', 'NYSE', 'US', 'AMEX', 'NASDAQ', 'RUSSELL2000', 'RUSSELL'):
+            return float(self.order_size_sp500)
+        intl_order_sizes = {
+            'CHINA_SSE': 50_000.0, 'CHINA_SZSE': 50_000.0, 'SSE': 50_000.0, 'SZSE': 50_000.0, 'CHINA': 50_000.0, 'CSI300': 50_000.0,
+            'JAPAN_TSE': 50_000.0, 'JAPAN': 50_000.0, 'TSE': 50_000.0, 'NIKKEI': 50_000.0, 'TOPIX': 50_000.0,
+            'INDIA_NSE': 30_000.0, 'INDIA_BSE': 30_000.0, 'INDIA': 30_000.0, 'NSE': 30_000.0, 'BSE': 30_000.0, 'NIFTY50': 30_000.0, 'SENSEX': 30_000.0,
+            'EUROPE_STOXX': 50_000.0, 'EUROPE': 50_000.0, 'STOXX': 50_000.0, 'DAX': 50_000.0, 'FTSE': 50_000.0, 'CAC': 50_000.0,
+            'VIETNAM_HOSE': 20_000.0, 'VIETNAM': 20_000.0, 'HOSE': 20_000.0, 'VN30': 20_000.0, 'HNX': 20_000.0,
+            'TAIWAN_TWSE': 40_000.0, 'TAIWAN': 40_000.0, 'TWSE': 40_000.0, 'TAIEX': 40_000.0,
+            'AUSTRALIA_ASX': 50_000.0, 'AUSTRALIA': 50_000.0, 'ASX': 50_000.0, 'ASX200': 50_000.0,
+            'BRAZIL_B3': 30_000.0, 'BRAZIL': 30_000.0, 'B3': 30_000.0, 'IBOVESPA': 30_000.0,
+            'HKEX': 50_000.0, 'HONGKONG': 50_000.0, 'HANGSENG': 50_000.0,
+            'SINGAPORE_SGX': 40_000.0, 'SINGAPORE': 40_000.0, 'SGX': 40_000.0, 'STI': 40_000.0,
+            'CANADA_TSX': 50_000.0, 'CANADA': 50_000.0, 'TSX': 50_000.0,
+        }
+        return float(intl_order_sizes.get(mkt, self.order_size_sp500))
+
+    def get_market_impact_coeff(self, market: str) -> float:
+        """Return square-root market impact coefficient Y for a given market."""
+        mkt = str(market).strip().upper()
+        info = self._get_market_info(mkt)
+        if info and 'impact_coeff' in info:
+            try:
+                v = float(info['impact_coeff'])
+                if math.isfinite(v) and v > 0:
+                    return v
+            except (ValueError, TypeError):
+                pass
+        if mkt in ('KOSPI', 'KOSDAQ', 'KRX'):
+            return float(self.market_impact_coeff_krx)
+        if mkt in ('SP500', 'S&P500', 'NYSE', 'US', 'AMEX', 'NASDAQ', 'RUSSELL2000', 'RUSSELL'):
+            return float(self.market_impact_coeff_sp500)
+        intl_impact_coeffs = {
+            'CHINA_SSE': 0.60, 'CHINA_SZSE': 0.60, 'SSE': 0.60, 'SZSE': 0.60, 'CHINA': 0.60, 'CSI300': 0.60,
+            'JAPAN_TSE': 0.50, 'JAPAN': 0.50, 'TSE': 0.50, 'NIKKEI': 0.50, 'TOPIX': 0.50,
+            'INDIA_NSE': 0.65, 'INDIA_BSE': 0.65, 'INDIA': 0.65, 'NSE': 0.65, 'BSE': 0.65, 'NIFTY50': 0.65, 'SENSEX': 0.65,
+            'EUROPE_STOXX': 0.50, 'EUROPE': 0.50, 'STOXX': 0.50, 'DAX': 0.50, 'FTSE': 0.50, 'CAC': 0.50,
+            'VIETNAM_HOSE': 0.85, 'VIETNAM': 0.85, 'HOSE': 0.85, 'VN30': 0.85, 'HNX': 0.85,
+            'TAIWAN_TWSE': 0.55, 'TAIWAN': 0.55, 'TWSE': 0.55, 'TAIEX': 0.55,
+            'AUSTRALIA_ASX': 0.50, 'AUSTRALIA': 0.50, 'ASX': 0.50, 'ASX200': 0.50,
+            'BRAZIL_B3': 0.70, 'BRAZIL': 0.70, 'B3': 0.70, 'IBOVESPA': 0.70,
+            'HKEX': 0.55, 'HONGKONG': 0.55, 'HANGSENG': 0.55,
+            'SINGAPORE_SGX': 0.55, 'SINGAPORE': 0.55, 'SGX': 0.55, 'STI': 0.55,
+            'CANADA_TSX': 0.50, 'CANADA': 0.50, 'TSX': 0.50,
+        }
+        return float(intl_impact_coeffs.get(mkt, self.market_impact_coeff_sp500))
+
+    def get_one_way_cost_bps(self, market: str, is_sell: Optional[bool] = None) -> float:
+        """Return baseline one-way transaction cost (tax/fee + half-spread) in basis points."""
+        stt = float(self.get_stt_tax(market))
+        brokerage = float(self.get_brokerage_fee(market))
+        spread = float(self.get_base_spread(market))
+        if is_sell is True:
+            tax_part = stt
+        elif is_sell is False:
+            tax_part = 0.0
+        else:
+            tax_part = 0.5 * stt
+        return float((tax_part + brokerage + 0.5 * spread) * 10_000.0)
 
     def get_market_currency(self, market: str) -> str:
         """Return base currency for a given market."""

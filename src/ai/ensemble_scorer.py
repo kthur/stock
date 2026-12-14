@@ -34,6 +34,14 @@ except ImportError:
     AlphaStrategyExecutor = None
 
 try:
+    from ..config import MARKET_COST_REGISTRY as _CONFIG_MARKET_COST_REGISTRY
+except ImportError:
+    try:
+        from src.config import MARKET_COST_REGISTRY as _CONFIG_MARKET_COST_REGISTRY
+    except ImportError:
+        _CONFIG_MARKET_COST_REGISTRY = {}
+
+try:
     from .macro_factor_timing import (
         DynamicMacroFactorTimingEngine,
         MacroFactorTimingEngine,
@@ -7187,42 +7195,46 @@ class EnsembleScoringEngine:
         ],
     }
     TIER_WEIGHTS = {'slow': 0.50, 'medium': 0.35, 'fast': 0.15}
- 
+    DEFAULT_ORDER_SIZE_KRX: float = 10_000_000.0
+    DEFAULT_ORDER_SIZE_SP500: float = 5_000.0
+    DEFAULT_MARKET_IMPACT_COEFF_KRX: float = 0.45
+    DEFAULT_MARKET_IMPACT_COEFF_SP500: float = 0.50
+
     @classmethod
     def get_regime_adaptive_tier_weights(cls, regime: Optional[Union[str, int]] = None) -> Dict[str, float]:
         """
         Regime-adaptive tier weights for hierarchical multi-horizon score blending.
-        Boosts fast-tier alpha signals in Bull/Sideways to eliminate latency drag.
+        Balances slow/medium compounding alphas with fast-tier signals in Bull/Sideways.
         Class default TIER_WEIGHTS remains {'slow': 0.50, 'medium': 0.35, 'fast': 0.15}.
         """
         reg_str = str(regime).upper() if regime is not None else "SIDEWAYS_LOW_VOL"
         if "BULL_LOW_VOL" in reg_str:
-            return {'slow': 0.15, 'medium': 0.55, 'fast': 0.30}
+            return {'slow': 0.35, 'medium': 0.40, 'fast': 0.25}
         elif "BULL_HIGH_VOL" in reg_str or "BULL" in reg_str:
-            return {'slow': 0.20, 'medium': 0.50, 'fast': 0.30}
+            return {'slow': 0.32, 'medium': 0.43, 'fast': 0.25}
         elif "SIDEWAYS" in reg_str:
-            return {'slow': 0.25, 'medium': 0.45, 'fast': 0.30}
+            return {'slow': 0.35, 'medium': 0.45, 'fast': 0.20}
         elif "BEAR" in reg_str:
             return {'slow': 0.45, 'medium': 0.35, 'fast': 0.20}
         elif "CRISIS" in reg_str:
             return {'slow': 0.55, 'medium': 0.30, 'fast': 0.15}
         return dict(cls.TIER_WEIGHTS)
 
-    MULTI_HORIZON_TARGETS: Tuple[int, ...] = (5, 10, 20, 60, 120)
+    MULTI_HORIZON_TARGETS: Tuple[int, ...] = (5, 10, 20, 30, 60, 120, 200)
     REGIME_HORIZON_WEIGHTS: Dict[str, Dict[int, float]] = {
-        'BULL_LOW_VOL':      {5: 0.15, 10: 0.20, 20: 0.30, 60: 0.20, 120: 0.15},
-        'BULL_HIGH_VOL':     {5: 0.25, 10: 0.25, 20: 0.25, 60: 0.15, 120: 0.10},
-        'SIDEWAYS_LOW_VOL':  {5: 0.20, 10: 0.25, 20: 0.30, 60: 0.15, 120: 0.10},
-        'SIDEWAYS_HIGH_VOL': {5: 0.25, 10: 0.25, 20: 0.25, 60: 0.15, 120: 0.10},
-        'BEAR_LOW_VOL':      {5: 0.25, 10: 0.25, 20: 0.20, 60: 0.15, 120: 0.15},
-        'BEAR_HIGH_VOL':     {5: 0.30, 10: 0.25, 20: 0.20, 60: 0.15, 120: 0.10},
-        'CRISIS':            {5: 0.35, 10: 0.25, 20: 0.20, 60: 0.10, 120: 0.10},
-        'DEFAULT':           {5: 0.15, 10: 0.20, 20: 0.30, 60: 0.20, 120: 0.15},
+        'BULL_LOW_VOL':      {5: 0.08, 10: 0.12, 20: 0.22, 30: 0.18, 60: 0.18, 120: 0.12, 200: 0.10},
+        'BULL_HIGH_VOL':     {5: 0.15, 10: 0.20, 20: 0.22, 30: 0.15, 60: 0.13, 120: 0.10, 200: 0.05},
+        'SIDEWAYS_LOW_VOL':  {5: 0.12, 10: 0.18, 20: 0.25, 30: 0.15, 60: 0.15, 120: 0.10, 200: 0.05},
+        'SIDEWAYS_HIGH_VOL': {5: 0.18, 10: 0.20, 20: 0.22, 30: 0.15, 60: 0.12, 120: 0.08, 200: 0.05},
+        'BEAR_LOW_VOL':      {5: 0.18, 10: 0.20, 20: 0.20, 30: 0.14, 60: 0.13, 120: 0.10, 200: 0.05},
+        'BEAR_HIGH_VOL':     {5: 0.24, 10: 0.22, 20: 0.20, 30: 0.12, 60: 0.10, 120: 0.07, 200: 0.05},
+        'CRISIS':            {5: 0.30, 10: 0.25, 20: 0.20, 30: 0.10, 60: 0.07, 120: 0.05, 200: 0.03},
+        'DEFAULT':           {5: 0.10, 10: 0.15, 20: 0.22, 30: 0.18, 60: 0.15, 120: 0.12, 200: 0.08},
     }
 
     @classmethod
     def get_regime_horizon_weights(cls, regime: Optional[Union[str, int]] = None) -> Dict[int, float]:
-        """Return regime-adaptive multi-horizon blending weights over [5, 10, 20, 60, 120]d."""
+        """Return regime-adaptive multi-horizon blending weights over [5, 10, 20, 30, 60, 120, 200]d."""
         reg_str = str(regime).upper() if regime is not None else "DEFAULT"
         if reg_str in ("2", "BULL"):
             reg_str = "BULL_LOW_VOL"
@@ -7277,14 +7289,95 @@ class EnsembleScoringEngine:
         return float(sum(float(h) * float(w) for h, w in w_map.items()))
 
     @staticmethod
+    def _scale_horizon_returns_to_score(
+        frac_vals: pd.Series,
+        valid_m: pd.Series,
+        horizon: int,
+        df: pd.DataFrame,
+    ) -> pd.Series:
+        """
+        Volatility-consistent cross-sectional tanh scaling anchored at 0.0 -> 0.50.
+        Uses empirical MAD/std dispersion when N_valid >= 5, blended with volatility_20d /
+        horizon volatility prior to avoid top-tail saturation across long horizons.
+        """
+        sigma_d = 0.018
+        for vcol in ('volatility_20d', 'vol_20d'):
+            if vcol in df.columns:
+                v_ser = pd.to_numeric(df[vcol], errors='coerce')
+                v_fin = v_ser[v_ser.notna() & np.isfinite(v_ser) & (v_ser > 0)]
+                if len(v_fin) > 0:
+                    med_v = float(np.median(v_fin))
+                    if med_v > 0.5:
+                        med_v = med_v / 100.0
+                    sigma_d = float(np.clip(med_v, 0.005, 0.08))
+                break
+        prior_scale_h = float(max(0.02, 2.25 * sigma_d * np.sqrt(max(1, int(horizon)))))
+        scale_h = prior_scale_h
+        if int(valid_m.sum()) >= 5:
+            v_arr = frac_vals[valid_m].to_numpy(dtype=np.float64)
+            med_ret = float(np.median(v_arr))
+            mad_std = 1.4826 * float(np.median(np.abs(v_arr - med_ret)))
+            emp_std = float(np.std(v_arr, ddof=1))
+            cs_disp = mad_std if mad_std > 1e-6 else emp_std
+            if cs_disp > 1e-6:
+                scale_h = float(np.clip(0.70 * (2.5 * cs_disp) + 0.30 * prior_scale_h, 0.02, 1.50))
+        s_h = 0.50 + 0.50 * np.tanh(frac_vals / scale_h)
+        return pd.Series(
+            np.where(valid_m, np.clip(s_h, 0.0, 1.0), np.nan),
+            index=frac_vals.index,
+            dtype=float,
+        )
+
+    @staticmethod
+    def _normalize_return_column_to_fraction(
+        raw_vals: pd.Series,
+        valid_m: Optional[pd.Series] = None,
+        horizon: int = 20,
+        expected_return_unit: Optional[str] = None,
+        df: Optional[pd.DataFrame] = None,
+    ) -> pd.Series:
+        """
+        Column-level unit detection converting percentage-point return columns to decimal fractions
+        uniformly across all rows in the column (avoiding element-wise abs() > 1.0 rank inversions).
+        Respects explicit expected_return_unit metadata (parameter or df/Series attrs) before falling
+        back to magnitude heuristics.
+        """
+        if valid_m is None:
+            valid_m = raw_vals.notna() & np.isfinite(raw_vals)
+        if not valid_m.any():
+            return raw_vals.astype(float)
+        unit_hint = expected_return_unit
+        if unit_hint is None and df is not None:
+            unit_hint = getattr(df, "attrs", {}).get("expected_return_unit")
+        if unit_hint is None:
+            unit_hint = getattr(raw_vals, "attrs", {}).get("expected_return_unit")
+        unit_s = str(unit_hint or "").strip().lower()
+        if unit_s in ("pct", "percent", "percentage"):
+            return (raw_vals / 100.0).astype(float)
+        if unit_s == "decimal":
+            return raw_vals.astype(float)
+        finite_abs = np.abs(raw_vals[valid_m].to_numpy(dtype=np.float64))
+        col_med = float(np.median(finite_abs))
+        col_max = float(np.max(finite_abs))
+        if int(horizon) >= 120:
+            is_pct_col = (col_med > 2.5) or (col_max > 3.0)
+        else:
+            is_pct_col = (col_med > 1.25) or (col_max > 2.0)
+        if is_pct_col:
+            return (raw_vals / 100.0).astype(float)
+        return raw_vals.astype(float)
+
+    @staticmethod
     def _blend_multi_horizon_regression(
         df: pd.DataFrame,
         horizon_weights: Dict[int, float],
+        expected_return_unit: Optional[str] = None,
     ) -> Tuple[Optional[pd.Series], List[int]]:
-        """Normalize each regression horizon using sqrt(h/20) scaling and blend by regime weights."""
+        """Normalize each regression horizon with volatility-consistent cross-sectional scaling and blend by regime weights."""
         score_sum = pd.Series(0.0, index=df.index, dtype=float)
         weight_sum = pd.Series(0.0, index=df.index, dtype=float)
         found_horizons: List[int] = []
+        unit_hint = expected_return_unit if expected_return_unit is not None else getattr(df, "attrs", {}).get("expected_return_unit")
         for h, w in horizon_weights.items():
             col = None
             for cand in (f'expected_return_{h}d', h, str(h)):
@@ -7298,9 +7391,10 @@ class EnsembleScoringEngine:
             if not valid_m.any():
                 continue
             found_horizons.append(int(h))
-            frac_vals = pd.Series(np.where(raw_vals.abs() > 1.0, raw_vals / 100.0, raw_vals), index=raw_vals.index)
-            e_max_h = float(max(0.02, 0.20 * np.sqrt(max(1, int(h)) / 20.0)))
-            s_h = pd.Series(np.where(valid_m, (0.50 + frac_vals / (2.0 * e_max_h)).clip(0.0, 1.0), np.nan), index=df.index)
+            frac_vals = EnsembleScoringEngine._normalize_return_column_to_fraction(
+                raw_vals, valid_m, horizon=int(h), expected_return_unit=unit_hint, df=df
+            )
+            s_h = EnsembleScoringEngine._scale_horizon_returns_to_score(frac_vals, valid_m, int(h), df)
             score_sum = score_sum + np.where(valid_m, s_h.fillna(0.0) * float(w), 0.0)
             weight_sum = weight_sum + valid_m.astype(float) * float(w)
         if not found_horizons:
@@ -7678,7 +7772,7 @@ class EnsembleScoringEngine:
             'fcf_velocity': 0.0200,
         },
         'BULL_LOW_VOL': {  # sum = 1.0000 across all 44 strategies (high_conv = 0.390000)
-            'regression': 0.014853,
+            'regression': 0.020853,
             'surge': 0.025993,
             'lead_lag': 0.060000,
             'vcp_rule': 0.050000,
@@ -7686,7 +7780,7 @@ class EnsembleScoringEngine:
             'lstm': 0.011140,
             'stat_arb': 0.007427,
             'sector_rotation': 0.080000,
-            'rim_valuation': 0.003713,
+            'rim_valuation': 0.008713,
             'event_driven': 0.011140,
             'mq_factor': 0.080000,
             'iv_skew': 0.003713,
@@ -7700,10 +7794,10 @@ class EnsembleScoringEngine:
             'sentiment': 0.018567,
             'factor_neutralized': 0.003713,
             'vol_target': 0.003713,
-            'microstructure': 0.029707,
-            'accruals_quality': 0.003713,
+            'microstructure': 0.017707,
+            'accruals_quality': 0.008713,
             'short_squeeze': 0.011140,
-            'valueup_catalyst': 0.003713,
+            'valueup_catalyst': 0.007713,
             'trend_efficiency': 0.048273,
             'gamma_squeeze': 0.011140,
             'insider_buying': 0.018567,
@@ -7714,8 +7808,8 @@ class EnsembleScoringEngine:
             'range_expansion_breakout': 0.040847,
             'dual_correction': 0.018567,
             'index_rebalance': 0.014853,
-            'overnight_gap_reversal': 0.011140,
-            'cross_market_micro_momentum': 0.014853,
+            'overnight_gap_reversal': 0.007140,
+            'cross_market_micro_momentum': 0.010853,
             'stealth_accumulation': 0.021099,
             'vpin_toxicity': 0.012659,
             'macro_stress_spillover': 0.008439,
@@ -7724,7 +7818,7 @@ class EnsembleScoringEngine:
             'fcf_velocity': 0.021101,
         },
         'BULL_HIGH_VOL': {  # sum = 1.0000 across all 44 strategies (high_conv = 0.390000)
-            'regression': 0.011140,
+            'regression': 0.017140,
             'surge': 0.029707,
             'lead_lag': 0.060000,
             'vcp_rule': 0.050000,
@@ -7732,7 +7826,7 @@ class EnsembleScoringEngine:
             'lstm': 0.011140,
             'stat_arb': 0.011140,
             'sector_rotation': 0.080000,
-            'rim_valuation': 0.003713,
+            'rim_valuation': 0.008713,
             'event_driven': 0.011140,
             'mq_factor': 0.080000,
             'iv_skew': 0.007427,
@@ -7746,10 +7840,10 @@ class EnsembleScoringEngine:
             'sentiment': 0.018567,
             'factor_neutralized': 0.003713,
             'vol_target': 0.003713,
-            'microstructure': 0.033420,
-            'accruals_quality': 0.003713,
+            'microstructure': 0.021420,
+            'accruals_quality': 0.008713,
             'short_squeeze': 0.011140,
-            'valueup_catalyst': 0.003713,
+            'valueup_catalyst': 0.007713,
             'trend_efficiency': 0.040847,
             'gamma_squeeze': 0.011140,
             'insider_buying': 0.018567,
@@ -7760,8 +7854,8 @@ class EnsembleScoringEngine:
             'range_expansion_breakout': 0.037133,
             'dual_correction': 0.025993,
             'index_rebalance': 0.011140,
-            'overnight_gap_reversal': 0.011140,
-            'cross_market_micro_momentum': 0.014853,
+            'overnight_gap_reversal': 0.007140,
+            'cross_market_micro_momentum': 0.010853,
             'stealth_accumulation': 0.016879,
             'vpin_toxicity': 0.016879,
             'macro_stress_spillover': 0.012659,
@@ -8009,10 +8103,11 @@ class EnsembleScoringEngine:
     HighDimensionalGrangerNetwork = HighDimensionalGrangerNetwork
     Phase110GrangerNetwork = GraphGrangerCausalityNetwork
 
-    def __init__(self, config=None, alpha_smoothing: float = 0.2):
+    def __init__(self, config=None, alpha_smoothing: float = 0.2, meta_learner: Optional[Any] = None):
         # Support TradingConfig for centralized constant management
         self.config = config
         self.alpha_smoothing = alpha_smoothing
+        self.meta_learner = meta_learner
         self.version = getattr(config, 'version', 111) if config is not None else 111
         self.is_phase104 = (self.version >= 104)
         self.is_phase106 = (self.version >= 106)
@@ -8041,7 +8136,15 @@ class EnsembleScoringEngine:
 
         self.correlation_monitor = StrategyCorrelationMonitor()
         self.factor_suppression = RegimeFactorSuppressionEngine()
-        self.orthogonalizer = FactorOrthogonalizerEngine(default_method='pca_symmetric', preserve_consensus_pc1=True, preserve_top_k=4)
+        self.orthogonalizer = FactorOrthogonalizerEngine(
+            default_method='pca_symmetric',
+            preserve_consensus_pc1=True,
+            preserve_top_k=12,
+            cov_method='oas',
+            adaptive_mp=True,
+            mp_min_k=10,
+            mp_max_k=14,
+        )
         self.orthogonalizer_enabled = True
         self.enable_coverage_shrinkage = getattr(config, 'enable_coverage_shrinkage', True)
         self.score_normalizer = CrossSectionalScoreNormalizer(method='student_t_4')
@@ -8364,7 +8467,7 @@ class EnsembleScoringEngine:
 
                 is_us = mkt_key in ['sp500', 'nasdaq', 'russell2000', 'us']
                 is_kr = mkt_key in ['kospi', 'kosdaq', 'kr']
-                mkt_regime = us_regime if (is_us and us_regime) else (kr_regime if (is_kr and kr_regime) else regime)
+                mkt_regime = us_regime if (is_us and us_regime is not None) else (kr_regime if (is_kr and kr_regime is not None) else regime)
 
                 prev_scores = self._prev_filtered_scores.get(mkt_key)
                 sub_filtered = self.apply_exponential_decay_filter(
@@ -9578,15 +9681,15 @@ class EnsembleScoringEngine:
             for strat, w in base_weights.items():
                 lines.append(f"  - {strat:<22}: {w*100:>5.1f}%")
 
-        getattr(self.config, 'order_size_krx', 50_000_000.0) if self.config else 50_000_000.0
-        getattr(self.config, 'order_size_sp500', 50_000.0) if self.config else 50_000.0
+        krx_order_q = float(getattr(self.config, 'order_size_krx', self.DEFAULT_ORDER_SIZE_KRX)) if self.config is not None else self.DEFAULT_ORDER_SIZE_KRX
+        sp500_order_q = float(getattr(self.config, 'order_size_sp500', self.DEFAULT_ORDER_SIZE_SP500)) if self.config is not None else self.DEFAULT_ORDER_SIZE_SP500
 
         lines.append("\n[Transaction Costs & Liquidity Filter Rationale]")
         _parsed_h = self.parse_target_horizon(target_horizon)
         if _parsed_h is None:
             _eff_h = self.resolve_effective_horizon(None, regime)
             lines.append(
-                f"• Target Horizon: Multi-Horizon Adaptive [5, 10, 20, 60, 120]d "
+                f"• Target Horizon: Multi-Horizon Adaptive [5, 10, 20, 30, 60, 120, 200]d "
                 f"(Effective {_eff_h:.1f} Trading Days net of transaction friction)"
             )
         else:
@@ -9594,13 +9697,20 @@ class EnsembleScoringEngine:
                 f"• Target Horizon: {_parsed_h} Trading Days "
                 f"({_parsed_h}D Expected Net Return after transaction friction)"
             )
-        lines.append("• Microstructure Execution & Market Impact Model Active (Almgren-Chriss Order Size Hypothesis (Q): KRX 50M KRW / SP500 50k USD)")
+        krx_q_str = f"{krx_order_q / 1_000_000.0:.1f}M KRW" if krx_order_q >= 1_000_000.0 else f"{krx_order_q:,.0f} KRW"
+        sp_q_str = f"{sp500_order_q / 1_000.0:.1f}k USD" if sp500_order_q >= 1_000.0 else f"{sp500_order_q:,.0f} USD"
+        lines.append(f"• Microstructure Execution & Market Impact Model Active (Almgren-Chriss Order Size Hypothesis (Q): KRX {krx_q_str} / SP500 {sp_q_str})")
+        sp_r2k = float(self.config.get_base_spread('RUSSELL2000')) * 100.0 if self.config is not None else 0.08
+        sp_kq = float(self.config.get_base_spread('KOSDAQ')) * 100.0 if self.config is not None else 0.10
+        sp_kp = float(self.config.get_base_spread('KOSPI')) * 100.0 if self.config is not None else 0.06
+        sp_nq = float(self.config.get_base_spread('NASDAQ')) * 100.0 if self.config is not None else 0.03
+        sp_sp = float(self.config.get_base_spread('SP500')) * 100.0 if self.config is not None else 0.02
         lines.append("• Transaction Cost & Slippage Deductions Applied:")
-        lines.append("  - RUSSELL2000: 0.08% spread + STT/SEC friction")
-        lines.append("  - KOSDAQ     : 0.06% spread + STT friction")
-        lines.append("  - KOSPI      : 0.04% spread + STT friction")
-        lines.append("  - NASDAQ     : 0.03% spread + SEC friction")
-        lines.append("  - SP500      : 0.02% spread + SEC friction")
+        lines.append(f"  - RUSSELL2000: {sp_r2k:.2f}% spread + STT/SEC friction")
+        lines.append(f"  - KOSDAQ     : {sp_kq:.2f}% spread + STT friction")
+        lines.append(f"  - KOSPI      : {sp_kp:.2f}% spread + STT friction")
+        lines.append(f"  - NASDAQ     : {sp_nq:.2f}% spread + SEC friction")
+        lines.append(f"  - SP500      : {sp_sp:.2f}% spread + SEC friction")
         lines.append("• Liquidity & Safety Gate:")
         lines.append("  - Zero-weighting preferred stocks (우, B), SPACs, and illiquid symbols from Top recommendations.")
 
@@ -9824,9 +9934,24 @@ class EnsembleScoringEngine:
             if kr_sum > 0:
                 kr_weights = {k: v / kr_sum for k, v in kr_weights.items()}
 
+        # Determine if all input DataFrames contain KR-only symbols for self.strategy_weights
+        _kr_input_flags = []
+        for _in_df in (
+            scores_df, regression_df, reg_df, surge_df, lead_lag_df, vcp_ml_df,
+            lstm_df, stat_arb_df, sector_df, rim_df, event_df, mq_df,
+        ):
+            if isinstance(_in_df, pd.DataFrame) and not _in_df.empty:
+                if 'market' in _in_df.columns:
+                    _m_s = _in_df['market'].fillna('').astype(str).str.upper()
+                    _kr_input_flags.append(bool(_m_s.isin(['KOSPI', 'KOSDAQ']).all()))
+                elif 'symbol' in _in_df.columns:
+                    _s_s = _in_df['symbol'].astype(str)
+                    _kr_input_flags.append(bool((_s_s.str.match(r'^\d{6}$') | _s_s.str.endswith(('.KS', '.KQ'))).all()))
+        _is_kr_only_inputs = bool(_kr_input_flags) and all(_kr_input_flags)
+
         self.us_strategy_weights = us_weights
         self.kr_strategy_weights = kr_weights
-        self.strategy_weights = us_weights
+        self.strategy_weights = kr_weights if (_is_kr_only_inputs and regime is None) else us_weights
 
         return self.combine_predictions(
             scores_df=scores_df,
@@ -9876,7 +10001,7 @@ class EnsembleScoringEngine:
             sue_sur_decay_df=sue_sur_decay_df,
             sentiment_divergence_df=sentiment_divergence_df,
             fcf_velocity_df=fcf_velocity_df,
-            weights=us_weights,
+            weights=extra_kwargs.get('weights'),
             us_weights=us_weights,
             kr_weights=kr_weights,
             regime=regime,
@@ -9888,6 +10013,7 @@ class EnsembleScoringEngine:
             held_symbols=held_symbols,
             prices_dict=prices_dict,
             fundamentals_df=extra_kwargs.get('fundamentals_df'),
+            meta_learner=extra_kwargs.get('meta_learner'),
             version=extra_kwargs.get('version', 196)
         )
 
@@ -9960,6 +10086,7 @@ class EnsembleScoringEngine:
         # harmony_boost = 6.55 if version >= 85 else (6.45 if version >= 84 else (6.35 if version >= 83 else (6.25 if version >= 82 else (6.15 if version >= 81 else (6.05 if version >= 80 else (5.95 if version >= 79 else 5.85))))))
         regime = kwargs.get('regime_label', regime)
         us_regime = kwargs.get('us_regime_label', us_regime)
+        kr_regime = kwargs.get('kr_regime_label', kr_regime)
         regime_probs = kwargs.get('regime_probs', regime_probs)
         if scores_df is None and 'predictions_df' in kwargs:
             scores_df = kwargs.get('predictions_df')
@@ -9988,8 +10115,7 @@ class EnsembleScoringEngine:
         elif isinstance(ll_df, pd.DataFrame) and ll_df.columns.has_duplicates:
             ll_df = ll_df.loc[:, ~ll_df.columns.duplicated(keep='first')].copy()
 
-        if weights is None:
-            weights = self.REGIME_2D_WEIGHTS['BULL_LOW_VOL']
+        _caller_weights_provided = weights is not None
 
         if vcp_ml_df is None:
             vcp_ml_df = pd.DataFrame()
@@ -10022,15 +10148,80 @@ class EnsembleScoringEngine:
                 sector_df = reg_df[['symbol', 'sector_score']].copy()
 
         META_COLS = [
-            'name', 'market', 'close', 'expected_return', 'expected_return_5d',
-            'expected_return_10d', 'expected_return_20d', 'expected_return_60d',
-            'expected_return_120d', 'win_rate', 'win_rate_20d', 'roe', 'operating_margin',
+            'name', 'market', 'close', 'expected_return', 'expected_return_1d',
+            'expected_return_5d', 'expected_return_10d', 'expected_return_20d',
+            'expected_return_30d', 'expected_return_60d', 'expected_return_120d',
+            'expected_return_200d', 'win_rate', 'win_rate_20d', 'roe', 'operating_margin',
         ]
         explicit_horizon = self.parse_target_horizon(target_horizon)
-        horizon_weights = self.get_regime_horizon_weights(regime)
+        eff_us_reg = us_regime if us_regime is not None else (regime if regime is not None else 'BULL_LOW_VOL')
+        eff_kr_reg = kr_regime if kr_regime is not None else (regime if regime is not None else 'SIDEWAYS_LOW_VOL')
+
+        _kr_sym_set: Set[str] = set()
+        _all_init_dfs = (
+            scores_df, reg_df, s_df, ll_df, v_rule_df, vcp_ml_df, lstm_df,
+            stat_arb_df, sector_df, rim_df, event_df, mq_df, iv_skew_df,
+            order_flow_df, reversal_df, arm_df, card_df, latr_df,
+            inst_foreign_sector_df, supply_chain_df, sentiment_df,
+            factor_neutralized_df, vol_target_df, microstructure_df,
+            accruals_quality_df, short_squeeze_df, valueup_catalyst_df,
+            trend_efficiency_df, gamma_squeeze_df, insider_buying_df,
+            darkpool_df, earnings_tone_drift_df, cross_asset_spillover_df,
+            supply_chain_gnn_df, range_expansion_df, range_expansion_breakout_df,
+            dual_correction_df, index_rebalance_df, overnight_gap_df,
+            overnight_gap_reversal_df, cross_market_micro_momentum_df,
+            stealth_accumulation_df, vpin_toxicity_df, macro_stress_spillover_df,
+            sue_sur_decay_df, sentiment_divergence_df, fcf_velocity_df,
+        )
+        for _ref_df in _all_init_dfs:
+            if isinstance(_ref_df, pd.DataFrame) and not _ref_df.empty and 'symbol' in _ref_df.columns and 'market' in _ref_df.columns:
+                _m_up_ref = _ref_df['market'].fillna('').astype(str).str.upper()
+                _kr_mask_ref = _m_up_ref.isin(['KOSPI', 'KOSDAQ'])
+                if _kr_mask_ref.any():
+                    _kr_sym_set.update(_ref_df.loc[_kr_mask_ref, 'symbol'].astype(str).tolist())
+
+        def _detect_is_kr(df_in: pd.DataFrame) -> pd.Series:
+            if df_in is None or df_in.empty:
+                return pd.Series(dtype=bool)
+            res = pd.Series(False, index=df_in.index, dtype=bool)
+            if 'market' in df_in.columns:
+                _m_up = df_in['market'].fillna('').astype(str).str.upper()
+                res = _m_up.isin(['KOSPI', 'KOSDAQ'])
+                _missing_m = _m_up.eq('')
+                if _missing_m.any() and 'symbol' in df_in.columns:
+                    _sym_s = df_in.loc[_missing_m, 'symbol'].astype(str)
+                    res.loc[_missing_m] = _sym_s.isin(_kr_sym_set) | _sym_s.str.match(r'^\d{6}$') | _sym_s.str.endswith(('.KS', '.KQ'))
+            elif 'symbol' in df_in.columns:
+                _sym_s = df_in['symbol'].astype(str)
+                res = _sym_s.isin(_kr_sym_set) | _sym_s.str.match(r'^\d{6}$') | _sym_s.str.endswith(('.KS', '.KQ'))
+            return res
+
+        if isinstance(scores_df, pd.DataFrame) and not scores_df.empty:
+            _is_kr_init = _detect_is_kr(scores_df)
+        else:
+            _is_kr_parts = [
+                _detect_is_kr(_d)
+                for _d in _all_init_dfs[1:]
+                if isinstance(_d, pd.DataFrame) and not _d.empty
+            ]
+            _is_kr_init = pd.concat(_is_kr_parts, ignore_index=True) if _is_kr_parts else pd.Series(dtype=bool)
+
+        if regime is not None:
+            eff_reg = regime
+        elif len(_is_kr_init) > 0 and bool(_is_kr_init.all()):
+            eff_reg = eff_kr_reg
+        else:
+            eff_reg = eff_us_reg
+
+        horizon_weights_us = self.get_regime_horizon_weights(eff_us_reg)
+        horizon_weights_kr = self.get_regime_horizon_weights(eff_kr_reg)
+        horizon_weights = self.get_regime_horizon_weights(eff_reg)
         observed_horizons: Set[int] = set()
+        observed_horizons_us: Set[int] = set()
+        observed_horizons_kr: Set[int] = set()
 
         # 1. Regression Strategy
+        reg_unit_hint = getattr(reg_df, "attrs", {}).get("expected_return_unit")
         reg_df_copy = reg_df.copy()
         if not reg_df_copy.empty and reg_df_copy.columns.has_duplicates:
             reg_df_copy = reg_df_copy.loc[:, ~reg_df_copy.columns.duplicated(keep='first')]
@@ -10038,7 +10229,31 @@ class EnsembleScoringEngine:
             blended_reg = None
             found_reg_h: List[int] = []
             if explicit_horizon is None:
-                blended_reg, found_reg_h = self._blend_multi_horizon_regression(reg_df_copy, horizon_weights)
+                if horizon_weights_us == horizon_weights_kr:
+                    blended_reg, found_reg_h = self._blend_multi_horizon_regression(
+                        reg_df_copy, horizon_weights_us, expected_return_unit=reg_unit_hint
+                    )
+                    if blended_reg is not None and blended_reg.notna().any():
+                        observed_horizons_us.update(found_reg_h)
+                        observed_horizons_kr.update(found_reg_h)
+                else:
+                    b_us, f_us = self._blend_multi_horizon_regression(
+                        reg_df_copy, horizon_weights_us, expected_return_unit=reg_unit_hint
+                    )
+                    b_kr, f_kr = self._blend_multi_horizon_regression(
+                        reg_df_copy, horizon_weights_kr, expected_return_unit=reg_unit_hint
+                    )
+                    if b_us is not None and b_kr is not None:
+                        _kr_reg_mask = _detect_is_kr(reg_df_copy)
+                        blended_reg = pd.Series(np.where(_kr_reg_mask, b_kr, b_us), index=reg_df_copy.index, dtype=float)
+                        found_reg_h = sorted(set(f_us) | set(f_kr))
+                        observed_horizons_us.update(f_us)
+                        observed_horizons_kr.update(f_kr)
+                    else:
+                        blended_reg = b_us if b_us is not None else b_kr
+                        found_reg_h = f_us if b_us is not None else f_kr
+                        observed_horizons_us.update(f_us)
+                        observed_horizons_kr.update(f_kr)
             if blended_reg is not None and blended_reg.notna().any():
                 reg_df_copy['reg_score'] = blended_reg
                 observed_horizons.update(found_reg_h)
@@ -10062,10 +10277,15 @@ class EnsembleScoringEngine:
                 if target_col is not None and target_col in reg_df_copy.columns:
                     raw_vals = pd.to_numeric(reg_df_copy[target_col], errors='coerce')
                     valid_m = raw_vals.notna() & np.isfinite(raw_vals)
-                    # Element-wise scaling: if value is in percentage form (|v| > 1.0), divide by 100.0
-                    frac_vals = pd.Series(np.where(raw_vals.abs() > 1.0, raw_vals / 100.0, raw_vals), index=raw_vals.index)
-                    e_max = float(max(0.02, 0.20 * np.sqrt(max(1, h_fb) / 20.0)))
-                    reg_df_copy['reg_score'] = np.where(valid_m, (0.50 + frac_vals / (2.0 * e_max)).clip(0.0, 1.0), np.nan)
+                    # Column-level scaling: detect percentage-point columns uniformly across all rows
+                    frac_vals = self._normalize_return_column_to_fraction(
+                        raw_vals, valid_m, horizon=int(h_fb), expected_return_unit=reg_unit_hint, df=reg_df_copy
+                    )
+                    if int(version) >= 196:
+                        reg_df_copy['reg_score'] = self._scale_horizon_returns_to_score(frac_vals, valid_m, int(h_fb), reg_df_copy)
+                    else:
+                        e_max = float(max(0.02, 0.20 * np.sqrt(max(1, h_fb) / 20.0)))
+                        reg_df_copy['reg_score'] = np.where(valid_m, (0.50 + frac_vals / (2.0 * e_max)).clip(0.0, 1.0), np.nan)
                 else:
                     reg_df_copy['reg_score'] = np.nan
 
@@ -10075,9 +10295,31 @@ class EnsembleScoringEngine:
             blended_surge = None
             found_surge_h: List[int] = []
             if explicit_horizon is None:
-                blended_surge, found_surge_h = self._blend_multi_horizon_prob(
-                    s_df_copy, horizon_weights, ('surge_prob_{h}d', 'surge_{h}d'), set(META_COLS) | {'surge_score'}
-                )
+                if horizon_weights_us == horizon_weights_kr:
+                    blended_surge, found_surge_h = self._blend_multi_horizon_prob(
+                        s_df_copy, horizon_weights_us, ('surge_prob_{h}d', 'surge_{h}d'), set(META_COLS) | {'surge_score'}
+                    )
+                    if blended_surge is not None and blended_surge.notna().any():
+                        observed_horizons_us.update(found_surge_h)
+                        observed_horizons_kr.update(found_surge_h)
+                else:
+                    b_s_us, f_s_us = self._blend_multi_horizon_prob(
+                        s_df_copy, horizon_weights_us, ('surge_prob_{h}d', 'surge_{h}d'), set(META_COLS) | {'surge_score'}
+                    )
+                    b_s_kr, f_s_kr = self._blend_multi_horizon_prob(
+                        s_df_copy, horizon_weights_kr, ('surge_prob_{h}d', 'surge_{h}d'), set(META_COLS) | {'surge_score'}
+                    )
+                    if b_s_us is not None and b_s_kr is not None:
+                        _kr_s_mask = _detect_is_kr(s_df_copy)
+                        blended_surge = pd.Series(np.where(_kr_s_mask, b_s_kr, b_s_us), index=s_df_copy.index, dtype=float)
+                        found_surge_h = sorted(set(f_s_us) | set(f_s_kr))
+                        observed_horizons_us.update(f_s_us)
+                        observed_horizons_kr.update(f_s_kr)
+                    else:
+                        blended_surge = b_s_us if b_s_us is not None else b_s_kr
+                        found_surge_h = f_s_us if b_s_us is not None else f_s_kr
+                        observed_horizons_us.update(f_s_us)
+                        observed_horizons_kr.update(f_s_kr)
             if blended_surge is not None and blended_surge.notna().any():
                 s_df_copy['surge_score'] = blended_surge
                 observed_horizons.update(found_surge_h)
@@ -10156,9 +10398,31 @@ class EnsembleScoringEngine:
                 blended_vcp = None
                 found_vcp_h: List[int] = []
                 if explicit_horizon is None:
-                    blended_vcp, found_vcp_h = self._blend_multi_horizon_prob(
-                        v_df, horizon_weights, ('vcp_prob_{h}d', 'vcp_{h}d'), set(META_COLS) | {'vcp_ml_score'}
-                    )
+                    if horizon_weights_us == horizon_weights_kr:
+                        blended_vcp, found_vcp_h = self._blend_multi_horizon_prob(
+                            v_df, horizon_weights_us, ('vcp_prob_{h}d', 'vcp_{h}d'), set(META_COLS) | {'vcp_ml_score'}
+                        )
+                        if blended_vcp is not None and blended_vcp.notna().any():
+                            observed_horizons_us.update(found_vcp_h)
+                            observed_horizons_kr.update(found_vcp_h)
+                    else:
+                        b_v_us, f_v_us = self._blend_multi_horizon_prob(
+                            v_df, horizon_weights_us, ('vcp_prob_{h}d', 'vcp_{h}d'), set(META_COLS) | {'vcp_ml_score'}
+                        )
+                        b_v_kr, f_v_kr = self._blend_multi_horizon_prob(
+                            v_df, horizon_weights_kr, ('vcp_prob_{h}d', 'vcp_{h}d'), set(META_COLS) | {'vcp_ml_score'}
+                        )
+                        if b_v_us is not None and b_v_kr is not None:
+                            _kr_v_mask = _detect_is_kr(v_df)
+                            blended_vcp = pd.Series(np.where(_kr_v_mask, b_v_kr, b_v_us), index=v_df.index, dtype=float)
+                            found_vcp_h = sorted(set(f_v_us) | set(f_v_kr))
+                            observed_horizons_us.update(f_v_us)
+                            observed_horizons_kr.update(f_v_kr)
+                        else:
+                            blended_vcp = b_v_us if b_v_us is not None else b_v_kr
+                            found_vcp_h = f_v_us if b_v_us is not None else f_v_kr
+                            observed_horizons_us.update(f_v_us)
+                            observed_horizons_kr.update(f_v_kr)
                 if blended_vcp is not None and blended_vcp.notna().any():
                     v_df['vcp_ml_score'] = blended_vcp
                     observed_horizons.update(found_vcp_h)
@@ -10187,14 +10451,18 @@ class EnsembleScoringEngine:
 
         # 6. Strict Causal LSTM Strategy
         if lstm_df is not None and not lstm_df.empty:
+            lstm_unit_hint = getattr(lstm_df, "attrs", {}).get("expected_return_unit")
             l_df = lstm_df.copy()
             target_col = 'lstm_score' if 'lstm_score' in l_df.columns else ('expected_return' if 'expected_return' in l_df.columns else None)
             if target_col and target_col in l_df.columns:
                 if target_col == 'expected_return':
                     raw_vals = pd.to_numeric(l_df[target_col], errors='coerce')
                     valid_m = raw_vals.notna() & np.isfinite(raw_vals)
-                    # Element-wise scaling: if value is in percentage form (|v| > 1.0), divide by 100.0
-                    frac_vals = pd.Series(np.where(raw_vals.abs() > 1.0, raw_vals / 100.0, raw_vals), index=raw_vals.index)
+                    # Column-level scaling: detect percentage-point columns uniformly across all rows
+                    h_lstm = explicit_horizon if explicit_horizon is not None else 20
+                    frac_vals = self._normalize_return_column_to_fraction(
+                        raw_vals, valid_m, horizon=int(h_lstm), expected_return_unit=lstm_unit_hint, df=l_df
+                    )
                     l_df['lstm_score'] = np.where(valid_m, (0.50 + frac_vals / (2.0 * 0.20)).clip(0.0, 1.0), np.nan)
                 else:
                     l_df['lstm_score'] = l_df[target_col].clip(0.0, 1.0)
@@ -10414,15 +10682,20 @@ class EnsembleScoringEngine:
                         if q_high > q_low:
                             merged[score_col] = merged[score_col].clip(lower=q_low, upper=q_high)
 
+        # Re-verify eff_reg on consolidated merged DataFrame when regime is None
+        _is_kr_merged_pre = _detect_is_kr(merged)
+        if regime is None and len(_is_kr_merged_pre) > 0 and bool(_is_kr_merged_pre.all()):
+            eff_reg = eff_kr_reg
+
         # Phase 3-A.2: Multi-Horizon Exponential Convolutional Decay Filtering (Feature F04)
         if getattr(self, 'enable_decay_filter', True) and not merged.empty and 'symbol' in merged.columns:
             try:
                 merged = self._apply_decay_filtering_with_cache(
                     merged=merged,
                     strategy_cols=strategy_cols,
-                    regime=regime,
-                    us_regime=us_regime,
-                    kr_regime=kr_regime,
+                    regime=eff_reg,
+                    us_regime=eff_us_reg,
+                    kr_regime=eff_kr_reg,
                     **kwargs
                 )
             except Exception as _dfe:
@@ -10431,6 +10704,8 @@ class EnsembleScoringEngine:
         # Phase 3-B (Pre-Orthogonalization): Inter-Strategy Signal Correlation Monitoring & 2D Regime Noise Suppression
         # Feature 1: Move raw correlation monitoring and factor suppression BEFORE ZCA orthogonalization
         correlation_report_dict = None
+        suppressed_us_w: Optional[Dict[str, float]] = None
+        suppressed_kr_w: Optional[Dict[str, float]] = None
         if len(merged) >= 5:
             try:
                 # 1. Update correlation matrix on raw cross-sectional factor signals
@@ -10441,7 +10716,7 @@ class EnsembleScoringEngine:
                 n_cross_section = len(merged)
 
                 # 3. Apply correlation orthogonalization penalty on raw signals if custom weights provided
-                if weights is not None and isinstance(weights, dict) and len(weights) > 1:
+                if _caller_weights_provided and weights is not None and isinstance(weights, dict) and len(weights) > 1:
                     weights = self.apply_correlation_orthogonalization_penalty(
                         weights,
                         scores_df=merged,
@@ -10451,16 +10726,44 @@ class EnsembleScoringEngine:
 
                 # 4. Regime factor noise suppression with sample-size calibration & single-stage entropy program
                 tuned_p = getattr(self, '_tuned_params', None)
-                base_w = weights if weights else self.get_base_weights(regime)
-                suppressed_w = self.factor_suppression.suppress_weights(
-                    base_weights=base_w,
-                    corr_matrix=corr_df,
-                    regime_label=str(regime),
-                    tuned_params=tuned_p,
-                    use_entropy_allocation=(n_cross_section >= 10),
-                    vif_dict=vif_dict,
-                    n_samples=n_cross_section
-                )
+                eff_sup_reg = eff_reg
+                if _caller_weights_provided and weights:
+                    suppressed_w = self.factor_suppression.suppress_weights(
+                        base_weights=weights,
+                        corr_matrix=corr_df,
+                        regime_label=str(eff_sup_reg),
+                        tuned_params=tuned_p,
+                        use_entropy_allocation=(n_cross_section >= 10),
+                        vif_dict=vif_dict,
+                        n_samples=n_cross_section
+                    )
+                    weights = suppressed_w
+                else:
+                    base_us_w = us_weights if us_weights is not None else self.get_base_weights(eff_us_reg)
+                    base_kr_w = kr_weights if kr_weights is not None else self.get_base_weights(eff_kr_reg)
+                    suppressed_us_w = self.factor_suppression.suppress_weights(
+                        base_weights=base_us_w,
+                        corr_matrix=corr_df,
+                        regime_label=str(eff_us_reg),
+                        tuned_params=tuned_p,
+                        use_entropy_allocation=(n_cross_section >= 10),
+                        vif_dict=vif_dict,
+                        n_samples=n_cross_section
+                    )
+                    if str(eff_kr_reg) == str(eff_us_reg) and us_weights is None and kr_weights is None:
+                        suppressed_kr_w = suppressed_us_w
+                    else:
+                        suppressed_kr_w = self.factor_suppression.suppress_weights(
+                            base_weights=base_kr_w,
+                            corr_matrix=corr_df,
+                            regime_label=str(eff_kr_reg),
+                            tuned_params=tuned_p,
+                            use_entropy_allocation=(n_cross_section >= 10),
+                            vif_dict=vif_dict,
+                            n_samples=n_cross_section
+                        )
+                    suppressed_w = suppressed_kr_w if (len(_is_kr_merged_pre) > 0 and bool(_is_kr_merged_pre.all())) else suppressed_us_w
+
                 n_eff = self.correlation_monitor.compute_effective_strategy_count(
                     weights=suppressed_w,
                     corr_matrix=corr_df
@@ -10468,11 +10771,9 @@ class EnsembleScoringEngine:
                 top_pairs = self.correlation_monitor.get_top_collinear_pairs(threshold=0.50, corr_matrix=corr_df)
                 raw_penalties = self.factor_suppression.compute_penalties(
                     corr_matrix=corr_df,
-                    regime_label=str(regime),
+                    regime_label=str(eff_sup_reg),
                     n_samples=n_cross_section
                 )
-
-                weights = suppressed_w
 
                 correlation_report_dict = {
                     'correlation_matrix': corr_df,
@@ -10493,13 +10794,20 @@ class EnsembleScoringEngine:
         if getattr(self, 'orthogonalizer_enabled', True):
             try:
                 strategy_score_cols = [col for _, col in strategy_cols if col in merged.columns]
-                strat_weights = {col: (weights.get(strat_name, 0.10) if weights else 0.10) for strat_name, col in strategy_cols if col in merged.columns}
+                if _caller_weights_provided and weights:
+                    _orth_w_src = weights
+                elif len(_is_kr_merged_pre) > 0 and bool(_is_kr_merged_pre.all()):
+                    _orth_w_src = suppressed_kr_w or kr_weights or self.get_base_weights(eff_kr_reg)
+                else:
+                    _orth_w_src = suppressed_us_w or us_weights or self.get_base_weights(eff_us_reg)
+                strat_weights = {col: (_orth_w_src.get(strat_name, 0.10) if _orth_w_src else 0.10) for strat_name, col in strategy_cols if col in merged.columns}
                 merged = self.orthogonalizer.orthogonalize(
                     score_df=merged,
                     strategy_cols=strategy_score_cols,
                     weights=strat_weights,
                     method='pca_symmetric',
-                    preserve_top_k=4
+                    preserve_top_k=None,
+                    cov_method=getattr(self.orthogonalizer, 'cov_method', 'oas'),
                 )
                 # Ensure attrs dictionary is strictly preserved after orthogonalization copy
                 if correlation_report_dict is not None:
@@ -10515,7 +10823,7 @@ class EnsembleScoringEngine:
         valid_count_series = pd.Series(0.0, index=merged.index)
 
         # Incorporate orthogonalization penalty and VIF factor suppression into eff_us_weights and eff_kr_weights
-        if weights is not None and isinstance(weights, dict) and len(weights) > 0:
+        if _caller_weights_provided and weights is not None and isinstance(weights, dict) and len(weights) > 0:
             if us_weights is not None:
                 eff_us_weights = dict(weights)
             else:
@@ -10531,8 +10839,12 @@ class EnsembleScoringEngine:
             else:
                 eff_kr_weights = weights
         else:
-            eff_us_weights = us_weights if us_weights is not None else self.get_base_weights(us_regime or regime or 'BULL_LOW_VOL')
-            eff_kr_weights = kr_weights if kr_weights is not None else self.get_base_weights(kr_regime or regime or 'SIDEWAYS_LOW_VOL')
+            eff_us_weights = suppressed_us_w if suppressed_us_w is not None else (
+                us_weights if us_weights is not None else self.get_base_weights(eff_us_reg)
+            )
+            eff_kr_weights = suppressed_kr_w if suppressed_kr_w is not None else (
+                kr_weights if kr_weights is not None else self.get_base_weights(eff_kr_reg)
+            )
 
         # Phase 3-B.2: Apply Rank IC and Latency Decay Calibration to Strategy Weights (Feature F04)
         rank_ic_map = kwargs.get('strategy_rank_ic_dict') or kwargs.get('factor_ic_dict') or getattr(self, 'strategy_rank_ic_dict', None)
@@ -10545,27 +10857,23 @@ class EnsembleScoringEngine:
                     strategy_rank_ic_dict=rank_ic_map,
                     latency_days=latency_days,
                     gamma=gamma_rank_ic,
-                    regime=us_regime or regime
+                    regime=eff_us_reg
                 )
                 eff_kr_weights = self.apply_rank_ic_decay_calibration(
                     base_weights=eff_kr_weights,
                     strategy_rank_ic_dict=rank_ic_map,
                     latency_days=latency_days,
                     gamma=gamma_rank_ic,
-                    regime=kr_regime or regime
+                    regime=eff_kr_reg
                 )
             except Exception as _ice:
                 logger.warning(f"Rank IC decay calibration warning (fallback to uncalibrated): {_ice}")
 
         # Identify KR vs US symbols for dual-regime weights
-        is_kr = pd.Series(False, index=merged.index)
-        if 'market' in merged.columns:
-            is_kr = merged['market'].astype(str).str.upper().isin(['KOSPI', 'KOSDAQ'])
-        elif 'symbol' in merged.columns:
-            is_kr = merged['symbol'].astype(str).str.match(r'^\d{6}$') | merged['symbol'].astype(str).str.endswith(('.KS', '.KQ'))
+        is_kr = _detect_is_kr(merged)
 
-        is_custom_us = us_weights is not None or (weights is not None and not isinstance(weights, str))
-        is_custom_kr = kr_weights is not None or (weights is not None and not isinstance(weights, str))
+        is_custom_us = us_weights is not None or (_caller_weights_provided and weights is not None and not isinstance(weights, str))
+        is_custom_kr = kr_weights is not None or (_caller_weights_provided and weights is not None and not isinstance(weights, str))
 
         default_strat_w = 1.0 / max(float(len(strategy_cols)), 1.0)
         tot_nominal_weight = pd.Series(0.0, index=merged.index)
@@ -10632,7 +10940,15 @@ class EnsembleScoringEngine:
         # V8-HIGH-10 Fix: Bayesian coverage shrinkage towards cross-sectional mean with consensus relief
         if getattr(self, 'enable_coverage_shrinkage', True) and len(merged) >= 5 and len(strategy_cols) >= 10 and (valid_weight_series > 0).any():
             valid_scores = raw_linear_score[has_valid]
-            cs_mean = float(valid_scores.mean()) if len(valid_scores) > 0 else 0.50
+            cs_mean_global = float(valid_scores.mean()) if len(valid_scores) > 0 else 0.50
+            if is_kr.any() and (~is_kr).any():
+                us_valid = raw_linear_score[has_valid & (~is_kr)]
+                kr_valid = raw_linear_score[has_valid & is_kr]
+                cs_mean_us = float(us_valid.mean()) if len(us_valid) > 0 else cs_mean_global
+                cs_mean_kr = float(kr_valid.mean()) if len(kr_valid) > 0 else cs_mean_global
+                cs_mean: Any = pd.Series(np.where(is_kr, cs_mean_kr, cs_mean_us), index=merged.index)
+            else:
+                cs_mean = cs_mean_global
             # Compute active factor dispersion across valid strategies per stock
             valid_strat_cols = [sc for _, sc in strategy_cols if sc in merged.columns]
             if valid_strat_cols:
@@ -10710,10 +11026,17 @@ class EnsembleScoringEngine:
 
             has_any_tier = any(c in merged.columns for c in ['slow_alpha_score', 'medium_alpha_score', 'fast_alpha_score'])
             if len(merged) >= 5 and has_any_tier:
-                tier_weights = self.get_regime_adaptive_tier_weights(regime)
-                w_slow = tier_weights.get('slow', 0.50)
-                w_med = tier_weights.get('medium', 0.35)
-                w_fast = tier_weights.get('fast', 0.15)
+                us_tier_w = self.get_regime_adaptive_tier_weights(eff_us_reg)
+                kr_tier_w = self.get_regime_adaptive_tier_weights(eff_kr_reg)
+                if us_tier_w == kr_tier_w:
+                    w_slow: Any = us_tier_w.get('slow', 0.50)
+                    w_med: Any = us_tier_w.get('medium', 0.35)
+                    w_fast: Any = us_tier_w.get('fast', 0.15)
+                else:
+                    _is_kr_arr_t = is_kr.to_numpy(dtype=bool)
+                    w_slow = pd.Series(np.where(_is_kr_arr_t, kr_tier_w.get('slow', 0.50), us_tier_w.get('slow', 0.50)), index=merged.index)
+                    w_med = pd.Series(np.where(_is_kr_arr_t, kr_tier_w.get('medium', 0.35), us_tier_w.get('medium', 0.35)), index=merged.index)
+                    w_fast = pd.Series(np.where(_is_kr_arr_t, kr_tier_w.get('fast', 0.15), us_tier_w.get('fast', 0.15)), index=merged.index)
 
                 tier_cols = [('slow_alpha_score', w_slow), ('medium_alpha_score', w_med), ('fast_alpha_score', w_fast)]
                 h_score_sum = pd.Series(0.0, index=merged.index)
@@ -10733,57 +11056,70 @@ class EnsembleScoringEngine:
                 blended_diff = 0.70 * l_diff + 0.30 * h_diff
                 linear_score = pd.Series(0.50 + 1.15 * blended_diff, index=merged.index).clip(0.0, 1.0)
 
-        # Phase 1: 2nd Stage Stacking Meta-Learner Hybrid Blend
+        # Phase 1: 2nd Stage Stacking Meta-Learner Hybrid Blend (OOS Spearman Rank IC Gated)
         explicit_weights_provided = (weights is not None and len(weights) > 0 and len(merged) < 5)
         has_strategy_features = bool((valid_weight_series > 0).any())
+        meta_learner = kwargs.get('meta_learner') or getattr(self, 'meta_learner', None)
+        active_meta_learner = None
+        active_meta_weight = 0.0
         try:
-            meta_learner = MetaEnsembleLearner()
+            if meta_learner is None:
+                meta_learner = MetaEnsembleLearner()
             if meta_learner.is_fitted and not explicit_weights_provided and has_strategy_features:
-                meta_score = meta_learner.predict(merged)
-                meta_weight = 0.50
-                if hasattr(meta_learner, 'oob_score_') and pd.notna(meta_learner.oob_score_):
-                    meta_weight = float(np.clip(meta_learner.oob_score_, 0.30, 0.75))
-                blended_score = pd.Series(
-                    (1.0 - meta_weight) * linear_score + meta_weight * meta_score,
-                    index=merged.index
-                ).clip(0.0, 1.0)
+                if hasattr(meta_learner, 'get_ic_gated_blend_weight'):
+                    meta_weight = float(meta_learner.get_ic_gated_blend_weight())
+                elif hasattr(meta_learner, 'oos_rank_ic_') and pd.notna(meta_learner.oos_rank_ic_):
+                    meta_weight = float(np.clip((float(meta_learner.oos_rank_ic_) - 0.02) / 0.13 * 0.40, 0.0, 0.40))
+                else:
+                    meta_weight = 0.0
+                if meta_weight > 0.0:
+                    meta_score = meta_learner.predict(merged)
+                    active_meta_learner = meta_learner
+                    active_meta_weight = meta_weight
+                    blended_score = pd.Series(
+                        (1.0 - meta_weight) * linear_score + meta_weight * meta_score,
+                        index=merged.index
+                    ).clip(0.0, 1.0)
+                else:
+                    blended_score = linear_score
             else:
                 blended_score = linear_score
         except Exception as e:
             logger.warning(f"MetaEnsembleLearner prediction fallback to linear score: {e}")
             blended_score = linear_score
 
-        # Phase 2: Convex Multi-Signal Synergy Boost (for real datasets with len >= 5)
+        # Phase 2: Legacy Convex Synergy & Richards Transforms (version < 196) vs Un-stacked Quality Filters (version >= 196)
         if len(merged) >= 5:
             try:
-                # Count strong signals (> 0.65) across independent active strategy columns
-                high_signal_mask = pd.DataFrame(0, index=merged.index, columns=[sc for _, sc in strategy_cols if sc in merged.columns])
-                for _, sc in strategy_cols:
-                    if sc in merged.columns:
-                        high_signal_mask[sc] = (merged[sc] >= 0.65).astype(int)
-                strong_signal_counts = high_signal_mask.sum(axis=1)
+                if int(version) < 196:
+                    # Count strong signals (> 0.65) across independent active strategy columns
+                    high_signal_mask = pd.DataFrame(0, index=merged.index, columns=[sc for _, sc in strategy_cols if sc in merged.columns])
+                    for _, sc in strategy_cols:
+                        if sc in merged.columns:
+                            high_signal_mask[sc] = (merged[sc] >= 0.65).astype(int)
+                    strong_signal_counts = high_signal_mask.sum(axis=1)
 
-                # Apply convex super-linear boost for multi-factor confluence (3+ signals)
-                synergy_multiplier = np.where(strong_signal_counts >= 3, 1.0 + 0.03 * (strong_signal_counts - 2), 1.0)
-                blended_score = pd.Series((blended_score * synergy_multiplier), index=merged.index).clip(0.0, 1.0)
+                    # Apply convex super-linear boost for multi-factor confluence (3+ signals)
+                    synergy_multiplier = np.where(strong_signal_counts >= 3, 1.0 + 0.03 * (strong_signal_counts - 2), 1.0)
+                    blended_score = pd.Series((blended_score * synergy_multiplier), index=merged.index).clip(0.0, 1.0)
 
-                # Phase 2-B: Quint-Pillar High-Order Tensor Synergy Kernel (F41.1 & F47.1) vs Quad-Pillar Baseline
-                if int(version) >= 6:
-                    synergy_mult = self.compute_quint_pillar_tensor_synergy(
-                        scores_df=merged,
-                        regime=regime,
-                        kappa=8.0,
-                        regime_adaptive_cap=True,
-                        version=version
-                    )
-                else:
-                    synergy_mult = self.compute_bilinear_cross_pillar_synergy(
-                        scores_df=merged,
-                        regime=regime,
-                        kappa=6.0,
-                        regime_adaptive_cap=True
-                    )
-                blended_score = pd.Series((blended_score * synergy_mult), index=merged.index).clip(0.0, 1.0)
+                    # Phase 2-B: Quint-Pillar High-Order Tensor Synergy Kernel (F41.1 & F47.1) vs Quad-Pillar Baseline
+                    if int(version) >= 6:
+                        synergy_mult = self.compute_quint_pillar_tensor_synergy(
+                            scores_df=merged,
+                            regime=eff_reg,
+                            kappa=8.0,
+                            regime_adaptive_cap=True,
+                            version=version
+                        )
+                    else:
+                        synergy_mult = self.compute_bilinear_cross_pillar_synergy(
+                            scores_df=merged,
+                            regime=eff_reg,
+                            kappa=6.0,
+                            regime_adaptive_cap=True
+                        )
+                    blended_score = pd.Series((blended_score * synergy_mult), index=merged.index).clip(0.0, 1.0)
 
                 # Phase 2-C: Fundamental Distress Gatekeeper vs High-Quality Compounder Dual Gate
                 if 'operating_margin' in merged.columns or 'roe' in merged.columns:
@@ -10822,35 +11158,36 @@ class EnsembleScoringEngine:
             except Exception as _be:
                 logger.debug(f"Convex multi-signal synergy boost bypassed: {_be}")
 
-        # Phase 2-D: Top-Decile Convex Alpha Booster (Grinold Law Alpha Preserver) for real universes (len >= 5)
-        if len(merged) >= 5:
-            strategy_score_cols = [sc for _, sc in strategy_cols if sc in merged.columns]
-            p_norm_arg = None if int(version) >= 6 else 2.0
-            blended_score = self.apply_top_decile_convex_boost(
-                scores_df=merged,
-                strategy_cols=strategy_score_cols,
-                base_scores=blended_score,
-                top_k=3,
-                lambda_boost=0.35,
-                p_norm=p_norm_arg,
-                regime=regime
-            )
+        if int(version) < 196:
+            # Phase 2-D: Top-Decile Convex Alpha Booster (Grinold Law Alpha Preserver) for real universes (len >= 5)
+            if len(merged) >= 5:
+                strategy_score_cols = [sc for _, sc in strategy_cols if sc in merged.columns]
+                p_norm_arg = None if int(version) >= 6 else 2.0
+                blended_score = self.apply_top_decile_convex_boost(
+                    scores_df=merged,
+                    strategy_cols=strategy_score_cols,
+                    base_scores=blended_score,
+                    top_k=3,
+                    lambda_boost=0.35,
+                    p_norm=p_norm_arg,
+                    regime=eff_reg
+                )
 
-        # Phase 2-E: Bessembinder Symmetric Tail Convex Scaling (Top/Bottom Decile Tilt with 2D Regime Adaptation)
-        if len(merged) >= 5:
-            blended_score = pd.Series(
-                self.apply_bessembinder_convex_power_law(
-                    scores=blended_score.values,
-                    symmetric=True,
-                    power_gamma=1.60,
-                    max_boost=0.50,
-                    regime=regime,
-                    version=int(version)
-                ),
-                index=merged.index
-            )
+            # Phase 2-E: Bessembinder Symmetric Tail Convex Scaling (Top/Bottom Decile Tilt with 2D Regime Adaptation)
+            if len(merged) >= 5:
+                blended_score = pd.Series(
+                    self.apply_bessembinder_convex_power_law(
+                        scores=blended_score.values,
+                        symmetric=True,
+                        power_gamma=1.60,
+                        max_boost=0.50,
+                        regime=eff_reg,
+                        version=int(version)
+                    ),
+                    index=merged.index
+                )
 
-        merged['ensemble_score'] = blended_score
+        merged['ensemble_score'] = blended_score.clip(0.0, 1.0)
         if (~has_valid).any():
             merged.loc[~has_valid, 'ensemble_score'] = 0.0
 
@@ -10870,465 +11207,549 @@ class EnsembleScoringEngine:
 
         # Scale Ensemble Score to Calibrated Realistic Expected Return Proxy (%) [e.g. 0% ~ 50% max]
         # Horizon-Adaptive Time Scaling: sqrt(h_eff / 20)
+        h_eff_us = self.resolve_effective_horizon(
+            target_horizon=target_horizon,
+            regime=eff_us_reg,
+            available_horizons=observed_horizons_us if observed_horizons_us else (observed_horizons if observed_horizons else None),
+        )
+        h_eff_kr = self.resolve_effective_horizon(
+            target_horizon=target_horizon,
+            regime=eff_kr_reg,
+            available_horizons=observed_horizons_kr if observed_horizons_kr else (observed_horizons if observed_horizons else None),
+        )
         h_eff = self.resolve_effective_horizon(
             target_horizon=target_horizon,
-            regime=regime,
+            regime=eff_reg,
             available_horizons=observed_horizons if observed_horizons else None,
         )
+        _is_kr_arr = is_kr.to_numpy(dtype=bool) if len(merged) > 0 else np.zeros(0, dtype=bool)
+        if len(_is_kr_arr) > 0 and bool(_is_kr_arr.all()):
+            h_eff = h_eff_kr
+        elif len(_is_kr_arr) > 0 and not bool(_is_kr_arr.any()):
+            h_eff = h_eff_us
         h_int = max(1, int(round(h_eff)))
         if not hasattr(merged, 'attrs'):
             merged.attrs = {}
         merged.attrs['effective_horizon_days'] = float(h_eff)
-        horizon_scale = float(np.clip(np.sqrt(max(1.0, h_eff) / 20.0), 0.25, 3.0))
+        merged.attrs['expected_return_unit'] = 'pct'
+        merged.attrs['ensemble_version'] = int(version)
+
+        if str(eff_us_reg) == str(eff_kr_reg):
+            horizon_scale: Any = float(np.clip(np.sqrt(max(1.0, h_eff) / 20.0), 0.25, 3.0))
+        else:
+            _h_eff_row = np.where(_is_kr_arr, h_eff_kr, h_eff_us)
+            horizon_scale = np.clip(np.sqrt(np.maximum(1.0, _h_eff_row) / 20.0), 0.25, 3.0)
+
+        def _resolve_reg_scaling(reg_val: Any) -> Tuple[float, float, float]:
+            r_str = str(reg_val).upper()
+            if 'BULL' in r_str or str(reg_val) == '2':
+                return 1.15, 1800.0, 25.0
+            if 'CRISIS' in r_str:
+                return 1.0, 700.0, 10.0
+            if 'BEAR' in r_str or 'HIGH_VOL' in r_str or str(reg_val) == '0':
+                elast = 0.85 if ('BEAR' in r_str or str(reg_val) == '0') else 1.0
+                return elast, 1050.0, 15.0
+            return 1.0, 1400.0, float(getattr(self, '_return_multiplier', 20.0))
+
+        _us_elast, _us_bps, _us_rmult = _resolve_reg_scaling(eff_us_reg)
+        _kr_elast, _kr_bps, _kr_rmult = _resolve_reg_scaling(eff_kr_reg)
 
         # Regime-dynamic elasticity multiplier (BULL = 1.15, BEAR = 0.85, SIDEWAYS = 1.0)
-        regime_str = str(regime).upper()
+        regime_str = str(eff_reg).upper()
         reg_str = regime_str
-        if 'BULL' in regime_str or str(regime) == '2':
-            regime_elasticity = 1.15
-        elif 'BEAR' in regime_str or str(regime) == '0':
-            regime_elasticity = 0.85
+        if str(eff_us_reg) == str(eff_kr_reg):
+            regime_elasticity: Any = _us_elast
+            base_bps: Any = _us_bps
+            regime_multiplier: Any = _us_rmult
         else:
-            regime_elasticity = 1.0
+            regime_elasticity = np.where(_is_kr_arr, _kr_elast, _us_elast)
+            base_bps = np.where(_is_kr_arr, _kr_bps, _us_bps)
+            regime_multiplier = np.where(_is_kr_arr, _kr_rmult, _us_rmult)
         # Zero-centered around 0.50 neutral score so neutral assets generate 0.0% expected excess return.
         # Sign-preserving conviction scaling: Cross-sectional rank modulates alpha amplitude
         # without ever inverting the sign of positive absolute conviction (score > 0.50).
         ens_scores = merged['ensemble_score'].values
         abs_centered = np.clip(ens_scores - 0.50, -0.50, 0.50)
 
-        # Feature F36.2 & F42.2 & F48.2 & F52.2: Smooth Hyperbolic Tangent Noise Deadband Soft-Thresholding
-        _dn = self.get_regime_adaptive_noise_deadband(regime, regime_probs=regime_probs, version=int(version))
-        delta_noise = float(_dn[0]) if isinstance(_dn, tuple) else float(_dn)
-        if int(version) >= 6:
-            z_denoised = self.apply_smooth_noise_deadband(abs_centered, delta_noise=delta_noise, regime=regime, version=int(version))
-            gamma_tail = self.get_regime_adaptive_gamma_tail(regime, version=int(version))
+        if int(version) >= 196:
+            # Un-stacked calibrated excess return in bps -> percentage points (no Richards/hyperconvex ceiling collapse)
+            z_conv = np.clip(2.0 * abs_centered, -1.0, 1.0)
+            conv_z = np.sign(z_conv) * (np.abs(z_conv) + 0.35 * (np.abs(z_conv) ** 2))
+            mult_scale = float(getattr(self, '_return_multiplier', 20.0)) / 20.0
+            score_bps = conv_z * base_bps * mult_scale * horizon_scale
+            if (
+                active_meta_learner is not None
+                and active_meta_weight > 0.0
+                and getattr(active_meta_learner, 'target_mode_', 'score') == 'excess_return'
+                and hasattr(active_meta_learner, 'predict_excess_return_bps')
+            ):
+                try:
+                    raw_meta_input = self.raw_scores if getattr(self, 'raw_scores', None) is not None else merged
+                    meta_bps = np.asarray(active_meta_learner.predict_excess_return_bps(raw_meta_input), dtype=np.float64)
+                    if len(meta_bps) == len(score_bps) and np.all(np.isfinite(meta_bps)):
+                        score_bps = (1.0 - active_meta_weight) * score_bps + active_meta_weight * meta_bps
+                except Exception:
+                    pass
+            raw_exp_ret_bps = np.where(np.abs(abs_centered) < 1e-12, 0.0, score_bps)
+            raw_exp_ret = raw_exp_ret_bps / 100.0
         else:
-            z_denoised = self.apply_smooth_noise_deadband(abs_centered, delta_noise=delta_noise, alpha_pos=3.0, alpha_neg=3.0)
-            gamma_tail = self.get_regime_adaptive_gamma_tail(regime, version=5)
+            # Feature F36.2 & F42.2 & F48.2 & F52.2: Smooth Hyperbolic Tangent Noise Deadband Soft-Thresholding
+            _dn = self.get_regime_adaptive_noise_deadband(eff_reg, regime_probs=regime_probs, version=int(version))
+            delta_noise = float(_dn[0]) if isinstance(_dn, tuple) else float(_dn)
+            if int(version) >= 6:
+                z_denoised = self.apply_smooth_noise_deadband(abs_centered, delta_noise=delta_noise, regime=eff_reg, version=int(version))
+                gamma_tail = self.get_regime_adaptive_gamma_tail(eff_reg, version=int(version))
+            else:
+                z_denoised = self.apply_smooth_noise_deadband(abs_centered, delta_noise=delta_noise, alpha_pos=3.0, alpha_neg=3.0)
+                gamma_tail = self.get_regime_adaptive_gamma_tail(eff_reg, version=5)
 
-        if len(ens_scores) >= 5:
-            ranks = pd.Series(ens_scores).rank(pct=True).values
-            if int(version) >= 103:
-                mult = compute_phase103_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 102:
-                mult = compute_phase102_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 101:
-                mult = compute_phase101_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 100:
-                mult = compute_phase100_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 99:
-                mult = compute_phase99_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 98:
-                mult = compute_phase98_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 97:
-                mult = compute_phase97_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 96:
-                mult = compute_phase96_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 95:
-                mult = compute_phase95_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 94:
-                mult = compute_phase94_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 93:
-                mult = compute_phase93_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 92:
-                mult = compute_phase92_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 91:
-                mult = compute_phase91_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 90:
-                mult = compute_phase90_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 89:
-                mult = compute_phase89_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 88:
-                mult = compute_phase88_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 87:
-                mult = compute_phase87_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 86:
-                mult = compute_phase86_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 85:
-                mult = compute_phase85_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 84:
-                mult = compute_phase84_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 83:
-                mult = compute_phase83_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 82:
-                mult = compute_phase82_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 81:
-                mult = compute_phase81_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 80:
-                mult = compute_phase80_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 79:
-                mult = compute_phase79_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 78:
-                mult = compute_phase78_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 77:
-                mult = compute_phase77_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 76:
-                mult = compute_phase76_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 75:
-                mult = compute_phase75_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 74:
-                mult = compute_phase74_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 73:
-                mult = compute_phase73_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 72:
-                mult = compute_phase72_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 71:
-                mult = compute_phase71_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 70:
-                mult = compute_phase70_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 69:
-                mult = compute_phase69_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 68:
-                mult = compute_phase68_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 67:
-                mult = compute_phase67_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 66:
-                mult = compute_phase66_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 65:
-                mult = compute_phase65_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 64:
-                mult = compute_phase64_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 63:
-                mult = compute_phase63_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 62:
-                mult = compute_phase62_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 61:
-                mult = compute_phase61_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 60:
-                mult = compute_phase60_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 59:
-                mult = compute_phase59_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 58:
-                mult = compute_phase58_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 57:
-                mult = compute_phase57_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 56:
-                mult = compute_phase56_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 55:
-                mult = compute_phase55_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 54:
-                mult = compute_phase54_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 53:
-                mult = compute_phase53_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 52:
-                mult = compute_phase52_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 51:
-                mult = compute_phase51_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 50:
-                mult = compute_phase50_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=regime)
-            elif int(version) >= 49:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 49 (R1, Feature F217.1): 44th-Order Hyper-Convex Rank Modulation across regimes
-                # g_v49(r) = 0.50 + 1.58 * r * exp(gamma_top * r^44) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.58 * ranks * np.exp(gamma_top * (ranks ** 44)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 48:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 48 (R1, Feature F212.1): 43rd-Order Hyper-Convex Rank Modulation across regimes
-                # g_v48(r) = 0.50 + 1.54 * r * exp(gamma_top * r^43) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.54 * ranks * np.exp(gamma_top * (ranks ** 43)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 47:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 47 (R1, Feature F208.1): 42nd-Order Hyper-Convex Rank Modulation across regimes
-                # g_v47(r) = 0.50 + 1.52 * r * exp(gamma_top * r^42) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.52 * ranks * np.exp(gamma_top * (ranks ** 42)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 46:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 46 (R1, Feature F204.1): 41st-Order Ultra-Convex Rank Modulation across regimes
-                # g_v46(r) = 0.50 + 1.52 * r * exp(gamma_top * r^41) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.52 * ranks * np.exp(gamma_top * (ranks ** 41)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 45:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 45 (R1, Feature F200.1): 40th-Order Ultra-Convex Rank Modulation across regimes
-                # g_v45(r) = 0.50 + 1.52 * r * exp(gamma_top * r^40) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.52 * ranks * np.exp(gamma_top * (ranks ** 40)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 44:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 44 (R1, Feature F196.1): 39th-Order Ultra-Convex Rank Modulation across regimes
-                # g_v44(r) = 0.50 + 1.54 * r * exp(gamma_top * r^39) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.54 * ranks * np.exp(gamma_top * (ranks ** 39)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 43:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 43 (R1, Feature F192.1): 38th-Order Ultra-Convex Rank Modulation across regimes
-                # g_v43(r) = 0.50 + 1.52 * r * exp(gamma_top * r^38) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.52 * ranks * np.exp(gamma_top * (ranks ** 38)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 42:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 42 (R1, Feature F188.1): 37th-Order Ultra-Convex Rank Modulation across regimes
-                # g_v42(r) = 0.50 + 1.50 * r * exp(gamma_top * r^37) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.50 * ranks * np.exp(gamma_top * (ranks ** 37)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 28:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 28 (R1, Feature F132.1): 23rd-Order Hyper-Convex Rank Modulation across regimes
-                # g_v28(r) = 0.50 + 1.20 * r * exp(gamma_top * r^23) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.20 * ranks * np.exp(gamma_top * (ranks ** 23)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 27:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 27 (R1, Feature F128.1): 22nd-Order Hyper-Convex Rank Modulation across regimes
-                # g_v27(r) = 0.50 + 1.18 * r * exp(gamma_top * r^22) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.18 * ranks * np.exp(gamma_top * (ranks ** 22)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 26:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 26 (R1, Feature F124.1): 21st-Order Hyper-Convex Rank Modulation across regimes
-                # g_v26(r) = 0.50 + 1.16 * r * exp(gamma_top * r^21) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.16 * ranks * np.exp(gamma_top * (ranks ** 21)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 25:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 25 (R1, Feature F120.1): 20th-Order Hyper-Convex Rank Modulation across regimes
-                # g_v25(r) = 0.50 + 1.14 * r * exp(gamma_top * r^20) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.14 * ranks * np.exp(gamma_top * (ranks ** 20)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 24:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 24 (R1, Feature F116.1): 19th-Order Hyper-Convex Rank Modulation across regimes
-                # g_v24(r) = 0.50 + 1.12 * r * exp(gamma_top * r^19) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.12 * ranks * np.exp(gamma_top * (ranks ** 19)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 23:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 23 (R1, Feature F112.1): 18th-Order Hyper-Convex Rank Modulation across regimes
-                # g_v23(r) = 0.50 + 1.10 * r * exp(gamma_top * r^18) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.10 * ranks * np.exp(gamma_top * (ranks ** 18)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 22:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 22 (R1, Feature F108.1): 17th-Order Ultra-Convex Rank Modulation across regimes
-                # g_v22(r) = 0.50 + 1.08 * r * exp(gamma_top * r^17) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.08 * ranks * np.exp(gamma_top * (ranks ** 17)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 21:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 21 (R1, Feature F104.1): 16th-Order Ultra-Convex Rank Modulation across regimes
-                # g_v21(r) = 0.50 + 1.06 * r * exp(gamma_top * r^16) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.06 * ranks * np.exp(gamma_top * (ranks ** 16)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 20:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 20 (R1, Feature F100.1): 15th-Order Ultra-Convex Rank Modulation across regimes
-                # g_v20(r) = 0.50 + 1.04 * r * exp(gamma_top * r^15) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.04 * ranks * np.exp(gamma_top * (ranks ** 15)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 19:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 19 (R1, Feature F96.1): 14th-Order Ultra-Convex Rank Modulation across regimes
-                # g_v19(r) = 0.50 + 1.02 * r * exp(gamma_top * r^14) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.02 * ranks * np.exp(gamma_top * (ranks ** 14)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 18:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 18 (R1, Feature F92.1): 13th-Order Hyper-Convex Rank Modulation across regimes
-                # g_v18(r) = 0.50 + 1.00 * r * exp(gamma_top * r^13) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.00 * ranks * np.exp(gamma_top * (ranks ** 13)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 17:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 17 (R1, Feature F88.1): 12th-Order Ultra-Convex Rank Modulation across regimes
-                # g_v17(r) = 0.50 + 1.00 * r * exp(gamma_top * r^12) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 1.00 * ranks * np.exp(gamma_top * (ranks ** 12)),
-                    1.35 - 1.00 * ranks
-                )
-            elif int(version) >= 16:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Phase 16 (R1): 11th-Order Ultra-Convex Rank Modulation across regimes
-                # g_v16(r) = 0.50 + 0.95 * r * exp(gamma_top * r^11) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 0.95 * ranks * np.exp(gamma_top * (ranks ** 11)),
-                    1.40 - 0.95 * ranks
-                )
-            elif int(version) >= 15:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Feature F80.1: 10th-Order Hyperconvex Rank Modulation across regimes
-                # g_v15(r) = 0.50 + 0.90 * r * exp(gamma_top * r^10) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 0.90 * ranks * np.exp(gamma_top * (ranks ** 10)),
-                    1.40 - 0.90 * ranks
-                )
-            elif int(version) >= 14:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Feature F76.1: 9th-Order Hyperconvex Rank Modulation across regimes
-                # g_v14(r) = 0.50 + 0.85 * r * exp(gamma_top * r^9) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 0.85 * ranks * np.exp(gamma_top * (ranks ** 9)),
-                    1.45 - 0.85 * ranks
-                )
-            elif int(version) >= 13:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Feature F72.1: 8th-Order Hyperconvex Rank Modulation across regimes
-                # g_v13(r) = 0.50 + 0.80 * r * exp(gamma_top * r^8) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 0.80 * ranks * np.exp(gamma_top * (ranks ** 8)),
-                    1.40 - 0.80 * ranks
-                )
-            elif int(version) >= 12:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Feature F68.1: 7th-Order Hyperconvex Rank Modulation across regimes
-                # g_v12(r) = 0.50 + 0.75 * r * exp(gamma_top * r^7) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 0.75 * ranks * np.exp(gamma_top * (ranks ** 7)),
-                    1.40 - 0.80 * ranks
-                )
-            elif int(version) >= 11:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Feature F64.1: 6th-Order Super-Convex Hyperexponential Rank Modulation across regimes
-                # mult = 0.50 + 0.70 * r * exp(gamma_top * r^6) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 0.70 * ranks * np.exp(gamma_top * (ranks ** 6)),
-                    1.40 - 0.80 * ranks
-                )
-            elif int(version) >= 10:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Feature F60.1: 5th-Order Super-Convex Hyperexponential Rank Modulation across regimes
-                # mult = 0.50 + 0.65 * r * exp(gamma_top * r^5) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 0.65 * ranks * np.exp(gamma_top * (ranks ** 5)),
-                    1.40 - 0.80 * ranks
-                )
-            elif int(version) >= 9:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Feature F55.2: 4th-Order Super-Convex Hyperexponential Rank Modulation across regimes
-                # mult = 0.50 + 0.65 * r * exp(gamma_top * r^4) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 0.65 * ranks * np.exp(gamma_top * (ranks ** 4)),
-                    1.40 - 0.80 * ranks
-                )
-            elif int(version) >= 8:
-                gamma_top = self.get_regime_adaptive_gamma_top(regime, version=version)
-                # Feature F51.2: Hyperexponential Convex Rank Modulation across regimes
-                # mult = 0.50 + 0.65 * r * exp(gamma_top * r^3) for positive excess conviction
-                mult = np.where(
-                    z_denoised >= 0.0,
-                    0.50 + 0.65 * ranks * np.exp(gamma_top * (ranks ** 3)),
-                    1.40 - 0.80 * ranks
-                )
-            elif 'BULL' in regime_str or str(regime) == '2':
-                if int(version) >= 7:
-                    # Feature F48.3: Quartic rank modulation in Bull regimes: steepens convexity for top percentiles
-                    # g_v7(r) = 0.60 + 0.25*r + 0.25*r^2 + 0.40*r^3 + 0.35*r^4
+            if len(ens_scores) >= 5:
+                ranks = pd.Series(ens_scores).rank(pct=True).values
+                if int(version) >= 103:
+                    mult = compute_phase103_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 102:
+                    mult = compute_phase102_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 101:
+                    mult = compute_phase101_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 100:
+                    mult = compute_phase100_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 99:
+                    mult = compute_phase99_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 98:
+                    mult = compute_phase98_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 97:
+                    mult = compute_phase97_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 96:
+                    mult = compute_phase96_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 95:
+                    mult = compute_phase95_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 94:
+                    mult = compute_phase94_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 93:
+                    mult = compute_phase93_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 92:
+                    mult = compute_phase92_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 91:
+                    mult = compute_phase91_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 90:
+                    mult = compute_phase90_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 89:
+                    mult = compute_phase89_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 88:
+                    mult = compute_phase88_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 87:
+                    mult = compute_phase87_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 86:
+                    mult = compute_phase86_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 85:
+                    mult = compute_phase85_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 84:
+                    mult = compute_phase84_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 83:
+                    mult = compute_phase83_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 82:
+                    mult = compute_phase82_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 81:
+                    mult = compute_phase81_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 80:
+                    mult = compute_phase80_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 79:
+                    mult = compute_phase79_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 78:
+                    mult = compute_phase78_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 77:
+                    mult = compute_phase77_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 76:
+                    mult = compute_phase76_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 75:
+                    mult = compute_phase75_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 74:
+                    mult = compute_phase74_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 73:
+                    mult = compute_phase73_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 72:
+                    mult = compute_phase72_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 71:
+                    mult = compute_phase71_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 70:
+                    mult = compute_phase70_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 69:
+                    mult = compute_phase69_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 68:
+                    mult = compute_phase68_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 67:
+                    mult = compute_phase67_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 66:
+                    mult = compute_phase66_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 65:
+                    mult = compute_phase65_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 64:
+                    mult = compute_phase64_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 63:
+                    mult = compute_phase63_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 62:
+                    mult = compute_phase62_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 61:
+                    mult = compute_phase61_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 60:
+                    mult = compute_phase60_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 59:
+                    mult = compute_phase59_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 58:
+                    mult = compute_phase58_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 57:
+                    mult = compute_phase57_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 56:
+                    mult = compute_phase56_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 55:
+                    mult = compute_phase55_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 54:
+                    mult = compute_phase54_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 53:
+                    mult = compute_phase53_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 52:
+                    mult = compute_phase52_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 51:
+                    mult = compute_phase51_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 50:
+                    mult = compute_phase50_hyperconvex_rank_modulation(ranks, z_denoised=z_denoised, regime=eff_reg)
+                elif int(version) >= 49:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 49 (R1, Feature F217.1): 44th-Order Hyper-Convex Rank Modulation across regimes
+                    # g_v49(r) = 0.50 + 1.58 * r * exp(gamma_top * r^44) for positive excess conviction
                     mult = np.where(
                         z_denoised >= 0.0,
-                        0.60 + 0.25 * ranks + 0.25 * (ranks ** 2) + 0.40 * (ranks ** 3) + 0.35 * (ranks ** 4),
+                        0.50 + 1.58 * ranks * np.exp(gamma_top * (ranks ** 44)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 48:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 48 (R1, Feature F212.1): 43rd-Order Hyper-Convex Rank Modulation across regimes
+                    # g_v48(r) = 0.50 + 1.54 * r * exp(gamma_top * r^43) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 1.54 * ranks * np.exp(gamma_top * (ranks ** 43)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 47:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 47 (R1, Feature F208.1): 42nd-Order Hyper-Convex Rank Modulation across regimes
+                    # g_v47(r) = 0.50 + 1.52 * r * exp(gamma_top * r^42) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 1.52 * ranks * np.exp(gamma_top * (ranks ** 42)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 46:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 46 (R1, Feature F204.1): 41st-Order Ultra-Convex Rank Modulation across regimes
+                    # g_v46(r) = 0.50 + 1.52 * r * exp(gamma_top * r^41) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 1.52 * ranks * np.exp(gamma_top * (ranks ** 41)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 45:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 45 (R1, Feature F200.1): 40th-Order Ultra-Convex Rank Modulation across regimes
+                    # g_v45(r) = 0.50 + 1.52 * r * exp(gamma_top * r^40) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 1.52 * ranks * np.exp(gamma_top * (ranks ** 40)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 44:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 44 (R1, Feature F196.1): 39th-Order Ultra-Convex Rank Modulation across regimes
+                    # g_v44(r) = 0.50 + 1.54 * r * exp(gamma_top * r^39) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 1.54 * ranks * np.exp(gamma_top * (ranks ** 39)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 43:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 43 (R1, Feature F192.1): 38th-Order Ultra-Convex Rank Modulation across regimes
+                    # g_v43(r) = 0.50 + 1.52 * r * exp(gamma_top * r^38) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 1.52 * ranks * np.exp(gamma_top * (ranks ** 38)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 42:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 42 (R1, Feature F188.1): 37th-Order Ultra-Convex Rank Modulation across regimes
+                    # g_v42(r) = 0.50 + 1.50 * r * exp(gamma_top * r^37) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 1.50 * ranks * np.exp(gamma_top * (ranks ** 37)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 28:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 28 (R1, Feature F132.1): 23rd-Order Hyper-Convex Rank Modulation across regimes
+                    # g_v28(r) = 0.50 + 1.20 * r * exp(gamma_top * r^23) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 1.20 * ranks * np.exp(gamma_top * (ranks ** 23)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 27:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 27 (R1, Feature F128.1): 22nd-Order Hyper-Convex Rank Modulation across regimes
+                    # g_v27(r) = 0.50 + 1.18 * r * exp(gamma_top * r^22) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 1.18 * ranks * np.exp(gamma_top * (ranks ** 22)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 26:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 26 (R1, Feature F124.1): 21st-Order Hyper-Convex Rank Modulation across regimes
+                    # g_v26(r) = 0.50 + 1.16 * r * exp(gamma_top * r^21) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 1.16 * ranks * np.exp(gamma_top * (ranks ** 21)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 25:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 25 (R1, Feature F120.1): 20th-Order Hyper-Convex Rank Modulation across regimes
+                    # g_v25(r) = 0.50 + 1.14 * r * exp(gamma_top * r^20) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 1.14 * ranks * np.exp(gamma_top * (ranks ** 20)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 24:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 24 (R1, Feature F116.1): 19th-Order Hyper-Convex Rank Modulation across regimes
+                    # g_v24(r) = 0.50 + 1.12 * r * exp(gamma_top * r^19) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 1.12 * ranks * np.exp(gamma_top * (ranks ** 19)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 23:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 23 (R1, Feature F112.1): 18th-Order Hyper-Convex Rank Modulation across regimes
+                    # g_v23(r) = 0.50 + 1.10 * r * exp(gamma_top * r^18) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 1.10 * ranks * np.exp(gamma_top * (ranks ** 18)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 22:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 22 (R1, Feature F108.1): 17th-Order Ultra-Convex Rank Modulation across regimes
+                    # g_v22(r) = 0.50 + 1.08 * r * exp(gamma_top * r^17) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 1.08 * ranks * np.exp(gamma_top * (ranks ** 17)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 21:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 21 (R1, Feature F104.1): 16th-Order Ultra-Convex Rank Modulation across regimes
+                    # g_v21(r) = 0.50 + 1.06 * r * exp(gamma_top * r^16) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 1.06 * ranks * np.exp(gamma_top * (ranks ** 16)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 20:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 20 (R1, Feature F100.1): 15th-Order Ultra-Convex Rank Modulation across regimes
+                    # g_v20(r) = 0.50 + 1.04 * r * exp(gamma_top * r^15) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 1.04 * ranks * np.exp(gamma_top * (ranks ** 15)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 19:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 19 (R1, Feature F96.1): 14th-Order Ultra-Convex Rank Modulation across regimes
+                    # g_v19(r) = 0.50 + 1.02 * r * exp(gamma_top * r^14) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 1.02 * ranks * np.exp(gamma_top * (ranks ** 14)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 18:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 18 (R1, Feature F92.1): 13th-Order Hyper-Convex Rank Modulation across regimes
+                    # g_v18(r) = 0.50 + 1.00 * r * exp(gamma_top * r^13) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 1.00 * ranks * np.exp(gamma_top * (ranks ** 13)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 17:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 17 (R1, Feature F88.1): 12th-Order Ultra-Convex Rank Modulation across regimes
+                    # g_v17(r) = 0.50 + 1.00 * r * exp(gamma_top * r^12) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 1.00 * ranks * np.exp(gamma_top * (ranks ** 12)),
+                        1.35 - 1.00 * ranks
+                    )
+                elif int(version) >= 16:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Phase 16 (R1): 11th-Order Ultra-Convex Rank Modulation across regimes
+                    # g_v16(r) = 0.50 + 0.95 * r * exp(gamma_top * r^11) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 0.95 * ranks * np.exp(gamma_top * (ranks ** 11)),
+                        1.40 - 0.95 * ranks
+                    )
+                elif int(version) >= 15:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Feature F80.1: 10th-Order Hyperconvex Rank Modulation across regimes
+                    # g_v15(r) = 0.50 + 0.90 * r * exp(gamma_top * r^10) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 0.90 * ranks * np.exp(gamma_top * (ranks ** 10)),
+                        1.40 - 0.90 * ranks
+                    )
+                elif int(version) >= 14:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Feature F76.1: 9th-Order Hyperconvex Rank Modulation across regimes
+                    # g_v14(r) = 0.50 + 0.85 * r * exp(gamma_top * r^9) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 0.85 * ranks * np.exp(gamma_top * (ranks ** 9)),
+                        1.45 - 0.85 * ranks
+                    )
+                elif int(version) >= 13:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Feature F72.1: 8th-Order Hyperconvex Rank Modulation across regimes
+                    # g_v13(r) = 0.50 + 0.80 * r * exp(gamma_top * r^8) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 0.80 * ranks * np.exp(gamma_top * (ranks ** 8)),
                         1.40 - 0.80 * ranks
                     )
-                elif int(version) >= 6:
-                    # Cubic rank modulation in Bull regimes: steepens convexity for top percentiles
-                    mult = np.where(z_denoised >= 0.0, 0.60 + 0.30 * ranks + 0.30 * (ranks ** 2) + 0.55 * (ranks ** 3), 1.40 - 0.80 * ranks)
+                elif int(version) >= 12:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Feature F68.1: 7th-Order Hyperconvex Rank Modulation across regimes
+                    # g_v12(r) = 0.50 + 0.75 * r * exp(gamma_top * r^7) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 0.75 * ranks * np.exp(gamma_top * (ranks ** 7)),
+                        1.40 - 0.80 * ranks
+                    )
+                elif int(version) >= 11:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Feature F64.1: 6th-Order Super-Convex Hyperexponential Rank Modulation across regimes
+                    # mult = 0.50 + 0.70 * r * exp(gamma_top * r^6) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 0.70 * ranks * np.exp(gamma_top * (ranks ** 6)),
+                        1.40 - 0.80 * ranks
+                    )
+                elif int(version) >= 10:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Feature F60.1: 5th-Order Super-Convex Hyperexponential Rank Modulation across regimes
+                    # mult = 0.50 + 0.65 * r * exp(gamma_top * r^5) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 0.65 * ranks * np.exp(gamma_top * (ranks ** 5)),
+                        1.40 - 0.80 * ranks
+                    )
+                elif int(version) >= 9:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Feature F55.2: 4th-Order Super-Convex Hyperexponential Rank Modulation across regimes
+                    # mult = 0.50 + 0.65 * r * exp(gamma_top * r^4) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 0.65 * ranks * np.exp(gamma_top * (ranks ** 4)),
+                        1.40 - 0.80 * ranks
+                    )
+                elif int(version) >= 8:
+                    gamma_top = self.get_regime_adaptive_gamma_top(eff_reg, version=version)
+                    # Feature F51.2: Hyperexponential Convex Rank Modulation across regimes
+                    # mult = 0.50 + 0.65 * r * exp(gamma_top * r^3) for positive excess conviction
+                    mult = np.where(
+                        z_denoised >= 0.0,
+                        0.50 + 0.65 * ranks * np.exp(gamma_top * (ranks ** 3)),
+                        1.40 - 0.80 * ranks
+                    )
+                elif 'BULL' in regime_str or str(eff_reg) == '2':
+                    if int(version) >= 7:
+                        # Feature F48.3: Quartic rank modulation in Bull regimes: steepens convexity for top percentiles
+                        # g_v7(r) = 0.60 + 0.25*r + 0.25*r^2 + 0.40*r^3 + 0.35*r^4
+                        mult = np.where(
+                            z_denoised >= 0.0,
+                            0.60 + 0.25 * ranks + 0.25 * (ranks ** 2) + 0.40 * (ranks ** 3) + 0.35 * (ranks ** 4),
+                            1.40 - 0.80 * ranks
+                        )
+                    elif int(version) >= 6:
+                        # Cubic rank modulation in Bull regimes: steepens convexity for top percentiles
+                        mult = np.where(z_denoised >= 0.0, 0.60 + 0.30 * ranks + 0.30 * (ranks ** 2) + 0.55 * (ranks ** 3), 1.40 - 0.80 * ranks)
+                    else:
+                        # Linear baseline in version <= 5
+                        mult = np.where(z_denoised >= 0.0, 0.60 + 0.80 * ranks, 1.40 - 0.80 * ranks)
                 else:
-                    # Linear baseline in version <= 5
                     mult = np.where(z_denoised >= 0.0, 0.60 + 0.80 * ranks, 1.40 - 0.80 * ranks)
+                unclipped_score = z_denoised * mult
             else:
-                mult = np.where(z_denoised >= 0.0, 0.60 + 0.80 * ranks, 1.40 - 0.80 * ranks)
-            unclipped_score = z_denoised * mult
-        else:
-            unclipped_score = z_denoised
+                unclipped_score = z_denoised
 
-        # Feature F35.1: Power-law convex transformation with regime-adaptive Richards exponent gamma_tail(R)
-        raw_convex = (np.abs(unclipped_score * 2.0) ** gamma_tail) / gamma_tail
-        smooth_convex = np.where(
-            raw_convex <= 0.80,
-            raw_convex,
-            1.0 - 0.20 / (1.0 + np.maximum(0.0, raw_convex - 0.80) / 0.20),
-        )
-        convex_alpha = np.sign(unclipped_score) * np.clip(smooth_convex, 0.0, 1.0 - 1e-12)
-        # Regime-dynamic return multiplier (V7-09: 25.0 in Bull, 20.0 in Normal, 15.0 in High Vol, 10.0 in Crisis)
-        if 'BULL' in regime_str or str(regime) == '2':
-            regime_multiplier = 25.0
-        elif 'CRISIS' in regime_str:
-            regime_multiplier = 10.0
-        elif 'BEAR' in regime_str or 'HIGH_VOL' in regime_str or str(regime) == '0':
-            regime_multiplier = 15.0
-        else:
-            regime_multiplier = float(self._return_multiplier)
-        raw_exp_ret = convex_alpha * regime_multiplier * horizon_scale * regime_elasticity
+            # Feature F35.1: Power-law convex transformation with regime-adaptive Richards exponent gamma_tail(R)
+            raw_convex = (np.abs(unclipped_score * 2.0) ** gamma_tail) / gamma_tail
+            smooth_convex = np.where(
+                raw_convex <= 0.80,
+                raw_convex,
+                1.0 - 0.20 / (1.0 + np.maximum(0.0, raw_convex - 0.80) / 0.20),
+            )
+            convex_alpha = np.sign(unclipped_score) * np.clip(smooth_convex, 0.0, 1.0 - 1e-12)
+            # Regime-dynamic return multiplier (V7-09: 25.0 in Bull, 20.0 in Normal, 15.0 in High Vol, 10.0 in Crisis)
+            raw_exp_ret = convex_alpha * regime_multiplier * horizon_scale * regime_elasticity
 
         # Microstructure execution model: Sell-side STT tax, SEC fees, dynamic Bid-Ask spread,
         # and Kyle/Almgren-Chriss Square-Root Market Impact Cost modeling.
-        order_size_krx = getattr(self.config, 'order_size_krx', 50_000_000.0) if self.config is not None else 50_000_000.0
-        order_size_sp500 = getattr(self.config, 'order_size_sp500', 50_000.0) if self.config is not None else 50_000.0
-        impact_coeff_krx = getattr(self.config, 'market_impact_coeff_krx', 0.75) if self.config is not None else 0.75
-        impact_coeff_sp500 = getattr(self.config, 'market_impact_coeff_sp500', 0.50) if self.config is not None else 0.50
+        order_size_krx = float(getattr(self.config, 'order_size_krx', self.DEFAULT_ORDER_SIZE_KRX)) if self.config is not None else self.DEFAULT_ORDER_SIZE_KRX
+        order_size_sp500 = float(getattr(self.config, 'order_size_sp500', self.DEFAULT_ORDER_SIZE_SP500)) if self.config is not None else self.DEFAULT_ORDER_SIZE_SP500
+        impact_coeff_krx = float(getattr(self.config, 'market_impact_coeff_krx', self.DEFAULT_MARKET_IMPACT_COEFF_KRX)) if self.config is not None else self.DEFAULT_MARKET_IMPACT_COEFF_KRX
+        impact_coeff_sp500 = float(getattr(self.config, 'market_impact_coeff_sp500', self.DEFAULT_MARKET_IMPACT_COEFF_SP500)) if self.config is not None else self.DEFAULT_MARKET_IMPACT_COEFF_SP500
 
-        base_spread_kospi = getattr(self.config, 'base_spread_kospi', 0.0006) if self.config is not None else 0.0006
-        base_spread_kosdaq = getattr(self.config, 'base_spread_kosdaq', 0.0010) if self.config is not None else 0.0010
-        base_spread_nasdaq = getattr(self.config, 'base_spread_nasdaq', 0.0003) if self.config is not None else 0.0003
-        base_spread_russell2000 = getattr(self.config, 'base_spread_russell2000', 0.0008) if self.config is not None else 0.0008
-        base_spread_sp500 = getattr(self.config, 'base_spread_sp500', 0.0002) if self.config is not None else 0.0002
+        _reg_kospi = _CONFIG_MARKET_COST_REGISTRY.get('KOSPI', {})
+        _reg_kosdaq = _CONFIG_MARKET_COST_REGISTRY.get('KOSDAQ', {})
+        _reg_nasdaq = _CONFIG_MARKET_COST_REGISTRY.get('NASDAQ', {})
+        _reg_russell = _CONFIG_MARKET_COST_REGISTRY.get('RUSSELL2000', {})
+        _reg_sp500 = _CONFIG_MARKET_COST_REGISTRY.get('SP500', {})
+
+        _has_cfg = self.config is not None
+        def _cfg_cost_tuple(mkt_name: str, default_stt: float, default_brok: float, default_spread: float, default_q: float, default_imp: float):
+            if not _has_cfg:
+                return default_stt, default_brok, default_spread, default_q, default_imp
+            c_stt = float(self.config.get_stt_tax(mkt_name)) if hasattr(self.config, 'get_stt_tax') else default_stt
+            c_brok = float(self.config.get_brokerage_fee(mkt_name)) if hasattr(self.config, 'get_brokerage_fee') else default_brok
+            c_spr = float(self.config.get_base_spread(mkt_name)) if hasattr(self.config, 'get_base_spread') else default_spread
+            c_q = float(self.config.get_order_size(mkt_name)) if hasattr(self.config, 'get_order_size') else default_q
+            c_imp = float(self.config.get_market_impact_coeff(mkt_name)) if hasattr(self.config, 'get_market_impact_coeff') else default_imp
+            return c_stt, c_brok, c_spr, c_q, c_imp
+
+        _kp_stt, _kp_brok, base_spread_kospi, _kp_q, _kp_imp = _cfg_cost_tuple(
+            'KOSPI', float(_reg_kospi.get('stt', 0.0015)), float(_reg_kospi.get('brokerage', 0.0003)),
+            _reg_kospi.get('spread_bps', 0.0006), order_size_krx, impact_coeff_krx
+        )
+        _kq_stt, _kq_brok, base_spread_kosdaq, _kq_q, _kq_imp = _cfg_cost_tuple(
+            'KOSDAQ', float(_reg_kosdaq.get('stt', 0.0015)), float(_reg_kosdaq.get('brokerage', 0.0003)),
+            _reg_kosdaq.get('spread_bps', 0.0010), order_size_krx, impact_coeff_krx
+        )
+        _nq_stt, _nq_brok, base_spread_nasdaq, _nq_q, _nq_imp = _cfg_cost_tuple(
+            'NASDAQ', float(_reg_nasdaq.get('stt', 0.00003)), float(_reg_nasdaq.get('brokerage', 0.00005)),
+            _reg_nasdaq.get('spread_bps', 0.0003), order_size_sp500, impact_coeff_sp500
+        )
+        _r2_stt, _r2_brok, base_spread_russell2000, _r2_q, _r2_imp = _cfg_cost_tuple(
+            'RUSSELL2000', float(_reg_russell.get('stt', 0.00003)), float(_reg_russell.get('brokerage', 0.00005)),
+            _reg_russell.get('spread_bps', 0.0008), order_size_sp500, impact_coeff_sp500
+        )
+        _sp_stt, _sp_brok, base_spread_sp500, _sp_q, _sp_imp = _cfg_cost_tuple(
+            'SP500', float(_reg_sp500.get('stt', 0.00003)), float(_reg_sp500.get('brokerage', 0.00005)),
+            _reg_sp500.get('spread_bps', 0.0002), order_size_sp500, impact_coeff_sp500
+        )
 
         default_volatility_krx = getattr(self.config, 'default_volatility_krx', 0.020) if self.config is not None else 0.020
         default_volatility_sp500 = getattr(self.config, 'default_volatility_sp500', 0.015) if self.config is not None else 0.015
@@ -11348,176 +11769,187 @@ class EnsembleScoringEngine:
         close_col = merged['close'].fillna(0.0).astype(float).values if 'close' in merged.columns else (merged['close_price'].fillna(0.0).astype(float).values if 'close_price' in merged.columns else np.zeros(len(merged)))
         turnover = vol_col * close_col
 
-        stt_tax = np.full(len(merged), 0.0015)
-        brokerage_fee = np.full(len(merged), 0.0003)
+        stt_tax = np.full(len(merged), _kp_stt)
+        brokerage_fee = np.full(len(merged), _kp_brok)
         base_spread = np.full(len(merged), base_spread_kospi)
         spread_min = np.full(len(merged), 0.0002)
         spread_max = np.full(len(merged), 0.0150)
-        q_order = np.full(len(merged), order_size_krx)
+        q_order = np.full(len(merged), _kp_q)
         adv_ref = np.full(len(merged), 1_000_000_000.0)
-        impact_coeff = np.full(len(merged), impact_coeff_krx)
+        impact_coeff = np.full(len(merged), _kp_imp)
 
         m_nasdaq = (mkt_col == 'NASDAQ')
-        stt_tax[m_nasdaq] = 0.00003
-        brokerage_fee[m_nasdaq] = 0.00005
+        stt_tax[m_nasdaq] = _nq_stt
+        brokerage_fee[m_nasdaq] = _nq_brok
         base_spread[m_nasdaq] = base_spread_nasdaq
         spread_min[m_nasdaq] = 0.0001
         spread_max[m_nasdaq] = 0.0080
-        q_order[m_nasdaq] = order_size_sp500
+        q_order[m_nasdaq] = _nq_q
         adv_ref[m_nasdaq] = 1_000_000.0
-        impact_coeff[m_nasdaq] = impact_coeff_sp500
+        impact_coeff[m_nasdaq] = _nq_imp
 
         m_russell = (mkt_col == 'RUSSELL2000')
-        stt_tax[m_russell] = 0.00003
-        brokerage_fee[m_russell] = 0.00005
+        stt_tax[m_russell] = _r2_stt
+        brokerage_fee[m_russell] = _r2_brok
         base_spread[m_russell] = base_spread_russell2000
         spread_min[m_russell] = 0.0002
         spread_max[m_russell] = 0.0150
-        q_order[m_russell] = order_size_sp500
+        q_order[m_russell] = _r2_q
         adv_ref[m_russell] = 500_000.0
-        impact_coeff[m_russell] = impact_coeff_sp500
+        impact_coeff[m_russell] = _r2_imp
 
         # Korean market STT tax rate reform alignment: KOSDAQ 0.15% (0.0015), KOSPI 0.15% (0.0015)
         m_kosdaq = (mkt_col == 'KOSDAQ') | sym_col.str.endswith('.KQ')
-        stt_tax[m_kosdaq] = 0.0015
-        brokerage_fee[m_kosdaq] = 0.0003
+        stt_tax[m_kosdaq] = _kq_stt
+        brokerage_fee[m_kosdaq] = _kq_brok
         base_spread[m_kosdaq] = base_spread_kosdaq
         spread_min[m_kosdaq] = 0.0003
         spread_max[m_kosdaq] = 0.0250
-        q_order[m_kosdaq] = order_size_krx
+        q_order[m_kosdaq] = _kq_q
         adv_ref[m_kosdaq] = 1_000_000_000.0
-        impact_coeff[m_kosdaq] = impact_coeff_krx
+        impact_coeff[m_kosdaq] = _kq_imp
 
         m_kospi = ((mkt_col == 'KOSPI') | sym_col.str.endswith('.KS') | (sym_col.str.isdigit() & (sym_col.str.len() == 6))) & ~m_kosdaq
-        stt_tax[m_kospi] = 0.0015
-        brokerage_fee[m_kospi] = 0.0003
+        stt_tax[m_kospi] = _kp_stt
+        brokerage_fee[m_kospi] = _kp_brok
         base_spread[m_kospi] = base_spread_kospi
         spread_min[m_kospi] = 0.0002
         spread_max[m_kospi] = 0.0150
-        q_order[m_kospi] = order_size_krx
+        q_order[m_kospi] = _kp_q
         adv_ref[m_kospi] = 1_000_000_000.0
-        impact_coeff[m_kospi] = impact_coeff_krx
+        impact_coeff[m_kospi] = _kp_imp
 
         m_other_us = is_us_stock & ~m_nasdaq & ~m_russell & ~m_kosdaq & ~m_kospi
-        stt_tax[m_other_us] = 0.00003
-        brokerage_fee[m_other_us] = 0.00005
+        stt_tax[m_other_us] = _sp_stt
+        brokerage_fee[m_other_us] = _sp_brok
         base_spread[m_other_us] = base_spread_sp500
         spread_min[m_other_us] = 0.0001
         spread_max[m_other_us] = 0.0050
-        q_order[m_other_us] = order_size_sp500
+        q_order[m_other_us] = _sp_q
         adv_ref[m_other_us] = 1_000_000.0
-        impact_coeff[m_other_us] = impact_coeff_sp500
+        impact_coeff[m_other_us] = _sp_imp
 
         # International Market Microstructure Friction Profiles
         m_china = mkt_col.isin(['CHINA_SSE', 'CHINA_SZSE', 'SSE', 'SZSE', 'CHINA']) | sym_col.str.endswith(('.SS', '.SZ'))
-        stt_tax[m_china] = 0.0005
-        brokerage_fee[m_china] = 0.0003
-        base_spread[m_china] = getattr(self.config, 'base_spread_china', 0.0008) if self.config else 0.0008
+        _ch_stt, _ch_brok, _ch_spr, _ch_q, _ch_imp = _cfg_cost_tuple('CHINA_SSE', 0.0005, 0.0003, 0.0008, 50_000.0, 0.60)
+        stt_tax[m_china] = _ch_stt
+        brokerage_fee[m_china] = _ch_brok
+        base_spread[m_china] = _ch_spr
         spread_min[m_china] = 0.0002
         spread_max[m_china] = 0.0150
-        q_order[m_china] = 50_000.0
+        q_order[m_china] = _ch_q
         adv_ref[m_china] = 1_000_000.0
-        impact_coeff[m_china] = 0.60
+        impact_coeff[m_china] = _ch_imp
 
         m_japan = mkt_col.isin(['JAPAN_TSE', 'TSE', 'JAPAN', 'NIKKEI', 'TOPIX']) | sym_col.str.endswith('.T')
-        stt_tax[m_japan] = 0.0
-        brokerage_fee[m_japan] = 0.0003
-        base_spread[m_japan] = getattr(self.config, 'base_spread_japan', 0.0004) if self.config else 0.0004
+        _jp_stt, _jp_brok, _jp_spr, _jp_q, _jp_imp = _cfg_cost_tuple('JAPAN_TSE', 0.0, 0.0003, 0.0004, 50_000.0, 0.50)
+        stt_tax[m_japan] = _jp_stt
+        brokerage_fee[m_japan] = _jp_brok
+        base_spread[m_japan] = _jp_spr
         spread_min[m_japan] = 0.0001
         spread_max[m_japan] = 0.0080
-        q_order[m_japan] = 50_000.0
+        q_order[m_japan] = _jp_q
         adv_ref[m_japan] = 1_000_000.0
-        impact_coeff[m_japan] = 0.50
+        impact_coeff[m_japan] = _jp_imp
 
         m_india = mkt_col.isin(['INDIA_NSE', 'INDIA_BSE', 'NSE', 'BSE', 'INDIA']) | sym_col.str.endswith(('.NS', '.BO'))
-        stt_tax[m_india] = 0.0010
-        brokerage_fee[m_india] = 0.0005
-        base_spread[m_india] = getattr(self.config, 'base_spread_india', 0.0008) if self.config else 0.0008
+        _in_stt, _in_brok, _in_spr, _in_q, _in_imp = _cfg_cost_tuple('INDIA_NSE', 0.0010, 0.0005, 0.0008, 30_000.0, 0.65)
+        stt_tax[m_india] = _in_stt
+        brokerage_fee[m_india] = _in_brok
+        base_spread[m_india] = _in_spr
         spread_min[m_india] = 0.0002
         spread_max[m_india] = 0.0150
-        q_order[m_india] = 30_000.0
+        q_order[m_india] = _in_q
         adv_ref[m_india] = 500_000.0
-        impact_coeff[m_india] = 0.65
+        impact_coeff[m_india] = _in_imp
 
         m_europe = mkt_col.isin(['EUROPE_STOXX', 'EUROPE', 'STOXX', 'DAX', 'FTSE', 'CAC']) | sym_col.str.endswith(('.DE', '.PA', '.AS', '.L', '.SW', '.MI'))
-        stt_tax[m_europe] = 0.0010
-        brokerage_fee[m_europe] = 0.0003
-        base_spread[m_europe] = getattr(self.config, 'base_spread_europe', 0.0005) if self.config else 0.0005
+        _eu_stt, _eu_brok, _eu_spr, _eu_q, _eu_imp = _cfg_cost_tuple('EUROPE_STOXX', 0.0010, 0.0003, 0.0005, 50_000.0, 0.50)
+        stt_tax[m_europe] = _eu_stt
+        brokerage_fee[m_europe] = _eu_brok
+        base_spread[m_europe] = _eu_spr
         spread_min[m_europe] = 0.0001
         spread_max[m_europe] = 0.0100
-        q_order[m_europe] = 50_000.0
+        q_order[m_europe] = _eu_q
         adv_ref[m_europe] = 1_000_000.0
-        impact_coeff[m_europe] = 0.50
+        impact_coeff[m_europe] = _eu_imp
 
         m_vietnam = mkt_col.isin(['VIETNAM_HOSE', 'HOSE', 'VIETNAM', 'VN30']) | sym_col.str.endswith('.VN')
-        stt_tax[m_vietnam] = 0.0015
-        brokerage_fee[m_vietnam] = 0.0010
-        base_spread[m_vietnam] = getattr(self.config, 'base_spread_vietnam', 0.0020) if self.config else 0.0020
+        _vn_stt, _vn_brok, _vn_spr, _vn_q, _vn_imp = _cfg_cost_tuple('VIETNAM_HOSE', 0.0015, 0.0010, 0.0020, 20_000.0, 0.85)
+        stt_tax[m_vietnam] = _vn_stt
+        brokerage_fee[m_vietnam] = _vn_brok
+        base_spread[m_vietnam] = _vn_spr
         spread_min[m_vietnam] = 0.0005
         spread_max[m_vietnam] = 0.0300
-        q_order[m_vietnam] = 20_000.0
+        q_order[m_vietnam] = _vn_q
         adv_ref[m_vietnam] = 300_000.0
-        impact_coeff[m_vietnam] = 0.85
+        impact_coeff[m_vietnam] = _vn_imp
 
         m_taiwan = mkt_col.isin(['TAIWAN_TWSE', 'TWSE', 'TAIWAN']) | sym_col.str.endswith(('.TW', '.TWO'))
-        stt_tax[m_taiwan] = 0.0030
-        brokerage_fee[m_taiwan] = 0.0003
-        base_spread[m_taiwan] = getattr(self.config, 'base_spread_taiwan', 0.0006) if self.config else 0.0006
+        _tw_stt, _tw_brok, _tw_spr, _tw_q, _tw_imp = _cfg_cost_tuple('TAIWAN_TWSE', 0.0030, 0.0003, 0.0006, 40_000.0, 0.55)
+        stt_tax[m_taiwan] = _tw_stt
+        brokerage_fee[m_taiwan] = _tw_brok
+        base_spread[m_taiwan] = _tw_spr
         spread_min[m_taiwan] = 0.0002
         spread_max[m_taiwan] = 0.0120
-        q_order[m_taiwan] = 40_000.0
+        q_order[m_taiwan] = _tw_q
         adv_ref[m_taiwan] = 800_000.0
-        impact_coeff[m_taiwan] = 0.55
+        impact_coeff[m_taiwan] = _tw_imp
 
         m_australia = mkt_col.isin(['AUSTRALIA_ASX', 'ASX', 'AUSTRALIA']) | sym_col.str.endswith('.AX')
-        stt_tax[m_australia] = 0.0
-        brokerage_fee[m_australia] = 0.0003
-        base_spread[m_australia] = getattr(self.config, 'base_spread_australia', 0.0005) if self.config else 0.0005
+        _au_stt, _au_brok, _au_spr, _au_q, _au_imp = _cfg_cost_tuple('AUSTRALIA_ASX', 0.0, 0.0003, 0.0005, 50_000.0, 0.50)
+        stt_tax[m_australia] = _au_stt
+        brokerage_fee[m_australia] = _au_brok
+        base_spread[m_australia] = _au_spr
         spread_min[m_australia] = 0.0001
         spread_max[m_australia] = 0.0100
-        q_order[m_australia] = 50_000.0
+        q_order[m_australia] = _au_q
         adv_ref[m_australia] = 800_000.0
-        impact_coeff[m_australia] = 0.50
+        impact_coeff[m_australia] = _au_imp
 
         m_brazil = mkt_col.isin(['BRAZIL_B3', 'B3', 'BRAZIL']) | sym_col.str.endswith('.SA')
-        stt_tax[m_brazil] = 0.0
-        brokerage_fee[m_brazil] = 0.0008
-        base_spread[m_brazil] = getattr(self.config, 'base_spread_brazil', 0.0015) if self.config else 0.0015
+        _br_stt, _br_brok, _br_spr, _br_q, _br_imp = _cfg_cost_tuple('BRAZIL_B3', 0.0, 0.0008, 0.0015, 30_000.0, 0.70)
+        stt_tax[m_brazil] = _br_stt
+        brokerage_fee[m_brazil] = _br_brok
+        base_spread[m_brazil] = _br_spr
         spread_min[m_brazil] = 0.0004
         spread_max[m_brazil] = 0.0250
-        q_order[m_brazil] = 30_000.0
+        q_order[m_brazil] = _br_q
         adv_ref[m_brazil] = 500_000.0
-        impact_coeff[m_brazil] = 0.70
+        impact_coeff[m_brazil] = _br_imp
 
         m_hkex = mkt_col.isin(['HKEX', 'HONGKONG']) | sym_col.str.endswith('.HK')
-        stt_tax[m_hkex] = 0.0010
-        brokerage_fee[m_hkex] = 0.0003
-        base_spread[m_hkex] = getattr(self.config, 'base_spread_hkex', 0.0006) if self.config else 0.0006
+        _hk_stt, _hk_brok, _hk_spr, _hk_q, _hk_imp = _cfg_cost_tuple('HKEX', 0.0010, 0.0003, 0.0006, 50_000.0, 0.55)
+        stt_tax[m_hkex] = _hk_stt
+        brokerage_fee[m_hkex] = _hk_brok
+        base_spread[m_hkex] = _hk_spr
         spread_min[m_hkex] = 0.0002
         spread_max[m_hkex] = 0.0120
-        q_order[m_hkex] = 50_000.0
+        q_order[m_hkex] = _hk_q
         adv_ref[m_hkex] = 1_000_000.0
-        impact_coeff[m_hkex] = 0.55
+        impact_coeff[m_hkex] = _hk_imp
 
         m_singapore = mkt_col.isin(['SINGAPORE_SGX', 'SGX', 'SINGAPORE']) | sym_col.str.endswith('.SI')
-        stt_tax[m_singapore] = 0.0
-        brokerage_fee[m_singapore] = 0.0003
-        base_spread[m_singapore] = getattr(self.config, 'base_spread_singapore', 0.0006) if self.config else 0.0006
+        _sg_stt, _sg_brok, _sg_spr, _sg_q, _sg_imp = _cfg_cost_tuple('SINGAPORE_SGX', 0.0, 0.0003, 0.0006, 40_000.0, 0.55)
+        stt_tax[m_singapore] = _sg_stt
+        brokerage_fee[m_singapore] = _sg_brok
+        base_spread[m_singapore] = _sg_spr
         spread_min[m_singapore] = 0.0002
         spread_max[m_singapore] = 0.0100
-        q_order[m_singapore] = 40_000.0
+        q_order[m_singapore] = _sg_q
         adv_ref[m_singapore] = 500_000.0
-        impact_coeff[m_singapore] = 0.55
+        impact_coeff[m_singapore] = _sg_imp
 
         m_canada = mkt_col.isin(['CANADA_TSX', 'TSX', 'CANADA']) | sym_col.str.endswith('.TO')
-        stt_tax[m_canada] = 0.0
-        brokerage_fee[m_canada] = 0.0003
-        base_spread[m_canada] = getattr(self.config, 'base_spread_canada', 0.0004) if self.config else 0.0004
+        _ca_stt, _ca_brok, _ca_spr, _ca_q, _ca_imp = _cfg_cost_tuple('CANADA_TSX', 0.0, 0.0003, 0.0004, 50_000.0, 0.50)
+        stt_tax[m_canada] = _ca_stt
+        brokerage_fee[m_canada] = _ca_brok
+        base_spread[m_canada] = _ca_spr
         spread_min[m_canada] = 0.0001
         spread_max[m_canada] = 0.0080
-        q_order[m_canada] = 50_000.0
+        q_order[m_canada] = _ca_q
         adv_ref[m_canada] = 800_000.0
-        impact_coeff[m_canada] = 0.50
+        impact_coeff[m_canada] = _ca_imp
 
         # V8-MED-10 Fix: Reuse precomputed turnover to avoid redundant array recomputation
         min_adv = np.where(is_us_stock, 10_000.0, 10_000_000.0)
@@ -11582,8 +12014,13 @@ class EnsembleScoringEngine:
         # Amortize roundtrip transaction friction by alpha sleeve holding horizon
         sleeve_series = merged.get('alpha_sleeve', pd.Series('MEDIUM', index=merged.index))
         if explicit_horizon is None:
-            med_hor = max(20.0, float(h_eff))
-            slow_hor = max(60.0, float(h_eff))
+            if str(eff_us_reg) == str(eff_kr_reg):
+                med_hor: Any = max(20.0, float(h_eff))
+                slow_hor: Any = max(60.0, float(h_eff))
+            else:
+                _h_eff_arr = np.where(_is_kr_arr, h_eff_kr, h_eff_us)
+                med_hor = np.maximum(20.0, _h_eff_arr)
+                slow_hor = np.maximum(60.0, _h_eff_arr)
             horizon_days_eff = np.where(sleeve_series == 'SLOW', slow_hor, np.where(sleeve_series == 'FAST', 5.0, med_hor))
             cost_amortization = np.clip(20.0 / horizon_days_eff, 0.167, 1.0)
         else:
@@ -11599,20 +12036,45 @@ class EnsembleScoringEngine:
             raw_exp_ret - friction_cost_pct,
         )
         merged['ensemble_expected_return'] = np.clip(net_exp_ret_raw, min_exp_ret, 50.0)
+        merged['expected_excess_return_bps'] = merged['ensemble_expected_return'] * 100.0
 
         # Feature F494 (Phase 104): Realistic Annualized Return Calibration & Ensemble Bridge
-        merged['realistic_annualized_cagr'] = EnsembleScoringEngine.calculate_realistic_annualized_cagr(
-            score=merged['ensemble_score'],
-            horizon_days=h_int,
-            win_rate=0.56,
-            turnover_limit=getattr(self.config, 'max_annual_turnover', 6.0) if self.config else 6.0,
-            regime=regime,
-            target_volatility=getattr(self.config, 'target_annual_volatility', 0.12) if self.config else 0.12,
-            as_percentage=True,
-            is_return=False
-        )
+        if str(eff_us_reg) == str(eff_kr_reg):
+            merged['realistic_annualized_cagr'] = EnsembleScoringEngine.calculate_realistic_annualized_cagr(
+                score=merged['ensemble_score'],
+                horizon_days=h_int,
+                win_rate=0.56,
+                turnover_limit=getattr(self.config, 'max_annual_turnover', 6.0) if self.config else 6.0,
+                regime=eff_us_reg,
+                target_volatility=getattr(self.config, 'target_annual_volatility', 0.12) if self.config else 0.12,
+                as_percentage=True,
+                is_return=False
+            )
+        else:
+            _cagr_us = EnsembleScoringEngine.calculate_realistic_annualized_cagr(
+                score=merged['ensemble_score'],
+                horizon_days=max(1, int(round(h_eff_us))),
+                win_rate=0.56,
+                turnover_limit=getattr(self.config, 'max_annual_turnover', 6.0) if self.config else 6.0,
+                regime=eff_us_reg,
+                target_volatility=getattr(self.config, 'target_annual_volatility', 0.12) if self.config else 0.12,
+                as_percentage=True,
+                is_return=False
+            )
+            _cagr_kr = EnsembleScoringEngine.calculate_realistic_annualized_cagr(
+                score=merged['ensemble_score'],
+                horizon_days=max(1, int(round(h_eff_kr))),
+                win_rate=0.56,
+                turnover_limit=getattr(self.config, 'max_annual_turnover', 6.0) if self.config else 6.0,
+                regime=eff_kr_reg,
+                target_volatility=getattr(self.config, 'target_annual_volatility', 0.12) if self.config else 0.12,
+                as_percentage=True,
+                is_return=False
+            )
+            merged['realistic_annualized_cagr'] = np.where(_is_kr_arr, _cagr_kr, _cagr_us)
         if (~has_valid).any():
             merged.loc[~has_valid, 'ensemble_expected_return'] = 0.0
+            merged.loc[~has_valid, 'expected_excess_return_bps'] = 0.0
             merged.loc[~has_valid, 'realistic_annualized_cagr'] = 0.0
         merged['calibrated_annual_cagr'] = merged['realistic_annualized_cagr']
 
@@ -11623,6 +12085,7 @@ class EnsembleScoringEngine:
                 mask = merged['symbol'].isin(b_set)
                 merged.loc[mask, 'ensemble_score'] = 0.0
                 merged.loc[mask, 'ensemble_expected_return'] = 0.0
+                merged.loc[mask, 'expected_excess_return_bps'] = 0.0
                 merged.loc[mask, 'realistic_annualized_cagr'] = 0.0
                 merged.loc[mask, 'calibrated_annual_cagr'] = 0.0
                 logger.info(f"[ENSEMBLE SENTIMENT FILTER] Zero-weighted {mask.sum()} blacklisted symbols.")
@@ -11687,6 +12150,7 @@ class EnsembleScoringEngine:
             # Zero-out ensemble score for preferred/SPACs so they do not populate Top 20 recommendations
             merged.loc[illiquid_mask, 'ensemble_score'] = 0.0
             merged.loc[illiquid_mask, 'ensemble_expected_return'] = 0.0
+            merged.loc[illiquid_mask, 'expected_excess_return_bps'] = 0.0
 
         # Sort by net expected return (cost and liquidity adjusted) descending
         merged = merged.sort_values(by=['ensemble_expected_return', 'ensemble_score'], ascending=[False, False]).reset_index(drop=True)
@@ -11770,6 +12234,12 @@ class EnsembleScoringEngine:
 
         if 'net_expected_return' not in merged.columns and 'ensemble_expected_return' in merged.columns:
             merged['net_expected_return'] = merged['ensemble_expected_return']
+
+        if not hasattr(merged, 'attrs'):
+            merged.attrs = {}
+        merged.attrs['effective_horizon_days'] = float(h_eff)
+        merged.attrs['expected_return_unit'] = 'pct'
+        merged.attrs['ensemble_version'] = int(version)
 
         return merged
 

@@ -1958,6 +1958,27 @@ def build_30year_benchmark_dashboard_html(result_dir: Optional[Path] = None) -> 
             continue
         if meta.get("verification_status") != "PASSED":
             continue
+        provenance_candidates = (
+            meta.get("return_provenance"),
+            payload.get("return_provenance"),
+            overall_candidate.get("return_provenance"),
+        )
+        if any(
+            str(p or "").strip().lower() == "archived_post_hoc_annual_scaling"
+            for p in provenance_candidates
+        ):
+            continue
+        if (
+            meta.get("quarantined") is True
+            or payload.get("quarantined") is True
+            or overall_candidate.get("quarantined") is True
+        ):
+            continue
+        if any(
+            str(s or "").strip().upper() == "QUARANTINED"
+            for s in (meta.get("status"), payload.get("status"), overall_candidate.get("status"))
+        ):
+            continue
         multiplier = meta.get("return_multiplier")
         if type(multiplier) not in (int, float) or multiplier != 1:
             continue

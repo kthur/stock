@@ -174,6 +174,7 @@ def run_30year_backtest(
         end_date=end_date,
         rebalance_freq_days=rebalance_days,
         target_volatility=target_vol,
+        synthetic_rows=backtester.data_pipeline.get_synthetic_row_count(),
     )
 
     # 4. Export Structured Artifacts

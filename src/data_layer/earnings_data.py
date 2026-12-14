@@ -113,24 +113,24 @@ def _fetch_fundamentals_network(yf_sym: str) -> pd.DataFrame:
 
     scale_factor = 1.0 if is_quarterly else 0.25  # Normalize annual flow figures to quarterly run-rate
     rev_cols = [c for c in ['Total Revenue', 'Revenue', 'Operating Revenue'] if c in fin.columns]
-    result['revenue'] = (fin[rev_cols[0]] * scale_factor) if rev_cols else 0.0
+    result['revenue'] = (fin[rev_cols[0]] * scale_factor) if rev_cols else np.nan
 
     oi_cols = [c for c in ['Operating Income', 'Operating Income (Loss)', 'Operating Profit', 'Pretax Income'] if c in fin.columns]
     if oi_cols:
         result['operating_income'] = (fin[oi_cols[0]] * scale_factor)
     else:
-        # For financial firms / banks where operating income is not separated, fallback to Net Income or Revenue
+        # For financial firms / banks where operating income is not separated, fallback to Net Income or NaN
         ni_temp = [c for c in ['Net Income', 'Net Income (Loss)', 'Net Income Common Stockholders'] if c in fin.columns]
-        result['operating_income'] = (fin[ni_temp[0]] * scale_factor) if ni_temp else 0.0
+        result['operating_income'] = (fin[ni_temp[0]] * scale_factor) if ni_temp else np.nan
 
     ni_cols = [c for c in ['Net Income', 'Net Income (Loss)', 'Net Income Common Stockholders', 'Net Income Continuous Operations'] if c in fin.columns]
-    result['net_income'] = (fin[ni_cols[0]] * scale_factor) if ni_cols else 0.0
+    result['net_income'] = (fin[ni_cols[0]] * scale_factor) if ni_cols else np.nan
 
     eps_cols = [c for c in ['Diluted EPS', 'Basic EPS', 'Diluted Continuous Operations EPS'] if c in fin.columns]
     if eps_cols:
         result['eps'] = fin[eps_cols[0]] * (1.0 if is_quarterly else 0.25)
     else:
-        result['eps'] = 0.0
+        result['eps'] = np.nan
 
     # Fetch Cash Flow Statement for OCF
     try:
@@ -159,7 +159,7 @@ def _fetch_fundamentals_network(yf_sym: str) -> pd.DataFrame:
                         for r_idx in result.index:
                             r_date_str = r_idx.strftime('%Y-%m-%d') if hasattr(r_idx, 'strftime') else str(r_idx)
                             if r_date_str == date_str:
-                                result.loc[r_idx, 'operating_cash_flow'] = float(ocf_series[date_col]) if pd.notna(ocf_series[date_col]) else 0.0
+                                result.loc[r_idx, 'operating_cash_flow'] = float(ocf_series[date_col]) if pd.notna(ocf_series[date_col]) else np.nan
                     break
     except Exception as e:
         logger.debug(f"Cash flow fetch failed for {yf_sym}: {e}")
@@ -213,7 +213,7 @@ def _fetch_fundamentals_network(yf_sym: str) -> pd.DataFrame:
                 bv_series = bs_t[bv_cols[0]].reindex(result.index).ffill()
                 result['book_value'] = bv_series
             else:
-                result['book_value'] = 0.0
+                result['book_value'] = np.nan
 
             # Shares from Balance Sheet if still missing
             if shares_outstanding <= 0:
@@ -228,7 +228,7 @@ def _fetch_fundamentals_network(yf_sym: str) -> pd.DataFrame:
             if cash_cols:
                 result['cash_equivalents'] = bs_t[cash_cols[0]].reindex(result.index).ffill()
             else:
-                result['cash_equivalents'] = 0.0
+                result['cash_equivalents'] = np.nan
 
             # Add debt extraction
             debt_cols = [c for c in ['Total Debt'] if c in bs_t.columns]
@@ -237,39 +237,42 @@ def _fetch_fundamentals_network(yf_sym: str) -> pd.DataFrame:
             else:
                 lt_cols = [c for c in ['Long Term Debt'] if c in bs_t.columns]
                 st_cols = [c for c in ['Current Debt', 'Short Long Term Debt'] if c in bs_t.columns]
-                lt_debt = bs_t[lt_cols[0]].fillna(0.0) if lt_cols else pd.Series(0.0, index=bs_t.index)
-                st_debt = bs_t[st_cols[0]].fillna(0.0) if st_cols else pd.Series(0.0, index=bs_t.index)
-                result['total_debt'] = (lt_debt + st_debt).reindex(result.index).ffill()
+                if lt_cols or st_cols:
+                    lt_debt = bs_t[lt_cols[0]].fillna(0.0) if lt_cols else pd.Series(0.0, index=bs_t.index)
+                    st_debt = bs_t[st_cols[0]].fillna(0.0) if st_cols else pd.Series(0.0, index=bs_t.index)
+                    result['total_debt'] = (lt_debt + st_debt).reindex(result.index).ffill()
+                else:
+                    result['total_debt'] = np.nan
         else:
-            result['book_value'] = 0.0
-            result['cash_equivalents'] = 0.0
-            result['total_debt'] = 0.0
+            result['book_value'] = np.nan
+            result['cash_equivalents'] = np.nan
+            result['total_debt'] = np.nan
     except Exception:
-        result['book_value'] = 0.0
-        result['cash_equivalents'] = 0.0
-        result['total_debt'] = 0.0
+        result['book_value'] = np.nan
+        result['cash_equivalents'] = np.nan
+        result['total_debt'] = np.nan
 
     result['shares_outstanding'] = shares_outstanding
 
-    bv_val = pd.to_numeric(result.get('book_value', 0.0), errors='coerce').fillna(0.0)
+    bv_val = pd.to_numeric(result.get('book_value', np.nan), errors='coerce')
     if shares_outstanding > 0:
-        bps_raw = np.where(bv_val > 0, bv_val / shares_outstanding, 0.0)
-        result['bps'] = np.where(np.isfinite(bps_raw), bps_raw, 0.0)
+        bps_raw = np.where(bv_val.notna() & (bv_val > 0), bv_val / shares_outstanding, np.nan)
+        result['bps'] = np.where(np.isfinite(bps_raw), bps_raw, np.nan)
     else:
         # Fallback to info bookValue (which is BPS in Yahoo Finance)
         bv_per_share = float(info.get('bookValue', 0.0) or 0.0)
         if bv_per_share > 0:
             result['bps'] = bv_per_share
-            if (bv_val == 0.0).all():
+            if bv_val.isna().all() or (bv_val.fillna(0.0) == 0.0).all():
                 result['book_value'] = bv_per_share
         else:
-            result['bps'] = 0.0
+            result['bps'] = np.nan
 
     for col in ['revenue', 'operating_income', 'net_income', 'eps', 'book_value', 'bps', 'operating_cash_flow', 'cash_equivalents', 'total_debt']:
         if col in result.columns:
-            result[col] = pd.to_numeric(result[col], errors='coerce').fillna(0.0).astype(float)
+            result[col] = pd.to_numeric(result[col], errors='coerce').astype(float)
         else:
-            result[col] = 0.0
+            result[col] = np.nan
 
     # TTM (Trailing Twelve Months) aggregation: preserves quarterly seasonality while stabilizing valuation inputs
     if is_quarterly and len(result) >= 1:
@@ -300,7 +303,7 @@ def _fetch_fundamentals_network(yf_sym: str) -> pd.DataFrame:
         )
         result['net_profit_margin'] = np.clip(np.where(np.isfinite(raw_np_m), raw_np_m, np.nan), -10.0, 10.0)
     if 'ttm_eps' in result.columns:
-        raw_eps_g = result['ttm_eps'].pct_change(4).replace([np.inf, -np.inf], np.nan)
+        raw_eps_g = result['ttm_eps'].pct_change(4, fill_method=None).replace([np.inf, -np.inf], np.nan)
         result['eps_growth_1y'] = np.clip(np.where(np.isfinite(raw_eps_g), raw_eps_g, np.nan), -10.0, 10.0)
 
     return result
@@ -361,7 +364,7 @@ def fetch_fundamentals(
         return None
 
 
-async def async_fetch_fundamentals(symbol: str, market: str, session: Optional[aiohttp.ClientSession] = None, max_retries: int = 3) -> Optional[pd.DataFrame]:
+async def async_fetch_fundamentals(symbol: str, market: Optional[str] = None, session: Optional[aiohttp.ClientSession] = None, max_retries: int = 3) -> Optional[pd.DataFrame]:
     """Async variant using aiohttp with connection pooling & rate limit checks."""
     from src.utils.http_session import DEFAULT_USER_AGENT
 
@@ -418,10 +421,22 @@ async def async_fetch_fundamentals(symbol: str, market: str, session: Optional[a
                         if not end_date_str:
                             continue
 
-                        rev = item.get("totalRevenue", {}).get("raw", 0.0)
-                        op_inc = item.get("operatingIncome", {}).get("raw", 0.0)
-                        net_inc = item.get("netIncome", {}).get("raw", 0.0)
-                        eps = item.get("basicEps", {}).get("raw", item.get("dilutedEps", {}).get("raw", 0.0))
+                        def _raw_or_nan(d_obj: Dict[str, Any], *keys: str) -> float:
+                            for k in keys:
+                                sub = d_obj.get(k)
+                                if isinstance(sub, dict) and sub.get("raw") is not None:
+                                    try:
+                                        v = float(sub["raw"])
+                                        if np.isfinite(v):
+                                            return v
+                                    except (TypeError, ValueError):
+                                        pass
+                            return np.nan
+
+                        rev = _raw_or_nan(item, "totalRevenue")
+                        op_inc = _raw_or_nan(item, "operatingIncome")
+                        net_inc = _raw_or_nan(item, "netIncome")
+                        eps = _raw_or_nan(item, "basicEps", "dilutedEps")
 
                         dt = pd.to_datetime(end_date_str)
                         is_kr = yf_sym.endswith(('.KS', '.KQ'))
@@ -430,10 +445,10 @@ async def async_fetch_fundamentals(symbol: str, market: str, session: Optional[a
                             "date_align": dt,
                             "date_available": compute_regulatory_filing_lag(dt, p_type, is_krx=is_kr),
                             "period_type": p_type,
-                            "revenue": float(rev) * scale_factor,
-                            "operating_income": float(op_inc) * scale_factor,
-                            "net_income": float(net_inc) * scale_factor,
-                            "eps": float(eps) * scale_factor
+                            "revenue": float(rev) * scale_factor if np.isfinite(rev) else np.nan,
+                            "operating_income": float(op_inc) * scale_factor if np.isfinite(op_inc) else np.nan,
+                            "net_income": float(net_inc) * scale_factor if np.isfinite(net_inc) else np.nan,
+                            "eps": float(eps) * scale_factor if np.isfinite(eps) else np.nan
                         })
 
                     # Fetch Cash Flow Statement for OCF
@@ -459,7 +474,7 @@ async def async_fetch_fundamentals(symbol: str, market: str, session: Optional[a
                                         for r in rows:
                                             r_date_str = r.get('date_align', '').strftime('%Y-%m-%d') if hasattr(r.get('date_align', ''), 'strftime') else str(r.get('date_align', ''))
                                             if r_date_str == date_str:
-                                                r['operating_cash_flow'] = float(ocf_series[date_col]) if pd.notna(ocf_series[date_col]) else 0.0
+                                                r['operating_cash_flow'] = float(ocf_series[date_col]) if pd.notna(ocf_series[date_col]) else np.nan
                                     break
                     except Exception as e:
                         logger.debug(f"Cash flow fetch failed for {symbol}: {e}")
@@ -473,18 +488,19 @@ async def async_fetch_fundamentals(symbol: str, market: str, session: Optional[a
 
                     stats = data.get("defaultKeyStatistics") or {}
                     shares_obj = stats.get("sharesOutstanding") or {}
-                    shares = shares_obj.get("raw", 0.0) if isinstance(shares_obj, dict) else 0.0
+                    shares = float(shares_obj.get("raw", 0.0) or 0.0) if isinstance(shares_obj, dict) else 0.0
 
                     book_val_obj = stats.get("bookValue") or {}
-                    book_val = book_val_obj.get("raw", 0.0) if isinstance(book_val_obj, dict) else 0.0
-                    total_equity = 0.0
-                    if not book_val:
+                    book_val_raw = book_val_obj.get("raw", None) if isinstance(book_val_obj, dict) else None
+                    book_val = float(book_val_raw) if book_val_raw is not None else np.nan
+                    total_equity = np.nan
+                    if not np.isfinite(book_val) or book_val == 0.0:
                         bs_statements = data.get("balanceSheetHistory", {}).get("balanceSheetStatements", [])
                         if bs_statements:
-                            total_eq = bs_statements[0].get("totalStockholderEquity", {}).get("raw", 0.0)
-                            if total_eq and shares > 0:
+                            total_eq = bs_statements[0].get("totalStockholderEquity", {}).get("raw", None)
+                            if total_eq is not None and shares > 0:
                                 total_equity = float(total_eq)
-                                book_val = total_eq / shares
+                                book_val = total_equity / shares
                     elif shares > 0:
                         total_equity = float(book_val) * shares
 
@@ -501,12 +517,19 @@ async def async_fetch_fundamentals(symbol: str, market: str, session: Optional[a
 
                     df['shares_outstanding'] = float(shares)
                     df['dividend_per_share'] = float(max(0.0, div_rate if div_rate else 0.0))
-                    df['book_value'] = float(total_equity if total_equity > 0 else (book_val * shares if shares > 0 else book_val))
-                    df['bps'] = float(book_val)
+                    if np.isfinite(total_equity) and total_equity > 0:
+                        df['book_value'] = float(total_equity)
+                    elif np.isfinite(book_val) and shares > 0:
+                        df['book_value'] = float(book_val * shares)
+                    elif np.isfinite(book_val):
+                        df['book_value'] = float(book_val)
+                    else:
+                        df['book_value'] = np.nan
+                    df['bps'] = float(book_val) if np.isfinite(book_val) else np.nan
 
                     # Extract cash and debt
-                    cash_equivalents = 0.0
-                    total_debt = 0.0
+                    cash_equivalents = np.nan
+                    total_debt = np.nan
                     bs_key = "balanceSheetHistoryQuarterly" if is_quarterly else "balanceSheetHistory"
                     bs_statements = data.get(bs_key, {}).get("balanceSheetStatements", [])
                     if not bs_statements:
@@ -514,20 +537,27 @@ async def async_fetch_fundamentals(symbol: str, market: str, session: Optional[a
                     if bs_statements:
                         latest_bs = bs_statements[0]
                         cash_obj = latest_bs.get("cashAndCashEquivalents", latest_bs.get("cash", {}))
-                        cash_equivalents = float(cash_obj.get("raw", 0.0)) if isinstance(cash_obj, dict) else 0.0
+                        if isinstance(cash_obj, dict) and cash_obj.get("raw") is not None:
+                            cash_equivalents = float(cash_obj["raw"])
 
                         debt_obj = latest_bs.get("totalDebt", {})
-                        if debt_obj and isinstance(debt_obj, dict) and "raw" in debt_obj:
-                            total_debt = float(debt_obj.get("raw", 0.0))
+                        if debt_obj and isinstance(debt_obj, dict) and debt_obj.get("raw") is not None:
+                            total_debt = float(debt_obj["raw"])
                         else:
-                            lt_debt = float(latest_bs.get("longTermDebt", {}).get("raw", 0.0)) if isinstance(latest_bs.get("longTermDebt"), dict) else 0.0
-                            st_debt = float(latest_bs.get("shortLongTermDebt", {}).get("raw", 0.0)) if isinstance(latest_bs.get("shortLongTermDebt"), dict) else 0.0
-                            total_debt = lt_debt + st_debt
+                            lt_raw = latest_bs.get("longTermDebt", {}).get("raw") if isinstance(latest_bs.get("longTermDebt"), dict) else None
+                            st_raw = latest_bs.get("shortLongTermDebt", {}).get("raw") if isinstance(latest_bs.get("shortLongTermDebt"), dict) else None
+                            if lt_raw is not None or st_raw is not None:
+                                total_debt = float(lt_raw or 0.0) + float(st_raw or 0.0)
 
                     df['cash_equivalents'] = cash_equivalents
                     df['total_debt'] = total_debt
 
-                    for col in ['revenue', 'operating_income', 'net_income', 'eps', 'book_value', 'bps', 'shares_outstanding', 'dividend_per_share', 'operating_cash_flow', 'cash_equivalents', 'total_debt']:
+                    for col in ['revenue', 'operating_income', 'net_income', 'eps', 'book_value', 'bps', 'operating_cash_flow', 'cash_equivalents', 'total_debt']:
+                        if col in df.columns:
+                            df[col] = pd.to_numeric(df[col], errors='coerce').astype(float)
+                        else:
+                            df[col] = np.nan
+                    for col in ['shares_outstanding', 'dividend_per_share']:
                         if col in df.columns:
                             df[col] = pd.to_numeric(df[col], errors='coerce').fillna(0.0).astype(float)
                         else:
@@ -548,17 +578,18 @@ async def async_fetch_fundamentals(symbol: str, market: str, session: Optional[a
                     if 'ttm_revenue' in df.columns and 'ttm_operating_income' in df.columns:
                         df['operating_margin'] = np.where(
                             df['ttm_revenue'] > 0,
-                            df['ttm_operating_income'] / df['ttm_revenue'],
-                            0.0
+                            df['ttm_operating_income'] / np.maximum(df['ttm_revenue'], 1e-6),
+                            np.nan
                         )
                     if 'ttm_revenue' in df.columns and 'ttm_net_income' in df.columns:
                         df['net_profit_margin'] = np.where(
                             df['ttm_revenue'] > 0,
-                            df['ttm_net_income'] / df['ttm_revenue'],
-                            0.0
+                            df['ttm_net_income'] / np.maximum(df['ttm_revenue'], 1e-6),
+                            np.nan
                         )
                     if 'ttm_eps' in df.columns:
-                        df['eps_growth_1y'] = df['ttm_eps'].pct_change(4).replace([np.inf, -np.inf], np.nan).fillna(0.0)
+                        raw_eps_g = df['ttm_eps'].pct_change(4, fill_method=None).replace([np.inf, -np.inf], np.nan)
+                        df['eps_growth_1y'] = np.clip(np.where(np.isfinite(raw_eps_g), raw_eps_g, np.nan), -10.0, 10.0)
 
                     return df
 
