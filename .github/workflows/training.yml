@@ -142,7 +142,7 @@ jobs:
           DB_PATH: market_indicators.db
           STOCK_PRICE_DB_PATH: stock_prices.db
           STOCK_PRICE_FRESHNESS_DAYS: '1'
-          TRAIN_SAMPLE_SP500: all
+          TRAIN_SAMPLE_SP500: ${{ matrix.target == 'NASDAQ' && '1500' || 'all' }}
           TRAIN_SAMPLE_KRX: all
           TRAIN_START_DATE: '2006-01-01'
           TRAIN_SEED: '42'

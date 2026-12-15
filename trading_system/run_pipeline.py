@@ -1976,6 +1976,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         try:
             all_train_fund_df = storage.get_all_fundamentals(train_symbols)
             train_fund_cache = {sym: grp for sym, grp in all_train_fund_df.groupby('symbol')}
+            del all_train_fund_df
             logger.info(f"Loaded fundamentals cache for {len(train_fund_cache)} symbols.")
         except Exception as e:
             logger.error(f"Failed to batch fetch training fundamentals: {e}")
@@ -2002,14 +2003,10 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                     train_data_dict[sym] = m_df
                 else:
                     train_data_dict.pop(sym, None)
+        del train_fund_cache
+        gc.collect()
 
-        try:
-            df_train = model.prepare_training_data(train_data_dict, indicator_train, storage=storage)
-        except Exception as _e:
-            logger.error(f"prepare_training_data failed: {_e}. Proceeding with empty df_train.")
-            df_train = pd.DataFrame()
-
-        # [Moved] 7d. Train VCP ML surge models before XGBoost to release memory
+        # [Moved] Train VCP ML surge models before prepare_training_data so train_data_dict can be freed first
         vcp_ml = VCPSurgePredictor(model_dir=str(model.model_dir))
         if 'train_data_dict' in locals() and train_data_dict:
             try:
@@ -2020,8 +2017,16 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
             except Exception as _vcp_err:
                 logger.error(f"VCP ML training failed: {_vcp_err}")
                 _notify_telegram(f"⚠️ VCP ML 모델 학습 실패: {_vcp_err}")
-            del train_data_dict
-            gc.collect()
+
+        try:
+            df_train = model.prepare_training_data(train_data_dict, indicator_train, storage=storage)
+        except Exception as _e:
+            logger.error(f"prepare_training_data failed: {_e}. Proceeding with empty df_train.")
+            df_train = pd.DataFrame()
+        finally:
+            if 'train_data_dict' in locals():
+                del train_data_dict
+                gc.collect()
 
         # 7. Train XGBoost models per market (KOSPI/KOSDAQ/SP500/NASDAQ/RUSSELL2000)
         if not df_train.empty and 'symbol' in df_train.columns:

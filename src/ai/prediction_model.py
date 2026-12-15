@@ -1920,11 +1920,13 @@ class OnDevicePredictionModel:
         if not all_data:
             return pd.DataFrame()
         df_merged = pd.concat(all_data, ignore_index=True)
+        all_data.clear()
+        del all_data
+        gc.collect()
 
         # Causal per-date x market cross-sectional relative rank computation (strictly zero look-ahead)
         if not df_merged.empty and 'date' in df_merged.columns:
             try:
-                df_merged = df_merged.copy()
                 if 'symbol' in df_merged.columns:
                     df_merged['_cs_mkt'] = np.where(df_merged['symbol'].map(self.is_krx_symbol), 'KRX', 'US')
                     grp_cs = ['date', '_cs_mkt']
