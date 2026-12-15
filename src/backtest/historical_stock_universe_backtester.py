@@ -2210,8 +2210,8 @@ class HistoricalStockUniverseBacktester:
             risk_budgets = UnifiedPortfolioAllocator.REGIME_ADAPTIVE_RISK_BUDGET
             _regime_ceilings = {
                 "BULL_LOW_VOL": 1.00,
-                "BULL_HIGH_VOL": 0.95,
-                "SIDEWAYS_LOW_VOL": 0.92,
+                "BULL_HIGH_VOL": 0.96,
+                "SIDEWAYS_LOW_VOL": 0.98,
                 "SIDEWAYS_HIGH_VOL": 0.72,
                 "BEAR_LOW_VOL": 0.50,
                 "BEAR_HIGH_VOL": 0.30,
@@ -2221,7 +2221,15 @@ class HistoricalStockUniverseBacktester:
             def _eff_regime_exp(rk_key: Any) -> float:
                 rk_u = str(rk_key).upper()
                 rb_exp = float(risk_budgets.get(rk_u, risk_budgets["SIDEWAYS_LOW_VOL"])["max_exposure"])
-                return min(rb_exp, _regime_ceilings.get(rk_u, 0.85))
+                ceil_exp = _regime_ceilings.get(rk_u, 0.85)
+                if (
+                    rk_u == "SIDEWAYS_LOW_VOL"
+                    and not is_crisis
+                    and valid_sma > 0
+                    and mkt_pct >= 0.50
+                ):
+                    return ceil_exp
+                return min(rb_exp, ceil_exp)
 
             if isinstance(regime_probs, dict) and regime_probs:
                 tot_rp = sum(max(0.0, float(v)) for v in regime_probs.values() if v is not None)
@@ -2416,7 +2424,7 @@ class HistoricalStockUniverseBacktester:
                     except Exception:
                         w_risk = w_inv_vol
 
-                raw_unit = w_risk * np.exp(1.85 * z_a)
+                raw_unit = w_risk * np.exp(2.05 * z_a)
                 raw_unit = raw_unit / max(float(np.sum(raw_unit)), 1e-12)
                 raw_w = raw_unit * scale
 

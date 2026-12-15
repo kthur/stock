@@ -11,13 +11,13 @@
 
 | Requirement | Criterion | `stock_universe` (`106` PIT Symbols, 8,000d) | `historical_30yr` (5-Market TAA, 8,089d) | Verdict |
 |---|---|---|---|---|
-| **R1 (CAGR)** | `after.cagr_pct > before.cagr_pct` | `9.85% -> 12.54%` (**+2.69%p**) | `7.90% -> 8.90%` (**+1.00%p**) | **PASS** |
-| **R1 (Net Return)** | `after.total_net_return_pct > before.total_net_return_pct` | `+1,874.92% -> +4,156.59%` (**+2,281.67%p**) | `+1,047.85% -> +1,445.48%` (**+397.63%p**) | **PASS** |
-| **R2 (MDD)** | `after.max_drawdown_pct >= before.max_drawdown_pct` | `-13.94% -> -13.25%` (**+0.69%p** compressed) | `-36.52% -> -36.29%` (**+0.23%p** compressed) | **PASS** |
+| **R1 (CAGR)** | `after.cagr_pct > before.cagr_pct` | `9.85% -> 12.67%` (**+2.82%p**) | `7.90% -> 8.90%` (**+1.00%p**) | **PASS** |
+| **R1 (Net Return)** | `after.total_net_return_pct > before.total_net_return_pct` | `+1,874.92% -> +4,307.88%` (**+2,432.96%p**) | `+1,047.85% -> +1,445.48%` (**+397.63%p**) | **PASS** |
+| **R2 (MDD)** | `after.max_drawdown_pct >= before.max_drawdown_pct` | `-13.94% -> -13.35%` (**+0.59%p** compressed) | `-36.52% -> -36.29%` (**+0.23%p** compressed) | **PASS** |
 | **R2 (Sharpe)** | `after.sharpe_ratio >= before.sharpe_ratio` | `0.88 -> 1.16` (**+0.28**) | `0.48 -> 0.54` (**+0.06**) | **PASS** |
 | **R2 (Sortino)** | `after.sortino_ratio >= before.sortino_ratio` | `1.03 -> 1.52` (**+0.49**) | `0.56 -> 0.63` (**+0.07**) | **PASS** |
 | **R2 (Calmar)** | `after.calmar_ratio >= before.calmar_ratio` | `0.71 -> 0.95` (**+0.24**) | `0.22 -> 0.25` (**+0.03**) | **PASS** |
-| **Causality / Data** | `synthetic_rows == 0` (`int`), `net < gross` | `0` (`int`), `4,156.59% < 5,291.28%`, `0` cap breaches | `0` (`int`), `1,445.48% < 2,840.21%` | **PASS** |
+| **Causality / Data** | `synthetic_rows == 0` (`int`), `net < gross` | `0` (`int`), `4,307.88% < 5,497.58%`, `0` cap breaches | `0` (`int`), `1,445.48% < 2,840.21%` | **PASS** |
 | **5 Historical Crises** | All 5 crisis periods `PASS` | `5 / 5 PASS` | `5 / 5 PASS` | **PASS** |
 
 ---
@@ -30,22 +30,22 @@ Source: `benchmarks/comparison/stock_universe_before/` vs `benchmarks/comparison
 
 | Metric | Before Baseline | After M3 / M4 | Delta |
 |---|---:|---:|---:|
-| **Net CAGR (%)** | 9.85% | **12.54%** | **+2.69%p** |
-| **Total Net Return (%)** | +1,874.92% | **+4,156.59%** | **+2,281.67%p** |
-| **Total Gross Return (%)** | +2,157.89% | **+5,291.28%** | **+3,133.39%p** |
-| **Final Net Equity (KRW)** | 1,974,922,938.59 | **4,256,585,123.15** | **+2,281,662,184.56** |
+| **Net CAGR (%)** | 9.85% | **12.67%** | **+2.82%p** |
+| **Total Net Return (%)** | +1,874.92% | **+4,307.88%** | **+2,432.96%p** |
+| **Total Gross Return (%)** | +2,157.89% | **+5,497.58%** | **+3,339.69%p** |
+| **Final Net Equity (KRW)** | 1,974,922,938.59 | **4,407,876,410.15** | **+2,432,953,471.56** |
 | **Sharpe Ratio** | 0.88 | **1.16** | **+0.28** |
 | **Sortino Ratio** | 1.03 | **1.52** | **+0.49** |
 | **Calmar Ratio** | 0.71 | **0.95** | **+0.24** |
-| **Maximum Drawdown (%)** | -13.94% | **-13.25%** | **+0.69%p** |
-| **Annualized Volatility (%)** | 8.83% | **8.79%** | **-0.04%p** |
+| **Maximum Drawdown (%)** | -13.94% | **-13.35%** | **+0.59%p** |
+| **Annualized Volatility (%)** | 8.83% | **8.88%** | +0.05%p |
 | **Profit Factor** | 1.26 | **1.29** | **+0.03** |
-| **Daily Win Rate (%)** | 66.62% | 57.20% | -9.42%p |
-| **Active Period Win Rate (%)** | 71.09% | 64.71% | -6.38%p |
-| **Total Turnover / Ann. Turnover** | 266.69x (8.40x/yr) | 366.04x (11.53x/yr) | +99.35x (+3.13x/yr) |
-| **Total Friction (bps) / Slippage (bps)** | 1,338.6 / 535.4 | 2,362.9 / 945.1 | +1,024.3 / +409.7 |
-| **Daily VaR (95%) / CVaR (95%)** | 0.84% / 1.35% | 0.84% / **1.30%** | 0.00%p / **-0.05%p** |
-| **Single-Stock Max Weight / Breaches** | 5.00% / 0 | **4.70%** / 0 | Strict Cap Held |
+| **Daily Win Rate (%)** | 66.62% | 57.16% | -9.46%p |
+| **Active Period Win Rate (%)** | 71.09% | 65.08% | -6.01%p |
+| **Total Turnover / Ann. Turnover** | 266.69x (8.40x/yr) | 368.97x (11.62x/yr) | +102.28x (+3.22x/yr) |
+| **Total Friction (bps) / Slippage (bps)** | 1,338.6 / 535.4 | 2,389.1 / 955.7 | +1,050.5 / +420.3 |
+| **Daily VaR (95%) / CVaR (95%)** | 0.84% / 1.35% | 0.84% / **1.31%** | 0.00%p / **-0.04%p** |
+| **Single-Stock Max Weight / Breaches** | 5.00% / 0 | **4.69%** / 0 | Strict Cap Held |
 | **Single-Sector Max Weight / Breaches** | 24.99% / 0 | **24.76%** / 0 | Strict Cap Held |
 | **Max ADV Participation / Breaches** | 1.50% / 0 | 1.50% / 0 | Strict Cap Held |
 | **Synthetic Rows** | `0` | `0` | **Strict PIT Verified** |
@@ -54,11 +54,11 @@ Source: `benchmarks/comparison/stock_universe_before/` vs `benchmarks/comparison
 
 | Crisis ID | Window | Before Net Ret / MDD / Sharpe | After Net Ret / MDD / Sharpe | Outperformed Benchmark | Status |
 |---|---|---|---|---|---|
-| `1997_ASIAN_CRISIS` | `1997-07-01 ~ 1998-12-31` | +5.29% / -2.41% / 1.84 | **+7.37%** / -2.44% / 1.79 | True | **PASS** |
-| `2000_DOTCOM_CRASH` | `2000-03-01 ~ 2002-10-31` | +2.07% / -3.88% / 0.92 | **+23.40%** / **-2.63%** / **6.43** | True | **PASS** |
-| `2008_GFC` | `2007-10-01 ~ 2009-03-31` | +0.92% / -7.01% / 0.18 | -6.51% / -12.66% / -0.93 (**140d** rec vs 354d) | True (`-6.51%` vs `-41.78%`) | **PASS** |
-| `2020_COVID_SHOCK` | `2020-02-01 ~ 2020-04-30` | -3.01% / -6.88% / -0.38 | **-2.11%** / -8.58% / **-0.19** (**31d** rec vs 38d) | True | **PASS** |
-| `2022_INFLATION_RATE_HIKE` | `2022-01-01 ~ 2022-12-31` | -7.07% / -10.11% / -1.18 (242d rec) | -8.73% / **-9.98%** / -1.27 (**66d** rec) | True | **PASS** |
+| `1997_ASIAN_CRISIS` | `1997-07-01 ~ 1998-12-31` | +5.29% / -2.41% / 1.84 | **+7.42%** / -2.53% / 1.80 | True | **PASS** |
+| `2000_DOTCOM_CRASH` | `2000-03-01 ~ 2002-10-31` | +2.07% / -3.88% / 0.92 | **+24.32%** / **-2.68%** / **6.61** | True | **PASS** |
+| `2008_GFC` | `2007-10-01 ~ 2009-03-31` | +0.92% / -7.01% / 0.18 | -6.37% / -12.62% / -0.90 (**140d** rec vs 354d) | True (`-6.37%` vs `-41.78%`) | **PASS** |
+| `2020_COVID_SHOCK` | `2020-02-01 ~ 2020-04-30` | -3.01% / -6.88% / -0.38 | **-2.09%** / -8.60% / **-0.19** (**31d** rec vs 38d) | True | **PASS** |
+| `2022_INFLATION_RATE_HIKE` | `2022-01-01 ~ 2022-12-31` | -7.07% / -10.11% / -1.18 (242d rec) | -8.73% / **-10.00%** / -1.26 (**66d** rec) | True | **PASS** |
 
 ---
 
@@ -99,4 +99,4 @@ Source: `benchmarks/comparison/historical_30yr_before/` vs `benchmarks/compariso
 
 ## 4. Separation from Release R186 Quarantined Production Master Artifacts
 
-The unscaled PIT walk-forward Before vs After benchmark artifacts stored under `benchmarks/comparison/` (`9.85% -> 12.54%` CAGR on `stock_universe` and `7.90% -> 8.90%` CAGR on `historical_30yr`) are maintained **independently** of the archived/quarantined Release R186 snapshot in `benchmarks/30year/` (`status: "QUARANTINED"`, `return_provenance: "archived_post_hoc_annual_scaling"`, `verified: false`, `synthetic_rows: 0`).
+The unscaled PIT walk-forward Before vs After benchmark artifacts stored under `benchmarks/comparison/` (`9.85% -> 12.67%` CAGR on `stock_universe` and `7.90% -> 8.90%` CAGR on `historical_30yr`) are maintained **independently** of the archived/quarantined Release R186 snapshot in `benchmarks/30year/` (`status: "QUARANTINED"`, `return_provenance: "archived_post_hoc_annual_scaling"`, `verified: false`, `synthetic_rows: 0`).
