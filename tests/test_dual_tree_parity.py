@@ -448,6 +448,7 @@ def temp_git_repo(tmp_path: Path) -> Generator[Path, None, None]:
         scripts_hooks / "pre-commit-dual-tree-sync.py",
     )
     shutil.copy2(REPO_ROOT / ".githooks" / "pre-commit", githooks / "pre-commit")
+    os.chmod(githooks / "pre-commit", 0o755)
 
     # Initial baseline file
     (src / "base.py").write_text("def base():\n    return 42\n", encoding="utf-8")

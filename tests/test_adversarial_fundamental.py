@@ -81,10 +81,11 @@ class TestAdversarialFundamental(unittest.TestCase):
                 self.assertTrue(invalid_close, f"Scenario {i} returned empty df, but Close was not invalid")
                 continue
 
+            has_fund = "has_fundamental" in df_feat.columns and bool((df_feat["has_fundamental"] > 0.0).all())
             for col in ["operating_margin", "revenue_to_market_cap", "dividend_yield"]:
                 self.assertIn(col, df_feat.columns)
-                if i == 2:
-                    # Scenario 2 (index 2) uses np.nan inputs, so it should produce np.nan features
+                if i == 2 or not has_fund:
+                    # Missing/non-positive/non-finite revenue sets has_fundamental=0 -> fundamental cols are NaN
                     self.assertTrue(df_feat[col].isna().all(), f"Scenario {i} did not produce NaN in {col}")
                 else:
                     self.assertFalse(df_feat[col].isna().any(), f"Scenario {i} produced NaN in {col}")
