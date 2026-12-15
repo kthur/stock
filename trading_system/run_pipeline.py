@@ -403,6 +403,14 @@ _MARKET_SUFFIX_MAP = {
     'SGX': '.SI',
     'CANADA_TSX': '.TO',
     'TSX': '.TO',
+    'UK_LSE': '.L',
+    'LSE': '.L',
+    'GERMANY_DAX': '.DE',
+    'DAX': '.DE',
+    'FRANCE_CAC': '.PA',
+    'CAC': '.PA',
+    'SWISS_SIX': '.SW',
+    'SIX': '.SW',
 }
 _KR_MARKET_SUFFIX = _MARKET_SUFFIX_MAP  # backward compatibility alias
 
@@ -1639,7 +1647,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     if 'market' not in universe.columns:
         universe['market'] = universe['symbol'].map(lambda s: 'KOSPI' if str(s).isdigit() else 'SP500')
 
-    # Enforce active global markets (US, KR, CN, JP, IN, EU, VN, TW, AU, BR, HK, SG, CA)
+    # Enforce active Top 20 global markets (US, KR, CN, JP, HK, IN, TW, UK, DE, FR, CH, CA, AU, BR, SG, VN + Pan-EU)
     valid_markets = {
         'KOSPI', 'KOSDAQ', 'KRX',
         'SP500', 'NASDAQ', 'RUSSELL2000', 'NYSE', 'AMEX', 'US',
@@ -1647,6 +1655,10 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         'JAPAN_TSE', 'TSE', 'JAPAN',
         'INDIA_NSE', 'INDIA_BSE', 'NSE', 'BSE', 'INDIA',
         'EUROPE_STOXX', 'EUROPE', 'STOXX', 'DAX', 'FTSE', 'CAC',
+        'UK_LSE', 'LSE', 'UK',
+        'GERMANY_DAX', 'GERMANY',
+        'FRANCE_CAC', 'FRANCE',
+        'SWISS_SIX', 'SIX', 'SWISS',
         'VIETNAM_HOSE', 'HOSE', 'VIETNAM',
         'TAIWAN_TWSE', 'TWSE', 'TAIWAN',
         'AUSTRALIA_ASX', 'ASX', 'AUSTRALIA',
@@ -1663,7 +1675,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         _targets = [t.strip() for t in _target_env_raw.split(",") if t.strip()]
         _allowed_markets: list[str] = []
         for _t in _targets:
-            if _t in ("ALL", "GLOBAL"):
+            if _t in ("ALL", "GLOBAL", "TOP_20", "GLOBAL_20"):
                 _allowed_markets.extend(valid_markets)
             elif _t in ("CORE_5", "CORE5"):
                 _allowed_markets.extend(("SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"))
@@ -1686,7 +1698,15 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
             elif _t in ("INDIA", "IN"):
                 _allowed_markets.extend(("INDIA_NSE", "INDIA_BSE", "NSE", "BSE"))
             elif _t in ("EUROPE", "EU"):
-                _allowed_markets.extend(("EUROPE_STOXX", "STOXX", "DAX", "FTSE", "CAC"))
+                _allowed_markets.extend(("EUROPE_STOXX", "STOXX", "GERMANY_DAX", "DAX", "UK_LSE", "FTSE", "FRANCE_CAC", "CAC", "SWISS_SIX", "SIX"))
+            elif _t in ("UK", "GB", "UK_LSE", "LSE", "FTSE"):
+                _allowed_markets.extend(("UK_LSE", "LSE", "FTSE"))
+            elif _t in ("GERMANY", "DE", "GERMANY_DAX", "DAX"):
+                _allowed_markets.extend(("GERMANY_DAX", "DAX"))
+            elif _t in ("FRANCE", "FR", "FRANCE_CAC", "CAC"):
+                _allowed_markets.extend(("FRANCE_CAC", "CAC"))
+            elif _t in ("SWISS", "CH", "SWISS_SIX", "SIX"):
+                _allowed_markets.extend(("SWISS_SIX", "SIX"))
             elif _t in ("VIETNAM", "VN"):
                 _allowed_markets.extend(("VIETNAM_HOSE", "HOSE"))
             elif _t in ("TAIWAN", "TW"):
@@ -4296,7 +4316,15 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
             return 'CHINA_SSE'
         if s.endswith(('.NS', '.BO')):
             return 'INDIA_NSE'
-        if s.endswith(('.PA', '.DE', '.AS', '.MC', '.MI', '.BR')):
+        if s.endswith('.L'):
+            return 'UK_LSE'
+        if s.endswith('.DE'):
+            return 'GERMANY_DAX'
+        if s.endswith('.PA'):
+            return 'FRANCE_CAC'
+        if s.endswith('.SW'):
+            return 'SWISS_SIX'
+        if s.endswith(('.AS', '.MC', '.MI', '.BR')):
             return 'EUROPE_STOXX'
         if s.endswith('.VN'):
             return 'VIETNAM_HOSE'
@@ -5062,7 +5090,7 @@ Examples:
         "--target",
         default=None,
         metavar="MARKET",
-        help="Market to run inference/preseed on: SP500 / NASDAQ / RUSSELL2000 / KOSPI / KOSDAQ / CHINA / JAPAN / INDIA / EUROPE / VIETNAM / TAIWAN / AUSTRALIA / BRAZIL / HKEX / SINGAPORE / CANADA / ASIA_DEV / ASIA_EMG / COMMODITY / ALL "
+        help="Market to run inference/preseed on: TOP_20 / ALL / CORE_5 / SP500 / NASDAQ / RUSSELL2000 / KOSPI / KOSDAQ / CHINA_SSE / CHINA_SZSE / JAPAN_TSE / HKEX / INDIA_NSE / TAIWAN_TWSE / UK_LSE / GERMANY_DAX / FRANCE_CAC / SWISS_SIX / CANADA_TSX / AUSTRALIA_ASX / BRAZIL_B3 / SINGAPORE_SGX / VIETNAM_HOSE "
              "(default: reads INFERENCE_TARGET env var, or all markets)",
     )
     parser.add_argument(

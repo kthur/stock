@@ -34,6 +34,7 @@ GLOBAL_INDICES: Dict[str, str] = {
     "^GDAXI": "DAX",
     "^FCHI": "CAC 40",
     "^STOXX50E": "Euro Stoxx 50",
+    "^SSMI": "SMI (Switzerland)",
     "^TWII": "TAIEX (Taiwan)",
     "^BVSP": "Bovespa (Brazil)",
     "^STI": "Straits Times (Singapore)",
@@ -56,6 +57,7 @@ FX_PAIRS: Dict[str, str] = {
     "USDBRL=X": "USD/BRL",
     "USDHKD=X": "USD/HKD",
     "USDSGD=X": "USD/SGD",
+    "USDCHF=X": "USD/CHF",
 }
 
 # 추가 거시경제 지표: 금리, 원자재, 달러인덱스, 한국 국채
@@ -409,24 +411,42 @@ class MarketSessionManager:
         'KOSPI': {'tz': 'Asia/Seoul', 'open': (9, 0), 'close': (15, 30)},
         'KOSDAQ': {'tz': 'Asia/Seoul', 'open': (9, 0), 'close': (15, 30)},
         'TSE': {'tz': 'Asia/Tokyo', 'open': (9, 0), 'close': (15, 30)},
+        'JAPAN_TSE': {'tz': 'Asia/Tokyo', 'open': (9, 0), 'close': (15, 30)},
         'JAPAN': {'tz': 'Asia/Tokyo', 'open': (9, 0), 'close': (15, 30)},
         'TWSE': {'tz': 'Asia/Taipei', 'open': (9, 0), 'close': (13, 30)},
+        'TAIWAN_TWSE': {'tz': 'Asia/Taipei', 'open': (9, 0), 'close': (13, 30)},
         'SSE': {'tz': 'Asia/Shanghai', 'open': (9, 30), 'close': (15, 0)},
+        'CHINA_SSE': {'tz': 'Asia/Shanghai', 'open': (9, 30), 'close': (15, 0)},
         'SZSE': {'tz': 'Asia/Shanghai', 'open': (9, 30), 'close': (15, 0)},
+        'CHINA_SZSE': {'tz': 'Asia/Shanghai', 'open': (9, 30), 'close': (15, 0)},
         'CHINA': {'tz': 'Asia/Shanghai', 'open': (9, 30), 'close': (15, 0)},
         'HKEX': {'tz': 'Asia/Hong_Kong', 'open': (9, 30), 'close': (16, 0)},
         'SGX': {'tz': 'Asia/Singapore', 'open': (9, 0), 'close': (17, 0)},
+        'SINGAPORE_SGX': {'tz': 'Asia/Singapore', 'open': (9, 0), 'close': (17, 0)},
         'NSE': {'tz': 'Asia/Kolkata', 'open': (9, 15), 'close': (15, 30)},
+        'INDIA_NSE': {'tz': 'Asia/Kolkata', 'open': (9, 15), 'close': (15, 30)},
         'HOSE': {'tz': 'Asia/Ho_Chi_Minh', 'open': (9, 0), 'close': (15, 0)},
+        'VIETNAM_HOSE': {'tz': 'Asia/Ho_Chi_Minh', 'open': (9, 0), 'close': (15, 0)},
         'ASX': {'tz': 'Australia/Sydney', 'open': (10, 0), 'close': (16, 0)},
+        'AUSTRALIA_ASX': {'tz': 'Australia/Sydney', 'open': (10, 0), 'close': (16, 0)},
         'STOXX': {'tz': 'Europe/Paris', 'open': (9, 0), 'close': (17, 30)},
+        'EUROPE_STOXX': {'tz': 'Europe/Paris', 'open': (9, 0), 'close': (17, 30)},
         'DAX': {'tz': 'Europe/Berlin', 'open': (9, 0), 'close': (17, 30)},
+        'GERMANY_DAX': {'tz': 'Europe/Berlin', 'open': (9, 0), 'close': (17, 30)},
+        'CAC': {'tz': 'Europe/Paris', 'open': (9, 0), 'close': (17, 30)},
+        'FRANCE_CAC': {'tz': 'Europe/Paris', 'open': (9, 0), 'close': (17, 30)},
+        'SIX': {'tz': 'Europe/Zurich', 'open': (9, 0), 'close': (17, 30)},
+        'SWISS_SIX': {'tz': 'Europe/Zurich', 'open': (9, 0), 'close': (17, 30)},
         'FTSE': {'tz': 'Europe/London', 'open': (8, 0), 'close': (16, 30)},
+        'UK_LSE': {'tz': 'Europe/London', 'open': (8, 0), 'close': (16, 30)},
+        'LSE': {'tz': 'Europe/London', 'open': (8, 0), 'close': (16, 30)},
         'SP500': {'tz': 'America/New_York', 'open': (9, 30), 'close': (16, 0)},
         'NASDAQ': {'tz': 'America/New_York', 'open': (9, 30), 'close': (16, 0)},
         'RUSSELL2000': {'tz': 'America/New_York', 'open': (9, 30), 'close': (16, 0)},
         'TSX': {'tz': 'America/Toronto', 'open': (9, 30), 'close': (16, 0)},
+        'CANADA_TSX': {'tz': 'America/Toronto', 'open': (9, 30), 'close': (16, 0)},
         'B3': {'tz': 'America/Sao_Paulo', 'open': (10, 0), 'close': (17, 0)},
+        'BRAZIL_B3': {'tz': 'America/Sao_Paulo', 'open': (10, 0), 'close': (17, 0)},
     }
 
     @staticmethod
@@ -435,7 +455,7 @@ class MarketSessionManager:
         mkt = str(market).strip().upper()
         if mkt in ('KOSPI', 'KOSDAQ', 'KRX', 'JAPAN', 'TSE', 'JAPAN_TSE', 'TAIWAN', 'TWSE', 'TAIWAN_TWSE', 'CHINA', 'SSE', 'SZSE', 'CHINA_SSE', 'CHINA_SZSE', 'HKEX', 'SINGAPORE', 'SGX', 'SINGAPORE_SGX', 'INDIA', 'NSE', 'INDIA_NSE', 'VIETNAM', 'HOSE', 'VIETNAM_HOSE', 'AUSTRALIA', 'ASX', 'AUSTRALIA_ASX'):
             return 'ASIA_PACIFIC'
-        if mkt in ('EUROPE', 'STOXX', 'EUROPE_STOXX', 'DAX', 'FTSE', 'CAC'):
+        if mkt in ('EUROPE', 'STOXX', 'EUROPE_STOXX', 'DAX', 'GERMANY', 'GERMANY_DAX', 'FTSE', 'UK', 'UK_LSE', 'LSE', 'CAC', 'FRANCE', 'FRANCE_CAC', 'SIX', 'SWISS', 'SWISS_SIX'):
             return 'EUROPE'
         return 'AMERICAS'
 

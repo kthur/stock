@@ -15,15 +15,32 @@ on:
         type: choice
         options:
           - 'ALL'
+          - 'TOP_20'
           - 'CORE_5'
           - 'KOSPI'
           - 'KOSDAQ'
           - 'SP500'
           - 'NASDAQ'
           - 'RUSSELL2000'
-          - 'CHINA'
-          - 'EUROPE'
+          - 'JAPAN_TSE'
+          - 'CHINA_SSE'
+          - 'CHINA_SZSE'
           - 'HKEX'
+          - 'INDIA_NSE'
+          - 'TAIWAN_TWSE'
+          - 'UK_LSE'
+          - 'GERMANY_DAX'
+          - 'FRANCE_CAC'
+          - 'SWISS_SIX'
+          - 'CANADA_TSX'
+          - 'AUSTRALIA_ASX'
+          - 'BRAZIL_B3'
+          - 'SINGAPORE_SGX'
+          - 'VIETNAM_HOSE'
+          - 'ASIA_DEV'
+          - 'ASIA_EMG'
+          - 'EUROPE'
+          - 'COMMODITY'
 
 jobs:
   setup-matrix:
@@ -35,8 +52,18 @@ jobs:
         run: |
           TARGET="${{ inputs.target_market || 'ALL' }}"
           echo "Selected target market input: $TARGET"
-          if [ "$TARGET" = "CORE_5" ] || [ "$TARGET" = "ALL" ]; then
+          if [ "$TARGET" = "ALL" ] || [ "$TARGET" = "TOP_20" ]; then
+            echo 'matrix=["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ", "JAPAN_TSE", "CHINA_SSE", "CHINA_SZSE", "HKEX", "INDIA_NSE", "TAIWAN_TWSE", "UK_LSE", "GERMANY_DAX", "FRANCE_CAC", "SWISS_SIX", "CANADA_TSX", "AUSTRALIA_ASX", "BRAZIL_B3", "SINGAPORE_SGX", "VIETNAM_HOSE"]' >> $GITHUB_OUTPUT
+          elif [ "$TARGET" = "CORE_5" ]; then
             echo 'matrix=["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"]' >> $GITHUB_OUTPUT
+          elif [ "$TARGET" = "ASIA_DEV" ]; then
+            echo 'matrix=["JAPAN_TSE", "TAIWAN_TWSE", "HKEX", "SINGAPORE_SGX"]' >> $GITHUB_OUTPUT
+          elif [ "$TARGET" = "ASIA_EMG" ]; then
+            echo 'matrix=["CHINA_SSE", "CHINA_SZSE", "INDIA_NSE", "VIETNAM_HOSE"]' >> $GITHUB_OUTPUT
+          elif [ "$TARGET" = "EUROPE" ]; then
+            echo 'matrix=["UK_LSE", "GERMANY_DAX", "FRANCE_CAC", "SWISS_SIX"]' >> $GITHUB_OUTPUT
+          elif [ "$TARGET" = "COMMODITY" ]; then
+            echo 'matrix=["AUSTRALIA_ASX", "BRAZIL_B3", "CANADA_TSX"]' >> $GITHUB_OUTPUT
           else
             echo "matrix=[\"$TARGET\"]" >> $GITHUB_OUTPUT
           fi
