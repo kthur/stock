@@ -831,14 +831,15 @@ def test_tier4_multi_strategy_dashboard_sync():
     strategies = ["MA", "RSI", "MACD", "Ensemble"]
     results = {}
 
-    # Run backtests in parallel threadpool
+    # Run backtests in parallel threadpool (copy bars per thread to avoid DataFrame mutation race)
     with concurrent.futures.ThreadPoolExecutor() as executor:
-        futures = {executor.submit(engine.run_backtest, "AAPL", bars, engine.get_strategy_func(s)): s for s in strategies}
+        futures = {executor.submit(engine.run_backtest, "AAPL", bars.copy(), engine.get_strategy_func(s)): s for s in strategies}
         for fut in concurrent.futures.as_completed(futures):
             strat = futures[fut]
             results[strat] = fut.result().equity_curve
 
     # Save results to a comparison cache file
+    os.makedirs("data", exist_ok=True)
     with open("data/strategy_comparison.json", "w") as f:
         json.dump(results, f)
 
