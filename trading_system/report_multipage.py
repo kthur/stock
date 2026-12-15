@@ -38,7 +38,7 @@ STRATEGY_CATALOG: List[Dict[str, Any]] = [
         "name": "Surge 급등 분류기",
         "name_en": "Short-Term Surge Classifier",
         "category": "AI/ML",
-        "formula": r"P(\text{Surge}_{t+h}) = \sigma\left(\sum_{m=1}^M f_m(X_t)\right) \quad (\text{scale\_pos\_weight} \le 20.0)",
+        "formula": r"P(\text{Surge}_{t+h}) = \sigma\left(\sum_{m=1}^M f_m(X_t)\right) \quad (\text{scale-pos-weight} \le 20.0)",
         "intuition": "단기 급등(+5%~+15% 이상) 발생 확률을 클래스 불균형 제어 XGBClassifier로 예측",
         "inputs": "변동성 확장률, 거래량 서지 비율, 호가 불균형 가속도, 이격도",
         "regime_weights": {"BULL_LOW_VOL": 1.0, "BULL_HIGH_VOL": 0.9, "BEAR_LOW_VOL": 0.3, "BEAR_HIGH_VOL": 0.1, "SIDEWAYS_LOW_VOL": 0.6, "SIDEWAYS_HIGH_VOL": 0.3},
@@ -508,6 +508,22 @@ MARKET_FLAGS = {
     "SP500": "🇺🇸",
     "NASDAQ": "🇺🇸",
     "RUSSELL2000": "🇺🇸",
+    "JAPAN_TSE": "🇯🇵",
+    "CHINA_SSE": "🇨🇳",
+    "CHINA_SZSE": "🇨🇳",
+    "HKEX": "🇭🇰",
+    "INDIA_NSE": "🇮🇳",
+    "TAIWAN_TWSE": "🇹🇼",
+    "UK_LSE": "🇬🇧",
+    "GERMANY_DAX": "🇩🇪",
+    "FRANCE_CAC": "🇫🇷",
+    "SWISS_SIX": "🇨🇭",
+    "CANADA_TSX": "🇨🇦",
+    "AUSTRALIA_ASX": "🇦🇺",
+    "BRAZIL_B3": "🇧🇷",
+    "SINGAPORE_SGX": "🇸🇬",
+    "VIETNAM_HOSE": "🇻🇳",
+    "EUROPE_STOXX": "🇪🇺",
 }
 
 # ─────────────────────────────────────────────
@@ -521,6 +537,7 @@ def build_styles(base_styles: str = "") -> str:
   /* Global Mobile Hygiene (R6) */
   html, body {
     overflow-x: hidden !important;
+    overflow-x: clip !important;
     max-width: 100vw;
     width: 100%;
   }
@@ -591,6 +608,51 @@ def build_styles(base_styles: str = "") -> str:
     border-color: var(--accent) !important;
     font-weight: 600;
   }
+  [data-theme="light"] .sticky-nav {
+    background: rgba(255, 255, 255, 0.96) !important;
+    border-bottom: 1px solid #cbd5e1;
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.08);
+  }
+  [data-theme="light"] .sticky-nav-brand {
+    color: #0f172a;
+  }
+  [data-theme="light"] .nav-link {
+    color: #334155;
+  }
+  [data-theme="light"] .nav-link:hover {
+    color: #0f172a;
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+  }
+  [data-theme="light"] .market-status-pill,
+  [data-theme="light"] .btn-shortcuts-toggle {
+    background: #f1f5f9 !important;
+    color: #334155 !important;
+    border-color: #cbd5e1 !important;
+  }
+  @media (min-width: 769px) and (max-width: 1420px) {
+    .sticky-nav {
+      padding: 8px 14px;
+    }
+    .sticky-nav-container {
+      gap: 10px;
+      flex-wrap: nowrap;
+    }
+    .sticky-nav-brand .badge-quant-edition {
+      display: none;
+    }
+    .sticky-nav-links {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      min-width: 0;
+    }
+    .nav-link {
+      padding: 5px 9px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+  }
 
   /* Responsive Sticky Navigation Header (R1) */
   @media (max-width: 768px) {
@@ -628,6 +690,7 @@ def build_styles(base_styles: str = "") -> str:
     .sticky-nav-links {
       display: flex !important;
       flex: 1 1 auto;
+      min-width: 0;
       align-items: center;
       gap: 6px;
       flex-wrap: nowrap !important;
@@ -638,6 +701,11 @@ def build_styles(base_styles: str = "") -> str:
       -ms-overflow-style: none !important;
       padding: 0 2px;
       height: 100%;
+    }
+    @media (max-width: 600px) {
+      .sticky-nav-brand .brand-text {
+        display: none !important;
+      }
     }
     .sticky-nav-links::-webkit-scrollbar {
       display: none !important;
@@ -979,8 +1047,13 @@ def build_styles(base_styles: str = "") -> str:
     .market-toolbar-actions {
       display: flex !important;
       flex-direction: column !important;
+      align-items: stretch !important;
       gap: 8px !important;
       width: 100% !important;
+    }
+    .market-search-wrap {
+      width: 100% !important;
+      max-width: 100% !important;
     }
     .market-search-input {
       min-height: 44px !important;
@@ -1091,6 +1164,7 @@ def build_styles(base_styles: str = "") -> str:
     }
     #btn-back-to-top {
       bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+      left: auto !important;
       right: max(16px, env(safe-area-inset-right, 0px)) !important;
       width: 44px !important;
       height: 44px !important;
@@ -1154,7 +1228,8 @@ def build_styles(base_styles: str = "") -> str:
       gap: 6px;
     }
     .sticky-nav-brand {
-      font-size: 0.88rem;
+      font-size: 0.8rem;
+      gap: 4px;
     }
     .sticky-nav-links {
       gap: 4px;
@@ -1258,7 +1333,7 @@ def build_styles(base_styles: str = "") -> str:
   }
   .encyclopedia-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(480px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
     gap: 20px;
     padding: 24px 32px;
   }
@@ -1267,6 +1342,9 @@ def build_styles(base_styles: str = "") -> str:
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 20px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -1541,7 +1619,73 @@ def build_styles(base_styles: str = "") -> str:
     border-radius: 8px;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     white-space: nowrap;
+  }
+  .market-quick-switch-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* 3b. Market Table Pagination Bar & Virtualized Hiding */
+  tr.mkt-page-hidden {
+    display: none !important;
+  }
+  .mkt-pagination-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+  .mkt-page-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .mkt-page-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    border-radius: 6px;
+    padding: 6px 12px;
+    min-height: 36px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: all 0.15s ease;
+  }
+  .mkt-page-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .mkt-page-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .mkt-page-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  @media (max-width: 768px) {
+    .mkt-pagination-bar {
+      justify-content: center;
+      padding: 10px;
+    }
+    .mkt-page-btn {
+      min-height: 44px;
+      padding: 8px 14px;
+    }
   }
   .market-quick-chip {
     display: inline-flex;
@@ -1815,7 +1959,10 @@ function toggleShortcutsModal() {{
 }}
 (function() {{
   var active = document.querySelector('.sticky-nav-links .active, .sticky-nav-links .nav-active');
-  if (active && active.scrollIntoView) {{
+  var navLinks = document.querySelector('.sticky-nav-links');
+  if (active && navLinks && typeof navLinks.scrollTo === 'function') {{
+    navLinks.scrollLeft = Math.max(0, active.offsetLeft - (navLinks.clientWidth - active.offsetWidth) / 2);
+  }} else if (active && active.scrollIntoView) {{
     active.scrollIntoView({{ inline: 'center', block: 'nearest' }});
   }}
   try {{
@@ -1848,10 +1995,18 @@ function toggleShortcutsModal() {{
 
 def build_strategy_catalog_html() -> str:
     """Builds the 37-strategy encyclopedia cards with LaTeX formulas and regime weights."""
+    _regime_short_labels = {
+        "BULL_LOW_VOL": "강세·저",
+        "BULL_HIGH_VOL": "강세·고",
+        "BEAR_LOW_VOL": "약세·저",
+        "BEAR_HIGH_VOL": "약세·고",
+        "SIDEWAYS_LOW_VOL": "횡보·저",
+        "SIDEWAYS_HIGH_VOL": "횡보·고",
+    }
     cards_html = []
     for s in STRATEGY_CATALOG:
         cat_badge_class = "badge-cat-ai" if "AI" in s["category"] else ("badge-cat-mom" if "모멘텀" in s["category"] else ("badge-cat-val" if "가치" in s["category"] else ("badge-cat-flow" if "수급" in s["category"] else "badge-cat-macro")))
-        regimes_th = "".join([f"<th>{k[:4]}</th>" for k in s["regime_weights"].keys()])
+        regimes_th = "".join([f"<th>{_regime_short_labels.get(k, k[:4])}</th>" for k in s["regime_weights"].keys()])
         regimes_td = "".join([f"<td>{v:.1f}</td>" for v in s["regime_weights"].values()])
         
         cards_html.append(f"""
@@ -1881,7 +2036,7 @@ def build_strategy_catalog_html() -> str:
             </div>
           </div>
           <div class="strat-card-footer">
-            <a href="#panel-{s['id']}" onclick="switchTabById('{s['id']}')" class="btn btn-outline" style="min-height:44px; font-size:0.85rem; text-decoration:none; padding:8px 16px; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box;">
+            <a href="#panel-{s['id']}" onclick="switchTabById('{s['id']}')" class="btn btn-outline" style="min-height:44px; font-size:0.85rem; text-decoration:none; padding:8px 16px; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; color:var(--accent); background:var(--accent-glow); border:1px solid var(--accent); border-radius:8px; font-weight:600;">
               📊 라이브 후보 종목 보러가기 &darr;
             </a>
           </div>
@@ -1971,7 +2126,12 @@ def build_strategies_html(ctx: dict) -> str:
     now_kst = ctx.get("now_kst", "")
     base_styles = ctx.get("style_content", "")
     mathjax_script = (
-        '<script>window.MathJax = { tex: { inlineMath: [["$", "$"], ["\\\\(", "\\\\)"]] }, svg: { fontCache: "global" } };</script>'
+        '<script>'
+        'window.MathJax = {'
+        ' tex: { inlineMath: [["\\\\(", "\\\\)"]], displayMath: [["\\\\[", "\\\\]"]] },'
+        ' options: { ignoreHtmlClass: "tex2jax_ignore", processHtmlClass: "formula-box" }'
+        '};'
+        '</script>'
         '<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" id="MathJax-script" async></script>'
     )
     head_html = build_head(
@@ -1991,7 +2151,7 @@ def build_strategies_html(ctx: dict) -> str:
     return f"""<!DOCTYPE html>
 <html lang="ko">
 {head_html}
-<body>
+<body class="tex2jax_ignore">
 {nav_html}
 <div class="header">
   <div style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:8px;">
@@ -2257,9 +2417,83 @@ def _render_market_page_body(mkt: str, mkt_data: Any, ctx: dict) -> str:
       <tbody>{rows_html}</tbody>
     </table>
   </div>
+  <div class="mkt-pagination-bar" id="mkt-pagination-bar">
+    <div class="mkt-page-controls">
+      <button class="mkt-page-btn" id="mkt-page-prev" onclick="goMarketPage(-1)">◀ 이전</button>
+      <span id="mkt-page-info" style="font-weight:700; color:var(--text-primary); padding:0 6px;">1 / 1</span>
+      <button class="mkt-page-btn" id="mkt-page-next" onclick="goMarketPage(1)">다음 ▶</button>
+    </div>
+    <div class="mkt-page-controls">
+      <span style="font-size:0.78rem; color:var(--text-secondary);">표시 행:</span>
+      <button class="mkt-page-btn active" id="mkt-ps-50" onclick="setMarketPageSize(50)">50개</button>
+      <button class="mkt-page-btn" id="mkt-ps-100" onclick="setMarketPageSize(100)">100개</button>
+      <button class="mkt-page-btn" id="mkt-ps-0" onclick="setMarketPageSize(0)">전체</button>
+    </div>
+  </div>
 </div>
 
 <script>
+let mktCurrentPage = 1;
+let mktPageSize = 50;
+
+function applyMarketPagination(targetPage) {{
+  const tbody = document.querySelector('#market-full-table tbody');
+  if (!tbody) return;
+  const allRows = Array.from(tbody.querySelectorAll('tr.clickable-row'));
+  const matchingRows = allRows.filter(r => r.style.display !== 'none');
+  const totalMatching = matchingRows.length;
+
+  if (targetPage !== undefined) mktCurrentPage = targetPage;
+
+  if (mktPageSize <= 0 || totalMatching <= mktPageSize) {{
+    allRows.forEach(r => r.classList.remove('mkt-page-hidden'));
+    mktCurrentPage = 1;
+  }} else {{
+    const totalPages = Math.max(1, Math.ceil(totalMatching / mktPageSize));
+    if (mktCurrentPage > totalPages) mktCurrentPage = totalPages;
+    if (mktCurrentPage < 1) mktCurrentPage = 1;
+    const startIdx = (mktCurrentPage - 1) * mktPageSize;
+    const endIdx = startIdx + mktPageSize;
+    matchingRows.forEach((r, idx) => {{
+      if (idx >= startIdx && idx < endIdx) {{
+        r.classList.remove('mkt-page-hidden');
+      }} else {{
+        r.classList.add('mkt-page-hidden');
+      }}
+    }});
+  }}
+
+  const totalPages = (mktPageSize <= 0 || totalMatching === 0) ? 1 : Math.max(1, Math.ceil(totalMatching / mktPageSize));
+  const infoEl = document.getElementById('mkt-page-info');
+  if (infoEl) {{
+    infoEl.textContent = `${{mktCurrentPage}} / ${{totalPages}} (총 ${{totalMatching}}종목)`;
+  }}
+  const prevBtn = document.getElementById('mkt-page-prev');
+  const nextBtn = document.getElementById('mkt-page-next');
+  if (prevBtn) prevBtn.disabled = (mktCurrentPage <= 1 || mktPageSize <= 0);
+  if (nextBtn) nextBtn.disabled = (mktCurrentPage >= totalPages || mktPageSize <= 0);
+  const bar = document.getElementById('mkt-pagination-bar');
+  if (bar) bar.style.display = (allRows.length <= 50) ? 'none' : 'flex';
+}}
+
+function goMarketPage(delta) {{
+  applyMarketPagination(mktCurrentPage + delta);
+  const tbl = document.getElementById('market-full-table');
+  if (tbl && tbl.scrollIntoView) tbl.scrollIntoView({{ behavior: 'smooth', block: 'start' }});
+}}
+
+function setMarketPageSize(size) {{
+  mktPageSize = size;
+  ['50', '100', '0'].forEach(k => {{
+    const b = document.getElementById('mkt-ps-' + k);
+    if (b) b.classList.toggle('active', parseInt(k, 10) === size);
+  }});
+  applyMarketPagination(1);
+}}
+
+// Apply initial pagination synchronously before full DOM finishes painting large universes
+applyMarketPagination(1);
+
 function setColumnPreset(preset) {{
   document.querySelectorAll('.preset-buttons .filter-btn').forEach(btn => btn.classList.remove('active'));
   const activeBtn = document.getElementById('preset-' + preset);
@@ -2340,6 +2574,9 @@ function _applyMarketFilter(query) {{
   }} else if (emptyRow) {{
     emptyRow.style.display = 'none';
   }}
+  if (typeof applyMarketPagination === 'function') {{
+    applyMarketPagination(1);
+  }}
 }}
 
 let sortState = {{}};
@@ -2381,11 +2618,14 @@ function sortMarketTable(colIdx) {{
   }});
   
   rows.forEach(r => tbody.appendChild(r));
+  if (typeof applyMarketPagination === 'function') {{
+    applyMarketPagination(1);
+  }}
 }}
 
 function exportMarketToCsv(mktName) {{
   const table = document.getElementById('market-full-table');
-  const rows = Array.from(table.querySelectorAll('tr'));
+  const rows = Array.from(table.querySelectorAll('tr:not(.search-empty-row)'));
   let csv = [];
   rows.forEach(row => {{
     const cols = Array.from(row.querySelectorAll('th, td'));
@@ -2417,7 +2657,7 @@ function switchTheme(theme) {{
   if (btn) btn.classList.add('active');
 }}
 
-function setTableDensity(mode) {{
+function setTableDensity(mode, silent = false) {{
   if (mode === 'compact') {{
     document.body.classList.add('table-compact');
     document.documentElement.classList.add('table-compact');
@@ -2430,10 +2670,12 @@ function setTableDensity(mode) {{
   }} catch(e) {{}}
   document.getElementById('mkt-density-compact')?.classList.toggle('active', mode === 'compact');
   document.getElementById('mkt-density-comfortable')?.classList.toggle('active', mode !== 'compact');
-  showToast(`테이블이 ${{mode === 'compact' ? '컴팩트' : '표준'}} 모드로 변경되었습니다.`, '📐');
+  if (!silent) {{
+    showToast(`테이블이 ${{mode === 'compact' ? '컴팩트' : '표준'}} 모드로 변경되었습니다.`, '📐');
+  }}
 }}
 
-function setFontScale(scale) {{
+function setFontScale(scale, silent = false) {{
   document.documentElement.classList.remove('font-scale-small', 'font-scale-normal', 'font-scale-large');
   document.documentElement.classList.add(`font-scale-${{scale}}`);
   if (document.body) {{
@@ -2446,7 +2688,9 @@ function setFontScale(scale) {{
   document.querySelectorAll('.mkt-font-btn').forEach(btn => {{
     btn.classList.toggle('active', btn.getAttribute('data-scale') === scale);
   }});
-  showToast(`폰트 크기가 '${{scale === 'small' ? '작게' : (scale === 'large' ? '크게' : '보통')}}' 로 변경되었습니다.`, '🔍');
+  if (!silent) {{
+    showToast(`폰트 크기가 '${{scale === 'small' ? '작게' : (scale === 'large' ? '크게' : '보통')}}' 로 변경되었습니다.`, '🔍');
+  }}
 }}
 
 function copyStockSummary() {{
@@ -2501,6 +2745,9 @@ function resetTableSort() {{
     return oA - oB;
   }});
   rows.forEach(r => tbody.appendChild(r));
+  if (typeof applyMarketPagination === 'function') {{
+    applyMarketPagination(1);
+  }}
 }}
 
 function updateWatchlistUI() {{
@@ -2640,6 +2887,10 @@ function renderDrawerRadarChart(factors) {{
     drawerRadarChartInstance.destroy();
   }}
 
+  const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+  const rGrid = theme === 'light' ? 'rgba(148, 163, 184, 0.28)' : (theme === 'terminal' ? '#1e3a5f' : 'rgba(255, 255, 255, 0.1)');
+  const rAngle = theme === 'light' ? 'rgba(148, 163, 184, 0.35)' : (theme === 'terminal' ? 'rgba(0, 255, 102, 0.25)' : 'rgba(255, 255, 255, 0.15)');
+  const rText = theme === 'light' ? '#1e293b' : (theme === 'terminal' ? '#00ff66' : '#e2e8f0');
   drawerRadarChartInstance = new Chart(canvas, {{
     type: 'radar',
     data: {{
@@ -2663,10 +2914,10 @@ function renderDrawerRadarChart(factors) {{
           min: 0,
           max: 100,
           ticks: {{ display: false, stepSize: 25 }},
-          grid: {{ color: 'rgba(255, 255, 255, 0.1)' }},
-          angleLines: {{ color: 'rgba(255, 255, 255, 0.15)' }},
+          grid: {{ color: rGrid }},
+          angleLines: {{ color: rAngle }},
           pointLabels: {{
-            color: '#e2e8f0',
+            color: rText,
             font: {{ size: 11, weight: '600' }}
           }}
         }}
@@ -2794,12 +3045,15 @@ function openStockDrawer(symbol, name, market, score, expectedReturn, factorObjS
   // Radar chart rendering
   renderDrawerRadarChart(factors);
 
+  if (window._drawerAnimTimer) {{ clearTimeout(window._drawerAnimTimer); window._drawerAnimTimer = null; }}
+  if (window._drawerCloseTimer) {{ clearTimeout(window._drawerCloseTimer); window._drawerCloseTimer = null; }}
   const isMobile = window.innerWidth <= 768;
   document.body.style.overflow = 'hidden';
   overlay.style.display = 'block';
   overlay.classList.add('open');
+  drawer.style.visibility = 'visible';
   drawer.classList.add('open');
-  setTimeout(() => {{
+  window._drawerAnimTimer = setTimeout(() => {{
     if (isMobile) {{
       drawer.classList.add('drawer-open-mobile');
       drawer.style.bottom = '0px';
@@ -2813,14 +3067,21 @@ function openStockDrawer(symbol, name, market, score, expectedReturn, factorObjS
 }}
 
 function closeStockDrawer() {{
+  if (window._drawerAnimTimer) {{ clearTimeout(window._drawerAnimTimer); window._drawerAnimTimer = null; }}
+  if (window._drawerCloseTimer) {{ clearTimeout(window._drawerCloseTimer); window._drawerCloseTimer = null; }}
   const drawer = document.getElementById('stock-drawer');
   const overlay = document.getElementById('stock-drawer-overlay');
   if (drawer) {{
     drawer.style.transform = '';
-    drawer.style.right = '-500px';
+    drawer.style.right = '-520px';
     drawer.style.bottom = '-100%';
     drawer.classList.remove('drawer-open-mobile');
     drawer.classList.remove('open');
+    window._drawerCloseTimer = setTimeout(() => {{
+      if (drawer.style.right === '-520px' && !drawer.classList.contains('drawer-open-mobile')) {{
+        drawer.style.visibility = 'hidden';
+      }}
+    }}, 320);
   }}
   if (overlay) {{
     overlay.style.opacity = '0';
@@ -2983,11 +3244,11 @@ function initMarketPage() {{
   }} catch(e) {{}}
   try {{
     const savedDensity = localStorage.getItem('table_density') || 'comfortable';
-    setTableDensity(savedDensity);
+    setTableDensity(savedDensity, true);
   }} catch(e) {{}}
   try {{
     const savedFontScale = localStorage.getItem('quant_font_scale') || 'normal';
-    setFontScale(savedFontScale);
+    setFontScale(savedFontScale, true);
   }} catch(e) {{}}
   try {{
     updateWatchlistUI();
@@ -3105,8 +3366,15 @@ def build_all_pages(ctx: dict, out_dir: Path, out_path: Optional[Path] = None) -
     p_strat.write_text(build_strategies_html(ctx), encoding="utf-8", newline="\n")
     generated["strategies"] = p_strat
 
-    # 3-7. market pages
-    for m in ["KOSPI", "KOSDAQ", "SP500", "NASDAQ", "RUSSELL2000"]:
+    # 3-7+. market pages (always generate Core 5 + any active Top 20 global markets)
+    core_mkts = ["KOSPI", "KOSDAQ", "SP500", "NASDAQ", "RUSSELL2000"]
+    ensemble = ctx.get("ensemble")
+    extra_mkts = []
+    if ensemble and getattr(ensemble, "markets", None):
+        for em in ensemble.markets:
+            if getattr(em, "rows", None) and em.market not in core_mkts and em.market not in extra_mkts:
+                extra_mkts.append(em.market)
+    for m in core_mkts + extra_mkts:
         p_mkt = out_dir / f"market_{m.lower()}.html"
         p_mkt.write_text(build_market_html(m, ctx), encoding="utf-8", newline="\n")
         generated[m.lower()] = p_mkt

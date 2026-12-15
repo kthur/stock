@@ -510,13 +510,39 @@ def verify_gh_pages(gh_pages_dir: Path) -> GhPagesCheckResult:
     all_panels_ok = all(res.strategy_panels_valid.values())
     has_min_mkts = len(res.markets_in_html) >= 2
 
-    if all_panels_ok and has_min_mkts:
+    # Check HTML/CSS template integrity across all generated static pages
+    corrupt_css_pages = []
+    for html_file in sorted(gh_pages_dir.glob("*.html")):
+        page_txt = _read_text(html_file)
+        for style_body in re.findall(r"<style[^>]*>(.*?)</style>", page_txt, re.DOTALL | re.IGNORECASE):
+            if "{{" in style_body or "}}" in style_body:
+                corrupt_css_pages.append(html_file.name)
+                break
+        if any(attr for attr in re.findall(r'on\w+="[^"]*\{\{[^"]*"', page_txt)):
+            if html_file.name not in corrupt_css_pages:
+                corrupt_css_pages.append(f"{html_file.name}(on*)")
+
+    # Verify marketExposureChart chart dataset binding if present
+    exposure_chart_ok = True
+    if "marketExposureChart" in content:
+        m_exp = re.search(r"marketExposureChart[\s\S]{0,600}datasets\s*:\s*\[([\s\S]{0,400}?)\]", content)
+        if not m_exp or "data:" not in m_exp.group(1):
+            exposure_chart_ok = False
+
+    if all_panels_ok and has_min_mkts and not corrupt_css_pages and exposure_chart_ok:
         res.valid = True
         res.message = f"GitHub Pages HTML generated cleanly with {len(res.markets_in_html)} markets and all {len(STRATEGIES)} strategy panels populated with data"
     else:
-        failed_panels = [p for p, valid in res.strategy_panels_valid.items() if not valid]
         res.valid = False
-        res.message = f"GitHub Pages HTML data missing in strategy panels: {', '.join(failed_panels)}"
+        issues = []
+        failed_panels = [p for p, valid in res.strategy_panels_valid.items() if not valid]
+        if failed_panels:
+            issues.append(f"strategy panels missing: {', '.join(failed_panels)}")
+        if corrupt_css_pages:
+            issues.append(f"corrupt template braces ({{{{ / }}}}) in CSS/events: {', '.join(corrupt_css_pages)}")
+        if not exposure_chart_ok:
+            issues.append("marketExposureChart dataset missing data binding")
+        res.message = "GitHub Pages HTML validation issues: " + "; ".join(issues)
 
     return res
 

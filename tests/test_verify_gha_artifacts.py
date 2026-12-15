@@ -130,6 +130,34 @@ def test_verify_gh_pages_mock():
         assert len(res.strategy_panels_valid) == 38
 
 
+def test_verify_gh_pages_rejects_double_brace_css_and_empty_chart():
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        panels = "".join(
+            f'<div id="panel-{p_id}"><table><tr><td>Item</td><td>1.0</td></tr></table></div>'
+            for p_id in STRATEGY_PANEL_ALIASES
+        )
+        broken_css_html = (
+            "<html><head><style>:root {{ --bg: #000; }}</style></head>"
+            f"<body>SP500 KOSPI {panels}</body></html>"
+        )
+        (tmp_path / "index.html").write_text(broken_css_html, encoding="utf-8")
+        res_css = verify_gh_pages(tmp_path)
+        assert res_css.valid is False
+        assert "corrupt template braces" in res_css.message
+
+        broken_chart_html = (
+            "<html><head><style>:root { --bg: #000; }</style></head>"
+            f"<body>SP500 KOSPI {panels}"
+            "<script>new Chart(document.getElementById('marketExposureChart'), {type:'bar', data:{labels:[], datasets:[{backgroundColor:[]}]}});</script>"
+            "</body></html>"
+        )
+        (tmp_path / "index.html").write_text(broken_chart_html, encoding="utf-8")
+        res_chart = verify_gh_pages(tmp_path)
+        assert res_chart.valid is False
+        assert "marketExposureChart" in res_chart.message
+
+
 def test_generate_step_summary_3col_and_details():
     """Verify that generate_step_summary outputs 3-col KPI table, collapsible details, and Pages link."""
     with tempfile.TemporaryDirectory() as tmp_dir:

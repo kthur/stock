@@ -40,16 +40,20 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
 
 <style>
-  :root {{
+  :root {
+    color-scheme: dark;
     --bg: #0b0f17;
     --surface: #131b26;
     --surface2: #1c2636;
     --surface3: #263346;
     --border: #2d3b4e;
+    --border-color: #2d3b4e;
     --border-subtle: #1e293b;
     --text: #e2e8f0;
+    --text-primary: #e2e8f0;
     --text-bright: #ffffff;
     --muted: #94a3b8;
+    --text-secondary: #94a3b8;
     --green: #10b981;
     --green-glow: rgba(16, 185, 129, 0.2);
     --red: #f43f5e;
@@ -67,18 +71,22 @@
     --radius-md: 10px;
     --radius-lg: 14px;
     --radius-pill: 9999px;
-  }}
+  }
 
-  [data-theme="terminal"] {{
+  [data-theme="terminal"] {
+    color-scheme: dark;
     --bg: #04080d;
     --surface: #0a111a;
     --surface2: #101c2b;
     --surface3: #18293d;
     --border: #1e3a5f;
+    --border-color: #1e3a5f;
     --border-subtle: #132438;
     --text: #00ff66;
+    --text-primary: #00ff66;
     --text-bright: #55ff99;
     --muted: #009944;
+    --text-secondary: #00cc55;
     --green: #00ff66;
     --green-glow: rgba(0, 255, 102, 0.25);
     --red: #ff3355;
@@ -88,18 +96,22 @@
     --accent: #00e5ff;
     --accent-glow: rgba(0, 229, 255, 0.3);
     --purple: #cc66ff;
-  }}
+  }
 
-  [data-theme="light"] {{
+  [data-theme="light"] {
+    color-scheme: light;
     --bg: #f8fafc;
     --surface: #ffffff;
     --surface2: #f1f5f9;
     --surface3: #e2e8f0;
     --border: #cbd5e1;
+    --border-color: #cbd5e1;
     --border-subtle: #e2e8f0;
     --text: #0f172a;
+    --text-primary: #0f172a;
     --text-bright: #020617;
-    --muted: #64748b;
+    --muted: #475569;
+    --text-secondary: #334155;
     --green: #059669;
     --green-glow: rgba(5, 150, 105, 0.15);
     --red: #e11d48;
@@ -112,93 +124,101 @@
     --shadow-sm: 0 1px 4px rgba(0,0,0,0.06);
     --shadow-md: 0 4px 14px rgba(0,0,0,0.08);
     --shadow-lg: 0 10px 28px rgba(0,0,0,0.12);
-  }}
+  }
 
-  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-  body {{ overflow-x: hidden; width: 100%; max-width: 100vw; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif; font-size: 13.5px; line-height: 1.5; transition: background-color .2s, color .2s; }}
-  .stock-link {{ color: var(--accent); text-decoration: none; font-weight: 600; font-family: var(--font-mono); }}
-  .stock-link:hover {{ text-decoration: underline; color: #79c0ff; }}
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { overflow-x: hidden; overflow-x: clip; width: 100%; max-width: 100vw; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif; font-size: 13.5px; line-height: 1.5; transition: background-color .2s, color .2s; }
+  .stock-link { color: var(--accent); text-decoration: none; font-weight: 600; font-family: var(--font-mono); }
+  .stock-link:hover { text-decoration: underline; color: #79c0ff; }
 
   /* Header */
-  .header {{ background: linear-gradient(135deg, var(--bg) 0%, var(--surface2) 60%, var(--bg) 100%); border-bottom: 1px solid var(--border); padding: 20px 32px; }}
-  .header-top-row {{ display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }}
-  .header h1 {{ font-size: 22px; font-weight: 800; background: linear-gradient(90deg, #38bdf8, #34d399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; display: flex; align-items: center; gap: 8px; }}
-  .badge-quant-edition {{ font-size: 11px; font-weight: 700; color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.12); padding: 2px 8px; border-radius: 12px; vertical-align: middle; -webkit-text-fill-color: initial; }}
-  .header-subtitle {{ font-size: 12px; color: var(--muted); margin-top: 4px; }}
+  .header { background: linear-gradient(135deg, var(--bg) 0%, var(--surface2) 60%, var(--bg) 100%); border-bottom: 1px solid var(--border); padding: 20px 32px; }
+  .header-top-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+  .header h1 { font-size: 22px; font-weight: 800; background: linear-gradient(90deg, #38bdf8, #34d399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; display: flex; align-items: center; gap: 8px; }
+  .badge-quant-edition { font-size: 11px; font-weight: 700; color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.12); padding: 2px 8px; border-radius: 12px; vertical-align: middle; -webkit-text-fill-color: initial; }
+  .header-subtitle { font-size: 12px; color: var(--muted); margin-top: 4px; }
   
   /* Theme Switcher */
-  .theme-toggle-group {{ display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2px; }}
-  .theme-btn {{ background: transparent; border: none; color: var(--muted); font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 16px; cursor: pointer; transition: all .15s; outline: none; }}
-  .theme-btn.active {{ background: var(--accent); color: #fff; box-shadow: 0 0 8px var(--accent-glow); }}
+  .theme-toggle-group { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2px; }
+  .theme-btn { background: transparent; border: none; color: var(--muted); font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 16px; cursor: pointer; transition: all .15s; outline: none; }
+  .theme-btn.active { background: var(--accent); color: #fff; box-shadow: 0 0 8px var(--accent-glow); }
 
-  .header-meta {{ display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; align-items: center; }}
-  .badge {{ display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 600; border: 1px solid; }}
-  .badge-date {{ color: var(--muted); border-color: var(--border); background: var(--surface2); }}
-  .badge-updated {{ color: var(--muted); border-color: var(--border); background: var(--surface2); font-size: 11px; }}
+  .header-meta { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 600; border: 1px solid; }
+  .badge-date { color: var(--muted); border-color: var(--border); background: var(--surface2); }
+  .badge-updated { color: var(--muted); border-color: var(--border); background: var(--surface2); font-size: 11px; }
 
   /* Live Market Hours Badges */
-  .market-hours-badge {{ background: var(--surface2); border: 1px solid var(--border); color: var(--text); }}
-  .pulse-dot {{ width: 8px; height: 8px; border-radius: 50%; display: inline-block; }}
-  .pulse-dot.open {{ background: #10b981; box-shadow: 0 0 8px #10b981; animation: pulse-anim 1.8s infinite; }}
-  .pulse-dot.pre {{ background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }}
-  .pulse-dot.closed {{ background: #64748b; }}
-  @keyframes pulse-anim {{ 0%, 100% {{ transform: scale(1); opacity: 1; }} 50% {{ transform: scale(1.35); opacity: 0.6; }} }}
+  .market-hours-badge { background: var(--surface2); border: 1px solid var(--border); color: var(--text); }
+  .pulse-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .pulse-dot.open { background: #10b981; box-shadow: 0 0 8px #10b981; animation: pulse-anim 1.8s infinite; }
+  .pulse-dot.pre { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
+  .pulse-dot.closed { background: #64748b; }
+  @keyframes pulse-anim { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.6; } }
 
   /* Macro strip */
-  .macro-strip {{ background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 32px; }}
-  .macro-grid {{ display: flex; gap: 24px; flex-wrap: wrap; }}
-  .macro-item {{ display: flex; gap: 8px; align-items: center; position: relative; }}
-  .ml {{ color: var(--muted); font-size: 12px; }}
-  .mv {{ font-weight: 600; font-size: 13px; }}
-  .fallback-badge {{ margin-left: 6px; padding: 1px 6px; border-radius: 10px; font-size: 10px; font-weight: 600; color: #d29922; border: 1px solid rgba(210, 153, 34, 0.5); background: rgba(210, 153, 34, 0.12); }}
-  .badge-na {{ display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; color: #8b949e; background: rgba(139, 148, 158, 0.15); border: 1px solid rgba(139, 148, 158, 0.3); }}
-  .badge-need-data {{ display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; color: #f85149; background: rgba(248, 81, 73, 0.15); border: 1px solid rgba(248, 81, 73, 0.4); }}
-  .badge-filtered {{ display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; color: #d29922; background: rgba(210, 153, 34, 0.15); border: 1px solid rgba(210, 153, 34, 0.4); }}
-  .badge-fallback {{ display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; color: #38bdf8; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); }}
-  .badge-healthy {{ display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; color: #2ea043; background: rgba(46, 160, 67, 0.15); border: 1px solid rgba(46, 160, 67, 0.4); }}
-  .badge-partial {{ display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; color: #d29922; background: rgba(210, 153, 34, 0.15); border: 1px solid rgba(210, 153, 34, 0.4); }}
+  .macro-strip { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 32px; }
+  .macro-grid { display: flex; gap: 24px; flex-wrap: wrap; }
+  .macro-item { display: flex; gap: 8px; align-items: center; position: relative; min-width: 0; }
+  .macro-strip .macro-item { flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+  .macro-strip .ml { white-space: nowrap; }
+  .regime-risk-body .macro-item { flex-direction: column; align-items: flex-start; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+  .regime-risk-body .macro-item .ml { white-space: nowrap; font-size: 11.5px; }
+  .regime-risk-body .macro-item .mv { font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; word-break: break-word; max-width: 100%; }
+  @media (min-width: 769px) {
+    .regime-risk-body .macro-item-decoupling { grid-column: span 2; }
+  }
+  .ml { color: var(--muted); font-size: 12px; }
+  .mv { font-weight: 600; font-size: 13px; }
+  .fallback-badge { margin-left: 6px; padding: 1px 6px; border-radius: 10px; font-size: 10px; font-weight: 600; color: #d29922; border: 1px solid rgba(210, 153, 34, 0.5); background: rgba(210, 153, 34, 0.12); }
+  .badge-na { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; color: #8b949e; background: rgba(139, 148, 158, 0.15); border: 1px solid rgba(139, 148, 158, 0.3); }
+  .badge-need-data { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; color: #f85149; background: rgba(248, 81, 73, 0.15); border: 1px solid rgba(248, 81, 73, 0.4); }
+  .badge-filtered { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; color: #d29922; background: rgba(210, 153, 34, 0.15); border: 1px solid rgba(210, 153, 34, 0.4); }
+  .badge-fallback { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; color: #38bdf8; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); }
+  .badge-healthy { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; color: #2ea043; background: rgba(46, 160, 67, 0.15); border: 1px solid rgba(46, 160, 67, 0.4); }
+  .badge-partial { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; color: #d29922; background: rgba(210, 153, 34, 0.15); border: 1px solid rgba(210, 153, 34, 0.4); }
 
   /* Regime Risk Card & Health Monitor Section */
-  .regime-risk-card {{ margin: 16px 32px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }}
-  .health-monitor-section {{ margin: 16px 32px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow-sm); }}
-  .health-monitor-header {{ display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: linear-gradient(90deg, var(--surface) 0%, var(--surface2) 100%); cursor: pointer; border-bottom: 1px solid var(--border); }}
-  .health-header-left {{ display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }}
-  .health-header-icon {{ font-size: 18px; }}
-  .health-header-title {{ font-size: 15px; font-weight: 700; color: var(--text); }}
-  .health-summary-pills {{ display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-left: 8px; }}
-  .health-pill {{ font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 12px; border: 1px solid; }}
-  .pill-healthy {{ color: #2ea043; border-color: rgba(46, 160, 67, 0.5); background: rgba(46, 160, 67, 0.1); }}
-  .pill-partial {{ color: #d29922; border-color: rgba(210, 153, 34, 0.5); background: rgba(210, 153, 34, 0.1); }}
-  .pill-fallback {{ color: #38bdf8; border-color: rgba(56, 189, 248, 0.5); background: rgba(56, 189, 248, 0.1); }}
-  .pill-nodata {{ color: #f85149; border-color: rgba(248, 81, 73, 0.5); background: rgba(248, 81, 73, 0.1); }}
-  .pill-avg {{ color: #58a6ff; border-color: rgba(88, 166, 255, 0.5); background: rgba(88, 166, 255, 0.1); }}
-  .health-toggle-btn {{ font-size: 12px; color: var(--accent); font-weight: 600; }}
-  .health-monitor-body {{ padding: 16px 20px; background: var(--bg); }}
-  .health-guide-text {{ font-size: 12px; color: var(--muted); margin-bottom: 14px; padding: 8px 12px; background: var(--surface2); border-radius: 6px; border-left: 3px solid var(--accent); }}
-  .health-grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }}
-  .health-card {{ background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; cursor: pointer; transition: all .15s ease-in-out; }}
-  .health-card:hover {{ transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 4px 10px rgba(0,0,0,0.4); }}
-  .health-card-header {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }}
-  .health-card-title {{ font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }}
-  .health-bar-track {{ height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-bottom: 6px; }}
-  .health-bar-fill {{ height: 100%; border-radius: 2px; transition: width .3s ease; }}
-  .health-card-meta {{ display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }}
-  .health-reason {{ max-width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+  .regime-risk-card { margin: 16px 32px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+  .health-monitor-section { margin: 16px 32px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow-sm); }
+  .health-monitor-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: linear-gradient(90deg, var(--surface) 0%, var(--surface2) 100%); cursor: pointer; border-bottom: 1px solid var(--border); }
+  .health-header-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .health-header-icon { font-size: 18px; }
+  .health-header-title { font-size: 15px; font-weight: 700; color: var(--text); }
+  .health-summary-pills { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-left: 8px; }
+  .health-pill { font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 12px; border: 1px solid; }
+  .pill-healthy { color: #2ea043; border-color: rgba(46, 160, 67, 0.5); background: rgba(46, 160, 67, 0.1); }
+  .pill-partial { color: #d29922; border-color: rgba(210, 153, 34, 0.5); background: rgba(210, 153, 34, 0.1); }
+  .pill-fallback { color: #38bdf8; border-color: rgba(56, 189, 248, 0.5); background: rgba(56, 189, 248, 0.1); }
+  .pill-nodata { color: #f85149; border-color: rgba(248, 81, 73, 0.5); background: rgba(248, 81, 73, 0.1); }
+  .pill-avg { color: #58a6ff; border-color: rgba(88, 166, 255, 0.5); background: rgba(88, 166, 255, 0.1); }
+  .health-toggle-btn { font-size: 12px; color: var(--accent); font-weight: 600; }
+  .health-monitor-body { padding: 16px 20px; background: var(--bg); }
+  .health-guide-text { font-size: 12px; color: var(--muted); margin-bottom: 14px; padding: 8px 12px; background: var(--surface2); border-radius: 6px; border-left: 3px solid var(--accent); }
+  .health-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+  .health-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; cursor: pointer; transition: all .15s ease-in-out; }
+  .health-card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 4px 10px rgba(0,0,0,0.4); }
+  .health-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .health-card-title { font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+  .health-bar-track { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-bottom: 6px; }
+  .health-bar-fill { height: 100%; border-radius: 2px; transition: width .3s ease; }
+  .health-card-meta { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
+  .health-reason { max-width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* Status Banners */
-  .strategy-status-banner {{ display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 13px; line-height: 1.5; border: 1px solid; }}
-  .banner-icon {{ font-size: 20px; line-height: 1; flex-shrink: 0; }}
-  .banner-content {{ flex: 1; }}
-  .banner-title {{ font-weight: 700; margin-bottom: 2px; }}
-  .banner-desc {{ opacity: 0.9; font-size: 12px; }}
-  .banner-warning {{ background: rgba(210, 153, 34, 0.12); border-color: rgba(210, 153, 34, 0.4); color: #f0c674; }}
-  .banner-info {{ background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.4); color: #7dd3fc; }}
-  .banner-success {{ background: rgba(46, 160, 67, 0.12); border-color: rgba(46, 160, 67, 0.4); color: #86efac; }}
+  .strategy-status-banner { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 13px; line-height: 1.5; border: 1px solid; }
+  .banner-icon { font-size: 20px; line-height: 1; flex-shrink: 0; }
+  .banner-content { flex: 1; }
+  .banner-title { font-weight: 700; margin-bottom: 2px; }
+  .banner-desc { opacity: 0.9; font-size: 12px; }
+  .banner-warning { background: rgba(210, 153, 34, 0.12); border-color: rgba(210, 153, 34, 0.4); color: #f0c674; }
+  .banner-info { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.4); color: #7dd3fc; }
+  .banner-success { background: rgba(46, 160, 67, 0.12); border-color: rgba(46, 160, 67, 0.4); color: #86efac; }
 
   /* Tooltip Component */
-  .tooltip-wrapper {{ position: relative; cursor: pointer; outline: none; }}
-  .info-icon {{ font-size: 11px; margin-left: 2px; opacity: 0.8; }}
-  .tooltip-wrapper .tooltip-content {{
+  .tooltip-wrapper { position: relative; cursor: pointer; outline: none; }
+  .info-icon { font-size: 11px; margin-left: 2px; opacity: 0.8; }
+  .tooltip-wrapper .tooltip-content {
     visibility: hidden;
     opacity: 0;
     width: min(300px, calc(100vw - 32px)) !important;
@@ -220,8 +240,8 @@
     transform: translateY(-5px);
     pointer-events: auto;
     white-space: normal;
-  }}
-  .tooltip-wrapper .tooltip-content::after {{
+  }
+  .tooltip-wrapper .tooltip-content::after {
     content: "";
     position: absolute;
     bottom: 100%;
@@ -229,17 +249,17 @@
     border-width: 6px;
     border-style: solid;
     border-color: transparent transparent var(--surface2) transparent;
-  }}
+  }
   .tooltip-wrapper:hover .tooltip-content,
   .tooltip-wrapper.active .tooltip-content,
-  .tooltip-wrapper:focus .tooltip-content {{
+  .tooltip-wrapper:focus .tooltip-content {
     visibility: visible;
     opacity: 1;
     transform: translateY(0);
-  }}
+  }
 
   /* Tabs */
-  .tabs {{ 
+  .tabs { 
     position: sticky; 
     top: 52px !important; 
     z-index: 100; 
@@ -253,29 +273,31 @@
     height: 48px;
     box-sizing: border-box;
     -webkit-overflow-scrolling: touch;
-  }}
-  .tab {{ padding: 13px 20px; cursor: pointer; border: none; background: none; color: var(--muted); font-size: 13.5px; font-weight: 600; border-bottom: 2px solid transparent; transition: all .2s; white-space: nowrap; outline: none; }}
-  .tab:hover, .tab:focus-visible {{ color: var(--text); }}
-  .tab.active {{ color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }}
+  }
+  .tab { padding: 13px 20px; cursor: pointer; border: none; background: none; color: var(--muted); font-size: 13.5px; font-weight: 600; border-bottom: 2px solid transparent; transition: all .2s; white-space: nowrap; outline: none; }
+  .tab:hover, .tab:focus-visible { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }
 
-  /* Content */
-  .content {{ padding: 24px 32px; }}
-  .tab-panel {{ display: none; }}
-  .tab-panel.active {{ display: block; }}
+  /* Content & Chart Containment */
+  .content { padding: 24px 32px; max-width: 100%; box-sizing: border-box; }
+  .tab-panel { display: none; min-width: 0; max-width: 100%; }
+  .tab-panel.active { display: block; }
+  .charts-grid > *, .chart-card { min-width: 0; max-width: 100%; box-sizing: border-box; overflow: hidden; }
+  tr.mkt-page-hidden { display: none !important; }
 
   /* Market filter */
-  .filter-bar {{ display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }}
-  .filter-btn {{ padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 500; transition: all .15s; outline: none; }}
-  .filter-btn:hover, .filter-btn:focus-visible {{ border-color: var(--accent); color: var(--accent); }}
-  .filter-btn.active {{ background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }}
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .filter-btn { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 500; transition: all .15s; outline: none; }
+  .filter-btn:hover, .filter-btn:focus-visible { border-color: var(--accent); color: var(--accent); }
+  .filter-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
 
   /* Market panel */
-  .market-panel {{ background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 16px; overflow: visible; transition: all .2s; }}
-  .market-title {{ padding: 12px 16px; font-size: 14px; font-weight: 700; background: var(--surface2); border-bottom: 1px solid var(--border); }}
+  .market-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 16px; overflow: visible; transition: all .2s; }
+  .market-title { padding: 12px 16px; font-size: 14px; font-weight: 700; background: var(--surface2); border-bottom: 1px solid var(--border); }
 
   /* Table & Sticky Header Architecture */
-  html {{ scroll-padding-top: 52px; }}
-  .table-wrap {{ 
+  html { scroll-padding-top: 52px; }
+  .table-wrap { 
     overflow-x: auto; 
     overflow-y: auto;
     max-height: 750px;
@@ -283,18 +305,18 @@
     max-width: 100%; 
     position: relative;
     background: var(--surface);
-  }}
-  table {{ 
+  }
+  table { 
     width: 100%; 
     border-collapse: separate; 
     border-spacing: 0; 
     min-width: 550px; 
-  }}
-  thead {{ 
+  }
+  thead { 
     position: relative; 
     z-index: 10; 
-  }}
-  thead th {{ 
+  }
+  thead th { 
     position: sticky; 
     top: 0; 
     background: var(--surface2); 
@@ -311,134 +333,139 @@
     user-select: none; 
     transition: color .15s; 
     box-sizing: border-box;
-  }}
-  thead th:hover {{ color: var(--accent); }}
-  tbody {{ position: relative; z-index: 1; }}
-  tbody td {{ padding: 9px 12px; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; box-sizing: border-box; }}
-  tbody tr:last-child td {{ border-bottom: none; }}
+  }
+  thead th:hover { color: var(--accent); }
+  tbody { position: relative; z-index: 1; }
+  tbody td { padding: 9px 12px; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; box-sizing: border-box; }
+  tbody tr:last-child td { border-bottom: none; }
   
   /* Compact Density */
-  body.table-compact thead th {{ padding: 6px 8px; font-size: 11px; }}
-  body.table-compact tbody td {{ padding: 5px 8px; font-size: 11.5px; }}
+  body.table-compact thead th { padding: 6px 8px; font-size: 11px; }
+  body.table-compact tbody td { padding: 5px 8px; font-size: 11.5px; }
 
   /* Clickable Table Rows with Affordance */
-  .clickable-row {{ cursor: pointer; transition: background 0.15s ease; outline: none; }}
-  .clickable-row:hover {{ background: var(--surface2) !important; }}
-  .clickable-row:focus-visible {{ outline: 2px solid var(--accent); background: var(--surface2); }}
-  .row-chevron {{ display: inline-block; margin-left: 6px; color: var(--accent); font-size: 14px; font-weight: bold; opacity: 0.75; transition: transform .15s, opacity .15s; }}
-  .clickable-row:hover .row-chevron {{ transform: translateX(3px); opacity: 1; }}
+  .clickable-row { cursor: pointer; transition: background 0.15s ease; outline: none; }
+  .clickable-row:hover { background: var(--surface2) !important; }
+  .clickable-row:focus-visible { outline: 2px solid var(--accent); background: var(--surface2); }
+  .row-chevron { display: inline-block; margin-left: 6px; color: var(--accent); font-size: 14px; font-weight: bold; opacity: 0.75; transition: transform .15s, opacity .15s; }
+  .clickable-row:hover .row-chevron { transform: translateX(3px); opacity: 1; }
 
-  .rank {{ color: var(--muted); font-size: 12px; }}
-  .symbol {{ font-family: var(--font-mono); font-weight: 600; color: var(--accent); }}
-  .name {{ max-width: 180px; overflow: hidden; text-overflow: ellipsis; color: var(--text); }}
-  .score {{ font-weight: 700; color: var(--blue); }}
-  .pos {{ color: var(--green); font-weight: 700; }}
-  .neg {{ color: var(--red); font-weight: 700; }}
-  .empty {{ color: var(--muted); text-align: center; padding: 24px; font-style: italic; }}
+  .rank { color: var(--muted); font-size: 12px; }
+  .symbol { font-family: var(--font-mono); font-weight: 600; color: var(--accent); }
+  .name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+  .score { font-weight: 700; color: var(--blue); }
+  .pos { color: var(--green); font-weight: 700; }
+  .neg { color: var(--red); font-weight: 700; }
+  .empty { color: var(--muted); text-align: center; padding: 24px; font-style: italic; }
 
   /* Rank Medals */
-  .rank-badge {{ display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 20px; border-radius: 4px; font-weight: 800; font-size: 11px; }}
-  .rank-1 {{ background: linear-gradient(135deg, #ffd700, #ffae00); color: #000; box-shadow: 0 0 6px rgba(255, 215, 0, 0.4); }}
-  .rank-2 {{ background: linear-gradient(135deg, #e0e0e0, #a0a0a0); color: #000; box-shadow: 0 0 6px rgba(192, 192, 192, 0.3); }}
-  .rank-3 {{ background: linear-gradient(135deg, #e6a15c, #b87333); color: #000; box-shadow: 0 0 6px rgba(205, 127, 50, 0.3); }}
+  .rank-badge { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 20px; border-radius: 4px; font-weight: 800; font-size: 11px; }
+  .rank-1 { background: linear-gradient(135deg, #ffd700, #ffae00); color: #000; box-shadow: 0 0 6px rgba(255, 215, 0, 0.4); }
+  .rank-2 { background: linear-gradient(135deg, #e0e0e0, #a0a0a0); color: #000; box-shadow: 0 0 6px rgba(192, 192, 192, 0.3); }
+  .rank-3 { background: linear-gradient(135deg, #e6a15c, #b87333); color: #000; box-shadow: 0 0 6px rgba(205, 127, 50, 0.3); }
 
   /* Sticky Table Columns */
-  .table-wrap th.sticky-col, .table-wrap td.sticky-col {{
+  .table-wrap th.sticky-col, .table-wrap td.sticky-col {
     position: sticky;
     background: var(--surface);
     z-index: 2;
     box-sizing: border-box;
-  }}
-  .table-wrap th.sticky-col {{
+  }
+  .table-wrap th.sticky-col {
     position: sticky;
     top: 0;
     z-index: 15;
     background: var(--surface2);
-  }}
-  .table-wrap td.sticky-rank {{ z-index: 4; }}
-  .table-wrap td.sticky-symbol {{ z-index: 3; }}
-  .table-wrap td.sticky-name {{ z-index: 2; }}
-  .table-wrap th.sticky-rank {{ z-index: 14; }}
-  .table-wrap th.sticky-symbol {{ z-index: 13; }}
-  .table-wrap th.sticky-name {{ z-index: 12; }}
-  .table-wrap .sticky-rank {{ left: 0; width: 58px; min-width: 58px; max-width: 58px; padding-left: 4px; padding-right: 4px; text-align: center; }}
-  .table-wrap .sticky-symbol {{ left: 58px; width: 92px; min-width: 92px; max-width: 92px; padding-left: 8px; padding-right: 8px; }}
-  .table-wrap .sticky-name {{ left: 150px; min-width: 130px; max-width: 170px; padding-left: 8px; padding-right: 8px; border-right: 2px solid var(--border); box-shadow: 3px 0 6px rgba(0,0,0,0.4); }}
-  tbody tr:hover td.sticky-col, .clickable-row:hover td.sticky-col {{ background: var(--surface2); }}
+  }
+  .table-wrap td.sticky-rank { z-index: 4; }
+  .table-wrap td.sticky-symbol { z-index: 3; }
+  .table-wrap td.sticky-name { z-index: 2; }
+  .table-wrap th.sticky-rank { z-index: 14; }
+  .table-wrap th.sticky-symbol { z-index: 13; }
+  .table-wrap th.sticky-name { z-index: 12; }
+  .table-wrap .sticky-rank { left: 0; width: 58px; min-width: 58px; max-width: 58px; padding-left: 4px; padding-right: 4px; text-align: center; }
+  .table-wrap .sticky-symbol { left: 58px; width: 92px; min-width: 92px; max-width: 92px; padding-left: 8px; padding-right: 8px; }
+  .table-wrap .sticky-name { left: 150px; min-width: 130px; max-width: 170px; padding-left: 8px; padding-right: 8px; border-right: 2px solid var(--border); box-shadow: 3px 0 6px rgba(0,0,0,0.4); }
+  tbody tr:hover td.sticky-col, .clickable-row:hover td.sticky-col { background: var(--surface2); }
 
   /* Prob bar */
-  .prob-bar {{ display: flex; align-items: center; gap: 8px; min-width: 140px; }}
-  .prob-fill {{ height: 6px; border-radius: 3px; flex-shrink: 0; transition: width .3s; }}
-  .prob-label {{ font-weight: 600; font-size: 13px; white-space: nowrap; }}
+  .prob-bar { display: flex; align-items: center; gap: 8px; min-width: 140px; }
+  .prob-fill { height: 6px; border-radius: 3px; flex-shrink: 0; transition: width .3s; }
+  .prob-label { font-weight: 600; font-size: 13px; white-space: nowrap; }
 
   /* VCP checks */
-  .chk {{ display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin: 1px; }}
-  .chk.ok {{ background: #2ea04320; color: var(--green); border: 1px solid #2ea04340; }}
-  .chk.no {{ background: #f8514920; color: var(--red); border: 1px solid #f8514940; }}
-  .contraction {{ font-size: 12px; color: var(--muted); max-width: 200px; }}
+  .chk { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin: 1px; }
+  .chk.ok { background: #2ea04320; color: var(--green); border: 1px solid #2ea04340; }
+  .chk.no { background: #f8514920; color: var(--red); border: 1px solid #f8514940; }
+  .contraction { font-size: 12px; color: var(--muted); max-width: 200px; }
 
   /* Weights & Sidebar with Visual Progress Bars */
-  .weights-section {{ background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 16px; }}
-  .weights-title {{ font-size: 13px; font-weight: 700; color: var(--text); padding: 12px 14px; background: var(--surface2); display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }}
-  .weight-item {{ display: flex; justify-content: space-between; align-items: center; padding: 7px 12px; border-bottom: 1px solid var(--border); font-size: 12px; }}
-  .weight-item:last-child {{ border-bottom: none; }}
-  .wk-wrap {{ display: flex; flex-direction: column; gap: 3px; flex: 1; margin-right: 12px; }}
-  .wk {{ color: var(--text); font-size: 11.5px; }}
-  .weight-mini-track {{ width: 100%; height: 3px; background: var(--surface2); border-radius: 2px; overflow: hidden; }}
-  .weight-mini-bar {{ height: 100%; background: var(--accent); border-radius: 2px; }}
-  .wv {{ font-weight: 700; color: var(--accent); font-size: 12px; font-family: var(--font-mono); }}
+  .weights-section { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 16px; }
+  .weights-title { font-size: 13px; font-weight: 700; color: var(--text); padding: 12px 14px; background: var(--surface2); display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }
+  .weight-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 12px; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .weight-item:last-child { border-bottom: none; }
+  .wk-wrap { display: flex; flex-direction: column; gap: 3px; flex: 1; margin-right: 12px; }
+  .wk { color: var(--text); font-size: 11.5px; }
+  .weight-mini-track { width: 100%; height: 3px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+  .weight-mini-bar { height: 100%; background: var(--accent); border-radius: 2px; }
+  .wv { font-weight: 700; color: var(--accent); font-size: 12px; font-family: var(--font-mono); }
 
   /* Row 1: Ensemble + Strategy split layout */
-  .row1-wrapper {{ display: grid; grid-template-columns: 310px 1fr; gap: 20px; padding: 20px 32px; border-bottom: 1px solid var(--border); }}
-  @media (max-width: 1024px) {{ .row1-wrapper {{ grid-template-columns: 1fr; }} }}
-  .strategy-sidebar {{ display: flex; flex-direction: column; gap: 0; }}
-  .ensemble-main {{ min-width: 0; }}
-  .ensemble-main-header {{ display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; }}
-  .ensemble-main-title {{ font-size: 15px; font-weight: 700; color: var(--text); }}
-  .table-guide-banner {{ background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; padding: 8px 12px; font-size: 12px; color: #bae6fd; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }}
+  .row1-wrapper { display: grid; grid-template-columns: 310px 1fr; gap: 20px; padding: 20px 32px; border-bottom: 1px solid var(--border); }
+  @media (max-width: 1024px) { .row1-wrapper { grid-template-columns: 1fr; } }
+  .strategy-sidebar { display: flex; flex-direction: column; gap: 0; }
+  .ensemble-main { min-width: 0; }
+  .ensemble-main-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; }
+  .ensemble-main-title { font-size: 15px; font-weight: 700; color: var(--text); }
+  .table-guide-banner { background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; padding: 8px 12px; font-size: 12px; color: #bae6fd; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
 
   /* Table Controls Bar */
-  .ensemble-controls-bar {{ display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; background: var(--surface); padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); }}
-  .controls-left {{ display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }}
-  .density-toggle {{ display: inline-flex; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 2px; }}
-  .density-btn {{ background: transparent; border: none; color: var(--muted); font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 4px; cursor: pointer; transition: all .15s; outline: none; }}
-  .density-btn.active {{ background: var(--accent); color: #fff; }}
-  .btn-export-csv {{ background: var(--surface2); border: 1px solid var(--border); color: var(--accent); font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 6px; cursor: pointer; transition: all .15s; display: inline-flex; align-items: center; gap: 4px; }}
-  .btn-export-csv:hover {{ border-color: var(--accent); background: var(--surface3); }}
+  .ensemble-controls-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; background: var(--surface); padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); }
+  .controls-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .density-toggle { display: inline-flex; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 2px; }
+  .density-btn { background: transparent; border: none; color: var(--muted); font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 4px; cursor: pointer; transition: all .15s; outline: none; }
+  .density-btn.active { background: var(--accent); color: #fff; }
+  .btn-export-csv { background: var(--surface2); border: 1px solid var(--border); color: var(--accent); font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 6px; cursor: pointer; transition: all .15s; display: inline-flex; align-items: center; gap: 4px; }
+  .btn-export-csv:hover { border-color: var(--accent); background: var(--surface3); }
 
   /* Search & Quick Filter UI */
-  .search-bar-wrap {{ padding: 16px 32px 10px; display: flex; flex-direction: column; gap: 10px; position: relative; }}
-  .search-top-row {{ display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }}
-  .search-input-container {{ position: relative; flex: 1; max-width: 520px; }}
-  .search-input-container input {{ width: 100%; padding: 10px 68px 10px 38px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 13px; outline: none; transition: border-color .2s, box-shadow .2s; }}
-  .search-input-container input:focus {{ border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }}
-  .search-icon {{ position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; pointer-events: none; }}
-  .search-clear-btn {{ position: absolute; right: 48px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; padding: 2px 6px; display: none; line-height: 1; }}
-  .search-clear-btn:hover {{ color: var(--text); }}
-  .search-shortcut-badge {{ position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; pointer-events: none; font-family: var(--font-mono); }}
+  .search-bar-wrap { padding: 16px 32px 10px; display: flex; flex-direction: column; gap: 10px; position: relative; }
+  .search-top-row { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .search-input-container { position: relative; flex: 1; max-width: 520px; }
+  .search-input-container input { width: 100%; padding: 10px 68px 10px 38px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 13px; outline: none; transition: border-color .2s, box-shadow .2s; }
+  .search-input-container input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+  .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; pointer-events: none; }
+  .search-clear-btn { position: absolute; right: 48px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; padding: 2px 6px; display: none; line-height: 1; }
+  .search-clear-btn:hover { color: var(--text); }
+  .search-shortcut-badge { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; pointer-events: none; font-family: var(--font-mono); }
   
-  .quick-filter-chips {{ display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }}
-  .quick-filter-label {{ font-size: 11.5px; color: var(--muted); font-weight: 600; }}
-  .chip-btn {{ padding: 4px 10px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; transition: all .15s; outline: none; }}
-  .chip-btn:hover {{ border-color: var(--accent); color: var(--accent); }}
-  .chip-btn.active {{ background: var(--accent); color: #fff; border-color: var(--accent); }}
-  .search-status-counter {{ font-size: 12.5px; color: var(--accent); font-weight: 700; }}
+  .quick-filter-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .quick-filter-label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .chip-btn { padding: 4px 10px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; transition: all .15s; outline: none; }
+  .chip-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .chip-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  [data-theme="light"] .table-guide-banner { color: #0369a1; background: rgba(2, 132, 199, 0.08); border-color: rgba(2, 132, 199, 0.25); }
+  [data-theme="light"] .chip-btn, [data-theme="light"] .filter-btn { background: #ffffff; border-color: #cbd5e1; color: #334155; }
+  [data-theme="light"] .chip-btn.active, [data-theme="light"] .filter-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+  [data-theme="light"] .search-input-container input, [data-theme="light"] .market-search-input { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+  [data-theme="light"] .search-input-container input::placeholder, [data-theme="light"] .market-search-input::placeholder { color: #64748b; }
+  .search-status-counter { font-size: 12.5px; color: var(--accent); font-weight: 700; }
 
   /* Row 2: Individual strategy tabs */
-  .row2-wrapper {{ padding: 0; }}
-  .strategy-tabs-label {{ padding: 12px 32px 0; font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0.05em; text-transform: uppercase; border-top: 1px solid var(--border); }}
+  .row2-wrapper { padding: 0; }
+  .strategy-tabs-label { padding: 12px 32px 0; font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0.05em; text-transform: uppercase; border-top: 1px solid var(--border); }
 
   /* Horizon tabs */
-  .hz-tabs {{ display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }}
-  .hz-tab {{ padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 500; outline: none; }}
-  .hz-tab:hover, .hz-tab:focus-visible {{ border-color: var(--accent); color: var(--accent); }}
-  .hz-tab.active {{ background: var(--accent); color: #fff; border-color: var(--accent); }}
+  .hz-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .hz-tab { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 500; outline: none; }
+  .hz-tab:hover, .hz-tab:focus-visible { border-color: var(--accent); color: var(--accent); }
+  .hz-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
   /* Leader section */
-  .section-title {{ font-size: 14px; font-weight: 600; color: var(--muted); margin: 24px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }}
+  .section-title { font-size: 14px; font-weight: 600; color: var(--muted); margin: 24px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
 
   /* Autocomplete search dropdown */
-  #search-autocomplete-dropdown {{
+  #search-autocomplete-dropdown {
     display: none;
     position: absolute;
     left: 0;
@@ -451,8 +478,8 @@
     overflow-y: auto;
     z-index: 999;
     box-shadow: var(--shadow-lg);
-  }}
-  .search-result-item {{
+  }
+  .search-result-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -460,43 +487,43 @@
     border-bottom: 1px solid var(--border);
     cursor: pointer;
     transition: background 0.15s;
-  }}
-  .search-result-item:last-child {{
+  }
+  .search-result-item:last-child {
     border-bottom: none;
-  }}
-  .search-result-item:hover, .search-result-item.selected {{
+  }
+  .search-result-item:hover, .search-result-item.selected {
     background: var(--surface2);
-  }}
-  .search-res-sym {{
+  }
+  .search-res-sym {
     font-weight: 700;
     color: var(--accent);
     font-family: var(--font-mono);
     font-size: 13px;
-  }}
-  .search-res-name {{
+  }
+  .search-res-name {
     color: var(--text);
     font-size: 13px;
     font-weight: 600;
     margin-left: 8px;
-  }}
-  .search-res-badge {{
+  }
+  .search-res-badge {
     font-size: 11px;
     padding: 2px 6px;
     border-radius: 4px;
     background: var(--surface2);
     border: 1px solid var(--border);
     color: var(--muted);
-  }}
+  }
 
   /* View Mode Switcher (Table vs Card) */
-  .view-mode-toggle {{
+  .view-mode-toggle {
     display: inline-flex;
     background: var(--surface2);
     border: 1px solid var(--border);
     border-radius: 6px;
     padding: 2px;
-  }}
-  .view-mode-btn {{
+  }
+  .view-mode-btn {
     background: transparent;
     border: none;
     color: var(--muted);
@@ -507,26 +534,26 @@
     cursor: pointer;
     transition: all 0.2s;
     outline: none;
-  }}
-  .view-mode-btn.active {{
+  }
+  .view-mode-btn.active {
     background: var(--accent);
     color: #fff;
-  }}
+  }
 
   /* Card View Layout */
-  .stock-cards-wrap {{
+  .stock-cards-wrap {
     display: none;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: 14px;
     margin-top: 12px;
-  }}
-  body.view-card-active .stock-cards-wrap {{
+  }
+  body.view-card-active .stock-cards-wrap {
     display: grid !important;
-  }}
-  body.view-card-active #panel-ensemble .market-panel .table-wrap {{
+  }
+  body.view-card-active #panel-ensemble .market-panel .table-wrap {
     display: none !important;
-  }}
-  .stock-card {{
+  }
+  .stock-card {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 12px;
@@ -537,34 +564,34 @@
     transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
-  }}
-  .stock-card:hover {{
+  }
+  .stock-card:hover {
     transform: translateY(-2px);
     border-color: var(--accent);
     box-shadow: 0 6px 18px rgba(0,0,0,0.35);
-  }}
-  .stock-card:active {{
+  }
+  .stock-card:active {
     transform: scale(0.985);
-  }}
-  .stock-card-header {{
+  }
+  .stock-card-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 8px;
     gap: 8px;
-  }}
-  .card-header-left {{
+  }
+  .card-header-left {
     display: flex;
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
-  }}
-  .card-header-right {{
+  }
+  .card-header-right {
     display: flex;
     align-items: center;
     flex-shrink: 0;
-  }}
-  .card-market-badge {{
+  }
+  .card-market-badge {
     font-size: 10.5px;
     font-weight: 600;
     padding: 2px 6px;
@@ -572,30 +599,30 @@
     background: var(--surface2);
     color: var(--muted);
     border: 1px solid var(--border);
-  }}
-  .card-ret-pill {{
+  }
+  .card-ret-pill {
     font-size: 11.5px;
     font-weight: 700;
     padding: 3px 8px;
     border-radius: 12px;
     font-family: var(--font-mono);
-  }}
-  .pill-pos {{
+  }
+  .pill-pos {
     background: rgba(16, 185, 129, 0.15);
     color: #10b981;
     border: 1px solid rgba(16, 185, 129, 0.35);
-  }}
-  .pill-neg {{
+  }
+  .pill-neg {
     background: rgba(239, 68, 68, 0.15);
     color: #ef4444;
     border: 1px solid rgba(239, 68, 68, 0.35);
-  }}
-  .pill-neutral {{
+  }
+  .pill-neutral {
     background: var(--surface2);
     color: var(--muted);
     border: 1px solid var(--border);
-  }}
-  .rank-badge.rank-other {{
+  }
+  .rank-badge.rank-other {
     background: var(--surface2);
     color: var(--muted);
     border: 1px solid var(--border);
@@ -603,11 +630,11 @@
     border-radius: 4px;
     font-size: 11px;
     font-weight: 700;
-  }}
-  .stock-card-body {{
+  }
+  .stock-card-body {
     margin-bottom: 8px;
-  }}
-  .stock-card-title {{
+  }
+  .stock-card-title {
     font-size: 15.5px;
     font-weight: 700;
     color: var(--text);
@@ -616,53 +643,53 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }}
-  .stock-card-code {{
+  }
+  .stock-card-code {
     font-size: 12px;
     color: var(--accent);
     font-family: var(--font-mono);
-  }}
-  .stock-card-score-box {{
+  }
+  .stock-card-score-box {
     background: var(--surface2);
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 8px 10px;
     margin-bottom: 10px;
-  }}
-  .score-box-labels {{
+  }
+  .score-box-labels {
     display: flex;
     justify-content: space-between;
     align-items: center;
     font-size: 11px;
     margin-bottom: 6px;
-  }}
-  .score-title {{
+  }
+  .score-title {
     color: var(--muted);
     font-weight: 600;
-  }}
-  .score-num {{
+  }
+  .score-num {
     font-weight: 800;
     font-size: 13px;
     font-family: var(--font-mono);
-  }}
-  .score-bar-track {{
+  }
+  .score-bar-track {
     height: 6px;
     background: rgba(255, 255, 255, 0.08);
     border-radius: 3px;
     overflow: hidden;
-  }}
-  .score-bar-fill {{
+  }
+  .score-bar-fill {
     height: 100%;
     border-radius: 3px;
     transition: width 0.3s ease;
-  }}
-  .stock-card-chips {{
+  }
+  .stock-card-chips {
     display: flex;
     flex-wrap: wrap;
     gap: 5px;
     margin-bottom: 10px;
-  }}
-  .stock-card-chip {{
+  }
+  .stock-card-chip {
     font-size: 10.5px;
     font-weight: 600;
     padding: 2px 7px;
@@ -671,66 +698,66 @@
     align-items: center;
     gap: 3px;
     letter-spacing: -0.2px;
-  }}
-  .chip-surge {{
+  }
+  .chip-surge {
     background: rgba(245, 158, 11, 0.15);
     color: #f59e0b;
     border: 1px solid rgba(245, 158, 11, 0.35);
-  }}
-  .chip-vcp {{
+  }
+  .chip-vcp {
     background: rgba(56, 189, 248, 0.15);
     color: #38bdf8;
     border: 1px solid rgba(56, 189, 248, 0.35);
-  }}
-  .chip-flow {{
+  }
+  .chip-flow {
     background: rgba(168, 85, 247, 0.15);
     color: #c084fc;
     border: 1px solid rgba(168, 85, 247, 0.35);
-  }}
-  .chip-val {{
+  }
+  .chip-val {
     background: rgba(16, 185, 129, 0.15);
     color: #34d399;
     border: 1px solid rgba(16, 185, 129, 0.35);
-  }}
-  .chip-trend {{
+  }
+  .chip-trend {
     background: rgba(59, 130, 246, 0.15);
     color: #60a5fa;
     border: 1px solid rgba(59, 130, 246, 0.35);
-  }}
-  .chip-rev {{
+  }
+  .chip-rev {
     background: rgba(20, 184, 166, 0.15);
     color: #2dd4bf;
     border: 1px solid rgba(20, 184, 166, 0.35);
-  }}
-  .chip-neutral {{
+  }
+  .chip-neutral {
     background: var(--surface2);
     color: var(--muted);
     border: 1px solid var(--border);
-  }}
-  .stock-card-footer {{
+  }
+  .stock-card-footer {
     display: flex;
     justify-content: space-between;
     align-items: center;
     border-top: 1px solid var(--border);
     padding-top: 8px;
     font-size: 11px;
-  }}
-  .footer-stats {{
+  }
+  .footer-stats {
     color: var(--muted);
     font-size: 10.5px;
     font-family: var(--font-mono);
-  }}
-  .footer-action {{
+  }
+  .footer-action {
     color: var(--accent);
     font-weight: 600;
     font-size: 11px;
     display: inline-flex;
     align-items: center;
     gap: 2px;
-  }}
+  }
 
   /* Mobile Ergonomic Bottom Navigation Bar */
-  .mobile-bottom-nav {{
+  .mobile-bottom-nav {
     display: none;
     position: fixed;
     bottom: 0;
@@ -745,8 +772,8 @@
     box-shadow: 0 -3px 12px rgba(0, 0, 0, 0.4);
     justify-content: space-around;
     align-items: center;
-  }}
-  .mobile-nav-item {{
+  }
+  .mobile-nav-item {
     flex: 1;
     height: 100%;
     display: flex;
@@ -762,26 +789,26 @@
     padding: 4px 0;
     outline: none;
     -webkit-tap-highlight-color: transparent;
-  }}
-  .mobile-nav-item:active {{
+  }
+  .mobile-nav-item:active {
     transform: scale(0.92);
-  }}
-  .mobile-nav-item.active {{
+  }
+  .mobile-nav-item.active {
     color: var(--accent);
     font-weight: 700;
-  }}
-  .mob-nav-icon {{
+  }
+  .mob-nav-icon {
     font-size: 19px;
     line-height: 1;
-  }}
-  .mob-nav-label {{
+  }
+  .mob-nav-label {
     font-size: 10px;
     line-height: 1;
     letter-spacing: -0.2px;
-  }}
+  }
 
   /* Mobile Strategy Hub Bottom Sheet Modal */
-  #strategy-hub-overlay {{
+  #strategy-hub-overlay {
     display: none;
     position: fixed;
     inset: 0;
@@ -790,8 +817,8 @@
     z-index: 1002;
     opacity: 0;
     transition: opacity 0.25s ease;
-  }}
-  #strategy-hub-sheet {{
+  }
+  #strategy-hub-sheet {
     position: fixed;
     left: 0;
     right: 0;
@@ -806,8 +833,8 @@
     flex-direction: column;
     transition: bottom 0.32s cubic-bezier(0.16, 1, 0.3, 1);
     padding-bottom: env(safe-area-inset-bottom, 14px);
-  }}
-  .hub-drag-handle {{
+  }
+  .hub-drag-handle {
     width: 44px;
     height: 5px;
     background: var(--muted);
@@ -815,23 +842,23 @@
     margin: 10px auto 4px auto;
     opacity: 0.6;
     cursor: pointer;
-  }}
-  .hub-header {{
+  }
+  .hub-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 10px 18px 12px 18px;
     border-bottom: 1px solid var(--border);
-  }}
-  .hub-title {{
+  }
+  .hub-title {
     font-size: 15px;
     font-weight: 700;
     color: var(--text);
     display: flex;
     align-items: center;
     gap: 6px;
-  }}
-  .hub-close-btn {{
+  }
+  .hub-close-btn {
     background: none;
     border: none;
     color: var(--muted);
@@ -844,33 +871,33 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-  }}
-  .hub-body {{
+  }
+  .hub-body {
     padding: 14px 16px;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     display: flex;
     flex-direction: column;
     gap: 14px;
-  }}
-  .hub-category-block {{
+  }
+  .hub-category-block {
     display: flex;
     flex-direction: column;
     gap: 6px;
-  }}
-  .hub-category-title {{
+  }
+  .hub-category-title {
     font-size: 11.5px;
     font-weight: 700;
     color: var(--accent);
     text-transform: uppercase;
     letter-spacing: 0.4px;
-  }}
-  .hub-grid {{
+  }
+  .hub-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 7px;
-  }}
-  .hub-item-btn {{
+  }
+  .hub-item-btn {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -888,76 +915,77 @@
     overflow: hidden;
     text-overflow: ellipsis;
     min-height: 44px !important;
-  }}
-  .hub-item-btn:active {{
+  }
+  .hub-item-btn:active {
     background: var(--surface3);
     border-color: var(--accent);
     transform: scale(0.97);
-  }}
-  .hub-item-dot {{
+  }
+  .hub-item-dot {
     font-size: 7px;
     color: var(--accent);
-  }}
-  .hub-item-name {{
+  }
+  .hub-item-name {
     overflow: hidden;
     text-overflow: ellipsis;
-  }}
-  .drawer-drag-handle {{
+  }
+  .drawer-drag-handle {
     display: none;
-  }}
+  }
 
   /* Responsive & Mobile Enhancements */
-  @media (max-width: 768px) {{
-    body {{
+  @media (max-width: 768px) {
+    body {
       padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
-    }}
-    .mobile-bottom-nav {{
+    }
+    .mobile-bottom-nav {
       display: flex !important;
-    }}
-    #btn-back-to-top {{
+    }
+    #btn-back-to-top {
       width: 44px !important;
       height: 44px !important;
       min-width: 44px !important;
       min-height: 44px !important;
       bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+      left: auto !important;
       right: max(16px, env(safe-area-inset-right, 0px)) !important;
-    }}
-    .filter-btn, .chip-btn, .theme-btn, .drawer-nav-btn, .drawer-copy-btn, .drawer-close-btn {{
+    }
+    .filter-btn, .chip-btn, .theme-btn, .drawer-nav-btn, .drawer-copy-btn, .drawer-close-btn {
       min-height: 44px !important;
       min-width: 44px !important;
-    }}
-    .btn-watchlist {{
+    }
+    .btn-watchlist {
       min-width: 40px !important;
       min-height: 44px !important;
       display: inline-flex !important;
       align-items: center !important;
       justify-content: center !important;
       box-sizing: border-box !important;
-    }}
+    }
 
-    .header, .macro-strip, .tabs, .content, .row1-wrapper, .search-bar-wrap {{ padding-left: 14px !important; padding-right: 14px !important; }}
-    .regime-risk-card, .health-monitor-section {{ margin-left: 14px !important; margin-right: 14px !important; }}
-    .header h1 {{ font-size: 18px; }}
-    .header-top-row {{ flex-direction: column !important; align-items: flex-start !important; gap: 8px !important; }}
-    .header-subtitle {{ display: none !important; }}
-    .header-actions {{ width: 100% !important; justify-content: space-between !important; }}
-    .header-meta {{ gap: 6px !important; margin-top: 8px !important; }}
-    .header-meta .badge {{ font-size: 10px !important; padding: 2px 6px !important; }}
+    .header, .macro-strip, .tabs, .content, .row1-wrapper, .search-bar-wrap { padding-left: 14px !important; padding-right: 14px !important; }
+    .regime-risk-card, .health-monitor-section { margin-left: 14px !important; margin-right: 14px !important; }
+    .header h1 { font-size: 18px; }
+    .header-top-row { flex-direction: column !important; align-items: flex-start !important; gap: 8px !important; }
+    .header-subtitle { display: none !important; }
+    .header-actions { width: 100% !important; justify-content: space-between !important; }
+    .header-meta { gap: 6px !important; margin-top: 8px !important; }
+    .header-meta .badge { font-size: 10px !important; padding: 2px 6px !important; }
 
-    .row1-wrapper {{ grid-template-columns: 1fr; gap: 12px; padding: 12px; }}
+    .row1-wrapper { grid-template-columns: 1fr; gap: 12px; padding: 12px; }
 
 
-    .tabs {{ padding: 0 8px; height: 44px; top: 52px !important; }}
-    .tab {{ padding: 0 12px; font-size: 13px; min-height: 44px !important; display: inline-flex; align-items: center; box-sizing: border-box; }}
-    thead th {{ top: 0; padding: 8px 6px; font-size: 12px; }}
-    .table-wrap th.sticky-col {{ top: 0; }}
-    tbody td {{ padding: 8px 6px; font-size: 12px; }}
-    .table-wrap {{ -webkit-overflow-scrolling: touch; }}
-    .filter-bar {{ overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }}
-    .filter-btn {{ flex-shrink: 0; font-size: 11px; padding: 6px 12px; min-height: 44px !important; min-width: 44px !important; }}
+    .tabs { padding: 0 8px; height: 44px; top: 52px !important; }
+    .tab { padding: 0 12px; font-size: 13px; min-height: 44px !important; display: inline-flex; align-items: center; box-sizing: border-box; }
+    thead th { top: 0; padding: 8px 6px; font-size: 12px; }
+    .table-wrap th.sticky-col { top: 0; }
+    tbody td { padding: 8px 6px; font-size: 12px; }
+    .table-wrap { -webkit-overflow-scrolling: touch; }
+    .filter-bar { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
+    .filter-btn { flex-shrink: 0; font-size: 11px; padding: 6px 12px; min-height: 44px !important; min-width: 44px !important; }
 
     /* Quick Filter Chips Mobile Scroll */
-    .quick-filter-chips {{
+    .quick-filter-chips {
       display: flex !important;
       overflow-x: auto !important;
       scroll-snap-type: x proximity !important;
@@ -965,26 +993,26 @@
       gap: 6px !important;
       padding-bottom: 6px !important;
       -webkit-overflow-scrolling: touch !important;
-    }}
-    .quick-filter-label {{ display: none !important; }}
-    .chip-btn {{
+    }
+    .quick-filter-label { display: none !important; }
+    .chip-btn {
       flex-shrink: 0 !important;
       scroll-snap-align: start !important;
       padding: 6px 12px !important;
       font-size: 12px !important;
       min-height: 44px !important;
       min-width: 44px !important;
-    }}
+    }
 
     /* Card View Grid on Mobile */
-    .stock-cards-wrap {{
+    .stock-cards-wrap {
       grid-template-columns: 1fr !important;
       gap: 12px !important;
       padding: 6px 0 !important;
-    }}
+    }
 
     /* Stock Detail Drawer: Native Bottom Sheet on Mobile (R5) */
-    #stock-drawer {{
+    #stock-drawer {
       top: auto !important;
       bottom: -100% !important;
       left: 0 !important;
@@ -999,11 +1027,11 @@
       box-shadow: 0 -10px 32px rgba(0,0,0,0.6) !important;
       transition: bottom 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important;
       padding: 0 16px 24px 16px !important;
-    }}
-    #stock-drawer.drawer-open-mobile {{
+    }
+    #stock-drawer.drawer-open-mobile {
       bottom: 0 !important;
-    }}
-    .drawer-drag-handle {{
+    }
+    .drawer-drag-handle {
       display: block !important;
       width: 44px;
       height: 5px;
@@ -1012,27 +1040,25 @@
       margin: 10px auto 4px auto;
       opacity: 0.7;
       cursor: pointer;
-    }}
-    .drawer-external-links {{
-      position: sticky !important;
-      bottom: 0 !important;
+    }
+    .drawer-external-links {
+      position: static !important;
       background: var(--surface) !important;
-      padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)) 0 !important;
+      padding: 12px 0 calc(20px + env(safe-area-inset-bottom, 0px)) 0 !important;
       border-top: 1px solid var(--border) !important;
       margin-top: 16px !important;
-      z-index: 10;
-    }}
-    #drawer-factors-grid {{
+    }
+    #drawer-factors-grid {
       padding-bottom: 20px;
-    }}
-    .drawer-factor-tab {{
+    }
+    .drawer-factor-tab {
       min-height: 44px !important;
       padding: 0 14px !important;
       display: inline-flex !important;
       align-items: center !important;
       box-sizing: border-box !important;
-    }}
-    .ext-portal-btn {{
+    }
+    .ext-portal-btn {
       flex: 1 !important;
       text-align: center !important;
       padding: 10px 8px !important;
@@ -1042,26 +1068,26 @@
       align-items: center !important;
       justify-content: center !important;
       box-sizing: border-box !important;
-    }}
+    }
 
     /* Mobile Table Optimization: Override .col-strat suppression for market tables (R4) */
-    .col-strat {{ display: none; }}
+    .col-strat { display: none; }
     .market-content #market-full-table th.col-strat,
     .market-content #market-full-table td.col-strat,
     .market-content #market-full-table .col-strat,
-    #market-full-table .col-strat {{
+    #market-full-table .col-strat {
       display: table-cell;
-    }}
+    }
     body.preset-ai .col-strat.col-cat-ai,
     body.preset-mom .col-strat.col-cat-mom,
     body.preset-val .col-strat.col-cat-val,
     body.preset-flow .col-strat.col-cat-flow,
     body.preset-micro .col-strat.col-cat-micro,
-    body.preset-macro .col-strat.col-cat-macro {{
+    body.preset-macro .col-strat.col-cat-macro {
       display: table-cell !important;
-    }}
-    .table-wrap table {{ min-width: 100% !important; }}
-    .table-wrap .sticky-rank {{
+    }
+    .table-wrap table { min-width: 100% !important; }
+    .table-wrap .sticky-rank {
       left: 0 !important;
       width: 36px !important;
       min-width: 36px !important;
@@ -1074,8 +1100,8 @@
       align-items: center !important;
       justify-content: center !important;
       gap: 2px !important;
-    }}
-    .sticky-rank {{
+    }
+    .sticky-rank {
       left: 0 !important;
       width: 34px !important;
       min-width: 34px !important;
@@ -1091,8 +1117,8 @@
       align-items: center !important;
       justify-content: center !important;
       gap: 2px !important;
-    }}
-    .table-wrap .sticky-symbol {{
+    }
+    .table-wrap .sticky-symbol {
       left: 36px !important;
       width: 68px !important;
       min-width: 68px !important;
@@ -1100,8 +1126,8 @@
       padding-left: 4px !important;
       padding-right: 4px !important;
       font-size: 11px !important;
-    }}
-    .sticky-symbol {{
+    }
+    .sticky-symbol {
       left: 34px !important;
       width: 66px !important;
       min-width: 66px !important;
@@ -1112,8 +1138,8 @@
       padding-left: 4px !important;
       padding-right: 4px !important;
       font-size: 11px !important;
-    }}
-    .table-wrap .sticky-name {{
+    }
+    .table-wrap .sticky-name {
       left: 104px !important;
       width: 86px !important;
       min-width: 86px !important;
@@ -1126,8 +1152,8 @@
       text-overflow: ellipsis !important;
       border-right: 2px solid var(--border-color, rgba(255,255,255,0.1)) !important;
       box-shadow: 2px 0 4px rgba(0,0,0,0.15) !important;
-    }}
-    .sticky-name {{
+    }
+    .sticky-name {
       left: 100px !important;
       width: 88px !important;
       min-width: 88px !important;
@@ -1143,34 +1169,34 @@
       text-overflow: ellipsis !important;
       border-right: 2px solid var(--border-color, rgba(255,255,255,0.1)) !important;
       box-shadow: 2px 0 4px rgba(0,0,0,0.15) !important;
-    }}
+    }
     #market-full-table th.sticky-col,
-    .table-wrap th.sticky-col {{
+    .table-wrap th.sticky-col {
       top: 0 !important;
       position: sticky !important;
       z-index: 12 !important;
       background: var(--surface2) !important;
-    }}
+    }
     #market-full-table th.sticky-rank,
-    .table-wrap th.sticky-rank {{
+    .table-wrap th.sticky-rank {
       left: 0 !important;
       width: 34px !important;
       min-width: 34px !important;
       max-width: 34px !important;
       top: 0 !important;
       z-index: 15 !important;
-    }}
+    }
     #market-full-table th.sticky-symbol,
-    .table-wrap th.sticky-symbol {{
+    .table-wrap th.sticky-symbol {
       left: 34px !important;
       width: 66px !important;
       min-width: 66px !important;
       max-width: 66px !important;
       top: 0 !important;
       z-index: 14 !important;
-    }}
+    }
     #market-full-table th.sticky-name,
-    .table-wrap th.sticky-name {{
+    .table-wrap th.sticky-name {
       left: 100px !important;
       width: 88px !important;
       min-width: 88px !important;
@@ -1179,10 +1205,10 @@
       z-index: 13 !important;
       border-right: 2px solid var(--border-color, rgba(255,255,255,0.1)) !important;
       box-shadow: 2px 0 4px rgba(0,0,0,0.15) !important;
-    }}
+    }
     #market-full-table td.sticky-rank,
     .table-wrap td.sticky-rank,
-    td.sticky-rank {{
+    td.sticky-rank {
       left: 0 !important;
       width: 34px !important;
       min-width: 34px !important;
@@ -1196,8 +1222,8 @@
       align-items: center !important;
       justify-content: center !important;
       gap: 2px !important;
-    }}
-    #market-full-table td.sticky-symbol {{
+    }
+    #market-full-table td.sticky-symbol {
       left: 34px !important;
       width: 66px !important;
       min-width: 66px !important;
@@ -1206,8 +1232,8 @@
       padding-left: 4px !important;
       padding-right: 4px !important;
       font-size: 11px !important;
-    }}
-    #market-full-table td.sticky-name {{
+    }
+    #market-full-table td.sticky-name {
       left: 100px !important;
       width: 88px !important;
       min-width: 88px !important;
@@ -1221,8 +1247,8 @@
       text-overflow: ellipsis !important;
       border-right: 2px solid var(--border-color, rgba(255,255,255,0.1)) !important;
       box-shadow: 2px 0 4px rgba(0,0,0,0.15) !important;
-    }}
-    .preset-buttons {{
+    }
+    .preset-buttons {
       display: flex !important;
       overflow-x: auto !important;
       white-space: nowrap !important;
@@ -1232,11 +1258,11 @@
       gap: 6px !important;
       padding-bottom: 4px !important;
       width: 100% !important;
-    }}
-    .preset-buttons::-webkit-scrollbar {{
+    }
+    .preset-buttons::-webkit-scrollbar {
       display: none !important;
-    }}
-    .market-search-input {{
+    }
+    .market-search-input {
       min-height: 44px !important;
       font-size: 16px !important;
       border-radius: 8px !important;
@@ -1244,8 +1270,8 @@
       width: 100% !important;
       min-width: 0 !important;
       padding: 10px 14px !important;
-    }}
-    .btn-csv-export {{
+    }
+    .btn-csv-export {
       min-height: 44px !important;
       display: inline-flex !important;
       align-items: center !important;
@@ -1253,46 +1279,46 @@
       font-size: 13px !important;
       width: 100% !important;
       box-sizing: border-box !important;
-    }}
-    .mobile-collapsed-body {{ display: none; }}
+    }
+    .mobile-collapsed-body { display: none; }
 
     /* R3: Strategy Encyclopedia strategies.html Mobile Grid */
-    .encyclopedia-intro {{
+    .encyclopedia-intro {
       padding: 12px 14px 0 14px !important;
-    }}
-    .encyclopedia-grid {{
+    }
+    .encyclopedia-grid {
       grid-template-columns: repeat(auto-fill, minmax(100%, 1fr)) !important;
       gap: 14px !important;
       padding: 14px 14px !important;
-    }}
-    .strat-encyclopedia-card {{
+    }
+    .strat-encyclopedia-card {
       min-width: 0 !important;
       max-width: 100% !important;
       box-sizing: border-box !important;
       padding: 16px 14px !important;
-    }}
-    .formula-box {{
+    }
+    .formula-box {
       max-width: 100% !important;
       overflow-x: auto !important;
       -webkit-overflow-scrolling: touch !important;
       box-sizing: border-box !important;
       padding: 10px 12px !important;
-    }}
-    .formula-box mjx-container {{
+    }
+    .formula-box mjx-container {
       max-width: 100% !important;
       overflow-x: auto !important;
       overflow-y: hidden !important;
       display: block !important;
       text-align: left !important;
-    }}
-    .strat-regime-mini-table {{
+    }
+    .strat-regime-mini-table {
       display: block !important;
       overflow-x: auto !important;
       -webkit-overflow-scrolling: touch !important;
       max-width: 100% !important;
       width: 100% !important;
-    }}
-    .strat-card-footer .btn {{
+    }
+    .strat-card-footer .btn {
       min-height: 44px !important;
       display: flex !important;
       align-items: center !important;
@@ -1300,101 +1326,101 @@
       width: 100% !important;
       box-sizing: border-box !important;
       font-size: 0.85rem !important;
-    }}
-  }}
+    }
+  }
 
-  @media (max-width: 480px) {{
-    .tabs {{
+  @media (max-width: 480px) {
+    .tabs {
       top: 50px !important;
-    }}
-    .encyclopedia-intro {{
+    }
+    .encyclopedia-intro {
       padding: 10px 10px 0 10px !important;
-    }}
-    .encyclopedia-grid {{
+    }
+    .encyclopedia-grid {
       grid-template-columns: 1fr !important;
       gap: 12px !important;
       padding: 10px 8px !important;
-    }}
-    .strat-encyclopedia-card {{
+    }
+    .strat-encyclopedia-card {
       padding: 12px 10px !important;
-    }}
-    .market-toolbar {{
+    }
+    .market-toolbar {
       margin: 8px 8px !important;
       padding: 8px 8px !important;
       gap: 8px !important;
-    }}
+    }
     .market-content #market-full-table th.col-strat,
     .market-content #market-full-table td.col-strat,
     .market-content #market-full-table .col-strat,
-    #market-full-table .col-strat {{
+    #market-full-table .col-strat {
       display: table-cell;
-    }}
-    .sticky-rank {{
+    }
+    .sticky-rank {
       left: 0 !important;
       width: 34px !important;
       min-width: 34px !important;
       max-width: 34px !important;
-    }}
-    .sticky-symbol {{
+    }
+    .sticky-symbol {
       left: 34px !important;
       width: 66px !important;
       min-width: 66px !important;
       max-width: 66px !important;
-    }}
-    .sticky-name {{
+    }
+    .sticky-name {
       left: 100px !important;
       width: 88px !important;
       min-width: 88px !important;
       max-width: 88px !important;
-    }}
-  }}
+    }
+  }
 
   /* Strategy Info Guide Modal & Accordion */
-  .strat-guide-card {{
+  .strat-guide-card {
     background: var(--surface2);
     border: 1px solid var(--border);
     border-radius: 8px;
     margin-bottom: 16px;
     padding: 14px 18px;
-  }}
-  .strat-guide-header {{
+  }
+  .strat-guide-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     cursor: pointer;
     user-select: none;
-  }}
-  .strat-guide-title {{
+  }
+  .strat-guide-title {
     font-weight: 700;
     font-size: 1.05em;
     color: var(--accent);
     display: flex;
     align-items: center;
     gap: 8px;
-  }}
-  .strat-grid {{
+  }
+  .strat-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: 12px;
     margin-top: 14px;
-  }}
-  .strat-card-item {{
+  }
+  .strat-card-item {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 6px;
     padding: 10px 14px;
-  }}
-  .strat-card-name {{
+  }
+  .strat-card-name {
     font-weight: 700;
     color: #38bdf8;
     font-size: 0.95em;
     margin-bottom: 4px;
-  }}
-  .strat-card-desc {{
+  }
+  .strat-card-desc {
     font-size: 0.85em;
     color: var(--muted);
     line-height: 1.4;
-  }}
+  }
 
   /* Tactile Touch / Press Micro-Interactions & Fast Click */
   button, .btn, .tab, .filter-btn, .quick-filter-chip, .theme-btn, .mobile-nav-item,
@@ -1443,98 +1469,99 @@
   }
 
   /* Toast Notifications */
-  #toast-container {{ position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }}
-  @media (max-width: 768px) {{
-    #toast-container {{
+  #toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  @media (max-width: 768px) {
+    #toast-container {
       bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
       left: 50% !important;
       right: auto !important;
       transform: translateX(-50%) !important;
       width: calc(100% - 32px);
       max-width: 380px;
-    }}
-  }}
-  .toast {{ padding: 10px 16px; border-radius: 8px; background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow-md); display: flex; align-items: center; gap: 8px; transform: translateY(20px); opacity: 0; transition: transform .25s cubic-bezier(0.16, 1, 0.3, 1), opacity .25s ease; pointer-events: auto; }}
-  .toast.show {{ transform: translateY(0); opacity: 1; }}
+    }
+  }
+  .toast { padding: 10px 16px; border-radius: 8px; background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow-md); display: flex; align-items: center; gap: 8px; transform: translateY(20px); opacity: 0; transition: transform .25s cubic-bezier(0.16, 1, 0.3, 1), opacity .25s ease; pointer-events: auto; }
+  .toast.show { transform: translateY(0); opacity: 1; }
 
   /* Back to Top FAB */
-  #btn-back-to-top {{ position: fixed; bottom: 24px; left: 24px; width: 40px; height: 40px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--border); color: var(--accent); font-size: 18px; font-weight: 700; cursor: pointer; z-index: 999; display: none; align-items: center; justify-content: center; box-shadow: var(--shadow-md); transition: transform .2s, background .2s; outline: none; }}
-  #btn-back-to-top:hover {{ transform: translateY(-3px); background: var(--accent); color: #fff; }}
+  #btn-back-to-top { position: fixed; bottom: 24px; left: 24px; width: 40px; height: 40px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--border); color: var(--accent); font-size: 18px; font-weight: 700; cursor: pointer; z-index: 999; display: none; align-items: center; justify-content: center; box-shadow: var(--shadow-md); transition: transform .2s, background .2s; outline: none; }
+  #btn-back-to-top:hover { transform: translateY(-3px); background: var(--accent); color: #fff; }
 
   /* Drawer UI & Spider Radar Chart */
-  .drawer-kpi-grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }}
-  .drawer-kpi-card {{ background: var(--surface2); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); text-align: center; }}
-  .kpi-lbl {{ font-size: 10.5px; color: var(--muted); font-weight: 500; }}
-  .kpi-val {{ font-size: 18px; font-weight: 700; margin-top: 2px; }}
-  .radar-chart-wrap {{ position: relative; height: 230px; margin: 12px 0; background: var(--surface2); border-radius: 8px; padding: 8px; border: 1px solid var(--border); }}
-  .drawer-nav-group {{ display: flex; gap: 4px; }}
-  .drawer-nav-btn {{ background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 12px; font-weight: 700; transition: all .15s; outline: none; }}
-  .drawer-nav-btn:hover {{ border-color: var(--accent); color: var(--accent); }}
-  .drawer-copy-btn {{ background: var(--surface2); border: 1px solid var(--border); color: var(--muted); border-radius: 12px; padding: 2px 8px; font-size: 11px; cursor: pointer; transition: all .15s; margin-left: 8px; outline: none; }}
-  .drawer-copy-btn:hover {{ color: var(--accent); border-color: var(--accent); }}
-  .drawer-external-links {{ display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }}
-  .ext-portal-btn {{ flex: 1; min-width: 100px; text-align: center; text-decoration: none; padding: 10px; font-size: 12px; font-weight: 600; border-radius: 6px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); transition: all .15s; }}
-  .ext-portal-btn:hover {{ border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }}
+  .drawer-kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .drawer-kpi-card { background: var(--surface2); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); text-align: center; }
+  .kpi-lbl { font-size: 10.5px; color: var(--muted); font-weight: 500; }
+  .kpi-val { font-size: 18px; font-weight: 700; margin-top: 2px; }
+  .radar-chart-wrap { position: relative; height: 230px; margin: 12px 0; background: var(--surface2); border-radius: 8px; padding: 8px; border: 1px solid var(--border); }
+  .drawer-nav-group { display: flex; gap: 4px; }
+  .drawer-nav-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 12px; font-weight: 700; transition: all .15s; outline: none; }
+  .drawer-nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .drawer-copy-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); border-radius: 12px; padding: 2px 8px; font-size: 11px; cursor: pointer; transition: all .15s; margin-left: 8px; outline: none; }
+  .drawer-copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .drawer-external-links { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+  .ext-portal-btn { flex: 1; min-width: 100px; text-align: center; text-decoration: none; padding: 10px; font-size: 12px; font-weight: 600; border-radius: 6px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); transition: all .15s; }
+  .ext-portal-btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
 
   /* Watchlist Button */
-  .btn-watchlist {{ background: none; border: none; cursor: pointer; font-size: 13px; opacity: 0.35; transition: opacity .15s, transform .15s; padding: 0 4px 0 0; line-height: 1; vertical-align: middle; outline: none; }}
-  .btn-watchlist:hover {{ opacity: 0.85; transform: scale(1.2); }}
-  .btn-watchlist.active {{ opacity: 1; filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.85)); transform: scale(1.1); }}
+  .btn-watchlist { background: none; border: none; cursor: pointer; font-size: 13px; opacity: 0.35; transition: opacity .15s, transform .15s; padding: 0 4px 0 0; line-height: 1; vertical-align: middle; outline: none; }
+  .btn-watchlist:hover { opacity: 0.85; transform: scale(1.2); }
+  .btn-watchlist.active { opacity: 1; filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.85)); transform: scale(1.1); }
 
   /* Column Presets Filter Toolbar */
-  .column-presets-group {{ display: inline-flex; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 2px; gap: 2px; align-items: center; }}
-  .col-preset-label {{ font-size: 11px; color: var(--muted); font-weight: 600; padding: 0 4px; }}
-  .col-preset-btn {{ background: transparent; border: none; color: var(--muted); font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 4px; cursor: pointer; transition: all .15s; outline: none; }}
-  .col-preset-btn:hover {{ color: var(--text); }}
-  .col-preset-btn.active {{ background: var(--accent); color: #fff; box-shadow: 0 0 6px var(--accent-glow); }}
+  .column-presets-group { display: inline-flex; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 2px; gap: 2px; align-items: center; }
+  .col-preset-label { font-size: 11px; color: var(--muted); font-weight: 600; padding: 0 4px; }
+  .col-preset-btn { background: transparent; border: none; color: var(--muted); font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 4px; cursor: pointer; transition: all .15s; outline: none; }
+  .col-preset-btn:hover { color: var(--text); }
+  .col-preset-btn.active { background: var(--accent); color: #fff; box-shadow: 0 0 6px var(--accent-glow); }
 
   /* Dynamic Column Filter Rules */
   body.preset-ai .col-strat:not(.col-cat-ai),
   body.preset-mom .col-strat:not(.col-cat-mom),
   body.preset-val .col-strat:not(.col-cat-val),
   body.preset-flow .col-strat:not(.col-cat-flow),
-  body.preset-macro .col-strat:not(.col-cat-macro) {{
+  body.preset-macro .col-strat:not(.col-cat-macro) {
     display: none !important;
-  }}
+  }
   body.preset-ai .col-strat.col-cat-ai,
   body.preset-mom .col-strat.col-cat-mom,
   body.preset-val .col-strat.col-cat-val,
   body.preset-flow .col-strat.col-cat-flow,
   body.preset-micro .col-strat.col-cat-micro,
-  body.preset-macro .col-strat.col-cat-macro {{
+  body.preset-macro .col-strat.col-cat-macro {
     display: table-cell !important;
-  }}
+  }
 
   /* Font Scaling Controls */
-  .font-scale-group {{ display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2px; }}
-  .font-scale-btn {{ background: transparent; border: none; color: var(--muted); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 16px; cursor: pointer; transition: all .15s; outline: none; }}
-  .font-scale-btn.active {{ background: var(--surface3); color: var(--accent); }}
-  html.font-scale-small body {{ font-size: 12px; }}
-  html.font-scale-large body {{ font-size: 15px; }}
+  .font-scale-group { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2px; }
+  .font-scale-btn { background: transparent; border: none; color: var(--muted); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 16px; cursor: pointer; transition: all .15s; outline: none; }
+  .font-scale-btn.active { background: var(--surface3); color: var(--accent); }
+  html.font-scale-small body { font-size: 12px; }
+  html.font-scale-large body { font-size: 15px; }
 
   /* Table Sort Reset & Highlight */
-  .btn-reset-sort {{ background: var(--surface2); border: 1px solid var(--border); color: var(--muted); font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: all .15s; outline: none; }}
-  .btn-reset-sort:hover {{ color: var(--text); border-color: var(--accent); }}
-  thead th.sorted-active {{ background: var(--surface3) !important; color: var(--accent) !important; box-shadow: inset 0 -2px 0 var(--accent); }}
+  .btn-reset-sort { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: all .15s; outline: none; }
+  .btn-reset-sort:hover { color: var(--text); border-color: var(--accent); }
+  thead th.sorted-active { background: var(--surface3) !important; color: var(--accent) !important; box-shadow: inset 0 -2px 0 var(--accent); }
 
   /* Drawer Factor Category Tabs */
-  .drawer-factor-tabs {{ display: flex; gap: 4px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }}
-  .drawer-factor-tab {{ background: var(--surface2); border: 1px solid var(--border); color: var(--muted); font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 12px; cursor: pointer; transition: all .15s; white-space: nowrap; outline: none; }}
-  .drawer-factor-tab:hover {{ color: var(--text); }}
-  .drawer-factor-tab.active {{ background: var(--accent); color: #fff; border-color: var(--accent); }}
+  .drawer-factor-tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+  .drawer-factor-tab { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 12px; cursor: pointer; transition: all .15s; white-space: nowrap; outline: none; }
+  .drawer-factor-tab:hover { color: var(--text); }
+  .drawer-factor-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
   /* Autocomplete Keyboard Selected */
-  .search-result-item.selected {{ background: var(--surface3) !important; border-left: 3px solid var(--accent); }}
+  .search-result-item.selected { background: var(--surface3) !important; border-left: 3px solid var(--accent); }
 
   /* Scrollbar */
-  ::-webkit-scrollbar {{ width: 6px; height: 6px; }}
-  ::-webkit-scrollbar-track {{ background: var(--bg); }}
-  ::-webkit-scrollbar-thumb {{ background: var(--border); border-radius: 3px; }}
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 </style>
 <style>
   /* Global Mobile Hygiene (R6) */
   html, body {
     overflow-x: hidden !important;
+    overflow-x: clip !important;
     max-width: 100vw;
     width: 100%;
   }
@@ -1605,6 +1632,51 @@
     border-color: var(--accent) !important;
     font-weight: 600;
   }
+  [data-theme="light"] .sticky-nav {
+    background: rgba(255, 255, 255, 0.96) !important;
+    border-bottom: 1px solid #cbd5e1;
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.08);
+  }
+  [data-theme="light"] .sticky-nav-brand {
+    color: #0f172a;
+  }
+  [data-theme="light"] .nav-link {
+    color: #334155;
+  }
+  [data-theme="light"] .nav-link:hover {
+    color: #0f172a;
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+  }
+  [data-theme="light"] .market-status-pill,
+  [data-theme="light"] .btn-shortcuts-toggle {
+    background: #f1f5f9 !important;
+    color: #334155 !important;
+    border-color: #cbd5e1 !important;
+  }
+  @media (min-width: 769px) and (max-width: 1420px) {
+    .sticky-nav {
+      padding: 8px 14px;
+    }
+    .sticky-nav-container {
+      gap: 10px;
+      flex-wrap: nowrap;
+    }
+    .sticky-nav-brand .badge-quant-edition {
+      display: none;
+    }
+    .sticky-nav-links {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      min-width: 0;
+    }
+    .nav-link {
+      padding: 5px 9px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+  }
 
   /* Responsive Sticky Navigation Header (R1) */
   @media (max-width: 768px) {
@@ -1642,6 +1714,7 @@
     .sticky-nav-links {
       display: flex !important;
       flex: 1 1 auto;
+      min-width: 0;
       align-items: center;
       gap: 6px;
       flex-wrap: nowrap !important;
@@ -1652,6 +1725,11 @@
       -ms-overflow-style: none !important;
       padding: 0 2px;
       height: 100%;
+    }
+    @media (max-width: 600px) {
+      .sticky-nav-brand .brand-text {
+        display: none !important;
+      }
     }
     .sticky-nav-links::-webkit-scrollbar {
       display: none !important;
@@ -1993,8 +2071,13 @@
     .market-toolbar-actions {
       display: flex !important;
       flex-direction: column !important;
+      align-items: stretch !important;
       gap: 8px !important;
       width: 100% !important;
+    }
+    .market-search-wrap {
+      width: 100% !important;
+      max-width: 100% !important;
     }
     .market-search-input {
       min-height: 44px !important;
@@ -2105,6 +2188,7 @@
     }
     #btn-back-to-top {
       bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+      left: auto !important;
       right: max(16px, env(safe-area-inset-right, 0px)) !important;
       width: 44px !important;
       height: 44px !important;
@@ -2168,7 +2252,8 @@
       gap: 6px;
     }
     .sticky-nav-brand {
-      font-size: 0.88rem;
+      font-size: 0.8rem;
+      gap: 4px;
     }
     .sticky-nav-links {
       gap: 4px;
@@ -2272,7 +2357,7 @@
   }
   .encyclopedia-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(480px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
     gap: 20px;
     padding: 24px 32px;
   }
@@ -2281,6 +2366,9 @@
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 20px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -2555,7 +2643,73 @@
     border-radius: 8px;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     white-space: nowrap;
+  }
+  .market-quick-switch-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* 3b. Market Table Pagination Bar & Virtualized Hiding */
+  tr.mkt-page-hidden {
+    display: none !important;
+  }
+  .mkt-pagination-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+  .mkt-page-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .mkt-page-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    border-radius: 6px;
+    padding: 6px 12px;
+    min-height: 36px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: all 0.15s ease;
+  }
+  .mkt-page-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .mkt-page-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .mkt-page-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  @media (max-width: 768px) {
+    .mkt-pagination-bar {
+      justify-content: center;
+      padding: 10px;
+    }
+    .mkt-page-btn {
+      min-height: 44px;
+      padding: 8px 14px;
+    }
   }
   .market-quick-chip {
     display: inline-flex;
@@ -2733,7 +2887,7 @@
     <div class="sticky-nav-actions" style="display:flex; align-items:center; gap:8px;">
       <span id="live-market-status" class="market-status-pill" title="실시간 시장 거래 세션 상태">⚪ 장마감</span>
       <button class="btn-shortcuts-toggle" onclick="toggleShortcutsModal()" title="단축키 안내 (?)" style="background:var(--surface2); border:1px solid var(--border); color:var(--text-secondary); border-radius:6px; padding:3px 8px; font-size:0.75rem; cursor:pointer; font-weight:600;">⌨️ ?</button>
-      <span class="nav-update-time" style="font-size:0.78rem; color:var(--text-secondary);">🔄 2026-12-14 23:14 KST</span>
+      <span class="nav-update-time" style="font-size:0.78rem; color:var(--text-secondary);">🔄 2026-12-15 08:06 KST</span>
     </div>
   </div>
 </header>
@@ -2763,7 +2917,10 @@ function toggleShortcutsModal() {
 }
 (function() {
   var active = document.querySelector('.sticky-nav-links .active, .sticky-nav-links .nav-active');
-  if (active && active.scrollIntoView) {
+  var navLinks = document.querySelector('.sticky-nav-links');
+  if (active && navLinks && typeof navLinks.scrollTo === 'function') {
+    navLinks.scrollLeft = Math.max(0, active.offsetLeft - (navLinks.clientWidth - active.offsetWidth) / 2);
+  } else if (active && active.scrollIntoView) {
     active.scrollIntoView({ inline: 'center', block: 'nearest' });
   }
   try {
@@ -2801,7 +2958,7 @@ function toggleShortcutsModal() {
   <div class="header-top-row">
     <div>
       <h1>🇺🇸 RUSSELL2000 42-Column Universe Matrix</h1>
-      <p class="header-subtitle">RUSSELL2000 상장 종목 전체 0개에 대한 37대 다변화 전략 팩터 및 순수 알파 스코어 전수 분석</p>
+      <p class="header-subtitle">RUSSELL2000 상장 종목 전체 15개에 대한 37대 다변화 전략 팩터 및 순수 알파 스코어 전수 분석</p>
     </div>
     <div class="header-actions" style="display:flex; gap:10px; align-items:center;">
       <div class="theme-toggle-group">
@@ -2813,9 +2970,9 @@ function toggleShortcutsModal() {
   </div>
   <div class="header-meta">
     <span class="badge badge-quant-edition">🇺🇸 RUSSELL2000 Dedicated Market</span>
-    <span class="badge badge-date">총 분석 종목: 0개</span>
+    <span class="badge badge-date">총 분석 종목: 15개</span>
     <span class="badge badge-updated">📅 2026-11-24 23:35 KST</span>
-    <span class="badge badge-updated">🔄 갱신: 2026-12-14 23:14 KST</span>
+    <span class="badge badge-updated">🔄 갱신: 2026-12-15 08:06 KST</span>
   </div>
 </div>
 
@@ -2896,12 +3053,746 @@ function toggleShortcutsModal() {
         <th class="col-strat col-cat-flow" onclick="sortMarketTable(40)" title="36. Index Rebalance">36. Idx ↕</th>
         <th class="col-strat col-cat-mom" onclick="sortMarketTable(41)" title="37. Overnight Gap">37. Gap ↕</th>
       </tr></thead>
-      <tbody><tr><td colspan="42" class="empty">데이터 없음</td></tr></tbody>
+      <tbody>
+        <tr class="clickable-row" data-symbol="HSBC" data-name="HSBC Holdings PL" data-initial-rank="1" data-initial-order="0" onclick="openStockDrawer('HSBC', 'HSBC Holdings PL', 'RUSSELL2000', '78.8%', '11.76%', '%7B%221.%20XGBoost%20%ED%9A%8C%EA%B7%80%22%3A%20%2285%25%22%2C%20%222.%20Surge%20%EB%B6%84%EB%A5%98%EA%B8%B0%22%3A%20%2288%25%22%2C%20%223.%20Lead-Lag%22%3A%20%2235%25%22%2C%20%224.%20VCP%20%ED%8C%A8%ED%84%B4%20%28Rule%29%22%3A%20%2295%25%22%2C%20%225.%20VCP%20ML%22%3A%20%2259%25%22%2C%20%226.%20Strict%20LSTM%22%3A%20%2287%25%22%2C%20%227.%20Stat-Arb%22%3A%20%2251%25%22%2C%20%228.%20Sector%20Rotation%22%3A%20%2289%25%22%2C%20%229.%20RIM%20Valuation%22%3A%20%2285%25%22%2C%20%2210.%20Event-Driven%22%3A%20%2240%25%22%2C%20%2211.%20MQ%20Factor%22%3A%20%2275%25%22%2C%20%2212.%20Options%20IV%20Skew%22%3A%20%2223%25%22%2C%20%2213.%20Order%20Flow%22%3A%20%2249%25%22%2C%20%2214.%20Short-Term%20Reversal%22%3A%20%2291%25%22%2C%20%2215.%20ARM%20Factor%22%3A%20%2213%25%22%2C%20%2216.%20CARD%20Factor%22%3A%20%2295%25%22%2C%20%2217.%20LATR%20Factor%22%3A%20%2215%25%22%2C%20%2218.%20Inst%20%26%20Foreign%20Sector%22%3A%20%2292%25%22%2C%20%2219.%20Supply%20Chain%22%3A%20%2239%25%22%2C%20%2220.%20NLP%20Sentiment%22%3A%20%2279%25%22%2C%20%2221.%20Factor%20Neutralized%22%3A%20%2250%25%22%2C%20%2222.%20Vol%20Targeting%22%3A%20%2295%25%22%2C%20%2223.%20Microstructure%22%3A%20%2210%25%22%2C%20%2224.%20Accruals%20Quality%22%3A%20%2238%25%22%2C%20%2225.%20Short%20Squeeze%22%3A%20%2267%25%22%2C%20%2226.%20Value-Up%20Yield%22%3A%20%2265%25%22%2C%20%2227.%20Trend%20Efficiency%22%3A%20%2290%25%22%2C%20%2228.%20Gamma%20Squeeze%22%3A%20%2218%25%22%2C%20%2229.%20Insider%20Buying%22%3A%20%2261%25%22%2C%20%2230.%20Darkpool%20%26%20HFT%22%3A%20%2247%25%22%2C%20%2231.%20Tone%20Drift%22%3A%20%2275%25%22%2C%20%2232.%20Cross-Asset%20Spillover%22%3A%20%2252%25%22%2C%20%2233.%20Supply%20Chain%20GNN%22%3A%20%2229%25%22%2C%20%2234.%20Range%20Expansion%22%3A%20%227%25%22%2C%20%2235.%20Dual%20Correction%22%3A%20%2277%25%22%2C%20%2236.%20Index%20Rebalance%22%3A%20%2250%25%22%2C%20%2237.%20Overnight%20Gap%22%3A%20%2256%25%22%7D', 0)" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" title="클릭하여 37대 전략 상세 보기">
+          <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="HSBC" onclick="toggleWatchlist('HSBC', event)" title="관심종목 등록/해제">⭐</button><span class="rank-badge rank-1">1</span></td>
+          <td class="symbol sticky-col sticky-symbol"><a href="https://finance.yahoo.com/quote/HSBC" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">HSBC</a></td>
+          <td class="name sticky-col sticky-name">HSBC Holdings PL<span class="row-chevron" aria-hidden="true">›</span></td>
+          <td class="score">78.8%</td>
+          <td class="">11.76%</td>
+          <td class="col-strat col-cat-ai">85%</td>
+          <td class="col-strat col-cat-ai">88%</td>
+          <td class="col-strat col-cat-mom">35%</td>
+          <td class="col-strat col-cat-mom">95%</td>
+          <td class="col-strat col-cat-ai">59%</td>
+          <td class="col-strat col-cat-ai">87%</td>
+          <td class="col-strat col-cat-macro">51%</td>
+          <td class="col-strat col-cat-mom">89%</td>
+          <td class="col-strat col-cat-val">85%</td>
+          <td class="col-strat col-cat-val">40%</td>
+          <td class="col-strat col-cat-mom">75%</td>
+          <td class="col-strat col-cat-macro">23%</td>
+          <td class="col-strat col-cat-flow">49%</td>
+          <td class="col-strat col-cat-mom">91%</td>
+          <td class="col-strat col-cat-val">13%</td>
+          <td class="col-strat col-cat-macro">95%</td>
+          <td class="col-strat col-cat-macro">15%</td>
+          <td class="col-strat col-cat-flow">92%</td>
+          <td class="col-strat col-cat-macro">39%</td>
+          <td class="col-strat col-cat-macro">79%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">95%</td>
+          <td class="col-strat col-cat-flow">10%</td>
+          <td class="col-strat col-cat-val">38%</td>
+          <td class="col-strat col-cat-flow">67%</td>
+          <td class="col-strat col-cat-val">65%</td>
+          <td class="col-strat col-cat-mom">90%</td>
+          <td class="col-strat col-cat-flow">18%</td>
+          <td class="col-strat col-cat-flow">61%</td>
+          <td class="col-strat col-cat-flow">47%</td>
+          <td class="col-strat col-cat-val">75%</td>
+          <td class="col-strat col-cat-macro">52%</td>
+          <td class="col-strat col-cat-macro">29%</td>
+          <td class="col-strat col-cat-mom">7%</td>
+          <td class="col-strat col-cat-mom">77%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-mom">56%</td>
+        </tr>
+        <tr class="clickable-row" data-symbol="SMFG" data-name="Sumitomo Mitsui" data-initial-rank="2" data-initial-order="1" onclick="openStockDrawer('SMFG', 'Sumitomo Mitsui', 'RUSSELL2000', '75.2%', '9.60%', '%7B%221.%20XGBoost%20%ED%9A%8C%EA%B7%80%22%3A%20%22100%25%22%2C%20%222.%20Surge%20%EB%B6%84%EB%A5%98%EA%B8%B0%22%3A%20%2289%25%22%2C%20%223.%20Lead-Lag%22%3A%20%2225%25%22%2C%20%224.%20VCP%20%ED%8C%A8%ED%84%B4%20%28Rule%29%22%3A%20%2284%25%22%2C%20%225.%20VCP%20ML%22%3A%20%2290%25%22%2C%20%226.%20Strict%20LSTM%22%3A%20%2283%25%22%2C%20%227.%20Stat-Arb%22%3A%20%2250%25%22%2C%20%228.%20Sector%20Rotation%22%3A%20%2292%25%22%2C%20%229.%20RIM%20Valuation%22%3A%20%2295%25%22%2C%20%2210.%20Event-Driven%22%3A%20%2237%25%22%2C%20%2211.%20MQ%20Factor%22%3A%20%2282%25%22%2C%20%2212.%20Options%20IV%20Skew%22%3A%20%2254%25%22%2C%20%2213.%20Order%20Flow%22%3A%20%2296%25%22%2C%20%2214.%20Short-Term%20Reversal%22%3A%20%2290%25%22%2C%20%2215.%20ARM%20Factor%22%3A%20%2253%25%22%2C%20%2216.%20CARD%20Factor%22%3A%20%2298%25%22%2C%20%2217.%20LATR%20Factor%22%3A%20%2211%25%22%2C%20%2218.%20Inst%20%26%20Foreign%20Sector%22%3A%20%2279%25%22%2C%20%2219.%20Supply%20Chain%22%3A%20%2218%25%22%2C%20%2220.%20NLP%20Sentiment%22%3A%20%2284%25%22%2C%20%2221.%20Factor%20Neutralized%22%3A%20%2250%25%22%2C%20%2222.%20Vol%20Targeting%22%3A%20%2294%25%22%2C%20%2223.%20Microstructure%22%3A%20%221%25%22%2C%20%2224.%20Accruals%20Quality%22%3A%20%2251%25%22%2C%20%2225.%20Short%20Squeeze%22%3A%20%2292%25%22%2C%20%2226.%20Value-Up%20Yield%22%3A%20%2224%25%22%2C%20%2227.%20Trend%20Efficiency%22%3A%20%229%25%22%2C%20%2228.%20Gamma%20Squeeze%22%3A%20%2259%25%22%2C%20%2229.%20Insider%20Buying%22%3A%20%2271%25%22%2C%20%2230.%20Darkpool%20%26%20HFT%22%3A%20%2247%25%22%2C%20%2231.%20Tone%20Drift%22%3A%20%2278%25%22%2C%20%2232.%20Cross-Asset%20Spillover%22%3A%20%2241%25%22%2C%20%2233.%20Supply%20Chain%20GNN%22%3A%20%2216%25%22%2C%20%2234.%20Range%20Expansion%22%3A%20%2214%25%22%2C%20%2235.%20Dual%20Correction%22%3A%20%2275%25%22%2C%20%2236.%20Index%20Rebalance%22%3A%20%2250%25%22%2C%20%2237.%20Overnight%20Gap%22%3A%20%2290%25%22%7D', 1)" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" title="클릭하여 37대 전략 상세 보기">
+          <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="SMFG" onclick="toggleWatchlist('SMFG', event)" title="관심종목 등록/해제">⭐</button><span class="rank-badge rank-2">2</span></td>
+          <td class="symbol sticky-col sticky-symbol"><a href="https://finance.yahoo.com/quote/SMFG" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">SMFG</a></td>
+          <td class="name sticky-col sticky-name">Sumitomo Mitsui<span class="row-chevron" aria-hidden="true">›</span></td>
+          <td class="score">75.2%</td>
+          <td class="">9.60%</td>
+          <td class="col-strat col-cat-ai">100%</td>
+          <td class="col-strat col-cat-ai">89%</td>
+          <td class="col-strat col-cat-mom">25%</td>
+          <td class="col-strat col-cat-mom">84%</td>
+          <td class="col-strat col-cat-ai">90%</td>
+          <td class="col-strat col-cat-ai">83%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-mom">92%</td>
+          <td class="col-strat col-cat-val">95%</td>
+          <td class="col-strat col-cat-val">37%</td>
+          <td class="col-strat col-cat-mom">82%</td>
+          <td class="col-strat col-cat-macro">54%</td>
+          <td class="col-strat col-cat-flow">96%</td>
+          <td class="col-strat col-cat-mom">90%</td>
+          <td class="col-strat col-cat-val">53%</td>
+          <td class="col-strat col-cat-macro">98%</td>
+          <td class="col-strat col-cat-macro">11%</td>
+          <td class="col-strat col-cat-flow">79%</td>
+          <td class="col-strat col-cat-macro">18%</td>
+          <td class="col-strat col-cat-macro">84%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">94%</td>
+          <td class="col-strat col-cat-flow">1%</td>
+          <td class="col-strat col-cat-val">51%</td>
+          <td class="col-strat col-cat-flow">92%</td>
+          <td class="col-strat col-cat-val">24%</td>
+          <td class="col-strat col-cat-mom">9%</td>
+          <td class="col-strat col-cat-flow">59%</td>
+          <td class="col-strat col-cat-flow">71%</td>
+          <td class="col-strat col-cat-flow">47%</td>
+          <td class="col-strat col-cat-val">78%</td>
+          <td class="col-strat col-cat-macro">41%</td>
+          <td class="col-strat col-cat-macro">16%</td>
+          <td class="col-strat col-cat-mom">14%</td>
+          <td class="col-strat col-cat-mom">75%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-mom">90%</td>
+        </tr>
+        <tr class="clickable-row" data-symbol="TSM" data-name="Taiwan Semicondu" data-initial-rank="3" data-initial-order="2" onclick="openStockDrawer('TSM', 'Taiwan Semicondu', 'RUSSELL2000', '73.2%', '7.82%', '%7B%221.%20XGBoost%20%ED%9A%8C%EA%B7%80%22%3A%20%2250%25%22%2C%20%222.%20Surge%20%EB%B6%84%EB%A5%98%EA%B8%B0%22%3A%20%2257%25%22%2C%20%223.%20Lead-Lag%22%3A%20%222%25%22%2C%20%224.%20VCP%20%ED%8C%A8%ED%84%B4%20%28Rule%29%22%3A%20%2284%25%22%2C%20%225.%20VCP%20ML%22%3A%20%2277%25%22%2C%20%226.%20Strict%20LSTM%22%3A%20%2288%25%22%2C%20%227.%20Stat-Arb%22%3A%20%2213%25%22%2C%20%228.%20Sector%20Rotation%22%3A%20%22100%25%22%2C%20%229.%20RIM%20Valuation%22%3A%20%2295%25%22%2C%20%2210.%20Event-Driven%22%3A%20%2278%25%22%2C%20%2211.%20MQ%20Factor%22%3A%20%2296%25%22%2C%20%2212.%20Options%20IV%20Skew%22%3A%20%227%25%22%2C%20%2213.%20Order%20Flow%22%3A%20%2298%25%22%2C%20%2214.%20Short-Term%20Reversal%22%3A%20%2286%25%22%2C%20%2215.%20ARM%20Factor%22%3A%20%2290%25%22%2C%20%2216.%20CARD%20Factor%22%3A%20%2274%25%22%2C%20%2217.%20LATR%20Factor%22%3A%20%2244%25%22%2C%20%2218.%20Inst%20%26%20Foreign%20Sector%22%3A%20%2221%25%22%2C%20%2219.%20Supply%20Chain%22%3A%20%2239%25%22%2C%20%2220.%20NLP%20Sentiment%22%3A%20%2297%25%22%2C%20%2221.%20Factor%20Neutralized%22%3A%20%2250%25%22%2C%20%2222.%20Vol%20Targeting%22%3A%20%2285%25%22%2C%20%2223.%20Microstructure%22%3A%20%2261%25%22%2C%20%2224.%20Accruals%20Quality%22%3A%20%2219%25%22%2C%20%2225.%20Short%20Squeeze%22%3A%20%2241%25%22%2C%20%2226.%20Value-Up%20Yield%22%3A%20%2289%25%22%2C%20%2227.%20Trend%20Efficiency%22%3A%20%2213%25%22%2C%20%2228.%20Gamma%20Squeeze%22%3A%20%2259%25%22%2C%20%2229.%20Insider%20Buying%22%3A%20%2287%25%22%2C%20%2230.%20Darkpool%20%26%20HFT%22%3A%20%2248%25%22%2C%20%2231.%20Tone%20Drift%22%3A%20%2298%25%22%2C%20%2232.%20Cross-Asset%20Spillover%22%3A%20%2248%25%22%2C%20%2233.%20Supply%20Chain%20GNN%22%3A%20%2223%25%22%2C%20%2234.%20Range%20Expansion%22%3A%20%221%25%22%2C%20%2235.%20Dual%20Correction%22%3A%20%2299%25%22%2C%20%2236.%20Index%20Rebalance%22%3A%20%2250%25%22%2C%20%2237.%20Overnight%20Gap%22%3A%20%2293%25%22%7D', 2)" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" title="클릭하여 37대 전략 상세 보기">
+          <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="TSM" onclick="toggleWatchlist('TSM', event)" title="관심종목 등록/해제">⭐</button><span class="rank-badge rank-3">3</span></td>
+          <td class="symbol sticky-col sticky-symbol"><a href="https://finance.yahoo.com/quote/TSM" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">TSM</a></td>
+          <td class="name sticky-col sticky-name">Taiwan Semicondu<span class="row-chevron" aria-hidden="true">›</span></td>
+          <td class="score">73.2%</td>
+          <td class="">7.82%</td>
+          <td class="col-strat col-cat-ai">50%</td>
+          <td class="col-strat col-cat-ai">57%</td>
+          <td class="col-strat col-cat-mom">2%</td>
+          <td class="col-strat col-cat-mom">84%</td>
+          <td class="col-strat col-cat-ai">77%</td>
+          <td class="col-strat col-cat-ai">88%</td>
+          <td class="col-strat col-cat-macro">13%</td>
+          <td class="col-strat col-cat-mom">100%</td>
+          <td class="col-strat col-cat-val">95%</td>
+          <td class="col-strat col-cat-val">78%</td>
+          <td class="col-strat col-cat-mom">96%</td>
+          <td class="col-strat col-cat-macro">7%</td>
+          <td class="col-strat col-cat-flow">98%</td>
+          <td class="col-strat col-cat-mom">86%</td>
+          <td class="col-strat col-cat-val">90%</td>
+          <td class="col-strat col-cat-macro">74%</td>
+          <td class="col-strat col-cat-macro">44%</td>
+          <td class="col-strat col-cat-flow">21%</td>
+          <td class="col-strat col-cat-macro">39%</td>
+          <td class="col-strat col-cat-macro">97%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">85%</td>
+          <td class="col-strat col-cat-flow">61%</td>
+          <td class="col-strat col-cat-val">19%</td>
+          <td class="col-strat col-cat-flow">41%</td>
+          <td class="col-strat col-cat-val">89%</td>
+          <td class="col-strat col-cat-mom">13%</td>
+          <td class="col-strat col-cat-flow">59%</td>
+          <td class="col-strat col-cat-flow">87%</td>
+          <td class="col-strat col-cat-flow">48%</td>
+          <td class="col-strat col-cat-val">98%</td>
+          <td class="col-strat col-cat-macro">48%</td>
+          <td class="col-strat col-cat-macro">23%</td>
+          <td class="col-strat col-cat-mom">1%</td>
+          <td class="col-strat col-cat-mom">99%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-mom">93%</td>
+        </tr>
+        <tr class="clickable-row" data-symbol="RY" data-name="Royal Bank of Ca" data-initial-rank="4" data-initial-order="3" onclick="openStockDrawer('RY', 'Royal Bank of Ca', 'RUSSELL2000', '71.5%', '6.64%', '%7B%221.%20XGBoost%20%ED%9A%8C%EA%B7%80%22%3A%20%2279%25%22%2C%20%222.%20Surge%20%EB%B6%84%EB%A5%98%EA%B8%B0%22%3A%20%2271%25%22%2C%20%223.%20Lead-Lag%22%3A%20%2282%25%22%2C%20%224.%20VCP%20%ED%8C%A8%ED%84%B4%20%28Rule%29%22%3A%20%2241%25%22%2C%20%225.%20VCP%20ML%22%3A%20%2269%25%22%2C%20%226.%20Strict%20LSTM%22%3A%20%2264%25%22%2C%20%227.%20Stat-Arb%22%3A%20%2253%25%22%2C%20%228.%20Sector%20Rotation%22%3A%20%2282%25%22%2C%20%229.%20RIM%20Valuation%22%3A%20%2244%25%22%2C%20%2210.%20Event-Driven%22%3A%20%2277%25%22%2C%20%2211.%20MQ%20Factor%22%3A%20%2277%25%22%2C%20%2212.%20Options%20IV%20Skew%22%3A%20%2259%25%22%2C%20%2213.%20Order%20Flow%22%3A%20%2252%25%22%2C%20%2214.%20Short-Term%20Reversal%22%3A%20%2252%25%22%2C%20%2215.%20ARM%20Factor%22%3A%20%2273%25%22%2C%20%2216.%20CARD%20Factor%22%3A%20%2249%25%22%2C%20%2217.%20LATR%20Factor%22%3A%20%2220%25%22%2C%20%2218.%20Inst%20%26%20Foreign%20Sector%22%3A%20%2275%25%22%2C%20%2219.%20Supply%20Chain%22%3A%20%2293%25%22%2C%20%2220.%20NLP%20Sentiment%22%3A%20%2271%25%22%2C%20%2221.%20Factor%20Neutralized%22%3A%20%2250%25%22%2C%20%2222.%20Vol%20Targeting%22%3A%20%2230%25%22%2C%20%2223.%20Microstructure%22%3A%20%2291%25%22%2C%20%2224.%20Accruals%20Quality%22%3A%20%2259%25%22%2C%20%2225.%20Short%20Squeeze%22%3A%20%2262%25%22%2C%20%2226.%20Value-Up%20Yield%22%3A%20%2239%25%22%2C%20%2227.%20Trend%20Efficiency%22%3A%20%2253%25%22%2C%20%2228.%20Gamma%20Squeeze%22%3A%20%2297%25%22%2C%20%2229.%20Insider%20Buying%22%3A%20%2299%25%22%2C%20%2230.%20Darkpool%20%26%20HFT%22%3A%20%2252%25%22%2C%20%2231.%20Tone%20Drift%22%3A%20%2267%25%22%2C%20%2232.%20Cross-Asset%20Spillover%22%3A%20%2251%25%22%2C%20%2233.%20Supply%20Chain%20GNN%22%3A%20%2289%25%22%2C%20%2234.%20Range%20Expansion%22%3A%20%2221%25%22%2C%20%2235.%20Dual%20Correction%22%3A%20%22100%25%22%2C%20%2236.%20Index%20Rebalance%22%3A%20%2250%25%22%2C%20%2237.%20Overnight%20Gap%22%3A%20%2223%25%22%7D', 3)" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" title="클릭하여 37대 전략 상세 보기">
+          <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="RY" onclick="toggleWatchlist('RY', event)" title="관심종목 등록/해제">⭐</button>#4</td>
+          <td class="symbol sticky-col sticky-symbol"><a href="https://finance.yahoo.com/quote/RY" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">RY</a></td>
+          <td class="name sticky-col sticky-name">Royal Bank of Ca<span class="row-chevron" aria-hidden="true">›</span></td>
+          <td class="score">71.5%</td>
+          <td class="">6.64%</td>
+          <td class="col-strat col-cat-ai">79%</td>
+          <td class="col-strat col-cat-ai">71%</td>
+          <td class="col-strat col-cat-mom">82%</td>
+          <td class="col-strat col-cat-mom">41%</td>
+          <td class="col-strat col-cat-ai">69%</td>
+          <td class="col-strat col-cat-ai">64%</td>
+          <td class="col-strat col-cat-macro">53%</td>
+          <td class="col-strat col-cat-mom">82%</td>
+          <td class="col-strat col-cat-val">44%</td>
+          <td class="col-strat col-cat-val">77%</td>
+          <td class="col-strat col-cat-mom">77%</td>
+          <td class="col-strat col-cat-macro">59%</td>
+          <td class="col-strat col-cat-flow">52%</td>
+          <td class="col-strat col-cat-mom">52%</td>
+          <td class="col-strat col-cat-val">73%</td>
+          <td class="col-strat col-cat-macro">49%</td>
+          <td class="col-strat col-cat-macro">20%</td>
+          <td class="col-strat col-cat-flow">75%</td>
+          <td class="col-strat col-cat-macro">93%</td>
+          <td class="col-strat col-cat-macro">71%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">30%</td>
+          <td class="col-strat col-cat-flow">91%</td>
+          <td class="col-strat col-cat-val">59%</td>
+          <td class="col-strat col-cat-flow">62%</td>
+          <td class="col-strat col-cat-val">39%</td>
+          <td class="col-strat col-cat-mom">53%</td>
+          <td class="col-strat col-cat-flow">97%</td>
+          <td class="col-strat col-cat-flow">99%</td>
+          <td class="col-strat col-cat-flow">52%</td>
+          <td class="col-strat col-cat-val">67%</td>
+          <td class="col-strat col-cat-macro">51%</td>
+          <td class="col-strat col-cat-macro">89%</td>
+          <td class="col-strat col-cat-mom">21%</td>
+          <td class="col-strat col-cat-mom">100%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-mom">23%</td>
+        </tr>
+        <tr class="clickable-row" data-symbol="TTE" data-name="TotalEnergies SE" data-initial-rank="5" data-initial-order="4" onclick="openStockDrawer('TTE', 'TotalEnergies SE', 'RUSSELL2000', '71.4%', '6.50%', '%7B%221.%20XGBoost%20%ED%9A%8C%EA%B7%80%22%3A%20%2293%25%22%2C%20%222.%20Surge%20%EB%B6%84%EB%A5%98%EA%B8%B0%22%3A%20%2288%25%22%2C%20%223.%20Lead-Lag%22%3A%20%2273%25%22%2C%20%224.%20VCP%20%ED%8C%A8%ED%84%B4%20%28Rule%29%22%3A%20%2277%25%22%2C%20%225.%20VCP%20ML%22%3A%20%2264%25%22%2C%20%226.%20Strict%20LSTM%22%3A%20%2248%25%22%2C%20%227.%20Stat-Arb%22%3A%20%2213%25%22%2C%20%228.%20Sector%20Rotation%22%3A%20%2252%25%22%2C%20%229.%20RIM%20Valuation%22%3A%20%2250%25%22%2C%20%2210.%20Event-Driven%22%3A%20%2265%25%22%2C%20%2211.%20MQ%20Factor%22%3A%20%2250%25%22%2C%20%2212.%20Options%20IV%20Skew%22%3A%20%2249%25%22%2C%20%2213.%20Order%20Flow%22%3A%20%2289%25%22%2C%20%2214.%20Short-Term%20Reversal%22%3A%20%2218%25%22%2C%20%2215.%20ARM%20Factor%22%3A%20%2234%25%22%2C%20%2216.%20CARD%20Factor%22%3A%20%2247%25%22%2C%20%2217.%20LATR%20Factor%22%3A%20%2253%25%22%2C%20%2218.%20Inst%20%26%20Foreign%20Sector%22%3A%20%2241%25%22%2C%20%2219.%20Supply%20Chain%22%3A%20%2289%25%22%2C%20%2220.%20NLP%20Sentiment%22%3A%20%2280%25%22%2C%20%2221.%20Factor%20Neutralized%22%3A%20%2250%25%22%2C%20%2222.%20Vol%20Targeting%22%3A%20%2267%25%22%2C%20%2223.%20Microstructure%22%3A%20%2288%25%22%2C%20%2224.%20Accruals%20Quality%22%3A%20%2280%25%22%2C%20%2225.%20Short%20Squeeze%22%3A%20%2276%25%22%2C%20%2226.%20Value-Up%20Yield%22%3A%20%2223%25%22%2C%20%2227.%20Trend%20Efficiency%22%3A%20%2240%25%22%2C%20%2228.%20Gamma%20Squeeze%22%3A%20%2298%25%22%2C%20%2229.%20Insider%20Buying%22%3A%20%2288%25%22%2C%20%2230.%20Darkpool%20%26%20HFT%22%3A%20%2253%25%22%2C%20%2231.%20Tone%20Drift%22%3A%20%2268%25%22%2C%20%2232.%20Cross-Asset%20Spillover%22%3A%20%2242%25%22%2C%20%2233.%20Supply%20Chain%20GNN%22%3A%20%2270%25%22%2C%20%2234.%20Range%20Expansion%22%3A%20%2292%25%22%2C%20%2235.%20Dual%20Correction%22%3A%20%2240%25%22%2C%20%2236.%20Index%20Rebalance%22%3A%20%2250%25%22%2C%20%2237.%20Overnight%20Gap%22%3A%20%2218%25%22%7D', 4)" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" title="클릭하여 37대 전략 상세 보기">
+          <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="TTE" onclick="toggleWatchlist('TTE', event)" title="관심종목 등록/해제">⭐</button>#5</td>
+          <td class="symbol sticky-col sticky-symbol"><a href="https://finance.yahoo.com/quote/TTE" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">TTE</a></td>
+          <td class="name sticky-col sticky-name">TotalEnergies SE<span class="row-chevron" aria-hidden="true">›</span></td>
+          <td class="score">71.4%</td>
+          <td class="">6.50%</td>
+          <td class="col-strat col-cat-ai">93%</td>
+          <td class="col-strat col-cat-ai">88%</td>
+          <td class="col-strat col-cat-mom">73%</td>
+          <td class="col-strat col-cat-mom">77%</td>
+          <td class="col-strat col-cat-ai">64%</td>
+          <td class="col-strat col-cat-ai">48%</td>
+          <td class="col-strat col-cat-macro">13%</td>
+          <td class="col-strat col-cat-mom">52%</td>
+          <td class="col-strat col-cat-val">50%</td>
+          <td class="col-strat col-cat-val">65%</td>
+          <td class="col-strat col-cat-mom">50%</td>
+          <td class="col-strat col-cat-macro">49%</td>
+          <td class="col-strat col-cat-flow">89%</td>
+          <td class="col-strat col-cat-mom">18%</td>
+          <td class="col-strat col-cat-val">34%</td>
+          <td class="col-strat col-cat-macro">47%</td>
+          <td class="col-strat col-cat-macro">53%</td>
+          <td class="col-strat col-cat-flow">41%</td>
+          <td class="col-strat col-cat-macro">89%</td>
+          <td class="col-strat col-cat-macro">80%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">67%</td>
+          <td class="col-strat col-cat-flow">88%</td>
+          <td class="col-strat col-cat-val">80%</td>
+          <td class="col-strat col-cat-flow">76%</td>
+          <td class="col-strat col-cat-val">23%</td>
+          <td class="col-strat col-cat-mom">40%</td>
+          <td class="col-strat col-cat-flow">98%</td>
+          <td class="col-strat col-cat-flow">88%</td>
+          <td class="col-strat col-cat-flow">53%</td>
+          <td class="col-strat col-cat-val">68%</td>
+          <td class="col-strat col-cat-macro">42%</td>
+          <td class="col-strat col-cat-macro">70%</td>
+          <td class="col-strat col-cat-mom">92%</td>
+          <td class="col-strat col-cat-mom">40%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-mom">18%</td>
+        </tr>
+        <tr class="clickable-row" data-symbol="MUFG" data-name="Mitsubishi UFJ F" data-initial-rank="6" data-initial-order="5" onclick="openStockDrawer('MUFG', 'Mitsubishi UFJ F', 'RUSSELL2000', '70.9%', '6.11%', '%7B%221.%20XGBoost%20%ED%9A%8C%EA%B7%80%22%3A%20%2266%25%22%2C%20%222.%20Surge%20%EB%B6%84%EB%A5%98%EA%B8%B0%22%3A%20%2243%25%22%2C%20%223.%20Lead-Lag%22%3A%20%2265%25%22%2C%20%224.%20VCP%20%ED%8C%A8%ED%84%B4%20%28Rule%29%22%3A%20%2219%25%22%2C%20%225.%20VCP%20ML%22%3A%20%2219%25%22%2C%20%226.%20Strict%20LSTM%22%3A%20%2261%25%22%2C%20%227.%20Stat-Arb%22%3A%20%2291%25%22%2C%20%228.%20Sector%20Rotation%22%3A%20%2228%25%22%2C%20%229.%20RIM%20Valuation%22%3A%20%2293%25%22%2C%20%2210.%20Event-Driven%22%3A%20%2274%25%22%2C%20%2211.%20MQ%20Factor%22%3A%20%2277%25%22%2C%20%2212.%20Options%20IV%20Skew%22%3A%20%2294%25%22%2C%20%2213.%20Order%20Flow%22%3A%20%2220%25%22%2C%20%2214.%20Short-Term%20Reversal%22%3A%20%2239%25%22%2C%20%2215.%20ARM%20Factor%22%3A%20%2237%25%22%2C%20%2216.%20CARD%20Factor%22%3A%20%2250%25%22%2C%20%2217.%20LATR%20Factor%22%3A%20%2244%25%22%2C%20%2218.%20Inst%20%26%20Foreign%20Sector%22%3A%20%2243%25%22%2C%20%2219.%20Supply%20Chain%22%3A%20%2270%25%22%2C%20%2220.%20NLP%20Sentiment%22%3A%20%2215%25%22%2C%20%2221.%20Factor%20Neutralized%22%3A%20%2250%25%22%2C%20%2222.%20Vol%20Targeting%22%3A%20%2233%25%22%2C%20%2223.%20Microstructure%22%3A%20%2240%25%22%2C%20%2224.%20Accruals%20Quality%22%3A%20%2272%25%22%2C%20%2225.%20Short%20Squeeze%22%3A%20%2277%25%22%2C%20%2226.%20Value-Up%20Yield%22%3A%20%2277%25%22%2C%20%2227.%20Trend%20Efficiency%22%3A%20%2253%25%22%2C%20%2228.%20Gamma%20Squeeze%22%3A%20%2299%25%22%2C%20%2229.%20Insider%20Buying%22%3A%20%2216%25%22%2C%20%2230.%20Darkpool%20%26%20HFT%22%3A%20%2250%25%22%2C%20%2231.%20Tone%20Drift%22%3A%20%2215%25%22%2C%20%2232.%20Cross-Asset%20Spillover%22%3A%20%2252%25%22%2C%20%2233.%20Supply%20Chain%20GNN%22%3A%20%2293%25%22%2C%20%2234.%20Range%20Expansion%22%3A%20%2229%25%22%2C%20%2235.%20Dual%20Correction%22%3A%20%2221%25%22%2C%20%2236.%20Index%20Rebalance%22%3A%20%2250%25%22%2C%20%2237.%20Overnight%20Gap%22%3A%20%2269%25%22%7D', 5)" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" title="클릭하여 37대 전략 상세 보기">
+          <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="MUFG" onclick="toggleWatchlist('MUFG', event)" title="관심종목 등록/해제">⭐</button>#6</td>
+          <td class="symbol sticky-col sticky-symbol"><a href="https://finance.yahoo.com/quote/MUFG" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">MUFG</a></td>
+          <td class="name sticky-col sticky-name">Mitsubishi UFJ F<span class="row-chevron" aria-hidden="true">›</span></td>
+          <td class="score">70.9%</td>
+          <td class="">6.11%</td>
+          <td class="col-strat col-cat-ai">66%</td>
+          <td class="col-strat col-cat-ai">43%</td>
+          <td class="col-strat col-cat-mom">65%</td>
+          <td class="col-strat col-cat-mom">19%</td>
+          <td class="col-strat col-cat-ai">19%</td>
+          <td class="col-strat col-cat-ai">61%</td>
+          <td class="col-strat col-cat-macro">91%</td>
+          <td class="col-strat col-cat-mom">28%</td>
+          <td class="col-strat col-cat-val">93%</td>
+          <td class="col-strat col-cat-val">74%</td>
+          <td class="col-strat col-cat-mom">77%</td>
+          <td class="col-strat col-cat-macro">94%</td>
+          <td class="col-strat col-cat-flow">20%</td>
+          <td class="col-strat col-cat-mom">39%</td>
+          <td class="col-strat col-cat-val">37%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">44%</td>
+          <td class="col-strat col-cat-flow">43%</td>
+          <td class="col-strat col-cat-macro">70%</td>
+          <td class="col-strat col-cat-macro">15%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">33%</td>
+          <td class="col-strat col-cat-flow">40%</td>
+          <td class="col-strat col-cat-val">72%</td>
+          <td class="col-strat col-cat-flow">77%</td>
+          <td class="col-strat col-cat-val">77%</td>
+          <td class="col-strat col-cat-mom">53%</td>
+          <td class="col-strat col-cat-flow">99%</td>
+          <td class="col-strat col-cat-flow">16%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-val">15%</td>
+          <td class="col-strat col-cat-macro">52%</td>
+          <td class="col-strat col-cat-macro">93%</td>
+          <td class="col-strat col-cat-mom">29%</td>
+          <td class="col-strat col-cat-mom">21%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-mom">69%</td>
+        </tr>
+        <tr class="clickable-row" data-symbol="TM" data-name="TOYOTA MOTOR COR" data-initial-rank="7" data-initial-order="6" onclick="openStockDrawer('TM', 'TOYOTA MOTOR COR', 'RUSSELL2000', '66.1%', '4.27%', '%7B%221.%20XGBoost%20%ED%9A%8C%EA%B7%80%22%3A%20%2281%25%22%2C%20%222.%20Surge%20%EB%B6%84%EB%A5%98%EA%B8%B0%22%3A%20%2272%25%22%2C%20%223.%20Lead-Lag%22%3A%20%2273%25%22%2C%20%224.%20VCP%20%ED%8C%A8%ED%84%B4%20%28Rule%29%22%3A%20%2278%25%22%2C%20%225.%20VCP%20ML%22%3A%20%2250%25%22%2C%20%226.%20Strict%20LSTM%22%3A%20%2230%25%22%2C%20%227.%20Stat-Arb%22%3A%20%2249%25%22%2C%20%228.%20Sector%20Rotation%22%3A%20%2262%25%22%2C%20%229.%20RIM%20Valuation%22%3A%20%22100%25%22%2C%20%2210.%20Event-Driven%22%3A%20%2257%25%22%2C%20%2211.%20MQ%20Factor%22%3A%20%2238%25%22%2C%20%2212.%20Options%20IV%20Skew%22%3A%20%2245%25%22%2C%20%2213.%20Order%20Flow%22%3A%20%2276%25%22%2C%20%2214.%20Short-Term%20Reversal%22%3A%20%2216%25%22%2C%20%2215.%20ARM%20Factor%22%3A%20%2246%25%22%2C%20%2216.%20CARD%20Factor%22%3A%20%2243%25%22%2C%20%2217.%20LATR%20Factor%22%3A%20%2217%25%22%2C%20%2218.%20Inst%20%26%20Foreign%20Sector%22%3A%20%2279%25%22%2C%20%2219.%20Supply%20Chain%22%3A%20%2262%25%22%2C%20%2220.%20NLP%20Sentiment%22%3A%20%2246%25%22%2C%20%2221.%20Factor%20Neutralized%22%3A%20%2250%25%22%2C%20%2222.%20Vol%20Targeting%22%3A%20%2285%25%22%2C%20%2223.%20Microstructure%22%3A%20%2274%25%22%2C%20%2224.%20Accruals%20Quality%22%3A%20%225%25%22%2C%20%2225.%20Short%20Squeeze%22%3A%20%2229%25%22%2C%20%2226.%20Value-Up%20Yield%22%3A%20%2230%25%22%2C%20%2227.%20Trend%20Efficiency%22%3A%20%2251%25%22%2C%20%2228.%20Gamma%20Squeeze%22%3A%20%2248%25%22%2C%20%2229.%20Insider%20Buying%22%3A%20%2298%25%22%2C%20%2230.%20Darkpool%20%26%20HFT%22%3A%20%2246%25%22%2C%20%2231.%20Tone%20Drift%22%3A%20%2248%25%22%2C%20%2232.%20Cross-Asset%20Spillover%22%3A%20%2251%25%22%2C%20%2233.%20Supply%20Chain%20GNN%22%3A%20%2261%25%22%2C%20%2234.%20Range%20Expansion%22%3A%20%2241%25%22%2C%20%2235.%20Dual%20Correction%22%3A%20%2297%25%22%2C%20%2236.%20Index%20Rebalance%22%3A%20%2250%25%22%2C%20%2237.%20Overnight%20Gap%22%3A%20%2250%25%22%7D', 6)" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" title="클릭하여 37대 전략 상세 보기">
+          <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="TM" onclick="toggleWatchlist('TM', event)" title="관심종목 등록/해제">⭐</button>#7</td>
+          <td class="symbol sticky-col sticky-symbol"><a href="https://finance.yahoo.com/quote/TM" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">TM</a></td>
+          <td class="name sticky-col sticky-name">TOYOTA MOTOR COR<span class="row-chevron" aria-hidden="true">›</span></td>
+          <td class="score">66.1%</td>
+          <td class="">4.27%</td>
+          <td class="col-strat col-cat-ai">81%</td>
+          <td class="col-strat col-cat-ai">72%</td>
+          <td class="col-strat col-cat-mom">73%</td>
+          <td class="col-strat col-cat-mom">78%</td>
+          <td class="col-strat col-cat-ai">50%</td>
+          <td class="col-strat col-cat-ai">30%</td>
+          <td class="col-strat col-cat-macro">49%</td>
+          <td class="col-strat col-cat-mom">62%</td>
+          <td class="col-strat col-cat-val">100%</td>
+          <td class="col-strat col-cat-val">57%</td>
+          <td class="col-strat col-cat-mom">38%</td>
+          <td class="col-strat col-cat-macro">45%</td>
+          <td class="col-strat col-cat-flow">76%</td>
+          <td class="col-strat col-cat-mom">16%</td>
+          <td class="col-strat col-cat-val">46%</td>
+          <td class="col-strat col-cat-macro">43%</td>
+          <td class="col-strat col-cat-macro">17%</td>
+          <td class="col-strat col-cat-flow">79%</td>
+          <td class="col-strat col-cat-macro">62%</td>
+          <td class="col-strat col-cat-macro">46%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">85%</td>
+          <td class="col-strat col-cat-flow">74%</td>
+          <td class="col-strat col-cat-val">5%</td>
+          <td class="col-strat col-cat-flow">29%</td>
+          <td class="col-strat col-cat-val">30%</td>
+          <td class="col-strat col-cat-mom">51%</td>
+          <td class="col-strat col-cat-flow">48%</td>
+          <td class="col-strat col-cat-flow">98%</td>
+          <td class="col-strat col-cat-flow">46%</td>
+          <td class="col-strat col-cat-val">48%</td>
+          <td class="col-strat col-cat-macro">51%</td>
+          <td class="col-strat col-cat-macro">61%</td>
+          <td class="col-strat col-cat-mom">41%</td>
+          <td class="col-strat col-cat-mom">97%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-mom">50%</td>
+        </tr>
+        <tr class="clickable-row" data-symbol="SAP" data-name="SAP SE ADR" data-initial-rank="8" data-initial-order="7" onclick="openStockDrawer('SAP', 'SAP SE ADR', 'RUSSELL2000', '63.7%', '3.53%', '%7B%221.%20XGBoost%20%ED%9A%8C%EA%B7%80%22%3A%20%2267%25%22%2C%20%222.%20Surge%20%EB%B6%84%EB%A5%98%EA%B8%B0%22%3A%20%2272%25%22%2C%20%223.%20Lead-Lag%22%3A%20%2285%25%22%2C%20%224.%20VCP%20%ED%8C%A8%ED%84%B4%20%28Rule%29%22%3A%20%2244%25%22%2C%20%225.%20VCP%20ML%22%3A%20%2239%25%22%2C%20%226.%20Strict%20LSTM%22%3A%20%2233%25%22%2C%20%227.%20Stat-Arb%22%3A%20%227%25%22%2C%20%228.%20Sector%20Rotation%22%3A%20%2267%25%22%2C%20%229.%20RIM%20Valuation%22%3A%20%2265%25%22%2C%20%2210.%20Event-Driven%22%3A%20%2262%25%22%2C%20%2211.%20MQ%20Factor%22%3A%20%2236%25%22%2C%20%2212.%20Options%20IV%20Skew%22%3A%20%224%25%22%2C%20%2213.%20Order%20Flow%22%3A%20%2270%25%22%2C%20%2214.%20Short-Term%20Reversal%22%3A%20%2280%25%22%2C%20%2215.%20ARM%20Factor%22%3A%20%2288%25%22%2C%20%2216.%20CARD%20Factor%22%3A%20%2250%25%22%2C%20%2217.%20LATR%20Factor%22%3A%20%2223%25%22%2C%20%2218.%20Inst%20%26%20Foreign%20Sector%22%3A%20%2239%25%22%2C%20%2219.%20Supply%20Chain%22%3A%20%2293%25%22%2C%20%2220.%20NLP%20Sentiment%22%3A%20%2245%25%22%2C%20%2221.%20Factor%20Neutralized%22%3A%20%2250%25%22%2C%20%2222.%20Vol%20Targeting%22%3A%20%2224%25%22%2C%20%2223.%20Microstructure%22%3A%20%2263%25%22%2C%20%2224.%20Accruals%20Quality%22%3A%20%2235%25%22%2C%20%2225.%20Short%20Squeeze%22%3A%20%2251%25%22%2C%20%2226.%20Value-Up%20Yield%22%3A%20%2212%25%22%2C%20%2227.%20Trend%20Efficiency%22%3A%20%2250%25%22%2C%20%2228.%20Gamma%20Squeeze%22%3A%20%2285%25%22%2C%20%2229.%20Insider%20Buying%22%3A%20%2247%25%22%2C%20%2230.%20Darkpool%20%26%20HFT%22%3A%20%2252%25%22%2C%20%2231.%20Tone%20Drift%22%3A%20%2246%25%22%2C%20%2232.%20Cross-Asset%20Spillover%22%3A%20%2256%25%22%2C%20%2233.%20Supply%20Chain%20GNN%22%3A%20%2290%25%22%2C%20%2234.%20Range%20Expansion%22%3A%20%22100%25%22%2C%20%2235.%20Dual%20Correction%22%3A%20%2256%25%22%2C%20%2236.%20Index%20Rebalance%22%3A%20%2250%25%22%2C%20%2237.%20Overnight%20Gap%22%3A%20%223%25%22%7D', 7)" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" title="클릭하여 37대 전략 상세 보기">
+          <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="SAP" onclick="toggleWatchlist('SAP', event)" title="관심종목 등록/해제">⭐</button>#8</td>
+          <td class="symbol sticky-col sticky-symbol"><a href="https://finance.yahoo.com/quote/SAP" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">SAP</a></td>
+          <td class="name sticky-col sticky-name">SAP SE ADR<span class="row-chevron" aria-hidden="true">›</span></td>
+          <td class="score">63.7%</td>
+          <td class="">3.53%</td>
+          <td class="col-strat col-cat-ai">67%</td>
+          <td class="col-strat col-cat-ai">72%</td>
+          <td class="col-strat col-cat-mom">85%</td>
+          <td class="col-strat col-cat-mom">44%</td>
+          <td class="col-strat col-cat-ai">39%</td>
+          <td class="col-strat col-cat-ai">33%</td>
+          <td class="col-strat col-cat-macro">7%</td>
+          <td class="col-strat col-cat-mom">67%</td>
+          <td class="col-strat col-cat-val">65%</td>
+          <td class="col-strat col-cat-val">62%</td>
+          <td class="col-strat col-cat-mom">36%</td>
+          <td class="col-strat col-cat-macro">4%</td>
+          <td class="col-strat col-cat-flow">70%</td>
+          <td class="col-strat col-cat-mom">80%</td>
+          <td class="col-strat col-cat-val">88%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">23%</td>
+          <td class="col-strat col-cat-flow">39%</td>
+          <td class="col-strat col-cat-macro">93%</td>
+          <td class="col-strat col-cat-macro">45%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">24%</td>
+          <td class="col-strat col-cat-flow">63%</td>
+          <td class="col-strat col-cat-val">35%</td>
+          <td class="col-strat col-cat-flow">51%</td>
+          <td class="col-strat col-cat-val">12%</td>
+          <td class="col-strat col-cat-mom">50%</td>
+          <td class="col-strat col-cat-flow">85%</td>
+          <td class="col-strat col-cat-flow">47%</td>
+          <td class="col-strat col-cat-flow">52%</td>
+          <td class="col-strat col-cat-val">46%</td>
+          <td class="col-strat col-cat-macro">56%</td>
+          <td class="col-strat col-cat-macro">90%</td>
+          <td class="col-strat col-cat-mom">100%</td>
+          <td class="col-strat col-cat-mom">56%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-mom">3%</td>
+        </tr>
+        <tr class="clickable-row" data-symbol="SHEL" data-name="Shell PLC ADR" data-initial-rank="9" data-initial-order="8" onclick="openStockDrawer('SHEL', 'Shell PLC ADR', 'RUSSELL2000', '61.8%', '2.83%', '%7B%221.%20XGBoost%20%ED%9A%8C%EA%B7%80%22%3A%20%2249%25%22%2C%20%222.%20Surge%20%EB%B6%84%EB%A5%98%EA%B8%B0%22%3A%20%2237%25%22%2C%20%223.%20Lead-Lag%22%3A%20%2224%25%22%2C%20%224.%20VCP%20%ED%8C%A8%ED%84%B4%20%28Rule%29%22%3A%20%2222%25%22%2C%20%225.%20VCP%20ML%22%3A%20%2232%25%22%2C%20%226.%20Strict%20LSTM%22%3A%20%2226%25%22%2C%20%227.%20Stat-Arb%22%3A%20%2246%25%22%2C%20%228.%20Sector%20Rotation%22%3A%20%2254%25%22%2C%20%229.%20RIM%20Valuation%22%3A%20%2252%25%22%2C%20%2210.%20Event-Driven%22%3A%20%2233%25%22%2C%20%2211.%20MQ%20Factor%22%3A%20%2234%25%22%2C%20%2212.%20Options%20IV%20Skew%22%3A%20%2272%25%22%2C%20%2213.%20Order%20Flow%22%3A%20%2231%25%22%2C%20%2214.%20Short-Term%20Reversal%22%3A%20%2228%25%22%2C%20%2215.%20ARM%20Factor%22%3A%20%22100%25%22%2C%20%2216.%20CARD%20Factor%22%3A%20%2254%25%22%2C%20%2217.%20LATR%20Factor%22%3A%20%2278%25%22%2C%20%2218.%20Inst%20%26%20Foreign%20Sector%22%3A%20%2247%25%22%2C%20%2219.%20Supply%20Chain%22%3A%20%2221%25%22%2C%20%2220.%20NLP%20Sentiment%22%3A%20%2255%25%22%2C%20%2221.%20Factor%20Neutralized%22%3A%20%2250%25%22%2C%20%2222.%20Vol%20Targeting%22%3A%20%2255%25%22%2C%20%2223.%20Microstructure%22%3A%20%2250%25%22%2C%20%2224.%20Accruals%20Quality%22%3A%20%2297%25%22%2C%20%2225.%20Short%20Squeeze%22%3A%20%2215%25%22%2C%20%2226.%20Value-Up%20Yield%22%3A%20%2263%25%22%2C%20%2227.%20Trend%20Efficiency%22%3A%20%2255%25%22%2C%20%2228.%20Gamma%20Squeeze%22%3A%20%2237%25%22%2C%20%2229.%20Insider%20Buying%22%3A%20%2280%25%22%2C%20%2230.%20Darkpool%20%26%20HFT%22%3A%20%2250%25%22%2C%20%2231.%20Tone%20Drift%22%3A%20%2252%25%22%2C%20%2232.%20Cross-Asset%20Spillover%22%3A%20%2249%25%22%2C%20%2233.%20Supply%20Chain%20GNN%22%3A%20%2256%25%22%2C%20%2234.%20Range%20Expansion%22%3A%20%2270%25%22%2C%20%2235.%20Dual%20Correction%22%3A%20%2289%25%22%2C%20%2236.%20Index%20Rebalance%22%3A%20%2250%25%22%2C%20%2237.%20Overnight%20Gap%22%3A%20%2287%25%22%7D', 8)" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" title="클릭하여 37대 전략 상세 보기">
+          <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="SHEL" onclick="toggleWatchlist('SHEL', event)" title="관심종목 등록/해제">⭐</button>#9</td>
+          <td class="symbol sticky-col sticky-symbol"><a href="https://finance.yahoo.com/quote/SHEL" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">SHEL</a></td>
+          <td class="name sticky-col sticky-name">Shell PLC ADR<span class="row-chevron" aria-hidden="true">›</span></td>
+          <td class="score">61.8%</td>
+          <td class="">2.83%</td>
+          <td class="col-strat col-cat-ai">49%</td>
+          <td class="col-strat col-cat-ai">37%</td>
+          <td class="col-strat col-cat-mom">24%</td>
+          <td class="col-strat col-cat-mom">22%</td>
+          <td class="col-strat col-cat-ai">32%</td>
+          <td class="col-strat col-cat-ai">26%</td>
+          <td class="col-strat col-cat-macro">46%</td>
+          <td class="col-strat col-cat-mom">54%</td>
+          <td class="col-strat col-cat-val">52%</td>
+          <td class="col-strat col-cat-val">33%</td>
+          <td class="col-strat col-cat-mom">34%</td>
+          <td class="col-strat col-cat-macro">72%</td>
+          <td class="col-strat col-cat-flow">31%</td>
+          <td class="col-strat col-cat-mom">28%</td>
+          <td class="col-strat col-cat-val">100%</td>
+          <td class="col-strat col-cat-macro">54%</td>
+          <td class="col-strat col-cat-macro">78%</td>
+          <td class="col-strat col-cat-flow">47%</td>
+          <td class="col-strat col-cat-macro">21%</td>
+          <td class="col-strat col-cat-macro">55%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">55%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-val">97%</td>
+          <td class="col-strat col-cat-flow">15%</td>
+          <td class="col-strat col-cat-val">63%</td>
+          <td class="col-strat col-cat-mom">55%</td>
+          <td class="col-strat col-cat-flow">37%</td>
+          <td class="col-strat col-cat-flow">80%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-val">52%</td>
+          <td class="col-strat col-cat-macro">49%</td>
+          <td class="col-strat col-cat-macro">56%</td>
+          <td class="col-strat col-cat-mom">70%</td>
+          <td class="col-strat col-cat-mom">89%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-mom">87%</td>
+        </tr>
+        <tr class="clickable-row" data-symbol="BABA" data-name="Alibaba Group Ho" data-initial-rank="10" data-initial-order="9" onclick="openStockDrawer('BABA', 'Alibaba Group Ho', 'RUSSELL2000', '57.6%', '1.51%', '%7B%221.%20XGBoost%20%ED%9A%8C%EA%B7%80%22%3A%20%2252%25%22%2C%20%222.%20Surge%20%EB%B6%84%EB%A5%98%EA%B8%B0%22%3A%20%2257%25%22%2C%20%223.%20Lead-Lag%22%3A%20%2236%25%22%2C%20%224.%20VCP%20%ED%8C%A8%ED%84%B4%20%28Rule%29%22%3A%20%2235%25%22%2C%20%225.%20VCP%20ML%22%3A%20%2226%25%22%2C%20%226.%20Strict%20LSTM%22%3A%20%2238%25%22%2C%20%227.%20Stat-Arb%22%3A%20%2291%25%22%2C%20%228.%20Sector%20Rotation%22%3A%20%2226%25%22%2C%20%229.%20RIM%20Valuation%22%3A%20%2280%25%22%2C%20%2210.%20Event-Driven%22%3A%20%2222%25%22%2C%20%2211.%20MQ%20Factor%22%3A%20%2227%25%22%2C%20%2212.%20Options%20IV%20Skew%22%3A%20%2239%25%22%2C%20%2213.%20Order%20Flow%22%3A%20%2226%25%22%2C%20%2214.%20Short-Term%20Reversal%22%3A%20%2245%25%22%2C%20%2215.%20ARM%20Factor%22%3A%20%220%25%22%2C%20%2216.%20CARD%20Factor%22%3A%20%2263%25%22%2C%20%2217.%20LATR%20Factor%22%3A%20%2290%25%22%2C%20%2218.%20Inst%20%26%20Foreign%20Sector%22%3A%20%2256%25%22%2C%20%2219.%20Supply%20Chain%22%3A%20%2236%25%22%2C%20%2220.%20NLP%20Sentiment%22%3A%20%2234%25%22%2C%20%2221.%20Factor%20Neutralized%22%3A%20%2250%25%22%2C%20%2222.%20Vol%20Targeting%22%3A%20%2241%25%22%2C%20%2223.%20Microstructure%22%3A%20%2250%25%22%2C%20%2224.%20Accruals%20Quality%22%3A%20%2239%25%22%2C%20%2225.%20Short%20Squeeze%22%3A%20%227%25%22%2C%20%2226.%20Value-Up%20Yield%22%3A%20%2284%25%22%2C%20%2227.%20Trend%20Efficiency%22%3A%20%2243%25%22%2C%20%2228.%20Gamma%20Squeeze%22%3A%20%2231%25%22%2C%20%2229.%20Insider%20Buying%22%3A%20%2248%25%22%2C%20%2230.%20Darkpool%20%26%20HFT%22%3A%20%2247%25%22%2C%20%2231.%20Tone%20Drift%22%3A%20%2238%25%22%2C%20%2232.%20Cross-Asset%20Spillover%22%3A%20%2247%25%22%2C%20%2233.%20Supply%20Chain%20GNN%22%3A%20%2253%25%22%2C%20%2234.%20Range%20Expansion%22%3A%20%2299%25%22%2C%20%2235.%20Dual%20Correction%22%3A%20%2215%25%22%2C%20%2236.%20Index%20Rebalance%22%3A%20%2250%25%22%2C%20%2237.%20Overnight%20Gap%22%3A%20%2244%25%22%7D', 9)" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" title="클릭하여 37대 전략 상세 보기">
+          <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="BABA" onclick="toggleWatchlist('BABA', event)" title="관심종목 등록/해제">⭐</button>#10</td>
+          <td class="symbol sticky-col sticky-symbol"><a href="https://finance.yahoo.com/quote/BABA" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">BABA</a></td>
+          <td class="name sticky-col sticky-name">Alibaba Group Ho<span class="row-chevron" aria-hidden="true">›</span></td>
+          <td class="score">57.6%</td>
+          <td class="">1.51%</td>
+          <td class="col-strat col-cat-ai">52%</td>
+          <td class="col-strat col-cat-ai">57%</td>
+          <td class="col-strat col-cat-mom">36%</td>
+          <td class="col-strat col-cat-mom">35%</td>
+          <td class="col-strat col-cat-ai">26%</td>
+          <td class="col-strat col-cat-ai">38%</td>
+          <td class="col-strat col-cat-macro">91%</td>
+          <td class="col-strat col-cat-mom">26%</td>
+          <td class="col-strat col-cat-val">80%</td>
+          <td class="col-strat col-cat-val">22%</td>
+          <td class="col-strat col-cat-mom">27%</td>
+          <td class="col-strat col-cat-macro">39%</td>
+          <td class="col-strat col-cat-flow">26%</td>
+          <td class="col-strat col-cat-mom">45%</td>
+          <td class="col-strat col-cat-val">0%</td>
+          <td class="col-strat col-cat-macro">63%</td>
+          <td class="col-strat col-cat-macro">90%</td>
+          <td class="col-strat col-cat-flow">56%</td>
+          <td class="col-strat col-cat-macro">36%</td>
+          <td class="col-strat col-cat-macro">34%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">41%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-val">39%</td>
+          <td class="col-strat col-cat-flow">7%</td>
+          <td class="col-strat col-cat-val">84%</td>
+          <td class="col-strat col-cat-mom">43%</td>
+          <td class="col-strat col-cat-flow">31%</td>
+          <td class="col-strat col-cat-flow">48%</td>
+          <td class="col-strat col-cat-flow">47%</td>
+          <td class="col-strat col-cat-val">38%</td>
+          <td class="col-strat col-cat-macro">47%</td>
+          <td class="col-strat col-cat-macro">53%</td>
+          <td class="col-strat col-cat-mom">99%</td>
+          <td class="col-strat col-cat-mom">15%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-mom">44%</td>
+        </tr>
+        <tr class="clickable-row" data-symbol="NVS" data-name="Novartis AG ADR" data-initial-rank="11" data-initial-order="10" onclick="openStockDrawer('NVS', 'Novartis AG ADR', 'RUSSELL2000', '56.7%', '1.24%', '%7B%221.%20XGBoost%20%ED%9A%8C%EA%B7%80%22%3A%20%2238%25%22%2C%20%222.%20Surge%20%EB%B6%84%EB%A5%98%EA%B8%B0%22%3A%20%2215%25%22%2C%20%223.%20Lead-Lag%22%3A%20%2268%25%22%2C%20%224.%20VCP%20%ED%8C%A8%ED%84%B4%20%28Rule%29%22%3A%20%2284%25%22%2C%20%225.%20VCP%20ML%22%3A%20%2243%25%22%2C%20%226.%20Strict%20LSTM%22%3A%20%2271%25%22%2C%20%227.%20Stat-Arb%22%3A%20%2254%25%22%2C%20%228.%20Sector%20Rotation%22%3A%20%2220%25%22%2C%20%229.%20RIM%20Valuation%22%3A%20%2253%25%22%2C%20%2210.%20Event-Driven%22%3A%20%2261%25%22%2C%20%2211.%20MQ%20Factor%22%3A%20%2252%25%22%2C%20%2212.%20Options%20IV%20Skew%22%3A%20%2287%25%22%2C%20%2213.%20Order%20Flow%22%3A%20%2224%25%22%2C%20%2214.%20Short-Term%20Reversal%22%3A%20%2279%25%22%2C%20%2215.%20ARM%20Factor%22%3A%20%2247%25%22%2C%20%2216.%20CARD%20Factor%22%3A%20%2250%25%22%2C%20%2217.%20LATR%20Factor%22%3A%20%2285%25%22%2C%20%2218.%20Inst%20%26%20Foreign%20Sector%22%3A%20%2219%25%22%2C%20%2219.%20Supply%20Chain%22%3A%20%2264%25%22%2C%20%2220.%20NLP%20Sentiment%22%3A%20%2230%25%22%2C%20%2221.%20Factor%20Neutralized%22%3A%20%2250%25%22%2C%20%2222.%20Vol%20Targeting%22%3A%20%2218%25%22%2C%20%2223.%20Microstructure%22%3A%20%2233%25%22%2C%20%2224.%20Accruals%20Quality%22%3A%20%2295%25%22%2C%20%2225.%20Short%20Squeeze%22%3A%20%2265%25%22%2C%20%2226.%20Value-Up%20Yield%22%3A%20%2216%25%22%2C%20%2227.%20Trend%20Efficiency%22%3A%20%2252%25%22%2C%20%2228.%20Gamma%20Squeeze%22%3A%20%2265%25%22%2C%20%2229.%20Insider%20Buying%22%3A%20%2219%25%22%2C%20%2230.%20Darkpool%20%26%20HFT%22%3A%20%2249%25%22%2C%20%2231.%20Tone%20Drift%22%3A%20%2229%25%22%2C%20%2232.%20Cross-Asset%20Spillover%22%3A%20%2257%25%22%2C%20%2233.%20Supply%20Chain%20GNN%22%3A%20%22100%25%22%2C%20%2234.%20Range%20Expansion%22%3A%20%2280%25%22%2C%20%2235.%20Dual%20Correction%22%3A%20%2225%25%22%2C%20%2236.%20Index%20Rebalance%22%3A%20%2250%25%22%2C%20%2237.%20Overnight%20Gap%22%3A%20%2263%25%22%7D', 10)" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" title="클릭하여 37대 전략 상세 보기">
+          <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="NVS" onclick="toggleWatchlist('NVS', event)" title="관심종목 등록/해제">⭐</button>#11</td>
+          <td class="symbol sticky-col sticky-symbol"><a href="https://finance.yahoo.com/quote/NVS" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">NVS</a></td>
+          <td class="name sticky-col sticky-name">Novartis AG ADR<span class="row-chevron" aria-hidden="true">›</span></td>
+          <td class="score">56.7%</td>
+          <td class="">1.24%</td>
+          <td class="col-strat col-cat-ai">38%</td>
+          <td class="col-strat col-cat-ai">15%</td>
+          <td class="col-strat col-cat-mom">68%</td>
+          <td class="col-strat col-cat-mom">84%</td>
+          <td class="col-strat col-cat-ai">43%</td>
+          <td class="col-strat col-cat-ai">71%</td>
+          <td class="col-strat col-cat-macro">54%</td>
+          <td class="col-strat col-cat-mom">20%</td>
+          <td class="col-strat col-cat-val">53%</td>
+          <td class="col-strat col-cat-val">61%</td>
+          <td class="col-strat col-cat-mom">52%</td>
+          <td class="col-strat col-cat-macro">87%</td>
+          <td class="col-strat col-cat-flow">24%</td>
+          <td class="col-strat col-cat-mom">79%</td>
+          <td class="col-strat col-cat-val">47%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">85%</td>
+          <td class="col-strat col-cat-flow">19%</td>
+          <td class="col-strat col-cat-macro">64%</td>
+          <td class="col-strat col-cat-macro">30%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">18%</td>
+          <td class="col-strat col-cat-flow">33%</td>
+          <td class="col-strat col-cat-val">95%</td>
+          <td class="col-strat col-cat-flow">65%</td>
+          <td class="col-strat col-cat-val">16%</td>
+          <td class="col-strat col-cat-mom">52%</td>
+          <td class="col-strat col-cat-flow">65%</td>
+          <td class="col-strat col-cat-flow">19%</td>
+          <td class="col-strat col-cat-flow">49%</td>
+          <td class="col-strat col-cat-val">29%</td>
+          <td class="col-strat col-cat-macro">57%</td>
+          <td class="col-strat col-cat-macro">100%</td>
+          <td class="col-strat col-cat-mom">80%</td>
+          <td class="col-strat col-cat-mom">25%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-mom">63%</td>
+        </tr>
+        <tr class="clickable-row" data-symbol="TD" data-name="Toronto-dominion" data-initial-rank="12" data-initial-order="11" onclick="openStockDrawer('TD', 'Toronto-dominion', 'RUSSELL2000', '54.5%', '0.00%', '%7B%221.%20XGBoost%20%ED%9A%8C%EA%B7%80%22%3A%20%2256%25%22%2C%20%222.%20Surge%20%EB%B6%84%EB%A5%98%EA%B8%B0%22%3A%20%2235%25%22%2C%20%223.%20Lead-Lag%22%3A%20%2218%25%22%2C%20%224.%20VCP%20%ED%8C%A8%ED%84%B4%20%28Rule%29%22%3A%20%2225%25%22%2C%20%225.%20VCP%20ML%22%3A%20%2230%25%22%2C%20%226.%20Strict%20LSTM%22%3A%20%2228%25%22%2C%20%227.%20Stat-Arb%22%3A%20%2251%25%22%2C%20%228.%20Sector%20Rotation%22%3A%20%2223%25%22%2C%20%229.%20RIM%20Valuation%22%3A%20%2256%25%22%2C%20%2210.%20Event-Driven%22%3A%20%2267%25%22%2C%20%2211.%20MQ%20Factor%22%3A%20%2240%25%22%2C%20%2212.%20Options%20IV%20Skew%22%3A%20%2290%25%22%2C%20%2213.%20Order%20Flow%22%3A%20%2215%25%22%2C%20%2214.%20Short-Term%20Reversal%22%3A%20%2257%25%22%2C%20%2215.%20ARM%20Factor%22%3A%20%2271%25%22%2C%20%2216.%20CARD%20Factor%22%3A%20%2253%25%22%2C%20%2217.%20LATR%20Factor%22%3A%20%2276%25%22%2C%20%2218.%20Inst%20%26%20Foreign%20Sector%22%3A%20%229%25%22%2C%20%2219.%20Supply%20Chain%22%3A%20%2216%25%22%2C%20%2220.%20NLP%20Sentiment%22%3A%20%2217%25%22%2C%20%2221.%20Factor%20Neutralized%22%3A%20%2250%25%22%2C%20%2222.%20Vol%20Targeting%22%3A%20%2260%25%22%2C%20%2223.%20Microstructure%22%3A%20%2223%25%22%2C%20%2224.%20Accruals%20Quality%22%3A%20%2229%25%22%2C%20%2225.%20Short%20Squeeze%22%3A%20%2243%25%22%2C%20%2226.%20Value-Up%20Yield%22%3A%20%2253%25%22%2C%20%2227.%20Trend%20Efficiency%22%3A%20%2255%25%22%2C%20%2228.%20Gamma%20Squeeze%22%3A%20%2224%25%22%2C%20%2229.%20Insider%20Buying%22%3A%20%2228%25%22%2C%20%2230.%20Darkpool%20%26%20HFT%22%3A%20%2251%25%22%2C%20%2231.%20Tone%20Drift%22%3A%20%2217%25%22%2C%20%2232.%20Cross-Asset%20Spillover%22%3A%20%2250%25%22%2C%20%2233.%20Supply%20Chain%20GNN%22%3A%20%2251%25%22%2C%20%2234.%20Range%20Expansion%22%3A%20%2223%25%22%2C%20%2235.%20Dual%20Correction%22%3A%20%2229%25%22%2C%20%2236.%20Index%20Rebalance%22%3A%20%2250%25%22%2C%20%2237.%20Overnight%20Gap%22%3A%20%2293%25%22%7D', 11)" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" title="클릭하여 37대 전략 상세 보기">
+          <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="TD" onclick="toggleWatchlist('TD', event)" title="관심종목 등록/해제">⭐</button>#12</td>
+          <td class="symbol sticky-col sticky-symbol"><a href="https://finance.yahoo.com/quote/TD" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">TD</a></td>
+          <td class="name sticky-col sticky-name">Toronto-dominion<span class="row-chevron" aria-hidden="true">›</span></td>
+          <td class="score">54.5%</td>
+          <td class="">0.00%</td>
+          <td class="col-strat col-cat-ai">56%</td>
+          <td class="col-strat col-cat-ai">35%</td>
+          <td class="col-strat col-cat-mom">18%</td>
+          <td class="col-strat col-cat-mom">25%</td>
+          <td class="col-strat col-cat-ai">30%</td>
+          <td class="col-strat col-cat-ai">28%</td>
+          <td class="col-strat col-cat-macro">51%</td>
+          <td class="col-strat col-cat-mom">23%</td>
+          <td class="col-strat col-cat-val">56%</td>
+          <td class="col-strat col-cat-val">67%</td>
+          <td class="col-strat col-cat-mom">40%</td>
+          <td class="col-strat col-cat-macro">90%</td>
+          <td class="col-strat col-cat-flow">15%</td>
+          <td class="col-strat col-cat-mom">57%</td>
+          <td class="col-strat col-cat-val">71%</td>
+          <td class="col-strat col-cat-macro">53%</td>
+          <td class="col-strat col-cat-macro">76%</td>
+          <td class="col-strat col-cat-flow">9%</td>
+          <td class="col-strat col-cat-macro">16%</td>
+          <td class="col-strat col-cat-macro">17%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">60%</td>
+          <td class="col-strat col-cat-flow">23%</td>
+          <td class="col-strat col-cat-val">29%</td>
+          <td class="col-strat col-cat-flow">43%</td>
+          <td class="col-strat col-cat-val">53%</td>
+          <td class="col-strat col-cat-mom">55%</td>
+          <td class="col-strat col-cat-flow">24%</td>
+          <td class="col-strat col-cat-flow">28%</td>
+          <td class="col-strat col-cat-flow">51%</td>
+          <td class="col-strat col-cat-val">17%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">51%</td>
+          <td class="col-strat col-cat-mom">23%</td>
+          <td class="col-strat col-cat-mom">29%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-mom">93%</td>
+        </tr>
+        <tr class="clickable-row" data-symbol="SAN" data-name="Banco Santander" data-initial-rank="13" data-initial-order="12" onclick="openStockDrawer('SAN', 'Banco Santander', 'RUSSELL2000', '52.4%', '0.00%', '%7B%221.%20XGBoost%20%ED%9A%8C%EA%B7%80%22%3A%20%2225%25%22%2C%20%222.%20Surge%20%EB%B6%84%EB%A5%98%EA%B8%B0%22%3A%20%228%25%22%2C%20%223.%20Lead-Lag%22%3A%20%2275%25%22%2C%20%224.%20VCP%20%ED%8C%A8%ED%84%B4%20%28Rule%29%22%3A%20%2233%25%22%2C%20%225.%20VCP%20ML%22%3A%20%2228%25%22%2C%20%226.%20Strict%20LSTM%22%3A%20%2256%25%22%2C%20%227.%20Stat-Arb%22%3A%20%2293%25%22%2C%20%228.%20Sector%20Rotation%22%3A%20%2210%25%22%2C%20%229.%20RIM%20Valuation%22%3A%20%2248%25%22%2C%20%2210.%20Event-Driven%22%3A%20%2256%25%22%2C%20%2211.%20MQ%20Factor%22%3A%20%2241%25%22%2C%20%2212.%20Options%20IV%20Skew%22%3A%20%2288%25%22%2C%20%2213.%20Order%20Flow%22%3A%20%2211%25%22%2C%20%2214.%20Short-Term%20Reversal%22%3A%20%2263%25%22%2C%20%2215.%20ARM%20Factor%22%3A%20%221%25%22%2C%20%2216.%20CARD%20Factor%22%3A%20%2249%25%22%2C%20%2217.%20LATR%20Factor%22%3A%20%2296%25%22%2C%20%2218.%20Inst%20%26%20Foreign%20Sector%22%3A%20%226%25%22%2C%20%2219.%20Supply%20Chain%22%3A%20%2294%25%22%2C%20%2220.%20NLP%20Sentiment%22%3A%20%2214%25%22%2C%20%2221.%20Factor%20Neutralized%22%3A%20%2250%25%22%2C%20%2222.%20Vol%20Targeting%22%3A%20%2212%25%22%2C%20%2223.%20Microstructure%22%3A%20%2218%25%22%2C%20%2224.%20Accruals%20Quality%22%3A%20%2275%25%22%2C%20%2225.%20Short%20Squeeze%22%3A%20%2215%25%22%2C%20%2226.%20Value-Up%20Yield%22%3A%20%2223%25%22%2C%20%2227.%20Trend%20Efficiency%22%3A%20%2251%25%22%2C%20%2228.%20Gamma%20Squeeze%22%3A%20%2229%25%22%2C%20%2229.%20Insider%20Buying%22%3A%20%2252%25%22%2C%20%2230.%20Darkpool%20%26%20HFT%22%3A%20%2246%25%22%2C%20%2231.%20Tone%20Drift%22%3A%20%2213%25%22%2C%20%2232.%20Cross-Asset%20Spillover%22%3A%20%2256%25%22%2C%20%2233.%20Supply%20Chain%20GNN%22%3A%20%2283%25%22%2C%20%2234.%20Range%20Expansion%22%3A%20%2221%25%22%2C%20%2235.%20Dual%20Correction%22%3A%20%2224%25%22%2C%20%2236.%20Index%20Rebalance%22%3A%20%2250%25%22%2C%20%2237.%20Overnight%20Gap%22%3A%20%2247%25%22%7D', 12)" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" title="클릭하여 37대 전략 상세 보기">
+          <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="SAN" onclick="toggleWatchlist('SAN', event)" title="관심종목 등록/해제">⭐</button>#13</td>
+          <td class="symbol sticky-col sticky-symbol"><a href="https://finance.yahoo.com/quote/SAN" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">SAN</a></td>
+          <td class="name sticky-col sticky-name">Banco Santander<span class="row-chevron" aria-hidden="true">›</span></td>
+          <td class="score">52.4%</td>
+          <td class="">0.00%</td>
+          <td class="col-strat col-cat-ai">25%</td>
+          <td class="col-strat col-cat-ai">8%</td>
+          <td class="col-strat col-cat-mom">75%</td>
+          <td class="col-strat col-cat-mom">33%</td>
+          <td class="col-strat col-cat-ai">28%</td>
+          <td class="col-strat col-cat-ai">56%</td>
+          <td class="col-strat col-cat-macro">93%</td>
+          <td class="col-strat col-cat-mom">10%</td>
+          <td class="col-strat col-cat-val">48%</td>
+          <td class="col-strat col-cat-val">56%</td>
+          <td class="col-strat col-cat-mom">41%</td>
+          <td class="col-strat col-cat-macro">88%</td>
+          <td class="col-strat col-cat-flow">11%</td>
+          <td class="col-strat col-cat-mom">63%</td>
+          <td class="col-strat col-cat-val">1%</td>
+          <td class="col-strat col-cat-macro">49%</td>
+          <td class="col-strat col-cat-macro">96%</td>
+          <td class="col-strat col-cat-flow">6%</td>
+          <td class="col-strat col-cat-macro">94%</td>
+          <td class="col-strat col-cat-macro">14%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">12%</td>
+          <td class="col-strat col-cat-flow">18%</td>
+          <td class="col-strat col-cat-val">75%</td>
+          <td class="col-strat col-cat-flow">15%</td>
+          <td class="col-strat col-cat-val">23%</td>
+          <td class="col-strat col-cat-mom">51%</td>
+          <td class="col-strat col-cat-flow">29%</td>
+          <td class="col-strat col-cat-flow">52%</td>
+          <td class="col-strat col-cat-flow">46%</td>
+          <td class="col-strat col-cat-val">13%</td>
+          <td class="col-strat col-cat-macro">56%</td>
+          <td class="col-strat col-cat-macro">83%</td>
+          <td class="col-strat col-cat-mom">21%</td>
+          <td class="col-strat col-cat-mom">24%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-mom">47%</td>
+        </tr>
+        <tr class="clickable-row" data-symbol="BHP" data-name="BHP Group Ltd AD" data-initial-rank="14" data-initial-order="13" onclick="openStockDrawer('BHP', 'BHP Group Ltd AD', 'RUSSELL2000', '52.4%', '0.00%', '%7B%221.%20XGBoost%20%ED%9A%8C%EA%B7%80%22%3A%20%2239%25%22%2C%20%222.%20Surge%20%EB%B6%84%EB%A5%98%EA%B8%B0%22%3A%20%2245%25%22%2C%20%223.%20Lead-Lag%22%3A%20%2249%25%22%2C%20%224.%20VCP%20%ED%8C%A8%ED%84%B4%20%28Rule%29%22%3A%20%2273%25%22%2C%20%225.%20VCP%20ML%22%3A%20%2283%25%22%2C%20%226.%20Strict%20LSTM%22%3A%20%2235%25%22%2C%20%227.%20Stat-Arb%22%3A%20%2249%25%22%2C%20%228.%20Sector%20Rotation%22%3A%20%2261%25%22%2C%20%229.%20RIM%20Valuation%22%3A%20%2263%25%22%2C%20%2210.%20Event-Driven%22%3A%20%2242%25%22%2C%20%2211.%20MQ%20Factor%22%3A%20%2278%25%22%2C%20%2212.%20Options%20IV%20Skew%22%3A%20%2223%25%22%2C%20%2213.%20Order%20Flow%22%3A%20%2243%25%22%2C%20%2214.%20Short-Term%20Reversal%22%3A%20%2227%25%22%2C%20%2215.%20ARM%20Factor%22%3A%20%2274%25%22%2C%20%2216.%20CARD%20Factor%22%3A%20%2245%25%22%2C%20%2217.%20LATR%20Factor%22%3A%20%2237%25%22%2C%20%2218.%20Inst%20%26%20Foreign%20Sector%22%3A%20%2275%25%22%2C%20%2219.%20Supply%20Chain%22%3A%20%2245%25%22%2C%20%2220.%20NLP%20Sentiment%22%3A%20%2252%25%22%2C%20%2221.%20Factor%20Neutralized%22%3A%20%2250%25%22%2C%20%2222.%20Vol%20Targeting%22%3A%20%2254%25%22%2C%20%2223.%20Microstructure%22%3A%20%2269%25%22%2C%20%2224.%20Accruals%20Quality%22%3A%20%2295%25%22%2C%20%2225.%20Short%20Squeeze%22%3A%20%2215%25%22%2C%20%2226.%20Value-Up%20Yield%22%3A%20%2220%25%22%2C%20%2227.%20Trend%20Efficiency%22%3A%20%2250%25%22%2C%20%2228.%20Gamma%20Squeeze%22%3A%20%2231%25%22%2C%20%2229.%20Insider%20Buying%22%3A%20%2230%25%22%2C%20%2230.%20Darkpool%20%26%20HFT%22%3A%20%2250%25%22%2C%20%2231.%20Tone%20Drift%22%3A%20%2254%25%22%2C%20%2232.%20Cross-Asset%20Spillover%22%3A%20%2250%25%22%2C%20%2233.%20Supply%20Chain%20GNN%22%3A%20%2258%25%22%2C%20%2234.%20Range%20Expansion%22%3A%20%2297%25%22%2C%20%2235.%20Dual%20Correction%22%3A%20%2247%25%22%2C%20%2236.%20Index%20Rebalance%22%3A%20%2250%25%22%2C%20%2237.%20Overnight%20Gap%22%3A%20%2242%25%22%7D', 13)" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" title="클릭하여 37대 전략 상세 보기">
+          <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="BHP" onclick="toggleWatchlist('BHP', event)" title="관심종목 등록/해제">⭐</button>#14</td>
+          <td class="symbol sticky-col sticky-symbol"><a href="https://finance.yahoo.com/quote/BHP" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">BHP</a></td>
+          <td class="name sticky-col sticky-name">BHP Group Ltd AD<span class="row-chevron" aria-hidden="true">›</span></td>
+          <td class="score">52.4%</td>
+          <td class="">0.00%</td>
+          <td class="col-strat col-cat-ai">39%</td>
+          <td class="col-strat col-cat-ai">45%</td>
+          <td class="col-strat col-cat-mom">49%</td>
+          <td class="col-strat col-cat-mom">73%</td>
+          <td class="col-strat col-cat-ai">83%</td>
+          <td class="col-strat col-cat-ai">35%</td>
+          <td class="col-strat col-cat-macro">49%</td>
+          <td class="col-strat col-cat-mom">61%</td>
+          <td class="col-strat col-cat-val">63%</td>
+          <td class="col-strat col-cat-val">42%</td>
+          <td class="col-strat col-cat-mom">78%</td>
+          <td class="col-strat col-cat-macro">23%</td>
+          <td class="col-strat col-cat-flow">43%</td>
+          <td class="col-strat col-cat-mom">27%</td>
+          <td class="col-strat col-cat-val">74%</td>
+          <td class="col-strat col-cat-macro">45%</td>
+          <td class="col-strat col-cat-macro">37%</td>
+          <td class="col-strat col-cat-flow">75%</td>
+          <td class="col-strat col-cat-macro">45%</td>
+          <td class="col-strat col-cat-macro">52%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">54%</td>
+          <td class="col-strat col-cat-flow">69%</td>
+          <td class="col-strat col-cat-val">95%</td>
+          <td class="col-strat col-cat-flow">15%</td>
+          <td class="col-strat col-cat-val">20%</td>
+          <td class="col-strat col-cat-mom">50%</td>
+          <td class="col-strat col-cat-flow">31%</td>
+          <td class="col-strat col-cat-flow">30%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-val">54%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">58%</td>
+          <td class="col-strat col-cat-mom">97%</td>
+          <td class="col-strat col-cat-mom">47%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-mom">42%</td>
+        </tr>
+        <tr class="clickable-row" data-symbol="AZN" data-name="AstraZeneca PLC" data-initial-rank="15" data-initial-order="14" onclick="openStockDrawer('AZN', 'AstraZeneca PLC', 'RUSSELL2000', '52.1%', '0.00%', '%7B%221.%20XGBoost%20%ED%9A%8C%EA%B7%80%22%3A%20%2211%25%22%2C%20%222.%20Surge%20%EB%B6%84%EB%A5%98%EA%B8%B0%22%3A%20%2222%25%22%2C%20%223.%20Lead-Lag%22%3A%20%2227%25%22%2C%20%224.%20VCP%20%ED%8C%A8%ED%84%B4%20%28Rule%29%22%3A%20%2219%25%22%2C%20%225.%20VCP%20ML%22%3A%20%2234%25%22%2C%20%226.%20Strict%20LSTM%22%3A%20%2213%25%22%2C%20%227.%20Stat-Arb%22%3A%20%2250%25%22%2C%20%228.%20Sector%20Rotation%22%3A%20%2243%25%22%2C%20%229.%20RIM%20Valuation%22%3A%20%2254%25%22%2C%20%2210.%20Event-Driven%22%3A%20%2217%25%22%2C%20%2211.%20MQ%20Factor%22%3A%20%2287%25%22%2C%20%2212.%20Options%20IV%20Skew%22%3A%20%2275%25%22%2C%20%2213.%20Order%20Flow%22%3A%20%2221%25%22%2C%20%2214.%20Short-Term%20Reversal%22%3A%20%2222%25%22%2C%20%2215.%20ARM%20Factor%22%3A%20%221%25%22%2C%20%2216.%20CARD%20Factor%22%3A%20%2299%25%22%2C%20%2217.%20LATR%20Factor%22%3A%20%2265%25%22%2C%20%2218.%20Inst%20%26%20Foreign%20Sector%22%3A%20%2266%25%22%2C%20%2219.%20Supply%20Chain%22%3A%20%2226%25%22%2C%20%2220.%20NLP%20Sentiment%22%3A%20%2213%25%22%2C%20%2221.%20Factor%20Neutralized%22%3A%20%2250%25%22%2C%20%2222.%20Vol%20Targeting%22%3A%20%2225%25%22%2C%20%2223.%20Microstructure%22%3A%20%2216%25%22%2C%20%2224.%20Accruals%20Quality%22%3A%20%2267%25%22%2C%20%2225.%20Short%20Squeeze%22%3A%20%2211%25%22%2C%20%2226.%20Value-Up%20Yield%22%3A%20%2265%25%22%2C%20%2227.%20Trend%20Efficiency%22%3A%20%2250%25%22%2C%20%2228.%20Gamma%20Squeeze%22%3A%20%2223%25%22%2C%20%2229.%20Insider%20Buying%22%3A%20%224%25%22%2C%20%2230.%20Darkpool%20%26%20HFT%22%3A%20%2246%25%22%2C%20%2231.%20Tone%20Drift%22%3A%20%2215%25%22%2C%20%2232.%20Cross-Asset%20Spillover%22%3A%20%2250%25%22%2C%20%2233.%20Supply%20Chain%20GNN%22%3A%20%2240%25%22%2C%20%2234.%20Range%20Expansion%22%3A%20%2250%25%22%2C%20%2235.%20Dual%20Correction%22%3A%20%221%25%22%2C%20%2236.%20Index%20Rebalance%22%3A%20%2250%25%22%2C%20%2237.%20Overnight%20Gap%22%3A%20%2291%25%22%7D', 14)" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" title="클릭하여 37대 전략 상세 보기">
+          <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="AZN" onclick="toggleWatchlist('AZN', event)" title="관심종목 등록/해제">⭐</button>#15</td>
+          <td class="symbol sticky-col sticky-symbol"><a href="https://finance.yahoo.com/quote/AZN" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">AZN</a></td>
+          <td class="name sticky-col sticky-name">AstraZeneca PLC<span class="row-chevron" aria-hidden="true">›</span></td>
+          <td class="score">52.1%</td>
+          <td class="">0.00%</td>
+          <td class="col-strat col-cat-ai">11%</td>
+          <td class="col-strat col-cat-ai">22%</td>
+          <td class="col-strat col-cat-mom">27%</td>
+          <td class="col-strat col-cat-mom">19%</td>
+          <td class="col-strat col-cat-ai">34%</td>
+          <td class="col-strat col-cat-ai">13%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-mom">43%</td>
+          <td class="col-strat col-cat-val">54%</td>
+          <td class="col-strat col-cat-val">17%</td>
+          <td class="col-strat col-cat-mom">87%</td>
+          <td class="col-strat col-cat-macro">75%</td>
+          <td class="col-strat col-cat-flow">21%</td>
+          <td class="col-strat col-cat-mom">22%</td>
+          <td class="col-strat col-cat-val">1%</td>
+          <td class="col-strat col-cat-macro">99%</td>
+          <td class="col-strat col-cat-macro">65%</td>
+          <td class="col-strat col-cat-flow">66%</td>
+          <td class="col-strat col-cat-macro">26%</td>
+          <td class="col-strat col-cat-macro">13%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">25%</td>
+          <td class="col-strat col-cat-flow">16%</td>
+          <td class="col-strat col-cat-val">67%</td>
+          <td class="col-strat col-cat-flow">11%</td>
+          <td class="col-strat col-cat-val">65%</td>
+          <td class="col-strat col-cat-mom">50%</td>
+          <td class="col-strat col-cat-flow">23%</td>
+          <td class="col-strat col-cat-flow">4%</td>
+          <td class="col-strat col-cat-flow">46%</td>
+          <td class="col-strat col-cat-val">15%</td>
+          <td class="col-strat col-cat-macro">50%</td>
+          <td class="col-strat col-cat-macro">40%</td>
+          <td class="col-strat col-cat-mom">50%</td>
+          <td class="col-strat col-cat-mom">1%</td>
+          <td class="col-strat col-cat-flow">50%</td>
+          <td class="col-strat col-cat-mom">91%</td>
+        </tr></tbody>
     </table>
+  </div>
+  <div class="mkt-pagination-bar" id="mkt-pagination-bar">
+    <div class="mkt-page-controls">
+      <button class="mkt-page-btn" id="mkt-page-prev" onclick="goMarketPage(-1)">◀ 이전</button>
+      <span id="mkt-page-info" style="font-weight:700; color:var(--text-primary); padding:0 6px;">1 / 1</span>
+      <button class="mkt-page-btn" id="mkt-page-next" onclick="goMarketPage(1)">다음 ▶</button>
+    </div>
+    <div class="mkt-page-controls">
+      <span style="font-size:0.78rem; color:var(--text-secondary);">표시 행:</span>
+      <button class="mkt-page-btn active" id="mkt-ps-50" onclick="setMarketPageSize(50)">50개</button>
+      <button class="mkt-page-btn" id="mkt-ps-100" onclick="setMarketPageSize(100)">100개</button>
+      <button class="mkt-page-btn" id="mkt-ps-0" onclick="setMarketPageSize(0)">전체</button>
+    </div>
   </div>
 </div>
 
 <script>
+let mktCurrentPage = 1;
+let mktPageSize = 50;
+
+function applyMarketPagination(targetPage) {
+  const tbody = document.querySelector('#market-full-table tbody');
+  if (!tbody) return;
+  const allRows = Array.from(tbody.querySelectorAll('tr.clickable-row'));
+  const matchingRows = allRows.filter(r => r.style.display !== 'none');
+  const totalMatching = matchingRows.length;
+
+  if (targetPage !== undefined) mktCurrentPage = targetPage;
+
+  if (mktPageSize <= 0 || totalMatching <= mktPageSize) {
+    allRows.forEach(r => r.classList.remove('mkt-page-hidden'));
+    mktCurrentPage = 1;
+  } else {
+    const totalPages = Math.max(1, Math.ceil(totalMatching / mktPageSize));
+    if (mktCurrentPage > totalPages) mktCurrentPage = totalPages;
+    if (mktCurrentPage < 1) mktCurrentPage = 1;
+    const startIdx = (mktCurrentPage - 1) * mktPageSize;
+    const endIdx = startIdx + mktPageSize;
+    matchingRows.forEach((r, idx) => {
+      if (idx >= startIdx && idx < endIdx) {
+        r.classList.remove('mkt-page-hidden');
+      } else {
+        r.classList.add('mkt-page-hidden');
+      }
+    });
+  }
+
+  const totalPages = (mktPageSize <= 0 || totalMatching === 0) ? 1 : Math.max(1, Math.ceil(totalMatching / mktPageSize));
+  const infoEl = document.getElementById('mkt-page-info');
+  if (infoEl) {
+    infoEl.textContent = `${mktCurrentPage} / ${totalPages} (총 ${totalMatching}종목)`;
+  }
+  const prevBtn = document.getElementById('mkt-page-prev');
+  const nextBtn = document.getElementById('mkt-page-next');
+  if (prevBtn) prevBtn.disabled = (mktCurrentPage <= 1 || mktPageSize <= 0);
+  if (nextBtn) nextBtn.disabled = (mktCurrentPage >= totalPages || mktPageSize <= 0);
+  const bar = document.getElementById('mkt-pagination-bar');
+  if (bar) bar.style.display = (allRows.length <= 50) ? 'none' : 'flex';
+}
+
+function goMarketPage(delta) {
+  applyMarketPagination(mktCurrentPage + delta);
+  const tbl = document.getElementById('market-full-table');
+  if (tbl && tbl.scrollIntoView) tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function setMarketPageSize(size) {
+  mktPageSize = size;
+  ['50', '100', '0'].forEach(k => {
+    const b = document.getElementById('mkt-ps-' + k);
+    if (b) b.classList.toggle('active', parseInt(k, 10) === size);
+  });
+  applyMarketPagination(1);
+}
+
+// Apply initial pagination synchronously before full DOM finishes painting large universes
+applyMarketPagination(1);
+
 function setColumnPreset(preset) {
   document.querySelectorAll('.preset-buttons .filter-btn').forEach(btn => btn.classList.remove('active'));
   const activeBtn = document.getElementById('preset-' + preset);
@@ -2982,6 +3873,9 @@ function _applyMarketFilter(query) {
   } else if (emptyRow) {
     emptyRow.style.display = 'none';
   }
+  if (typeof applyMarketPagination === 'function') {
+    applyMarketPagination(1);
+  }
 }
 
 let sortState = {};
@@ -3023,11 +3917,14 @@ function sortMarketTable(colIdx) {
   });
   
   rows.forEach(r => tbody.appendChild(r));
+  if (typeof applyMarketPagination === 'function') {
+    applyMarketPagination(1);
+  }
 }
 
 function exportMarketToCsv(mktName) {
   const table = document.getElementById('market-full-table');
-  const rows = Array.from(table.querySelectorAll('tr'));
+  const rows = Array.from(table.querySelectorAll('tr:not(.search-empty-row)'));
   let csv = [];
   rows.forEach(row => {
     const cols = Array.from(row.querySelectorAll('th, td'));
@@ -3059,7 +3956,7 @@ function switchTheme(theme) {
   if (btn) btn.classList.add('active');
 }
 
-function setTableDensity(mode) {
+function setTableDensity(mode, silent = false) {
   if (mode === 'compact') {
     document.body.classList.add('table-compact');
     document.documentElement.classList.add('table-compact');
@@ -3072,10 +3969,12 @@ function setTableDensity(mode) {
   } catch(e) {}
   document.getElementById('mkt-density-compact')?.classList.toggle('active', mode === 'compact');
   document.getElementById('mkt-density-comfortable')?.classList.toggle('active', mode !== 'compact');
-  showToast(`테이블이 ${mode === 'compact' ? '컴팩트' : '표준'} 모드로 변경되었습니다.`, '📐');
+  if (!silent) {
+    showToast(`테이블이 ${mode === 'compact' ? '컴팩트' : '표준'} 모드로 변경되었습니다.`, '📐');
+  }
 }
 
-function setFontScale(scale) {
+function setFontScale(scale, silent = false) {
   document.documentElement.classList.remove('font-scale-small', 'font-scale-normal', 'font-scale-large');
   document.documentElement.classList.add(`font-scale-${scale}`);
   if (document.body) {
@@ -3088,7 +3987,9 @@ function setFontScale(scale) {
   document.querySelectorAll('.mkt-font-btn').forEach(btn => {
     btn.classList.toggle('active', btn.getAttribute('data-scale') === scale);
   });
-  showToast(`폰트 크기가 '${scale === 'small' ? '작게' : (scale === 'large' ? '크게' : '보통')}' 로 변경되었습니다.`, '🔍');
+  if (!silent) {
+    showToast(`폰트 크기가 '${scale === 'small' ? '작게' : (scale === 'large' ? '크게' : '보통')}' 로 변경되었습니다.`, '🔍');
+  }
 }
 
 function copyStockSummary() {
@@ -3143,6 +4044,9 @@ function resetTableSort() {
     return oA - oB;
   });
   rows.forEach(r => tbody.appendChild(r));
+  if (typeof applyMarketPagination === 'function') {
+    applyMarketPagination(1);
+  }
 }
 
 function updateWatchlistUI() {
@@ -3282,6 +4186,10 @@ function renderDrawerRadarChart(factors) {
     drawerRadarChartInstance.destroy();
   }
 
+  const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+  const rGrid = theme === 'light' ? 'rgba(148, 163, 184, 0.28)' : (theme === 'terminal' ? '#1e3a5f' : 'rgba(255, 255, 255, 0.1)');
+  const rAngle = theme === 'light' ? 'rgba(148, 163, 184, 0.35)' : (theme === 'terminal' ? 'rgba(0, 255, 102, 0.25)' : 'rgba(255, 255, 255, 0.15)');
+  const rText = theme === 'light' ? '#1e293b' : (theme === 'terminal' ? '#00ff66' : '#e2e8f0');
   drawerRadarChartInstance = new Chart(canvas, {
     type: 'radar',
     data: {
@@ -3305,10 +4213,10 @@ function renderDrawerRadarChart(factors) {
           min: 0,
           max: 100,
           ticks: { display: false, stepSize: 25 },
-          grid: { color: 'rgba(255, 255, 255, 0.1)' },
-          angleLines: { color: 'rgba(255, 255, 255, 0.15)' },
+          grid: { color: rGrid },
+          angleLines: { color: rAngle },
           pointLabels: {
-            color: '#e2e8f0',
+            color: rText,
             font: { size: 11, weight: '600' }
           }
         }
@@ -3436,12 +4344,15 @@ function openStockDrawer(symbol, name, market, score, expectedReturn, factorObjS
   // Radar chart rendering
   renderDrawerRadarChart(factors);
 
+  if (window._drawerAnimTimer) { clearTimeout(window._drawerAnimTimer); window._drawerAnimTimer = null; }
+  if (window._drawerCloseTimer) { clearTimeout(window._drawerCloseTimer); window._drawerCloseTimer = null; }
   const isMobile = window.innerWidth <= 768;
   document.body.style.overflow = 'hidden';
   overlay.style.display = 'block';
   overlay.classList.add('open');
+  drawer.style.visibility = 'visible';
   drawer.classList.add('open');
-  setTimeout(() => {
+  window._drawerAnimTimer = setTimeout(() => {
     if (isMobile) {
       drawer.classList.add('drawer-open-mobile');
       drawer.style.bottom = '0px';
@@ -3455,14 +4366,21 @@ function openStockDrawer(symbol, name, market, score, expectedReturn, factorObjS
 }
 
 function closeStockDrawer() {
+  if (window._drawerAnimTimer) { clearTimeout(window._drawerAnimTimer); window._drawerAnimTimer = null; }
+  if (window._drawerCloseTimer) { clearTimeout(window._drawerCloseTimer); window._drawerCloseTimer = null; }
   const drawer = document.getElementById('stock-drawer');
   const overlay = document.getElementById('stock-drawer-overlay');
   if (drawer) {
     drawer.style.transform = '';
-    drawer.style.right = '-500px';
+    drawer.style.right = '-520px';
     drawer.style.bottom = '-100%';
     drawer.classList.remove('drawer-open-mobile');
     drawer.classList.remove('open');
+    window._drawerCloseTimer = setTimeout(() => {
+      if (drawer.style.right === '-520px' && !drawer.classList.contains('drawer-open-mobile')) {
+        drawer.style.visibility = 'hidden';
+      }
+    }, 320);
   }
   if (overlay) {
     overlay.style.opacity = '0';
@@ -3625,11 +4543,11 @@ function initMarketPage() {
   } catch(e) {}
   try {
     const savedDensity = localStorage.getItem('table_density') || 'comfortable';
-    setTableDensity(savedDensity);
+    setTableDensity(savedDensity, true);
   } catch(e) {}
   try {
     const savedFontScale = localStorage.getItem('quant_font_scale') || 'normal';
-    setFontScale(savedFontScale);
+    setFontScale(savedFontScale, true);
   } catch(e) {}
   try {
     updateWatchlistUI();
@@ -3660,24 +4578,26 @@ if (document.readyState === 'loading') {
 </script>
 
 <!-- Stock Detail Drawer -->
-<div id="stock-drawer-overlay" onclick="closeStockDrawer()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); backdrop-filter:blur(6px); z-index:1000; transition:opacity .3s;"></div>
-<div id="stock-drawer" style="position:fixed; top:0; right:-500px; width:480px; max-width:95vw; height:100vh; background:var(--surface); border-left:1px solid var(--border); z-index:1001; padding:0 24px 24px 24px; overflow-y:auto; overscroll-behavior:contain; transition:right .3s cubic-bezier(0.16, 1, 0.3, 1); box-shadow:var(--shadow-lg);">
+<div id="stock-drawer-overlay" onclick="closeStockDrawer()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); backdrop-filter:blur(6px); z-index:1040; transition:opacity .3s;"></div>
+<div id="stock-drawer" style="position:fixed; top:0; right:-520px; visibility:hidden; width:480px; max-width:95vw; height:100vh; box-sizing:border-box; background:var(--surface); border-left:1px solid var(--border); z-index:1050; padding:0 24px 24px 24px; overflow-y:auto; overscroll-behavior:contain; transition:right .3s cubic-bezier(0.16, 1, 0.3, 1); box-shadow:var(--shadow-lg);">
   <div class="drawer-drag-handle" onclick="closeStockDrawer()"></div>
-  <div style="position:sticky; top:0; background:var(--surface); z-index:10; display:flex; justify-content:space-between; align-items:center; padding:18px 0 12px; margin-bottom:16px; border-bottom:1px solid var(--border);">
-    <div>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <h2 id="drawer-stock-name" style="font-size:20px; font-weight:800; color:var(--text); margin-right:4px;">종목 상세</h2>
-        <button class="drawer-copy-btn" onclick="copyCurrentStockCode()" title="종목코드 클립보드 복사">📋 복사</button>
-        <button class="drawer-copy-btn drawer-summary-btn" onclick="copyStockSummary()" title="종목 퀀트 요약 클립보드 복사">📊 요약 복사</button>
+  <div style="position:sticky; top:0; background:var(--surface); z-index:10; padding:14px 0 12px; margin-bottom:16px; border-bottom:1px solid var(--border);">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+      <div style="min-width:0; flex:1;">
+        <h2 id="drawer-stock-name" style="font-size:19px; font-weight:800; color:var(--text); margin:0; word-break:keep-all; line-height:1.25;">종목 상세</h2>
+        <div id="drawer-stock-meta" style="font-size:12.5px; color:var(--accent); font-family:var(--font-mono); margin-top:3px;">CODE • MARKET</div>
       </div>
-      <div id="drawer-stock-meta" style="font-size:12.5px; color:var(--accent); font-family:var(--font-mono); margin-top:3px;">CODE • MARKET</div>
+      <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+        <div class="drawer-nav-group">
+          <button class="drawer-nav-btn" onclick="navigateDrawerStock(-1)" title="이전 종목 (← 키)">◀</button>
+          <button class="drawer-nav-btn" onclick="navigateDrawerStock(1)" title="다음 종목 (→ 키)">▶</button>
+        </div>
+        <button onclick="closeStockDrawer()" aria-label="닫기" class="drawer-close-btn" style="background:none; border:none; color:var(--muted); font-size:26px; cursor:pointer; padding:4px 8px; line-height:1; min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box;">&times;</button>
+      </div>
     </div>
-    <div style="display:flex; align-items:center; gap:8px;">
-      <div class="drawer-nav-group">
-        <button class="drawer-nav-btn" onclick="navigateDrawerStock(-1)" title="이전 종목 (← 키)">◀</button>
-        <button class="drawer-nav-btn" onclick="navigateDrawerStock(1)" title="다음 종목 (→ 키)">▶</button>
-      </div>
-      <button onclick="closeStockDrawer()" aria-label="닫기" class="drawer-close-btn" style="background:none; border:none; color:var(--muted); font-size:26px; cursor:pointer; padding:4px 8px; line-height:1; min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box;">&times;</button>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px;">
+      <button class="drawer-copy-btn" onclick="copyCurrentStockCode()" title="종목코드 클립보드 복사" style="margin-left:0; white-space:nowrap;">📋 복사</button>
+      <button class="drawer-copy-btn drawer-summary-btn" onclick="copyStockSummary()" title="종목 퀀트 요약 클립보드 복사" style="margin-left:0; white-space:nowrap;">📊 요약 복사</button>
     </div>
   </div>
   

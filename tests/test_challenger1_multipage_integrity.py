@@ -162,10 +162,15 @@ class TestMultipageChallenger1Integrity:
                 fragment = parsed.fragment
                 target_file = file_part if file_part else name
 
-                # Validate target file exists
-                if target_file not in page_soups:
-                    broken_links.append((name, href, f"Target file '{target_file}' does not exist in gh-pages/"))
-                    continue
+                # Validate target file exists (including dynamic extra market pages in gh-pages/)
+                if target_file not in id_sets:
+                    extra_path = GH_PAGES_DIR / target_file
+                    if extra_path.is_file():
+                        extra_soup = BeautifulSoup(extra_path.read_text(encoding="utf-8"), "html.parser")
+                        id_sets[target_file] = {elem.get("id") for elem in extra_soup.find_all(id=True)}
+                    else:
+                        broken_links.append((name, href, f"Target file '{target_file}' does not exist in gh-pages/"))
+                        continue
 
                 if file_part:
                     relative_file_links += 1
@@ -219,6 +224,25 @@ class TestMultipageChallenger1Integrity:
                     seen.add(elem_id)
             if duplicates:
                 anomalies.append((name, f"Found duplicate DOM element IDs: {duplicates[:10]}"))
+
+            # Check for double curly braces in <style> blocks (causes browser to reject entire CSS)
+            for idx, style_tag in enumerate(soup.find_all("style"), start=1):
+                css_body = style_tag.string or style_tag.get_text()
+                if "{{" in css_body or "}}" in css_body:
+                    anomalies.append((name, f"<style> block #{idx} contains unescaped template braces '{{{{' or '}}}}'"))
+
+            # Check for double curly braces in inline on* event handlers (JS SyntaxError)
+            for tag in soup.find_all():
+                for attr, val in tag.attrs.items():
+                    if attr.startswith("on") and isinstance(val, str) and ("{{" in val or "}}" in val):
+                        anomalies.append((name, f"Inline handler {attr} on <{tag.name}> contains unescaped '{{{{' or '}}}}'"))
+                        break
+
+        # Verify index.html Market Exposure chart has data binding and undefined CSS vars are zero
+        idx_raw, idx_soup = page_soups["index.html"]
+        m_exp = re.search(r"marketExposureChart[\s\S]{0,600}datasets\s*:\s*\[([\s\S]{0,400}?)\]", idx_raw)
+        if m_exp is None or "data:" not in m_exp.group(1):
+            anomalies.append(("index.html", "marketExposureChart dataset is missing 'data:' binding"))
 
         assert len(anomalies) == 0, (
             f"Found {len(anomalies)} DOM cleanliness / template anomalies:\n" +
