@@ -5,19 +5,16 @@ Phase 105 (v112 Production Master, Features F495~F499, Release R121)
 
 Core Subsystems:
 1. PointInTimeStockUniverse (F495.1 & F495.2):
-   - Point-in-Time tracking across 5 equity markets:
-     * KOSPI (^KS11 / KS11)
-     * KOSDAQ (^KQ11 / KQ11)
-     * S&P 500 (^GSPC / SP500)
-     * NASDAQ (^IXIC)
-     * Russell 2000 (^RUT)
+   - Point-in-Time tracking across 18 global equity markets (US, Korea, Japan, Europe,
+     China, Hong Kong, Taiwan, India, Australia, Canada, Singapore, Brazil, Vietnam).
    - Tracks listing dates, delisting dates, active status by date t.
    - Enforces bankruptcy/delisting terminal loss realization (e.g. -1.0 for historical bankruptcies
      such as 2000 Enron/WorldCom/Pets.com, 2008 Lehman/WaMu/C& Heavy Industries).
    - Eliminates survivorship bias by retaining historical constituents up to their exit date.
-   - Keeps 106 investable symbols; recycled Korean codes whose delisted series are
-     unavailable remain as metadata-only reference records (`investable=False`) for
-     audits, but are excluded from the backtest panel.
+   - Preserves the 106 core US/KR symbols (`TARGET_MARKETS`) while adding verified
+     international constituents (`GLOBAL_MARKETS`); recycled Korean codes whose delisted
+     series are unavailable remain as metadata-only reference records (`investable=False`)
+     for audits, excluded from the investable backtest panel.
 
 2. HistoricalStockUniversePipeline (F495.3 & F495.4):
    - Vectorized, high-performance feature store for 30-year multi-stock walk-forward simulation (1996~2026).
@@ -159,6 +156,44 @@ MARKET_CURRENCY_MAP: Dict[str, str] = {
     "CANADA_TSX": "CAD",
 }
 
+FX_USD_TICKER_SPEC: Dict[str, Tuple[Optional[str], bool]] = {
+    # currency: (yahoo_ticker, True if quote is CCY per 1 USD else False if USD per 1 CCY)
+    "USD": (None, True),
+    "KRW": ("USDKRW=X", True),
+    "JPY": ("USDJPY=X", True),
+    "EUR": ("EURUSD=X", False),
+    "GBP": ("GBPUSD=X", False),
+    "CHF": ("USDCHF=X", True),
+    "CNY": ("USDCNY=X", True),
+    "HKD": ("USDHKD=X", True),
+    "TWD": ("USDTWD=X", True),
+    "INR": ("USDINR=X", True),
+    "AUD": ("USDAUD=X", True),
+    "CAD": ("USDCAD=X", True),
+    "SGD": ("USDSGD=X", True),
+    "BRL": ("USDBRL=X", True),
+    "VND": ("USDVND=X", True),
+}
+
+# Static fallback USD value of 1 unit of currency (used only when no real FX cache/DB exists)
+_FALLBACK_USD_PER_CCY: Dict[str, float] = {
+    "USD": 1.0,
+    "KRW": 1.0 / 1320.0,
+    "JPY": 1.0 / 150.0,
+    "EUR": 1.08,
+    "GBP": 1.27,
+    "CHF": 1.13,
+    "CNY": 1.0 / 7.20,
+    "HKD": 1.0 / 7.80,
+    "TWD": 1.0 / 32.0,
+    "INR": 1.0 / 83.5,
+    "AUD": 0.66,
+    "CAD": 1.0 / 1.38,
+    "SGD": 1.0 / 1.34,
+    "BRL": 1.0 / 5.40,
+    "VND": 1.0 / 25000.0,
+}
+
 CANONICAL_SECTORS: List[str] = [
     "Technology",
     "Financials",
@@ -193,10 +228,46 @@ def get_market_currency(market: Optional[str]) -> str:
     if not market:
         return "USD"
     raw_u = str(market).strip().upper()
-    if raw_u in ("FTSE", "UK"):
+    if raw_u in ("FTSE", "UK", "UK_LSE", "LSE"):
         return "GBP"
+    if raw_u in ("SWISS_SIX", "SIX", "SWISS"):
+        return "CHF"
     norm = normalize_market(market)
     return MARKET_CURRENCY_MAP.get(norm, "USD")
+
+
+def get_symbol_currency(symbol: Optional[str], market: Optional[str] = None) -> str:
+    """Resolve exact trading currency for an international or domestic equity symbol."""
+    sym_u = str(symbol or "").strip().upper()
+    if sym_u.endswith(".L"):
+        return "GBP"
+    if sym_u.endswith(".SW"):
+        return "CHF"
+    if sym_u.endswith((".DE", ".PA", ".AS", ".MC", ".MI", ".BR", ".LS", ".HE", ".VI")):
+        return "EUR"
+    if sym_u.endswith(".T"):
+        return "JPY"
+    if sym_u.endswith((".SS", ".SZ")):
+        return "CNY"
+    if sym_u.endswith(".HK"):
+        return "HKD"
+    if sym_u.endswith((".TW", ".TWO")):
+        return "TWD"
+    if sym_u.endswith((".NS", ".BO")):
+        return "INR"
+    if sym_u.endswith(".AX"):
+        return "AUD"
+    if sym_u.endswith(".TO"):
+        return "CAD"
+    if sym_u.endswith(".SI"):
+        return "SGD"
+    if sym_u.endswith(".SA"):
+        return "BRL"
+    if sym_u.endswith(".VN"):
+        return "VND"
+    if sym_u.endswith((".KS", ".KQ")) or (sym_u.isdigit() and len(sym_u) == 6):
+        return "KRW"
+    return get_market_currency(market)
 
 
 # ==============================================================================
@@ -374,7 +445,7 @@ class StockListingMetadata:
     delisting_reason: Optional[str] = None  # BANKRUPTCY, MERGER, VOLUNTARY, LIQUIDATION, None
     terminal_loss_pct: float = 0.0          # -1.0 for bankruptcy (-100%), 0.0 for merger
     industry: str = ""
-    currency: str = "USD"                   # USD or KRW
+    currency: str = "USD"                   # Local trading currency (USD, KRW, JPY, EUR, GBP, ...)
     investable: bool = True                 # False = historical reference only, no backtest data
     merger_acquirer: Optional[str] = None
     merger_share_ratio: Optional[float] = None
@@ -538,6 +609,13 @@ class PointInTimeStockUniverse:
                     results.append(meta.to_dict())
             return sorted(results, key=lambda x: str(x["delisting_date"]))
 
+    def get_core_symbols(self) -> List[str]:
+        """Returns all investable symbols belonging to the 5 core US/KR benchmark markets."""
+        with self._lock:
+            return sorted({
+                sym for m in TARGET_MARKETS for sym in self._market_index.get(m, [])
+            })
+
     def get_all_symbols(self, market: Optional[str] = None) -> List[str]:
         """Returns all investable symbols across history for a market.
 
@@ -591,7 +669,7 @@ class PointInTimeStockUniverse:
                     continue  # preserve historical canonical overrides
                 mkt_norm = normalize_market(mkt)
                 sec_str = str(sec).strip() if sec else "Industrials"
-                curr_str = str(curr).strip().upper() if curr else get_market_currency(mkt_norm)
+                curr_str = str(curr).strip().upper() if curr else get_symbol_currency(sym_str, mkt_norm)
 
                 meta = StockListingMetadata(
                     symbol=sym_str,
@@ -837,6 +915,183 @@ class PointInTimeStockUniverse:
                 industry="Reference-only delisted history", investable=False,
             ))
 
+        # ======================================================================
+        # 6~17. Global Equity Markets (Japan, Europe/UK/CH, HK, China, Taiwan,
+        #       India, Australia, Canada, Singapore, Brazil, Vietnam)
+        # ======================================================================
+        global_equities = [
+            # Japan (TSE / Nikkei 225 - JPY)
+            ("7203.T", "Toyota Motor", "JAPAN_TSE", "Consumer Discretionary", "1999-05-06", "JPY"),
+            ("6758.T", "Sony Group", "JAPAN_TSE", "Technology", "2000-01-04", "JPY"),
+            ("6861.T", "Keyence", "JAPAN_TSE", "Technology", "2001-01-01", "JPY"),
+            ("8035.T", "Tokyo Electron", "JAPAN_TSE", "Technology", "2000-01-04", "JPY"),
+            ("8306.T", "Mitsubishi UFJ Financial", "JAPAN_TSE", "Financials", "2005-09-29", "JPY"),
+            ("9984.T", "SoftBank Group", "JAPAN_TSE", "Communication", "2000-01-04", "JPY"),
+            ("6501.T", "Hitachi", "JAPAN_TSE", "Industrials", "2000-01-04", "JPY"),
+            ("4063.T", "Shin-Etsu Chemical", "JAPAN_TSE", "Materials", "2000-01-04", "JPY"),
+            ("9983.T", "Fast Retailing", "JAPAN_TSE", "Consumer Discretionary", "2000-01-04", "JPY"),
+            ("7974.T", "Nintendo", "JAPAN_TSE", "Communication", "2001-01-04", "JPY"),
+            ("9432.T", "NTT", "JAPAN_TSE", "Communication", "2000-01-04", "JPY"),
+            ("4502.T", "Takeda Pharmaceutical", "JAPAN_TSE", "Healthcare", "2000-01-04", "JPY"),
+            # Europe (Germany / France / Netherlands - EUR)
+            ("SAP.DE", "SAP SE", "EUROPE_STOXX", "Technology", "1998-04-09", "EUR"),
+            ("SIE.DE", "Siemens AG", "EUROPE_STOXX", "Industrials", "1996-11-08", "EUR"),
+            ("ALV.DE", "Allianz SE", "EUROPE_STOXX", "Financials", "1996-12-16", "EUR"),
+            ("MC.PA", "LVMH", "EUROPE_STOXX", "Consumer Discretionary", "2000-01-03", "EUR"),
+            ("OR.PA", "L'Oreal", "EUROPE_STOXX", "Consumer Staples", "2000-01-03", "EUR"),
+            ("TTE.PA", "TotalEnergies", "EUROPE_STOXX", "Energy", "2000-01-03", "EUR"),
+            ("SAN.PA", "Sanofi", "EUROPE_STOXX", "Healthcare", "2000-01-03", "EUR"),
+            ("AIR.PA", "Airbus SE", "EUROPE_STOXX", "Industrials", "2001-09-03", "EUR"),
+            ("SU.PA", "Schneider Electric", "EUROPE_STOXX", "Industrials", "2000-01-03", "EUR"),
+            ("BNP.PA", "BNP Paribas", "EUROPE_STOXX", "Financials", "1996-01-01", "EUR"),
+            ("ASML.AS", "ASML Holding", "EUROPE_STOXX", "Technology", "2000-01-03", "EUR"),
+            # UK (LSE within EUROPE_STOXX friction tier - GBP, stored in GBP)
+            ("AZN.L", "AstraZeneca", "EUROPE_STOXX", "Healthcare", "1996-01-01", "GBP"),
+            ("SHEL.L", "Shell plc", "EUROPE_STOXX", "Energy", "1997-07-01", "GBP"),
+            ("HSBA.L", "HSBC Holdings", "EUROPE_STOXX", "Financials", "1996-01-01", "GBP"),
+            ("ULVR.L", "Unilever", "EUROPE_STOXX", "Consumer Staples", "1997-10-14", "GBP"),
+            ("RIO.L", "Rio Tinto plc", "EUROPE_STOXX", "Materials", "1996-01-01", "GBP"),
+            ("GSK.L", "GSK plc", "EUROPE_STOXX", "Healthcare", "1996-01-01", "GBP"),
+            # Switzerland (SIX within EUROPE_STOXX friction tier - CHF)
+            ("NESN.SW", "Nestle", "EUROPE_STOXX", "Consumer Staples", "1996-01-01", "CHF"),
+            ("RO.SW", "Roche Holding", "EUROPE_STOXX", "Healthcare", "1996-01-01", "CHF"),
+            ("NOVN.SW", "Novartis", "EUROPE_STOXX", "Healthcare", "1996-01-01", "CHF"),
+            ("UBSG.SW", "UBS Group", "EUROPE_STOXX", "Financials", "1996-01-01", "CHF"),
+            ("ABBN.SW", "ABB Ltd", "EUROPE_STOXX", "Industrials", "1999-06-25", "CHF"),
+            ("ZURN.SW", "Zurich Insurance", "EUROPE_STOXX", "Financials", "1998-10-06", "CHF"),
+            ("SIKA.SW", "Sika AG", "EUROPE_STOXX", "Materials", "1996-01-01", "CHF"),
+            # Hong Kong (HKEX - HKD)
+            ("0700.HK", "Tencent Holdings", "HKEX", "Communication", "2004-06-16", "HKD"),
+            ("0941.HK", "China Mobile", "HKEX", "Communication", "2000-01-04", "HKD"),
+            ("0005.HK", "HSBC Holdings (HK)", "HKEX", "Financials", "2000-01-03", "HKD"),
+            ("0388.HK", "HKEX", "HKEX", "Financials", "2000-06-27", "HKD"),
+            ("1299.HK", "AIA Group", "HKEX", "Financials", "2010-10-29", "HKD"),
+            ("9988.HK", "Alibaba Group", "HKEX", "Consumer Discretionary", "2019-11-26", "HKD"),
+            ("3690.HK", "Meituan", "HKEX", "Consumer Discretionary", "2018-09-20", "HKD"),
+            ("1211.HK", "BYD (HK)", "HKEX", "Consumer Discretionary", "2002-07-31", "HKD"),
+            ("0981.HK", "SMIC (HK)", "HKEX", "Technology", "2004-03-18", "HKD"),
+            ("0001.HK", "CK Hutchison", "HKEX", "Industrials", "2000-01-04", "HKD"),
+            ("0002.HK", "CLP Holdings", "HKEX", "Utilities", "2000-01-04", "HKD"),
+            ("0016.HK", "Sun Hung Kai Properties", "HKEX", "Real Estate", "2000-01-04", "HKD"),
+            ("2318.HK", "Ping An Insurance (HK)", "HKEX", "Financials", "2004-06-24", "HKD"),
+            # China Shanghai (CHINA_SSE - CNY)
+            ("600519.SS", "Kweichow Moutai", "CHINA_SSE", "Consumer Staples", "2001-08-27", "CNY"),
+            ("601318.SS", "Ping An Insurance", "CHINA_SSE", "Financials", "2007-03-01", "CNY"),
+            ("600036.SS", "China Merchants Bank", "CHINA_SSE", "Financials", "2002-04-09", "CNY"),
+            ("600028.SS", "Sinopec", "CHINA_SSE", "Energy", "2001-08-08", "CNY"),
+            ("601857.SS", "PetroChina", "CHINA_SSE", "Energy", "2007-11-05", "CNY"),
+            ("600030.SS", "CITIC Securities", "CHINA_SSE", "Financials", "2003-01-06", "CNY"),
+            ("600900.SS", "China Yangtze Power", "CHINA_SSE", "Utilities", "2003-11-18", "CNY"),
+            ("600309.SS", "Wanhua Chemical", "CHINA_SSE", "Materials", "2001-01-05", "CNY"),
+            ("601919.SS", "COSCO Shipping", "CHINA_SSE", "Industrials", "2007-06-26", "CNY"),
+            ("600019.SS", "Baosteel", "CHINA_SSE", "Materials", "2000-12-12", "CNY"),
+            # China Shenzhen (CHINA_SZSE - CNY)
+            ("000858.SZ", "Wuliangye Yibin", "CHINA_SZSE", "Consumer Staples", "1998-04-27", "CNY"),
+            ("000333.SZ", "Midea Group", "CHINA_SZSE", "Consumer Discretionary", "2013-09-18", "CNY"),
+            ("002594.SZ", "BYD Co.", "CHINA_SZSE", "Consumer Discretionary", "2011-06-30", "CNY"),
+            ("300750.SZ", "CATL", "CHINA_SZSE", "Technology", "2018-06-11", "CNY"),
+            ("000001.SZ", "Ping An Bank", "CHINA_SZSE", "Financials", "1996-01-01", "CNY"),
+            ("002415.SZ", "Hikvision", "CHINA_SZSE", "Technology", "2010-12-20", "CNY"),
+            ("000651.SZ", "Gree Electric", "CHINA_SZSE", "Consumer Discretionary", "1996-11-18", "CNY"),
+            ("002466.SZ", "Tianqi Lithium", "CHINA_SZSE", "Materials", "2010-08-31", "CNY"),
+            # Taiwan (TAIWAN_TWSE - TWD)
+            ("2330.TW", "TSMC", "TAIWAN_TWSE", "Technology", "2000-01-04", "TWD"),
+            ("2317.TW", "Hon Hai (Foxconn)", "TAIWAN_TWSE", "Technology", "1996-01-01", "TWD"),
+            ("2454.TW", "MediaTek", "TAIWAN_TWSE", "Technology", "2001-07-23", "TWD"),
+            ("2308.TW", "Delta Electronics", "TAIWAN_TWSE", "Technology", "2000-01-04", "TWD"),
+            ("2412.TW", "Chunghwa Telecom", "TAIWAN_TWSE", "Communication", "2000-11-15", "TWD"),
+            ("2881.TW", "Fubon Financial", "TAIWAN_TWSE", "Financials", "2001-12-20", "TWD"),
+            ("2882.TW", "Cathay Financial", "TAIWAN_TWSE", "Financials", "2000-01-04", "TWD"),
+            ("1303.TW", "Nan Ya Plastics", "TAIWAN_TWSE", "Materials", "2000-01-04", "TWD"),
+            ("2382.TW", "Quanta Computer", "TAIWAN_TWSE", "Technology", "2000-01-04", "TWD"),
+            ("2886.TW", "Mega Financial", "TAIWAN_TWSE", "Financials", "2000-01-04", "TWD"),
+            # India (INDIA_NSE - INR)
+            ("RELIANCE.NS", "Reliance Industries", "INDIA_NSE", "Energy", "1996-01-01", "INR"),
+            ("TCS.NS", "Tata Consultancy", "INDIA_NSE", "Technology", "2004-08-25", "INR"),
+            ("HDFCBANK.NS", "HDFC Bank", "INDIA_NSE", "Financials", "1996-01-01", "INR"),
+            ("INFY.NS", "Infosys", "INDIA_NSE", "Technology", "1996-01-01", "INR"),
+            ("ICICIBANK.NS", "ICICI Bank", "INDIA_NSE", "Financials", "2002-07-01", "INR"),
+            ("SBIN.NS", "State Bank of India", "INDIA_NSE", "Financials", "1996-01-01", "INR"),
+            ("BHARTIARTL.NS", "Bharti Airtel", "INDIA_NSE", "Communication", "2002-07-01", "INR"),
+            ("ITC.NS", "ITC Limited", "INDIA_NSE", "Consumer Staples", "1996-01-01", "INR"),
+            ("KOTAKBANK.NS", "Kotak Mahindra Bank", "INDIA_NSE", "Financials", "2001-07-02", "INR"),
+            ("LT.NS", "Larsen & Toubro", "INDIA_NSE", "Industrials", "2002-07-01", "INR"),
+            ("HINDUNILVR.NS", "Hindustan Unilever", "INDIA_NSE", "Consumer Staples", "1996-01-01", "INR"),
+            ("AXISBANK.NS", "Axis Bank", "INDIA_NSE", "Financials", "1998-11-27", "INR"),
+            ("MARUTI.NS", "Maruti Suzuki", "INDIA_NSE", "Consumer Discretionary", "2003-07-09", "INR"),
+            ("SUNPHARMA.NS", "Sun Pharmaceutical", "INDIA_NSE", "Healthcare", "1996-01-01", "INR"),
+            ("BAJFINANCE.NS", "Bajaj Finance", "INDIA_NSE", "Financials", "2002-07-01", "INR"),
+            ("TITAN.NS", "Titan Company", "INDIA_NSE", "Consumer Discretionary", "1996-01-01", "INR"),
+            ("HCLTECH.NS", "HCL Technologies", "INDIA_NSE", "Technology", "2002-08-12", "INR"),
+            ("NTPC.NS", "NTPC Limited", "INDIA_NSE", "Utilities", "2004-11-05", "INR"),
+            ("ONGC.NS", "Oil & Natural Gas Corp", "INDIA_NSE", "Energy", "1996-01-01", "INR"),
+            ("POWERGRID.NS", "Power Grid Corp of India", "INDIA_NSE", "Utilities", "2007-10-05", "INR"),
+            ("ASIANPAINT.NS", "Asian Paints", "INDIA_NSE", "Materials", "2002-07-01", "INR"),
+            ("M&M.NS", "Mahindra & Mahindra", "INDIA_NSE", "Consumer Discretionary", "1996-01-01", "INR"),
+            ("TATASTEEL.NS", "Tata Steel", "INDIA_NSE", "Materials", "1996-01-01", "INR"),
+            ("JSWSTEEL.NS", "JSW Steel", "INDIA_NSE", "Materials", "2003-05-08", "INR"),
+            ("COALINDIA.NS", "Coal India", "INDIA_NSE", "Energy", "2010-11-04", "INR"),
+            ("TECHM.NS", "Tech Mahindra", "INDIA_NSE", "Technology", "2006-08-28", "INR"),
+            ("GRASIM.NS", "Grasim Industries", "INDIA_NSE", "Materials", "2002-07-01", "INR"),
+            # Australia (AUSTRALIA_ASX - AUD)
+            ("BHP.AX", "BHP Group", "AUSTRALIA_ASX", "Materials", "1996-01-01", "AUD"),
+            ("CBA.AX", "Commonwealth Bank", "AUSTRALIA_ASX", "Financials", "1996-01-01", "AUD"),
+            ("CSL.AX", "CSL Limited", "AUSTRALIA_ASX", "Healthcare", "1996-01-01", "AUD"),
+            ("NAB.AX", "National Australia Bank", "AUSTRALIA_ASX", "Financials", "1996-01-01", "AUD"),
+            ("WBC.AX", "Westpac", "AUSTRALIA_ASX", "Financials", "1996-01-01", "AUD"),
+            ("ANZ.AX", "ANZ Group", "AUSTRALIA_ASX", "Financials", "1996-01-01", "AUD"),
+            ("WES.AX", "Wesfarmers", "AUSTRALIA_ASX", "Consumer Discretionary", "1996-01-01", "AUD"),
+            ("MQG.AX", "Macquarie Group", "AUSTRALIA_ASX", "Financials", "1996-07-31", "AUD"),
+            ("RIO.AX", "Rio Tinto (AU)", "AUSTRALIA_ASX", "Materials", "1996-01-01", "AUD"),
+            ("FMG.AX", "Fortescue", "AUSTRALIA_ASX", "Materials", "1996-01-01", "AUD"),
+            # Canada (CANADA_TSX - CAD)
+            ("RY.TO", "Royal Bank of Canada", "CANADA_TSX", "Financials", "1996-01-02", "CAD"),
+            ("TD.TO", "Toronto-Dominion Bank", "CANADA_TSX", "Financials", "1996-01-02", "CAD"),
+            ("ENB.TO", "Enbridge", "CANADA_TSX", "Energy", "1996-01-02", "CAD"),
+            ("CNQ.TO", "Canadian Natural Resources", "CANADA_TSX", "Energy", "1996-01-02", "CAD"),
+            ("CNR.TO", "Canadian National Railway", "CANADA_TSX", "Industrials", "1996-11-22", "CAD"),
+            ("CP.TO", "Canadian Pacific Kansas City", "CANADA_TSX", "Industrials", "2001-08-23", "CAD"),
+            ("BNS.TO", "Bank of Nova Scotia", "CANADA_TSX", "Financials", "1996-01-02", "CAD"),
+            ("BMO.TO", "Bank of Montreal", "CANADA_TSX", "Financials", "1996-01-02", "CAD"),
+            ("TRI.TO", "Thomson Reuters", "CANADA_TSX", "Technology", "2008-06-04", "CAD"),
+            ("SHOP.TO", "Shopify", "CANADA_TSX", "Technology", "2015-05-21", "CAD"),
+            # Singapore (SINGAPORE_SGX - SGD)
+            ("D05.SI", "DBS Group", "SINGAPORE_SGX", "Financials", "2000-01-03", "SGD"),
+            ("O39.SI", "OCBC Bank", "SINGAPORE_SGX", "Financials", "2000-01-03", "SGD"),
+            ("U11.SI", "UOB", "SINGAPORE_SGX", "Financials", "2000-01-03", "SGD"),
+            ("Z74.SI", "Singtel", "SINGAPORE_SGX", "Communication", "2004-11-05", "SGD"),
+            ("C6L.SI", "Singapore Airlines", "SINGAPORE_SGX", "Industrials", "2000-01-03", "SGD"),
+            ("BN4.SI", "Keppel Corp", "SINGAPORE_SGX", "Industrials", "2007-05-02", "SGD"),
+            ("G13.SI", "Genting Singapore", "SINGAPORE_SGX", "Consumer Discretionary", "2000-01-03", "SGD"),
+            # Brazil (BRAZIL_B3 - BRL)
+            ("VALE3.SA", "Vale S.A.", "BRAZIL_B3", "Materials", "2000-01-03", "BRL"),
+            ("PETR4.SA", "Petrobras", "BRAZIL_B3", "Energy", "2000-01-03", "BRL"),
+            ("ITUB4.SA", "Itau Unibanco", "BRAZIL_B3", "Financials", "2000-12-21", "BRL"),
+            ("BBDC4.SA", "Banco Bradesco", "BRAZIL_B3", "Financials", "2008-01-02", "BRL"),
+            ("ABEV3.SA", "Ambev", "BRAZIL_B3", "Consumer Staples", "2000-01-05", "BRL"),
+            ("WEGE3.SA", "WEG S.A.", "BRAZIL_B3", "Industrials", "2000-01-03", "BRL"),
+            ("BBAS3.SA", "Banco do Brasil", "BRAZIL_B3", "Financials", "2000-01-03", "BRL"),
+            ("B3SA3.SA", "B3 S.A.", "BRAZIL_B3", "Financials", "2011-05-09", "BRL"),
+            # Vietnam (VIETNAM_HOSE - VND)
+            ("VCB.VN", "Vietcombank", "VIETNAM_HOSE", "Financials", "2010-02-22", "VND"),
+            ("VNM.VN", "Vinamilk", "VIETNAM_HOSE", "Consumer Staples", "2012-04-03", "VND"),
+            ("HPG.VN", "Hoa Phat Group", "VIETNAM_HOSE", "Materials", "2010-02-22", "VND"),
+            ("FPT.VN", "FPT Corp", "VIETNAM_HOSE", "Technology", "2010-02-22", "VND"),
+            ("VIC.VN", "Vingroup", "VIETNAM_HOSE", "Real Estate", "2012-04-03", "VND"),
+        ]
+        for sym, name, mkt, sec, l_dt, curr in global_equities:
+            self.register_symbol(StockListingMetadata(
+                symbol=sym,
+                name=name,
+                market=mkt,
+                sector=sec,
+                listing_date=pd.to_datetime(l_dt),
+                delisting_date=None,
+                delisting_reason=None,
+                terminal_loss_pct=0.0,
+                currency=curr,
+            ))
+
 
 # ==============================================================================
 # MultiStockPanel Container
@@ -846,7 +1101,7 @@ class PointInTimeStockUniverse:
 class MultiStockPanel:
     """
     Unified multi-stock feature store tensor for 30-year walk-forward simulation.
-    Contains price series, rolling ADV matrix, sectors, and causally lagged fundamentals.
+    Contains price series, rolling ADV matrix, sectors, currencies, and causally lagged fundamentals.
     """
     dates: pd.DatetimeIndex
     symbols: List[str]
@@ -856,6 +1111,8 @@ class MultiStockPanel:
     market_map: Dict[str, str]                  # symbol -> market string
     fundamentals_panel: Dict[str, pd.DataFrame] # symbol -> causally lagged fundamental metrics
     delisting_registry: Dict[str, StockListingMetadata]
+    currency_map: Dict[str, str] = field(default_factory=dict)  # symbol -> local currency code
+    fx_matrix: Optional[pd.DataFrame] = None    # rows: dates, cols: currency -> USD value of 1 CCY
 
     def get_cross_section(self, date: Union[str, pd.Timestamp]) -> pd.DataFrame:
         """
@@ -888,6 +1145,11 @@ class MultiStockPanel:
             row_dict["date"] = ts
             row_dict["market"] = self.market_map.get(sym, "SP500")
             row_dict["sector"] = self.sector_map.get(sym, "Industrials")
+            row_dict["currency"] = (
+                self.currency_map.get(sym)
+                or (meta.currency if meta is not None else None)
+                or get_symbol_currency(sym, row_dict["market"])
+            )
             rows.append(row_dict)
 
         if not rows:
@@ -914,14 +1176,71 @@ class MultiStockPanel:
                 active.append(sym)
         return sorted(active)
 
-    def get_returns_matrix(self, horizon: int = 1) -> pd.DataFrame:
-        """Constructs matrix of daily returns: rows=dates, cols=symbols."""
+    def get_symbol_currency(self, symbol: str) -> str:
+        """Resolve local trading currency for a symbol in this panel."""
+        if symbol in self.currency_map:
+            return str(self.currency_map[symbol]).upper()
+        meta = self.delisting_registry.get(symbol)
+        if meta is not None and meta.currency:
+            return str(meta.currency).upper()
+        return get_symbol_currency(symbol, self.market_map.get(symbol, "SP500"))
+
+    def get_fx_rate_series(self, currency: str, base_currency: str = "KRW") -> pd.Series:
+        """Return aligned series of FX(currency -> base_currency) across panel.dates."""
+        src_c = str(currency or "USD").upper()
+        dst_c = str(base_currency or "KRW").upper()
+        if src_c == dst_c or self.fx_matrix is None or self.fx_matrix.empty:
+            return pd.Series(1.0, index=self.dates, dtype=float)
+        src_col = self.fx_matrix[src_c] if src_c in self.fx_matrix.columns else None
+        dst_col = self.fx_matrix[dst_c] if dst_c in self.fx_matrix.columns else None
+        if src_col is None or dst_col is None:
+            src_fb = _FALLBACK_USD_PER_CCY.get(src_c, 1.0)
+            dst_fb = _FALLBACK_USD_PER_CCY.get(dst_c, 1.0)
+            return pd.Series(src_fb / max(1e-12, dst_fb), index=self.dates, dtype=float)
+        src_aligned = pd.to_numeric(src_col, errors="coerce").reindex(self.dates).ffill().bfill()
+        dst_aligned = pd.to_numeric(dst_col, errors="coerce").reindex(self.dates).ffill().bfill()
+        rate = (src_aligned / dst_aligned.replace(0.0, np.nan)).replace([np.inf, -np.inf], np.nan)
+        fb_ratio = _FALLBACK_USD_PER_CCY.get(src_c, 1.0) / max(1e-12, _FALLBACK_USD_PER_CCY.get(dst_c, 1.0))
+        return rate.fillna(fb_ratio).clip(lower=1e-12)
+
+    def get_fx_rate_matrix(self, base_currency: str = "KRW") -> pd.DataFrame:
+        """Construct matrix of daily spot FX rates FX(sym_currency -> base_currency)."""
+        dst_c = str(base_currency or "KRW").upper()
+        cache_by_ccy = {
+            ccy: self.get_fx_rate_series(ccy, dst_c)
+            for ccy in {self.get_symbol_currency(sym) for sym in self.symbols}
+        }
+        return pd.DataFrame(
+            {sym: cache_by_ccy[self.get_symbol_currency(sym)] for sym in self.symbols},
+            index=self.dates,
+        )
+
+    def get_fx_returns_matrix(self, horizon: int = 1, base_currency: str = "KRW") -> pd.DataFrame:
+        """Construct matrix of FX appreciation returns FX(sym_currency -> base_currency) by date."""
+        if self.fx_matrix is None or self.fx_matrix.empty or not self.symbols:
+            return pd.DataFrame(0.0, index=self.dates, columns=self.symbols)
+        fx_rates = self.get_fx_rate_matrix(base_currency=base_currency)
+        fx_rets = fx_rates.pct_change(horizon).replace([np.inf, -np.inf], 0.0).fillna(0.0)
+        for sym in self.symbols:
+            meta = self.delisting_registry.get(sym)
+            if meta is not None and sym in fx_rets.columns:
+                active_mask = (self.dates >= meta.listing_date)
+                if meta.delisting_date is not None:
+                    active_mask = active_mask & (self.dates < meta.delisting_date)
+                fx_rets.loc[~active_mask, sym] = 0.0
+        return fx_rets
+
+    def get_returns_matrix(self, horizon: int = 1, base_currency: Optional[str] = None) -> pd.DataFrame:
+        """Constructs matrix of daily returns: rows=dates, cols=symbols (optionally FX-adjusted)."""
         ret_dict = {}
         for sym in self.symbols:
             df = self.price_tensor.get(sym)
             if df is not None and not df.empty and "close" in df.columns:
                 ret_dict[sym] = df["close"].pct_change(horizon).fillna(0.0)
         ret_df = pd.DataFrame(ret_dict, index=self.dates).fillna(0.0)
+        if base_currency is not None and self.fx_matrix is not None and not self.fx_matrix.empty:
+            fx_rets = self.get_fx_returns_matrix(horizon=horizon, base_currency=base_currency)
+            ret_df = (1.0 + ret_df) * (1.0 + fx_rets) - 1.0
         for sym in self.symbols:
             meta = self.delisting_registry.get(sym)
             if meta is not None and sym in ret_df.columns:
@@ -990,6 +1309,7 @@ class HistoricalStockUniversePipeline:
 
         self._in_memory_price_cache: Dict[str, pd.DataFrame] = {}
         self._in_memory_fund_cache: Dict[str, pd.DataFrame] = {}
+        self._fx_cache: Optional[pd.DataFrame] = None
         self._synthetic_price_rows: int = 0
         self._synthetic_fundamental_rows: int = 0
         self._lock = threading.RLock()
@@ -1030,10 +1350,57 @@ class HistoricalStockUniversePipeline:
     ) -> pd.DataFrame:
         """
         Retrieves composite clean feature panel across all specified markets as of date t.
-        Defaults to all 5 target markets (SP500, NASDAQ, RUSSELL2000, KOSPI, KOSDAQ).
+        Defaults to all 18 supported global markets (falling back gracefully when offline
+        caches cover a subset).
         """
-        target_mkts = [normalize_market(m) for m in markets] if markets else TARGET_MARKETS
+        target_mkts = [normalize_market(m) for m in markets] if markets else GLOBAL_MARKETS
         return self._fetch_panel_slice(date=date, lookback_days=lookback_days, markets=target_mkts)
+
+    def load_fx_rates(
+        self,
+        start_date: str = "1996-01-01",
+        end_date: str = "2026-08-31",
+        currencies: Optional[List[str]] = None,
+    ) -> Optional[pd.DataFrame]:
+        """
+        Load historical daily FX conversion matrix in canonical USD-per-1-currency units
+        (`FX_USD_TICKER_SPEC`) from Tier 1 `fx_rates_30yr.parquet`, or gracefully return
+        None when no FX cache exists so isolated mock tests preserve exact local parity.
+        """
+        fx_path = self.cache_dir / "fx_rates_30yr.parquet"
+        if not fx_path.exists():
+            # Also check default cache dir only when pipeline uses default directory
+            if self.cache_dir.resolve() != _DEFAULT_CACHE_DIR.resolve():
+                return None
+            return None
+
+        with self._lock:
+            if self._fx_cache is None:
+                fx_df = pd.read_parquet(fx_path)
+                if not isinstance(fx_df.index, pd.DatetimeIndex):
+                    fx_df.index = pd.to_datetime(fx_df.index)
+                fx_df = fx_df.sort_index()
+                if "USD" not in fx_df.columns:
+                    fx_df["USD"] = 1.0
+                self._fx_cache = fx_df
+
+            req_dates = pd.date_range(start_date, end_date, freq="B")
+            cols = list(dict.fromkeys(["USD", "KRW"] + [str(c).upper() for c in (currencies or FX_USD_TICKER_SPEC.keys())]))
+            avail_cols = [c for c in cols if c in self._fx_cache.columns]
+            if not avail_cols:
+                return None
+            aligned = (
+                self._fx_cache[avail_cols]
+                .reindex(self._fx_cache.index.union(req_dates))
+                .sort_index()
+                .ffill()
+                .bfill()
+                .reindex(req_dates)
+            )
+            for c in cols:
+                if c not in aligned.columns:
+                    aligned[c] = _FALLBACK_USD_PER_CCY.get(c, 1.0)
+            return aligned[cols].astype(float)
 
     # --------------------------------------------------------------------------
     # 30-Year Tensor Loader: load_30year_stock_universe_panel
@@ -1051,7 +1418,7 @@ class HistoricalStockUniversePipeline:
         Under strict_pit=True, gracefully skips any market with 0 offline symbols or symbols
         lacking offline Parquet/DB history without synthesizing rows.
         """
-        raw_mkts = [normalize_market(m) for m in markets] if markets else TARGET_MARKETS
+        raw_mkts = [normalize_market(m) for m in markets] if markets else GLOBAL_MARKETS
         target_mkts: List[str] = list(dict.fromkeys(raw_mkts))
         master_dates = pd.date_range(start_date, end_date, freq="B")
 
@@ -1076,6 +1443,7 @@ class HistoricalStockUniversePipeline:
         adv_dict: Dict[str, pd.Series] = {}
         sector_map: Dict[str, str] = {}
         market_map: Dict[str, str] = {}
+        currency_map: Dict[str, str] = {}
         fund_panel: Dict[str, pd.DataFrame] = {}
         delisting_reg: Dict[str, StockListingMetadata] = {}
 
@@ -1098,6 +1466,7 @@ class HistoricalStockUniversePipeline:
 
             sector_map[sym] = meta.sector
             market_map[sym] = meta.market
+            currency_map[sym] = str(meta.currency or get_symbol_currency(sym, meta.market)).upper()
             delisting_reg[sym] = meta
             price_tensor[sym] = df
             fund_panel[sym] = self._load_stock_fundamentals(sym, meta)
@@ -1121,6 +1490,9 @@ class HistoricalStockUniversePipeline:
         else:
             adv_matrix = pd.DataFrame(index=master_dates)
 
+        needed_currencies = sorted({currency_map[s] for s in loaded_symbols} | {"USD", "KRW"})
+        fx_matrix = self.load_fx_rates(start_date=start_date, end_date=end_date, currencies=needed_currencies)
+
         panel = MultiStockPanel(
             dates=master_dates,
             symbols=loaded_symbols,
@@ -1129,7 +1501,9 @@ class HistoricalStockUniversePipeline:
             sector_map=sector_map,
             market_map=market_map,
             fundamentals_panel=fund_panel,
-            delisting_registry=delisting_reg
+            delisting_registry=delisting_reg,
+            currency_map=currency_map,
+            fx_matrix=fx_matrix,
         )
         return panel
 
@@ -1256,6 +1630,7 @@ class HistoricalStockUniversePipeline:
                 r_dict["symbol"] = sym
                 r_dict["market"] = meta.market
                 r_dict["sector"] = meta.sector
+                r_dict["currency"] = str(meta.currency or get_symbol_currency(sym, meta.market)).upper()
                 r_dict["is_active"] = meta.is_active_at(row_dt)
                 rows.append(r_dict)
 
@@ -1266,7 +1641,7 @@ class HistoricalStockUniversePipeline:
         # Standardize column order
         priority_cols = [
             "date", "symbol", "open", "high", "low", "close", "volume",
-            "adv_20d", "adv_shares_20d", "market", "sector", "pe_ratio",
+            "adv_20d", "adv_shares_20d", "market", "sector", "currency", "pe_ratio",
             "pb_ratio", "roe", "operating_margin", "market_cap",
             "dividend_yield", "debt_to_equity", "return_1d", "return_5d",
             "return_20d", "volatility_20d", "is_active"

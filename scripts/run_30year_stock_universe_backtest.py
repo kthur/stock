@@ -16,6 +16,7 @@ import logging
 import math
 import os
 import sys
+import textwrap
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -95,12 +96,19 @@ def print_stock_universe_executive_summary_table(
     print("\n" + "=" * 95)
     print("      30-YEAR STOCK UNIVERSE QUANTITATIVE BENCHMARK & BACKTEST REPORT (1996-2026)")
     print("      Execution Horizon: " + str(meta.get("simulation_period", "1996-01-01 ~ 2026-08-31")))
-    print("      Markets: KOSPI, KOSDAQ, SP500, NASDAQ, RUSSELL2000 | 37-Strategy Catalog | 5-Factor Live Model")
+    mkts = overall.get("markets", ["KOSPI", "KOSDAQ", "SP500", "NASDAQ", "RUSSELL2000"])
+    mkts_lines = textwrap.wrap(", ".join(mkts), width=76) or [""]
+    base_ccy = str(overall.get("base_currency", "KRW"))
+    fx_on = bool(overall.get("fx_conversion_enabled", False))
+    print(f"      Markets ({len(mkts)}): {mkts_lines[0]}")
+    for extra_line in mkts_lines[1:]:
+        print(f"                    {extra_line}")
+    print(f"      Base Currency: {base_ccy} | FX Conversion: {'ON' if fx_on else 'OFF'} | FX Contrib: {overall.get('fx_return_contribution_pct', 0.0):+.2f}%")
     print("=" * 95)
 
     print(f"\n{'PORTFOLIO OVERALL PERFORMANCE':^95}")
     print("-" * 95)
-    print(f"  Initial Capital:        {result.initial_capital:>15,.0f} KRW  |  Final Net Equity:     {result.final_equity:>15,.2f} KRW")
+    print(f"  Initial Capital:        {result.initial_capital:>15,.0f} {base_ccy:<3s}  |  Final Net Equity:     {result.final_equity:>15,.2f} {base_ccy:<3s}")
     print(f"  Total Gross Return:     {result.total_gross_return_pct:>15.2f} %    |  Total Net Return:     {result.total_net_return_pct:>15.2f} %")
     print(f"  CAGR (Annualized):      {result.cagr_pct:>15.2f} %    |  Annual Volatility:    {result.annualized_volatility_pct:>15.2f} %")
     print(f"  Sharpe Ratio (rf=2.0%): {result.sharpe_ratio:>15.2f}      |  Sortino Ratio:        {result.sortino_ratio:>15.2f}")
@@ -132,7 +140,7 @@ def print_stock_universe_executive_summary_table(
         mdd = f"{c.get('max_drawdown_pct', 0.0):.2f}%"
         st = str(c.get("status", "PASS"))
         print(f"  {c_name:<38} | {p_ret:>12} | {b_ret:>10} | {mdd:>9} | {st:>8}")
-    print("  Note: EW Universe = equal-weight active 106-symbol universe, not a national index.")
+    print("  Note: EW Universe = equal-weight active universe, not a national index.")
     print("=" * 95 + "\n")
 
 
@@ -145,12 +153,15 @@ def run_30year_stock_universe_backtest(
     end_date: str = "2026-08-31",
     output_dir: str | Path = "trading_system/result",
     capital: float = 100_000_000.0,
+    base_currency: str = "KRW",
+    markets: Optional[List[str]] = None,
+    use_fx_conversion: bool = True,
     target_vol: float = 0.12,
     rebalance_days: int = 10,
     max_stock_weight: float = 0.05,
     max_sector_weight: float = 0.25,
     max_adv_participation: float = 0.015,
-    turnover_threshold: float = 0.03,
+    turnover_threshold: float = 0.040,
     verify: bool = False,
     strict: bool = True,
     symbols_per_market: int = 1000,
@@ -199,11 +210,14 @@ def run_30year_stock_universe_backtest(
         rebalance_freq_days=rebalance_days,
         target_volatility=target_vol,
         initial_capital=capital,
+        base_currency=base_currency,
         turnover_threshold_pct=turnover_threshold,
         enable_sma200_gating=True,
         enable_bull_drag_elim=True,
+        markets=markets,
         symbols_per_market=symbols_per_market,
         strict_pit=strict_pit,
+        use_fx_conversion=use_fx_conversion,
     )
 
     # 2. Execute Walk-Forward Simulation
@@ -323,8 +337,8 @@ def main() -> int:
     parser.add_argument(
         "--turnover-threshold",
         type=float,
-        default=0.03,
-        help="Turnover hysteresis band threshold (default: 0.03)",
+        default=0.040,
+        help="Turnover hysteresis band threshold (default: 0.040)",
     )
     parser.add_argument(
         "--symbols-per-market",
@@ -337,6 +351,25 @@ def main() -> int:
         type=str,
         default=None,
         help="Override parquet cache directory (default: pipeline default)",
+    )
+    parser.add_argument(
+        "--base-currency",
+        type=str,
+        default="KRW",
+        help="Portfolio base currency for FX conversion (default: KRW)",
+    )
+    parser.add_argument(
+        "--markets",
+        nargs="+",
+        default=None,
+        help="Markets to include (default: all 18 GLOBAL_MARKETS; pass CORE_5 for US+KR only)",
+    )
+    parser.add_argument(
+        "--no-fx",
+        dest="use_fx_conversion",
+        action="store_false",
+        default=True,
+        help="Disable historical FX return & ADV conversion",
     )
     parser.add_argument(
         "--strict-pit",
@@ -393,11 +426,18 @@ def main() -> int:
             except Exception:
                 pass
 
+    parsed_markets = args.markets
+    if parsed_markets and len(parsed_markets) == 1 and str(parsed_markets[0]).upper() == "CORE_5":
+        parsed_markets = HistoricalStockUniverseBacktester.TARGET_MARKETS
+
     exit_code = runner_fn(
         start_date=args.start_date,
         end_date=args.end_date,
         output_dir=args.output_dir,
         capital=args.capital,
+        base_currency=args.base_currency,
+        markets=parsed_markets,
+        use_fx_conversion=args.use_fx_conversion,
         target_vol=args.target_vol,
         rebalance_days=args.rebalance_days,
         max_stock_weight=args.max_stock_weight,

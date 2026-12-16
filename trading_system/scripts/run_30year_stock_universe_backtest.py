@@ -150,7 +150,7 @@ def run_30year_stock_universe_backtest(
     max_stock_weight: float = 0.05,
     max_sector_weight: float = 0.25,
     max_adv_participation: float = 0.015,
-    turnover_threshold: float = 0.03,
+    turnover_threshold: float = 0.040,
     verify: bool = False,
     strict: bool = True,
     symbols_per_market: int = 1000,
@@ -323,8 +323,8 @@ def main() -> int:
     parser.add_argument(
         "--turnover-threshold",
         type=float,
-        default=0.03,
-        help="Turnover hysteresis band threshold (default: 0.03)",
+        default=0.040,
+        help="Turnover hysteresis band threshold (default: 0.040)",
     )
     parser.add_argument(
         "--symbols-per-market",

@@ -203,6 +203,8 @@ class TestChallenger2CrisisDefenseEmpirical(unittest.TestCase):
             market_map=dict(self.panel.market_map),
             fundamentals_panel=dict(self.panel.fundamentals_panel),
             delisting_registry=dict(self.panel.delisting_registry),
+            currency_map=dict(getattr(self.panel, "currency_map", {})),
+            fx_matrix=(self.panel.fx_matrix.copy() if getattr(self.panel, "fx_matrix", None) is not None else None),
         )
 
         regime, is_crisis, macro = self.backtester.classify_2d_regime(
@@ -254,6 +256,8 @@ class TestChallenger2CrisisDefenseEmpirical(unittest.TestCase):
             market_map=dict(self.panel.market_map),
             fundamentals_panel=dict(self.panel.fundamentals_panel),
             delisting_registry=dict(self.panel.delisting_registry),
+            currency_map=dict(getattr(self.panel, "currency_map", {})),
+            fx_matrix=(self.panel.fx_matrix.copy() if getattr(self.panel, "fx_matrix", None) is not None else None),
         )
 
         target_w, exec_w, turnover, fric = self.backtester.allocate_portfolio(
@@ -332,6 +336,8 @@ class TestChallenger2CausalityAndAntiLookaheadEmpirical(unittest.TestCase):
             market_map=dict(self.panel.market_map),
             fundamentals_panel=dict(self.panel.fundamentals_panel),
             delisting_registry=dict(self.panel.delisting_registry),
+            currency_map=dict(getattr(self.panel, "currency_map", {})),
+            fx_matrix=(self.panel.fx_matrix.copy() if getattr(self.panel, "fx_matrix", None) is not None else None),
         )
 
         # 3. Mutated Run at date T

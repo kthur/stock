@@ -104,6 +104,8 @@ from src.backtest.historical_stock_universe_pipeline import (
     compute_pit_fundamental_ratios,
     normalize_market,
     is_krx_market,
+    get_symbol_currency,
+    _FALLBACK_USD_PER_CCY,
 )
 
 logger = logging.getLogger("HistoricalStockUniverseBacktester")
@@ -313,6 +315,197 @@ def _fast_std(arr: np.ndarray, ddof: int = 0) -> float:
     return math.sqrt(max(0.0, float(np.dot(d, d)) / float(n - ddof)))
 
 
+def _get_panel_fx_cache(panel: Any) -> Optional[Dict[str, Any]]:
+    fx_mat = getattr(panel, "fx_matrix", None) if panel is not None else None
+    if fx_mat is None or not isinstance(fx_mat, pd.DataFrame) or fx_mat.empty:
+        return None
+    cache = getattr(panel, "_fx_np_cache", None)
+    mgr = getattr(fx_mat, "_mgr", None)
+    blk_sig = tuple(id(b.values) for b in getattr(mgr, "blocks", ())) if mgr is not None else ()
+    sig = (id(fx_mat), fx_mat.shape, tuple(str(c) for c in fx_mat.columns), blk_sig)
+    if cache is not None and cache.get("sig") == sig:
+        return cache
+
+    idx_obj = fx_mat.index
+    is_mono = bool(idx_obj.is_monotonic_increasing)
+    idx_ns: Optional[np.ndarray] = None
+    if is_mono and isinstance(idx_obj, pd.DatetimeIndex):
+        try:
+            idx_ns = idx_obj.as_unit("ns").asi8
+        except Exception:
+            idx_ns = None
+
+    cols_valid: Dict[str, Tuple[np.ndarray, np.ndarray]] = {}
+    cols_full: Dict[str, np.ndarray] = {}
+    for c in fx_mat.columns:
+        ccy = str(c).upper()
+        ser = fx_mat[c]
+        arr = (
+            ser.to_numpy(dtype=np.float64, copy=False)
+            if pd.api.types.is_numeric_dtype(ser)
+            else pd.to_numeric(ser, errors="coerce").to_numpy(dtype=np.float64, copy=False)
+        )
+        valid_mask = np.isfinite(arr) & (arr > 0.0)
+        valid_pos = np.flatnonzero(valid_mask)
+        cols_valid[ccy] = (valid_pos, arr[valid_pos])
+        cols_full[ccy] = arr
+
+    new_cache = {
+        "sig": sig,
+        "is_mono": is_mono,
+        "idx_ns": idx_ns,
+        "index": idx_obj,
+        "cols_valid": cols_valid,
+        "cols_full": cols_full,
+    }
+    try:
+        setattr(panel, "_fx_np_cache", new_cache)
+    except Exception:
+        pass
+    return new_cache
+
+
+def _get_panel_adv_cache(panel: Any) -> Optional[Dict[str, Any]]:
+    adv_mat = getattr(panel, "adv_matrix", None) if panel is not None else None
+    if adv_mat is None or not isinstance(adv_mat, pd.DataFrame) or adv_mat.empty:
+        return None
+    cache = getattr(panel, "_adv_np_cache", None)
+    mgr = getattr(adv_mat, "_mgr", None)
+    blk_sig = tuple(id(b.values) for b in getattr(mgr, "blocks", ())) if mgr is not None else ()
+    sig = (id(adv_mat), adv_mat.shape, tuple(str(c) for c in adv_mat.columns), blk_sig)
+    if cache is not None and cache.get("sig") == sig:
+        return cache
+
+    idx_obj = adv_mat.index
+    is_mono = bool(idx_obj.is_monotonic_increasing)
+    idx_ns: Optional[np.ndarray] = None
+    if is_mono and isinstance(idx_obj, pd.DatetimeIndex):
+        try:
+            idx_ns = idx_obj.as_unit("ns").asi8
+        except Exception:
+            idx_ns = None
+
+    cols_valid: Dict[str, Tuple[np.ndarray, np.ndarray]] = {}
+    for c in adv_mat.columns:
+        ser = adv_mat[c]
+        arr = (
+            ser.to_numpy(dtype=np.float64, copy=False)
+            if pd.api.types.is_numeric_dtype(ser)
+            else pd.to_numeric(ser, errors="coerce").to_numpy(dtype=np.float64, copy=False)
+        )
+        valid_mask = np.isfinite(arr) & (arr > 0.0)
+        valid_pos = np.flatnonzero(valid_mask)
+        cols_valid[str(c)] = (valid_pos, arr[valid_pos])
+
+    new_cache = {
+        "sig": sig,
+        "is_mono": is_mono,
+        "idx_ns": idx_ns,
+        "index": idx_obj,
+        "cols_valid": cols_valid,
+    }
+    try:
+        setattr(panel, "_adv_np_cache", new_cache)
+    except Exception:
+        pass
+    return new_cache
+
+
+def _resolve_causal_adv(panel: Optional[MultiStockPanel], symbol: str, as_of_ts: Any, default: float = 1e7) -> float:
+    """Return latest strictly causal (< as_of_ts) positive ADV for symbol, or default."""
+    adv_cache = _get_panel_adv_cache(panel)
+    if adv_cache is None:
+        return float(default)
+    pair = adv_cache["cols_valid"].get(symbol)
+    if pair is None:
+        return float(default)
+    valid_pos, valid_vals = pair
+    if len(valid_pos) == 0:
+        return float(default)
+    idx_ns = adv_cache["idx_ns"]
+    as_of_t = as_of_ts if isinstance(as_of_ts, pd.Timestamp) else pd.to_datetime(as_of_ts)
+    if idx_ns is not None:
+        cutoff = int(np.searchsorted(idx_ns, int(as_of_t.value), side="left"))
+        k = int(np.searchsorted(valid_pos, cutoff, side="left"))
+        if k > 0:
+            return float(valid_vals[k - 1])
+        return float(default)
+    adv_mat = panel.adv_matrix
+    prior = pd.to_numeric(adv_mat.loc[adv_mat.index < as_of_t, symbol], errors="coerce").to_numpy(dtype=np.float64)
+    v_mask = np.isfinite(prior) & (prior > 0.0)
+    return float(prior[v_mask][-1]) if np.any(v_mask) else float(default)
+
+
+def _resolve_causal_fx_to_usd(
+    panel: Optional[MultiStockPanel],
+    currency: str,
+    as_of_ts: pd.Timestamp,
+    allow_same_day: bool = False,
+) -> Optional[float]:
+    """Return latest strictly causal (< as_of_ts, or <= when allow_same_day) USD value of 1 currency unit."""
+    fx_cache = _get_panel_fx_cache(panel)
+    if fx_cache is None:
+        return None
+    ccy = str(currency or "USD").upper()
+    if ccy == "USD":
+        return 1.0
+    pair = fx_cache["cols_valid"].get(ccy)
+    if pair is None:
+        return float(_FALLBACK_USD_PER_CCY.get(ccy, 1.0))
+    valid_pos, valid_vals = pair
+    if len(valid_pos) == 0:
+        return float(_FALLBACK_USD_PER_CCY.get(ccy, 1.0))
+
+    idx_ns = fx_cache["idx_ns"]
+    as_of_t = as_of_ts if isinstance(as_of_ts, pd.Timestamp) else pd.to_datetime(as_of_ts)
+    side = "right" if allow_same_day else "left"
+    if idx_ns is not None:
+        cutoff = int(np.searchsorted(idx_ns, int(as_of_t.value), side=side))
+        k = int(np.searchsorted(valid_pos, cutoff, side="left"))
+        if k > 0:
+            return float(valid_vals[k - 1])
+        # Pre-history anchor fallback using earliest finite quote in matrix
+        return float(valid_vals[0])
+
+    fx_mat = panel.fx_matrix
+    col_key = ccy if ccy in fx_mat.columns else str(currency)
+    mask = (fx_mat.index <= as_of_t) if allow_same_day else (fx_mat.index < as_of_t)
+    prior = pd.to_numeric(fx_mat.loc[mask, col_key], errors="coerce").dropna()
+    if not prior.empty:
+        val = float(prior.iloc[-1])
+        if math.isfinite(val) and val > 0.0:
+            return val
+    return float(valid_vals[0])
+
+
+def _resolve_causal_fx_rate(
+    panel: Optional[MultiStockPanel],
+    symbol: str,
+    as_of_ts: pd.Timestamp,
+    base_currency: str = "KRW",
+    fric_cfg: Optional[Dict[str, Any]] = None,
+    allow_same_day: bool = False,
+) -> float:
+    """Resolve strictly causal (< as_of_ts, or <= when allow_same_day) FX rate FX(sym_currency -> base_currency)."""
+    dst_c = str(base_currency or "KRW").upper()
+    mkt = normalize_market(panel.market_map.get(symbol, "SP500")) if (panel is not None and getattr(panel, "market_map", None)) else "SP500"
+    if panel is not None and hasattr(panel, "get_symbol_currency"):
+        src_c = panel.get_symbol_currency(symbol)
+    else:
+        src_c = get_symbol_currency(symbol, mkt)
+    if src_c == dst_c:
+        return 1.0
+    src_usd = _resolve_causal_fx_to_usd(panel, src_c, as_of_ts, allow_same_day=allow_same_day)
+    dst_usd = _resolve_causal_fx_to_usd(panel, dst_c, as_of_ts, allow_same_day=allow_same_day)
+    if src_usd is not None and dst_usd is not None and dst_usd > 0.0:
+        return float(src_usd / dst_usd)
+    # Fallback when panel has no FX matrix (e.g. unit-test mocks)
+    cfg = fric_cfg or {}
+    if dst_c == "KRW":
+        return float(cfg.get("fx_to_krw", 1.0 if cfg.get("is_krx", 0.0) == 1.0 else 1200.0))
+    return float(_FALLBACK_USD_PER_CCY.get(src_c, 1.0) / max(1e-12, _FALLBACK_USD_PER_CCY.get(dst_c, 1.0)))
+
+
 def _get_panel_sym_cache(panel: Any, sym: str, df: pd.DataFrame) -> Tuple[bool, Optional[np.ndarray], Dict[str, np.ndarray]]:
     cache = getattr(panel, "_factor_np_cache", None)
     if cache is None:
@@ -447,6 +640,7 @@ def compute_cross_sectional_factor_scores(
     x_c_def = x_ax_def - 0.5 * (slope_win_default - 1)
     denom_x_def = max(1e-12, float(np.dot(x_c_def, x_c_def)))
     primitives: List[Dict[str, Any]] = []
+    fx_usd_cache: Dict[str, Optional[float]] = {}
 
     for sym in candidate_symbols:
         meta = panel.delisting_registry.get(sym)
@@ -767,11 +961,18 @@ def compute_cross_sectional_factor_scores(
 
         mkt = panel.market_map.get(sym, "SP500")
         sec = panel.sector_map.get(sym, "Industrials")
+        sym_ccy = panel.get_symbol_currency(sym) if hasattr(panel, "get_symbol_currency") else get_symbol_currency(sym, mkt)
+        if sym_ccy not in fx_usd_cache:
+            fx_usd_cache[sym_ccy] = _resolve_causal_fx_to_usd(panel, sym_ccy, as_of_ts)
+        fx_to_usd = fx_usd_cache[sym_ccy]
+        mcap_usd = (mcap * fx_to_usd) if (fx_to_usd is not None and fx_to_usd > 0.0) else mcap
+        amihud_usd = (amihud / fx_to_usd) if (fx_to_usd is not None and fx_to_usd > 0.0) else amihud
 
         primitives.append({
             "symbol": sym,
             "market": mkt,
             "sector": sec,
+            "currency": sym_ccy,
             "n_bars": n_bars,
             "p_curr": p_curr,
             "ret1": ret1_last,
@@ -792,7 +993,7 @@ def compute_cross_sectional_factor_scores(
             "pb": pb,
             "roe": roe,
             "op_margin": op_margin,
-            "mcap": mcap,
+            "mcap": mcap_usd,
             "div_yield": div_yield,
             "d_to_e": d_to_e,
             "eps_sue": eps_sue,
@@ -815,7 +1016,7 @@ def compute_cross_sectional_factor_scores(
             "s_flow10": s_flow10,
             "s_flow20": s_flow20,
             "vwap_dist": vwap_dist,
-            "amihud": amihud,
+            "amihud": amihud_usd,
             "bvc_dir": bvc_dir,
             "ret_12m1m": ret_12m1m,
             "dd_52w": dd_52w,
@@ -1437,14 +1638,18 @@ class HistoricalStockUniverseBacktester:
         target_volatility: float = 0.12,
         initial_capital: float = 100_000_000.0,
         base_currency: str = "KRW",
-        turnover_threshold_pct: float = 0.03,
+        turnover_threshold_pct: float = 0.040,
         enable_sma200_gating: bool = True,
         enable_12m1m_momentum: bool = True,
         enable_bull_drag_elim: bool = True,
         gatheral_kappa: float = 1.50,
         risk_free_rate: float = 0.02,
+        markets: Optional[List[str]] = None,
         symbols_per_market: int = 30,
         strict_pit: Optional[bool] = None,
+        use_fx_conversion: bool = True,
+        leland_gamma: float = 2.4,
+        enable_cost_aware_alpha: bool = True,
     ) -> None:
         """
         Initializes 30-Year Stock Universe Backtest Engine with champion parameters.
@@ -1486,6 +1691,13 @@ class HistoricalStockUniverseBacktester:
         self.enable_bull_drag_elim = bool(enable_bull_drag_elim)
         self.gatheral_kappa = float(gatheral_kappa)
         self.risk_free_rate = float(risk_free_rate)
+        self.use_fx_conversion = bool(use_fx_conversion)
+        self.leland_gamma = float(leland_gamma)
+        self.enable_cost_aware_alpha = bool(enable_cost_aware_alpha)
+        self._market_rt_bps_cache: Dict[str, float] = {}
+        self.markets: List[str] = list(dict.fromkeys(
+            normalize_market(m) for m in (markets if markets is not None else self.GLOBAL_MARKETS)
+        ))
         self._last_macro_state: Dict[str, Any] = {"ret_20d": 0.0, "vol_20d": 0.15, "is_crisis": False}
 
         # Core Engines
@@ -1498,6 +1710,7 @@ class HistoricalStockUniverseBacktester:
         )
         self.turnover_optimizer = TurnoverOptimizer(
             turnover_threshold_pct=self.turnover_threshold_pct,
+            gamma=self.leland_gamma,
             config=self.config,
         )
         self.regime_detector = MarketRegimeDetector(rolling_window=20)
@@ -1516,8 +1729,8 @@ class HistoricalStockUniverseBacktester:
             self._panel = self.pipeline.load_30year_stock_universe_panel(
                 start_date=self.start_date,
                 end_date=self.end_date,
-                markets=self.TARGET_MARKETS,
-                symbols_per_market=self.symbols_per_market,
+                markets=getattr(self, "markets", self.GLOBAL_MARKETS),
+                symbols_per_market=getattr(self, "symbols_per_market", 1000),
             )
         return self._panel
 
@@ -1553,6 +1766,34 @@ class HistoricalStockUniverseBacktester:
         above_sma_cnt = 0
         valid_sma_cnt = 0
 
+        use_fx_reg = bool(
+            getattr(self, "use_fx_conversion", True)
+            and getattr(p, "fx_matrix", None) is not None
+            and not p.fx_matrix.empty
+        )
+        base_ccy_reg = str(getattr(self, "base_currency", "KRW") or "KRW").upper()
+        reg_fx_ret_by_ccy: Dict[str, Tuple[np.ndarray, np.ndarray, pd.Series]] = {}
+        if use_fx_reg:
+            fx_cache_reg = _get_panel_fx_cache(p)
+            if fx_cache_reg is not None and fx_cache_reg["idx_ns"] is not None:
+                end_fx = int(np.searchsorted(fx_cache_reg["idx_ns"], slice_end_ns, side="right"))
+                start_fx = max(0, end_fx - 265)
+                if end_fx - start_fx >= 2:
+                    idx_fx_sub = fx_cache_reg["index"][start_fx:end_fx]
+                    dst_arr = fx_cache_reg["cols_full"].get(base_ccy_reg)
+                    if dst_arr is not None:
+                        dst_sub = pd.Series(dst_arr[start_fx:end_fx], index=idx_fx_sub).ffill().replace(0.0, np.nan)
+                        for ccy_k, src_arr in fx_cache_reg["cols_full"].items():
+                            if ccy_k == base_ccy_reg:
+                                continue
+                            pair_s = (pd.Series(src_arr[start_fx:end_fx], index=idx_fx_sub).ffill() / dst_sub).ffill().dropna()
+                            if len(pair_s) >= 2:
+                                r_ser = pair_s.pct_change().iloc[1:].fillna(0.0)
+                                r_ns = r_ser.index.as_unit("ns").asi8 if isinstance(r_ser.index, pd.DatetimeIndex) else fx_cache_reg["idx_ns"][start_fx + 1:end_fx]
+                                r_vals = r_ser.to_numpy(dtype=np.float64, copy=False)
+                                if len(r_ns) == len(r_vals) and len(r_vals) > 0:
+                                    reg_fx_ret_by_ccy[ccy_k] = (r_ns, r_vals, r_ser)
+
         for sym in candidate_syms:
             df = p.price_tensor.get(sym)
             if df is None or df.empty:
@@ -1562,6 +1803,7 @@ class HistoricalStockUniverseBacktester:
             close_full = cols_np.get("close")
             if close_full is None:
                 continue
+            idx_ns_sub: Optional[np.ndarray] = None
             if is_mono and idx_ns is not None:
                 end_pos = int(np.searchsorted(idx_ns, slice_end_ns, side="right"))
                 if end_pos < 20:
@@ -1569,6 +1811,7 @@ class HistoricalStockUniverseBacktester:
                 start_pos = max(0, end_pos - 260)
                 c_arr = close_full[start_pos:end_pos]
                 idx_sub = idx[start_pos:end_pos]
+                idx_ns_sub = idx_ns[start_pos + 1:end_pos]
             elif is_mono:
                 end_pos = int(idx.searchsorted(slice_end, side="right"))
                 if end_pos < 20:
@@ -1593,6 +1836,20 @@ class HistoricalStockUniverseBacktester:
             prev_c = np.maximum(1e-8, c_arr[:-1])
             rets = (c_arr[1:] / prev_c) - 1.0
             rets = np.where(np.isfinite(rets), rets, 0.0)
+            if use_fx_reg:
+                mkt_raw = p.market_map.get(sym, "SP500")
+                ccy_s = p.get_symbol_currency(sym) if hasattr(p, "get_symbol_currency") else get_symbol_currency(sym, mkt_raw)
+                fx_entry = reg_fx_ret_by_ccy.get(ccy_s)
+                if fx_entry is not None:
+                    fx_ns_arr, fx_vals_arr, fx_ser = fx_entry
+                    if idx_ns_sub is not None and len(idx_ns_sub) == len(rets):
+                        pos_fx = np.searchsorted(fx_ns_arr, idx_ns_sub, side="left")
+                        pos_clip = np.minimum(pos_fx, len(fx_ns_arr) - 1)
+                        valid_fx = (pos_fx < len(fx_ns_arr)) & (fx_ns_arr[pos_clip] == idx_ns_sub)
+                        fx_aligned = np.where(valid_fx, fx_vals_arr[pos_clip], 0.0)
+                    else:
+                        fx_aligned = fx_ser.reindex(idx_sub[1:]).fillna(0.0).to_numpy(dtype=np.float64, copy=False)
+                    rets = (1.0 + rets) * (1.0 + fx_aligned) - 1.0
             mkt = normalize_market(p.market_map.get(sym, "SP500"))
             mkt_ret_series.setdefault(mkt, []).append(pd.Series(rets, index=idx_sub[1:]))
 
@@ -2095,6 +2352,56 @@ class HistoricalStockUniverseBacktester:
     # 4. Multi-Stock Portfolio Optimization (F497) & Constraints
     # --------------------------------------------------------------------------
 
+    def _get_market_roundtrip_bps(self, market: str) -> float:
+        """Returns cached statutory round-trip friction (2*brokerage + 2*half_spread + sell_stt) in bps."""
+        mkt_norm = normalize_market(market or "SP500")
+        cached = self._market_rt_bps_cache.get(mkt_norm)
+        if cached is not None:
+            return cached
+        fc = self.MARKET_FRICTIONS.get(mkt_norm, self.MARKET_FRICTIONS["SP500"])
+        rt_bps = (
+            2.0 * float(fc["brokerage_fee_rate"])
+            + 2.0 * float(fc["base_half_spread"])
+            + float(fc["sell_stt_rate"])
+        ) * 10_000.0
+        self._market_rt_bps_cache[mkt_norm] = rt_bps
+        return rt_bps
+
+    def _build_cost_aware_rank_scores(
+        self,
+        raw_scores: Dict[str, float],
+        current_weights: Dict[str, float],
+        trend_dict: Dict[str, bool],
+        panel: MultiStockPanel,
+    ) -> Dict[str, float]:
+        """Builds causal selection-only ranking scores with trend-gated persistence and friction hurdles.
+
+        Preserves raw scores for downstream risk-alpha portfolio weighting while charging
+        high-STT new entries a mild rank hurdle and shielding healthy existing holdings.
+        """
+        rank_scores = dict(raw_scores)
+        for sym, sc_raw in raw_scores.items():
+            sc_f = float(sc_raw)
+            if not math.isfinite(sc_f):
+                rank_scores[sym] = 0.0
+                continue
+            mkt_s = normalize_market(panel.market_map.get(sym, "SP500"))
+            is_held = current_weights.get(sym, 0.0) > 1e-4
+            if is_held:
+                if trend_dict.get(sym, False):
+                    is_krx = mkt_s in ("KOSPI", "KOSDAQ") or str(sym).endswith((".KS", ".KQ"))
+                    base_bonus = 0.045 if is_krx else 0.025
+                    extra = 0.0
+                    if self.enable_cost_aware_alpha and not is_krx:
+                        rt_bps = self._get_market_roundtrip_bps(mkt_s)
+                        extra = min(0.025, 0.0008 * max(0.0, rt_bps - 15.0))
+                    rank_scores[sym] = sc_f + base_bonus + extra
+            elif self.enable_cost_aware_alpha:
+                rt_bps = self._get_market_roundtrip_bps(mkt_s)
+                entry_hurdle = min(0.022, 0.0004 * max(0.0, rt_bps - 6.0))
+                rank_scores[sym] = max(min(0.0, sc_f), sc_f - entry_hurdle)
+        return rank_scores
+
     def allocate_portfolio(
         self,
         date: Union[str, pd.Timestamp],
@@ -2326,14 +2633,8 @@ class HistoricalStockUniverseBacktester:
                         filtered_scores[s] = sc
             scores = filtered_scores
 
-        # Cost-aware held-position persistence bonus (slashes rank #20-#26 boundary churn while preserving SMA200 exits)
-        rank_scores = dict(scores)
-        if curr_w:
-            for s_h, w_h in curr_w.items():
-                if w_h > 1e-4 and s_h in rank_scores and trend_dict.get(s_h, False):
-                    mkt_h = normalize_market(p.market_map.get(s_h, "SP500"))
-                    is_krx_h = mkt_h in ("KOSPI", "KOSDAQ") or str(s_h).endswith((".KS", ".KQ"))
-                    rank_scores[s_h] = rank_scores[s_h] + (0.045 if is_krx_h else 0.025)
+        # Cost-aware held-position persistence & new-entry friction hurdle (selection-only; preserves z_a sizing & SMA200 exits)
+        rank_scores = self._build_cost_aware_rank_scores(scores, curr_w, trend_dict, p)
 
         # Select top-k picks with sector diversification (break 20 x 0.05 == 1.00 uniform lock)
         cooldown_symbols = set(kwargs.get("cooldown_symbols") or ())
@@ -2363,22 +2664,85 @@ class HistoricalStockUniverseBacktester:
                 sec_list = [p.sector_map.get(s, "Industrials") for s in top_picks]
                 ret_cols: Dict[str, pd.Series] = {}
                 sigmas: List[float] = []
+                use_fx_cov = bool(
+                    getattr(self, "use_fx_conversion", True)
+                    and getattr(p, "fx_matrix", None) is not None
+                    and not p.fx_matrix.empty
+                )
+                prior_fx_ret_by_ccy: Dict[str, pd.Series] = {}
+                if use_fx_cov:
+                    fx_cache_cov = _get_panel_fx_cache(p)
+                    dst_c = str(getattr(self, "base_currency", "KRW") or "KRW").upper()
+                    if fx_cache_cov is not None and fx_cache_cov["idx_ns"] is not None:
+                        end_fx = int(np.searchsorted(fx_cache_cov["idx_ns"], int(as_of_ts.value), side="left"))
+                        start_fx = max(0, end_fx - 75)
+                        if end_fx - start_fx >= 2:
+                            idx_fx_sub = fx_cache_cov["index"][start_fx:end_fx]
+                            dst_arr = fx_cache_cov["cols_full"].get(dst_c)
+                            if dst_arr is not None:
+                                dst_sub = pd.Series(dst_arr[start_fx:end_fx], index=idx_fx_sub).ffill().replace(0.0, np.nan)
+                                for ccy in {p.get_symbol_currency(s) for s in top_picks}:
+                                    if ccy == dst_c or ccy not in fx_cache_cov["cols_full"]:
+                                        continue
+                                    src_arr = fx_cache_cov["cols_full"][ccy]
+                                    pair_s = (pd.Series(src_arr[start_fx:end_fx], index=idx_fx_sub).ffill() / dst_sub).ffill().dropna()
+                                    if len(pair_s) >= 2:
+                                        prior_fx_ret_by_ccy[ccy] = pair_s.pct_change().fillna(0.0)
+                    else:
+                        prior_fx_mat = p.fx_matrix.loc[p.fx_matrix.index < as_of_ts].tail(75)
+                        for ccy in {p.get_symbol_currency(s) for s in top_picks}:
+                            if ccy == dst_c or ccy not in prior_fx_mat.columns or dst_c not in prior_fx_mat.columns:
+                                continue
+                            pair_s = (
+                                pd.to_numeric(prior_fx_mat[ccy], errors="coerce")
+                                / pd.to_numeric(prior_fx_mat[dst_c], errors="coerce").replace(0.0, np.nan)
+                            ).ffill().dropna()
+                            if len(pair_s) >= 2:
+                                prior_fx_ret_by_ccy[ccy] = pair_s.pct_change().fillna(0.0)
                 for s in top_picks:
                     df_s = p.price_tensor.get(s)
                     v_daily = 0.02
                     if df_s is not None and not df_s.empty:
-                        df_sub = df_s.loc[df_s.index < as_of_ts]
-                        if not df_sub.empty and "close" in df_sub.columns and len(df_sub) >= 6:
-                            r_s = df_sub["close"].pct_change().dropna().tail(60)
-                            if len(r_s) >= 5:
-                                ret_cols[s] = r_s
-                                std_val = float(r_s.tail(20).std())
-                                if math.isfinite(std_val) and std_val > 0.0:
-                                    v_daily = std_val
-                        elif not df_sub.empty and "volatility_20d" in df_sub.columns:
-                            v_ann = df_sub["volatility_20d"].iloc[-1]
-                            if v_ann is not None and math.isfinite(float(v_ann)) and float(v_ann) > 0.0:
-                                v_daily = float(v_ann) / math.sqrt(252.0)
+                        is_m_s, idx_ns_s, cols_s = _get_panel_sym_cache(p, s, df_s)
+                        close_s_full = cols_s.get("close")
+                        if close_s_full is not None and is_m_s and idx_ns_s is not None:
+                            e_p = int(np.searchsorted(idx_ns_s, int(as_of_ts.value), side="left"))
+                            if e_p >= 6:
+                                sp = max(0, e_p - 65)
+                                c_sub = close_s_full[sp:e_p]
+                                r_vals = (c_sub[1:] / np.maximum(1e-8, c_sub[:-1])) - 1.0
+                                r_vals = np.where(np.isfinite(r_vals), r_vals, 0.0)
+                                r_s = pd.Series(r_vals[-60:], index=df_s.index[max(sp + 1, e_p - 60):e_p])
+                                if use_fx_cov and hasattr(p, "get_symbol_currency"):
+                                    ccy_s = p.get_symbol_currency(s)
+                                    fx_r = prior_fx_ret_by_ccy.get(ccy_s)
+                                    if fx_r is not None and not fx_r.empty:
+                                        fx_a = fx_r.reindex(r_s.index).ffill().fillna(0.0)
+                                        r_s = (1.0 + r_s) * (1.0 + fx_a) - 1.0
+                                if len(r_s) >= 5:
+                                    ret_cols[s] = r_s
+                                    std_val = float(r_s.tail(20).std())
+                                    if math.isfinite(std_val) and std_val > 0.0:
+                                        v_daily = std_val
+                        else:
+                            df_sub = df_s.loc[df_s.index < as_of_ts]
+                            if not df_sub.empty and "close" in df_sub.columns and len(df_sub) >= 6:
+                                r_s = df_sub["close"].pct_change().dropna().tail(60)
+                                if use_fx_cov and hasattr(p, "get_symbol_currency"):
+                                    ccy_s = p.get_symbol_currency(s)
+                                    fx_r = prior_fx_ret_by_ccy.get(ccy_s)
+                                    if fx_r is not None and not fx_r.empty:
+                                        fx_a = fx_r.reindex(r_s.index).ffill().fillna(0.0)
+                                        r_s = (1.0 + r_s) * (1.0 + fx_a) - 1.0
+                                if len(r_s) >= 5:
+                                    ret_cols[s] = r_s
+                                    std_val = float(r_s.tail(20).std())
+                                    if math.isfinite(std_val) and std_val > 0.0:
+                                        v_daily = std_val
+                            elif not df_sub.empty and "volatility_20d" in df_sub.columns:
+                                v_ann = df_sub["volatility_20d"].iloc[-1]
+                                if v_ann is not None and math.isfinite(float(v_ann)) and float(v_ann) > 0.0:
+                                    v_daily = float(v_ann) / math.sqrt(252.0)
                     sigmas.append(float(np.clip(v_daily, 0.005, 0.15)))
 
                 inv_vol = 1.0 / np.asarray(sigmas, dtype=float)
@@ -2392,11 +2756,14 @@ class HistoricalStockUniverseBacktester:
                 else:
                     z_a = np.zeros(n_picks, dtype=float)
 
+                cov_shrunk_fit = None
+                ret_mat_fit = None
                 if n_picks >= 3 and len(ret_cols) >= 3:
                     try:
                         ret_df = pd.DataFrame(ret_cols).reindex(columns=top_picks).dropna(how="all")
                         if len(ret_df) >= 15:
                             ret_mat = ret_df.fillna(0.0).to_numpy(dtype=float)
+                            ret_mat_fit = ret_mat
                             sample_cov = np.cov(ret_mat, rowvar=False)
                             sample_cov = repair_covariance_psd(sample_cov)
                             cov_shrunk = shrink_covariance_matrix(
@@ -2405,6 +2772,7 @@ class HistoricalStockUniverseBacktester:
                                 regime=regime,
                                 returns_matrix=ret_mat,
                             )
+                            cov_shrunk_fit = cov_shrunk
                             w_hrp = calculate_hrp_weights(
                                 cov_shrunk,
                                 symbols=top_picks,
@@ -2426,6 +2794,15 @@ class HistoricalStockUniverseBacktester:
 
                 raw_unit = w_risk * np.exp(2.05 * z_a)
                 raw_unit = raw_unit / max(float(np.sum(raw_unit)), 1e-12)
+                if use_fx_cov and cov_shrunk_fit is not None and ret_mat_fit is not None:
+                    port_var = float(raw_unit @ cov_shrunk_fit @ raw_unit)
+                    ex_ante_vol = math.sqrt(max(0.0, port_var) * 252.0)
+                    p_series = ret_mat_fit[-20:] @ raw_unit if len(ret_mat_fit) >= 15 else np.empty(0)
+                    vol_20d_p = float(np.std(p_series, ddof=1) * math.sqrt(252.0)) if len(p_series) >= 10 else ex_ante_vol
+                    eff_port_vol = max(ex_ante_vol, vol_20d_p)
+                    vol_ceil = max(float(getattr(self, "target_volatility", 0.12) or 0.12) * 2.0, 0.24)
+                    if math.isfinite(eff_port_vol) and eff_port_vol > vol_ceil:
+                        scale = min(scale, scale * (vol_ceil / eff_port_vol))
                 raw_w = raw_unit * scale
 
                 # Proactive causal ADV-drift headroom per symbol so intra-cycle rallies cannot trap
@@ -2437,22 +2814,21 @@ class HistoricalStockUniverseBacktester:
                         continue
                     mkt_c = normalize_market(p.market_map.get(s_cap, "SP500"))
                     f_cfg_c = self.MARKET_FRICTIONS.get(mkt_c, self.MARKET_FRICTIONS["SP500"])
-                    adv_c = 1e7
-                    if p.adv_matrix is not None and s_cap in p.adv_matrix.columns:
-                        adv_ser_c = p.adv_matrix[s_cap]
-                        if adv_ser_c is not None and not adv_ser_c.empty:
-                            prior_c = pd.to_numeric(adv_ser_c.loc[adv_ser_c.index < as_of_ts], errors="coerce")
-                            arr_c = prior_c.to_numpy(dtype=float)
-                            v_c = np.isfinite(arr_c) & (arr_c > 0.0)
-                            if np.any(v_c):
-                                adv_c = float(arr_c[v_c][-1])
-                    fx_c = float(f_cfg_c.get("fx_to_krw", 1.0 if f_cfg_c.get("is_krx", 0.0) == 1.0 else 1200.0))
+                    adv_c = _resolve_causal_adv(p, s_cap, as_of_ts, default=1e7)
+                    if getattr(self, "use_fx_conversion", True):
+                        fx_c = _resolve_causal_fx_rate(
+                            p, s_cap, as_of_ts,
+                            base_currency=getattr(self, "base_currency", "KRW"),
+                            fric_cfg=f_cfg_c,
+                        )
+                    else:
+                        fx_c = float(f_cfg_c.get("fx_to_krw", 1.0 if f_cfg_c.get("is_krx", 0.0) == 1.0 else 1200.0))
                     adv_krw_c = max(100.0, adv_c * fx_c)
                     max_dw_c = (self.max_adv_participation * adv_krw_c) / max(1.0, port_val)
-                    headroom_c = max(0.0065, 0.012 - 0.55 * max_dw_c)
+                    headroom_c = max(0.0065, 0.016 - 0.80 * max_dw_c)
                     eff_stock_cap_map[s_cap] = min(
                         self.max_stock_weight,
-                        max(0.032, self.max_stock_weight - headroom_c),
+                        max(0.028, self.max_stock_weight - headroom_c),
                     )
 
                 # Deterministic stock + sector headroom water-filling up to scale
@@ -2551,6 +2927,23 @@ class HistoricalStockUniverseBacktester:
                         if added_cd <= 1e-9:
                             break
             target_w = {s: w for s, w in target_w.items() if w > 0.0}
+            if target_w and locals().get("use_fx_cov") and locals().get("prior_fx_ret_by_ccy"):
+                fx_damp_map: Dict[str, float] = {}
+                for ccy_fx, fx_r_s in prior_fx_ret_by_ccy.items():
+                    if len(fx_r_s) >= 15:
+                        fx_v20 = float(fx_r_s.tail(20).std()) * math.sqrt(252.0)
+                        if math.isfinite(fx_v20) and fx_v20 > 0.25:
+                            fx_damp_map[ccy_fx] = max(0.10, min(1.0, (0.22 / fx_v20) ** 1.5))
+                if fx_damp_map:
+                    for s_fx in list(target_w.keys()):
+                        ccy_s_fx = p.get_symbol_currency(s_fx)
+                        d_fx = fx_damp_map.get(ccy_s_fx, 1.0)
+                        if d_fx < 1.0:
+                            w_damped = round(target_w[s_fx] * d_fx, 6)
+                            if w_damped > 0.0:
+                                target_w[s_fx] = w_damped
+                            else:
+                                target_w.pop(s_fx, None)
 
         # Invoke TurnoverOptimizer (Leland dynamic buffer bands & hysteresis) prior to execution
         t_opt = getattr(self, "turnover_optimizer", None)
@@ -2669,6 +3062,23 @@ class HistoricalStockUniverseBacktester:
                     if w > 1e-6
                 }
                 target_w = {s: w for s, w in target_w.items() if w > 0.0}
+            if target_w and locals().get("use_fx_cov") and locals().get("prior_fx_ret_by_ccy"):
+                fx_damp_map: Dict[str, float] = {}
+                for ccy_fx, fx_r_s in prior_fx_ret_by_ccy.items():
+                    if len(fx_r_s) >= 15:
+                        fx_v20 = float(fx_r_s.tail(20).std()) * math.sqrt(252.0)
+                        if math.isfinite(fx_v20) and fx_v20 > 0.25:
+                            fx_damp_map[ccy_fx] = max(0.10, min(1.0, (0.22 / fx_v20) ** 1.5))
+                if fx_damp_map:
+                    for s_fx in list(target_w.keys()):
+                        ccy_s_fx = p.get_symbol_currency(s_fx)
+                        d_fx = fx_damp_map.get(ccy_s_fx, 1.0)
+                        if d_fx < 1.0:
+                            w_damped = round(target_w[s_fx] * d_fx, 6)
+                            if w_damped > 0.0:
+                                target_w[s_fx] = w_damped
+                            else:
+                                target_w.pop(s_fx, None)
 
         execution_options = {}
         if kwargs.get("locked_symbols") is not None:
@@ -2713,21 +3123,17 @@ class HistoricalStockUniverseBacktester:
             fric_cfg = self.MARKET_FRICTIONS.get(mkt, self.MARKET_FRICTIONS["SP500"])
             # Strict causality: use only ADV values strictly prior to `date` (< date),
             # taking the latest finite positive value or 1e7 fallback if empty/missing/non-finite.
-            adv_20d = 1e7
-            if panel.adv_matrix is not None and sym in panel.adv_matrix.columns:
-                adv_series = panel.adv_matrix[sym]
-                if adv_series is not None and not adv_series.empty:
-                    prior_adv = pd.to_numeric(
-                        adv_series.loc[adv_series.index < date], errors="coerce"
-                    )
-                    if not prior_adv.empty:
-                        arr_adv = prior_adv.to_numpy(dtype=float)
-                        valid_mask = np.isfinite(arr_adv) & (arr_adv > 0.0)
-                        if np.any(valid_mask):
-                            adv_20d = float(arr_adv[valid_mask][-1])
+            adv_20d = _resolve_causal_adv(panel, sym, date, default=1e7)
             if not math.isfinite(adv_20d) or adv_20d <= 0.0:
                 adv_20d = 1e7
-            fx_to_krw = float(fric_cfg.get("fx_to_krw", 1.0 if fric_cfg.get("is_krx", 0.0) == 1.0 else 1200.0))
+            if getattr(self, "use_fx_conversion", True):
+                fx_to_krw = _resolve_causal_fx_rate(
+                    panel, sym, date,
+                    base_currency=getattr(self, "base_currency", "KRW"),
+                    fric_cfg=fric_cfg,
+                )
+            else:
+                fx_to_krw = float(fric_cfg.get("fx_to_krw", 1.0 if fric_cfg.get("is_krx", 0.0) == 1.0 else 1200.0))
             adv_20d *= fx_to_krw
             adv_20d = max(100.0, adv_20d)
             return adv_20d, fric_cfg
@@ -2772,8 +3178,9 @@ class HistoricalStockUniverseBacktester:
             )
             actual_delta_w = exec_delta_krw / max(1.0, portfolio_value)
             actual_w = (curr_w - actual_delta_w) if is_sell else (curr_w + actual_delta_w)
-            actual_w = max(0.0, min(self.max_stock_weight, actual_w))
-            if actual_w > 1e-6:
+            lb_s_init = max(0.0, curr_w - max_adv_dw_map[sym])
+            actual_w = max(lb_s_init, min(self.max_stock_weight, actual_w))
+            if actual_w > (0.0 if lb_s_init > 0.0 else 1e-6):
                 executed_weights[sym] = actual_w
 
         # Phase 2: Institutional concentration guardrails & surplus water-filling (preserving causal ADV trade band)
@@ -2921,7 +3328,7 @@ class HistoricalStockUniverseBacktester:
                 excess_gross -= cut_done
         for s in list(executed_weights.keys()):
             executed_weights[s] = max(lb_map[s], min(ub_map[s], executed_weights[s]))
-        executed_weights = {s: w for s, w in executed_weights.items() if w > 1e-6}
+        executed_weights = {s: w for s, w in executed_weights.items() if w > (0.0 if lb_map.get(s, 0.0) > 0.0 else 1e-6)}
 
         def execution_cost(sym: str, change: float) -> float:
             notional = abs(change) * portfolio_value
@@ -3030,7 +3437,19 @@ class HistoricalStockUniverseBacktester:
             s_date, e_date, n_bars
         )
 
-        returns_df = p.get_returns_matrix(horizon=1)
+        has_fx_matrix = bool(
+            getattr(self, "use_fx_conversion", True)
+            and getattr(p, "fx_matrix", None) is not None
+            and not p.fx_matrix.empty
+            and hasattr(p, "get_fx_returns_matrix")
+        )
+        local_returns_df = p.get_returns_matrix(horizon=1)
+        if has_fx_matrix:
+            fx_returns_df = p.get_fx_returns_matrix(horizon=1, base_currency=self.base_currency)
+            returns_df = ((1.0 + local_returns_df) * (1.0 + fx_returns_df) - 1.0).replace([np.inf, -np.inf], 0.0).fillna(0.0)
+        else:
+            fx_returns_df = pd.DataFrame(0.0, index=local_returns_df.index, columns=local_returns_df.columns)
+            returns_df = local_returns_df
         # Skip weekdays on which none of the input markets has a price bar.
         trading_dates = pd.DatetimeIndex(sorted({
             date for frame in p.price_tensor.values() for date in frame.index
@@ -3052,6 +3471,8 @@ class HistoricalStockUniverseBacktester:
         daily_gross_equities: List[float] = [self.initial_capital]
         daily_net_returns: List[float] = []
         daily_gross_returns: List[float] = []
+        daily_local_returns: List[float] = []
+        daily_fx_returns: List[float] = []
         turnover_records: List[float] = []
         friction_records: List[float] = []
         friction_bps_records: List[float] = []
@@ -3075,16 +3496,28 @@ class HistoricalStockUniverseBacktester:
 
             opening_equity = current_equity
             day_rets = returns_df.loc[cur_date]
+            day_local_rets = local_returns_df.loc[cur_date]
+            day_fx_rets = fx_returns_df.loc[cur_date]
             position_values = {}
             delisted_today = set()
+            local_weighted_ret = 0.0
+            fx_weighted_ret = 0.0
             for sym, weight in current_holdings.items():
                 value = weight * previous_pre_fee_equity
                 meta = p.delisting_registry.get(sym)
                 if meta and meta.delisting_date is not None and prev_date < meta.delisting_date <= cur_date:
-                    position_values[sym] = value * self._delisting_value_multiplier(sym, meta, p, prev_date)
+                    delist_mult = self._delisting_value_multiplier(sym, meta, p, prev_date)
+                    fx_r = float(day_fx_rets.get(sym, 0.0)) if has_fx_matrix else 0.0
+                    position_values[sym] = value * delist_mult * (1.0 + fx_r)
+                    local_weighted_ret += weight * (delist_mult - 1.0)
+                    fx_weighted_ret += weight * delist_mult * fx_r
                     delisted_today.add(sym)
                 else:
-                    position_values[sym] = value * (1.0 + float(day_rets.get(sym, 0.0)))
+                    r_tot = float(day_rets.get(sym, 0.0))
+                    r_loc = float(day_local_rets.get(sym, 0.0))
+                    position_values[sym] = value * (1.0 + r_tot)
+                    local_weighted_ret += weight * r_loc
+                    fx_weighted_ret += weight * (r_tot - r_loc)
             opening_cash = opening_equity - previous_pre_fee_equity * sum(current_holdings.values())
             current_equity = opening_cash * (1.0 + self.risk_free_rate / 252.0) + sum(position_values.values())
             gross_day_ret = current_equity / opening_equity - 1.0
@@ -3106,13 +3539,19 @@ class HistoricalStockUniverseBacktester:
             newly_freed_w = 0.0
             stop_orders_today = set(pending_stops)
 
-            # 1. Stop-Loss and Trailing-Stop Daily Exit Monitoring (with realistic sell friction)
+            # 1. Stop-Loss and Trailing-Stop Daily Exit Monitoring (base-currency valuation when FX enabled)
             for sym in list(current_holdings.keys()):
                 df_s = p.price_tensor.get(sym)
                 if df_s is not None and cur_date in df_s.index:
                     p_cur = float(df_s.loc[cur_date, "close"])
                     if not (math.isfinite(p_cur) and p_cur > 0.0):
                         continue
+                    if has_fx_matrix:
+                        p_cur = p_cur * _resolve_causal_fx_rate(
+                            p, sym, cur_date,
+                            base_currency=self.base_currency,
+                            allow_same_day=True,
+                        )
                     p_entry = entry_prices.get(sym, p_cur)
                     p_prev = last_prices.get(sym, p_entry)
                     peak_p = max(peak_prices.get(sym, p_entry), p_cur)
@@ -3137,19 +3576,17 @@ class HistoricalStockUniverseBacktester:
                         if curr_w > 1e-6:
                             mkt_s = normalize_market(p.market_map.get(sym, "SP500"))
                             fric_cfg = self.MARKET_FRICTIONS.get(mkt_s, self.MARKET_FRICTIONS["SP500"])
-                            adv_20d = 1e7
-                            if p.adv_matrix is not None and sym in p.adv_matrix.columns:
-                                adv_series = p.adv_matrix[sym]
-                                if adv_series is not None and not adv_series.empty:
-                                    prior_adv = pd.to_numeric(adv_series.loc[adv_series.index < cur_date], errors="coerce")
-                                    if not prior_adv.empty:
-                                        arr_adv = prior_adv.to_numpy(dtype=float)
-                                        v_mask = np.isfinite(arr_adv) & (arr_adv > 0.0)
-                                        if np.any(v_mask):
-                                            adv_20d = float(arr_adv[v_mask][-1])
+                            adv_20d = _resolve_causal_adv(p, sym, cur_date, default=1e7)
                             if not math.isfinite(adv_20d) or adv_20d <= 0.0:
                                 adv_20d = 1e7
-                            fx_to_krw = float(fric_cfg.get("fx_to_krw", 1.0 if fric_cfg.get("is_krx", 0.0) == 1.0 else 1200.0))
+                            if getattr(self, "use_fx_conversion", True):
+                                fx_to_krw = _resolve_causal_fx_rate(
+                                    p, sym, cur_date,
+                                    base_currency=getattr(self, "base_currency", "KRW"),
+                                    fric_cfg=fric_cfg,
+                                )
+                            else:
+                                fx_to_krw = float(fric_cfg.get("fx_to_krw", 1.0 if fric_cfg.get("is_krx", 0.0) == 1.0 else 1200.0))
                             adv_20d = max(100.0, adv_20d * fx_to_krw)
                             exec_delta_krw, _, impact_cost = apply_gatheral_impact_and_adv_cap(
                                 target_delta_krw=curr_w * pre_fee_equity,
@@ -3297,6 +3734,10 @@ class HistoricalStockUniverseBacktester:
                                 old_w = prev_h_r.get(s, 0.0)
                                 df_s = p.price_tensor.get(s)
                                 p_close = float(df_s.loc[cur_date, "close"]) if (df_s is not None and cur_date in df_s.index) else None
+                                if has_fx_matrix and p_close is not None and math.isfinite(p_close) and p_close > 0.0:
+                                    p_close = p_close * _resolve_causal_fx_rate(
+                                        p, s, cur_date, base_currency=self.base_currency, allow_same_day=True
+                                    )
                                 if old_w > 1e-6 and s in prev_ep_r:
                                     if new_w > old_w + 1e-6 and p_close and math.isfinite(p_close) and p_close > 0.0:
                                         entry_prices[s] = (old_w * prev_ep_r[s] + (new_w - old_w) * p_close) / new_w
@@ -3341,6 +3782,10 @@ class HistoricalStockUniverseBacktester:
                         if not df_prior.empty:
                             p_prev = float(df_prior["close"].iloc[-1])
                             if math.isfinite(p_prev) and p_prev > 0:
+                                if has_fx_matrix:
+                                    p_prev = p_prev * _resolve_causal_fx_rate(
+                                        p, sym, cur_date, base_currency=self.base_currency, allow_same_day=False
+                                    )
                                 unrealized_map[sym] = (p_prev / ep) - 1.0
 
                 active_cooldown = {s for s, until_i in stop_cooldown.items() if until_i > i}
@@ -3376,6 +3821,10 @@ class HistoricalStockUniverseBacktester:
                     old_w = prev_holdings.get(s, 0.0)
                     df_s = p.price_tensor.get(s)
                     p_close = float(df_s.loc[cur_date, "close"]) if (df_s is not None and cur_date in df_s.index) else None
+                    if has_fx_matrix and p_close is not None and math.isfinite(p_close) and p_close > 0.0:
+                        p_close = p_close * _resolve_causal_fx_rate(
+                            p, s, cur_date, base_currency=self.base_currency, allow_same_day=True
+                        )
                     if old_w > 1e-6 and s in prev_entry:
                         if new_w > old_w + 1e-6 and p_close is not None and math.isfinite(p_close) and p_close > 0.0:
                             ep_s = (old_w * prev_entry[s] + (new_w - old_w) * p_close) / new_w
@@ -3428,6 +3877,8 @@ class HistoricalStockUniverseBacktester:
             daily_gross_equities.append(gross_equity)
             daily_net_returns.append(net_day_ret)
             daily_gross_returns.append(gross_day_ret)
+            daily_local_returns.append(local_weighted_ret)
+            daily_fx_returns.append(fx_weighted_ret)
             turnover_records.append(turnover_today)
             friction_records.append(friction_cost_today)
             friction_bps_records.append(friction_bps_today)
@@ -3462,6 +3913,20 @@ class HistoricalStockUniverseBacktester:
             friction_bps_series=friction_bps_series,
             rebalance_records=rebalance_log
         )
+        fx_series = pd.Series(daily_fx_returns, index=sim_dates[1:])
+        loc_series = pd.Series(daily_local_returns, index=sim_dates[1:])
+        fx_cum_ret_pct = float(((1.0 + fx_series).prod() - 1.0) * 100.0) if has_fx_matrix and len(fx_series) > 0 else 0.0
+        loc_cum_ret_pct = float(((1.0 + loc_series).prod() - 1.0) * 100.0) if len(loc_series) > 0 else 0.0
+        loaded_mkts = sorted(set(p.market_map.values())) if p.market_map else list(getattr(self, "markets", self.TARGET_MARKETS))
+        loaded_ccys = sorted({
+            p.get_symbol_currency(s) for s in p.symbols
+        }) if p.symbols and hasattr(p, "get_symbol_currency") else [self.base_currency]
+        metrics["base_currency"] = self.base_currency
+        metrics["fx_conversion_enabled"] = bool(has_fx_matrix)
+        metrics["fx_return_contribution_pct"] = round(fx_cum_ret_pct, 2)
+        metrics["local_equity_return_pct"] = round(loc_cum_ret_pct, 2)
+        metrics["markets"] = loaded_mkts
+        metrics["currencies"] = loaded_ccys
 
         annual_distribution = self._build_annual_distribution_df(
             equity_curve=equity_series,
@@ -4210,14 +4675,23 @@ class HistoricalStockUniverseBacktester:
         out_p = Path(output_path).resolve()
         out_p.parent.mkdir(parents=True, exist_ok=True)
 
-        panel_symbols = len(getattr(getattr(self, "_panel", None), "symbols", []))
+        panel_obj = getattr(self, "_panel", None)
+        panel_symbols = len(getattr(panel_obj, "symbols", []))
+        active_markets = sorted(set(getattr(panel_obj, "market_map", {}).values())) or list(getattr(self, "markets", self.TARGET_MARKETS))
+        active_currencies = sorted({
+            panel_obj.get_symbol_currency(s) for s in getattr(panel_obj, "symbols", [])
+        }) if panel_obj is not None and hasattr(panel_obj, "get_symbol_currency") and panel_obj.symbols else [self.base_currency]
         try:
             canonical = PointInTimeStockUniverse(
                 indicators_db_path=self.pipeline.indicators_db_path
             )
-            registry_symbols = len(canonical.get_all_symbols())
+            registry_symbols = len({
+                sym for m in active_markets for sym in canonical.get_all_symbols(m)
+            })
         except Exception:
-            registry_symbols = len(self.pipeline.universe.get_all_symbols())
+            registry_symbols = len({
+                sym for m in active_markets for sym in self.pipeline.universe.get_all_symbols(m)
+            })
 
         payload = {
             "metadata": {
@@ -4228,7 +4702,11 @@ class HistoricalStockUniverseBacktester:
                 "synthetic_rows": int(getattr(self, "synthetic_rows", 0)),
                 "simulation_period": f"{self.start_date} ~ {self.end_date}",
                 "total_trading_days": int(result.summary.get("total_trading_days", len(result.daily_returns))),
-                "markets": self.TARGET_MARKETS,
+                "markets": active_markets,
+                "base_currency": getattr(self, "base_currency", "KRW"),
+                "fx_conversion_enabled": bool(result.summary.get("fx_conversion_enabled", getattr(self, "use_fx_conversion", True))),
+                "fx_return_contribution_pct": float(result.summary.get("fx_return_contribution_pct", 0.0)),
+                "currencies": active_currencies,
                 "strategies_count": 37,
                 "live_strategy_count": 5,
                 "universe_symbols": panel_symbols,
@@ -4328,14 +4806,20 @@ class HistoricalStockUniverseBacktester:
         r_dir = Path(result_dir).resolve()
         r_dir.mkdir(parents=True, exist_ok=True)
 
-        panel_symbols = len(getattr(getattr(self, "_panel", None), "symbols", []))
+        panel_obj_a = getattr(self, "_panel", None)
+        panel_symbols = len(getattr(panel_obj_a, "symbols", []))
+        active_markets_a = sorted(set(getattr(panel_obj_a, "market_map", {}).values())) or list(getattr(self, "markets", self.TARGET_MARKETS))
         try:
             canonical = PointInTimeStockUniverse(
                 indicators_db_path=self.pipeline.indicators_db_path
             )
-            registry_symbols = len(canonical.get_all_symbols())
+            registry_symbols = len({
+                sym for m in active_markets_a for sym in canonical.get_all_symbols(m)
+            })
         except Exception:
-            registry_symbols = len(self.pipeline.universe.get_all_symbols())
+            registry_symbols = len({
+                sym for m in active_markets_a for sym in self.pipeline.universe.get_all_symbols(m)
+            })
 
         active_win = result.summary.get("active_win_rate", result.win_rate_pct)
         stock_cap = result.summary.get("single_stock_max_observed_weight", self.max_stock_weight)
@@ -4366,7 +4850,8 @@ class HistoricalStockUniverseBacktester:
 
 **Release**: R121 (Phase 105 — v112 Production Master)  
 **Execution Timestamp**: {datetime.now().strftime('%Y-%m-%d %H:%M:%S KST')}  
-**Target Markets**: KOSPI, KOSDAQ, SP500, NASDAQ, RUSSELL2000  
+**Target Markets**: {', '.join(active_markets_a)}  
+**Base Currency & FX**: {getattr(self, 'base_currency', 'KRW')} (FX conversion={'ON' if result.summary.get('fx_conversion_enabled') else 'OFF'})  
 **Universe Coverage**: {panel_symbols} / {registry_symbols} registry symbols
 
 ---

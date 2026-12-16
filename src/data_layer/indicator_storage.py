@@ -47,6 +47,23 @@ GLOBAL_BENCHMARK_FALLBACKS = [
     ("ITC", "ITC Limited", "INDIA_NSE", "Consumer Staples", "Tobacco"),
     ("KOTAKBANK", "Kotak Mahindra", "INDIA_NSE", "Financials", "Banking"),
     ("LT", "Larsen & Toubro", "INDIA_NSE", "Industrials", "Construction"),
+    ("HINDUNILVR", "Hindustan Unilever", "INDIA_NSE", "Consumer Staples", "FMCG"),
+    ("AXISBANK", "Axis Bank", "INDIA_NSE", "Financials", "Banking"),
+    ("MARUTI", "Maruti Suzuki", "INDIA_NSE", "Consumer Discretionary", "Automobiles"),
+    ("SUNPHARMA", "Sun Pharmaceutical", "INDIA_NSE", "Healthcare", "Pharmaceuticals"),
+    ("BAJFINANCE", "Bajaj Finance", "INDIA_NSE", "Financials", "NBFC"),
+    ("TITAN", "Titan Company", "INDIA_NSE", "Consumer Discretionary", "Consumer Goods"),
+    ("HCLTECH", "HCL Technologies", "INDIA_NSE", "Technology", "IT Services"),
+    ("NTPC", "NTPC Limited", "INDIA_NSE", "Utilities", "Power"),
+    ("ONGC", "Oil & Natural Gas Corp", "INDIA_NSE", "Energy", "Oil & Gas"),
+    ("POWERGRID", "Power Grid Corp of India", "INDIA_NSE", "Utilities", "Transmission"),
+    ("ASIANPAINT", "Asian Paints", "INDIA_NSE", "Materials", "Chemicals"),
+    ("M&M", "Mahindra & Mahindra", "INDIA_NSE", "Consumer Discretionary", "Automobiles"),
+    ("TATASTEEL", "Tata Steel", "INDIA_NSE", "Materials", "Metals"),
+    ("JSWSTEEL", "JSW Steel", "INDIA_NSE", "Materials", "Metals"),
+    ("COALINDIA", "Coal India", "INDIA_NSE", "Energy", "Mining"),
+    ("TECHM", "Tech Mahindra", "INDIA_NSE", "Technology", "IT Services"),
+    ("GRASIM", "Grasim Industries", "INDIA_NSE", "Materials", "Conglomerate"),
     # Europe (STOXX)
     ("SAP.DE", "SAP SE", "EUROPE_STOXX", "Technology", "Software"),
     ("MC.PA", "LVMH", "EUROPE_STOXX", "Consumer Discretionary", "Luxury"),
@@ -54,7 +71,7 @@ GLOBAL_BENCHMARK_FALLBACKS = [
     ("AZN.L", "AstraZeneca", "EUROPE_STOXX", "Healthcare", "Pharmaceuticals"),
     ("NESN.SW", "Nestle", "EUROPE_STOXX", "Consumer Staples", "Food"),
     ("NOVN.SW", "Novartis", "EUROPE_STOXX", "Healthcare", "Pharmaceuticals"),
-    ("ROG.SW", "Roche", "EUROPE_STOXX", "Healthcare", "Pharmaceuticals"),
+    ("RO.SW", "Roche Holding", "EUROPE_STOXX", "Healthcare", "Pharmaceuticals"),
     ("TTE.PA", "TotalEnergies", "EUROPE_STOXX", "Energy", "Oil & Gas"),
     ("SIE.DE", "Siemens", "EUROPE_STOXX", "Industrials", "Conglomerate"),
     ("AIR.PA", "Airbus", "EUROPE_STOXX", "Industrials", "Aerospace"),
@@ -176,7 +193,7 @@ GLOBAL_BENCHMARK_FALLBACKS = [
     ("CS.PA", "AXA SA", "FRANCE_CAC", "Financials", "Insurance"),
     # Switzerland (SIX Swiss Exchange / SMI)
     ("NESN.SW", "Nestle", "SWISS_SIX", "Consumer Staples", "Food"),
-    ("ROG.SW", "Roche Holding", "SWISS_SIX", "Healthcare", "Pharmaceuticals"),
+    ("RO.SW", "Roche Holding", "SWISS_SIX", "Healthcare", "Pharmaceuticals"),
     ("NOVN.SW", "Novartis", "SWISS_SIX", "Healthcare", "Pharmaceuticals"),
     ("UBSG.SW", "UBS Group", "SWISS_SIX", "Financials", "Banking"),
     ("ABBN.SW", "ABB Ltd", "SWISS_SIX", "Industrials", "Electrical Equipment"),
@@ -389,7 +406,8 @@ class MarketIndicatorStorage:
                     name TEXT,
                     market TEXT,
                     sector TEXT,
-                    industry TEXT
+                    industry TEXT,
+                    currency TEXT DEFAULT 'USD'
                 )
             ''')
             conn.execute('''
@@ -880,10 +898,10 @@ class MarketIndicatorStorage:
                         sec = str(r_dict.get('Sector') or r_dict.get('GICS Sector') or r_dict.get('GICS_Sector') or '')
                         ind = str(r_dict.get('Industry') or r_dict.get('GICS Sub-Industry') or r_dict.get('GICS_Sub_Industry') or '')
                         name = str(r_dict.get('Name') or sym)
-                        sp500_tuples.append((sym, name, 'SP500', sec, ind))
+                        sp500_tuples.append((sym, name, 'SP500', sec, ind, 'USD'))
                     if sp500_tuples:
                         conn.executemany(
-                            "INSERT OR REPLACE INTO stock_universe (symbol, name, market, sector, industry) VALUES (?, ?, ?, ?, ?)",
+                            "INSERT OR REPLACE INTO stock_universe (symbol, name, market, sector, industry, currency) VALUES (?, ?, ?, ?, ?, ?)",
                             sp500_tuples
                         )
 
@@ -898,10 +916,10 @@ class MarketIndicatorStorage:
                         sec = str(r_dict.get('Sector') or r_dict.get('Industry') or '')
                         ind = str(r_dict.get('Industry') or '')
                         name = str(r_dict.get('Name') or sym)
-                        nasdaq_tuples.append((sym, name, 'NASDAQ', sec, ind))
+                        nasdaq_tuples.append((sym, name, 'NASDAQ', sec, ind, 'USD'))
                     if nasdaq_tuples:
                         conn.executemany(
-                            "INSERT OR REPLACE INTO stock_universe (symbol, name, market, sector, industry) VALUES (?, ?, ?, ?, ?)",
+                            "INSERT OR REPLACE INTO stock_universe (symbol, name, market, sector, industry, currency) VALUES (?, ?, ?, ?, ?, ?)",
                             nasdaq_tuples
                         )
 
@@ -915,10 +933,10 @@ class MarketIndicatorStorage:
                             continue
                         sec = str(r_dict.get('Sector') or '')
                         name = str(r_dict.get('Name') or sym)
-                        russell_tuples.append((sym, name, 'RUSSELL2000', sec, ''))
+                        russell_tuples.append((sym, name, 'RUSSELL2000', sec, '', 'USD'))
                     if russell_tuples:
                         conn.executemany(
-                            "INSERT OR IGNORE INTO stock_universe (symbol, name, market, sector, industry) VALUES (?, ?, ?, ?, ?)",
+                            "INSERT OR IGNORE INTO stock_universe (symbol, name, market, sector, industry, currency) VALUES (?, ?, ?, ?, ?, ?)",
                             russell_tuples
                         )
 
@@ -936,14 +954,18 @@ class MarketIndicatorStorage:
                     sec = str(r_dict.get('Sector') or r_dict.get('Dept') or r_dict.get('Industry') or '')
                     ind = str(r_dict.get('Industry') or '')
                     name = str(r_dict.get('Name') or code_str)
-                    krx_tuples.append((code_str, name, mkt, sec, ind))
+                    krx_tuples.append((code_str, name, mkt, sec, ind, 'KRW'))
                 if krx_tuples:
                     conn.executemany(
-                        "INSERT OR REPLACE INTO stock_universe (symbol, name, market, sector, industry) VALUES (?, ?, ?, ?, ?)",
+                        "INSERT OR REPLACE INTO stock_universe (symbol, name, market, sector, industry, currency) VALUES (?, ?, ?, ?, ?, ?)",
                         krx_tuples
                     )
 
                 # Global Market Listings (China, Japan, Vietnam, HKEX)
+                def _infer_db_currency(sym_s: str, mkt_s: str) -> str:
+                    from src.backtest.historical_stock_universe_pipeline import get_symbol_currency
+                    return get_symbol_currency(sym_s, mkt_s)
+
                 def _add_intl_listing(mkt_label, fdr_name, mkt_db_name):
                     try:
                         logger.info(f"Fetching {mkt_label} universe...")
@@ -959,10 +981,11 @@ class MarketIndicatorStorage:
                                         continue
                                     sec = str(r_dict.get('Sector') or r_dict.get('Industry') or '')
                                     name = str(r_dict.get('Name') or sym)
-                                    intl_tuples.append((sym, name, mkt_db_name, sec, ''))
+                                    curr = _infer_db_currency(sym, mkt_db_name)
+                                    intl_tuples.append((sym, name, mkt_db_name, sec, '', curr))
                                 if intl_tuples:
                                     conn.executemany(
-                                        "INSERT OR REPLACE INTO stock_universe (symbol, name, market, sector, industry) VALUES (?, ?, ?, ?, ?)",
+                                        "INSERT OR REPLACE INTO stock_universe (symbol, name, market, sector, industry, currency) VALUES (?, ?, ?, ?, ?, ?)",
                                         intl_tuples
                                     )
                                     logger.info(f"Loaded {len(intl_tuples)} {mkt_label} symbols.")
@@ -976,9 +999,13 @@ class MarketIndicatorStorage:
                 _add_intl_listing("Hong Kong HKEX", "HKEX", "HKEX")
 
                 # Benchmark fallbacks for remaining global markets (India, Europe, Taiwan, Australia, Brazil, Singapore, Canada)
+                global_fallback_rows = [
+                    (sym, name, mkt, sec, ind, _infer_db_currency(sym, mkt))
+                    for sym, name, mkt, sec, ind in GLOBAL_BENCHMARK_FALLBACKS
+                ]
                 conn.executemany(
-                    "INSERT OR REPLACE INTO stock_universe (symbol, name, market, sector, industry) VALUES (?, ?, ?, ?, ?)",
-                    GLOBAL_BENCHMARK_FALLBACKS
+                    "INSERT OR REPLACE INTO stock_universe (symbol, name, market, sector, industry, currency) VALUES (?, ?, ?, ?, ?, ?)",
+                    global_fallback_rows
                 )
                 conn.commit()
         logger.info("Stock universe updated successfully with sector information.")

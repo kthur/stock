@@ -40,6 +40,7 @@ def run_comparison(
     settings = dict(
         pipeline=pipeline, start_date=START_DATE, end_date=END_DATE,
         strict_pit=True, symbols_per_market=1000,
+        markets=HistoricalStockUniverseBacktester.TARGET_MARKETS,
     )
     baseline = HistoricalStockUniverseBacktester(**settings)
     panel = baseline.load_panel()

@@ -383,7 +383,7 @@ class TestR3R4ConfigAndGlobalBacktester:
         assert pipeline._synthetic_price_rows == 0
         assert pipeline._synthetic_fundamental_rows == 0
         assert len(panel.symbols) >= 15
-        assert set(panel.market_map.values()) == {"SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"}
+        assert {"SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"}.issubset(set(panel.market_map.values()))
 
         backtester = HistoricalStockUniverseBacktester(pipeline=pipeline, strict_pit=True)
         dates = pd.bdate_range("2020-01-01", periods=300)

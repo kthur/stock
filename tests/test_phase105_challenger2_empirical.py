@@ -458,6 +458,8 @@ class TestZeroFutureLeakageMutationHarness:
             market_map=panel.market_map.copy(),
             fundamentals_panel={k: v.copy() for k, v in panel.fundamentals_panel.items()},
             delisting_registry=panel.delisting_registry.copy(),
+            currency_map=dict(getattr(panel, "currency_map", {})),
+            fx_matrix=(panel.fx_matrix.copy() if getattr(panel, "fx_matrix", None) is not None else None),
         )
 
         # Step 3: Recompute alpha scores and allocation on mutated panel at pivot_date T

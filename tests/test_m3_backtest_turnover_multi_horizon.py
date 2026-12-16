@@ -234,14 +234,14 @@ class TestM3TurnoverOptimizer18Markets(unittest.TestCase):
 class TestM3PipelineAndBacktester18MarketStrictPIT(unittest.TestCase):
     def test_pipeline_18_market_strict_pit_zero_synthetic_and_skips_missing(self) -> None:
         pipe = HistoricalStockUniversePipeline(strict_pit=True)
-        # Register an international symbol with no offline parquet cache; strict_pit must skip it cleanly
+        # Register an uncached international symbol; strict_pit must skip it cleanly while keeping cached symbols
         pipe.universe.register_symbol(
             StockListingMetadata(
-                symbol="7203.T",
-                name="Toyota Motor",
+                symbol="MISSING_JP_TEST.T",
+                name="Missing Test Co",
                 market="JAPAN_TSE",
                 sector="Consumer Discretionary",
-                listing_date=pd.to_datetime("1990-01-01"),
+                listing_date=pd.to_datetime("2000-01-01"),
                 currency="JPY",
             )
         )
@@ -254,8 +254,10 @@ class TestM3PipelineAndBacktester18MarketStrictPIT(unittest.TestCase):
         synth = pipe.get_synthetic_row_count()
         self.assertIs(type(synth), int)
         self.assertEqual(synth, 0)
-        self.assertEqual(len(panel.symbols), 106)
-        self.assertNotIn("7203.T", panel.symbols)
+        self.assertGreaterEqual(len(panel.symbols), 106)
+        core_loaded = [s for s in panel.symbols if panel.market_map.get(s) in TARGET_MARKETS]
+        self.assertEqual(len(core_loaded), 106)
+        self.assertNotIn("MISSING_JP_TEST.T", panel.symbols)
         self.assertEqual(panel.symbols, list(panel.price_tensor.keys()))
         self.assertEqual(get_market_currency("JAPAN_TSE"), "JPY")
         self.assertEqual(normalize_market("KRX"), "KOSPI")

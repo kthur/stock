@@ -164,6 +164,7 @@ def test_reference_only_kr_delistings_preserved_but_not_investable(universe):
         "018310": ("메디슨", "2001-01-01", "2002-04-10"),
     }
     investable = set(universe.get_all_symbols())
+    core_investable = set(universe.get_core_symbols())
     for sym, (name, pre_dt, delist_dt) in reference.items():
         meta = universe.get_listing_metadata(sym)
         assert meta is not None and meta.name == name
@@ -172,7 +173,10 @@ def test_reference_only_kr_delistings_preserved_but_not_investable(universe):
         assert universe.is_delisted(sym, delist_dt) is True
         assert universe.get_delisting_terminal_loss(sym, delist_dt) == -1.0
         assert sym not in investable
-    assert len(investable) == 106
+    assert len(core_investable) == 106
+    assert len(investable) > 106
+    for mkt in ("JAPAN_TSE", "EUROPE_STOXX", "HKEX", "CHINA_SSE", "TAIWAN_TWSE", "INDIA_NSE", "AUSTRALIA_ASX", "CANADA_TSX", "SINGAPORE_SGX", "BRAZIL_B3", "VIETNAM_HOSE"):
+        assert len(universe.get_all_symbols(mkt)) >= 5, f"Missing international symbols for {mkt}"
 
 
 def test_delisting_events_query(universe):
