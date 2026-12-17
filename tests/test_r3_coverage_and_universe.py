@@ -17,7 +17,7 @@ import pandas as pd
 
 # Ensure project root and trading_system are in sys.path
 _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-_TS_DIR = os.path.join(_ROOT, "trading_system")
+_TS_DIR = _ROOT
 if _TS_DIR not in sys.path:
     sys.path.insert(0, _TS_DIR)
 if _ROOT not in sys.path:

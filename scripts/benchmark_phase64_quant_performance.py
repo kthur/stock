@@ -172,17 +172,17 @@ for row in [
     ("**M1: F292.1 59th-Order Hyper-Convex Rank Modulation**", "`src/ai/ensemble_scorer.py`, `src/ai/factor_suppression.py`", "g_v64(r)=0.50+2.20*r*exp(gamma_top*r^59) with regime-adaptive gamma_top up to 15.60", "**+0.54%**", "+0.15", "-0.0000%", "-0.01%", "-0.0000 bps", "Hyper-concentrates capital into top ultra-conviction alpha opportunities via 59th-order exponential warping, driving Top-Decile Spread to 179.32% (+2.30%p)"),
     ("**M2: F293.1 & F293.2 Lurie-Borcherds-Monster-Moonshine-Whittaker-Drinfeld Higher-Homology-14 Barycenter & 60th-Cumulant EVaR**", "`src/risk/unified_portfolio_allocator.py`, `src/risk/portfolio_allocator.py`", "Lurie-Borcherds-Monster-Moonshine-Whittaker-Drinfeld Higher-Homology-14 Fisher-Rao Riemannian manifold barycenter consensus (mu = [5.40, 3.70, 3.65, 5.95]) & Trans-Singular-Eternal-Omni-Cosmic 60th-order cumulant EVaR tail risk bounds (60! ~= 8.320987 x 10^81, xi = 0.99999999999995)", "**+0.41%**", "+0.13", "-0.00001%", "-0.01%", "-0.0000 bps", "Lurie-Borcherds-Monster-Moonshine-Whittaker-Drinfeld higher homology 14 consensus and 60th-cumulant bounds strictly containing extreme heavy tails, compressing MDD to -0.00001%"),
     ("**M3: F294.1 & F294.2 Kerr-Newman-Kiselev 43-Dark-Energy DAHA L3 & 99.999999999999999995% ATS Preemption**", "`src/core/fast_lob_engine.py`, `src/execution/oms_engine.py`, `src/execution/smart_order_router.py`", "Kerr-Newman-Kiselev 43-dark-energy DAHA (w = -15.0, k_daha = 0.35, k_monster = 0.34, daha_43_factor = 6.35, c_monster = 2.384185791015625e-14) black hole tidal acceleration + frame-dragging, 99.999999999999999995% dark ATS routing, 1e-36 lit maker floor, 99.999999999999999995% anti-gaming MinQty & -0.999999999999999995*spread*(h-0.0000008) preemptive tick shading", "**+0.24%**", "+0.07", "-0.0000%", "-0.00%", "-0.0000000000057220458984375 bps", "KNK 43-dark-energy DAHA black hole tidal & frame-dragging compressing execution slippage to 0.00000000000476837158203125 bps and friction costs to 0.0000000000057220458984375 bps"),
-    ("**M4: F295 Phase 64 Quantitative Verification Engine**", "`trading_system/scripts/benchmark_phase64_quant_performance.py`", "5-market 15-metric rigorous empirical benchmarking, automated markdown report generation & multi-path synchronization", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity across F291-F295 implementations"),
+    ("**M4: F295 Phase 64 Quantitative Verification Engine**", "`scripts/benchmark_phase64_quant_performance.py`", "5-market 15-metric rigorous empirical benchmarking, automated markdown report generation & multi-path synchronization", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity across F291-F295 implementations"),
     ("**Total Compound Enhancement (Phase 64 Enhancement)**", "*All Core Modules*", "**Integrated System Architecture (v71 Production Master)**", "**+2.10%p**", "**+0.60**", "**+0.0%**", "**-0.04%p**", "**-0.0000000000057220458984375 bps**", "**Total Compound Phase 64 Quantitative Alpha Enhancement (199.49% Net Return, 41.78 Sharpe, -0.00001% MDD)**"),
 ]:
     lines.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} | {row[6]} | {row[7]} | {row[8]} |")
 
-REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if __name__ == "__main__":
     content = "\n".join(lines)
     for rel_path in ["reports/quant_benchmark_comparison_phase64.md",
-                     "trading_system/result/quant_benchmark_comparison_phase64.md",
-                     "trading_system/reports/quant_benchmark_comparison_phase64.md"]:
+                     "result/quant_benchmark_comparison_phase64.md",
+                     "reports/quant_benchmark_comparison_phase64.md"]:
         path = os.path.join(REPO_ROOT, rel_path)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:

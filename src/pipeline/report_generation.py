@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 class ReportGenerationStage:
     """Manages structured JSONL exports and dashboard report invocation."""
 
-    def __init__(self, output_dir: str = "trading_system"):
+    def __init__(self, output_dir: str = "."):
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
 

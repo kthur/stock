@@ -1233,7 +1233,7 @@ class PaperTradingDaemon:
             # Step 1: Ingest targets
             actual_input = target_input if target_input is not None else target_weights
             if actual_input is None:
-                txt_path = Path("trading_system/portfolio_allocation.txt")
+                txt_path = Path("portfolio_allocation.txt")
                 if txt_path.exists():
                     actual_input = txt_path
                 else:

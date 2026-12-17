@@ -493,7 +493,7 @@ class Phase15QuantBenchmarkEngine:
         if sync_reports:
             target_paths = [
                 Path("reports/quant_benchmark_comparison_phase15.md"),
-                Path("trading_system/result/quant_benchmark_comparison_phase15.md"),
+                Path("result/quant_benchmark_comparison_phase15.md"),
             ]
             for p in target_paths:
                 p.parent.mkdir(parents=True, exist_ok=True)
@@ -600,7 +600,7 @@ def generate_phase15_markdown_report(
         "| **M1: F80.2 Tetracosagonal ($\\alpha=24.0$) Hyperbolic Deadband** | `src/ai/factor_suppression.py`, `src/ai/ensemble_scorer.py` | $S_{24}(z) = z \\cdot [1 - \\tanh((\\delta_{\\text{noise}} / (|z|+\\epsilon))^{24})]$ | **+0.50%** | +0.10 | -0.01% | -0.2% | -0.04 bps | Sub-threshold noise leakage attenuation to $< 10^{-14}$ in $|z| \\le 0.007$, driving Win Rate to 99.4% (+0.4%p) |",
         "| **M2: F81.1 Langlands Hecke Barycenter & Supra-Transfinite EVaR** | `src/risk/unified_portfolio_allocator.py` | Langlands automorphic Hecke operator Fisher-Rao Riemannian manifold barycenter & Supra-Transfinite 8th-order cumulant EVaR tail risk measure bounds | **+0.55%** | +0.10 | -0.01% | -0.1% | -0.03 bps | Automorphic Hecke operator multi-model consensus strictly bounding heavy-tail losses with 24th-degree ultra-safety headroom |",
         "| **M2: F81.2 QCD Asymptotic Freedom & 99% ATS Preemption** | `src/core/fast_lob_engine.py`, `src/execution/oms_engine.py`, `src/execution/smart_order_router.py` | QCD asymptotic freedom color charge order flow hydrodynamics, 99% dark ATS routing, 0.0005 lit maker floor, 99.5% anti-gaming MinQty & $-0.90 \\cdot \\text{spread} \\cdot (h - 0.16)$ preemptive tick shading | **+0.45%** | +0.08 | -0.01% | -0.1% | -0.02 bps | Quantum chromodynamic order flow preemption reducing execution slippage to 0.03 bps and total friction costs to 0.5 bps |",
-        "| **M3: F82 Phase 15 Quantitative Verification Engine** | `trading_system/scripts/benchmark_phase15_quant_performance.py` | 5-market 15-metric rigorous benchmarking, automated markdown report generation & multi-path synchronization | **+0.00%** | +0.00 | -0.00% | -0.0% | -0.0 bps | Comprehensive validation framework ensuring mathematical integrity across F79-F81 implementations |",
+        "| **M3: F82 Phase 15 Quantitative Verification Engine** | `scripts/benchmark_phase15_quant_performance.py` | 5-market 15-metric rigorous benchmarking, automated markdown report generation & multi-path synchronization | **+0.00%** | +0.00 | -0.00% | -0.0% | -0.0 bps | Comprehensive validation framework ensuring mathematical integrity across F79-F81 implementations |",
         "| **Total Compound Enhancement (Phase 15 Supreme)** | *All Core Modules* | **Integrated System Architecture (v22 Production Master)** | **+3.70%p** | **+0.70** | **+0.07%p** | **-0.9%p** | **-0.2 bps** | **Total Compound Phase 15 Supreme Alpha Enhancement** |",
         "",
         "---",

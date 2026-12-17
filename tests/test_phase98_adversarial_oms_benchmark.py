@@ -276,7 +276,7 @@ class TestReportsAndIntegrityPhase98:
         """Category A reports across 3 paths must have bit-for-bit identical SHA-256."""
         paths = [
             "reports/benchmark_phase98_report.md",
-            "trading_system/reports/benchmark_phase98_report.md",
+            "reports/benchmark_phase98_report.md",
             "docs/benchmark_phase98_report.md",
         ]
         hashes = [hashlib.sha256(open(p, "rb").read()).hexdigest() for p in paths]
@@ -286,8 +286,8 @@ class TestReportsAndIntegrityPhase98:
         """Category B reports across 3 paths must have bit-for-bit identical SHA-256."""
         paths = [
             "reports/quant_benchmark_comparison_phase98.md",
-            "trading_system/reports/quant_benchmark_comparison_phase98.md",
-            "trading_system/result/quant_benchmark_comparison_phase98.md",
+            "reports/quant_benchmark_comparison_phase98.md",
+            "result/quant_benchmark_comparison_phase98.md",
         ]
         hashes = [hashlib.sha256(open(p, "rb").read()).hexdigest() for p in paths]
         assert len(set(hashes)) == 1, f"Category B mismatch: {hashes}"

@@ -6,7 +6,7 @@ import pandas as pd
 import numpy as np
 from src.core.rim_valuation import RIMValuationEngine
 from src.ai.ensemble_scorer import EnsembleScoringEngine
-from generate_report import parse_rim, build_html, EnsembleData, EnsembleMarket, EnsembleRow
+from src.generate_report import parse_rim, build_html, EnsembleData, EnsembleMarket, EnsembleRow
 
 
 def test_rim_valuation_calculation():

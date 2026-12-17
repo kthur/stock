@@ -31,7 +31,7 @@ from typing import List, Tuple
 
 # Ensure project roots are on sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -113,7 +113,7 @@ class TestPhase115CythonOrderRouter(unittest.TestCase):
         p1 = PROJECT_ROOT / "src" / "core" / "cython_order_router.py"
         self.assertTrue(p1.exists(), f"Primary path {p1} must exist")
         m1 = importlib.import_module("src.core.cython_order_router")
-        m2 = importlib.import_module("trading_system.src.core.cython_order_router")
+        m2 = importlib.import_module("src.core.cython_order_router")
         self.assertIs(m1, m2, "Dual-tree proxy parity mismatch in cython_order_router.py")
 
     def test_tc02_dual_tree_parity_shared_memory_ring_buffer(self) -> None:
@@ -122,7 +122,7 @@ class TestPhase115CythonOrderRouter(unittest.TestCase):
         p1 = PROJECT_ROOT / "src" / "core" / "shared_memory_ring_buffer.py"
         self.assertTrue(p1.exists(), f"Primary path {p1} must exist")
         m1 = importlib.import_module("src.core.shared_memory_ring_buffer")
-        m2 = importlib.import_module("trading_system.src.core.shared_memory_ring_buffer")
+        m2 = importlib.import_module("src.core.shared_memory_ring_buffer")
         self.assertIs(m1, m2, "Dual-tree proxy parity mismatch in shared_memory_ring_buffer.py")
 
     def test_tc03_cython_order_router_alias_trees(self) -> None:

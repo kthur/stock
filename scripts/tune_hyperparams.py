@@ -24,7 +24,7 @@ def _resolve_model_dir(output_dir: Optional[str] = None) -> Path:
     if output_dir:
         return Path(output_dir)
     for p in Path(__file__).resolve().parents:
-        if (p / "trading_system" / "src").exists() and (p / "models").exists():
+        if (p / "src").exists() and (p / "models").exists():
             return p / "models"
     fallback = Path(__file__).resolve().parent.parent / "models"
     fallback.mkdir(parents=True, exist_ok=True)

@@ -43,7 +43,7 @@ from scripts.verify_30year_stock_universe_backtest import (
 from tests.verify_production_master import TestProductionMasterVerification, main as run_production_master_main
 
 BENCHMARKS_DIR = PROJECT_ROOT / "benchmarks" / "30year"
-RESULT_DIR = PROJECT_ROOT / "trading_system" / "result"
+RESULT_DIR = PROJECT_ROOT  / "result"
 DASHBOARD_FILE = PROJECT_ROOT / "gh-pages" / "index.html"
 
 

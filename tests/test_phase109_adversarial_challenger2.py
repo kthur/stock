@@ -44,7 +44,7 @@ os.environ["BYPASS_TORCH"] = "1"
 
 # Ensure repo root and trading_system are on path
 REPO_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = REPO_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = REPO_ROOT 
 
 for p in (str(REPO_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -592,14 +592,14 @@ class TestBenchmarkRunnerAdversarialStress:
         """
         cat_a_paths = [
             REPO_ROOT / "reports" / "quant_benchmark_comparison_phase109.md",
-            REPO_ROOT / "trading_system" / "reports" / "quant_benchmark_comparison_phase109.md",
-            REPO_ROOT / "trading_system" / "result" / "quant_benchmark_comparison_phase109.md",
+            REPO_ROOT  / "reports" / "quant_benchmark_comparison_phase109.md",
+            REPO_ROOT  / "result" / "quant_benchmark_comparison_phase109.md",
         ]
         cat_b_paths = [
             REPO_ROOT / "reports" / "benchmark_phase109_report.md",
-            REPO_ROOT / "trading_system" / "reports" / "benchmark_phase109_report.md",
+            REPO_ROOT  / "reports" / "benchmark_phase109_report.md",
             REPO_ROOT / "docs" / "benchmark_phase109_report.md",
-            REPO_ROOT / "trading_system" / "result" / "benchmark_phase109_report.md",
+            REPO_ROOT  / "result" / "benchmark_phase109_report.md",
             REPO_ROOT / "docs" / "reports" / "benchmark_phase109_report.md",
         ]
 

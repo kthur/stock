@@ -488,7 +488,7 @@ class TestMirrorHashIntegrity:
         root_path = Path("src/ai/conformal_prediction_calibrator.py")
         assert root_path.exists(), f"Missing file at {root_path}"
         m1 = importlib.import_module("src.ai.conformal_prediction_calibrator")
-        m2 = importlib.import_module("trading_system.src.ai.conformal_prediction_calibrator")
+        m2 = importlib.import_module("src.ai.conformal_prediction_calibrator")
         assert m1 is m2, "Dual-tree proxy identity mismatch for conformal_prediction_calibrator.py"
 
     def test_dual_tree_import_equivalence(self):

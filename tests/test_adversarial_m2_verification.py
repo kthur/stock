@@ -403,7 +403,7 @@ class TestAdversarialM2ModelLoadingAndFidelity:
         """Strict verification that synthetic_rows == 0 is native Python int 0."""
         benchmark_paths = [
             PROJECT_ROOT / "benchmarks" / "30year" / "status.json",
-            PROJECT_ROOT / "trading_system" / "result" / "status.json",
+            PROJECT_ROOT  / "result" / "status.json",
         ]
 
         checked = 0

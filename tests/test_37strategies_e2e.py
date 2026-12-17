@@ -20,7 +20,7 @@ from pathlib import Path
 
 # Ensure trading_system and project root are in sys.path
 _ROOT = Path(__file__).resolve().parent.parent
-_TS_DIR = _ROOT / "trading_system"
+_TS_DIR = _ROOT 
 if str(_TS_DIR) not in sys.path:
     sys.path.insert(0, str(_TS_DIR))
 if str(_ROOT) not in sys.path:

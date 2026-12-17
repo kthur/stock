@@ -469,7 +469,7 @@ class TestProductionArtifactsIntegrity:
         paths = [
             Path("benchmarks/30year/stock_universe_summary.json"),
             Path("benchmarks/30year/backtest_30year_stock_universe_summary.json"),
-            Path("trading_system/result/backtest_30year_stock_universe_summary.json"),
+            Path("result/backtest_30year_stock_universe_summary.json"),
         ]
 
         hashes = []
@@ -488,7 +488,7 @@ class TestProductionArtifactsIntegrity:
         import importlib
         p1 = Path("src/backtest/historical_stock_universe_backtester.py")
         m1 = importlib.import_module("src.backtest.historical_stock_universe_backtester")
-        m2 = importlib.import_module("trading_system.src.backtest.historical_stock_universe_backtester")
+        m2 = importlib.import_module("src.backtest.historical_stock_universe_backtester")
         assert m1 is m2
 
         with open(p1, "r", encoding="utf-8") as f:

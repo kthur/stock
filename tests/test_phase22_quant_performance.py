@@ -62,7 +62,7 @@ def test_phase22_three_standard_tables_in_markdown_report():
     """Verify generated benchmark reports contain all 3 canonical tables and structural sections."""
     phase22_paths = [
         Path("reports/quant_benchmark_comparison_phase22.md"),
-        Path("trading_system/result/quant_benchmark_comparison_phase22.md"),
+        Path("result/quant_benchmark_comparison_phase22.md"),
     ]
     for p in phase22_paths:
         assert p.exists(), f"Target file {p} does not exist"
@@ -87,7 +87,7 @@ def test_phase22_three_standard_tables_in_markdown_report():
 
 def test_phase22_benchmark_script_execution():
     """Verify that running the benchmark script directly via python subprocess executes cleanly."""
-    script_path = Path("trading_system/scripts/benchmark_phase22_quant_performance.py")
+    script_path = Path("scripts/benchmark_phase22_quant_performance.py")
     assert script_path.exists(), f"{script_path} does not exist"
     
     res = subprocess.run([sys.executable, str(script_path)], capture_output=True, text=True)

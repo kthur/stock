@@ -618,7 +618,7 @@ def main():
     # 2. trading_system/result/quant_benchmark_comparison_phase4.md
     output_targets = [
         Path(args.output),
-        Path("trading_system/result/quant_benchmark_comparison_phase4.md"),
+        Path("result/quant_benchmark_comparison_phase4.md"),
     ]
 
     for out_path in output_targets:

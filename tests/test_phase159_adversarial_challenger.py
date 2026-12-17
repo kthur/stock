@@ -30,7 +30,7 @@ getcontext().prec = 60
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BENCHMARKS_DIR = PROJECT_ROOT / "benchmarks" / "30year"
-RESULT_DIR = PROJECT_ROOT / "trading_system" / "result"
+RESULT_DIR = PROJECT_ROOT  / "result"
 
 CANONICAL_CRISIS_IDS = [
     "1997_ASIAN_CRISIS",

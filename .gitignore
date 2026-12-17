@@ -58,7 +58,7 @@ coverage.xml
 output.txt
 *.log
 *.log.*
-trading_system/logs/
+logs/
 
 # Environments
 .env
@@ -72,27 +72,21 @@ env.bak/
 venv.bak/
 
 # Cache and data
-data/
+data/*
 *.parquet
-trading_system/data/
-!trading_system/data/supply_chain_map.json
+!data/supply_chain_map.json
 risk_config.json
 
 # Models (regenerated each pipeline run)
 models/
-trading_system/models/*.json
-trading_system/models/*.txt
-trading_system/models/*.cbm
-trading_system/models/*.bin
-trading_system/models/*.pt
-trading_system/models/*.joblib
 *.joblib
 temp_model.json
 
 # Pipeline output files
-trading_system/result/*
-!trading_system/result/*.md
-!trading_system/result/backtest_30year_stock_universe_*
+result/*
+!result/*.md
+!result/backtest_30year_stock_universe_*
+!result/verification_report.*
 
 # Test artifacts
 *.pdf
@@ -100,25 +94,19 @@ test_*.log
 .coverage
 kill_switch_state.json
 KILL_SWITCH
-trading_system/.coverage
 
 # Temporary / scratch output
 out.txt
 out_*.txt
-trading_system/out.txt
-trading_system/out_*.txt
 
 # State files
 state_snapshot.json
-trading_system/state_snapshot.json
 
 # Browser cookies
 cookies/
-trading_system/cookies/
 
 # CatBoost training info
 catboost_info/
-trading_system/catboost_info/
 
 # Dashboard HTML export
 dashboard_html.html
@@ -140,9 +128,10 @@ scratch/
 result-*/
 merged-results/
 github-pages/
-trading_system/result_split/
+result_split/
 realtime_state.db
-trading_system/realtime_state.db
+# Retired legacy folder (e.g. untracked local venv remnants)
+trading_system/
 
 # Teamwork agent metadata
 .agents/teamwork/

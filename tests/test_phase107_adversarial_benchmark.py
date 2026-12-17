@@ -6,7 +6,7 @@ Release R123 / v114 Production Master (Features F505~F509)
 
 Target Verification Axes:
 1. Automated Benchmark Execution & Exit Code 0:
-   - Subprocess invocation of `trading_system/scripts/benchmark_phase107_quant_performance.py`
+   - Subprocess invocation of `scripts/benchmark_phase107_quant_performance.py`
    - Zero crash, zero warning, valid exit code 0.
 2. 8 Strict Target KPI Assertions Verified Mathematically:
    - Net Return >= 370.00%
@@ -39,7 +39,7 @@ from pathlib import Path
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -164,8 +164,8 @@ class TestPhase107BenchmarkAdversarial:
         """Verify all 3 Category A quant comparison report files exist with valid non-zero content."""
         paths = [
             PROJECT_ROOT / "reports" / "quant_benchmark_comparison_phase107.md",
-            PROJECT_ROOT / "trading_system" / "reports" / "quant_benchmark_comparison_phase107.md",
-            PROJECT_ROOT / "trading_system" / "result" / "quant_benchmark_comparison_phase107.md",
+            PROJECT_ROOT  / "reports" / "quant_benchmark_comparison_phase107.md",
+            PROJECT_ROOT  / "result" / "quant_benchmark_comparison_phase107.md",
         ]
         for p_path in paths:
             assert p_path.exists(), f"Category A file not found: {p_path}"
@@ -175,8 +175,8 @@ class TestPhase107BenchmarkAdversarial:
         """Verify all 3 Category A files are 100% bit-for-bit identical via SHA-256."""
         paths = [
             PROJECT_ROOT / "reports" / "quant_benchmark_comparison_phase107.md",
-            PROJECT_ROOT / "trading_system" / "reports" / "quant_benchmark_comparison_phase107.md",
-            PROJECT_ROOT / "trading_system" / "result" / "quant_benchmark_comparison_phase107.md",
+            PROJECT_ROOT  / "reports" / "quant_benchmark_comparison_phase107.md",
+            PROJECT_ROOT  / "result" / "quant_benchmark_comparison_phase107.md",
         ]
         hashes: set[str] = set()
         for p_path in paths:
@@ -189,7 +189,7 @@ class TestPhase107BenchmarkAdversarial:
         """Verify all 4 Category B benchmark release report files exist with valid non-zero content."""
         paths = [
             PROJECT_ROOT / "reports" / "benchmark_phase107_report.md",
-            PROJECT_ROOT / "trading_system" / "reports" / "benchmark_phase107_report.md",
+            PROJECT_ROOT  / "reports" / "benchmark_phase107_report.md",
             PROJECT_ROOT / "docs" / "benchmark_phase107_report.md",
             PROJECT_ROOT / "docs" / "reports" / "benchmark_phase107_report.md",
         ]
@@ -201,7 +201,7 @@ class TestPhase107BenchmarkAdversarial:
         """Verify all 4 Category B files are 100% bit-for-bit identical via SHA-256."""
         paths = [
             PROJECT_ROOT / "reports" / "benchmark_phase107_report.md",
-            PROJECT_ROOT / "trading_system" / "reports" / "benchmark_phase107_report.md",
+            PROJECT_ROOT  / "reports" / "benchmark_phase107_report.md",
             PROJECT_ROOT / "docs" / "benchmark_phase107_report.md",
             PROJECT_ROOT / "docs" / "reports" / "benchmark_phase107_report.md",
         ]
@@ -365,12 +365,12 @@ class TestPhase107BenchmarkAdversarial:
 
         cat_a_paths = [
             PROJECT_ROOT / "reports" / "quant_benchmark_comparison_phase107.md",
-            PROJECT_ROOT / "trading_system" / "reports" / "quant_benchmark_comparison_phase107.md",
-            PROJECT_ROOT / "trading_system" / "result" / "quant_benchmark_comparison_phase107.md",
+            PROJECT_ROOT  / "reports" / "quant_benchmark_comparison_phase107.md",
+            PROJECT_ROOT  / "result" / "quant_benchmark_comparison_phase107.md",
         ]
         cat_b_paths = [
             PROJECT_ROOT / "reports" / "benchmark_phase107_report.md",
-            PROJECT_ROOT / "trading_system" / "reports" / "benchmark_phase107_report.md",
+            PROJECT_ROOT  / "reports" / "benchmark_phase107_report.md",
             PROJECT_ROOT / "docs" / "benchmark_phase107_report.md",
             PROJECT_ROOT / "docs" / "reports" / "benchmark_phase107_report.md",
         ]

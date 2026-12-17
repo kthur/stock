@@ -28,8 +28,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 CANONICAL_DIRS = [
     PROJECT_ROOT / "benchmarks" / "30year",
-    PROJECT_ROOT / "trading_system" / "result",
-    PROJECT_ROOT / "trading_system" / "result" / "30year",
+    PROJECT_ROOT  / "result",
+    PROJECT_ROOT  / "result" / "30year",
 ]
 
 EXPECTED_CRISES = [

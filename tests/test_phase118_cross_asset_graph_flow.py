@@ -43,7 +43,7 @@ class TestPhase118CrossAssetGraphFlow(unittest.TestCase):
         p1 = "src/risk/cross_asset_graph_flow_allocator.py"
         self.assertTrue(os.path.exists(p1))
         m1 = importlib.import_module("src.risk.cross_asset_graph_flow_allocator")
-        m2 = importlib.import_module("trading_system.src.risk.cross_asset_graph_flow_allocator")
+        m2 = importlib.import_module("src.risk.cross_asset_graph_flow_allocator")
         self.assertIs(m1, m2, "Dual-tree proxy parity mismatch for F562!")
 
     def test_tc02_version_and_metadata(self) -> None:

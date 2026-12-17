@@ -186,7 +186,7 @@ for row in [
     ("**M2: F521 Multi-Regime Hierarchical Equal Risk Contribution (HERC) with Black-Litterman Entropy Pooling**", "`src/risk/hierarchical_entropy_allocator.py`", "Meucci's Black-Litterman Entropy Pooling minimizing KL divergence D_KL(p || p_0) subject to linear/nonlinear views, Ward linkage hierarchical clustering on entropy-pooled correlation distance matrix, multi-regime stress shifting away from high-entropy cluster nodes, 12% target volatility, and Leland buffer bands", "**+2.70%**", "+0.85", "-0.0000%", "-0.00%", "-0.0000 bps", "Minimum relative entropy posterior view integration and hierarchical tree risk parity, dynamically deflecting allocations from volatile clusters during crisis regimes"),
     ("**M3: F522 Real-Time Microstructure Liquidity Toxicity (VPIN + OFI) Filter**", "`src/core/intraday_toxicity_filter.py`", "Volume-Synchronized Probability of Toxicity (VPIN) across standardized continuous volume buckets with Bulk Volume Classification, multi-level Order Flow Imbalance (OFI), composite toxicity metric [0.0, 1.0], pre-crash liquidity evaporation detection, OMS Gate 7.8, and SOR quote shading", "**+2.60%**", "+0.80", "-0.0000%", "-0.00%", "-0.00000009536743e-12 bps", "Continuous volume-bucketed toxicity monitoring and multi-level orderbook flow depletion detection, preemptively shading quotes and mitigating toxic HFT adverse selection"),
     ("**M4: F523 Corporate Actions & Dividend Adjustment Real-Time Rebalancing Engine**", "`src/data_layer/corporate_action_rebalancer.py`", "Institutional corporate actions reconciliation for cash/stock dividends, 2:1 and 10:1 splits, reverse splits, rights issues, continuous ex-dividend price adjustment factors, TaxLot cost basis lot tracking, and non-interfering cash drag rebalance order synthesis", "**+2.30%**", "+0.65", "-0.0000001%", "-0.00%", "-0.0000 bps", "Seamless ex-dividend price continuity and immediate cash dividend reinvestment, eliminating artificial PnL drops and drag without disrupting active execution slices"),
-    ("**M5: F524 5-Market Quantitative Benchmark, Test Suites & Master Verification**", "`trading_system/scripts/benchmark_phase110_quant_performance.py`, `tests/test_phase110_adversarial_benchmark.py`", "5-market 15-metric rigorous empirical benchmarking across KOSPI, KOSDAQ, SP500, NASDAQ, RUSSELL2000, 8 strict target KPI assertions, automated 7-path bit-for-bit SHA-256 sync, comprehensive test suites with zero regression", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity and bit-for-bit reproducibility across all Phase 110 implementations"),
+    ("**M5: F524 5-Market Quantitative Benchmark, Test Suites & Master Verification**", "`scripts/benchmark_phase110_quant_performance.py`, `tests/test_phase110_adversarial_benchmark.py`", "5-market 15-metric rigorous empirical benchmarking across KOSPI, KOSDAQ, SP500, NASDAQ, RUSSELL2000, 8 strict target KPI assertions, automated 7-path bit-for-bit SHA-256 sync, comprehensive test suites with zero regression", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity and bit-for-bit reproducibility across all Phase 110 implementations"),
 ]:
     lines.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} | {row[6]} | {row[7]} | {row[8]} |")
 
@@ -217,13 +217,13 @@ COMPARISON_REPORT_CONTENT = "\n".join(lines) + """
 """
 
 if __name__ == "__main__":
-    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
     # 1. Category A Reports (3 paths: quant_benchmark_comparison_phase110.md)
     cat_a_paths = [
         "reports/quant_benchmark_comparison_phase110.md",
-        "trading_system/reports/quant_benchmark_comparison_phase110.md",
-        "trading_system/result/quant_benchmark_comparison_phase110.md",
+        "reports/quant_benchmark_comparison_phase110.md",
+        "result/quant_benchmark_comparison_phase110.md",
     ]
     cat_a_bytes = COMPARISON_REPORT_CONTENT.encode("utf-8")
     cat_a_sha256 = hashlib.sha256(cat_a_bytes).hexdigest()
@@ -276,9 +276,9 @@ Comparison Report Checksum: {cat_a_sha256}
 
     cat_b_paths = [
         "reports/benchmark_phase110_report.md",
-        "trading_system/reports/benchmark_phase110_report.md",
+        "reports/benchmark_phase110_report.md",
         "docs/benchmark_phase110_report.md",
-        "trading_system/result/benchmark_phase110_report.md",
+        "result/benchmark_phase110_report.md",
         "docs/reports/benchmark_phase110_report.md",
     ]
     for rel_path in cat_b_paths:

@@ -48,7 +48,7 @@ import pandas as pd
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p_dir in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p_dir not in sys.path:
@@ -547,14 +547,14 @@ class TestPhase110AdversarialChallenger1(unittest.TestCase):
         """Verify all Category A and Category B report paths exist and are 100% bit-for-bit identical."""
         cat_a_paths = [
             PROJECT_ROOT / "reports" / "quant_benchmark_comparison_phase110.md",
-            PROJECT_ROOT / "trading_system" / "reports" / "quant_benchmark_comparison_phase110.md",
-            PROJECT_ROOT / "trading_system" / "result" / "quant_benchmark_comparison_phase110.md",
+            PROJECT_ROOT  / "reports" / "quant_benchmark_comparison_phase110.md",
+            PROJECT_ROOT  / "result" / "quant_benchmark_comparison_phase110.md",
         ]
         cat_b_paths = [
             PROJECT_ROOT / "reports" / "benchmark_phase110_report.md",
-            PROJECT_ROOT / "trading_system" / "reports" / "benchmark_phase110_report.md",
+            PROJECT_ROOT  / "reports" / "benchmark_phase110_report.md",
             PROJECT_ROOT / "docs" / "benchmark_phase110_report.md",
-            PROJECT_ROOT / "trading_system" / "result" / "benchmark_phase110_report.md",
+            PROJECT_ROOT  / "result" / "benchmark_phase110_report.md",
             PROJECT_ROOT / "docs" / "reports" / "benchmark_phase110_report.md",
         ]
 

@@ -115,7 +115,7 @@ class TestSharedSeriesCorruptionGate(unittest.TestCase):
     """P0: Shared-series / DB cache contamination detection on raw macro values."""
 
     def _gate(self, vix=None, wti=None, gold=None, us10y=None):
-        from run_pipeline import detect_shared_series_corruption
+        from src.run_pipeline import detect_shared_series_corruption
         return detect_shared_series_corruption(vix, wti, gold, us10y)
 
     def test_identical_values_detected(self):

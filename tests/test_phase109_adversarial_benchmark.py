@@ -6,7 +6,7 @@ Release R125 / v116 Production Master (Features F515~F519)
 
 Target Verification Axes:
 1. Automated Benchmark Execution & Exit Code 0:
-   - Subprocess invocation of `trading_system/scripts/benchmark_phase109_quant_performance.py`
+   - Subprocess invocation of `scripts/benchmark_phase109_quant_performance.py`
    - Zero crash, zero warning, valid exit code 0.
 2. 8 Strict Target KPI Assertions Verified Mathematically:
    - Net Return >= 390.00% (Target: 400.29%)
@@ -38,7 +38,7 @@ from pathlib import Path
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -170,8 +170,8 @@ class TestPhase109BenchmarkAdversarial:
         """Verify all 3 Category A quant comparison report files exist with valid non-zero content."""
         paths = [
             PROJECT_ROOT / "reports" / "quant_benchmark_comparison_phase109.md",
-            PROJECT_ROOT / "trading_system" / "reports" / "quant_benchmark_comparison_phase109.md",
-            PROJECT_ROOT / "trading_system" / "result" / "quant_benchmark_comparison_phase109.md",
+            PROJECT_ROOT  / "reports" / "quant_benchmark_comparison_phase109.md",
+            PROJECT_ROOT  / "result" / "quant_benchmark_comparison_phase109.md",
         ]
         for p_path in paths:
             assert p_path.exists(), f"Category A file not found: {p_path}"
@@ -181,8 +181,8 @@ class TestPhase109BenchmarkAdversarial:
         """Verify all 3 Category A files are 100% bit-for-bit identical via SHA-256."""
         paths = [
             PROJECT_ROOT / "reports" / "quant_benchmark_comparison_phase109.md",
-            PROJECT_ROOT / "trading_system" / "reports" / "quant_benchmark_comparison_phase109.md",
-            PROJECT_ROOT / "trading_system" / "result" / "quant_benchmark_comparison_phase109.md",
+            PROJECT_ROOT  / "reports" / "quant_benchmark_comparison_phase109.md",
+            PROJECT_ROOT  / "result" / "quant_benchmark_comparison_phase109.md",
         ]
         hashes: set[str] = set()
         for p_path in paths:
@@ -195,9 +195,9 @@ class TestPhase109BenchmarkAdversarial:
         """Verify all Category B benchmark release report files exist with valid non-zero content."""
         paths = [
             PROJECT_ROOT / "reports" / "benchmark_phase109_report.md",
-            PROJECT_ROOT / "trading_system" / "reports" / "benchmark_phase109_report.md",
+            PROJECT_ROOT  / "reports" / "benchmark_phase109_report.md",
             PROJECT_ROOT / "docs" / "benchmark_phase109_report.md",
-            PROJECT_ROOT / "trading_system" / "result" / "benchmark_phase109_report.md",
+            PROJECT_ROOT  / "result" / "benchmark_phase109_report.md",
             PROJECT_ROOT / "docs" / "reports" / "benchmark_phase109_report.md",
         ]
         for p_path in paths:
@@ -208,9 +208,9 @@ class TestPhase109BenchmarkAdversarial:
         """Verify all Category B files are 100% bit-for-bit identical via SHA-256."""
         paths = [
             PROJECT_ROOT / "reports" / "benchmark_phase109_report.md",
-            PROJECT_ROOT / "trading_system" / "reports" / "benchmark_phase109_report.md",
+            PROJECT_ROOT  / "reports" / "benchmark_phase109_report.md",
             PROJECT_ROOT / "docs" / "benchmark_phase109_report.md",
-            PROJECT_ROOT / "trading_system" / "result" / "benchmark_phase109_report.md",
+            PROJECT_ROOT  / "result" / "benchmark_phase109_report.md",
             PROJECT_ROOT / "docs" / "reports" / "benchmark_phase109_report.md",
         ]
         hashes: set[str] = set()
@@ -364,14 +364,14 @@ class TestPhase109BenchmarkAdversarial:
 
         cat_a_paths = [
             PROJECT_ROOT / "reports" / "quant_benchmark_comparison_phase109.md",
-            PROJECT_ROOT / "trading_system" / "reports" / "quant_benchmark_comparison_phase109.md",
-            PROJECT_ROOT / "trading_system" / "result" / "quant_benchmark_comparison_phase109.md",
+            PROJECT_ROOT  / "reports" / "quant_benchmark_comparison_phase109.md",
+            PROJECT_ROOT  / "result" / "quant_benchmark_comparison_phase109.md",
         ]
         cat_b_paths = [
             PROJECT_ROOT / "reports" / "benchmark_phase109_report.md",
-            PROJECT_ROOT / "trading_system" / "reports" / "benchmark_phase109_report.md",
+            PROJECT_ROOT  / "reports" / "benchmark_phase109_report.md",
             PROJECT_ROOT / "docs" / "benchmark_phase109_report.md",
-            PROJECT_ROOT / "trading_system" / "result" / "benchmark_phase109_report.md",
+            PROJECT_ROOT  / "result" / "benchmark_phase109_report.md",
             PROJECT_ROOT / "docs" / "reports" / "benchmark_phase109_report.md",
         ]
         assert len(set(hashlib.sha256(p.read_bytes()).hexdigest() for p in cat_a_paths)) == 1

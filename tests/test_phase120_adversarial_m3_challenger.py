@@ -537,7 +537,7 @@ class TestPhase120AdversarialM3Challenger(unittest.TestCase):
         p_primary = Path("src/risk/riemannian_manifold_portfolio_allocator.py")
         self.assertTrue(p_primary.exists(), f"Missing primary file: {p_primary}")
         m1 = importlib.import_module("src.risk.riemannian_manifold_portfolio_allocator")
-        m2 = importlib.import_module("trading_system.src.risk.riemannian_manifold_portfolio_allocator")
+        m2 = importlib.import_module("src.risk.riemannian_manifold_portfolio_allocator")
         self.assertIs(m1, m2, "Dual-tree proxy identity mismatch!")
 
 

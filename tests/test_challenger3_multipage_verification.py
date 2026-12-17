@@ -197,10 +197,10 @@ class TestChallenger3EmpiricalVerification:
 
     def test_idempotent_regeneration_maintains_all_constraints(self, tmp_path):
         """Empirically execute generator on temporary directory and assert no regressions."""
-        from trading_system.generate_report import main as generate_report_main
+        from src.generate_report import main as generate_report_main
         
         out_index = tmp_path / "fresh_build" / "index.html"
-        generate_report_main(["--result-dir", "trading_system/result", "--out", str(out_index)])
+        generate_report_main(["--result-dir", "result", "--out", str(out_index)])
         
         out_dir = out_index.parent
         for page_name in EXPECTED_PAGES:

@@ -396,7 +396,7 @@ class TestPhase18F94QuantBenchmarkEngine:
 
         phase18_paths = [
             Path("reports/quant_benchmark_comparison_phase18.md"),
-            Path("trading_system/result/quant_benchmark_comparison_phase18.md"),
+            Path("result/quant_benchmark_comparison_phase18.md"),
         ]
         canon_path = Path("reports/quant_benchmark_comparison.md")
 

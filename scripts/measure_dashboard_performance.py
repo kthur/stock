@@ -60,7 +60,7 @@ def measure_file_and_gen_stats(html_path: Path):
     for r in range(3):
         t0 = time.perf_counter()
         subprocess.run(
-            [sys.executable, "trading_system/generate_report.py", "--out", "gh-pages/index.html"],
+            [sys.executable, "-m", "src.generate_report", "--out", "gh-pages/index.html"],
             capture_output=True,
             check=True
         )
@@ -315,7 +315,7 @@ def inspect_quant_metrics():
     print("3. Quant & Trading Model Performance (Dashboard Data)")
     print("=" * 70)
 
-    res_dir = Path("trading_system/result")
+    res_dir = Path("result")
     
     # 1. Coverage
     cov_path = res_dir / "strategy_data_coverage_report.txt"

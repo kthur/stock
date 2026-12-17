@@ -18,7 +18,7 @@ import pandas as pd
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -56,7 +56,7 @@ class TestPhase123ModularEnsemble:
         f1 = PROJECT_ROOT / "src" / "ai" / "ensemble_weight_registry.py"
         assert f1.exists(), f"File {f1} does not exist"
         m1 = importlib.import_module("src.ai.ensemble_weight_registry")
-        m2 = importlib.import_module("trading_system.src.ai.ensemble_weight_registry")
+        m2 = importlib.import_module("src.ai.ensemble_weight_registry")
         assert m1 is m2, "Proxy identity mismatch for ensemble_weight_registry.py"
 
     def test_tc03_dual_tree_sha256_parity_decoupler(self):
@@ -65,7 +65,7 @@ class TestPhase123ModularEnsemble:
         f1 = PROJECT_ROOT / "src" / "ai" / "modular_ensemble_decoupler.py"
         assert f1.exists(), f"File {f1} does not exist"
         m1 = importlib.import_module("src.ai.modular_ensemble_decoupler")
-        m2 = importlib.import_module("trading_system.src.ai.modular_ensemble_decoupler")
+        m2 = importlib.import_module("src.ai.modular_ensemble_decoupler")
         assert m1 is m2, "Proxy identity mismatch for modular_ensemble_decoupler.py"
 
     def test_tc04_package_exports(self):
@@ -245,6 +245,6 @@ class TestPhase123ModularEnsemble:
             assert f1.exists(), f"File {f1} does not exist"
             mod_name = filename[:-3]
             m1 = importlib.import_module(f"src.ai.{mod_name}")
-            m2 = importlib.import_module(f"trading_system.src.ai.{mod_name}")
+            m2 = importlib.import_module(f"src.ai.{mod_name}")
             assert m1 is m2, f"Dual-tree proxy mismatch for {filename}"
 

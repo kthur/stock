@@ -33,11 +33,11 @@ def profile_step(step_name: str):
     return decorator
 
 
-def save_profile_report(result_dir: str = "trading_system/result"):
+def save_profile_report(result_dir: str = "result"):
     """Saves profiling metrics to pipeline_profile.json."""
     if not PROFILE_DATA:
         return
-    safe_dir = str(result_dir) if result_dir is not None else "trading_system/result"
+    safe_dir = str(result_dir) if result_dir is not None else "result"
     res_path = Path(safe_dir) / "pipeline_profile.json"
     res_path.parent.mkdir(parents=True, exist_ok=True)
     try:

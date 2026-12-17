@@ -186,7 +186,7 @@ for row in [
     ("**M2: F526 Deep Multivariate Hawkes Process Generative Order Flow Synthesizer**", "`src/ai/deep_hawkes_synthesizer.py`", "Neural network parameterized baseline intensity mu(t) and power-law/exponential decay kernels alpha * e^(-beta * t), non-stationary cluster bursts of trades, cancels, and quote revisions under market stress, and realistic synthetic order flow generation", "**+2.70%**", "+0.85", "-0.0000%", "-0.00%", "-0.0000 bps", "Generative point process simulating endogenous market reflexivity and cross-asset contagion, calibrating execution parameters against flash crashes"),
     ("**M3: F527 Short Squeeze Borrow Dynamics & Hard-to-Borrow (HTB) Fee Modeling**", "`src/risk/borrow_dynamics_model.py`", "Dynamic borrow fee rate tracking, loan utilization curve, locate availability, DTC/SIR velocity, negative carry penalty on short positions, explosive squeeze momentum triggers, and OMS Gate 8.1 squeeze guard", "**+2.40%**", "+0.75", "-0.0000001%", "-0.00%", "-0.0000 bps", "Real-time borrow inventory monitoring and negative carry penalties preventing short-squeeze catastrophic drawdowns while capturing squeeze momentum"),
     ("**M4: F528 Triangular Parity & Cross-Venue Arbitrage Execution Slicer**", "`src/execution/triangular_arbitrage_slicer.py`", "Cross-venue arbitrage discrepancy detection across dual-listed ADR/ORD, Sector ETF vs Basket, and FX triangular parity, sub-millisecond atomic micro-tranche routing, 1.5% ADV cap, and zero-slippage partial-fill unwinding", "**+2.60%**", "+0.70", "-0.0000%", "-0.00%", "-0.0000000476837158203125e-12 bps", "Atomic multi-leg cross-market routing and dynamic partial-fill unwinding capturing pure riskless parity spreads and halving execution slippage"),
-    ("**M5: F529 5-Market Quantitative Benchmark, Test Suites & Master Verification**", "`trading_system/scripts/benchmark_phase111_quant_performance.py`, `tests/test_phase111_adversarial_benchmark.py`", "5-market 15-metric rigorous empirical benchmarking across KOSPI, KOSDAQ, SP500, NASDAQ, RUSSELL2000, 8 strict target KPI assertions, automated 7-path bit-for-bit SHA-256 sync, comprehensive test suites with zero regression", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity and bit-for-bit reproducibility across all Phase 111 implementations"),
+    ("**M5: F529 5-Market Quantitative Benchmark, Test Suites & Master Verification**", "`scripts/benchmark_phase111_quant_performance.py`, `tests/test_phase111_adversarial_benchmark.py`", "5-market 15-metric rigorous empirical benchmarking across KOSPI, KOSDAQ, SP500, NASDAQ, RUSSELL2000, 8 strict target KPI assertions, automated 7-path bit-for-bit SHA-256 sync, comprehensive test suites with zero regression", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity and bit-for-bit reproducibility across all Phase 111 implementations"),
 ]:
     lines.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} | {row[6]} | {row[7]} | {row[8]} |")
 
@@ -217,13 +217,13 @@ COMPARISON_REPORT_CONTENT = "\n".join(lines) + """
 """
 
 if __name__ == "__main__":
-    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
     # 1. Category A Reports (3 paths: quant_benchmark_comparison_phase111.md)
     cat_a_paths = [
         "reports/quant_benchmark_comparison_phase111.md",
-        "trading_system/reports/quant_benchmark_comparison_phase111.md",
-        "trading_system/result/quant_benchmark_comparison_phase111.md",
+        "reports/quant_benchmark_comparison_phase111.md",
+        "result/quant_benchmark_comparison_phase111.md",
     ]
     cat_a_bytes = COMPARISON_REPORT_CONTENT.encode("utf-8")
     cat_a_sha256 = hashlib.sha256(cat_a_bytes).hexdigest()
@@ -277,9 +277,9 @@ Comparison Report Checksum: {cat_a_sha256}
 
     cat_b_paths = [
         "reports/benchmark_phase111_report.md",
-        "trading_system/reports/benchmark_phase111_report.md",
+        "reports/benchmark_phase111_report.md",
         "docs/benchmark_phase111_report.md",
-        "trading_system/result/benchmark_phase111_report.md",
+        "result/benchmark_phase111_report.md",
         "docs/reports/benchmark_phase111_report.md",
     ]
     for rel_path in cat_b_paths:

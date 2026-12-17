@@ -1,5 +1,5 @@
 """
-trading_system/scripts/benchmark_phase122_quant_performance.py
+scripts/benchmark_phase122_quant_performance.py
 ==============================================================
 Phase 122 Diffusion Volatility Surface, Hawkes Alpha, Hyperbolic Allocator & Kernel-Bypass Gateway Benchmark Engine.
 Release R138 / v129 Production Master.
@@ -43,7 +43,7 @@ while cur != cur.parent:
 else:
     PROJECT_ROOT = Path(".").resolve()
 
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:

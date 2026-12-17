@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import generate_report
+import src.generate_report as generate_report
 from src.ai.ensemble_scorer import EnsembleScoringEngine
 from src.ai.meta_ensemble_learner import MetaEnsembleLearner, STRATEGY_SCORE_COLS
 from src.ai.prediction_model import OnDevicePredictionModel
@@ -311,8 +311,8 @@ def test_t5_06_quarantine_and_result_status_sync_invariants() -> None:
     assert b_summary["metadata"].get("return_provenance") == "archived_post_hoc_annual_scaling"
 
     for rel_path in (
-        PROJECT_ROOT / "trading_system" / "result" / "status.json",
-        PROJECT_ROOT / "trading_system" / "result" / "30year" / "status.json",
+        PROJECT_ROOT  / "result" / "status.json",
+        PROJECT_ROOT  / "result" / "30year" / "status.json",
     ):
         assert rel_path.is_file(), f"Missing status file: {rel_path}"
         r_status = json.loads(rel_path.read_text(encoding="utf-8"))
@@ -323,7 +323,7 @@ def test_t5_06_quarantine_and_result_status_sync_invariants() -> None:
 
     for html_path in (
         PROJECT_ROOT / "gh-pages" / "index.html",
-        PROJECT_ROOT / "trading_system" / "gh-pages" / "index.html",
+        PROJECT_ROOT  / "gh-pages" / "index.html",
     ):
         assert html_path.is_file(), f"Missing dashboard HTML file: {html_path}"
         html_text = html_path.read_text(encoding="utf-8")
@@ -1146,7 +1146,7 @@ def test_t5_19_run_pipeline_dashboard_copy_guard_and_output_dir_isolation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """T5-19: Mocked generate_report.main or OUTPUT_RESULT_DIR-isolated run_pipeline never clobbers repo gh-pages/index.html."""
-    import run_pipeline as rp
+    import src.run_pipeline as rp
     from src.risk.risk_manager import CrisisDetector
 
     def _run_offline_pipeline(gen_report_side_effect: Any) -> None:
@@ -1250,7 +1250,7 @@ def test_t5_19_run_pipeline_dashboard_copy_guard_and_output_dir_isolation(
                 "predict",
                 return_value=pd.DataFrame({"symbol": symbols, "vcp_ml_score": [0.5] * 4}),
             ),
-            patch("generate_report.main", side_effect=gen_report_side_effect),
+            patch("src.generate_report.main", side_effect=gen_report_side_effect),
         ):
             res_df, _ = rp.execute_prediction_pipeline()
             assert isinstance(res_df, pd.DataFrame) and not res_df.empty
@@ -1258,7 +1258,7 @@ def test_t5_19_run_pipeline_dashboard_copy_guard_and_output_dir_isolation(
     # (1) OUTPUT_RESULT_DIR isolation: even when generate_report.main genuinely writes HTML,
     #     run_pipeline redirects --out outside repo and never mutates repo gh-pages/.
     repo_root_html = PROJECT_ROOT / "gh-pages" / "index.html"
-    repo_ts_html = PROJECT_ROOT / "trading_system" / "gh-pages" / "index.html"
+    repo_ts_html = PROJECT_ROOT  / "gh-pages" / "index.html"
     pre_repo_sigs = {
         p: (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).hexdigest())
         for p in (repo_root_html, repo_ts_html)

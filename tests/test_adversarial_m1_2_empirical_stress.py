@@ -22,7 +22,7 @@ import pandas as pd
 
 # Ensure project root is on sys.path
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-TRADING_SYSTEM_DIR = os.path.join(PROJECT_ROOT, "trading_system")
+TRADING_SYSTEM_DIR = PROJECT_ROOT
 
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)

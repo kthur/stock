@@ -31,7 +31,7 @@ from typing import Dict, List, Tuple
 import pytest
 from bs4 import BeautifulSoup
 
-from trading_system.report_multipage import build_styles
+from src.report_multipage import build_styles
 
 GH_PAGES_DIR = Path("gh-pages")
 

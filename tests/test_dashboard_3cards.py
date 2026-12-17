@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 import pytest
 
-from trading_system.generate_report import (
+from src.generate_report import (
     main as generate_report_main,
     build_html,
     build_strategy_health_monitor_html,
@@ -39,7 +39,7 @@ def index_html_content() -> str:
         return INDEX_HTML_PATH.read_text(encoding="utf-8")
     with tempfile.TemporaryDirectory() as tmp_dir:
         out_html = Path(tmp_dir) / "index.html"
-        generate_report_main(["--result-dir", "trading_system/result", "--out", str(out_html)])
+        generate_report_main(["--result-dir", "result", "--out", str(out_html)])
         return out_html.read_text(encoding="utf-8")
 
 

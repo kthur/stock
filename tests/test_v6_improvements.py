@@ -21,7 +21,7 @@ from unittest.mock import patch, MagicMock
 
 # Core Config & Infrastructure
 from src.config import TradingConfig, _build_market_lookup_table
-from generate_run_snapshot import generate_snapshot
+from src.generate_run_snapshot import generate_snapshot
 
 # AI / ML Models & Signal Engines
 from src.ai.prediction_model import OnDevicePredictionModel

@@ -36,7 +36,7 @@ import numpy as np
 
 # Ensure project root and trading_system are on sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -133,7 +133,7 @@ class TestPhase121PathSignatureAlpha(unittest.TestCase):
         import importlib
         self.assertTrue(self.root_file.exists(), f"Root file missing: {self.root_file}")
         m1 = importlib.import_module("src.ai.path_signature_alpha_engine")
-        m2 = importlib.import_module("trading_system.src.ai.path_signature_alpha_engine")
+        m2 = importlib.import_module("src.ai.path_signature_alpha_engine")
         self.assertIs(m1, m2, "Dual-tree proxy mismatch between root and mirror implementations!")
 
     def test_tc02_version_and_feature_metadata(self) -> None:
@@ -766,7 +766,7 @@ class TestPhase121PathSignatureAlpha(unittest.TestCase):
         import importlib
         import src.ai as root_ai
 
-        ts_ai = importlib.import_module("trading_system.src.ai")
+        ts_ai = importlib.import_module("src.ai")
         self.assertIs(ts_ai, root_ai)
 
         for exp in (
@@ -782,7 +782,7 @@ class TestPhase121PathSignatureAlpha(unittest.TestCase):
             "RoughPathSignatureAlphaEngine",
         ):
             self.assertTrue(hasattr(root_ai, exp), f"src.ai missing export: {exp}")
-            self.assertTrue(hasattr(ts_ai, exp), f"trading_system.src.ai missing export: {exp}")
+            self.assertTrue(hasattr(ts_ai, exp), f"src.ai missing export: {exp}")
 
 
 

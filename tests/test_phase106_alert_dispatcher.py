@@ -29,7 +29,7 @@ import urllib.error
 
 # Ensure project root and trading_system are on sys.path
 _PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-_TRADING_SYSTEM_DIR = os.path.join(_PROJECT_ROOT, "trading_system")
+_TRADING_SYSTEM_DIR = _PROJECT_ROOT
 for p in (_PROJECT_ROOT, _TRADING_SYSTEM_DIR):
     if p not in sys.path:
         sys.path.insert(0, p)

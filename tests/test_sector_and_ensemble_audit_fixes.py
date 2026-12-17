@@ -4,7 +4,7 @@ from src.core.sector_rotation import SectorRotationEngine
 from src.analysis.regime_detector import MarketRegimeDetector
 from src.analysis.scenario_simulator import ScenarioSimulationEngine, SectorOutlookScenario, MacroIndicatorScenario
 from src.ai.ensemble_scorer import EnsembleScoringEngine
-from trading_system.generate_report import parse_ensemble
+from src.generate_report import parse_ensemble
 
 
 def test_decoupling_threshold_logic():

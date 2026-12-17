@@ -29,7 +29,7 @@ from scripts.verify_gha_artifacts import (
 )
 from src.analysis.strategy_correlation_monitor import StrategyCorrelationMonitor
 from src.ai.score_normalizer import CrossSectionalScoreNormalizer
-from merge_predictions import ALL_31_STRATEGIES as MERGE_31_STRATEGIES
+from src.merge_predictions import ALL_31_STRATEGIES as MERGE_31_STRATEGIES
 
 # Canonical 31-strategy reference from PROJECT.md
 CANONICAL_31_STRATEGIES = [
@@ -67,9 +67,9 @@ class TestAdversarialCanonicalSequence:
             assert all(isinstance(a, str) and len(a) > 0 for a in aliases)
 
     def test_run_pipeline_registry_and_verification_files(self):
-        pipeline_path = Path("trading_system/run_pipeline.py")
+        pipeline_path = Path("src/run_pipeline.py")
         if not pipeline_path.exists():
-            pipeline_path = Path(__file__).resolve().parent.parent / "trading_system" / "run_pipeline.py"
+            pipeline_path = Path(__file__).resolve().parent.parent / "src" / "run_pipeline.py"
         content = pipeline_path.read_text(encoding="utf-8")
 
         # Verify STRATEGY_REGISTRY contains all expected strategy files

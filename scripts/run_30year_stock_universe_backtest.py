@@ -25,17 +25,16 @@ from typing import Any, Dict, List, Optional, Tuple
 def _resolve_repo_root() -> Path:
     here = Path(__file__).resolve()
     for candidate in here.parents:
-        if (candidate / "src").is_dir() and (candidate / "trading_system").is_dir():
+        if (candidate / "src").is_dir() and (candidate / "pyproject.toml").is_file():
             return candidate
     return here.parent.parent
 
 
 PROJECT_ROOT = _resolve_repo_root()
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT
 
-for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
-    if p not in sys.path:
-        sys.path.insert(0, p)
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 if os.environ.get("BYPASS_TORCH", "").lower() not in ("1", "true", "yes"):
     try:
@@ -151,7 +150,7 @@ def print_stock_universe_executive_summary_table(
 def run_30year_stock_universe_backtest(
     start_date: str = "1996-01-01",
     end_date: str = "2026-08-31",
-    output_dir: str | Path = "trading_system/result",
+    output_dir: str | Path = "result",
     capital: float = 100_000_000.0,
     base_currency: str = "KRW",
     markets: Optional[List[str]] = None,
@@ -258,10 +257,7 @@ def run_30year_stock_universe_backtest(
     # 5. Independent Strict Verification
     if verify:
         logger.info("Step 4/4: Executing independent verification suite (strict=%s)...", strict)
-        try:
-            from scripts.verify_30year_stock_universe_backtest import verify_stock_universe_backtest_results
-        except ImportError:
-            from trading_system.scripts.verify_30year_stock_universe_backtest import verify_stock_universe_backtest_results
+        from scripts.verify_30year_stock_universe_backtest import verify_stock_universe_backtest_results
 
         passed, verification_summary = verify_stock_universe_backtest_results(result_dir=out_dir, strict=strict)
         if not passed:
@@ -295,8 +291,8 @@ def main() -> int:
     parser.add_argument(
         "--output-dir",
         type=str,
-        default="trading_system/result",
-        help="Directory to save artifacts (default: trading_system/result)",
+        default="result",
+        help="Directory to save artifacts (default: result)",
     )
     parser.add_argument(
         "--capital",
@@ -412,7 +408,6 @@ def main() -> int:
 
     runner_fn = run_30year_stock_universe_backtest
     for _mod_name in (
-        "trading_system.scripts.run_30year_stock_universe_backtest",
         "scripts.run_30year_stock_universe_backtest",
     ):
         _mod = sys.modules.get(_mod_name)

@@ -23,7 +23,7 @@ from typing import Dict, List, Optional, Tuple
 import pytest
 from bs4 import BeautifulSoup
 
-from trading_system.report_multipage import (
+from src.report_multipage import (
     build_head,
     build_styles,
     build_sticky_nav,
@@ -138,8 +138,8 @@ def ensure_reports_exist():
     assert GH_PAGES_DIR.exists(), f"Missing {GH_PAGES_DIR} directory"
     missing = [p for p in ALL_PAGES if not (GH_PAGES_DIR / p).exists()]
     if missing:
-        from trading_system.generate_report import main as generate_report_main
-        generate_report_main(["--result-dir", "trading_system/result", "--out", str(GH_PAGES_DIR / "index.html")])
+        from src.generate_report import main as generate_report_main
+        generate_report_main(["--result-dir", "result", "--out", str(GH_PAGES_DIR / "index.html")])
 
 
 @pytest.fixture(scope="module")

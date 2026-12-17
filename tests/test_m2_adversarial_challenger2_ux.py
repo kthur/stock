@@ -16,7 +16,7 @@ from typing import Dict, List
 import pytest
 from bs4 import BeautifulSoup
 
-from trading_system.report_multipage import build_styles
+from src.report_multipage import build_styles
 
 GH_PAGES_INDEX = Path("gh-pages/index.html")
 

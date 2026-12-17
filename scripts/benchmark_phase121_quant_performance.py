@@ -1,5 +1,5 @@
 """
-trading_system/scripts/benchmark_phase121_quant_performance.py
+scripts/benchmark_phase121_quant_performance.py
 ==============================================================
 Phase 121 Rough Path Signature, MARL Liquidity, Symplectic Allocator & PCIe DMA Benchmark Engine.
 Release R137 / v128 Production Master.
@@ -43,7 +43,7 @@ while cur != cur.parent:
 else:
     PROJECT_ROOT = Path(".").resolve()
 
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -342,7 +342,7 @@ def run_benchmark_and_generate_reports() -> None:
     # Category A: markdown report across 3 paths
     cat_a_paths = [
         os.path.join(REPO_ROOT, "reports", "benchmark_phase121_quant_performance.md"),
-        os.path.join(REPO_ROOT, "trading_system", "reports", "benchmark_phase121_quant_performance.md"),
+        os.path.join(REPO_ROOT, "reports", "benchmark_phase121_quant_performance.md"),
         os.path.join(REPO_ROOT, "docs", "reports", "benchmark_phase121_quant_performance.md"),
     ]
     for pth in cat_a_paths:
@@ -354,7 +354,7 @@ def run_benchmark_and_generate_reports() -> None:
     # Category B: quant_benchmark_comparison_phase121.md across 3 paths
     cat_b_paths = [
         os.path.join(REPO_ROOT, "reports", "quant_benchmark_comparison_phase121.md"),
-        os.path.join(REPO_ROOT, "trading_system", "reports", "quant_benchmark_comparison_phase121.md"),
+        os.path.join(REPO_ROOT, "reports", "quant_benchmark_comparison_phase121.md"),
         os.path.join(REPO_ROOT, "docs", "reports", "quant_benchmark_comparison_phase121.md"),
     ]
     for pth in cat_b_paths:
@@ -366,7 +366,7 @@ def run_benchmark_and_generate_reports() -> None:
     # Category C: benchmark_phase121_report.md across 3 paths
     cat_c_paths = [
         os.path.join(REPO_ROOT, "reports", "benchmark_phase121_report.md"),
-        os.path.join(REPO_ROOT, "trading_system", "reports", "benchmark_phase121_report.md"),
+        os.path.join(REPO_ROOT, "reports", "benchmark_phase121_report.md"),
         os.path.join(REPO_ROOT, "docs", "reports", "benchmark_phase121_report.md"),
     ]
     for pth in cat_c_paths:
@@ -390,7 +390,7 @@ def run_benchmark_and_generate_reports() -> None:
     }
     json_paths = [
         os.path.join(REPO_ROOT, "reports", "benchmark_phase121_quant_performance.json"),
-        os.path.join(REPO_ROOT, "trading_system", "reports", "benchmark_phase121_quant_performance.json"),
+        os.path.join(REPO_ROOT, "reports", "benchmark_phase121_quant_performance.json"),
         os.path.join(REPO_ROOT, "docs", "reports", "benchmark_phase121_quant_performance.json"),
     ]
     for pth in json_paths:
@@ -421,7 +421,7 @@ def run_benchmark_and_generate_reports() -> None:
         "  * **F576**: Multi-Agent Reinforcement Learning Adaptive Liquidity Harvester (`src/ai/marl_liquidity_harvester.py`).",
         "  * **F577**: Symplectic Manifold Hamiltonian Monte Carlo Portfolio Allocator (`src/risk/symplectic_hamiltonian_allocator.py`).",
         "  * **F578**: FPGA-Emulated Sub-Nanosecond Direct PCI-e Memory-Mapped DMA Trading Engine (`src/broker/pcie_dma_trading_engine.py`).",
-        "  * **F579**: 5-Market Quantitative Benchmark Engine & Release R137 Master Verification (`trading_system/scripts/benchmark_phase121_quant_performance.py`).",
+        "  * **F579**: 5-Market Quantitative Benchmark Engine & Release R137 Master Verification (`scripts/benchmark_phase121_quant_performance.py`).",
         "",
         "## 2. 8 Strict Target KPIs Verification Matrix",
         "| Metric | Target SLA | Realized Phase 121 Value | Verification Status |",

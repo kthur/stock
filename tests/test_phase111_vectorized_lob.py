@@ -110,7 +110,7 @@ class TestPhase111VectorizedLOB:
         p1 = Path("src/core/vectorized_lob_engine.py")
         assert p1.exists(), f"Missing canonical file: {p1}"
         m1 = importlib.import_module("src.core.vectorized_lob_engine")
-        m2 = importlib.import_module("trading_system.src.core.vectorized_lob_engine")
+        m2 = importlib.import_module("src.core.vectorized_lob_engine")
         assert m1 is m2, "Proxy identity mismatch for vectorized_lob_engine.py"
 
     def test_tc04_limit_order_book_fifo_matching(self):

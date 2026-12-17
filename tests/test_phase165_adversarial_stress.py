@@ -507,7 +507,7 @@ class TestPhase165AdversarialStress(unittest.TestCase):
             self.assertTrue(os.path.exists(p_src), f"Missing {p_src}")
             mod_name = rel_f[:-3].replace("/", ".")
             m1 = importlib.import_module(mod_name)
-            m2 = importlib.import_module(f"trading_system.{mod_name}")
+            m2 = importlib.import_module(mod_name)
             self.assertIs(m1, m2, f"Proxy parity mismatch for {rel_f}")
 
     def test_tc39_allocation_latency_sub_15ms(self):

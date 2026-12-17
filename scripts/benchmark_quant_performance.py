@@ -468,8 +468,8 @@ def main():
     out_path.write_text(report_content, encoding="utf-8")
     logger.info(f"Saved quantitative benchmark report to {out_path.resolve()}")
 
-    # Also sync to trading_system/result/quant_benchmark_comparison.md
-    secondary_out = Path("trading_system/result/quant_benchmark_comparison.md")
+    # Also sync to result/quant_benchmark_comparison.md
+    secondary_out = Path("result/quant_benchmark_comparison.md")
     secondary_out.parent.mkdir(parents=True, exist_ok=True)
     secondary_out.write_text(report_content, encoding="utf-8")
     logger.info(f"Synced benchmark report to {secondary_out.resolve()}")

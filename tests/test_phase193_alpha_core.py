@@ -25,7 +25,7 @@ import pandas as pd
 
 # Path resolution for workspace
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -101,7 +101,7 @@ class TestPhase193DualTreeAndMetadata(unittest.TestCase):
         src_file = PROJECT_ROOT / "src" / "core" / "non_commutative_dirac_spectral.py"
         self.assertTrue(src_file.exists(), f"Source file does not exist: {src_file}")
         m1 = importlib.import_module("src.core.non_commutative_dirac_spectral")
-        m2 = importlib.import_module("trading_system.src.core.non_commutative_dirac_spectral")
+        m2 = importlib.import_module("src.core.non_commutative_dirac_spectral")
         self.assertIs(m1, m2, "Dual-tree proxy mismatch on non_commutative_dirac_spectral.py")
 
     def test_tc02_quantum_annealing_dual_tree_parity(self):
@@ -109,7 +109,7 @@ class TestPhase193DualTreeAndMetadata(unittest.TestCase):
         src_file = PROJECT_ROOT / "src" / "core" / "quantum_annealing_arbitrage.py"
         self.assertTrue(src_file.exists(), f"Source file does not exist: {src_file}")
         m1 = importlib.import_module("src.core.quantum_annealing_arbitrage")
-        m2 = importlib.import_module("trading_system.src.core.quantum_annealing_arbitrage")
+        m2 = importlib.import_module("src.core.quantum_annealing_arbitrage")
         self.assertIs(m1, m2, "Dual-tree proxy mismatch on quantum_annealing_arbitrage.py")
 
     def test_tc03_sheaf_liquidity_dual_tree_parity(self):
@@ -117,7 +117,7 @@ class TestPhase193DualTreeAndMetadata(unittest.TestCase):
         src_file = PROJECT_ROOT / "src" / "core" / "persistent_sheaf_liquidity.py"
         self.assertTrue(src_file.exists(), f"Source file does not exist: {src_file}")
         m1 = importlib.import_module("src.core.persistent_sheaf_liquidity")
-        m2 = importlib.import_module("trading_system.src.core.persistent_sheaf_liquidity")
+        m2 = importlib.import_module("src.core.persistent_sheaf_liquidity")
         self.assertIs(m1, m2, "Dual-tree proxy mismatch on persistent_sheaf_liquidity.py")
 
     def test_tc04_metadata_constants(self):

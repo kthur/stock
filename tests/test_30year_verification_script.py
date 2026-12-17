@@ -434,7 +434,7 @@ class TestVerificationScriptCLI(BaseVerificationTest):
 
     def test_cli_exit_code_0_on_valid_artifacts(self) -> None:
         """Running script via subprocess on valid directory must exit with code 0."""
-        script_path = PROJECT_ROOT / "trading_system" / "scripts" / "verify_30year_backtest.py"
+        script_path = PROJECT_ROOT  / "scripts" / "verify_30year_backtest.py"
         cmd = [
             sys.executable,
             str(script_path),
@@ -448,7 +448,7 @@ class TestVerificationScriptCLI(BaseVerificationTest):
     def test_cli_exit_code_1_on_invalid_artifacts(self) -> None:
         """Running script on directory missing required file must exit with code 1."""
         (self.result_dir / "backtest_30year_summary.json").unlink()
-        script_path = PROJECT_ROOT / "trading_system" / "scripts" / "verify_30year_backtest.py"
+        script_path = PROJECT_ROOT  / "scripts" / "verify_30year_backtest.py"
         cmd = [
             sys.executable,
             str(script_path),
@@ -462,7 +462,7 @@ class TestVerificationScriptCLI(BaseVerificationTest):
     def test_cli_output_report_generation(self) -> None:
         """--output-report flag must write a structured JSON summary."""
         out_report = self.result_dir / "verification_output.json"
-        script_path = PROJECT_ROOT / "trading_system" / "scripts" / "verify_30year_backtest.py"
+        script_path = PROJECT_ROOT  / "scripts" / "verify_30year_backtest.py"
         cmd = [
             sys.executable,
             str(script_path),

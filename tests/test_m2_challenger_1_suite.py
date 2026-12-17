@@ -415,7 +415,7 @@ class TestMilestone2SystemInvariantsAndDualTreeParity(unittest.TestCase):
         p1 = os.path.join(os.path.dirname(__file__), "..", "src", "ai", "factor_orthogonalizer.py")
         self.assertTrue(os.path.exists(p1), f"Missing canonical file: {p1}")
         m1 = importlib.import_module("src.ai.factor_orthogonalizer")
-        m2 = importlib.import_module("trading_system.src.ai.factor_orthogonalizer")
+        m2 = importlib.import_module("src.ai.factor_orthogonalizer")
         self.assertIs(m1, m2, "Dual-tree proxy identity mismatch for factor_orthogonalizer.py")
 
     def test_system_invariant_zero_synthetic_rows_native_int(self) -> None:

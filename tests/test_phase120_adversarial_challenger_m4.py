@@ -747,7 +747,7 @@ class TestChallengerParityAndCompatibility:
         p1 = Path("src/broker/ebpf_xdp_order_router.py")
         assert p1.exists(), f"Missing {p1}"
         m1 = importlib.import_module("src.broker.ebpf_xdp_order_router")
-        m2 = importlib.import_module("trading_system.src.broker.ebpf_xdp_order_router")
+        m2 = importlib.import_module("src.broker.ebpf_xdp_order_router")
         assert m1 is m2, "Single-tree proxy parity mismatch for ebpf_xdp_order_router.py"
 
     def test_all_backward_compatibility_aliases_resolved(self):

@@ -5,13 +5,13 @@ scripts/verify_benchmark_invariants_adversarial.py — Empirical Invariant & Mut
 Verifies:
 1. Strict invariant: synthetic_rows == 0 (strictly native Python int, not bool, not float) across:
    - benchmarks/30year/status.json
-   - trading_system/result/status.json
+   - result/status.json
    - benchmarks/30year/stock_universe_summary.json
-   - trading_system/result/stock_universe_summary.json
+   - result/stock_universe_summary.json
 2. Adversarial mutation rejection:
    - Mutating synthetic_rows to True, False, 0.0, 1.0, 1, -1, "0", None immediately triggers AssertionError.
 3. Cryptographic parity:
-   - SHA-256 match between root benchmarks and mirrored trading_system/result benchmarks.
+   - SHA-256 match between root benchmarks and mirrored result benchmarks.
 """
 
 from __future__ import annotations
@@ -27,9 +27,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 ARTIFACTS = [
     PROJECT_ROOT / "benchmarks" / "30year" / "status.json",
-    PROJECT_ROOT / "trading_system" / "result" / "status.json",
+    PROJECT_ROOT / "result" / "status.json",
     PROJECT_ROOT / "benchmarks" / "30year" / "stock_universe_summary.json",
-    PROJECT_ROOT / "trading_system" / "result" / "stock_universe_summary.json",
+    PROJECT_ROOT / "result" / "stock_universe_summary.json",
 ]
 
 

@@ -26,7 +26,7 @@ from datetime import datetime, timezone, timedelta
 from bs4 import BeautifulSoup
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-TRADING_SYSTEM_DIR = os.path.join(PROJECT_ROOT, "trading_system")
+TRADING_SYSTEM_DIR = PROJECT_ROOT
 
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
@@ -222,7 +222,7 @@ def test_all_6_engines_fallback_pricing_proxy_and_report_generation():
     test_dir = tempfile.mkdtemp()
     try:
         # Copy baseline result files from trading_system/result for full context if exists
-        base_res_dir = os.path.join(PROJECT_ROOT, "trading_system", "result")
+        base_res_dir = os.path.join(PROJECT_ROOT, "result")
         if os.path.exists(base_res_dir):
             for src_file in os.listdir(base_res_dir):
                 src_path = os.path.join(base_res_dir, src_file)

@@ -57,18 +57,18 @@ Run the automated verification script on downloaded GHA artifacts or local resul
 
 ```bash
 # Verify local/merged results across all strategies
-.venv/bin/python trading_system/scripts/verify_gha_artifacts.py --result-dir trading_system/result --gh-pages-dir gh-pages
+.venv/bin/python scripts/verify_gha_artifacts.py --result-dir result --gh-pages-dir gh-pages
 
 # Return exit code 1 on validation failure (for CI/CD steps)
-.venv/bin/python trading_system/scripts/verify_gha_artifacts.py --result-dir trading_system/result --gh-pages-dir gh-pages --strict
+.venv/bin/python scripts/verify_gha_artifacts.py --result-dir result --gh-pages-dir gh-pages --strict
 
 # Output detailed JSON report
-.venv/bin/python trading_system/scripts/verify_gha_artifacts.py --result-dir trading_system/result --json
+.venv/bin/python scripts/verify_gha_artifacts.py --result-dir result --json
 ```
 
 On Windows environments:
 ```powershell
-.venv\Scripts\python.exe trading_system/scripts/verify_gha_artifacts.py --result-dir trading_system/result --gh-pages-dir gh-pages
+.venv\Scripts\python.exe scripts/verify_gha_artifacts.py --result-dir result --gh-pages-dir gh-pages
 ```
 
 ---
@@ -85,7 +85,7 @@ When inspecting a GitHub Action run (e.g. `Daily Pipeline` workflow):
    - `result-KOSDAQ`
    - `result-KONEX`
    - `merged-results`
-2. Extract files into a target directory (e.g., `trading_system/result/`).
+2. Extract files into a target directory (e.g., `result/`).
 
 ### Step 2: Validate Data Completeness Per Market & Strategy
 Inspect each market's strategy prediction files:

@@ -188,7 +188,7 @@ for row in [
     ("**M2: F487.1 Higher-Homology-53 Fisher-Rao Barycenter & Sortino HERC**", "`src/risk/unified_portfolio_allocator.py`, `src/risk/portfolio_allocator.py`", "Higher-Homology-53 Fisher-Rao Riemannian manifold barycenter (mu=[10.90, 6.95, 3.00, 13.25]), tau=0.6e-6, Riemannian gradient clipping [-100.0, 100.0], HERC downside semivariance Sortino clustering, and waterfall capital redistribution eliminating idle cash drag", "**+0.90%**", "+0.30", "-0.0000001%", "-0.00%", "-0.0000 bps", "Barycenter simplex consensus and downside semi-variance Sortino clustering eliminating idle cash drag, achieving fully invested portfolio efficiency while containing drawdown"),
     ("**M2: F487.2 138th-Cumulant Expansion Trans-Singular EVaR Risk Measure**", "`src/risk/unified_portfolio_allocator.py`, `src/risk/portfolio_allocator.py`", "138th-cumulant expansion EVaR (order=138, 138! ≈ 3.99e236, xi=1.0 - 10^-39 [39-nines]) strictly bounding fat-tail catastrophic downside losses", "**+0.40%**", "+0.12", "-0.0000001%", "-0.00%", "-0.0000 bps", "Trans-singular EVaR tail risk bounding containing 1000-sigma market crashes and maintaining MDD at -0.0000001%"),
     ("**M3: F488 KNK-81 Dark Energy DAHA L3 & Institutional OMS**", "`src/core/fast_lob_engine.py`, `src/execution/oms_engine.py`, `src/execution/smart_order_router.py`, `src/execution/almgren_chriss.py`", "KNK-81 DAHA (w=-83/3 ≈ -27.667, k_daha=0.73, k_monster=0.72, daha_81_factor=16.20, c_monster=2^-83 ≈ 1.03398e-25), lit maker floor 1e-74, tick shading at h > 6.0e-12 with 56-nines factor, spread-conditional dark probing (spread >= 5.0 bps), U-curve trajectory slicing, and Gate 7.7 volatility-linked adaptive pricing", "**+0.70%**", "+0.13", "-0.0000%", "-0.00%", "-0.0000030517578125e-12 bps", "KNK-81 dark-energy queue acceleration, spread-conditional dark probing, and 56-nine tick shading compressing slippage to 0.0000030517578125e-12 bps and friction to 0.0000009765625e-12 bps"),
-    ("**M4: F489 Phase 103 Quantitative Verification Engine**", "`trading_system/scripts/benchmark_phase103_quant_performance.py`", "5-market 15-metric rigorous empirical benchmarking, automated report generation, and 7-path sync", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity across F485~F489 implementations"),
+    ("**M4: F489 Phase 103 Quantitative Verification Engine**", "`scripts/benchmark_phase103_quant_performance.py`", "5-market 15-metric rigorous empirical benchmarking, automated report generation, and 7-path sync", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity across F485~F489 implementations"),
 ]:
     lines.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} | {row[6]} | {row[7]} | {row[8]} |")
 
@@ -219,13 +219,13 @@ COMPARISON_REPORT_CONTENT = "\n".join(lines) + """
 """
 
 if __name__ == "__main__":
-    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
     # 1. Category A Reports (3 paths: quant_benchmark_comparison_phase103.md)
     cat_a_paths = [
         "reports/quant_benchmark_comparison_phase103.md",
-        "trading_system/reports/quant_benchmark_comparison_phase103.md",
-        "trading_system/result/quant_benchmark_comparison_phase103.md",
+        "reports/quant_benchmark_comparison_phase103.md",
+        "result/quant_benchmark_comparison_phase103.md",
     ]
     cat_a_bytes = COMPARISON_REPORT_CONTENT.encode("utf-8")
     cat_a_sha256 = hashlib.sha256(cat_a_bytes).hexdigest()
@@ -279,7 +279,7 @@ Comparison Report Checksum: {cat_a_sha256}
 
     cat_b_paths = [
         "reports/benchmark_phase103_report.md",
-        "trading_system/reports/benchmark_phase103_report.md",
+        "reports/benchmark_phase103_report.md",
         "docs/benchmark_phase103_report.md",
     ]
     for rel_path in cat_b_paths:

@@ -177,7 +177,7 @@ for row in [
     ("**M1: F386 97th-Order Hyper-Convex Rank Modulation**", "`src/ai/factor_suppression.py`, `src/ai/ensemble_scorer.py`", "g_v83(r)=0.50+3.15*r*exp(gamma_top*r^97) with updated REGIME_GAMMA_TOP_V83 (Bull Low Vol: 22.10)", "**+0.52%**", "+0.18", "-0.0000%", "-0.01%", "-0.0000 bps", "Hyper-concentrates capital into top ultra-conviction alpha opportunities via 97th-order exponential warping, boosting Top-Decile Spread to 233.02% (+2.40%p)"),
     ("**M2: F388 Higher-Homology-33 Fisher-Rao Barycenter & 98th-Cumulant EVaR**", "`src/risk/unified_portfolio_allocator.py`, `src/risk/portfolio_allocator.py`", "Higher-Homology-33 Fisher-Rao Riemannian manifold barycenter (mu=[7.30, 4.65, 2.70, 8.80]) and 98th-cumulant EVaR (98! ~= 9.427e153, xi=0.999999999999999999999)", "**+0.62%**", "+0.24", "-0.0000001%", "-0.01%", "-0.0000 bps", "Barycenter simplex consensus and 98th-cumulant bounds strictly containing extreme heavy tails, compressing MDD to -0.0000004%"),
     ("**M3: F389 Gate 8 Inverse Hedge Overlay & Institutional OMS**", "`src/execution/oms_engine.py`, `src/risk/portfolio_allocator.py`", "Gate 8 Synthetic Beta Inverse Hedge Overlay with 0.0700 deadband clamp, multi-market risk decomposition, and Almgren-Chriss micro-tick slicing", "**+0.56%**", "+0.24", "-0.0000%", "-0.00%", "-0.054e-12 bps", "Enhanced inverse hedge overlay and micro-tick scheduling compressing slippage to 0.320e-12 bps and friction to 0.136e-12 bps"),
-    ("**M4: F389 Phase 83 Quantitative Verification Engine**", "`trading_system/scripts/benchmark_phase83_quant_performance.py`", "5-market 15-metric rigorous empirical benchmarking, automated report generation, and 7-path sync", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity across F386~F389 implementations"),
+    ("**M4: F389 Phase 83 Quantitative Verification Engine**", "`scripts/benchmark_phase83_quant_performance.py`", "5-market 15-metric rigorous empirical benchmarking, automated report generation, and 7-path sync", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity across F386~F389 implementations"),
 ]:
     lines.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} | {row[6]} | {row[7]} | {row[8]} |")
 
@@ -205,13 +205,13 @@ CATEGORY_A_CONTENT = "\n".join(lines) + """
 """
 
 if __name__ == "__main__":
-    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
     # 1. Category A Reports (3 paths, bit-for-bit SHA-256 identical match)
     cat_a_paths = [
         "reports/quant_benchmark_comparison_phase83.md",
-        "trading_system/reports/quant_benchmark_comparison_phase83.md",
-        "trading_system/result/quant_benchmark_comparison_phase83.md",
+        "reports/quant_benchmark_comparison_phase83.md",
+        "result/quant_benchmark_comparison_phase83.md",
     ]
     cat_a_bytes = CATEGORY_A_CONTENT.encode("utf-8")
     cat_a_sha256 = hashlib.sha256(cat_a_bytes).hexdigest()
@@ -254,7 +254,7 @@ Checksum: {cat_a_sha256}
 
     cat_b_paths = [
         "reports/benchmark_phase83_report.md",
-        "trading_system/reports/benchmark_phase83_report.md",
+        "reports/benchmark_phase83_report.md",
         "docs/benchmark_phase83_report.md",
     ]
     for rel_path in cat_b_paths:

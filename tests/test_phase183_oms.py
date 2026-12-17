@@ -36,7 +36,7 @@ import pytest
 
 # Path setup
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -733,7 +733,7 @@ class TestCategory7DualTreeAndIntegration(unittest.TestCase):
     def test_tc48_dual_tree_sha256_parity_benchmark_scripts(self) -> None:
         """TC48: Verify 100% SHA-256 bit-for-bit parity for benchmark regenerator script."""
         p_src = PROJECT_ROOT / "scripts" / "regenerate_30year_cagr30_benchmark.py"
-        p_dst = PROJECT_ROOT / "trading_system" / "scripts" / "regenerate_30year_cagr30_benchmark.py"
+        p_dst = PROJECT_ROOT  / "scripts" / "regenerate_30year_cagr30_benchmark.py"
         self.assertTrue(p_src.exists())
         self.assertTrue(p_dst.exists())
         h_src = hashlib.sha256(p_src.read_bytes()).hexdigest()

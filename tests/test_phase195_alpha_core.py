@@ -25,7 +25,7 @@ import pandas as pd
 
 # Path resolution for workspace
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -119,7 +119,7 @@ class TestPhase195DualTreeAndMetadata(unittest.TestCase):
         src_file = PROJECT_ROOT / "src" / "core" / "symplectic_hamiltonian_phase_flow.py"
         self.assertTrue(src_file.exists(), f"Source file missing: {src_file}")
         m1 = importlib.import_module("src.core.symplectic_hamiltonian_phase_flow")
-        m2 = importlib.import_module("trading_system.src.core.symplectic_hamiltonian_phase_flow")
+        m2 = importlib.import_module("src.core.symplectic_hamiltonian_phase_flow")
         self.assertIs(m1, m2)
 
     def test_tc02_simplicial_sheaf_dual_tree_parity(self):
@@ -128,7 +128,7 @@ class TestPhase195DualTreeAndMetadata(unittest.TestCase):
         src_file = PROJECT_ROOT / "src" / "core" / "higher_order_simplicial_sheaf.py"
         self.assertTrue(src_file.exists(), f"Source file missing: {src_file}")
         m1 = importlib.import_module("src.core.higher_order_simplicial_sheaf")
-        m2 = importlib.import_module("trading_system.src.core.higher_order_simplicial_sheaf")
+        m2 = importlib.import_module("src.core.higher_order_simplicial_sheaf")
         self.assertIs(m1, m2)
 
     def test_tc03_nonequilibrium_dual_tree_parity(self):
@@ -137,7 +137,7 @@ class TestPhase195DualTreeAndMetadata(unittest.TestCase):
         src_file = PROJECT_ROOT / "src" / "core" / "non_equilibrium_statistical_mechanics.py"
         self.assertTrue(src_file.exists(), f"Source file missing: {src_file}")
         m1 = importlib.import_module("src.core.non_equilibrium_statistical_mechanics")
-        m2 = importlib.import_module("trading_system.src.core.non_equilibrium_statistical_mechanics")
+        m2 = importlib.import_module("src.core.non_equilibrium_statistical_mechanics")
         self.assertIs(m1, m2)
 
     def test_tc04_metadata_constants(self):

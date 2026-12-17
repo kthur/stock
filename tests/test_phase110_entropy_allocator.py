@@ -77,7 +77,7 @@ class TestEntropyAllocatorExportsAndAliases:
         p1 = Path("src/risk/hierarchical_entropy_allocator.py")
         assert p1.exists(), f"Missing canonical file: {p1}"
         m1 = importlib.import_module("src.risk.hierarchical_entropy_allocator")
-        m2 = importlib.import_module("trading_system.src.risk.hierarchical_entropy_allocator")
+        m2 = importlib.import_module("src.risk.hierarchical_entropy_allocator")
         assert m1 is m2, "Dual-placement proxy identity mismatch for hierarchical_entropy_allocator.py"
 
 

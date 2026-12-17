@@ -126,7 +126,7 @@ class TestPhase79AdversarialMicrostructureOMS:
     def test_benchmark_script_execution(self):
         """Execute benchmark_phase79_quant_performance.py and ensure 0 exit code."""
         script_path = os.path.join(
-            os.path.dirname(__file__), "..", "trading_system", "scripts", "benchmark_phase79_quant_performance.py"
+            os.path.dirname(__file__), "..", "scripts", "benchmark_phase79_quant_performance.py"
         )
         res = subprocess.run([sys.executable, script_path], capture_output=True, text=True)
         assert res.returncode == 0, f"Benchmark script failed: {res.stderr}"
@@ -138,8 +138,8 @@ class TestPhase79AdversarialMicrostructureOMS:
 
         cat_a_paths = [
             os.path.join(repo_root, "reports/quant_benchmark_comparison_phase79.md"),
-            os.path.join(repo_root, "trading_system/reports/quant_benchmark_comparison_phase79.md"),
-            os.path.join(repo_root, "trading_system/result/quant_benchmark_comparison_phase79.md"),
+            os.path.join(repo_root, "reports/quant_benchmark_comparison_phase79.md"),
+            os.path.join(repo_root, "result/quant_benchmark_comparison_phase79.md"),
         ]
         cat_a_hashes = []
         for p in cat_a_paths:
@@ -151,7 +151,7 @@ class TestPhase79AdversarialMicrostructureOMS:
 
         cat_b_paths = [
             os.path.join(repo_root, "reports/benchmark_phase79_report.md"),
-            os.path.join(repo_root, "trading_system/reports/benchmark_phase79_report.md"),
+            os.path.join(repo_root, "reports/benchmark_phase79_report.md"),
             os.path.join(repo_root, "docs/benchmark_phase79_report.md"),
         ]
         cat_b_hashes = []

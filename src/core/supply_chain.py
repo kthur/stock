@@ -159,7 +159,6 @@ class SupplyChainEngine(BaseStrategyEngine):
         search_paths = [
             Path(map_path) if map_path else None,
             Path(__file__).resolve().parent.parent.parent / "data" / "supply_chain_map.json",
-            Path("trading_system/data/supply_chain_map.json"),
             Path("data/supply_chain_map.json"),
         ]
 

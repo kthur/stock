@@ -16,7 +16,7 @@ import re
 import json
 import pytest
 from pathlib import Path
-from trading_system.generate_report import (
+from src.generate_report import (
     EnsembleData,
     EnsembleMarket,
     EnsembleRow,

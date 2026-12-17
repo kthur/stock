@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -50,7 +50,7 @@ class TestPhase122HyperbolicAllocator:
         f1 = PROJECT_ROOT / "src" / "risk" / "hyperbolic_optimal_transport_allocator.py"
         assert f1.exists(), f"File {f1} does not exist"
         m1 = importlib.import_module("src.risk.hyperbolic_optimal_transport_allocator")
-        m2 = importlib.import_module("trading_system.src.risk.hyperbolic_optimal_transport_allocator")
+        m2 = importlib.import_module("src.risk.hyperbolic_optimal_transport_allocator")
         assert m1 is m2, "Dual-tree proxy mismatch for hyperbolic_optimal_transport_allocator.py"
 
     def test_tc03_poincare_geodesic_distance(self):

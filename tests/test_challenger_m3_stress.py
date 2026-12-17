@@ -18,7 +18,7 @@ import tempfile
 from pathlib import Path
 import pytest
 
-from trading_system.generate_report import (
+from src.generate_report import (
     main as generate_report_main,
     build_html,
     build_strategy_health_monitor_html,

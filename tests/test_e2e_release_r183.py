@@ -40,7 +40,7 @@ import pytest
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
-TRADING_SYS_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYS_DIR = PROJECT_ROOT 
 if str(TRADING_SYS_DIR) not in sys.path:
     sys.path.insert(0, str(TRADING_SYS_DIR))
 
@@ -541,7 +541,7 @@ class TestTier1FeatureCoverage:
     def test_tc038_f947_dual_directory_benchmark_synchronization(self):
         """TC038 [F947 / M4]: Dual-directory synchronization between benchmarks/30year/ and trading_system/result/."""
         b_status = PROJECT_ROOT / "benchmarks" / "30year" / "status.json"
-        ts_status = PROJECT_ROOT / "trading_system" / "result" / "status.json"
+        ts_status = PROJECT_ROOT  / "result" / "status.json"
         if ts_status.exists():
             with open(b_status, "r", encoding="utf-8") as f1, open(ts_status, "r", encoding="utf-8") as f2:
                 d1, d2 = json.load(f1), json.load(f2)

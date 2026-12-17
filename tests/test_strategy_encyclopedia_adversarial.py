@@ -20,8 +20,8 @@ from bs4 import BeautifulSoup
 GH_PAGES_DIR = Path("gh-pages")
 STRATEGIES_HTML_PATH = GH_PAGES_DIR / "strategies.html"
 INDEX_HTML_PATH = GH_PAGES_DIR / "index.html"
-REPORT_MULTIPAGE_PY = Path("trading_system/report_multipage.py")
-GENERATE_REPORT_PY = Path("trading_system/generate_report.py")
+REPORT_MULTIPAGE_PY = Path("src/report_multipage.py")
+GENERATE_REPORT_PY = Path("src/generate_report.py")
 
 EXPECTED_37_STRATEGIES = [
     'regression', 'surge', 'leadlag', 'vcp', 'vcpml', 'lstm', 'stat-arb',

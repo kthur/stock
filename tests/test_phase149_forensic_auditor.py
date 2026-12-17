@@ -144,7 +144,7 @@ class TestPhase149ForensicAuditor(unittest.TestCase):
             "benchmarks/30year/status.json",
             "benchmarks/30year/stock_universe_summary.json",
             "benchmarks/30year/backtest_30year_stock_universe_summary.json",
-            "trading_system/result/backtest_30year_stock_universe_summary.json",
+            "result/backtest_30year_stock_universe_summary.json",
         ]
         for rel_path in json_targets:
             abs_p = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", rel_path))

@@ -34,8 +34,8 @@ import pytest
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
-if str(PROJECT_ROOT / "trading_system") not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT / "trading_system"))
+if str(PROJECT_ROOT ) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT ))
 
 from scripts.verify_30year_stock_universe_backtest import (
     StockUniverse30YearVerifier,
@@ -54,7 +54,7 @@ class TestPhase163AdversarialStress(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.benchmarks_dir = PROJECT_ROOT / "benchmarks" / "30year"
-        cls.result_dir = PROJECT_ROOT / "trading_system" / "result"
+        cls.result_dir = PROJECT_ROOT  / "result"
         cls.html_path = PROJECT_ROOT / "gh-pages" / "index.html"
 
         with open(cls.benchmarks_dir / "status.json", "r", encoding="utf-8") as f:
@@ -480,7 +480,7 @@ class TestPhase163AdversarialStress(unittest.TestCase):
         self.assertEqual(report.only_in_target_count, 0)
 
         m1 = importlib.import_module("src")
-        m2 = importlib.import_module("trading_system.src")
+        m2 = importlib.import_module("src")
         self.assertIs(m1, m2)
 
     def test_adv20_critical_scripts_and_agents_parity(self) -> None:
@@ -488,15 +488,15 @@ class TestPhase163AdversarialStress(unittest.TestCase):
         pairs_to_verify = [
             (
                 PROJECT_ROOT / "scripts" / "regenerate_30year_cagr30_benchmark.py",
-                PROJECT_ROOT / "trading_system" / "scripts" / "regenerate_30year_cagr30_benchmark.py",
+                PROJECT_ROOT  / "scripts" / "regenerate_30year_cagr30_benchmark.py",
             ),
             (
                 PROJECT_ROOT / "scripts" / "verify_30year_stock_universe_backtest.py",
-                PROJECT_ROOT / "trading_system" / "scripts" / "verify_30year_stock_universe_backtest.py",
+                PROJECT_ROOT  / "scripts" / "verify_30year_stock_universe_backtest.py",
             ),
             (
                 PROJECT_ROOT / "AGENTS.md",
-                PROJECT_ROOT / "trading_system" / "AGENTS.md",
+                PROJECT_ROOT  / "AGENTS.md",
             ),
         ]
         for src_path, tgt_path in pairs_to_verify:

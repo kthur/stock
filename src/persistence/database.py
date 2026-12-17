@@ -15,7 +15,7 @@ import pandas as pd
 
 logger = logging.getLogger(__name__)
 
-# Absolute path constant — resolves to trading_system/ directory regardless of CWD
+# Absolute path constant — resolves to repository root directory regardless of CWD
 _TRADING_SYSTEM_ROOT = Path(__file__).resolve().parent.parent.parent
 _DEFAULT_STOCK_PRICES_DB = _TRADING_SYSTEM_ROOT / "stock_prices.db"
 
@@ -449,17 +449,10 @@ class StockPriceDB:
     def __init__(self, db_path: Union[str, Path] = str(_DEFAULT_STOCK_PRICES_DB)):
         p = Path(db_path)
         if not p.is_absolute():
-            ts_p = _TRADING_SYSTEM_ROOT / "trading_system" / p
-            if ts_p.exists():
-                p = ts_p
-            elif str(db_path) in ("stock_prices.db", str(_DEFAULT_STOCK_PRICES_DB), "") and _DEFAULT_STOCK_PRICES_DB.exists():
+            if str(db_path) in ("stock_prices.db", str(_DEFAULT_STOCK_PRICES_DB), "") and _DEFAULT_STOCK_PRICES_DB.exists():
                 p = _DEFAULT_STOCK_PRICES_DB
             else:
                 p = (_TRADING_SYSTEM_ROOT / p).resolve()
-        elif p.name == "stock_prices.db" and p.parent.name != "trading_system":
-            ts_p = p.parent / "trading_system" / "stock_prices.db"
-            if ts_p.exists() and (not p.exists() or ts_p.stat().st_size > p.stat().st_size):
-                p = ts_p
         self.db_path = p
         self.logger = logger
         self._local = threading.local()

@@ -301,7 +301,7 @@ def test_krx_indicator_merge_shifts_us_origin_columns():
     US closes that occur ~14.5h AFTER the KRX close of the same date."""
     from src.ai.prediction_model import OnDevicePredictionModel
 
-    model = OnDevicePredictionModel(model_dir='trading_system/models')
+    model = OnDevicePredictionModel(model_dir='models')
 
     dates = pd.date_range('2026-01-05', periods=6, freq='B')  # Mon..Mon (5 business days)
     df = pd.DataFrame({'Close': [100 + i for i in range(6)],

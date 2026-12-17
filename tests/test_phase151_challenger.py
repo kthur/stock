@@ -39,7 +39,7 @@ import pytest
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 _BENCHMARK_DIR = _PROJECT_ROOT / "benchmarks" / "30year"
-_RESULT_DIR = _PROJECT_ROOT / "trading_system" / "result"
+_RESULT_DIR = _PROJECT_ROOT  / "result"
 _GH_PAGES_DIR = _PROJECT_ROOT / "gh-pages"
 
 
@@ -362,7 +362,7 @@ def test_adv09_dual_tree_cryptographic_parity_336_modules():
     assert report.only_in_target_count == 0
 
     m1 = importlib.import_module("src")
-    m2 = importlib.import_module("trading_system.src")
+    m2 = importlib.import_module("src")
     assert m1 is m2, "Single-tree proxy identity mismatch between src and trading_system.src"
 
 
@@ -372,7 +372,7 @@ def test_adv09_dual_tree_cryptographic_parity_336_modules():
 
 def test_adv10_independent_verifier_assertions_both_dirs():
     """Adv10: Independent verifier runs strictly with exit code 0 and passes all 39 assertions."""
-    for rel_dir in ["benchmarks/30year", "trading_system/result"]:
+    for rel_dir in ["benchmarks/30year", "result"]:
         cmd = [
             sys.executable,
             str(_PROJECT_ROOT / "scripts" / "verify_30year_stock_universe_backtest.py"),

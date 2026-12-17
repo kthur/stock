@@ -148,8 +148,8 @@ class TestPhase48AdversarialMicrostructureOMS:
         """Verify SHA-256 hash synchronization across all 3 Phase 48 markdown report paths."""
         paths = [
             "reports/quant_benchmark_comparison_phase48.md",
-            "trading_system/result/quant_benchmark_comparison_phase48.md",
-            "trading_system/reports/quant_benchmark_comparison_phase48.md",
+            "result/quant_benchmark_comparison_phase48.md",
+            "reports/quant_benchmark_comparison_phase48.md",
         ]
         hashes = []
         for p in paths:

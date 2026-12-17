@@ -29,7 +29,7 @@ class TestEmpiricalCLIStressIsolation:
         self.temp_dir = tempfile.mkdtemp(prefix="test_challenger_cli_")
         self.output_dir = Path(self.temp_dir)
         self.models_dir = REPO_ROOT / "models"
-        self.ts_models_dir = REPO_ROOT / "trading_system" / "models"
+        self.ts_models_dir = REPO_ROOT  / "models"
         self.pre_models = _get_dir_state(self.models_dir)
         self.pre_ts_models = _get_dir_state(self.ts_models_dir)
         yield
@@ -37,7 +37,7 @@ class TestEmpiricalCLIStressIsolation:
 
     def test_cli_tune_models_custom_output_dir_isolation_sp500(self):
         """Execute tune_models.py --market SP500 --output-dir <temp> and verify zero production mutation."""
-        script = REPO_ROOT / "trading_system" / "scripts" / "tune_models.py"
+        script = REPO_ROOT  / "scripts" / "tune_models.py"
         cmd = [
             sys.executable,
             str(script),
@@ -67,11 +67,11 @@ class TestEmpiricalCLIStressIsolation:
         post_models = _get_dir_state(self.models_dir)
         post_ts_models = _get_dir_state(self.ts_models_dir)
         assert self.pre_models == post_models, "models/ was mutated during custom --output-dir execution!"
-        assert self.pre_ts_models == post_ts_models, "trading_system/models/ was mutated during custom --output-dir execution!"
+        assert self.pre_ts_models == post_ts_models, "models/ was mutated during custom --output-dir execution!"
 
     def test_cli_tune_models_custom_output_dir_isolation_global(self):
         """Execute tune_models.py without --market (global) --output-dir <temp> and verify zero production mutation."""
-        script = REPO_ROOT / "trading_system" / "scripts" / "tune_models.py"
+        script = REPO_ROOT  / "scripts" / "tune_models.py"
         cmd = [
             sys.executable,
             str(script),
@@ -100,7 +100,7 @@ class TestEmpiricalCLIStressIsolation:
         post_models = _get_dir_state(self.models_dir)
         post_ts_models = _get_dir_state(self.ts_models_dir)
         assert self.pre_models == post_models, "models/ was mutated during custom --output-dir execution!"
-        assert self.pre_ts_models == post_ts_models, "trading_system/models/ was mutated during custom --output-dir execution!"
+        assert self.pre_ts_models == post_ts_models, "models/ was mutated during custom --output-dir execution!"
 
     def test_cli_tune_hyperparams_custom_output_dir_isolation_global(self):
         """Execute tune_hyperparams.py without --market (global) --output-dir <temp> and verify zero production mutation."""
@@ -137,7 +137,7 @@ class TestEmpiricalCLIStressIsolation:
             )
             price_store.update_prices(sym, df_px, bypass_validation=True)
 
-        script = REPO_ROOT / "trading_system" / "scripts" / "tune_hyperparams.py"
+        script = REPO_ROOT  / "scripts" / "tune_hyperparams.py"
         cmd = [
             sys.executable,
             str(script),
@@ -166,7 +166,7 @@ class TestEmpiricalCLIStressIsolation:
         post_models = _get_dir_state(self.models_dir)
         post_ts_models = _get_dir_state(self.ts_models_dir)
         assert self.pre_models == post_models, "models/ was mutated during custom --output-dir execution!"
-        assert self.pre_ts_models == post_ts_models, "trading_system/models/ was mutated during custom --output-dir execution!"
+        assert self.pre_ts_models == post_ts_models, "models/ was mutated during custom --output-dir execution!"
 
     def test_cli_tune_hyperparams_custom_output_dir_with_market_mock_data(self):
         """Execute tune_hyperparams.main with market='NASDAQ' using mock training data,
@@ -194,12 +194,12 @@ class TestEmpiricalCLIStressIsolation:
         post_models = _get_dir_state(self.models_dir)
         post_ts_models = _get_dir_state(self.ts_models_dir)
         assert self.pre_models == post_models, "models/ was mutated during custom --output-dir execution!"
-        assert self.pre_ts_models == post_ts_models, "trading_system/models/ was mutated during custom --output-dir execution!"
+        assert self.pre_ts_models == post_ts_models, "models/ was mutated during custom --output-dir execution!"
 
     def test_cli_tune_hyperparams_unsupported_market_graceful_no_mutation(self):
         """Execute tune_hyperparams.py via CLI with an unpopulated market (e.g. UNKNOWN)
         and verify it aborts cleanly with 0 side effects on production directories."""
-        script = REPO_ROOT / "trading_system" / "scripts" / "tune_hyperparams.py"
+        script = REPO_ROOT  / "scripts" / "tune_hyperparams.py"
         cmd = [
             sys.executable,
             str(script),
@@ -222,4 +222,4 @@ class TestEmpiricalCLIStressIsolation:
         post_models = _get_dir_state(self.models_dir)
         post_ts_models = _get_dir_state(self.ts_models_dir)
         assert self.pre_models == post_models, "models/ was mutated during unknown market execution!"
-        assert self.pre_ts_models == post_ts_models, "trading_system/models/ was mutated during unknown market execution!"
+        assert self.pre_ts_models == post_ts_models, "models/ was mutated during unknown market execution!"

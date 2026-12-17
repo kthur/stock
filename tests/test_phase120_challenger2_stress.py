@@ -22,7 +22,7 @@ import numpy as np
 
 # Ensure project root and trading_system are on sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -451,7 +451,7 @@ class TestPhase120Challenger2Stress(unittest.TestCase):
         p1 = PROJECT_ROOT / "src" / "ai" / "pino_fluid_price_discovery.py"
         self.assertTrue(p1.exists(), f"Primary file missing: {p1}")
         m1 = importlib.import_module("src.ai.pino_fluid_price_discovery")
-        m2 = importlib.import_module("trading_system.src.ai.pino_fluid_price_discovery")
+        m2 = importlib.import_module("src.ai.pino_fluid_price_discovery")
         self.assertIs(m1, m2, "Dual-tree proxy parity mismatch for pino_fluid_price_discovery.py")
 
 

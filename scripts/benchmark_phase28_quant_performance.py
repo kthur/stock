@@ -91,7 +91,7 @@ for row in [
     ("**M1: F132.2 76th-Order Hexaheptacontagonal (alpha=76.0) Hyperbolic Deadband**","`src/ai/factor_suppression.py`, `src/ai/ensemble_scorer.py`","z_denoised=z*tanh((|z|/delta_eff)^76) eliminating noise leakage to < 10^-40 for |z| <= 0.0018","**+0.32%**","+0.09","-0.000%","-0.03%","-0.001 bps","Sub-threshold micro-noise attenuation to < 10^-40, maintaining Win Rate at 100.0% and suppressing noise whipsaws"),
     ("**M2: F133.1 Lurie Tannakian Motivic Barycenter & Trans-Singular-Extreme EVaR**","`src/risk/unified_portfolio_allocator.py`, `src/risk/portfolio_allocator.py`","Lurie Tannakian Motivic Fisher-Rao Riemannian manifold barycenter consensus (mu = [2.35, 1.85, 1.80, 2.90]) & Trans-Singular-Extreme 24th-order cumulant EVaR tail risk bounds (24!, xi = 0.98)","**+0.43%**","+0.14","-0.001%","-0.02%","-0.001 bps","Tannakian higher category consensus and 24th-cumulant bounds strictly containing extreme heavy tails, compressing MDD to -0.005% (+0.002%p)"),
     ("**M3: F133.2 Kerr-Newman-Kiselev Phantom-Chameleon-Quintom 7-Dark-Energy L3 & 99.9999% ATS Preemption**","`src/core/fast_lob_engine.py`, `src/execution/oms_engine.py`, `src/execution/smart_order_router.py`","Kerr-Newman-Kiselev phantom-chameleon-quintom septuple dark energy (w_pcq = -3.0) black hole tidal acceleration + frame-dragging, cosmological horizon r_PCQ, 99.9999% dark ATS routing, 0.00000002 lit maker floor, 99.99998% anti-gaming MinQty & -0.99999*spread*(h-0.012) preemptive tick shading","**+0.24%**","+0.07","-0.000%","-0.01%","-0.000 bps","Phantom-chameleon-quintom septuple dark energy black hole tidal & frame-dragging compressing execution slippage to 0.0001 bps and friction costs to 0.003 bps"),
-    ("**M4: F134 Phase 28 Quantitative Verification Engine**","`trading_system/scripts/benchmark_phase28_quant_performance.py`","5-market 15-metric rigorous empirical benchmarking, automated markdown report generation & multi-path synchronization","**+0.00%**","+0.00","-0.000%","-0.00%","-0.000 bps","Comprehensive validation framework ensuring mathematical integrity across F131-F134 implementations"),
+    ("**M4: F134 Phase 28 Quantitative Verification Engine**","`scripts/benchmark_phase28_quant_performance.py`","5-market 15-metric rigorous empirical benchmarking, automated markdown report generation & multi-path synchronization","**+0.00%**","+0.00","-0.000%","-0.00%","-0.000 bps","Comprehensive validation framework ensuring mathematical integrity across F131-F134 implementations"),
     ("**Total Compound Enhancement (Phase 28 Enhancement)**","*All Core Modules*","**Integrated System Architecture (v35 Production Master)**","**+2.10%p**","**+0.60**","**+0.002%p**","**-0.15%p**","**-0.002 bps**","**Total Compound Phase 28 Quantitative Alpha Enhancement (123.89% Net Return, 20.18 Sharpe, -0.005% MDD)**"),
 ]:
     lines.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} | {row[6]} | {row[7]} | {row[8]} |")
@@ -99,7 +99,7 @@ for row in [
 if __name__ == "__main__":
     content = "\n".join(lines)
     for path in ["reports/quant_benchmark_comparison_phase28.md",
-                 "trading_system/result/quant_benchmark_comparison_phase28.md"]:
+                 "result/quant_benchmark_comparison_phase28.md"]:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             f.write(content)

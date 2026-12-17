@@ -39,8 +39,8 @@ from src.execution.paper_trading_daemon import (
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BENCHMARKS_DIR = PROJECT_ROOT / "benchmarks" / "30year"
-RESULT_DIR = PROJECT_ROOT / "trading_system" / "result"
-RESULT_30Y_DIR = PROJECT_ROOT / "trading_system" / "result" / "30year"
+RESULT_DIR = PROJECT_ROOT  / "result"
+RESULT_30Y_DIR = PROJECT_ROOT  / "result" / "30year"
 GH_PAGES_DIR = PROJECT_ROOT / "gh-pages"
 
 CANONICAL_FILES = [

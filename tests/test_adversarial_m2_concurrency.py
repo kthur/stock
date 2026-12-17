@@ -39,7 +39,7 @@ from sklearn.linear_model import Ridge
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
-TRADING_SYS_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYS_DIR = PROJECT_ROOT 
 if str(TRADING_SYS_DIR) not in sys.path:
     sys.path.insert(0, str(TRADING_SYS_DIR))
 
@@ -356,13 +356,13 @@ class TestAdversarialConcurrencyAndCacheHealth:
         runs operations, and verifies 0 pollution, 0 mutation, and 0 added/removed files.
         """
         prod_models_dir = PROJECT_ROOT / "models"
-        prod_ts_models_dir = PROJECT_ROOT / "trading_system" / "models"
+        prod_ts_models_dir = PROJECT_ROOT  / "models"
 
         manifest_models_before = _compute_dir_manifest(prod_models_dir)
         manifest_ts_models_before = _compute_dir_manifest(prod_ts_models_dir)
 
         assert len(manifest_models_before) > 0, "Root models/ directory must contain production files"
-        assert len(manifest_ts_models_before) > 0, "trading_system/models/ directory must contain production files"
+        assert len(manifest_ts_models_before) > 0, "models/ directory must contain production files"
 
         # Execute operations via ModelCacheManager with isolated paths
         mgr = ModelCacheManager.get_instance()
@@ -410,7 +410,7 @@ if __name__ == "__main__":
 
     # 1. Production directory manifest snapshot
     prod_models_dir = PROJECT_ROOT / "models"
-    prod_ts_models_dir = PROJECT_ROOT / "trading_system" / "models"
+    prod_ts_models_dir = PROJECT_ROOT  / "models"
     m_before = _compute_dir_manifest(prod_models_dir)
     ts_m_before = _compute_dir_manifest(prod_ts_models_dir)
     print(f"[Snapshot] models/ count: {len(m_before)}, trading_system/models/ count: {len(ts_m_before)}")
@@ -433,7 +433,7 @@ if __name__ == "__main__":
     m_after = _compute_dir_manifest(prod_models_dir)
     ts_m_after = _compute_dir_manifest(prod_ts_models_dir)
     assert m_before == m_after, "Root models/ directory was polluted or mutated!"
-    assert ts_m_before == ts_m_after, "trading_system/models/ directory was polluted or mutated!"
+    assert ts_m_before == ts_m_after, "models/ directory was polluted or mutated!"
     print("  -> PASS: 0 pollution, 0 mutation in production directories.")
 
     print("=" * 70)

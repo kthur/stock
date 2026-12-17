@@ -62,7 +62,7 @@ class TestPhase141Allocator(unittest.TestCase):
         src_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "../src/risk/dynamic_regime_leverage_allocator.py"))
         self.assertTrue(os.path.exists(src_path), f"Missing {src_path}")
         m1 = importlib.import_module("src.risk.dynamic_regime_leverage_allocator")
-        m2 = importlib.import_module("trading_system.src.risk.dynamic_regime_leverage_allocator")
+        m2 = importlib.import_module("src.risk.dynamic_regime_leverage_allocator")
         self.assertIs(m1, m2, "Dual-tree proxy parity mismatch for dynamic_regime_leverage_allocator.py")
 
     def test_tc03_complete_alias_tree(self):

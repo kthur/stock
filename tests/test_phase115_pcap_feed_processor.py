@@ -29,7 +29,7 @@ from typing import List
 
 # Ensure project roots are in sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -94,7 +94,7 @@ class TestPhase115PCAPFeedProcessor(unittest.TestCase):
         p1 = PROJECT_ROOT / "src" / "data_layer" / "pcap_market_feed_processor.py"
         self.assertTrue(p1.exists(), f"Missing {p1}")
         m1 = importlib.import_module("src.data_layer.pcap_market_feed_processor")
-        m2 = importlib.import_module("trading_system.src.data_layer.pcap_market_feed_processor")
+        m2 = importlib.import_module("src.data_layer.pcap_market_feed_processor")
         self.assertIs(m1, m2, "Proxy identity mismatch in pcap_market_feed_processor.py")
 
     def test_tc03_hardware_timestamp_tracker(self) -> None:

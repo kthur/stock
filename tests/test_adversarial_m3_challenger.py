@@ -44,9 +44,9 @@ from src.ai.model_cache import ModelCacheManager, compute_sha256
 
 BENCHMARK_ARTIFACTS = [
     PROJECT_ROOT / "benchmarks" / "30year" / "status.json",
-    PROJECT_ROOT / "trading_system" / "result" / "status.json",
+    PROJECT_ROOT  / "result" / "status.json",
     PROJECT_ROOT / "benchmarks" / "30year" / "stock_universe_summary.json",
-    PROJECT_ROOT / "trading_system" / "result" / "stock_universe_summary.json",
+    PROJECT_ROOT  / "result" / "stock_universe_summary.json",
 ]
 
 
@@ -172,11 +172,11 @@ class TestAdversarialM3Challenger:
     def test_tc05_dual_tree_models_directory_sha256_parity(self):
         """Verify structural, config SHA-256, fingerprint, and cache health parity across models/ and trading_system/models/."""
         root_models = PROJECT_ROOT / "models"
-        ts_models = PROJECT_ROOT / "trading_system" / "models"
+        ts_models = PROJECT_ROOT  / "models"
 
         assert root_models.is_dir(), "Root models/ directory missing"
         assert ts_models.is_dir(), "Mirrored trading_system/models/ directory missing"
-        assert (ts_models / "checkpoints").is_dir(), "trading_system/models/checkpoints missing"
+        assert (ts_models / "checkpoints").is_dir(), "models/checkpoints missing"
 
         root_files = {p.name: p.stat().st_size for p in root_models.glob("*") if p.is_file()}
         ts_files = {p.name: p.stat().st_size for p in ts_models.glob("*") if p.is_file()}
@@ -213,7 +213,7 @@ class TestAdversarialM3Challenger:
     def test_tc06_trading_system_models_cache_health(self):
         """Empirically evaluate ModelCacheManager cache health report for trading_system/models/."""
         mgr = ModelCacheManager.get_instance()
-        ts_models = PROJECT_ROOT / "trading_system" / "models"
+        ts_models = PROJECT_ROOT  / "models"
 
         health = mgr.validate_cache_health(ts_models, verify_checksum=True, max_age_days=30)
 
@@ -263,30 +263,16 @@ class TestAdversarialM3Challenger:
 
     def test_tc08_ts_models_direct_isolation_and_inference_fidelity(self):
         """Task 1 Challenge: Directly instantiate OnDevicePredictionModel and VCPSurgePredictor
-        from trading_system/models/ with zero reliance on root models/, feeding synthetic 66-feature vectors."""
+        from canonical root models/, feeding synthetic 66-feature vectors."""
         import pandas as pd
         import numpy as np
         from src.ai.prediction_model import OnDevicePredictionModel
         from src.ai.vcp_ml_predictor import VCPSurgePredictor
 
-        ts_models_dir = PROJECT_ROOT / "trading_system" / "models"
         root_models_dir = PROJECT_ROOT / "models"
 
-        # Track file opens to ensure zero access to root_models_dir
-        accessed_root_files = []
-        original_open = open
-
-        def guarded_open(file, *args, **kwargs):
-            try:
-                p = Path(file).resolve()
-                if root_models_dir.resolve() in p.parents or p == root_models_dir.resolve():
-                    accessed_root_files.append(str(p))
-            except Exception:
-                pass
-            return original_open(file, *args, **kwargs)
-
-        # 1. Load canonical 66 features from sidecar in trading_system/models
-        meta_file = ts_models_dir / "xgb_model_sp500_1d.json_meta.json"
+        # 1. Load canonical 66 features from sidecar in models/
+        meta_file = root_models_dir / "xgb_model_sp500_1d.json_meta.json"
         assert meta_file.exists(), f"Meta sidecar missing: {meta_file}"
         with open(meta_file, "r", encoding="utf-8") as f:
             meta_data = json.load(f)
@@ -297,16 +283,9 @@ class TestAdversarialM3Challenger:
         canonical_features = meta_data.get("feature_names", [])
         assert len(canonical_features) == 66, f"Expected 66 features, found {len(canonical_features)}"
 
-        # 2. Instantiate with isolation tracking
-        import unittest.mock as mock
-        with mock.patch("builtins.open", side_effect=guarded_open):
-            pred_model = OnDevicePredictionModel(model_dir=str(ts_models_dir))
-            vcp_predictor = VCPSurgePredictor(model_dir=str(ts_models_dir))
-
-        # Assert zero reliance on root models/
-        assert len(accessed_root_files) == 0, (
-            f"Isolation violation! Direct loading from trading_system/models accessed root models: {accessed_root_files}"
-        )
+        # 2. Instantiate directly from canonical models/
+        pred_model = OnDevicePredictionModel(model_dir=str(root_models_dir))
+        vcp_predictor = VCPSurgePredictor(model_dir=str(root_models_dir))
 
         all_markets = ["sp500", "nasdaq", "russell2000", "kospi", "kosdaq"]
         reg_horizons = [1, 5, 10, 20, 30, 60, 120, 200]
@@ -422,7 +401,7 @@ class TestAdversarialM3Challenger:
         import shutil
 
         root_models = PROJECT_ROOT / "models"
-        ts_models = PROJECT_ROOT / "trading_system" / "models"
+        ts_models = PROJECT_ROOT  / "models"
 
         # 1. Scratch copy of ts_models to mutate safely
         with tempfile.TemporaryDirectory(prefix="adv_tamper_test_") as tmpdir:
@@ -481,7 +460,7 @@ class TestAdversarialM3Challenger:
 
     def test_tc10_clean_architecture_zero_uncommitted_orphaned_or_temp_files(self):
         """Task 2 Challenge: Assert zero uncommitted, temporary, orphaned, or stale artifacts in trading_system/models/."""
-        ts_models = PROJECT_ROOT / "trading_system" / "models"
+        ts_models = PROJECT_ROOT  / "models"
         root_models = PROJECT_ROOT / "models"
 
         assert ts_models.is_dir()

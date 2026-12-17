@@ -97,7 +97,7 @@ for row in [
     ("**M1: F156.2 100th-Order Centagonal (alpha=100.0) Hyperbolic Deadband**","`src/ai/factor_suppression.py`, `src/ai/ensemble_scorer.py`","z_denoised=z*tanh((|z|/delta_eff)^100) eliminating noise leakage to < 10^-52 for |z| <= 0.0007","**+0.32%**","+0.09","-0.0000%","-0.03%","-0.000 bps","Sub-threshold micro-noise attenuation to < 10^-52, maintaining Win Rate at 100.0% and suppressing noise whipsaws"),
     ("**M2: F157.1 Lurie BSD-Gross-Zagier Motivic Barycenter & Trans-Singular-Eternal-Omni-Cosmic-Infinite EVaR**","`src/risk/unified_portfolio_allocator.py`, `src/risk/portfolio_allocator.py`","Lurie BSD-Gross-Zagier Motivic Fisher-Rao Riemannian manifold barycenter consensus (mu = [2.65, 2.15, 2.10, 3.20]) & Trans-Singular-Eternal-Omni-Cosmic-Infinite 30th-order cumulant EVaR tail risk bounds (30!, xi = 0.9998)","**+0.43%**","+0.14","-0.0002%","-0.02%","-0.000 bps","BSD-Gross-Zagier motivic higher category consensus and 30th-cumulant bounds strictly containing extreme heavy tails, compressing MDD to -0.0006% (+0.0002%p)"),
     ("**M3: F157.2 Kerr-Newman-Kiselev 13-Dark-Energy PCQTGBDDD Dunkl L3 & 99.999999% ATS Preemption**","`src/core/fast_lob_engine.py`, `src/execution/oms_engine.py`, `src/execution/smart_order_router.py`","Kerr-Newman-Kiselev 13-dark-energy PCQTGBDDD Dunkl (w_pcqtgbddd = -15/3) black hole tidal acceleration + frame-dragging, cosmological horizon r_PCQTGBDDD, 99.999999% dark ATS routing, 0.0000000002 lit maker floor, 99.9999998% anti-gaming MinQty & -0.9999999*spread*(h-0.003) preemptive tick shading","**+0.24%**","+0.07","-0.0000%","-0.01%","-0.0002 bps","KNK 13-dark-energy PCQTGBDDD Dunkl black hole tidal & frame-dragging compressing execution slippage to 0.0001 bps and friction costs to 0.0007 bps"),
-    ("**M4: F158 Phase 34 Quantitative Verification Engine**","`trading_system/scripts/benchmark_phase34_quant_performance.py`","5-market 15-metric rigorous empirical benchmarking, automated markdown report generation & multi-path synchronization","**+0.00%**","+0.00","-0.0000%","-0.00%","-0.000 bps","Comprehensive validation framework ensuring mathematical integrity across F155-F158 implementations"),
+    ("**M4: F158 Phase 34 Quantitative Verification Engine**","`scripts/benchmark_phase34_quant_performance.py`","5-market 15-metric rigorous empirical benchmarking, automated markdown report generation & multi-path synchronization","**+0.00%**","+0.00","-0.0000%","-0.00%","-0.000 bps","Comprehensive validation framework ensuring mathematical integrity across F155-F158 implementations"),
     ("**Total Compound Enhancement (Phase 34 Enhancement)**","*All Core Modules*","**Integrated System Architecture (v41 Production Master)**","**+2.10%p**","**+0.60**","**+0.0002%p**","**-0.12%p**","**-0.0002 bps**","**Total Compound Phase 34 Quantitative Alpha Enhancement (136.49% Net Return, 23.78 Sharpe, -0.0006% MDD)**"),
 ]:
     lines.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} | {row[6]} | {row[7]} | {row[8]} |")
@@ -105,7 +105,7 @@ for row in [
 if __name__ == "__main__":
     content = "\n".join(lines)
     for path in ["reports/quant_benchmark_comparison_phase34.md",
-                 "trading_system/result/quant_benchmark_comparison_phase34.md"]:
+                 "result/quant_benchmark_comparison_phase34.md"]:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             f.write(content)

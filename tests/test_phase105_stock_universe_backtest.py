@@ -45,7 +45,7 @@ import pandas as pd
 
 # Setup sys.path for repository root and trading_system
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -816,7 +816,7 @@ class TestPhase105ScriptCLIAndArtifactIntegration(unittest.TestCase):
         
         with patch.object(sys, "argv", test_args):
             with patch(
-                "trading_system.scripts.run_30year_stock_universe_backtest.run_30year_stock_universe_backtest",
+                "scripts.run_30year_stock_universe_backtest.run_30year_stock_universe_backtest",
                 side_effect=mock_run
             ):
                 exit_code = main()

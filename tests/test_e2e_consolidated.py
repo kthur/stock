@@ -47,7 +47,7 @@ from src.ai.vcp_ml_predictor import VCPSurgePredictor, VCP_FEATURES
 from src.analysis.regime_detector import MarketRegimeDetector
 from src.ai.ensemble_scorer import EnsembleScoringEngine
 from src.risk.position_sizing import PortfolioAllocator
-from run_pipeline import execute_prediction_pipeline, fetch_indicator_history
+from src.run_pipeline import execute_prediction_pipeline, fetch_indicator_history
 
 
 class TestE2EConsolidated(unittest.TestCase):
@@ -816,10 +816,10 @@ class TestE2EConsolidated(unittest.TestCase):
 
     # ─── TIER 4: REAL-WORLD WORKLOADS (E2E SCENARIOS) ───────────────────────
 
-    @patch("run_pipeline.GlobalMarketClient")
-    @patch("run_pipeline.fdr.StockListing")
-    @patch("run_pipeline.fdr.DataReader")
-    @patch("run_pipeline.yf.download")
+    @patch("src.run_pipeline.GlobalMarketClient")
+    @patch("src.run_pipeline.fdr.StockListing")
+    @patch("src.run_pipeline.fdr.DataReader")
+    @patch("src.run_pipeline.yf.download")
     def test_t4_consolidated_daily_pipeline(self, mock_yf_download, mock_fdr_reader, mock_fdr_listing, mock_gmc):
         # Setup mocks
         mock_gmc.return_value.get_summary.return_value = {
@@ -948,8 +948,8 @@ class TestE2EConsolidated(unittest.TestCase):
         regime = detector.predict_regime(combined_df)
         self.assertEqual(regime, 0) # BEAR
 
-    @patch("run_pipeline._download_indicator_network")
-    @patch("run_pipeline._fetch_data_fdr_network")
+    @patch("src.run_pipeline._download_indicator_network")
+    @patch("src.run_pipeline._fetch_data_fdr_network")
     def test_t4_offline_cache_only_run(self, mock_fdr_net, mock_ind_net):
         # Disconnect network
         mock_fdr_net.side_effect = Exception("No network")

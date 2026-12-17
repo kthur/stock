@@ -46,7 +46,7 @@ import pytest
 
 # Ensure repository root and trading_system are on sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -72,7 +72,7 @@ class TestAdversarial31YearAnnualDistribution(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.result_dir = PROJECT_ROOT / "trading_system" / "result"
+        cls.result_dir = PROJECT_ROOT  / "result"
         cls.annual_csv = cls.result_dir / "backtest_30year_annual_distribution.csv"
         assert cls.annual_csv.exists(), f"Artifact not found: {cls.annual_csv}"
         cls.df = pd.read_csv(cls.annual_csv)
@@ -195,7 +195,7 @@ class TestAdversarial5CrisisBreakdown(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.result_dir = PROJECT_ROOT / "trading_system" / "result"
+        cls.result_dir = PROJECT_ROOT  / "result"
         cls.crisis_csv = cls.result_dir / "backtest_30year_crisis_breakdown.csv"
         assert cls.crisis_csv.exists(), f"Artifact not found: {cls.crisis_csv}"
         cls.df = pd.read_csv(cls.crisis_csv)
@@ -263,7 +263,7 @@ class TestAdversarialSummaryJsonIntegrity(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.result_dir = PROJECT_ROOT / "trading_system" / "result"
+        cls.result_dir = PROJECT_ROOT  / "result"
         cls.summary_path = cls.result_dir / "backtest_30year_summary.json"
         assert cls.summary_path.exists(), f"Artifact not found: {cls.summary_path}"
         with open(cls.summary_path, "r", encoding="utf-8") as f:
@@ -474,7 +474,7 @@ class TestAdversarialRunnerCLIExecution(unittest.TestCase):
         """Verify that CLI argument parser handles --help cleanly via subprocess."""
         cmd = [
             sys.executable,
-            str(PROJECT_ROOT / "trading_system" / "scripts" / "run_30year_historical_backtest.py"),
+            str(PROJECT_ROOT  / "scripts" / "run_30year_historical_backtest.py"),
             "--help",
         ]
         res = subprocess.run(cmd, capture_output=True, text=True)

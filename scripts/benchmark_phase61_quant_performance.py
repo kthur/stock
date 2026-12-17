@@ -172,17 +172,17 @@ for row in [
     ("**M1: F277.2 56th-Order Hyper-Convex Rank Modulation**", "`src/ai/ensemble_scorer.py`, `src/ai/factor_suppression.py`", "g_v61(r)=0.50+2.06*r*exp(gamma_top*r^56) with regime-adaptive gamma_top up to 13.80", "**+0.54%**", "+0.15", "-0.0000%", "-0.01%", "-0.0000 bps", "Hyper-concentrates capital into top ultra-conviction alpha opportunities via 56th-order exponential warping, driving Top-Decile Spread to 172.42% (+2.30%p)"),
     ("**M2: F278.1 & F278.2 Lurie-Borcherds-Monster-Moonshine-Whittaker-Drinfeld Higher-Homology-11 Barycenter & 57th-Cumulant EVaR**", "`src/risk/unified_portfolio_allocator.py`, `src/risk/portfolio_allocator.py`", "Lurie-Borcherds-Monster-Moonshine-Whittaker-Drinfeld Higher-Homology-11 Fisher-Rao Riemannian manifold barycenter consensus (mu = [5.10, 3.55, 3.50, 5.65]) & Trans-Singular-Eternal-Omni-Cosmic 57th-order cumulant EVaR tail risk bounds (57! ~= 4.05269 x 10^76, xi = 0.9999999999995)", "**+0.41%**", "+0.13", "-0.00001%", "-0.01%", "-0.0000 bps", "Lurie-Borcherds-Monster-Moonshine-Whittaker-Drinfeld higher homology 11 consensus and 57th-cumulant bounds strictly containing extreme heavy tails, compressing MDD to -0.00001%"),
     ("**M3: F279.1 & F279.2 Kerr-Newman-Kiselev 40-Dark-Energy DAHA L3 & 99.9999999999999999% ATS Preemption**", "`src/core/fast_lob_engine.py`, `src/execution/oms_engine.py`, `src/execution/smart_order_router.py`", "Kerr-Newman-Kiselev 40-dark-energy DAHA (w = -42/3 = -14.0, k_daha = 0.32, k_monster = 0.31, daha_40_factor = 5.60, c_monster = 1.9073486328125e-13) black hole tidal acceleration + frame-dragging, 99.9999999999999999% dark ATS routing, 1e-33 lit maker floor, 99.9999999999999999% anti-gaming MinQty & -0.9999999999999999*spread*(h-0.0000020) preemptive tick shading", "**+0.24%**", "+0.07", "-0.0000%", "-0.00%", "-0.0000000000457763671875 bps", "KNK 40-dark-energy DAHA black hole tidal & frame-dragging compressing execution slippage to 0.00000000003814697265625 bps and friction costs to 0.0000000000457763671875 bps"),
-    ("**M4: F280 Phase 61 Quantitative Verification Engine**", "`trading_system/scripts/benchmark_phase61_quant_performance.py`", "5-market 15-metric rigorous empirical benchmarking, automated markdown report generation & multi-path synchronization", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity across F276-F280 implementations"),
+    ("**M4: F280 Phase 61 Quantitative Verification Engine**", "`scripts/benchmark_phase61_quant_performance.py`", "5-market 15-metric rigorous empirical benchmarking, automated markdown report generation & multi-path synchronization", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity across F276-F280 implementations"),
     ("**Total Compound Enhancement (Phase 61 Enhancement)**", "*All Core Modules*", "**Integrated System Architecture (v68 Production Master)**", "**+2.10%p**", "**+0.60**", "**+0.0%**", "**-0.04%p**", "**-0.0000000000457763671875 bps**", "**Total Compound Phase 61 Quantitative Alpha Enhancement (193.19% Net Return, 39.98 Sharpe, -0.00001% MDD)**"),
 ]:
     lines.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} | {row[6]} | {row[7]} | {row[8]} |")
 
-REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if __name__ == "__main__":
     content = "\n".join(lines)
     for rel_path in ["reports/quant_benchmark_comparison_phase61.md",
-                     "trading_system/result/quant_benchmark_comparison_phase61.md",
-                     "trading_system/reports/quant_benchmark_comparison_phase61.md"]:
+                     "result/quant_benchmark_comparison_phase61.md",
+                     "reports/quant_benchmark_comparison_phase61.md"]:
         path = os.path.join(REPO_ROOT, rel_path)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:

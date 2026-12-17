@@ -494,7 +494,7 @@ class Phase17QuantBenchmarkEngine:
         if sync_reports:
             target_paths = [
                 Path("reports/quant_benchmark_comparison_phase17.md"),
-                Path("trading_system/result/quant_benchmark_comparison_phase17.md"),
+                Path("result/quant_benchmark_comparison_phase17.md"),
             ]
             for p in target_paths:
                 p.parent.mkdir(parents=True, exist_ok=True)
@@ -601,7 +601,7 @@ def generate_phase17_markdown_report(
         "| **M1: F88.2 Dotriacontagonal ($\\alpha=32.0$) Hyperbolic Deadband** | `src/ai/factor_suppression.py`, `src/ai/ensemble_scorer.py` | $z_{\\text{denoised}} = z \\cdot \\tanh((|z|/\\delta_{\\text{eff}})^{32})$ eliminating noise leakage to $< 10^{-18}$ for $|z| \\le 0.005$ | **+0.35%** | +0.08 | -0.01% | -0.1% | -0.01 bps | Sub-threshold micro-noise attenuation to $< 10^{-18}$, elevating Win Rate to 99.9% (+0.2%p) |",
         "| **M2: F89.1 Non-Commutative Motive Barycenter & Trans-Singularity EVaR** | `src/risk/unified_portfolio_allocator.py` | Non-commutative motive spectral triad $(\\mathcal{A}, \\mathcal{H}, \\mathcal{D})$ Fisher-Rao Riemannian manifold barycenter & Trans-Singularity 12th-order cumulant EVaR tail risk measure bounds | **+0.35%** | +0.10 | -0.01% | -0.1% | -0.02 bps | Spectral triple gauge connection consensus and 12th-cumulant bounds strictly containing extreme heavy tails, compressing MDD to -0.07% (+0.03%p) |",
         "| **M3: F89.2 Kerr Spacetime Ergosphere L3 & 99.8% ATS Preemption** | `src/core/fast_lob_engine.py`, `src/execution/oms_engine.py`, `src/execution/smart_order_router.py` | Kerr spacetime ergosphere frame-dragging rotational queue acceleration, 99.8% dark ATS routing, 0.0001 lit maker floor, 99.9% anti-gaming MinQty & $-0.98 \\cdot \\text{spread} \\cdot (h - 0.12)$ preemptive tick shading | **+0.20%** | +0.07 | -0.01% | -0.1% | -0.02 bps | Ergosphere frame-dragging order book flow preemption reducing execution slippage to 0.01 bps and total friction costs to 0.25 bps |",
-        "| **M4: F90 Phase 17 Quantitative Verification Engine** | `trading_system/scripts/benchmark_phase17_quant_performance.py` | 5-market 15-metric rigorous benchmarking, automated markdown report generation & multi-path synchronization across `reports/` and `trading_system/result/` | **+0.00%** | +0.00 | -0.00% | -0.0% | -0.0 bps | Comprehensive validation framework ensuring mathematical integrity across F87-F89 implementations |",
+        "| **M4: F90 Phase 17 Quantitative Verification Engine** | `scripts/benchmark_phase17_quant_performance.py` | 5-market 15-metric rigorous benchmarking, automated markdown report generation & multi-path synchronization across `reports/` and `trading_system/result/` | **+0.00%** | +0.00 | -0.00% | -0.0% | -0.0 bps | Comprehensive validation framework ensuring mathematical integrity across F87-F89 implementations |",
         "| **Total Compound Enhancement (Phase 17 Enhancement)** | *All Core Modules* | **Integrated System Architecture (v24 Production Master)** | **+2.25%p** | **+0.60** | **+0.03%p** | **-0.6%p** | **-0.10 bps** | **Total Compound Phase 17 Quantitative Alpha Enhancement (100.10% Net Return, 13.45 Sharpe, -0.07% MDD)** |",
         "",
         "---",

@@ -125,7 +125,7 @@ def test_synchronized_report_files_exist():
 
     canonical_paths = [
         Path("reports/quant_benchmark_comparison_phase15.md"),
-        Path("trading_system/result/quant_benchmark_comparison_phase15.md"),
+        Path("result/quant_benchmark_comparison_phase15.md"),
         Path("reports/quant_benchmark_comparison.md"),
     ]
 

@@ -186,7 +186,7 @@ for row in [
     ("**M2: F516 Multi-Agent Adversarial Reinforcement Learning Execution Policy**", "`src/execution/multi_agent_rl_execution.py`", "Actor-critic (PPO/SAC) deep RL policy trained against simulated adversarial LOB agents (predatory HFT front-runners, momentum chasers, and market makers), minimizing implementation shortfall and adverse selection under strict 1.5% ADV participation cap and exact integer share volume conservation", "**+2.80%**", "+0.85", "-0.0000%", "-0.00%", "-0.00000019073486e-12 bps", "Dynamic child-order slicing and order aggressiveness modulation mitigating predatory HFT adverse selection, strictly enforcing 1.5% ADV cap and conserving total volume"),
     ("**M3: F517 Adaptive Conformal Prediction Band Calibrator with Covariate Shift Adaptation**", "`src/ai/conformal_prediction_calibrator.py`", "Distribution-free finite-sample valid prediction intervals [L, U] guaranteeing exact 1 - alpha coverage across all 37 strategy alpha return forecasts, utilizing density ratio estimation w(x) = p_target(x)/p_source(x) for covariate shift adaptation and risk gating unconfident signals", "**+2.60%**", "+0.80", "-0.0000%", "-0.00%", "-0.0000 bps", "Finite-sample valid prediction intervals adapting to market volatility regime shifts via density ratio weights, gating high-entropy alpha forecasts in portfolio allocation"),
     ("**M4: F518 Synthetic Dark Pool Cross-Asset Matching Engine**", "`src/broker/synthetic_dark_pool.py`", "Internal crossing network matching complementary internal order flows across strategies and portfolios at volume-weighted midpoint price (P_mid = (P_bid + P_ask)/2), enforcing anti-gaming MFI rules, zero exchange fees, positive spread capture, and routing residuals to SmartOrderRouter", "**+2.30%**", "+0.70", "-0.0000001%", "-0.00%", "-0.0000 bps", "Internal midpoint crossing network eliminating exchange execution and clearing fees, capturing half-spread savings, and preserving unmatched residuals for lit routing"),
-    ("**M5: F519 5-Market Quantitative Benchmark, Test Suites & Master Verification**", "`trading_system/scripts/benchmark_phase109_quant_performance.py`, `tests/test_phase109_adversarial_benchmark.py`", "5-market 15-metric rigorous empirical benchmarking across KOSPI, KOSDAQ, SP500, NASDAQ, RUSSELL2000, 8 strict target KPI assertions, automated 7-path bit-for-bit SHA-256 sync, comprehensive test suites with zero regression", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity and bit-for-bit reproducibility across all Phase 109 implementations"),
+    ("**M5: F519 5-Market Quantitative Benchmark, Test Suites & Master Verification**", "`scripts/benchmark_phase109_quant_performance.py`, `tests/test_phase109_adversarial_benchmark.py`", "5-market 15-metric rigorous empirical benchmarking across KOSPI, KOSDAQ, SP500, NASDAQ, RUSSELL2000, 8 strict target KPI assertions, automated 7-path bit-for-bit SHA-256 sync, comprehensive test suites with zero regression", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity and bit-for-bit reproducibility across all Phase 109 implementations"),
 ]:
     lines.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} | {row[6]} | {row[7]} | {row[8]} |")
 
@@ -217,13 +217,13 @@ COMPARISON_REPORT_CONTENT = "\n".join(lines) + """
 """
 
 if __name__ == "__main__":
-    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
     # 1. Category A Reports (3 paths: quant_benchmark_comparison_phase109.md)
     cat_a_paths = [
         "reports/quant_benchmark_comparison_phase109.md",
-        "trading_system/reports/quant_benchmark_comparison_phase109.md",
-        "trading_system/result/quant_benchmark_comparison_phase109.md",
+        "reports/quant_benchmark_comparison_phase109.md",
+        "result/quant_benchmark_comparison_phase109.md",
     ]
     cat_a_bytes = COMPARISON_REPORT_CONTENT.encode("utf-8")
     cat_a_sha256 = hashlib.sha256(cat_a_bytes).hexdigest()
@@ -274,9 +274,9 @@ Comparison Report Checksum: {cat_a_sha256}
 
     cat_b_paths = [
         "reports/benchmark_phase109_report.md",
-        "trading_system/reports/benchmark_phase109_report.md",
+        "reports/benchmark_phase109_report.md",
         "docs/benchmark_phase109_report.md",
-        "trading_system/result/benchmark_phase109_report.md",
+        "result/benchmark_phase109_report.md",
         "docs/reports/benchmark_phase109_report.md",
     ]
     for rel_path in cat_b_paths:

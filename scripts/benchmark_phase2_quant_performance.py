@@ -62,7 +62,7 @@ report_content = f"""# Global Multi-Market Quantitative Benchmark Report (Phase 
 """
 
 if __name__ == "__main__":
-    for p in ["reports/quant_benchmark_comparison_phase2.md", "trading_system/result/quant_benchmark_comparison_phase2.md"]:
+    for p in ["reports/quant_benchmark_comparison_phase2.md", "result/quant_benchmark_comparison_phase2.md"]:
         path = Path(p)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(report_content, encoding="utf-8")

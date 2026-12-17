@@ -16,15 +16,15 @@ import pytest
 
 # Ensure trading_system is in sys.path
 _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-_TS_DIR = os.path.join(_ROOT, "trading_system")
+_TS_DIR = _ROOT
 if _TS_DIR not in sys.path:
     sys.path.insert(0, _TS_DIR)
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 from src.data_layer.indicator_storage import MarketIndicatorStorage
-from generate_report import parse_rim
-from merge_predictions import merge_generic_strategy_files
+from src.generate_report import parse_rim
+from src.merge_predictions import merge_generic_strategy_files
 
 
 # ==============================================================================

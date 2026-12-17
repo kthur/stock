@@ -28,7 +28,7 @@ from typing import Any, Dict, List
 import numpy as np
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -67,7 +67,7 @@ class TestPhase120M2AdversarialChallenger(unittest.TestCase):
         self.assertTrue(self.root_file.exists(), f"Missing {self.root_file}")
         self.assertGreater(self.root_file.stat().st_size, 0)
         m1 = importlib.import_module("src.ai.mfdfa_singularity_alpha_engine")
-        m2 = importlib.import_module("trading_system.src.ai.mfdfa_singularity_alpha_engine")
+        m2 = importlib.import_module("src.ai.mfdfa_singularity_alpha_engine")
         self.assertIs(m1, m2, "Proxy identity mismatch between primary and mirror engine modules!")
 
     # =========================================================================

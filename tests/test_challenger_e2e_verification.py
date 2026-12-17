@@ -123,7 +123,7 @@ def test_verify_gha_artifacts_clean_dataset_strict_pass():
         
         cmd = [
             PYTHON_EXE,
-            str(ROOT / "trading_system" / "scripts" / "verify_gha_artifacts.py"),
+            str(ROOT  / "scripts" / "verify_gha_artifacts.py"),
             "--result-dir", str(res_dir),
             "--gh-pages-dir", str(gh_dir),
             "--strict"
@@ -182,7 +182,7 @@ def test_index_html_3_consolidated_cards_and_31_tabs():
 
 def test_strategy_outputs_canonical_count_and_headers():
     """Audit all 31 strategy output files in trading_system/result/."""
-    res_dir = ROOT / "trading_system" / "result"
+    res_dir = ROOT  / "result"
     
     # Verify ensemble output
     ens_path = res_dir / "ensemble_predictions.txt"

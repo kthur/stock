@@ -702,7 +702,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if not target_dir.is_dir():
         if src_dir.is_dir():
             # Graceful single-tree fallback: verify canonical src/ tree
-            if not args.quiet:
+            if not args.quiet and not args.json:
                 print(f"[INFO] Single-tree architecture detected ('{target_dir}' omitted/merged into single SSOT). Verifying canonical source tree: {src_dir}")
             target_dir = src_dir
         else:

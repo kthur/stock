@@ -5,7 +5,7 @@ Migrates historical stock prices, market indicators, fundamental data,
 and trade logs from local SQLite database files to a target PostgreSQL instance.
 
 Usage:
-  python trading_system/scripts/migrate_to_postgres.py
+  python scripts/migrate_to_postgres.py
 """
 
 import os

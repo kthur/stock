@@ -33,7 +33,7 @@ from scripts.benchmark_phase33_quant_performance import MARKET_DATA, agg_bl, agg
 @pytest.fixture(autouse=True, scope="module")
 def ensure_reports_generated():
     """Ensure benchmark script is executed and reports are generated before tests run."""
-    script_path = Path("trading_system/scripts/benchmark_phase33_quant_performance.py")
+    script_path = Path("scripts/benchmark_phase33_quant_performance.py")
     res = subprocess.run([sys.executable, str(script_path)], capture_output=True, text=True)
     assert res.returncode == 0, f"Setup benchmark execution failed: {res.stderr}"
 
@@ -84,7 +84,7 @@ def test_phase33_three_standard_tables_in_markdown_report():
     """Verify generated benchmark reports contain all 3 canonical tables and structural sections."""
     target_paths = [
         Path("reports/quant_benchmark_comparison_phase33.md"),
-        Path("trading_system/result/quant_benchmark_comparison_phase33.md"),
+        Path("result/quant_benchmark_comparison_phase33.md"),
         Path("reports/quant_benchmark_comparison.md"),
     ]
     for p in target_paths:
@@ -104,7 +104,7 @@ def test_phase33_three_standard_tables_in_markdown_report():
 
 def test_phase33_benchmark_script_subprocess():
     """Test running the benchmark script directly via python subprocess."""
-    script_path = Path("trading_system/scripts/benchmark_phase33_quant_performance.py")
+    script_path = Path("scripts/benchmark_phase33_quant_performance.py")
     res = subprocess.run([sys.executable, str(script_path)], capture_output=True, text=True)
     assert res.returncode == 0, f"Script failed with error: {res.stderr}"
     assert "All 6 Phase 33 targets PASSED" in res.stdout

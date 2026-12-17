@@ -18,7 +18,7 @@ import pandas as pd
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -55,7 +55,7 @@ class TestPhase123StreamingStorage:
         f1 = PROJECT_ROOT / "src" / "data_layer" / "streaming_ingest_engine.py"
         assert f1.exists(), f"File {f1} does not exist"
         m1 = importlib.import_module("src.data_layer.streaming_ingest_engine")
-        m2 = importlib.import_module("trading_system.src.data_layer.streaming_ingest_engine")
+        m2 = importlib.import_module("src.data_layer.streaming_ingest_engine")
         assert m1 is m2, "Proxy identity mismatch for streaming_ingest_engine.py"
 
     def test_tc03_dual_tree_sha256_parity_storage(self):
@@ -64,7 +64,7 @@ class TestPhase123StreamingStorage:
         f1 = PROJECT_ROOT / "src" / "data_layer" / "tiered_storage_manager.py"
         assert f1.exists(), f"File {f1} does not exist"
         m1 = importlib.import_module("src.data_layer.tiered_storage_manager")
-        m2 = importlib.import_module("trading_system.src.data_layer.tiered_storage_manager")
+        m2 = importlib.import_module("src.data_layer.tiered_storage_manager")
         assert m1 is m2, "Proxy identity mismatch for tiered_storage_manager.py"
 
     def test_tc04_package_exports(self):

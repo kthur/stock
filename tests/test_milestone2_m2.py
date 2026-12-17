@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from src.persistence.database import StockPriceDB, normalize_symbol
 from src.data_layer.indicator_storage import _is_krx_symbol
-from trading_system.run_pipeline import _KR_MARKET_SUFFIX, _fetch_data_fdr_network, fetch_data_fdr
+from src.run_pipeline import _KR_MARKET_SUFFIX, _fetch_data_fdr_network, fetch_data_fdr
 from src.data_layer.market_data_handler import MarketDataHandler
 
 
@@ -70,7 +70,7 @@ def test_stock_prices_db_normalization(tmp_path):
 
 def test_us_ticker_yfinance_formatting():
     # Check yfinance ticker formatting in _fetch_data_fdr_network
-    with patch("trading_system.run_pipeline._fetch_yf_primary") as mock_yf:
+    with patch("src.run_pipeline._fetch_yf_primary") as mock_yf:
         mock_df = pd.DataFrame({
             "Open": [100.0], "High": [105.0], "Low": [99.0], "Close": [104.0], "Volume": [1000]
         }, index=pd.date_range("2024-01-01", periods=1))
@@ -83,9 +83,9 @@ def test_us_ticker_yfinance_formatting():
 
 
 def test_multitier_fallback_krx():
-    with patch("trading_system.run_pipeline._fetch_yf_primary", side_effect=Exception("yfinance down")), \
-         patch("trading_system.run_pipeline.fdr.DataReader", side_effect=Exception("FDR down")), \
-         patch("trading_system.run_pipeline._fetch_naver_direct") as mock_naver:
+    with patch("src.run_pipeline._fetch_yf_primary", side_effect=Exception("yfinance down")), \
+         patch("src.run_pipeline.fdr.DataReader", side_effect=Exception("FDR down")), \
+         patch("src.run_pipeline._fetch_naver_direct") as mock_naver:
 
         mock_df = pd.DataFrame({
             "Open": [100.0], "High": [105.0], "Low": [99.0], "Close": [104.0], "Volume": [1000]
@@ -106,7 +106,7 @@ def test_datavalidator_gate_in_fetch_data_fdr(tmp_path):
         "Open": [-100.0], "High": [-100.0], "Low": [-100.0], "Close": [-100.0], "Volume": [1000]
     }, index=pd.date_range("2024-01-01", periods=1))
 
-    with patch("trading_system.run_pipeline._fetch_data_fdr_network", return_value=corrupted_df):
+    with patch("src.run_pipeline._fetch_data_fdr_network", return_value=corrupted_df):
         res = fetch_data_fdr("AAPL", "SP500", "2024-01-01", price_db=db, freshness_days=1)
         # Corrupted payload should be rejected by DataValidator and NOT saved to price_db
         assert db.count_rows("AAPL") == 0

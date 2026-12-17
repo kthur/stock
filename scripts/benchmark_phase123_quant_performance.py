@@ -1,5 +1,5 @@
 """
-trading_system/scripts/benchmark_phase123_quant_performance.py
+scripts/benchmark_phase123_quant_performance.py
 ==============================================================
 Phase 123 Modular Ensemble, Streaming Ingest, Walk-Forward CV & Observability Benchmark.
 Release R139 / v130 Production Master.
@@ -43,7 +43,7 @@ while cur != cur.parent:
 else:
     PROJECT_ROOT = Path(".").resolve()
 
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:

@@ -304,7 +304,7 @@ class TestPhase77AdversarialBenchmarkDeliverables:
     def test_benchmark_script_execution(self):
         """Execute benchmark_phase77_quant_performance.py and ensure 0 exit code."""
         script_path = os.path.join(
-            os.path.dirname(__file__), "..", "trading_system", "scripts", "benchmark_phase77_quant_performance.py"
+            os.path.dirname(__file__), "..", "scripts", "benchmark_phase77_quant_performance.py"
         )
         res = subprocess.run([sys.executable, script_path], capture_output=True, text=True)
         assert res.returncode == 0, f"Benchmark script failed: {res.stderr}"
@@ -315,8 +315,8 @@ class TestPhase77AdversarialBenchmarkDeliverables:
         repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
         paths = [
             os.path.join(repo_root, "reports/quant_benchmark_comparison_phase77.md"),
-            os.path.join(repo_root, "trading_system/reports/quant_benchmark_comparison_phase77.md"),
-            os.path.join(repo_root, "trading_system/result/quant_benchmark_comparison_phase77.md"),
+            os.path.join(repo_root, "reports/quant_benchmark_comparison_phase77.md"),
+            os.path.join(repo_root, "result/quant_benchmark_comparison_phase77.md"),
         ]
         hashes = []
         for p in paths:
@@ -332,7 +332,7 @@ class TestPhase77AdversarialBenchmarkDeliverables:
         repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
         paths = [
             os.path.join(repo_root, "reports/benchmark_phase77_report.md"),
-            os.path.join(repo_root, "trading_system/reports/benchmark_phase77_report.md"),
+            os.path.join(repo_root, "reports/benchmark_phase77_report.md"),
             os.path.join(repo_root, "docs/benchmark_phase77_report.md"),
         ]
         hashes = []

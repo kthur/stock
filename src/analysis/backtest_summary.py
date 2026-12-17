@@ -193,7 +193,7 @@ def compute_realized_backtest(history: pd.DataFrame, horizon: int = 20,
 
 
 def generate_backtest_summary(
-    result_dir: str = "trading_system/result",
+    result_dir: str = "result",
     storage=None,
     history_days: int = 180,
     horizon: int = 20,

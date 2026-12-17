@@ -73,7 +73,7 @@ class TestPhase140GNNv2(unittest.TestCase):
         src_path = os.path.join(self.root_dir, "src", "core", "supply_chain_gnn_v2.py")
         self.assertTrue(os.path.exists(src_path), f"Source file missing: {src_path}")
         m1 = importlib.import_module("src.core.supply_chain_gnn_v2")
-        m2 = importlib.import_module("trading_system.src.core.supply_chain_gnn_v2")
+        m2 = importlib.import_module("src.core.supply_chain_gnn_v2")
         self.assertIs(m1, m2, "Dual-tree proxy identity mismatch between src and trading_system!")
 
     def test_tc03_strategy_registry_registration(self) -> None:

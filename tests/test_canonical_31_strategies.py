@@ -39,7 +39,7 @@ CANONICAL_TAB_IDS = [
 CANONICAL_PANEL_IDS = [f"panel-{t_id}" for t_id in CANONICAL_TAB_IDS]
 
 INDEX_HTML_PATH = Path("gh-pages/index.html")
-GENERATE_REPORT_PATH = Path("trading_system/generate_report.py")
+GENERATE_REPORT_PATH = Path("src/generate_report.py")
 AGENTS_MD_PATH = Path("AGENTS.md")
 
 

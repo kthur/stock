@@ -3,7 +3,7 @@
 from pathlib import Path
 import sys
 
-ROOT = next(parent for parent in Path(__file__).resolve().parents if (parent / "trading_system").is_dir())
+ROOT = next(parent for parent in Path(__file__).resolve().parents if (parent / "src").is_dir() and (parent / "pyproject.toml").is_file())
 sys.path.insert(0, str(ROOT))
 
 from scripts.compare_30year_execution_baselines import main as comparison_main, run_comparison

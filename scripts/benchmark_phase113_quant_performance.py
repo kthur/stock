@@ -224,14 +224,14 @@ BENCHMARK_REPORT_CONTENT = "\n".join(cat_b_lines) + "\n"
 
 # Repository Root
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-REPO_ROOT = os.path.abspath(os.path.join(CURRENT_DIR, "..", ".."))
+REPO_ROOT = os.path.abspath(os.path.join(CURRENT_DIR, ".."))
 
 def run_benchmark_and_generate_reports():
     # 1. Write Category A reports
     category_a_paths = [
         os.path.join(REPO_ROOT, "reports", "quant_benchmark_comparison_phase113.md"),
-        os.path.join(REPO_ROOT, "trading_system", "reports", "quant_benchmark_comparison_phase113.md"),
-        os.path.join(REPO_ROOT, "trading_system", "result", "quant_benchmark_comparison_phase113.md"),
+        os.path.join(REPO_ROOT, "reports", "quant_benchmark_comparison_phase113.md"),
+        os.path.join(REPO_ROOT, "result", "quant_benchmark_comparison_phase113.md"),
     ]
     for p_path in category_a_paths:
         os.makedirs(os.path.dirname(p_path), exist_ok=True)
@@ -244,9 +244,9 @@ def run_benchmark_and_generate_reports():
     # 2. Write Category B reports
     category_b_paths = [
         os.path.join(REPO_ROOT, "reports", "benchmark_phase113_report.md"),
-        os.path.join(REPO_ROOT, "trading_system", "reports", "benchmark_phase113_report.md"),
+        os.path.join(REPO_ROOT, "reports", "benchmark_phase113_report.md"),
         os.path.join(REPO_ROOT, "docs", "benchmark_phase113_report.md"),
-        os.path.join(REPO_ROOT, "trading_system", "result", "benchmark_phase113_report.md"),
+        os.path.join(REPO_ROOT, "result", "benchmark_phase113_report.md"),
         os.path.join(REPO_ROOT, "docs", "reports", "benchmark_phase113_report.md"),
     ]
     for p_path in category_b_paths:

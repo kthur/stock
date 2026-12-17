@@ -104,7 +104,7 @@ class TestPhase111DeepHawkesSynthesizer:
         p1 = Path("src/ai/deep_hawkes_synthesizer.py")
         assert p1.exists(), f"Missing primary file: {p1}"
         m1 = importlib.import_module("src.ai.deep_hawkes_synthesizer")
-        m2 = importlib.import_module("trading_system.src.ai.deep_hawkes_synthesizer")
+        m2 = importlib.import_module("src.ai.deep_hawkes_synthesizer")
         assert m1 is m2, "Proxy identity mismatch for deep_hawkes_synthesizer.py"
 
     def test_tc04_event_space_topologies(self):

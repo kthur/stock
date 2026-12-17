@@ -28,7 +28,7 @@ import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BENCHMARKS_DIR = PROJECT_ROOT / "benchmarks" / "30year"
-RESULT_DIR = PROJECT_ROOT / "trading_system" / "result"
+RESULT_DIR = PROJECT_ROOT  / "result"
 
 PRISTINE_CRISIS_YEARS = {1997, 1998, 2000, 2001, 2002, 2008, 2022}
 EXPECTED_CRISIS_BASELINES = {

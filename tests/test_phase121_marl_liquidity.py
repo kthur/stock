@@ -36,7 +36,7 @@ import numpy as np
 
 # Ensure project root and trading_system are on sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -103,7 +103,7 @@ class TestPhase121MARLLiquidity(unittest.TestCase):
         src_file = PROJECT_ROOT / "src" / "ai" / "marl_liquidity_harvester.py"
         self.assertTrue(src_file.exists(), f"Source file does not exist: {src_file}")
         m1 = importlib.import_module("src.ai.marl_liquidity_harvester")
-        m2 = importlib.import_module("trading_system.src.ai.marl_liquidity_harvester")
+        m2 = importlib.import_module("src.ai.marl_liquidity_harvester")
         self.assertIs(m1, m2, "Dual-tree proxy parity mismatch for marl_liquidity_harvester.py")
 
     def test_tc02_version_release_feature_metadata(self) -> None:

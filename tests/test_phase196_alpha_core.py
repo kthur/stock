@@ -26,7 +26,7 @@ import pandas as pd
 
 # Path resolution for workspace
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -136,7 +136,7 @@ class TestPhase196DualTreeAndMetadata(unittest.TestCase):
         src_file = PROJECT_ROOT / "src" / "core" / "stochastic_gradient_foliation.py"
         self.assertTrue(src_file.exists(), f"Source file missing: {src_file}")
         m1 = importlib.import_module("src.core.stochastic_gradient_foliation")
-        m2 = importlib.import_module("trading_system.src.core.stochastic_gradient_foliation")
+        m2 = importlib.import_module("src.core.stochastic_gradient_foliation")
         self.assertIs(m1, m2)
 
     def test_tc02_lindblad_dual_tree_parity(self):
@@ -145,7 +145,7 @@ class TestPhase196DualTreeAndMetadata(unittest.TestCase):
         src_file = PROJECT_ROOT / "src" / "core" / "quantum_lindblad_dissipation.py"
         self.assertTrue(src_file.exists(), f"Source file missing: {src_file}")
         m1 = importlib.import_module("src.core.quantum_lindblad_dissipation")
-        m2 = importlib.import_module("trading_system.src.core.quantum_lindblad_dissipation")
+        m2 = importlib.import_module("src.core.quantum_lindblad_dissipation")
         self.assertIs(m1, m2)
 
     def test_tc03_transport_dual_tree_parity(self):
@@ -154,7 +154,7 @@ class TestPhase196DualTreeAndMetadata(unittest.TestCase):
         src_file = PROJECT_ROOT / "src" / "core" / "hyperspherical_optimal_transport.py"
         self.assertTrue(src_file.exists(), f"Source file missing: {src_file}")
         m1 = importlib.import_module("src.core.hyperspherical_optimal_transport")
-        m2 = importlib.import_module("trading_system.src.core.hyperspherical_optimal_transport")
+        m2 = importlib.import_module("src.core.hyperspherical_optimal_transport")
         self.assertIs(m1, m2)
 
     def test_tc04_metadata_constants(self):

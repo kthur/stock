@@ -33,7 +33,7 @@ import numpy as np
 # Path setup: Ensure repo root and trading_system are on sys.path
 # ---------------------------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(TRADING_SYSTEM_DIR), str(PROJECT_ROOT)):
     if p not in sys.path:
@@ -810,7 +810,7 @@ class TestPhase109MultiAgentRL(unittest.TestCase):
         path1 = PROJECT_ROOT / "src" / "execution" / "multi_agent_rl_execution.py"
         self.assertTrue(path1.exists(), f"Path does not exist: {path1}")
         m1 = importlib.import_module("src.execution.multi_agent_rl_execution")
-        m2 = importlib.import_module("trading_system.src.execution.multi_agent_rl_execution")
+        m2 = importlib.import_module("src.execution.multi_agent_rl_execution")
         self.assertIs(m1, m2, "Dual-placement proxy identity mismatch for multi_agent_rl_execution.py")
 
     def test_tc55_version_flag_and_backward_compatibility(self) -> None:

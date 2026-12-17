@@ -283,7 +283,7 @@ def test_f2_taa_multi_market_positive_compounding_and_artifact_export(tmp_path: 
 
 
 def test_f2_taa_30yr_parquet_caches_available_and_5_markets_covered() -> None:
-    cache_dir = PROJECT_ROOT / "trading_system" / "data" / "cache" / "historical_30yr"
+    cache_dir = PROJECT_ROOT  / "data" / "cache" / "historical_30yr"
     for m in CORE_5_MARKETS:
         assert (cache_dir / f"{m.lower()}_panel.parquet").is_file()
     assert (cache_dir / "macro_series.parquet").is_file()
@@ -333,7 +333,7 @@ def test_f2_taa_signal_to_execution_t_plus_1_no_lookahead() -> None:
 
 
 def test_f3_phase119_gat_latency_determinism_parity() -> None:
-    from trading_system.scripts.benchmark_phase119_gat_latency_determinism import (
+    from scripts.benchmark_phase119_gat_latency_determinism import (
         run_cross_backend_numerical_parity,
     )
 
@@ -389,7 +389,7 @@ def test_f3_unscaled_comparison_delta_vs_baseline_positive() -> None:
 
 def test_f3_result_desync_detection_documented_audit() -> None:
     bench_status = json.loads((PROJECT_ROOT / "benchmarks" / "30year" / "status.json").read_text(encoding="utf-8"))
-    res_status = json.loads((PROJECT_ROOT / "trading_system" / "result" / "status.json").read_text(encoding="utf-8"))
+    res_status = json.loads((PROJECT_ROOT  / "result" / "status.json").read_text(encoding="utf-8"))
 
     assert bench_status["status"] == "QUARANTINED"
     assert bench_status["official_benchmark"] is None
@@ -406,7 +406,7 @@ def test_f4_r2_pipeline_offline_causal_full_inference_smoke(
     isolated_env: Dict[str, Path],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import run_pipeline as rp
+    import src.run_pipeline as rp
 
     monkeypatch.chdir(isolated_env["root"])
     monkeypatch.setenv("SKIP_TRAINING", "1")
@@ -494,7 +494,7 @@ def test_f4_r2_pipeline_offline_causal_full_inference_smoke(
         patch.object(rp.OnDevicePredictionModel, "predict_lead_lag", return_value=ll_df.copy()),
         patch.object(rp.VCPSurgePredictor, "load_models", return_value=None),
         patch.object(rp.VCPSurgePredictor, "predict", return_value=pd.DataFrame({"symbol": symbols, "vcp_ml_score": [0.5] * 4})),
-        patch("generate_report.main", return_value=None),
+        patch("src.generate_report.main", return_value=None),
     ):
         res_df, msg = rp.execute_prediction_pipeline()
 

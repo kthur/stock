@@ -33,7 +33,7 @@ import numpy as np
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p_dir in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p_dir not in sys.path:

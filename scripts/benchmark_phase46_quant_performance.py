@@ -172,7 +172,7 @@ for row in [
     ("**M1: F204.2 176th-Order Centaheptacontahexagonal (alpha=176.0) Hyperbolic Deadband**", "`src/ai/factor_suppression.py`, `src/ai/ensemble_scorer.py`", "z_denoised=z*tanh((|z|/delta_eff)^176) eliminating noise leakage to < 10^-102 for |z| <= 0.0003", "**+0.32%**", "+0.09", "-0.0000%", "-0.01%", "-0.0000 bps", "Sub-threshold micro-noise attenuation to < 10^-102, maintaining Win Rate at 100.0% and suppressing noise whipsaws"),
     ("**M2: F205.1 Lurie-Borcherds-Whittaker Barycenter & Trans-Singular-Borcherds-Whittaker EVaR**", "`src/risk/unified_portfolio_allocator.py`, `src/risk/portfolio_allocator.py`", "Lurie-Borcherds-Whittaker Fisher-Rao Riemannian manifold barycenter consensus (mu = [3.60, 2.75, 2.70, 4.15]) & Trans-Singular-Borcherds-Whittaker 42nd-order cumulant EVaR tail risk bounds (42!, xi = 0.9999999)", "**+0.43%**", "+0.14", "-0.00001%", "-0.01%", "-0.0000 bps", "Lurie-Borcherds-Whittaker higher category consensus and 42nd-cumulant bounds strictly containing extreme heavy tails, compressing MDD to -0.00001%"),
     ("**M3: F205.2 Kerr-Newman-Kiselev 25-Dark-Energy PCQTGBDDDDHKMAEETUVWX DAHA L3 & 99.99999999995% ATS Preemption**", "`src/core/fast_lob_engine.py`, `src/execution/oms_engine.py`, `src/execution/smart_order_router.py`", "Kerr-Newman-Kiselev 25-dark-energy PCQTGBDDDDHKMAEETUVWX DAHA (w = -27/3, k_daha = 0.17, daha_25_factor = 2.38) black hole tidal acceleration + frame-dragging, 99.99999999995% dark ATS routing, 1e-18 lit maker floor, 99.99999999998% anti-gaming MinQty & -0.99999999999*spread*(h-0.00015) preemptive tick shading", "**+0.24%**", "+0.07", "-0.0000%", "-0.00%", "-0.0000015 bps", "KNK 25-dark-energy PCQTGBDDDDHKMAEETUVWX DAHA black hole tidal & frame-dragging compressing execution slippage to 0.00000125 bps and friction costs to 0.0000015 bps"),
-    ("**M4: F206 Phase 46 Quantitative Verification Engine**", "`trading_system/scripts/benchmark_phase46_quant_performance.py`", "5-market 15-metric rigorous empirical benchmarking, automated markdown report generation & multi-path synchronization", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity across F203-F206 implementations"),
+    ("**M4: F206 Phase 46 Quantitative Verification Engine**", "`scripts/benchmark_phase46_quant_performance.py`", "5-market 15-metric rigorous empirical benchmarking, automated markdown report generation & multi-path synchronization", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity across F203-F206 implementations"),
     ("**Total Compound Enhancement (Phase 46 Enhancement)**", "*All Core Modules*", "**Integrated System Architecture (v53 Production Master)**", "**+2.10%p**", "**+0.60**", "**+0.0%**", "**-0.04%p**", "**-0.0000015 bps**", "**Total Compound Phase 46 Quantitative Alpha Enhancement (161.69% Net Return, 30.98 Sharpe, -0.00001% MDD)**"),
 ]:
     lines.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} | {row[6]} | {row[7]} | {row[8]} |")
@@ -180,8 +180,8 @@ for row in [
 if __name__ == "__main__":
     content = "\n".join(lines)
     for path in ["reports/quant_benchmark_comparison_phase46.md",
-                 "trading_system/result/quant_benchmark_comparison_phase46.md",
-                 "trading_system/reports/quant_benchmark_comparison_phase46.md"]:
+                 "result/quant_benchmark_comparison_phase46.md",
+                 "reports/quant_benchmark_comparison_phase46.md"]:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             f.write(content)

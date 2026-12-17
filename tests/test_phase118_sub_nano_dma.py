@@ -337,5 +337,5 @@ class TestSubNanoDMAGateway:
         p1 = Path("src/broker/sub_nano_dma_broker_gateway.py")
         assert p1.exists()
         m1 = importlib.import_module("src.broker.sub_nano_dma_broker_gateway")
-        m2 = importlib.import_module("trading_system.src.broker.sub_nano_dma_broker_gateway")
+        m2 = importlib.import_module("src.broker.sub_nano_dma_broker_gateway")
         assert m1 is m2

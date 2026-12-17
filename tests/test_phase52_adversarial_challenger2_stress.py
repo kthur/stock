@@ -411,8 +411,8 @@ class TestBenchmarkReportsSynchronizationAndOracle:
 
     CANONICAL_PATHS = [
         "reports/quant_benchmark_comparison_phase52.md",
-        "trading_system/result/quant_benchmark_comparison_phase52.md",
-        "trading_system/reports/quant_benchmark_comparison_phase52.md",
+        "result/quant_benchmark_comparison_phase52.md",
+        "reports/quant_benchmark_comparison_phase52.md",
     ]
     MASTER_PATH = "reports/quant_benchmark_comparison.md"
 

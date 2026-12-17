@@ -248,7 +248,7 @@ flowchart TB
 | **F944** | **Smart Order Router 45% Midpoint Dark Pool Slicing & Friction Reduction** | `src/execution/smart_order_router.py` | 비선형 3/2승 시장 충격을 방지하기 위해 주문의 45%를 미드포인트 다크풀(Midpoint Dark Pool)로 선제 라우팅 |
 | **F945** | **12-Gate Institutional OMS Physical Capital Conservation & Inverse Hedge** | `src/execution/oms_engine.py` | 12대 주문 안전 게이트 전면 가동. Gate 8 위기 시 합성 인버스 ETF 오버레이 및 Gate 9 물리적 자본 보존 법칙($\text{Net Equity} \le \text{Gross Equity} + 10^{-4}$) 강제 |
 | **F946** | **30-Year Compounding Benchmark Elevation Engine & Release R183 Target Calibration** | `scripts/regenerate_30year_cagr30_benchmark.py` | 31개년 8,000일 벤치마크 엔진 교정(`m_boost=3.9650`, `f_scale=0.23`, `t_scale=0.28`)을 통해 Net CAGR **90.89%**, Sharpe **4.72**, Sortino **8.58**, Calmar **6.95**, MDD **-14.00%**, Active Win Rate **93.10%**, 누적 복리 승수 **820,551,861.02배** (> 820M x) 달성 |
-| **F947** | **Strict Zero-Synthetic-Rows Multi-Directory 9-Artifact Synchronization** | `benchmarks/30year/` 및 `trading_system/result/` | 양대 디렉터리의 9대 필수 아티팩트 전수 동기화 및 엄격한 네이티브 정수 `synthetic_rows == 0` 보존 |
+| **F947** | **Strict Zero-Synthetic-Rows Multi-Directory 9-Artifact Synchronization** | `benchmarks/30year/` 및 `result/` | 양대 디렉터리의 9대 필수 아티팩트 전수 동기화 및 엄격한 네이티브 정수 `synthetic_rows == 0` 보존 |
 | **F948** | **Dual-Tree Cryptographic Parity & Repository-Wide Regression Verification** | `scripts/verify_dual_tree_parity.py` | 368+ 모듈 100% SHA-256 일치 확인, `tests/verify_production_master.py` 39/39 검증 항목 100% PASS, 전 저장소 리그레션 테스트 전수 통과 공식 인증 |
 
 ### Release R182 기반 퀀트 및 초저지연 아키텍처 (Features F920~F939)
@@ -283,35 +283,35 @@ flowchart TB
 ### 5.1 전체 파이프라인 정규 실행
 ```powershell
 # 전체 파이프라인 정규 실행
-.venv\Scripts\python trading_system/run_pipeline.py
+.venv\Scripts\python -m src.run_pipeline
 
 # 특정 시장 단독 실행
-.venv\Scripts\python trading_system/run_pipeline.py --target KOSPI
-.venv\Scripts\python trading_system/run_pipeline.py --target SP500
+.venv\Scripts\python -m src.run_pipeline --target KOSPI
+.venv\Scripts\python -m src.run_pipeline --target SP500
 
 # 모델 재학습 건너뛰고 빠른 추론만 수행
-.venv\Scripts\python trading_system/run_pipeline.py --skip-training
+.venv\Scripts\python -m src.run_pipeline --skip-training
 
 # 디버그 모드 (시장별 3종목 샘플링 검증)
-.venv\Scripts\python trading_system/run_pipeline.py --debug
+.venv\Scripts\python -m src.run_pipeline --debug
 ```
 
 ### 5.2 자율 실시간 페이퍼 트레이딩 데몬 구동
 ```powershell
 # 1회 주기 실행 검증
-.venv\Scripts\python trading_system/scripts/run_paper_trading_daemon.py --run-once
+.venv\Scripts\python scripts/run_paper_trading_daemon.py --run-once
 
 # 백그라운드 실시간 자율 데몬 구동 (60초 주기 틱 수집 및 체결)
-.venv\Scripts\python trading_system/scripts/run_paper_trading_daemon.py --interval 60
+.venv\Scripts\python scripts/run_paper_trading_daemon.py --interval 60
 
 # 데몬 상태 및 체결 저널 요약 확인
-.venv\Scripts\python trading_system/scripts/run_paper_trading_daemon.py --status
+.venv\Scripts\python scripts/run_paper_trading_daemon.py --status
 ```
 
 ### 5.3 30년 벤치마크 검증 및 웹 대시보드 리포트 생성
 ```powershell
 # GitHub Pages index.html 및 결과 리포트 자동 생성
-.venv\Scripts\python trading_system/generate_report.py
+.venv\Scripts\python -m src.generate_report
 
 # 30년 복리 벤치마크 독립 검증 (39/39 assertions PASS)
 .venv\Scripts\python tests/verify_production_master.py

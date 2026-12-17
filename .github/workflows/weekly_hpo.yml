@@ -87,7 +87,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/uv
-          key: ${{ runner.os }}-uv-${{ hashFiles('trading_system/requirements.lock') }}
+          key: ${{ runner.os }}-uv-${{ hashFiles('requirements.lock') }}
 
       - name: Get current date
         id: date
@@ -97,8 +97,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            trading_system/market_indicators.db
-            trading_system/stock_prices.db
+            market_indicators.db
+            stock_prices.db
           key: stock-prices-db-${{ matrix.target }}-${{ steps.date.outputs.date }}
           restore-keys: |
             stock-prices-db-${{ matrix.target }}-
@@ -107,7 +107,7 @@ jobs:
       - name: Restore and Save AI Models Cache (for tuned_params.json handoff)
         uses: actions/cache@v4
         with:
-          path: trading_system/models
+          path: models
           key: ai-models-${{ matrix.target }}-${{ steps.date.outputs.date }}
           restore-keys: |
             ai-models-${{ matrix.target }}-
@@ -117,7 +117,7 @@ jobs:
         run: |
           uv python install 3.12
           uv venv --python 3.12 .venv
-          uv pip sync trading_system/requirements.lock
+          uv pip sync requirements.lock
           uv pip install --python .venv/bin/python --index-url https://download.pytorch.org/whl/cpu torch==2.12.1
 
       - name: Run Optuna Hyperparameter Optimization
@@ -128,9 +128,9 @@ jobs:
           LOG_LEVEL: INFO
           FORCE_CPU: '1'
         run: |
-          mkdir -p trading_system/logs
+          mkdir -p logs
           set -o pipefail
-          .venv/bin/python trading_system/scripts/tune_models.py 2>&1 | tee trading_system/logs/hpo_${{ matrix.target }}.log
+          .venv/bin/python scripts/tune_models.py 2>&1 | tee logs/hpo_${{ matrix.target }}.log
 
       - name: Write HPO Step Summary
         if: always()
@@ -147,9 +147,9 @@ jobs:
           echo "| 실행 일시 | $(TZ='Asia/Seoul' date '+%Y-%m-%d %H:%M KST') |" >> $GITHUB_STEP_SUMMARY
           echo "| Run ID | [${{ github.run_id }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) |" >> $GITHUB_STEP_SUMMARY
 
-          PARAM_FILE=$(ls -t trading_system/models/*${{ matrix.target }}*.json 2>/dev/null | head -1)
+          PARAM_FILE=$(ls -t models/*${{ matrix.target }}*.json 2>/dev/null | head -1)
           if [ -z "$PARAM_FILE" ]; then
-            PARAM_FILE=$(ls -t trading_system/models/*.json 2>/dev/null | head -1)
+            PARAM_FILE=$(ls -t models/*.json 2>/dev/null | head -1)
           fi
           if [ -n "$PARAM_FILE" ] && [ -f "$PARAM_FILE" ]; then
             echo "" >> $GITHUB_STEP_SUMMARY
@@ -163,7 +163,7 @@ jobs:
           fi
 
           if [ "$STATUS" != "success" ]; then
-            LOG_FILE="trading_system/logs/hpo_${{ matrix.target }}.log"
+            LOG_FILE="logs/hpo_${{ matrix.target }}.log"
             if [ -f "$LOG_FILE" ]; then
               echo "" >> $GITHUB_STEP_SUMMARY
               echo "> [!CAUTION]" >> $GITHUB_STEP_SUMMARY
@@ -182,7 +182,7 @@ jobs:
           if [ -n "$TOKEN" ] && [ -n "$CHAT" ]; then
             RUN_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             ERR_SNIPPET=""
-            LOG_FILE="trading_system/logs/hpo_${{ matrix.target }}.log"
+            LOG_FILE="logs/hpo_${{ matrix.target }}.log"
             if [ -f "$LOG_FILE" ]; then
               ERR_SNIPPET=$(tail -n 5 "$LOG_FILE" | tr '\n' ' ' | cut -c1-200)
             fi
@@ -202,5 +202,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tuned-params-${{ matrix.target }}
-          path: trading_system/models/*.json
+          path: models/*.json
           retention-days: 7

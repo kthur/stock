@@ -8,7 +8,7 @@ from unittest.mock import MagicMock
 
 from src.analysis.portfolio_optimizer import calculate_risk_parity_weights
 from src.risk.risk_manager import RiskManager
-from trading_system import StockTradingSystem
+from src.trading_system import StockTradingSystem
 from src.core.order_management import OrderType
 
 

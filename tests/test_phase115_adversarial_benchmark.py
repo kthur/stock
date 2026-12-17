@@ -59,14 +59,14 @@ class TestPhase115AdversarialBenchmark:
             assert os.path.exists(src_f), f"Missing {src_f}"
             mod_name = ".".join(parts)
             m1 = importlib.import_module(mod_name)
-            m2 = importlib.import_module(f"trading_system.{mod_name}")
+            m2 = importlib.import_module(mod_name)
             assert m1 is m2, f"Proxy identity parity mismatch for {mod_name}"
 
     def test_markdown_reports_synchronization(self):
         repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
         cat_a_paths = [
             os.path.join(repo_root, "reports", "quant_benchmark_comparison_phase115.md"),
-            os.path.join(repo_root, "trading_system", "reports", "quant_benchmark_comparison_phase115.md"),
+            os.path.join(repo_root, "reports", "quant_benchmark_comparison_phase115.md"),
             os.path.join(repo_root, "docs", "reports", "quant_benchmark_comparison_phase115.md"),
         ]
         hashes = [hashlib.sha256(open(p, "rb").read()).hexdigest() for p in cat_a_paths if os.path.exists(p)]

@@ -5,12 +5,12 @@ scripts/sync_global_universe_and_fx_cache.py
 Downloads and caches real historical OHLCV bars for all non-US/KR international
 constituents in PointInTimeStockUniverse plus multi-currency spot FX series
 (`fx_rates_30yr.parquet`, in USD-per-1-currency units) under
-`trading_system/data/cache/stock_universe_30yr/`.
+`data/cache/stock_universe_30yr/`.
 
 Zero synthetic rows are fabricated:
 - LSE `.L` tickers quoted by Yahoo in `GBp` (pence) are converted to `GBP` (`/ 100.0`).
 - Pre-2003-12 USD/KRW history is stitched seamlessly from the verified 1996-01-02
-  series in `trading_system/data/cache/historical_30yr/macro_series.parquet`.
+  series in `data/cache/historical_30yr/macro_series.parquet`.
 """
 
 from __future__ import annotations
@@ -26,10 +26,9 @@ import pandas as pd
 import yfinance as yf
 
 ROOT = Path(__file__).resolve().parents[1]
-TRADING_SYSTEM_DIR = ROOT / "trading_system"
-for p in (str(ROOT), str(TRADING_SYSTEM_DIR)):
-    if p not in sys.path:
-        sys.path.insert(0, p)
+TRADING_SYSTEM_DIR = ROOT
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from src.backtest.historical_stock_universe_pipeline import (
     FX_USD_TICKER_SPEC,
@@ -258,7 +257,7 @@ def build_global_equity_caches(
 
 
 def sync_indicator_db_universe_currencies() -> None:
-    """Backfill accurate market/symbol currencies in BOTH root and trading_system market_indicators.db."""
+    """Backfill accurate market/symbol currencies in market_indicators.db."""
     import sqlite3
     from src.backtest.historical_stock_universe_pipeline import get_symbol_currency
     from src.data_layer.indicator_storage import _DEFAULT_INDICATORS_DB, GLOBAL_BENCHMARK_FALLBACKS

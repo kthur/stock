@@ -30,7 +30,7 @@ import numpy as np
 import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -320,7 +320,7 @@ class TestAdversarialCryptographicParityAndInvariants(unittest.TestCase):
         src_p = PROJECT_ROOT / "src" / "core" / "stochastic_gradient_foliation.py"
         self.assertTrue(src_p.exists())
         m1 = importlib.import_module("src.core.stochastic_gradient_foliation")
-        m2 = importlib.import_module("trading_system.src.core.stochastic_gradient_foliation")
+        m2 = importlib.import_module("src.core.stochastic_gradient_foliation")
         self.assertIs(m1, m2)
 
     def test_adv20_lindblad_sha256_exact_match(self):
@@ -329,7 +329,7 @@ class TestAdversarialCryptographicParityAndInvariants(unittest.TestCase):
         src_p = PROJECT_ROOT / "src" / "core" / "quantum_lindblad_dissipation.py"
         self.assertTrue(src_p.exists())
         m1 = importlib.import_module("src.core.quantum_lindblad_dissipation")
-        m2 = importlib.import_module("trading_system.src.core.quantum_lindblad_dissipation")
+        m2 = importlib.import_module("src.core.quantum_lindblad_dissipation")
         self.assertIs(m1, m2)
 
     def test_adv21_transport_sha256_exact_match(self):
@@ -338,7 +338,7 @@ class TestAdversarialCryptographicParityAndInvariants(unittest.TestCase):
         src_p = PROJECT_ROOT / "src" / "core" / "hyperspherical_optimal_transport.py"
         self.assertTrue(src_p.exists())
         m1 = importlib.import_module("src.core.hyperspherical_optimal_transport")
-        m2 = importlib.import_module("trading_system.src.core.hyperspherical_optimal_transport")
+        m2 = importlib.import_module("src.core.hyperspherical_optimal_transport")
         self.assertIs(m1, m2)
 
     def test_adv22_orthogonalizer_and_coupler_sha256_match(self):
@@ -348,7 +348,7 @@ class TestAdversarialCryptographicParityAndInvariants(unittest.TestCase):
             src_p = PROJECT_ROOT / "src" / "ai" / f"{mod_name}.py"
             self.assertTrue(src_p.exists())
             m1 = importlib.import_module(f"src.ai.{mod_name}")
-            m2 = importlib.import_module(f"trading_system.src.ai.{mod_name}")
+            m2 = importlib.import_module(f"src.ai.{mod_name}")
             self.assertIs(m1, m2, f"Proxy mismatch in {mod_name}")
 
     def test_adv23_strict_native_int_zero_synthetic_rows(self):

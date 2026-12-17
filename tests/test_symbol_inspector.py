@@ -14,8 +14,8 @@ import numpy as np
 _root = Path(__file__).resolve().parent.parent
 if str(_root) not in sys.path:
     sys.path.insert(0, str(_root))
-if str(_root / "trading_system") not in sys.path:
-    sys.path.insert(0, str(_root / "trading_system"))
+if str(_root ) not in sys.path:
+    sys.path.insert(0, str(_root ))
 
 from src.analysis.symbol_inspector import SymbolInspector, SymbolDiagnosticResult
 
@@ -143,7 +143,7 @@ class TestSymbolInspector(unittest.TestCase):
 
     def test_cli_execution(self):
         """Verify CLI inspect_symbol.py subprocess execution."""
-        script_path = str(_root / "trading_system" / "inspect_symbol.py")
+        script_path = str(_root  / "inspect_symbol.py")
         res = subprocess.run(
             [sys.executable, script_path, "005930"],
             capture_output=True,

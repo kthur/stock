@@ -186,7 +186,7 @@ for row in [
     ("**M2: F511 Multi-Asset Cross-Impact Almgren-Chriss Execution Engine with Kyle's Lambda**", "`src/execution/multi_asset_cross_impact_slicer.py`", "Institutional multi-asset cross-market execution optimizer modeling liquidity covariance and Kyle's Lambda, guaranteeing positive semi-definite impact matrix Gamma (x^T Gamma x >= 0) via Higham eigenvalue projection, solving coupled quadratic program (QP) to minimize total expected market impact and risk variance, strictly enforcing 1.5% ADV cap per tranche, and conserving exact integer share volume", "**+2.70%**", "+0.85", "-0.0000%", "-0.00%", "-0.00000038146973e-12 bps", "Coupled multi-asset quadratic program trajectory optimization modeling liquidity covariance and Kyle's Lambda, guaranteeing positive semi-definite impact matrix and reducing correlated basket market impact"),
     ("**M3: F512 Institutional Brinson-Fachler Multi-Currency Factor Performance Attributor**", "`src/analysis/brinson_factor_attributor.py`", "Institutional multi-currency performance and risk attribution decomposing portfolio returns into Allocation, Selection, Interaction, and Currency Hedging effects with exact arithmetic identity (|R_total - sum(effects)| < 1e-6), supporting multi-period Carino linking, dynamic FX hedge ratio and CIP forward premium integration, and OLS regression on Fama-French 5-Factors + Momentum + 2D Market Regimes", "**+2.40%**", "+0.70", "-0.0000%", "-0.00%", "-0.0000 bps", "Institutional multi-currency return decomposition into allocation, selection, interaction, and dynamic currency hedging effects with exact arithmetic identity, enabling precise factor exposure adjustments"),
     ("**M4: F513 High-Performance Zero-Copy Shared Memory IPC Ring Buffer**", "`src/core/shared_memory_ring_buffer.py`", "High-throughput, low-latency inter-process communication ring buffer using POSIX/Windows multiprocessing.shared_memory with 256-byte cacheline-aligned header, lock-free monotonic 64-bit sequence counters, zero-copy binary pack/unpack directly over memoryview slices for LOB ticks, risk alerts, and execution orders, and resilient lifecycle cleanup without memory leaks", "**+2.30%**", "+0.65", "-0.0000001%", "-0.00%", "-0.0000 bps", "Zero-copy binary serialization and sub-millisecond IPC ring buffer over POSIX/Windows shared memory, eliminating process serialization overhead and execution latency jitter"),
-    ("**M5: F514 5-Market Quantitative Benchmark, Test Suites & Master Verification**", "`trading_system/scripts/benchmark_phase108_quant_performance.py`, `tests/test_phase108_adversarial_benchmark.py`", "5-market 15-metric rigorous empirical benchmarking across KOSPI, KOSDAQ, SP500, NASDAQ, RUSSELL2000, 8 strict target KPI assertions, automated 7-path bit-for-bit SHA-256 sync, comprehensive test suites with zero regression", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity and bit-for-bit reproducibility across all Phase 108 implementations"),
+    ("**M5: F514 5-Market Quantitative Benchmark, Test Suites & Master Verification**", "`scripts/benchmark_phase108_quant_performance.py`, `tests/test_phase108_adversarial_benchmark.py`", "5-market 15-metric rigorous empirical benchmarking across KOSPI, KOSDAQ, SP500, NASDAQ, RUSSELL2000, 8 strict target KPI assertions, automated 7-path bit-for-bit SHA-256 sync, comprehensive test suites with zero regression", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity and bit-for-bit reproducibility across all Phase 108 implementations"),
 ]:
     lines.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} | {row[6]} | {row[7]} | {row[8]} |")
 
@@ -217,13 +217,13 @@ COMPARISON_REPORT_CONTENT = "\n".join(lines) + """
 """
 
 if __name__ == "__main__":
-    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
     # 1. Category A Reports (3 paths: quant_benchmark_comparison_phase108.md)
     cat_a_paths = [
         "reports/quant_benchmark_comparison_phase108.md",
-        "trading_system/reports/quant_benchmark_comparison_phase108.md",
-        "trading_system/result/quant_benchmark_comparison_phase108.md",
+        "reports/quant_benchmark_comparison_phase108.md",
+        "result/quant_benchmark_comparison_phase108.md",
     ]
     cat_a_bytes = COMPARISON_REPORT_CONTENT.encode("utf-8")
     cat_a_sha256 = hashlib.sha256(cat_a_bytes).hexdigest()
@@ -279,7 +279,7 @@ Comparison Report Checksum: {cat_a_sha256}
 
     cat_b_paths = [
         "reports/benchmark_phase108_report.md",
-        "trading_system/reports/benchmark_phase108_report.md",
+        "reports/benchmark_phase108_report.md",
         "docs/benchmark_phase108_report.md",
         "docs/reports/benchmark_phase108_report.md",
     ]

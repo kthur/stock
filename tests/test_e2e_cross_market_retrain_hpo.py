@@ -41,7 +41,7 @@ from sklearn.isotonic import IsotonicRegression
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
-TRADING_SYS_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYS_DIR = PROJECT_ROOT 
 if str(TRADING_SYS_DIR) not in sys.path:
     sys.path.insert(0, str(TRADING_SYS_DIR))
 
@@ -375,7 +375,7 @@ class TestTier1FeatureCoverage:
     def test_tc013_f951_model_checkpoint_directory_mirror_parity(self):
         """TC013 [F951 / M3]: Verify model configurations exist or are mirrored between root and trading_system."""
         models_root = PROJECT_ROOT / "models"
-        ts_models_root = PROJECT_ROOT / "trading_system" / "models"
+        ts_models_root = PROJECT_ROOT  / "models"
 
         assert models_root.exists()
         assert ts_models_root.exists()
@@ -412,7 +412,7 @@ class TestTier1FeatureCoverage:
 
     def test_tc015_f951_clean_architecture_zero_tmp_lock_artifacts(self):
         """TC015 [F951 / M3]: Assert zero residual .tmp or lock files in models directories."""
-        for base in [PROJECT_ROOT / "models", PROJECT_ROOT / "trading_system" / "models"]:
+        for base in [PROJECT_ROOT / "models", PROJECT_ROOT  / "models"]:
             if base.exists():
                 tmp_files = list(base.glob("*.tmp*")) + list(base.glob("*.lock*"))
                 assert not tmp_files, f"Stray temporary/lock files detected in {base}: {tmp_files}"
@@ -887,7 +887,7 @@ class TestTier4RealWorldScenarios:
         """TC045 [Tier 4 Invariant]: Assert synthetic_rows == 0 strictly native Python int across all benchmark files."""
         benchmark_paths = [
             PROJECT_ROOT / "benchmarks" / "30year" / "status.json",
-            PROJECT_ROOT / "trading_system" / "result" / "status.json",
+            PROJECT_ROOT  / "result" / "status.json",
         ]
 
         checked = 0

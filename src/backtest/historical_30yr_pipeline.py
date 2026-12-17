@@ -606,19 +606,15 @@ class HistoricalDataPipeline:
         if cache_dir:
             self.cache_dir = os.path.abspath(cache_dir)
         else:
-            cand1 = os.path.join(project_root, "data", "cache", "historical_30yr")
-            cand2 = os.path.join(project_root, "trading_system", "data", "cache", "historical_30yr")
-            self.cache_dir = cand1 if os.path.exists(cand1) else cand2
+            self.cache_dir = os.path.join(project_root, "data", "cache", "historical_30yr")
 
         os.makedirs(self.cache_dir, exist_ok=True)
 
         # Database paths
         self.db_path = db_path or self._find_file([
-            os.path.join(project_root, "trading_system", "stock_prices.db"),
             os.path.join(project_root, "stock_prices.db"),
         ])
         self.indicator_db_path = indicator_db_path or self._find_file([
-            os.path.join(project_root, "trading_system", "market_indicators.db"),
             os.path.join(project_root, "market_indicators.db"),
         ])
 

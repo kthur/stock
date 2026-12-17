@@ -35,7 +35,7 @@ class TestAdversarialTuningCLI:
 
     def test_cli_help_flag_execution(self):
         """Verify CLI entrypoint cleanly supports --market, --trials, --output-dir via subprocess."""
-        script_path = REPO_ROOT / "trading_system" / "scripts" / "tune_models.py"
+        script_path = REPO_ROOT  / "scripts" / "tune_models.py"
         assert script_path.exists(), f"tune_models.py not found at {script_path}"
 
         sub_env = {

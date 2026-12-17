@@ -172,7 +172,7 @@ for row in [
     ("**M1: F247.1 50th-Order Hyper-Convex Rank Modulation**", "`src/ai/ensemble_scorer.py`, `src/ai/factor_suppression.py`", "g_v55(r)=0.50+1.82*r*exp(gamma_top*r^50) with regime-adaptive gamma_top up to 10.20", "**+0.54%**", "+0.15", "-0.0000%", "-0.01%", "-0.0000 bps", "Hyper-concentrates capital into top ultra-conviction alpha opportunities via 50th-order exponential warping, driving Top-Decile Spread to 158.62% (+2.30%p)"),
     ("**M2: F248.1 & F248.2 Lurie-Borcherds-Monster-Moonshine-Whittaker-Drinfeld Higher-Homology-5 Barycenter & 51st-Cumulant EVaR**", "`src/risk/unified_portfolio_allocator.py`, `src/risk/portfolio_allocator.py`", "Lurie-Borcherds-Monster-Moonshine-Whittaker-Drinfeld Higher-Homology-5 Fisher-Rao Riemannian manifold barycenter consensus (mu = [4.50, 3.25, 3.20, 5.05]) & Trans-Singular-Eternal-Omni-Cosmic 51st-order cumulant EVaR tail risk bounds (51! ~= 1.55112 x 10^66, xi = 0.9999999999)", "**+0.41%**", "+0.13", "-0.00001%", "-0.01%", "-0.0000 bps", "Lurie-Borcherds-Monster-Moonshine-Whittaker-Drinfeld higher homology 5 consensus and 51st-cumulant bounds strictly containing extreme heavy tails, compressing MDD to -0.00001%"),
     ("**M3: F249.1 & F249.2 Kerr-Newman-Kiselev 34-Dark-Energy DAHA L3 & 99.99999999999998% ATS Preemption**", "`src/core/fast_lob_engine.py`, `src/execution/oms_engine.py`, `src/execution/smart_order_router.py`", "Kerr-Newman-Kiselev 34-dark-energy DAHA (w = -36/3, k_daha = 0.26, k_monster = 0.25, daha_34_factor = 4.20, c_monster = 0.00000000001220703125) black hole tidal acceleration + frame-dragging, 99.99999999999998% dark ATS routing, 1e-27 lit maker floor, 99.99999999999998% anti-gaming MinQty & -0.99999999999999*spread*(h-0.00001) preemptive tick shading", "**+0.24%**", "+0.07", "-0.0000%", "-0.00%", "-0.0000000029296875 bps", "KNK 34-dark-energy DAHA black hole tidal & frame-dragging compressing execution slippage to 0.00000000244140625 bps and friction costs to 0.0000000029296875 bps"),
-    ("**M4: F250 Phase 55 Quantitative Verification Engine**", "`trading_system/scripts/benchmark_phase55_quant_performance.py`", "5-market 15-metric rigorous empirical benchmarking, automated markdown report generation & multi-path synchronization", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity across F246-F250 implementations"),
+    ("**M4: F250 Phase 55 Quantitative Verification Engine**", "`scripts/benchmark_phase55_quant_performance.py`", "5-market 15-metric rigorous empirical benchmarking, automated markdown report generation & multi-path synchronization", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity across F246-F250 implementations"),
     ("**Total Compound Enhancement (Phase 55 Enhancement)**", "*All Core Modules*", "**Integrated System Architecture (v62 Production Master)**", "**+2.10%p**", "**+0.60**", "**+0.0%**", "**-0.04%p**", "**-0.0000000029296875 bps**", "**Total Compound Phase 55 Quantitative Alpha Enhancement (180.59% Net Return, 36.38 Sharpe, -0.00001% MDD)**"),
 ]:
     lines.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} | {row[6]} | {row[7]} | {row[8]} |")
@@ -180,8 +180,8 @@ for row in [
 if __name__ == "__main__":
     content = "\n".join(lines)
     for path in ["reports/quant_benchmark_comparison_phase55.md",
-                 "trading_system/result/quant_benchmark_comparison_phase55.md",
-                 "trading_system/reports/quant_benchmark_comparison_phase55.md"]:
+                 "result/quant_benchmark_comparison_phase55.md",
+                 "reports/quant_benchmark_comparison_phase55.md"]:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             f.write(content)

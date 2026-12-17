@@ -984,5 +984,5 @@ class TestCategory12VenueProfilesAliasesAndParity:
         root_path = Path("src/broker/ebpf_xdp_order_router.py")
         assert root_path.exists(), f"Missing root file: {root_path}"
         m1 = importlib.import_module("src.broker.ebpf_xdp_order_router")
-        m2 = importlib.import_module("trading_system.src.broker.ebpf_xdp_order_router")
+        m2 = importlib.import_module("src.broker.ebpf_xdp_order_router")
         assert m1 is m2, "Dual-tree proxy identity mismatch for ebpf_xdp_order_router.py"

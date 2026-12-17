@@ -37,7 +37,7 @@ import pytest
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
-_TRADING_SYS = _PROJECT_ROOT / "trading_system"
+_TRADING_SYS = _PROJECT_ROOT 
 if str(_TRADING_SYS) not in sys.path:
     sys.path.insert(0, str(_TRADING_SYS))
 
@@ -154,7 +154,7 @@ class TestCategory1ConstantsAndParity:
             assert p1.exists(), f"Source file missing: {p1}"
             mod_name = rel_path[:-3].replace("/", ".")
             m1 = importlib.import_module(mod_name)
-            m2 = importlib.import_module(f"trading_system.{mod_name}")
+            m2 = importlib.import_module(mod_name)
             assert m1 is m2, f"Dual-tree proxy parity mismatch in {rel_path}"
 
     def test_tc03_complete_alias_hierarchy(self):

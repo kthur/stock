@@ -679,7 +679,7 @@ def generate_phase12_markdown_report(
     md.append("| **M1: F68.2 Tetradecagonal ($\\alpha=14.0$) Hyperbolic Deadband** | `src/ai/factor_suppression.py`, `src/ai/ensemble_scorer.py` | $S_{14}(z) = z \\cdot [1 - \\tanh((\\delta_{\\text{noise}} / (|z|+\\epsilon))^{14})]$ | **+0.65%** | +0.11 | -0.03% | -0.4% | -0.1 bps | Zero leakage ($< 10^{-8}$) non-breakout noise attenuation in $|z| \\le 0.010$, driving Win Rate to 97.2% (+1.2%p) |")
     md.append("| **M2: F69.1 Fisher-Rao Manifold Barycenter & Ultra-EVaR** | `src/risk/unified_portfolio_allocator.py` | Fisher-Rao infinite-dimensional functional information manifold barycenter blending & Fréchet Ultra-EVaR tail risk bounds | **+0.55%** | +0.10 | -0.02% | -0.2% | -0.1 bps | Information-geometric multi-model fusion strictly bounding Fréchet tail risk with 14th-degree super-safety headroom |")
     md.append("| **M2: F69.2 Deep Hawkes L3 Process & 96% ATS Darkpool Preemption** | `src/core/fast_lob_engine.py`, `src/execution/oms_engine.py`, `src/execution/smart_order_router.py` | Deep Hawkes L3 arrival intensity + L3 queue depth acceleration micro-preemptive pegging, 96% dark ATS routing, 0.005 maker floor, 95% anti-gaming MinQty & $-0.60 \\cdot \\text{spread} \\cdot (h - 0.25)$ preemptive tick shading | **+0.30%** | +0.04 | -0.01% | -0.1% | -0.1 bps | Micro-preemptive tick shading and darkpool preemption reducing slippage to 0.2 bps and total friction to 1.4 bps |")
-    md.append("| **M3: F70 Phase 12 Quantitative Verification Engine** | `trading_system/scripts/benchmark_phase12_quant_performance.py` | 5-market 15-metric rigorous benchmarking, automated markdown report generation & multi-path synchronization | **+0.00%** | +0.00 | -0.00% | -0.0% | -0.0 bps | Comprehensive validation framework ensuring mathematical integrity across F67-F69 implementations |")
+    md.append("| **M3: F70 Phase 12 Quantitative Verification Engine** | `scripts/benchmark_phase12_quant_performance.py` | 5-market 15-metric rigorous benchmarking, automated markdown report generation & multi-path synchronization | **+0.00%** | +0.00 | -0.00% | -0.0% | -0.0 bps | Comprehensive validation framework ensuring mathematical integrity across F67-F69 implementations |")
     md.append(f"| **Total Compound Enhancement (Phase 12 Genesis)** | *All Core Modules* | **Integrated System Architecture (v19 Production Master)** | **+{delta_net:.2f}%p** | **+{delta_sharpe:.2f}** | **+{delta_mdd:.2f}%p** | **{delta_turn:.1f}%p** | **{delta_fric:.1f} bps** | **Total Compound Phase 12 Genesis Alpha Enhancement** |")
     md.append("")
     md.append("---")
@@ -725,7 +725,7 @@ def main():
     # 3 canonical paths to sync
     report_paths = [
         Path("reports/quant_benchmark_comparison_phase12.md"),
-        Path("trading_system/result/quant_benchmark_comparison_phase12.md"),
+        Path("result/quant_benchmark_comparison_phase12.md"),
     ]
 
     if args.output:

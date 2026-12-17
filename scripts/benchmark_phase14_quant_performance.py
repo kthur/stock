@@ -493,7 +493,7 @@ class Phase14QuantBenchmarkEngine:
         if sync_reports:
             target_paths = [
                 Path("reports/quant_benchmark_comparison_phase14.md"),
-                Path("trading_system/result/quant_benchmark_comparison_phase14.md"),
+                Path("result/quant_benchmark_comparison_phase14.md"),
             ]
             for p in target_paths:
                 p.parent.mkdir(parents=True, exist_ok=True)
@@ -600,7 +600,7 @@ def generate_phase14_markdown_report(
         "| **M1: F76.2 Icosagonal ($\\alpha=20.0$) Hyperbolic Deadband** | `src/ai/factor_suppression.py`, `src/ai/ensemble_scorer.py` | $S_{20}(z) = z \\cdot [1 - \\tanh((\\delta_{\\text{noise}} / (|z|+\\epsilon))^{20})]$ | **+0.60%** | +0.11 | -0.02% | -0.2% | -0.05 bps | Zero leakage ($< 10^{-12}$) non-breakout noise attenuation in $|z| \\le 0.008$, driving Win Rate to 99.0% (+0.8%p) |",
         "| **M2: F77.1 Grothendieck Motives & Infinite-EVaR** | `src/risk/unified_portfolio_allocator.py` | Grothendieck motive cohomology Fisher-Rao information manifold barycenter & Infinite-EVaR super-coherent tail risk measure bounds | **+0.65%** | +0.11 | -0.01% | -0.2% | -0.05 bps | Motive-theoretic operator multi-model consensus strictly bounding heavy-tail losses with 20th-degree ultra-safety headroom |",
         "| **M2: F77.2 Navier-Stokes Hydrodynamics & 98% ATS Preemption** | `src/core/fast_lob_engine.py`, `src/execution/oms_engine.py`, `src/execution/smart_order_router.py` | Navier-Stokes order flow hydrodynamics + L3 depth queue acceleration micro-preemption, 98% dark ATS routing, 0.001 maker floor, 99% anti-gaming MinQty & $-0.85 \\cdot \\text{spread} \\cdot (h - 0.18)$ preemptive tick shading | **+0.50%** | +0.08 | -0.01% | -0.1% | -0.05 bps | Ultra-micro preemptive tick shading and darkpool preemption reducing slippage to 0.05 bps and total friction to 0.7 bps |",
-        "| **M3: F78 Phase 14 Quantitative Verification Engine** | `trading_system/scripts/benchmark_phase14_quant_performance.py` | 5-market 15-metric rigorous benchmarking, automated markdown report generation & multi-path synchronization | **+0.00%** | +0.00 | -0.00% | -0.0% | -0.0 bps | Comprehensive validation framework ensuring mathematical integrity across F75-F77 implementations |",
+        "| **M3: F78 Phase 14 Quantitative Verification Engine** | `scripts/benchmark_phase14_quant_performance.py` | 5-market 15-metric rigorous benchmarking, automated markdown report generation & multi-path synchronization | **+0.00%** | +0.00 | -0.00% | -0.0% | -0.0 bps | Comprehensive validation framework ensuring mathematical integrity across F75-F77 implementations |",
         "| **Total Compound Enhancement (Phase 14 Omnipotent)** | *All Core Modules* | **Integrated System Architecture (v21 Production Master)** | **+4.30%p** | **+0.73** | **+0.10%p** | **-1.1%p** | **-0.3 bps** | **Total Compound Phase 14 Omnipotent Alpha Enhancement** |",
         "",
         "---",

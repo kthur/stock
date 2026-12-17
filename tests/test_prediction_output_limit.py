@@ -6,19 +6,19 @@ import numpy as np
 import pytest
 
 from src.config import TradingConfig
-from trading_system.run_pipeline import (
+from src.run_pipeline import (
     _is_all_limit,
     _slice_top_df,
     _slice_top_list,
     _get_effective_limit,
 )
-from merge_predictions import (
+from src.merge_predictions import (
     _extract_ensemble_market_section,
     merge_ensemble_predictions,
     merge_surge_predictions,
     merge_lead_lag_predictions,
 )
-from trading_system.generate_report import parse_ensemble, parse_regression
+from src.generate_report import parse_ensemble, parse_regression
 
 
 class TestPredictionOutputLimitConfig:

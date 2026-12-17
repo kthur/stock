@@ -33,11 +33,10 @@ def _resolve_repo_root() -> Path:
     return Path.cwd()
 
 PROJECT_ROOT = _resolve_repo_root()
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT
 
-for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
-    if p not in sys.path:
-        sys.path.insert(0, p)
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 logging.basicConfig(
     level=logging.INFO,
@@ -163,7 +162,7 @@ class StockUniverse30YearVerifier:
 
     def __init__(
         self,
-        result_dir: str | Path = "trading_system/result",
+        result_dir: str | Path = "result",
         strict: bool = True,
     ) -> None:
         self.result_dir = Path(result_dir).resolve()
@@ -1004,7 +1003,7 @@ def print_verification_terminal_report(summary: VerificationSummary) -> None:
 # ==============================================================================
 
 def verify_stock_universe_backtest_results(
-    result_dir: str | Path = "trading_system/result",
+    result_dir: str | Path = "result",
     strict: bool = True,
 ) -> Tuple[bool, Dict[str, Any]]:
     """
@@ -1028,8 +1027,8 @@ def main() -> int:
     parser.add_argument(
         "--result-dir",
         type=str,
-        default="trading_system/result",
-        help="Path to artifacts directory (default: trading_system/result)",
+        default="result",
+        help="Path to artifacts directory (default: result)",
     )
     parser.add_argument(
         "--strict",

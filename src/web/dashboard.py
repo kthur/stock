@@ -711,7 +711,7 @@ def run_pipeline_in_background():
     global _pipeline_status
     _pipeline_status = "Pipeline Running (Fetching indicators & training models)..."
     try:
-        from run_pipeline import execute_prediction_pipeline
+        from src.run_pipeline import execute_prediction_pipeline
         execute_prediction_pipeline()
         _pipeline_status = "Pipeline Finished successfully."
     except Exception as e:
@@ -1020,8 +1020,7 @@ def update_overview(n_intervals):
 
     _RESULT_CANDIDATES = [
         os.path.join(os.path.dirname(__file__), "..", "..", "result", "pipeline_result.txt"),
-        os.path.join(os.path.dirname(__file__), "..", "..", "..", "trading_system", "result", "pipeline_result.txt"),
-        os.path.join("trading_system", "result", "pipeline_result.txt"),
+        os.path.join("result", "pipeline_result.txt"),
     ]
 
     last_run = "N/A"
@@ -1105,8 +1104,7 @@ def update_predictions_table(strategy, market, horizon, limit):
 
     _RESULT_CANDIDATES = [
         os.path.join(os.path.dirname(__file__), "..", "..", "result"),
-        os.path.join(os.path.dirname(__file__), "..", "..", "..", "trading_system", "result"),
-        os.path.join("trading_system", "result"),
+        "result",
     ]
 
     def _find_result_dir():

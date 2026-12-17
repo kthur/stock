@@ -1060,7 +1060,7 @@ class BacktestEngine:
         import os
 
         cwd = os.getcwd()
-        if os.path.basename(cwd) == "stock" or os.path.exists(os.path.join(cwd, "trading_system")):
+        if os.path.basename(cwd) == "stock" or os.path.exists(os.path.join(cwd, "src")):
             cache_dir = os.path.join(cwd, "data")
         else:
             cache_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "data")

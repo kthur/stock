@@ -203,9 +203,11 @@ def synchronize_and_verify(
     if not src_touched and not ts_touched:
         return 0
 
-    # Single-tree / Proxy Forwarder support: never recreate duplicate files inside trading_system/src/
+    # Single-tree / Proxy Forwarder / Retirement support: never recreate or delete files in src/
+    # when trading_system/src/ is absent or acts only as a proxy forwarder and only deletes exist in ts_touched.
     ts_root = repo_root / "trading_system" / "src"
-    if not ts_touched and _is_proxy_or_single_tree(ts_root):
+    ts_only_deletes = all(status == "D" for status in ts_touched.values())
+    if _is_proxy_or_single_tree(ts_root) and (not ts_touched or ts_only_deletes):
         verifier_script = repo_root / "scripts" / "verify_dual_tree_parity.py"
         if verifier_script.is_file():
             cmd = [sys.executable, str(verifier_script), "--check"]

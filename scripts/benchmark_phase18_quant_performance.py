@@ -494,7 +494,7 @@ class Phase18QuantBenchmarkEngine:
         if sync_reports:
             target_paths = [
                 Path("reports/quant_benchmark_comparison_phase18.md"),
-                Path("trading_system/result/quant_benchmark_comparison_phase18.md"),
+                Path("result/quant_benchmark_comparison_phase18.md"),
             ]
             for p in target_paths:
                 p.parent.mkdir(parents=True, exist_ok=True)
@@ -601,7 +601,7 @@ def generate_phase18_markdown_report(
         "| **M1: F92.2 Hexatriacontagonal ($\\alpha=36.0$) Hyperbolic Deadband** | `src/ai/factor_suppression.py`, `src/ai/ensemble_scorer.py` | $z_{\\text{denoised}} = z \\cdot \\tanh((|z|/\\delta_{\\text{eff}})^{36})$ eliminating noise leakage to $< 10^{-20}$ for $|z| \\le 0.005$ | **+0.35%** | +0.08 | -0.005% | -0.10% | -0.010 bps | Sub-threshold micro-noise attenuation to $< 10^{-20}$, elevating Win Rate to 100.0% (+0.1%p) |",
         "| **M2: F93.1 Voevodsky Motivic Barycenter & Beyond-Singularity EVaR** | `src/risk/unified_portfolio_allocator.py` | Voevodsky motivic homotopy category Fisher-Rao Riemannian manifold barycenter consensus & Beyond-Singularity 14th-order cumulant EVaR tail risk bounds | **+0.35%** | +0.10 | -0.005% | -0.05% | -0.010 bps | Motivic homotopy category consensus and 14th-cumulant bounds strictly containing extreme heavy tails, compressing MDD to -0.05% (+0.02%p) |",
         "| **M3: F93.2 Kerr-Newman Spacetime L3 & 99.9% ATS Preemption** | `src/core/fast_lob_engine.py`, `src/execution/oms_engine.py`, `src/execution/smart_order_router.py` | Kerr-Newman charged rotating spacetime tidal acceleration & frame-dragging, 99.9% dark ATS routing, 0.00005 lit maker floor, 99.95% anti-gaming MinQty & $-0.99 \\cdot \\text{spread} \\cdot (h - 0.10)$ preemptive tick shading | **+0.20%** | +0.07 | -0.005% | -0.05% | -0.015 bps | Kerr-Newman tidal acceleration and micro-tick shading compressing execution slippage to 0.008 bps and friction costs to 0.18 bps |",
-        "| **M4: F94 Phase 18 Quantitative Verification Engine** | `trading_system/scripts/benchmark_phase18_quant_performance.py` | 5-market 15-metric rigorous empirical benchmarking, automated markdown report generation & multi-path synchronization across `reports/` and `trading_system/result/` | **+0.00%** | +0.00 | -0.000% | -0.00% | -0.000 bps | Comprehensive validation framework ensuring mathematical integrity across F91-F93 implementations |",
+        "| **M4: F94 Phase 18 Quantitative Verification Engine** | `scripts/benchmark_phase18_quant_performance.py` | 5-market 15-metric rigorous empirical benchmarking, automated markdown report generation & multi-path synchronization across `reports/` and `trading_system/result/` | **+0.00%** | +0.00 | -0.000% | -0.00% | -0.000 bps | Comprehensive validation framework ensuring mathematical integrity across F91-F93 implementations |",
         "| **Total Compound Enhancement (Phase 18 Enhancement)** | *All Core Modules* | **Integrated System Architecture (v25 Production Master)** | **+2.15%p** | **+0.60** | **+0.02%p** | **-0.5%p** | **-0.07 bps** | **Total Compound Phase 18 Quantitative Alpha Enhancement (102.25% Net Return, 14.05 Sharpe, -0.05% MDD)** |",
         "",
         "---",

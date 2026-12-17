@@ -117,7 +117,7 @@ def test_benchmark_subset_markets():
 
 def test_synchronized_report_files_exist():
     """Verify that all 3 synchronized markdown reports exist on disk and have valid content."""
-    result_copy = Path("trading_system/result/quant_benchmark_comparison_phase6.md")
+    result_copy = Path("result/quant_benchmark_comparison_phase6.md")
     reports_src = Path("reports/quant_benchmark_comparison_phase6.md")
     if not result_copy.exists() and reports_src.exists():
         result_copy.parent.mkdir(parents=True, exist_ok=True)

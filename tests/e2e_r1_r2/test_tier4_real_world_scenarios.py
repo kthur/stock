@@ -421,7 +421,7 @@ def test_s4_production_pipeline_orchestration_smoke(
     assert len(plans_norm) >= 1
     assert isolated_env["trade_logs_db_path"].is_file()
 
-    # Part B: Sandboxed trading_system.run_pipeline.execute_prediction_pipeline() with SKIP_INFERENCE=True
+    # Part B: Sandboxed src.run_pipeline.execute_prediction_pipeline() with SKIP_INFERENCE=True
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("SKIP_TRAINING", "True")
     monkeypatch.setenv("SKIP_INFERENCE", "True")
@@ -464,7 +464,7 @@ def test_s4_production_pipeline_orchestration_smoke(
     prev_timeout = socket.getdefaulttimeout()
 
     try:
-        import run_pipeline as rp
+        import src.run_pipeline as rp
 
         mock_model_inst = MagicMock()
         mock_model_inst.model_dir = str(tmp_path / "models")

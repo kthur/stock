@@ -15,7 +15,7 @@ import pandas as pd
 import pytest
 
 # Core Config & Infrastructure
-from generate_run_snapshot import generate_snapshot
+from src.generate_run_snapshot import generate_snapshot
 
 # AI / ML Models & Signal Engines
 from src.ai.target_transform import transform_sharpe, inverse_transform_sharpe

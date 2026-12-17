@@ -12,13 +12,13 @@ from pathlib import Path
 
 # Ensure project root and trading_system are on sys.path
 _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-_TS_DIR = os.path.join(_ROOT, "trading_system")
+_TS_DIR = _ROOT
 if _TS_DIR not in sys.path:
     sys.path.insert(0, _TS_DIR)
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
-from trading_system.generate_run_snapshot import generate_snapshot
+from src.generate_run_snapshot import generate_snapshot
 
 
 class TestGenerateRunSnapshot(unittest.TestCase):

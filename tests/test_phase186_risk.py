@@ -129,7 +129,7 @@ class TestPhase186Risk(unittest.TestCase):
             self.assertTrue(os.path.exists(p1), f"Missing {p1}")
             mod_name = rel[:-3].replace("/", ".")
             m1 = importlib.import_module(mod_name)
-            m2 = importlib.import_module(f"trading_system.{mod_name}")
+            m2 = importlib.import_module(mod_name)
             self.assertIs(m1, m2, f"Dual-tree proxy mismatch for {rel}")
 
     def test_tc02_version_polymorphism_f910(self):

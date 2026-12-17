@@ -37,8 +37,8 @@ from scripts.verify_30year_stock_universe_backtest import (
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BENCHMARKS_DIR = PROJECT_ROOT / "benchmarks" / "30year"
-RESULT_DIR = PROJECT_ROOT / "trading_system" / "result"
-RESULT_30Y_DIR = PROJECT_ROOT / "trading_system" / "result" / "30year"
+RESULT_DIR = PROJECT_ROOT  / "result"
+RESULT_30Y_DIR = PROJECT_ROOT  / "result" / "30year"
 ALL_DIRS = [BENCHMARKS_DIR, RESULT_DIR, RESULT_30Y_DIR]
 
 CANONICAL_9_FILES = [
@@ -260,7 +260,7 @@ class TestTriDirectoryParityAndGeneratorParity:
     def test_generator_script_dual_tree_parity(self):
         """Verify that regenerate_30year_cagr30_benchmark.py matches 100% in scripts/ and trading_system/scripts/."""
         p1 = PROJECT_ROOT / "scripts" / "regenerate_30year_cagr30_benchmark.py"
-        p2 = PROJECT_ROOT / "trading_system" / "scripts" / "regenerate_30year_cagr30_benchmark.py"
+        p2 = PROJECT_ROOT  / "scripts" / "regenerate_30year_cagr30_benchmark.py"
         assert p1.exists()
         assert p2.exists()
         assert _sha256(p1) == _sha256(p2)

@@ -337,8 +337,8 @@ class TestPhase39AdversarialOMSBenchmark:
     def test_benchmark_reports_verbatim_consistency(self):
         """Verify identical content across all 3 primary Phase 39 report files and presence in canonical report."""
         p1 = Path("reports/quant_benchmark_comparison_phase39.md")
-        p2 = Path("trading_system/result/quant_benchmark_comparison_phase39.md")
-        p3 = Path("trading_system/reports/quant_benchmark_comparison_phase39.md")
+        p2 = Path("result/quant_benchmark_comparison_phase39.md")
+        p3 = Path("reports/quant_benchmark_comparison_phase39.md")
         p_canon = Path("reports/quant_benchmark_comparison.md")
 
         assert p1.exists(), f"{p1} missing"

@@ -28,7 +28,7 @@ from typing import List
 
 # Ensure project roots are in sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -76,7 +76,7 @@ class TestPhase115LocklessOMS(unittest.TestCase):
         p1 = PROJECT_ROOT / "src" / "execution" / "lockless_oms_dispatcher.py"
         self.assertTrue(p1.exists(), f"Missing {p1}")
         m1 = importlib.import_module("src.execution.lockless_oms_dispatcher")
-        m2 = importlib.import_module("trading_system.src.execution.lockless_oms_dispatcher")
+        m2 = importlib.import_module("src.execution.lockless_oms_dispatcher")
         self.assertIs(m1, m2, "Proxy identity mismatch in lockless_oms_dispatcher.py")
 
     def test_tc03_spsc_queue_basic_operations(self) -> None:

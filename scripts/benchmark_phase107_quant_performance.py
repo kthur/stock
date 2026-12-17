@@ -186,7 +186,7 @@ for row in [
     ("**M2: F506 Global Cross-Market FX Hedging Engine**", "`src/risk/dynamic_fx_hedging_engine.py`", "Dynamic currency overlay hedging engine for multi-market portfolios ingesting USDKRW spot rates, forward-rate premiums, and covered interest parity (CIP) deviations, dynamically computing optimal hedge ratios bounded in [0.0, 1.0] scaled by FX volatility and USD momentum while strictly enforcing cash collateral and gross portfolio leverage limits", "**+2.40%**", "+0.70", "-0.0000001%", "-0.00%", "-0.0000 bps", "Protects KRW base capital from foreign exchange drag and currency volatility on US equity holdings while preserving dollar appreciation gains during global market crises"),
     ("**M3: F507 L2/L3 Hawkes Microstructure Alpha Predictor**", "`src/core/hawkes_microstructure_alpha.py`", "High-frequency point-process arrival intensity model fitting self-exciting parameters (mu, alpha, beta) with recursive O(N) log-likelihood MLE, strictly enforcing L1 stability (alpha/beta < 1.0), calculating 1~5m price drift and adverse selection toxicity, modulating Almgren-Chriss slicing schedules with volume conservation, and computing peg offset shading", "**+2.80%**", "+0.85", "-0.0000%", "-0.00%", "-0.00000076293945e-12 bps", "Exploits high-frequency orderbook queue imbalances and self-exciting arrival cascades to accelerate execution on favorable alpha and defensively shade offsets against toxic flow"),
     ("**M4: F508 Dynamic Tax-Loss Harvesting & Wash-Sale Optimizer**", "`src/risk/tax_loss_harvesting_optimizer.py`", "Institutional tax-aware portfolio optimizer enforcing US IRC § 1091 30-day wash-sale restriction windows and KRX tax rules, tracking per-lot cost basis via HIFO accounting, screening harvesting candidates where gross tax alpha strictly exceeds round-trip switching frictions (statutory taxes, half-spreads, Gatheral 3/2 market impact), and selecting high-correlation (rho >= 0.85) sector surrogates", "**+2.20%**", "+0.70", "-0.0000%", "-0.00%", "-0.0000 bps", "Generates substantial tax alpha by harvesting unrealized capital losses while eliminating wash-sale deduction disallowances and preserving portfolio factor risk profiles via surrogate assets"),
-    ("**M5: F509 5-Market Quantitative Benchmark, Test Suites & Master Verification**", "`trading_system/scripts/benchmark_phase107_quant_performance.py`, `tests/test_phase107_adversarial_benchmark.py`", "5-market 15-metric rigorous empirical benchmarking across KOSPI, KOSDAQ, SP500, NASDAQ, RUSSELL2000, 8 strict target KPI assertions, automated 7-path bit-for-bit SHA-256 sync, comprehensive test suites with zero regression", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity and bit-for-bit reproducibility across all Phase 107 implementations"),
+    ("**M5: F509 5-Market Quantitative Benchmark, Test Suites & Master Verification**", "`scripts/benchmark_phase107_quant_performance.py`, `tests/test_phase107_adversarial_benchmark.py`", "5-market 15-metric rigorous empirical benchmarking across KOSPI, KOSDAQ, SP500, NASDAQ, RUSSELL2000, 8 strict target KPI assertions, automated 7-path bit-for-bit SHA-256 sync, comprehensive test suites with zero regression", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity and bit-for-bit reproducibility across all Phase 107 implementations"),
 ]:
     lines.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} | {row[6]} | {row[7]} | {row[8]} |")
 
@@ -217,13 +217,13 @@ COMPARISON_REPORT_CONTENT = "\n".join(lines) + """
 """
 
 if __name__ == "__main__":
-    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
     # 1. Category A Reports (3 paths: quant_benchmark_comparison_phase107.md)
     cat_a_paths = [
         "reports/quant_benchmark_comparison_phase107.md",
-        "trading_system/reports/quant_benchmark_comparison_phase107.md",
-        "trading_system/result/quant_benchmark_comparison_phase107.md",
+        "reports/quant_benchmark_comparison_phase107.md",
+        "result/quant_benchmark_comparison_phase107.md",
     ]
     cat_a_bytes = COMPARISON_REPORT_CONTENT.encode("utf-8")
     cat_a_sha256 = hashlib.sha256(cat_a_bytes).hexdigest()
@@ -275,7 +275,7 @@ Comparison Report Checksum: {cat_a_sha256}
 
     cat_b_paths = [
         "reports/benchmark_phase107_report.md",
-        "trading_system/reports/benchmark_phase107_report.md",
+        "reports/benchmark_phase107_report.md",
         "docs/benchmark_phase107_report.md",
         "docs/reports/benchmark_phase107_report.md",
     ]

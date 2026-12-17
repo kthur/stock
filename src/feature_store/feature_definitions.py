@@ -15,7 +15,7 @@ class FeatureStoreManager:
     Provides unified feature definitions for technical, fundamental, and sentiment features.
     """
 
-    def __init__(self, repo_path: str = "trading_system/src/feature_store"):
+    def __init__(self, repo_path: str = "src/feature_store"):
         self.repo_path = repo_path
         self._init_feature_views()
 

@@ -91,7 +91,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/uv
-          key: ${{ runner.os }}-uv-${{ hashFiles('trading_system/requirements.lock') }}
+          key: ${{ runner.os }}-uv-${{ hashFiles('requirements.lock') }}
           restore-keys: |
             ${{ runner.os }}-uv-
 
@@ -99,10 +99,10 @@ jobs:
         run: |
           uv python install 3.12
           uv venv --python 3.12 .venv
-          if [ -f trading_system/requirements.lock ]; then
-            uv pip sync trading_system/requirements.lock
+          if [ -f requirements.lock ]; then
+            uv pip sync requirements.lock
           else
-            uv pip install -r trading_system/requirements.txt
+            uv pip install -r requirements.txt
           fi
           uv pip install --python .venv/bin/python --index-url https://download.pytorch.org/whl/cpu torch==2.12.1
 
@@ -114,7 +114,7 @@ jobs:
         uses: actions/cache@v4
         id: db-cache
         with:
-          path: trading_system/stock_prices.db
+          path: stock_prices.db
           key: stock-prices-db-${{ matrix.target }}-${{ steps.date.outputs.date }}
           restore-keys: |
             stock-prices-db-${{ matrix.target }}-
@@ -124,7 +124,7 @@ jobs:
         uses: actions/cache@v4
         id: indicators-cache
         with:
-          path: trading_system/market_indicators.db
+          path: market_indicators.db
           key: market-indicators-db-${{ matrix.target }}-${{ steps.date.outputs.date }}
           restore-keys: |
             market-indicators-db-${{ matrix.target }}-
@@ -134,7 +134,7 @@ jobs:
         uses: actions/cache@v4
         id: models-cache
         with:
-          path: trading_system/models
+          path: models
           key: ai-models-${{ matrix.target }}-${{ steps.date.outputs.date }}
           restore-keys: |
             ai-models-${{ matrix.target }}-
@@ -160,9 +160,9 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           source .venv/bin/activate
-          mkdir -p trading_system/logs
+          mkdir -p logs
           set -o pipefail
-          python trading_system/run_pipeline.py --skip-training --skip-inference --target ${{ matrix.target }} 2>&1 | tee trading_system/logs/preseed_${{ matrix.target }}.log
+          python -m src.run_pipeline --skip-training --skip-inference --target ${{ matrix.target }} 2>&1 | tee logs/preseed_${{ matrix.target }}.log
 
       - name: Write Step Summary
         if: always()
@@ -187,7 +187,7 @@ jobs:
             echo ">" >> $GITHUB_STEP_SUMMARY
             echo "> 실패 에러 로그 (최근 25줄):" >> $GITHUB_STEP_SUMMARY
             echo '```text' >> $GITHUB_STEP_SUMMARY
-            LOG_FILE=$(ls -t trading_system/logs/*.log 2>/dev/null | head -1)
+            LOG_FILE=$(ls -t logs/*.log 2>/dev/null | head -1)
             if [ -n "$LOG_FILE" ] && [ -f "$LOG_FILE" ]; then
               tail -n 25 "$LOG_FILE" >> $GITHUB_STEP_SUMMARY
             else
@@ -199,7 +199,7 @@ jobs:
 
           echo "### 💾 DB 캐시 파일 현황" >> $GITHUB_STEP_SUMMARY
           for db in stock_prices.db market_indicators.db; do
-            DB_PATH="trading_system/$db"
+            DB_PATH="$db"
             if [ -f "$DB_PATH" ]; then
               SIZE=$(du -sh "$DB_PATH" 2>/dev/null | cut -f1)
               echo "- **$db**: $SIZE" >> $GITHUB_STEP_SUMMARY
@@ -214,8 +214,8 @@ jobs:
         with:
           name: stock-databases-${{ matrix.target }}
           path: |
-            trading_system/stock_prices.db
-            trading_system/market_indicators.db
+            stock_prices.db
+            market_indicators.db
           retention-days: 7
 
       - name: Notify Telegram on Failure
@@ -226,7 +226,7 @@ jobs:
           if [ -n "$TOKEN" ] && [ -n "$CHAT" ]; then
             RUN_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             ERR_SNIPPET=""
-            LOG_FILE=$(ls -t trading_system/logs/*.log 2>/dev/null | head -1)
+            LOG_FILE=$(ls -t logs/*.log 2>/dev/null | head -1)
             if [ -n "$LOG_FILE" ] && [ -f "$LOG_FILE" ]; then
               ERR_SNIPPET=$(tail -n 5 "$LOG_FILE" | tr '\n' ' ' | cut -c1-200)
             fi

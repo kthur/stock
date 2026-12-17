@@ -133,7 +133,7 @@ class TestPhase140Alpha(unittest.TestCase):
         src_p = os.path.join(self.root_dir, "src", "core", "cross_market_micro_momentum.py")
         self.assertTrue(os.path.exists(src_p), f"Missing {src_p}")
         m1 = importlib.import_module("src.core.cross_market_micro_momentum")
-        m2 = importlib.import_module("trading_system.src.core.cross_market_micro_momentum")
+        m2 = importlib.import_module("src.core.cross_market_micro_momentum")
         self.assertIs(m1, m2)
 
     def test_tc03_parity_nlp_catalyst_engine(self) -> None:
@@ -142,7 +142,7 @@ class TestPhase140Alpha(unittest.TestCase):
         src_p = os.path.join(self.root_dir, "src", "core", "nlp_catalyst_engine.py")
         self.assertTrue(os.path.exists(src_p), f"Missing {src_p}")
         m1 = importlib.import_module("src.core.nlp_catalyst_engine")
-        m2 = importlib.import_module("trading_system.src.core.nlp_catalyst_engine")
+        m2 = importlib.import_module("src.core.nlp_catalyst_engine")
         self.assertIs(m1, m2)
 
     def test_tc04_parity_option_surface_accelerator(self) -> None:
@@ -151,7 +151,7 @@ class TestPhase140Alpha(unittest.TestCase):
         src_p = os.path.join(self.root_dir, "src", "core", "option_surface_accelerator.py")
         self.assertTrue(os.path.exists(src_p), f"Missing {src_p}")
         m1 = importlib.import_module("src.core.option_surface_accelerator")
-        m2 = importlib.import_module("trading_system.src.core.option_surface_accelerator")
+        m2 = importlib.import_module("src.core.option_surface_accelerator")
         self.assertIs(m1, m2)
 
     def test_tc05_complete_alias_trees(self) -> None:

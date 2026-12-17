@@ -30,7 +30,7 @@ from src.pipeline.strategy_executor import AlphaStrategyExecutor, PipelineStrate
 from src.risk.risk_manager import CrisisDetector
 from scripts.verify_30year_backtest import verify_backtest_results
 from scripts.verify_30year_stock_universe_backtest import StockUniverse30YearVerifier
-import generate_report
+import src.generate_report as generate_report
 
 from .conftest import (
     PROJECT_ROOT,
@@ -348,7 +348,7 @@ def test_f3_bva_phase119_determinism_across_repeated_seeds() -> None:
 
 
 def test_f3_bva_phase122_123_isolated_dir_writes_zero_repo_files(tmp_path: Path) -> None:
-    watched_dirs = [PROJECT_ROOT / "reports", PROJECT_ROOT / "trading_system" / "reports"]
+    watched_dirs = [PROJECT_ROOT / "reports", PROJECT_ROOT  / "reports"]
     before = {
         str(p): p.stat().st_mtime_ns
         for d in watched_dirs
@@ -386,7 +386,7 @@ def test_f4_bva_pipeline_empty_inference_fails_loudly_and_logs_failed(
     isolated_env: Dict[str, Path],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import run_pipeline as rp
+    import src.run_pipeline as rp
 
     monkeypatch.chdir(isolated_env["root"])
     monkeypatch.setenv("SKIP_TRAINING", "1")
@@ -418,7 +418,7 @@ def test_f4_bva_pipeline_empty_inference_fails_loudly_and_logs_failed(
         patch.object(rp.OnDevicePredictionModel, "load_lead_lag", return_value=None),
         patch.object(rp.OnDevicePredictionModel, "predict_all", return_value=(pd.DataFrame(), pd.DataFrame())),
         patch.object(rp.VCPSurgePredictor, "load_models", return_value=None),
-        patch("generate_report.main", return_value=None),
+        patch("src.generate_report.main", return_value=None),
     ):
         with pytest.raises(RuntimeError, match="NO predictions"):
             rp.execute_prediction_pipeline()
@@ -436,7 +436,7 @@ def test_f4_bva_pipeline_skip_inference_early_exit_writes_no_stale_predictions(
     isolated_env: Dict[str, Path],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import run_pipeline as rp
+    import src.run_pipeline as rp
 
     monkeypatch.chdir(isolated_env["root"])
     monkeypatch.setenv("SKIP_TRAINING", "True")
@@ -600,7 +600,7 @@ def test_f5_bva_placeholder_zero_revenue_sets_has_fundamental_zero(tmp_path: Pat
 
 
 def test_f5_bva_all_future_filings_returns_empty_not_leaked() -> None:
-    import run_pipeline as rp
+    import src.run_pipeline as rp
 
     class _FutureStorage:
         def get_all_fundamentals(self, syms):

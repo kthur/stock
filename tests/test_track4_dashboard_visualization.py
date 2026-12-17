@@ -10,7 +10,7 @@ import pytest
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
-_TRADING_SYS = _PROJECT_ROOT / "trading_system"
+_TRADING_SYS = _PROJECT_ROOT 
 if str(_TRADING_SYS) not in sys.path:
     sys.path.insert(0, str(_TRADING_SYS))
 
@@ -104,7 +104,7 @@ def _valid_artifact() -> dict:
 
 @pytest.fixture
 def isolated_paths(tmp_path, monkeypatch):
-    import trading_system.generate_report as gr
+    import src.generate_report as gr
 
     monkeypatch.setattr(gr, "OFFICIAL_30YEAR_BENCHMARK_PATH", tmp_path / "official.json")
     monkeypatch.setattr(gr, "PAPER_TRADING_REPORT_PATH", tmp_path / "paper.json")
@@ -113,7 +113,7 @@ def isolated_paths(tmp_path, monkeypatch):
 
 class TestTrack4DashboardVisualization:
     def test_missing_artifact_renders_unverified_state(self, isolated_paths):
-        from trading_system.generate_report import build_30year_benchmark_dashboard_html
+        from src.generate_report import build_30year_benchmark_dashboard_html
 
         html = build_30year_benchmark_dashboard_html(isolated_paths)
 
@@ -124,7 +124,7 @@ class TestTrack4DashboardVisualization:
             assert literal not in html
 
     def test_legacy_artifact_cannot_render_performance(self, isolated_paths):
-        from trading_system.generate_report import build_30year_benchmark_dashboard_html
+        from src.generate_report import build_30year_benchmark_dashboard_html
 
         legacy = {
             "portfolio_overall": {
@@ -162,7 +162,7 @@ class TestTrack4DashboardVisualization:
         ],
     )
     def test_verification_gate_rejects_untrusted_artifacts(self, isolated_paths, mutate):
-        from trading_system.generate_report import build_30year_benchmark_dashboard_html
+        from src.generate_report import build_30year_benchmark_dashboard_html
 
         data = _valid_artifact()
         mutate(data)
@@ -176,7 +176,7 @@ class TestTrack4DashboardVisualization:
         assert "12.34%" not in html
 
     def test_verified_artifact_renders_data_driven_metrics(self, isolated_paths):
-        from trading_system.generate_report import build_30year_benchmark_dashboard_html
+        from src.generate_report import build_30year_benchmark_dashboard_html
 
         (isolated_paths / "stock_universe_summary.json").write_text(
             json.dumps(_valid_artifact()), encoding="utf-8"
@@ -199,7 +199,7 @@ class TestTrack4DashboardVisualization:
             assert literal not in html
 
     def test_missing_fields_render_na_without_fabricated_values(self, isolated_paths):
-        from trading_system.generate_report import build_30year_benchmark_dashboard_html
+        from src.generate_report import build_30year_benchmark_dashboard_html
 
         data = _valid_artifact()
         data["portfolio_overall"].pop("sharpe_ratio")
@@ -219,7 +219,7 @@ class TestTrack4DashboardVisualization:
         assert "Pass Rate: 100%" not in html
 
     def test_paper_monitor_uses_report_values_only(self, isolated_paths):
-        from trading_system.generate_report import build_30year_benchmark_dashboard_html
+        from src.generate_report import build_30year_benchmark_dashboard_html
 
         (isolated_paths / "stock_universe_summary.json").write_text(
             json.dumps(_valid_artifact()), encoding="utf-8"
@@ -246,7 +246,7 @@ class TestTrack4DashboardVisualization:
         assert "17건" not in html
 
     def test_paper_monitor_absent_shows_no_data(self, isolated_paths):
-        from trading_system.generate_report import build_30year_benchmark_dashboard_html
+        from src.generate_report import build_30year_benchmark_dashboard_html
 
         (isolated_paths / "stock_universe_summary.json").write_text(
             json.dumps(_valid_artifact()), encoding="utf-8"
@@ -259,7 +259,7 @@ class TestTrack4DashboardVisualization:
         assert "99,999,687" not in html
 
     def test_renderer_source_has_no_legacy_performance_literals(self):
-        import trading_system.generate_report as gr
+        import src.generate_report as gr
 
         source = inspect.getsource(gr.build_30year_benchmark_dashboard_html)
         for literal in _LEGACY_LITERALS:

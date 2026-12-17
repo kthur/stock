@@ -43,7 +43,7 @@ import pytest
 # Ensure project root and trading_system are on path
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
-sys.path.insert(0, str(ROOT_DIR / "trading_system"))
+sys.path.insert(0, str(ROOT_DIR ))
 
 from src.risk.dynamic_regime_leverage_allocator import (
     VERSION_PHASE191 as VERSION_F942,
@@ -481,7 +481,7 @@ class TestMilestone2AllocationR183(unittest.TestCase):
             self.assertTrue(p_src.exists(), f"Source file missing: {p_src}")
             mod_path = rel_path[:-3].replace("/", ".")
             m1 = importlib.import_module(mod_path)
-            m2 = importlib.import_module(f"trading_system.{mod_path}")
+            m2 = importlib.import_module(mod_path)
             self.assertIs(m1, m2, f"Dual-tree proxy identity breach in {rel_path}")
 
 

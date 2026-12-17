@@ -1,5 +1,5 @@
 """
-trading_system/scripts/empirical_challenger1_measurements.py
+scripts/empirical_challenger1_measurements.py
 
 Generates exact numerical measurements for Challenger 1 (Alpha & Risk)
 empirical verification and handoff report.
@@ -9,13 +9,10 @@ import math
 import os
 import sys
 
-# Ensure repository root and trading_system are on sys.path
-_repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+# Ensure repository root is on sys.path
+_repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if _repo_root not in sys.path:
     sys.path.insert(0, _repo_root)
-_ts_path = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-if _ts_path not in sys.path:
-    sys.path.insert(0, _ts_path)
 
 if sys.stdout.encoding != 'utf-8':
     try:

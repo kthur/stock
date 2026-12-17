@@ -83,7 +83,7 @@ class StrategyRegistry:
         import sys
         from pathlib import Path
 
-        # Add trading_system root to sys.path if not present
+        # Add repository root to sys.path if not present
         cur_file = Path(__file__).resolve()
         ts_dir = str(cur_file.parent.parent.parent)
         if ts_dir not in sys.path:

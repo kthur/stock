@@ -26,7 +26,7 @@ from pathlib import Path
 
 # Ensure project roots are on sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -114,7 +114,7 @@ class TestPhase109KernelBypass(unittest.TestCase):
         primary_path = PROJECT_ROOT / "src" / "broker" / "kernel_bypass_transport.py"
         self.assertTrue(primary_path.exists(), "Primary file must exist at src/broker/kernel_bypass_transport.py")
         m1 = importlib.import_module("src.broker.kernel_bypass_transport")
-        m2 = importlib.import_module("trading_system.src.broker.kernel_bypass_transport")
+        m2 = importlib.import_module("src.broker.kernel_bypass_transport")
         self.assertIs(m1, m2, "Primary and mirrored modules must resolve to identical module object")
 
     # -----------------------------------------------------------------------

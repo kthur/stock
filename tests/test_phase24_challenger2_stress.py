@@ -517,7 +517,7 @@ class TestBenchmarkEngineStressAndTriPathSynchronization:
         Path 3 must contain Path 1 content at the top, preserving Phase 23 archive.
         """
         p1 = Path("reports/quant_benchmark_comparison_phase24.md")
-        p2 = Path("trading_system/result/quant_benchmark_comparison_phase24.md")
+        p2 = Path("result/quant_benchmark_comparison_phase24.md")
         p3 = Path("reports/quant_benchmark_comparison.md")
 
         assert p1.exists(), f"{p1} missing"

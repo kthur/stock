@@ -389,7 +389,7 @@ class TestMirrorIntegrityAndEdgeCases:
         root_path = Path("src/ai/graph_granger_causality.py")
         assert root_path.exists(), f"Missing {root_path}"
         m1 = importlib.import_module("src.ai.graph_granger_causality")
-        m2 = importlib.import_module("trading_system.src.ai.graph_granger_causality")
+        m2 = importlib.import_module("src.ai.graph_granger_causality")
         assert m1 is m2, "Dual-tree proxy identity mismatch for graph_granger_causality.py"
 
     def test_dual_tree_import_equivalence(self):

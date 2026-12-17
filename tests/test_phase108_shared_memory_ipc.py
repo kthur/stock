@@ -28,7 +28,7 @@ from typing import List
 
 # Ensure project roots are on sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -139,7 +139,7 @@ class TestPhase108SharedMemoryIPC(unittest.TestCase):
         primary_path = PROJECT_ROOT / "src" / "core" / "shared_memory_ring_buffer.py"
         self.assertTrue(primary_path.exists(), "Primary file must exist")
         m1 = importlib.import_module("src.core.shared_memory_ring_buffer")
-        m2 = importlib.import_module("trading_system.src.core.shared_memory_ring_buffer")
+        m2 = importlib.import_module("src.core.shared_memory_ring_buffer")
         self.assertIs(m1, m2, "Primary and mirrored modules must resolve to identical module object")
 
     # -----------------------------------------------------------------------

@@ -22,7 +22,7 @@ from src.persistence.database import StockPriceDB
 from src.risk.risk_manager import CrisisDetector
 from scripts.verify_30year_stock_universe_backtest import StockUniverse30YearVerifier
 from scripts.verify_dual_tree_parity import DualTreeParityVerifier
-import generate_report
+import src.generate_report as generate_report
 
 from .conftest import (
     PROJECT_ROOT,
@@ -151,7 +151,7 @@ def test_pair_f4_f5_pipeline_oms_allocator_macro_regime_and_lagged_fundamentals(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Pair F4 x F5: Real EnsembleScoringEngine + UPA + ExecutionOMSEngine + PIT lagged fundamentals."""
-    import run_pipeline as rp
+    import src.run_pipeline as rp
 
     monkeypatch.chdir(isolated_env["root"])
     monkeypatch.setenv("SKIP_TRAINING", "1")
@@ -232,7 +232,7 @@ def test_pair_f4_f5_pipeline_oms_allocator_macro_regime_and_lagged_fundamentals(
         patch.object(rp.OnDevicePredictionModel, "predict_lead_lag", return_value=ll_df.copy()),
         patch.object(rp.VCPSurgePredictor, "load_models", return_value=None),
         patch.object(rp.VCPSurgePredictor, "predict", return_value=pd.DataFrame({"symbol": symbols, "vcp_ml_score": [0.5] * 4})),
-        patch("generate_report.main", return_value=None),
+        patch("src.generate_report.main", return_value=None),
     ):
         res_df, _ = rp.execute_prediction_pipeline()
 

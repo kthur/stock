@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -51,7 +51,7 @@ class TestPhase122HawkesAlpha:
         f1 = PROJECT_ROOT / "src" / "ai" / "hawkes_cross_excitation_alpha_engine.py"
         assert f1.exists(), f"File {f1} does not exist"
         m1 = importlib.import_module("src.ai.hawkes_cross_excitation_alpha_engine")
-        m2 = importlib.import_module("trading_system.src.ai.hawkes_cross_excitation_alpha_engine")
+        m2 = importlib.import_module("src.ai.hawkes_cross_excitation_alpha_engine")
         assert m1 is m2, "Dual-tree proxy mismatch for hawkes_cross_excitation_alpha_engine.py"
 
     def test_tc03_market_node_resolution(self):

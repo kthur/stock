@@ -91,7 +91,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/uv
-          key: ${{ runner.os }}-uv-${{ hashFiles('trading_system/requirements.lock') }}
+          key: ${{ runner.os }}-uv-${{ hashFiles('requirements.lock') }}
           restore-keys: |
             ${{ runner.os }}-uv-
 
@@ -99,7 +99,7 @@ jobs:
         run: |
           uv python install 3.12
           uv venv --python 3.12 .venv
-          uv pip sync trading_system/requirements.lock
+          uv pip sync requirements.lock
           uv pip install --python .venv/bin/python --index-url https://download.pytorch.org/whl/cpu torch==2.12.1
 
       - name: Get current date
@@ -110,7 +110,7 @@ jobs:
         uses: actions/cache@v4
         id: db-cache
         with:
-          path: trading_system/stock_prices.db
+          path: stock_prices.db
           key: stock-prices-db-${{ matrix.target }}-${{ steps.date.outputs.date }}
           restore-keys: |
             stock-prices-db-${{ matrix.target }}-
@@ -120,7 +120,7 @@ jobs:
         uses: actions/cache@v4
         id: indicators-cache
         with:
-          path: trading_system/market_indicators.db
+          path: market_indicators.db
           key: market-indicators-db-${{ matrix.target }}-${{ steps.date.outputs.date }}
           restore-keys: |
             market-indicators-db-${{ matrix.target }}-
@@ -130,7 +130,7 @@ jobs:
         uses: actions/cache@v4
         id: models-cache
         with:
-          path: trading_system/models
+          path: models
           key: ai-models-${{ matrix.target }}-${{ steps.date.outputs.date }}
           restore-keys: |
             ai-models-${{ matrix.target }}-
@@ -162,7 +162,7 @@ jobs:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
-          .venv/bin/python trading_system/run_pipeline.py 2>&1
+          .venv/bin/python -m src.run_pipeline 2>&1
 
       - name: Write Step Summary
         if: always()
@@ -181,8 +181,8 @@ jobs:
           echo "| Run ID | [${{ github.run_id }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### 📁 생성된 모델 수" >> $GITHUB_STEP_SUMMARY
-          if [ -d "trading_system/models" ]; then
-            COUNT=$(ls -1 trading_system/models | wc -l)
+          if [ -d "models" ]; then
+            COUNT=$(ls -1 models | wc -l)
             echo "학습 완료 후 총 **${COUNT}**개의 모델 파일이 디렉토리에 저장되어 캐싱되었습니다." >> $GITHUB_STEP_SUMMARY
           else
             echo "⚠️ 모델 폴더가 생성되지 않았습니다." >> $GITHUB_STEP_SUMMARY

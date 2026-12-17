@@ -525,8 +525,8 @@ class TestAdversarialBenchmarkDeliverables:
     def test_four_report_paths_synchronization(self):
         """Verify all 4 markdown report files exist, are non-empty, and contain required tables."""
         p1 = Path("reports/quant_benchmark_comparison_phase45.md")
-        p2 = Path("trading_system/result/quant_benchmark_comparison_phase45.md")
-        p3 = Path("trading_system/reports/quant_benchmark_comparison_phase45.md")
+        p2 = Path("result/quant_benchmark_comparison_phase45.md")
+        p3 = Path("reports/quant_benchmark_comparison_phase45.md")
         p_canon = Path("reports/quant_benchmark_comparison.md")
 
         for p in [p1, p2, p3, p_canon]:

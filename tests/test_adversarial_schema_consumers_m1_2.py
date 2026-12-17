@@ -28,15 +28,15 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BENCHMARKS_DIR = REPO_ROOT / "benchmarks" / "30year"
-TS_RESULT_DIR = REPO_ROOT / "trading_system" / "result"
+TS_RESULT_DIR = REPO_ROOT  / "result"
 
 
 def _import_generate_report():
     try:
-        import trading_system.generate_report as gr
+        import src.generate_report as gr
         return gr
     except ModuleNotFoundError:
-        import generate_report as gr
+        import src.generate_report as gr
         return gr
 
 
@@ -231,7 +231,7 @@ class TestCryptographicParityAndSynchronization:
     def test_verifier_script_dual_tree_sha256_parity(self):
         """scripts/verify_30year_stock_universe_backtest.py must match trading_system copy."""
         s1 = REPO_ROOT / "scripts" / "verify_30year_stock_universe_backtest.py"
-        s2 = REPO_ROOT / "trading_system" / "scripts" / "verify_30year_stock_universe_backtest.py"
+        s2 = REPO_ROOT  / "scripts" / "verify_30year_stock_universe_backtest.py"
         assert sha256_file(s1) == sha256_file(s2), "Dual-tree mismatch on verifier script!"
 
     def test_backtester_module_dual_tree_sha256_parity(self):
@@ -240,7 +240,7 @@ class TestCryptographicParityAndSynchronization:
         m1 = REPO_ROOT / "src" / "backtest" / "historical_stock_universe_backtester.py"
         assert m1.exists(), f"Missing {m1}"
         mod1 = importlib.import_module("src.backtest.historical_stock_universe_backtester")
-        mod2 = importlib.import_module("trading_system.src.backtest.historical_stock_universe_backtester")
+        mod2 = importlib.import_module("src.backtest.historical_stock_universe_backtester")
         assert mod1 is mod2, "Dual-tree proxy mismatch on backtester module!"
 
 

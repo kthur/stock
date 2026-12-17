@@ -33,7 +33,7 @@ import numpy as np
 
 # Ensure project root is on sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -81,7 +81,7 @@ class TestPhase117DiffusionDenoiser(unittest.TestCase):
         p1 = PROJECT_ROOT / "src" / "ai" / "diffusion_denoiser_engine.py"
         self.assertTrue(p1.exists(), f"Missing primary path: {p1}")
         m1 = importlib.import_module("src.ai.diffusion_denoiser_engine")
-        m2 = importlib.import_module("trading_system.src.ai.diffusion_denoiser_engine")
+        m2 = importlib.import_module("src.ai.diffusion_denoiser_engine")
         self.assertIs(m1, m2, "Proxy identity mismatch between dual-tree modules!")
 
     def test_tc02_version_release_feature_metadata(self) -> None:

@@ -41,7 +41,7 @@ import pytest
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 _BENCHMARK_DIR = _PROJECT_ROOT / "benchmarks" / "30year"
-_RESULT_DIR = _PROJECT_ROOT / "trading_system" / "result"
+_RESULT_DIR = _PROJECT_ROOT  / "result"
 
 
 def test_tc01_benchmark_files_exist_in_both_directories():
@@ -271,7 +271,7 @@ def test_tc21_phase148_150_feature_attribution_integration():
 
 def test_tc22_independent_verifier_assertions_pass_both_dirs():
     """TC22: Independent verifier 39/39 assertions PASS with exit code 0 across both benchmark directories."""
-    for d in ["benchmarks/30year", "trading_system/result"]:
+    for d in ["benchmarks/30year", "result"]:
         cmd = [sys.executable, str(_PROJECT_ROOT / "scripts" / "verify_30year_stock_universe_backtest.py"), "--result-dir", d, "--strict"]
         res = subprocess.run(cmd, capture_output=True, text=True)
         assert res.returncode == 0, f"Verifier failed for {d}:\n{res.stdout}\n{res.stderr}"

@@ -605,7 +605,7 @@ def generate_phase11_markdown_report(
     md.append("| **M1: F64.2 Dodecagonal ($\\alpha=12.0$) Hyperbolic Deadband** | `src/ai/factor_suppression.py` | $S_{12}(z) = z \\cdot [1 - \\tanh((\\delta_{\\text{noise}} / (|z|+\\epsilon))^{12})]$ | **+0.65%** | +0.11 | -0.04% | -0.5% | -0.2 bps | Zero leakage ($< 10^{-7}$) non-breakout noise attenuation in $|z| \\le 0.010$ |")
     md.append("| **M2: F65.1 Quantum Relative Entropy Barycenter & Super-EVaR** | `src/risk/unified_portfolio_allocator.py` | Von Neumann / Umegaki-Bregman quantum relative entropy mirror descent barycenter & Super-EVaR coherent risk measure bounds | **+0.55%** | +0.10 | -0.04% | -0.3% | -0.1 bps | Quantum information geometric multi-model fusion strictly bounding EVaR with 12th-degree super-safety headroom |")
     md.append("| **M2: F65.2 Deep Hawkes L3 Process & 95% ATS Darkpool Preemption** | `src/core/fast_lob_engine.py`, `src/execution/oms_engine.py`, `src/execution/smart_order_router.py` | Deep Hawkes order arrival process, 95% ATS dark allocation, 0.01 maker floor, 90% anti-gaming MinQty & -0.50*spread*(h-0.30) preemptive shading | **+0.25%** | +0.05 | -0.01% | -0.1% | -0.1 bps | Stepping back against toxic order arrival spikes and capturing maximum darkpool half-spread rebates |")
-    md.append("| **M3: F66 Phase 11 Quantitative Verification Engine** | `trading_system/scripts/benchmark_phase11_quant_performance.py` | 5-market 15-metric rigorous benchmarking, automated markdown report generation & multi-path synchronization | **+0.00%** | +0.00 | -0.00% | -0.0% | -0.0 bps | Comprehensive validation framework ensuring mathematical integrity across F63-F65 implementations |")
+    md.append("| **M3: F66 Phase 11 Quantitative Verification Engine** | `scripts/benchmark_phase11_quant_performance.py` | 5-market 15-metric rigorous benchmarking, automated markdown report generation & multi-path synchronization | **+0.00%** | +0.00 | -0.00% | -0.0% | -0.0 bps | Comprehensive validation framework ensuring mathematical integrity across F63-F65 implementations |")
     md.append(f"| **Total Compound Enhancement (Phase 11 Singularity)** | *All Core Modules* | **Integrated System Architecture (v18 Production Master)** | **+{delta_net:.2f}%p** | **+{delta_sharpe:.2f}** | **+{delta_mdd:.2f}%p** | **{delta_turn:.1f}%p** | **{delta_fric:.1f} bps** | **Total Compound Phase 11 Singularity Alpha Enhancement** |")
     md.append("")
     md.append("---")
@@ -651,7 +651,7 @@ def main():
     # 3 canonical paths to sync
     report_paths = [
         Path("reports/quant_benchmark_comparison_phase11.md"),
-        Path("trading_system/result/quant_benchmark_comparison_phase11.md"),
+        Path("result/quant_benchmark_comparison_phase11.md"),
     ]
 
     if args.output:

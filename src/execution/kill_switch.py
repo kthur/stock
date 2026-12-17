@@ -11,7 +11,7 @@
 - ``TradeExecutor.execute`` → 매수/매도 신규 실행 차단 (포지션 청산 지시는 ``force_liquidate=True``로만 허용)
 - 파이프라인 검증 단계에서 상태 로그 기록
 
-활성화 상태는 ``trading_system/kill_switch_state.json`` 에 기록되어 운영자가 원인을 추적할 수 있다.
+활성화 상태는 ``kill_switch_state.json`` 에 기록되어 운영자가 원인을 추적할 수 있다.
 """
 
 from __future__ import annotations
@@ -24,23 +24,16 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-_PROJECT_ROOT = Path(__file__).resolve().parents[2]  # trading_system/
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
 KILL_SWITCH_FILE = _PROJECT_ROOT / "KILL_SWITCH"
-WORKSPACE_KILL_SWITCH_FILE = _PROJECT_ROOT.parent / "KILL_SWITCH"
+WORKSPACE_KILL_SWITCH_FILE = _PROJECT_ROOT / "KILL_SWITCH"
 STATE_FILE = _PROJECT_ROOT / "kill_switch_state.json"
 
 _TRUTHY = {"1", "true", "yes", "on"}
 
 
 def _candidate_files() -> list[Path]:
-    here = Path(__file__).resolve()
-    paths = [
-        KILL_SWITCH_FILE,
-        WORKSPACE_KILL_SWITCH_FILE,
-        _PROJECT_ROOT / "trading_system" / "KILL_SWITCH",
-    ]
-    if len(here.parents) > 3:
-        paths.append(here.parents[3] / "KILL_SWITCH")
+    paths = [KILL_SWITCH_FILE]
     return list({p.resolve() for p in paths})
 
 

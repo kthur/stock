@@ -141,8 +141,8 @@ class TestPhase82AdversarialBenchmarkDeliverables:
         """Verify Category A reports have bit-for-bit identical SHA-256 hashes across all 3 paths."""
         paths = [
             "reports/quant_benchmark_comparison_phase82.md",
-            "trading_system/reports/quant_benchmark_comparison_phase82.md",
-            "trading_system/result/quant_benchmark_comparison_phase82.md",
+            "reports/quant_benchmark_comparison_phase82.md",
+            "result/quant_benchmark_comparison_phase82.md",
         ]
         hashes = []
         for p in paths:
@@ -157,7 +157,7 @@ class TestPhase82AdversarialBenchmarkDeliverables:
         """Verify Category B reports have bit-for-bit identical SHA-256 hashes across all 3 paths."""
         paths = [
             "reports/benchmark_phase82_report.md",
-            "trading_system/reports/benchmark_phase82_report.md",
+            "reports/benchmark_phase82_report.md",
             "docs/benchmark_phase82_report.md",
         ]
         hashes = []

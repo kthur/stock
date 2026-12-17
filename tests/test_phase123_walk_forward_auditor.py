@@ -17,7 +17,7 @@ import pandas as pd
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -53,7 +53,7 @@ class TestPhase123WalkForwardAuditor:
         f1 = PROJECT_ROOT / "src" / "analysis" / "walk_forward_validation_framework.py"
         assert f1.exists(), f"File {f1} does not exist"
         m1 = importlib.import_module("src.analysis.walk_forward_validation_framework")
-        m2 = importlib.import_module("trading_system.src.analysis.walk_forward_validation_framework")
+        m2 = importlib.import_module("src.analysis.walk_forward_validation_framework")
         assert m1 is m2, "Proxy identity mismatch for walk_forward_validation_framework.py"
 
     def test_tc03_dual_tree_sha256_parity_auditor(self):
@@ -62,7 +62,7 @@ class TestPhase123WalkForwardAuditor:
         f1 = PROJECT_ROOT / "src" / "analysis" / "survivorship_bias_auditor.py"
         assert f1.exists(), f"File {f1} does not exist"
         m1 = importlib.import_module("src.analysis.survivorship_bias_auditor")
-        m2 = importlib.import_module("trading_system.src.analysis.survivorship_bias_auditor")
+        m2 = importlib.import_module("src.analysis.survivorship_bias_auditor")
         assert m1 is m2, "Proxy identity mismatch for survivorship_bias_auditor.py"
 
     def test_tc04_package_exports(self):

@@ -41,7 +41,7 @@ import pytest
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
-TRADING_SYS_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYS_DIR = PROJECT_ROOT 
 if str(TRADING_SYS_DIR) not in sys.path:
     sys.path.insert(0, str(TRADING_SYS_DIR))
 
@@ -645,7 +645,7 @@ class TestTier1FeatureCoverage:
 
     def test_tc032_f965_synthetic_rows_zero_native_int_trading_system_json(self):
         """TC032 [F965 / M3]: Invariant: synthetic_rows == 0 strictly typed as native Python int in trading_system/result/."""
-        status_file = PROJECT_ROOT / "trading_system" / "result" / "status.json"
+        status_file = PROJECT_ROOT  / "result" / "status.json"
         if status_file.exists():
             with open(status_file, "r", encoding="utf-8") as f:
                 data = json.load(f)
@@ -659,7 +659,7 @@ class TestTier1FeatureCoverage:
     def test_tc033_f965_sha256_sync_status_json(self):
         """TC033 [F965 / M3]: 100% SHA-256 match of status.json across benchmark and trading_system directories."""
         p1 = PROJECT_ROOT / "benchmarks" / "30year" / "status.json"
-        p2 = PROJECT_ROOT / "trading_system" / "result" / "status.json"
+        p2 = PROJECT_ROOT  / "result" / "status.json"
         if p1.exists() and p2.exists():
             assert _compute_sha256(p1) == _compute_sha256(p2)
         else:
@@ -668,7 +668,7 @@ class TestTier1FeatureCoverage:
     def test_tc034_f965_sha256_sync_stock_universe_summary(self):
         """TC034 [F965 / M3]: 100% SHA-256 match of stock_universe_summary.json across directories."""
         p1 = PROJECT_ROOT / "benchmarks" / "30year" / "stock_universe_summary.json"
-        p2 = PROJECT_ROOT / "trading_system" / "result" / "stock_universe_summary.json"
+        p2 = PROJECT_ROOT  / "result" / "stock_universe_summary.json"
         if p1.exists() and p2.exists():
             assert _compute_sha256(p1) == _compute_sha256(p2)
         else:
@@ -764,7 +764,7 @@ class TestTier1FeatureCoverage:
             assert p1.exists(), f"Missing {p1}"
             mod_name = rel[:-3].replace("/", ".")
             m1 = importlib.import_module(f"src.{mod_name}")
-            m2 = importlib.import_module(f"trading_system.src.{mod_name}")
+            m2 = importlib.import_module(f"src.{mod_name}")
             assert m1 is m2, f"Proxy identity mismatch in {rel}"
 
     def test_tc044_f967_zero_content_mismatches(self):
@@ -1377,7 +1377,7 @@ class TestTier3CrossFeatureInteractions:
     def test_tc114_interaction_f964_benchmark_elevation_and_f965_invariant_sync(self):
         """TC114: Elevated benchmark metrics (F964) synchronized across dual benchmark directories (F965)."""
         p1 = PROJECT_ROOT / "benchmarks" / "30year" / "status.json"
-        p2 = PROJECT_ROOT / "trading_system" / "result" / "status.json"
+        p2 = PROJECT_ROOT  / "result" / "status.json"
         assert p1.exists()
         if p2.exists():
             with open(p1, "r", encoding="utf-8") as f1, open(p2, "r", encoding="utf-8") as f2:
@@ -1404,7 +1404,7 @@ class TestTier3CrossFeatureInteractions:
 
     def test_tc118_interaction_f966_dashboard_size_and_f967_dual_tree_parity(self):
         """TC118: Dashboard generator generate_report.py maintains dual-tree mirror structure."""
-        p1 = PROJECT_ROOT / "trading_system" / "generate_report.py"
+        p1 = PROJECT_ROOT  / "generate_report.py"
         assert p1.exists()
 
     def test_tc119_interaction_f967_dual_tree_parity_and_f968_production_certification(self):

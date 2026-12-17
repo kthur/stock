@@ -28,8 +28,8 @@ import pytest
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 DIR_BENCHMARKS = PROJECT_ROOT / "benchmarks" / "30year"
-DIR_RESULT = PROJECT_ROOT / "trading_system" / "result"
-DIR_RESULT_30YEAR = PROJECT_ROOT / "trading_system" / "result" / "30year"
+DIR_RESULT = PROJECT_ROOT  / "result"
+DIR_RESULT_30YEAR = PROJECT_ROOT  / "result" / "30year"
 
 TRI_DIRECTORIES = [DIR_BENCHMARKS, DIR_RESULT, DIR_RESULT_30YEAR]
 

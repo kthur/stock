@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from trading_system.generate_report import (
+from src.generate_report import (
     _parse_simple_strategy,
     build_strategy_health_monitor_html,
     build_tab_status_banner,

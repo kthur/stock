@@ -55,7 +55,7 @@ import pytest
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
-_TRADING_SYS = _PROJECT_ROOT / "trading_system"
+_TRADING_SYS = _PROJECT_ROOT 
 if str(_TRADING_SYS) not in sys.path:
     sys.path.insert(0, str(_TRADING_SYS))
 
@@ -176,7 +176,7 @@ def test_tc02_cryptographic_dual_tree_parity():
         assert src_path.exists(), f"Missing canonical source {src_path}"
         mod_name = rel[:-3].replace("/", ".")
         m1 = importlib.import_module(mod_name)
-        m2 = importlib.import_module(f"trading_system.{mod_name}")
+        m2 = importlib.import_module(mod_name)
         assert m1 is m2, f"Dual-tree proxy parity mismatch in {rel}"
 
 

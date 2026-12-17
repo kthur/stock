@@ -1,5 +1,5 @@
 r"""
-trading_system/scripts/benchmark_phase119_gat_latency_determinism.py
+scripts/benchmark_phase119_gat_latency_determinism.py
 ===================================================================
 Standalone Empirical Benchmark and Determinism Verification Harness
 for TemporalGATLeadLagForecaster (Feature F565, Phase 119 Milestone 1).

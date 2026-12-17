@@ -1,5 +1,5 @@
 """
-trading_system/scripts/benchmark_phase117_quant_performance.py
+scripts/benchmark_phase117_quant_performance.py
 ==============================================================
 Phase 117 Quantitative Alpha Enhancement & Continuous Deep Microstructure Benchmark Engine.
 Release R133 / v124 Production Master.
@@ -43,7 +43,7 @@ while cur != cur.parent:
 else:
     PROJECT_ROOT = Path(".").resolve()
 
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -414,13 +414,13 @@ def run_benchmark_and_generate_reports():
     # Write Category A reports (3 canonical paths + aux compatibility paths)
     category_a_paths = [
         os.path.join(REPO_ROOT, "reports", "benchmark_phase117_quant_performance.md"),
-        os.path.join(REPO_ROOT, "trading_system", "reports", "benchmark_phase117_quant_performance.md"),
+        os.path.join(REPO_ROOT, "reports", "benchmark_phase117_quant_performance.md"),
         os.path.join(REPO_ROOT, "docs", "reports", "benchmark_phase117_quant_performance.md"),
         os.path.join(REPO_ROOT, "reports", "quant_benchmark_comparison_phase117.md"),
-        os.path.join(REPO_ROOT, "trading_system", "reports", "quant_benchmark_comparison_phase117.md"),
+        os.path.join(REPO_ROOT, "reports", "quant_benchmark_comparison_phase117.md"),
         os.path.join(REPO_ROOT, "docs", "reports", "quant_benchmark_comparison_phase117.md"),
         os.path.join(REPO_ROOT, "reports", "benchmark_phase117_report.md"),
-        os.path.join(REPO_ROOT, "trading_system", "reports", "benchmark_phase117_report.md"),
+        os.path.join(REPO_ROOT, "reports", "benchmark_phase117_report.md"),
         os.path.join(REPO_ROOT, "docs", "reports", "benchmark_phase117_report.md"),
     ]
     for p_path in category_a_paths:
@@ -434,7 +434,7 @@ def run_benchmark_and_generate_reports():
     # Write Category B reports (3 canonical JSON paths)
     category_b_paths = [
         os.path.join(REPO_ROOT, "reports", "benchmark_phase117_quant_performance.json"),
-        os.path.join(REPO_ROOT, "trading_system", "reports", "benchmark_phase117_quant_performance.json"),
+        os.path.join(REPO_ROOT, "reports", "benchmark_phase117_quant_performance.json"),
         os.path.join(REPO_ROOT, "docs", "reports", "benchmark_phase117_quant_performance.json"),
     ]
     for p_path in category_b_paths:

@@ -56,15 +56,15 @@ import pandas as pd
 def _resolve_repo_root() -> Path:
     here = Path(__file__).resolve()
     for cand in here.parents:
-        if (cand / "src").is_dir() and (cand / "trading_system").is_dir():
+        if (cand / "src").is_dir() and (cand / "pyproject.toml").is_file():
             return cand
     return here.parent.parent.parent
 
 
 PROJECT_ROOT = _resolve_repo_root()
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT
 
-for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
+for p in (str(PROJECT_ROOT),):
     if p not in sys.path:
         sys.path.insert(0, p)
 

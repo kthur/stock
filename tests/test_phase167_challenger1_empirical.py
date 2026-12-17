@@ -36,7 +36,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 BENCHMARKS_DIR = PROJECT_ROOT / "benchmarks" / "30year"
-RESULT_DIR = PROJECT_ROOT / "trading_system" / "result"
+RESULT_DIR = PROJECT_ROOT  / "result"
 DASHBOARD_PATH = PROJECT_ROOT / "gh-pages" / "index.html"
 
 

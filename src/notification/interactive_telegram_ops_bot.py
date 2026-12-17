@@ -134,7 +134,7 @@ class InteractiveTelegramOpsBot:
             self.kill_switch_path = Path(kill_switch_path)
         else:
             base_dir = Path(__file__).resolve().parent.parent.parent
-            self.kill_switch_path = base_dir / "trading_system" / "kill_switch_state.json"
+            self.kill_switch_path = base_dir / "kill_switch_state.json"
 
         # Engine integration handles
         self.oms_engine = oms_engine

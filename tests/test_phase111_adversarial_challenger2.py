@@ -35,7 +35,7 @@ import numpy as np
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = REPO_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = REPO_ROOT 
 
 for p in (str(REPO_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:

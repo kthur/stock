@@ -31,8 +31,8 @@ import pytest
 _REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
-if os.path.join(_REPO_ROOT, "trading_system") not in sys.path:
-    sys.path.insert(0, os.path.join(_REPO_ROOT, "trading_system"))
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 # Phase 190 Module Imports
 from src.risk.hyperbolic_optimal_transport_allocator import (

@@ -185,14 +185,14 @@ class TestMultiPathFileSynchronization:
 
     CANONICAL_PATHS = [
         REPO_ROOT / "reports" / "quant_benchmark_comparison_phase8.md",
-        REPO_ROOT / "trading_system" / "result" / "quant_benchmark_comparison_phase8.md",
-        REPO_ROOT / "trading_system" / "reports" / "quant_benchmark_comparison_phase8.md",
+        REPO_ROOT  / "result" / "quant_benchmark_comparison_phase8.md",
+        REPO_ROOT  / "reports" / "quant_benchmark_comparison_phase8.md",
     ]
 
     def test_cli_execution_and_file_synchronization_sha256(self):
         """Execute benchmark script via CLI and verify all 3 destination files exist and are byte-level identical."""
         python_exe = sys.executable
-        script_path = REPO_ROOT / "trading_system" / "scripts" / "benchmark_phase8_quant_performance.py"
+        script_path = REPO_ROOT  / "scripts" / "benchmark_phase8_quant_performance.py"
 
         # Execute CLI
         cmd = [str(python_exe), str(script_path), "--markets", "ALL"]
@@ -230,7 +230,7 @@ class TestMultiPathFileSynchronization:
         """Test script resilience when the target output directory does not yet exist.
         The script must create missing directories automatically without throwing FileNotFoundError."""
         python_exe = sys.executable
-        script_path = REPO_ROOT / "trading_system" / "scripts" / "benchmark_phase8_quant_performance.py"
+        script_path = REPO_ROOT  / "scripts" / "benchmark_phase8_quant_performance.py"
 
         temp_test_dir = REPO_ROOT / "test_scratch_phase8_nested" / "sub_dir"
         if temp_test_dir.exists():

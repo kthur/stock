@@ -596,7 +596,7 @@ class TestPhase165EmpiricalStress(unittest.TestCase):
             self.assertTrue(os.path.exists(src_path), f"Missing {src_path}")
             mod_name = rf[:-3].replace("/", ".")
             m1 = importlib.import_module(mod_name)
-            m2 = importlib.import_module(f"trading_system.{mod_name}")
+            m2 = importlib.import_module(mod_name)
             self.assertIs(m1, m2, f"Dual-tree proxy breach for {rf}")
 
     def test_tc40_end_to_end_allocation_cycle_latency_sub_20ms(self):

@@ -36,7 +36,7 @@ import numpy as np
 
 # Ensure project root and trading_system are on sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -127,7 +127,7 @@ class TestPhase120RiemannianManifold(unittest.TestCase):
         path_primary = PROJECT_ROOT / "src" / "risk" / "riemannian_manifold_portfolio_allocator.py"
         self.assertTrue(path_primary.exists(), f"Primary missing: {path_primary}")
         m1 = importlib.import_module("src.risk.riemannian_manifold_portfolio_allocator")
-        m2 = importlib.import_module("trading_system.src.risk.riemannian_manifold_portfolio_allocator")
+        m2 = importlib.import_module("src.risk.riemannian_manifold_portfolio_allocator")
         self.assertIs(m1, m2, "Dual-tree proxy divergence detected!")
 
     def test_tc03_enums_integrity(self) -> None:

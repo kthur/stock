@@ -398,7 +398,7 @@ class TestCombinatorialMarketSubsets:
 def test_standalone_cli_invariant_runner():
     """Standalone runner verifying CLI invocation and file persistence."""
     python_exe = sys.executable
-    script = str(REPO_ROOT / "trading_system" / "scripts" / "benchmark_phase8_quant_performance.py")
+    script = str(REPO_ROOT  / "scripts" / "benchmark_phase8_quant_performance.py")
     cmd = [python_exe, script, "--markets", "ALL"]
     proc = subprocess.run(cmd, cwd=str(REPO_ROOT), capture_output=True, text=True, encoding="utf-8")
     assert proc.returncode == 0, f"Benchmark script failed: {proc.stderr}"

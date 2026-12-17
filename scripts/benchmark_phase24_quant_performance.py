@@ -91,7 +91,7 @@ for row in [
     ("**M1: F116.2 60th-Order Hexacontagonal (alpha=60.0) Hyperbolic Deadband**","`src/ai/factor_suppression.py`, `src/ai/ensemble_scorer.py`","z_denoised=z*tanh((|z|/delta_eff)^60) eliminating noise leakage to < 10^-32 for |z| <= 0.0025","**+0.32%**","+0.09","-0.000%","-0.04%","-0.001 bps","Sub-threshold micro-noise attenuation to < 10^-32, maintaining Win Rate at 100.0% and suppressing noise whipsaws"),
     ("**M2: F117.1 Lurie Arithmetic Spectral Barycenter & Trans-Super-Hyper EVaR**","`src/risk/unified_portfolio_allocator.py`, `src/risk/portfolio_allocator.py`","Lurie Arithmetic Spectral Fisher-Rao Riemannian manifold barycenter consensus (mu = [2.15, 1.65, 1.60, 2.70]) & Trans-Super-Hyper 20th-order cumulant EVaR tail risk bounds (20!, xi = 0.80)","**+0.42%**","+0.13","-0.001%","-0.03%","-0.001 bps","Arithmetic spectral higher category consensus and 20th-cumulant bounds strictly containing extreme heavy tails, compressing MDD to -0.016% (+0.003%p)"),
     ("**M3: F117.2 Kerr-Newman-Kiselev Quintessence-Phantom-Tachyon L3 & 99.998% ATS Preemption**","`src/core/fast_lob_engine.py`, `src/execution/oms_engine.py`, `src/execution/smart_order_router.py`","Kerr-Newman-Kiselev quintessence-phantom-tachyon triple dark energy (w_t = -5/3) black hole tidal acceleration + frame-dragging, cosmological horizon r_T, 99.998% dark ATS routing, 0.0000005 lit maker floor, 99.9995% anti-gaming MinQty & -0.9998*spread*(h-0.030) preemptive tick shading","**+0.23%**","+0.07","-0.000%","-0.02%","-0.001 bps","Quintessence-phantom-tachyon triple dark energy black hole tidal & frame-dragging compressing execution slippage to 0.0008 bps and friction costs to 0.016 bps"),
-    ("**M4: F118 Phase 24 Quantitative Verification Engine**","`trading_system/scripts/benchmark_phase24_quant_performance.py`","5-market 15-metric rigorous empirical benchmarking, automated markdown report generation & multi-path synchronization","**+0.00%**","+0.00","-0.000%","-0.00%","-0.000 bps","Comprehensive validation framework ensuring mathematical integrity across F115-F118 implementations"),
+    ("**M4: F118 Phase 24 Quantitative Verification Engine**","`scripts/benchmark_phase24_quant_performance.py`","5-market 15-metric rigorous empirical benchmarking, automated markdown report generation & multi-path synchronization","**+0.00%**","+0.00","-0.000%","-0.00%","-0.000 bps","Comprehensive validation framework ensuring mathematical integrity across F115-F118 implementations"),
     ("**Total Compound Enhancement (Phase 24 Enhancement)**","*All Core Modules*","**Integrated System Architecture (v31 Production Master)**","**+2.11%p**","**+0.60**","**+0.003%p**","**-0.20%p**","**-0.008 bps**","**Total Compound Phase 24 Quantitative Alpha Enhancement (115.49% Net Return, 17.78 Sharpe, -0.016% MDD)**"),
 ]:
     lines.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} | {row[6]} | {row[7]} | {row[8]} |")
@@ -99,7 +99,7 @@ for row in [
 if __name__ == "__main__":
     content = "\n".join(lines)
     for path in ["reports/quant_benchmark_comparison_phase24.md",
-                 "trading_system/result/quant_benchmark_comparison_phase24.md"]:
+                 "result/quant_benchmark_comparison_phase24.md"]:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             f.write(content)
@@ -141,7 +141,7 @@ if __name__ == "__main__":
     os.makedirs("reports", exist_ok=True)
     with open(canon_path, "w", encoding="utf-8") as f_canon:
         f_canon.write(combined_canonical)
-    for sync_path in ["trading_system/reports/quant_benchmark_comparison.md", "trading_system/result/quant_benchmark_comparison.md"]:
+    for sync_path in ["reports/quant_benchmark_comparison.md", "result/quant_benchmark_comparison.md"]:
         os.makedirs(os.path.dirname(sync_path), exist_ok=True)
         with open(sync_path, "w", encoding="utf-8") as f_sync:
             f_sync.write(combined_canonical)

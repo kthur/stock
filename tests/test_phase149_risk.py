@@ -90,7 +90,7 @@ class TestPhase149RiskArchitecture(unittest.TestCase):
             src_path = os.path.abspath(os.path.join(os.path.dirname(__file__), f"../src/risk/{mod}.py"))
             self.assertTrue(os.path.exists(src_path), f"Missing source file: {src_path}")
             m1 = importlib.import_module(f"src.risk.{mod}")
-            m2 = importlib.import_module(f"trading_system.src.risk.{mod}")
+            m2 = importlib.import_module(f"src.risk.{mod}")
             self.assertIs(m1, m2, f"Dual-tree proxy parity mismatch for {mod}")
 
     def test_tc03_complete_alias_tree(self):

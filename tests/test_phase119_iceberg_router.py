@@ -38,7 +38,7 @@ import numpy as np
 
 # Ensure project root and trading_system are on sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -110,7 +110,7 @@ class TestPhase119AdaptiveIcebergRouter(unittest.TestCase):
         import importlib
         self.assertTrue(self.root_file.exists(), f"Missing root file: {self.root_file}")
         m1 = importlib.import_module("src.execution.adaptive_iceberg_pegged_router")
-        m2 = importlib.import_module("trading_system.src.execution.adaptive_iceberg_pegged_router")
+        m2 = importlib.import_module("src.execution.adaptive_iceberg_pegged_router")
         self.assertIs(m1, m2, "Dual-tree proxy identity mismatch")
         self.assertGreater(len(self.root_file.read_bytes()), 5000, "File size suspiciously small.")
 

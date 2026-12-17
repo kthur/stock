@@ -27,19 +27,19 @@ from typing import Any, Dict, List, Optional, Set, Tuple, Union
 import numpy as np
 import pandas as pd
 
-# Ensure repository root and trading_system are on sys.path
+# Ensure repository root is on sys.path
 def _resolve_repo_root() -> Path:
     here = Path(__file__).resolve()
     for cand in here.parents:
-        if (cand / "src").is_dir() and (cand / "trading_system").is_dir():
+        if (cand / "src").is_dir() and (cand / "pyproject.toml").is_file():
             return cand
     return here.parent.parent.parent
 
 
 PROJECT_ROOT = _resolve_repo_root()
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT
 
-for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
+for p in (str(PROJECT_ROOT),):
     if p not in sys.path:
         sys.path.insert(0, p)
 
@@ -960,7 +960,7 @@ class Historical30YrAnalytics:
         summary_payload: Dict[str, Any],
         annual_df: pd.DataFrame,
         crisis_df: pd.DataFrame,
-        output_dir: Union[str, Path] = "trading_system/result",
+        output_dir: Union[str, Path] = "result",
     ) -> Dict[str, Path]:
         """
         Exports all 4 canonical artifacts into output_dir:

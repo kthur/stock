@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -51,7 +51,7 @@ class TestPhase122DiffusionVolatility:
         f1 = PROJECT_ROOT / "src" / "ai" / "diffusion_volatility_surface_forecaster.py"
         assert f1.exists(), f"File {f1} does not exist"
         m1 = importlib.import_module("src.ai.diffusion_volatility_surface_forecaster")
-        m2 = importlib.import_module("trading_system.src.ai.diffusion_volatility_surface_forecaster")
+        m2 = importlib.import_module("src.ai.diffusion_volatility_surface_forecaster")
         assert m1 is m2, "Dual-tree proxy mismatch for diffusion_volatility_surface_forecaster.py"
 
     def test_tc03_market_profile_resolution(self):

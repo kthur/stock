@@ -21,7 +21,7 @@ from src.data_layer.earnings_data import compute_regulatory_filing_lag
 from src.data_layer.indicator_storage import MarketIndicatorStorage
 from src.risk.risk_manager import CrisisDetector
 from scripts.verify_dual_tree_parity import DualTreeParityVerifier
-import generate_report
+import src.generate_report as generate_report
 
 from .conftest import (
     CORE_5_MARKETS,
@@ -40,7 +40,7 @@ def _run_seeded_offline_pipeline(
     sandbox: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> pd.DataFrame:
-    import run_pipeline as rp
+    import src.run_pipeline as rp
 
     db_path = sandbox / "market_indicators.db"
     price_db_path = sandbox / "stock_prices.db"
@@ -111,7 +111,7 @@ def _run_seeded_offline_pipeline(
         patch.object(rp.OnDevicePredictionModel, "predict_lead_lag", return_value=ll_df.copy()),
         patch.object(rp.VCPSurgePredictor, "load_models", return_value=None),
         patch.object(rp.VCPSurgePredictor, "predict", return_value=pd.DataFrame({"symbol": symbols, "vcp_ml_score": [0.5] * 4})),
-        patch("generate_report.main", return_value=None),
+        patch("src.generate_report.main", return_value=None),
     ):
         res_df, _ = rp.execute_prediction_pipeline()
 
@@ -180,7 +180,7 @@ def test_s3_all_src_coupled_phase_benchmarks_zero_repo_mutation_gate(tmp_path: P
     """S3: Execute all 9 src.*-coupled benchmark_phase scripts isolated and assert zero repo mutation & parity."""
     watched_dirs = [
         PROJECT_ROOT / "reports",
-        PROJECT_ROOT / "trading_system" / "reports",
+        PROJECT_ROOT / "result",
         PROJECT_ROOT / "scripts",
     ]
     before = {
@@ -196,7 +196,7 @@ def test_s3_all_src_coupled_phase_benchmarks_zero_repo_mutation_gate(tmp_path: P
         assert len(list(out["sandbox_root"].rglob(f"*phase{phase}*.json"))) >= 1
 
     proc119 = subprocess.run(
-        [sys.executable, str(PROJECT_ROOT / "trading_system" / "scripts" / "benchmark_phase119_gat_latency_determinism.py")],
+        [sys.executable, str(PROJECT_ROOT / "scripts" / "benchmark_phase119_gat_latency_determinism.py")],
         cwd=str(PROJECT_ROOT),
         capture_output=True,
         text=True,

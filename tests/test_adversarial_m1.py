@@ -102,7 +102,7 @@ def test_strategy_file_lists_parity():
     print(f"  [OK] Release upload contains {len(release_files)} entries including lstm_predictions.txt.")
 
     # Check split rename loop
-    rename_match = re.search(r"mkdir -p trading_system/result_split[\s\S]*?for f in ([^;]+); do", content)
+    rename_match = re.search(r"mkdir -p result_split[\s\S]*?for f in ([^;]+); do", content)
     assert rename_match, "Rename split loop not found in pipeline.yml"
     rename_files = rename_match.group(1).replace("\\\n", " ").replace("\\", " ").split()
     assert "lstm_predictions" in rename_files, "lstm_predictions missing from Rename loop"
@@ -145,8 +145,7 @@ def test_merge_simulation_resilience():
                 shutil.copy(f, res_dir / f.name)
 
         # Import merge_predictions functions and run
-        sys.path.insert(0, str(Path("trading_system").resolve()))
-        import merge_predictions
+        import src.merge_predictions as merge_predictions
         target_dirs = merge_predictions.discover_target_markets(ts_dir, res_dir)
         assert len(target_dirs) >= 2, f"Expected at least 2 discovered target dirs, got {target_dirs}"
         

@@ -327,7 +327,7 @@ class TestToolingAndMirrorIntegrity:
         """Verify that trading_system/scripts/tune_hyperparams.py imports cleanly without NameError."""
         import importlib
         try:
-            mod = importlib.import_module("trading_system.scripts.tune_hyperparams")
+            mod = importlib.import_module("scripts.tune_hyperparams")
             assert hasattr(mod, "_resolve_model_dir"), "Missing _resolve_model_dir function"
         except NameError as ne:
             pytest.fail(f"VULNERABILITY: tune_hyperparams.py has NameError: {ne} (likely missing 'Optional' import)")
@@ -338,7 +338,7 @@ class TestToolingAndMirrorIntegrity:
         """Verify that all tuned_params_*.json and tuned_params.json files in models/
         are identical to trading_system/models/ bit-for-bit (or semantically equivalent)."""
         root_models = REPO_ROOT / "models"
-        ts_models = REPO_ROOT / "trading_system" / "models"
+        ts_models = REPO_ROOT  / "models"
 
         primary_files = list(root_models.glob("tuned_params*.json"))
         assert len(primary_files) >= 6, f"Expected at least 6 tuned_params files, found {len(primary_files)}"

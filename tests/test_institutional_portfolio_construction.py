@@ -197,7 +197,7 @@ class TestUnifiedPortfolioAllocatorEndToEnd:
 
 class TestReportPortfolioParsing:
     def test_parse_portfolio_with_shares_and_lot(self):
-        from generate_report import parse_portfolio_allocation
+        from src.generate_report import parse_portfolio_allocation
         mock_text = (
             "=== Portfolio Allocation Recommendations (Ensemble Kelly/Sharpe Optimized) ===\n"
             "Date: 2026-09-02 18:30\n"

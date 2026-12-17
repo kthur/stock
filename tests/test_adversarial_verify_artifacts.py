@@ -307,7 +307,7 @@ def test_cli_strict_mode_exit_code_on_failure():
     with tempfile.TemporaryDirectory() as empty_dir:
         cmd = [
             sys.executable,
-            "trading_system/scripts/verify_gha_artifacts.py",
+            "scripts/verify_gha_artifacts.py",
             "--result-dir", empty_dir,
             "--gh-pages-dir", empty_dir,
             "--strict"
@@ -327,7 +327,7 @@ def test_cli_json_mode_output():
     with tempfile.TemporaryDirectory() as empty_dir:
         cmd = [
             sys.executable,
-            "trading_system/scripts/verify_gha_artifacts.py",
+            "scripts/verify_gha_artifacts.py",
             "--result-dir", empty_dir,
             "--gh-pages-dir", empty_dir,
             "--json"

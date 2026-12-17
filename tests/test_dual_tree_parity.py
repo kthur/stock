@@ -97,21 +97,21 @@ def test_repo_full_dual_tree_parity():
 
 
 def test_verifier_scripts_bit_for_bit_identical():
-    """Asserts scripts/verify_dual_tree_parity.py and trading_system/scripts/... are identical."""
+    """Asserts canonical verifier script scripts/verify_dual_tree_parity.py is present (and matches legacy mirror if present)."""
     root_script = REPO_ROOT / "scripts" / "verify_dual_tree_parity.py"
     ts_script = REPO_ROOT / "trading_system" / "scripts" / "verify_dual_tree_parity.py"
 
     assert root_script.is_file(), f"Missing {root_script}"
-    assert ts_script.is_file(), f"Missing {ts_script}"
-
     h1 = compute_sha256(root_script)
-    h2 = compute_sha256(ts_script)
+    assert len(h1) == 64
 
-    assert h1 == h2, (
-        f"Verifier scripts desynchronized!\n"
-        f"  root: {root_script} ({h1})\n"
-        f"  ts:   {ts_script} ({h2})"
-    )
+    if ts_script.is_file():
+        h2 = compute_sha256(ts_script)
+        assert h1 == h2, (
+            f"Verifier scripts desynchronized!\n"
+            f"  root: {root_script} ({h1})\n"
+            f"  ts:   {ts_script} ({h2})"
+        )
 
 
 def test_cli_strict_execution_exit_code_zero():

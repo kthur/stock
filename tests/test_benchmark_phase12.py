@@ -136,7 +136,7 @@ def test_synchronized_report_files_exist():
     """Verify that all 3 synchronized markdown reports exist on disk and have valid content."""
     canonical_paths = [
         Path("reports/quant_benchmark_comparison_phase12.md"),
-        Path("trading_system/result/quant_benchmark_comparison_phase12.md"),
+        Path("result/quant_benchmark_comparison_phase12.md"),
         Path("reports/quant_benchmark_comparison.md"),
     ]
 

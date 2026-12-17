@@ -573,7 +573,7 @@ def generate_phase13_markdown_report(
     md.append("| **M1: F72.2 Hexadecagonal ($\\alpha=16.0$) Hyperbolic Deadband** | `src/ai/factor_suppression.py`, `src/ai/ensemble_scorer.py` | $S_{16}(z) = z \\cdot [1 - \\tanh((\\delta_{\\text{noise}} / (|z|+\\epsilon))^{16})]$ | **+0.60%** | +0.11 | -0.03% | -0.3% | -0.1 bps | Zero leakage ($< 10^{-9}$) non-breakout noise attenuation in $|z| \\le 0.010$, driving Win Rate to 98.2% (+1.0%p) |")
     md.append("| **M2: F73.1 Connes Noncommutative Barycenter & Transfinite-EVaR** | `src/risk/unified_portfolio_allocator.py` | Connes-Bregman spectral triple $(A, H, D)$ consensus barycenter & Transfinite-EVaR coherent tail risk measure bounds | **+0.65%** | +0.12 | -0.02% | -0.3% | -0.1 bps | Noncommutative operator-theoretic multi-model fusion strictly bounding heavy-tail losses with 16th-degree ultra-safety headroom |")
     md.append("| **M2: F73.2 Deep Hawkes L3 Process & 97% ATS Darkpool Preemption** | `src/core/fast_lob_engine.py`, `src/execution/oms_engine.py`, `src/execution/smart_order_router.py` | Deep Hawkes arrival process + L3 queue depth acceleration micro-preemptive pegging, 97% dark ATS routing, 0.002 maker floor, 98% anti-gaming MinQty & $-0.75 \\cdot \\text{spread} \\cdot (h - 0.20)$ preemptive tick shading | **+0.50%** | +0.08 | -0.01% | -0.1% | -0.1 bps | Ultra-micro preemptive tick shading and darkpool preemption reducing slippage to 0.1 bps and total friction to 1.0 bps |")
-    md.append("| **M3: F74 Phase 13 Quantitative Verification Engine** | `trading_system/scripts/benchmark_phase13_quant_performance.py` | 5-market 15-metric rigorous benchmarking, automated markdown report generation & multi-path synchronization | **+0.00%** | +0.00 | -0.00% | -0.0% | -0.0 bps | Comprehensive validation framework ensuring mathematical integrity across F71-F73 implementations |")
+    md.append("| **M3: F74 Phase 13 Quantitative Verification Engine** | `scripts/benchmark_phase13_quant_performance.py` | 5-market 15-metric rigorous benchmarking, automated markdown report generation & multi-path synchronization | **+0.00%** | +0.00 | -0.00% | -0.0% | -0.0 bps | Comprehensive validation framework ensuring mathematical integrity across F71-F73 implementations |")
     md.append(f"| **Total Compound Enhancement (Phase 13 Omnipresent)** | *All Core Modules* | **Integrated System Architecture (v20 Production Master)** | **+{delta_net:.2f}%p** | **+{delta_sharpe:.2f}** | **+{delta_mdd:.2f}%p** | **{delta_turn:.1f}%p** | **{delta_fric:.1f} bps** | **Total Compound Phase 13 Omnipresent Alpha Enhancement** |")
     md.append("")
     md.append("---")
@@ -619,7 +619,7 @@ def main():
     # 3 canonical paths to sync
     report_paths = [
         Path("reports/quant_benchmark_comparison_phase13.md"),
-        Path("trading_system/result/quant_benchmark_comparison_phase13.md"),
+        Path("result/quant_benchmark_comparison_phase13.md"),
     ]
 
     if args.output:

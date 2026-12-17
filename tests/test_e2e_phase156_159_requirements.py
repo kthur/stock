@@ -41,7 +41,7 @@ import pytest
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
-TRADING_SYS_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYS_DIR = PROJECT_ROOT 
 if str(TRADING_SYS_DIR) not in sys.path:
     sys.path.insert(0, str(TRADING_SYS_DIR))
 
@@ -1172,7 +1172,7 @@ class TestTier1FeatureCoverage:
             assert p_src.exists(), f"Missing {p_src}"
             mod_name = rel[:-3].replace("/", ".")
             m1 = importlib.import_module(f"src.{mod_name}")
-            m2 = importlib.import_module(f"trading_system.src.{mod_name}")
+            m2 = importlib.import_module(f"src.{mod_name}")
             assert m1 is m2, f"Proxy identity mismatch in {rel}"
 
     def test_tc98_f779_dashboard_html_size_under_500kb(self):

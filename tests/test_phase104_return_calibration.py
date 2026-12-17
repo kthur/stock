@@ -31,7 +31,7 @@ import pandas as pd
 
 # Setup sys.path for repository root and trading_system
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -51,7 +51,7 @@ from src.pipeline.prediction_reporter import (
     save_strategy_predictions_report,
     save_ensemble_predictions_report,
 )
-from generate_report import parse_ensemble
+from src.generate_report import parse_ensemble
 
 
 class TestPhase104RealisticReturnCalibration(unittest.TestCase):

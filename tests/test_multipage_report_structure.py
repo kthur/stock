@@ -49,10 +49,10 @@ CANONICAL_37_PANEL_IDS = [
 @pytest.fixture(scope="module", autouse=True)
 def ensure_reports_generated():
     """Ensure all 7 static pages exist in gh-pages/ before running tests."""
-    from trading_system.generate_report import main as generate_report_main
+    from src.generate_report import main as generate_report_main
     all_exist = all((GH_PAGES_DIR / p).exists() for p in EXPECTED_PAGES)
     if not all_exist:
-        generate_report_main(["--result-dir", "trading_system/result", "--out", str(GH_PAGES_DIR / "index.html")])
+        generate_report_main(["--result-dir", "result", "--out", str(GH_PAGES_DIR / "index.html")])
 
 
 def test_1_all_7_static_files_exist():

@@ -445,8 +445,8 @@ class TestBenchmarkPhase96AdversarialPerturbations:
         # Category B (Comparison reports)
         cat_b_paths = [
             "reports/quant_benchmark_comparison_phase96.md",
-            "trading_system/reports/quant_benchmark_comparison_phase96.md",
-            "trading_system/result/quant_benchmark_comparison_phase96.md",
+            "reports/quant_benchmark_comparison_phase96.md",
+            "result/quant_benchmark_comparison_phase96.md",
         ]
         b_hashes = [get_sha256(p) for p in cat_b_paths]
         assert len(set(b_hashes)) == 1, f"Category B hashes do not match: {b_hashes}"
@@ -454,7 +454,7 @@ class TestBenchmarkPhase96AdversarialPerturbations:
         # Category A (Benchmark reports)
         cat_a_paths = [
             "reports/benchmark_phase96_report.md",
-            "trading_system/reports/benchmark_phase96_report.md",
+            "reports/benchmark_phase96_report.md",
             "docs/benchmark_phase96_report.md",
         ]
         a_hashes = [get_sha256(p) for p in cat_a_paths]

@@ -202,7 +202,7 @@ def test_r2_bear_sell_threshold():
 # F3: Trailing Stop (R3)
 def test_r3_no_stop_loss_trigger():
     """R3: watermark/drawdown check does not trigger stop if loss is within ATR limits."""
-    from trading_system import StockTradingSystem
+    from src.trading_system import StockTradingSystem
     system = StockTradingSystem(initial_cash=1000000)
 
     # Set active position mock properties: entry=100, ATR=2, highest=115, current=112
@@ -215,7 +215,7 @@ def test_r3_no_stop_loss_trigger():
 
 def test_r3_stop_loss_trigger():
     """R3: trailing stop triggers SELL signal when drawdown exceeds ATR threshold."""
-    from trading_system import StockTradingSystem
+    from src.trading_system import StockTradingSystem
     from src.core.strategy_engine import TradeSignal
     system = StockTradingSystem(initial_cash=1000000)
 
@@ -228,7 +228,7 @@ def test_r3_stop_loss_trigger():
 
 def test_r3_high_watermark_update():
     """R3: watermark updates when price hits new highs."""
-    from trading_system import StockTradingSystem
+    from src.trading_system import StockTradingSystem
     system = StockTradingSystem(initial_cash=1000000)
 
     system.portfolio.add_position("AAPL", 100, 100.0)
@@ -242,7 +242,7 @@ def test_r3_high_watermark_update():
 
 def test_r3_multiple_symbols_stop():
     """R3: system tracks watermarks and trailing stops independently for multiple symbols."""
-    from trading_system import StockTradingSystem
+    from src.trading_system import StockTradingSystem
     from src.core.strategy_engine import TradeSignal
     system = StockTradingSystem(initial_cash=1000000)
 
@@ -267,7 +267,7 @@ def test_r3_multiple_symbols_stop():
 
 def test_r3_stop_loss_after_rebound():
     """R3: stop loss triggers correctly after a rebound and subsequent drop."""
-    from trading_system import StockTradingSystem
+    from src.trading_system import StockTradingSystem
     from src.core.strategy_engine import TradeSignal
     system = StockTradingSystem(initial_cash=1000000)
     system.portfolio.add_position("AAPL", 100, 100.0)
@@ -526,7 +526,7 @@ def test_r2_extreme_regime_transition():
 # F3: Trailing Stop
 def test_r3_atr_zero():
     """R3 boundary: ATR=0 is handled gracefully (defaults to no trailing stop or fixed stop)."""
-    from trading_system import StockTradingSystem
+    from src.trading_system import StockTradingSystem
     system = StockTradingSystem(initial_cash=1000000)
     system.portfolio.add_position("AAPL", 100, 100.0)
     system.portfolio.positions["AAPL"].highest_price = 110.0
@@ -537,7 +537,7 @@ def test_r3_atr_zero():
 
 def test_r3_price_zero():
     """R3 boundary: current price of 0 triggers trailing stop immediately."""
-    from trading_system import StockTradingSystem
+    from src.trading_system import StockTradingSystem
     from src.core.strategy_engine import TradeSignal
     system = StockTradingSystem(initial_cash=1000000)
     system.portfolio.add_position("AAPL", 100, 100.0)
@@ -548,7 +548,7 @@ def test_r3_price_zero():
 
 def test_r3_no_active_position():
     """R3 boundary: check trailing stop for non-existent holding returns None."""
-    from trading_system import StockTradingSystem
+    from src.trading_system import StockTradingSystem
     system = StockTradingSystem(initial_cash=1000000)
 
     signal = system._check_trailing_stop("AAPL", 150.0, atr=2.0)
@@ -556,7 +556,7 @@ def test_r3_no_active_position():
 
 def test_r3_high_watermark_lower_than_entry():
     """R3 boundary: high watermark is initialized to entry price if market immediately falls."""
-    from trading_system import StockTradingSystem
+    from src.trading_system import StockTradingSystem
     system = StockTradingSystem(initial_cash=1000000)
 
     # Entry price 100. Immediate drop to 95. Watermark should be 100.
@@ -567,7 +567,7 @@ def test_r3_high_watermark_lower_than_entry():
 
 def test_r3_atr_extreme_large():
     """R3 boundary: extremely high ATR value makes stop loss boundary mathematically unreachable."""
-    from trading_system import StockTradingSystem
+    from src.trading_system import StockTradingSystem
     system = StockTradingSystem(initial_cash=1000000)
     system.portfolio.add_position("AAPL", 100, 100.0)
     system.portfolio.positions["AAPL"].highest_price = 110.0
@@ -694,7 +694,7 @@ def test_r1_r2_combination():
 
 def test_r2_r3_combination():
     """F2 + F3: bear regime switches sell_threshold lower, interacting with trailing stop to exit safely."""
-    from trading_system import StockTradingSystem
+    from src.trading_system import StockTradingSystem
     from src.core.strategy_engine import TradeSignal
     system = StockTradingSystem(initial_cash=1000000)
 
@@ -716,7 +716,7 @@ def test_r2_r3_combination():
 def test_r3_r4_combination():
     """F3 + F4: screener filters stock list, which is then traded, tracking trailing stops independently."""
     from src.analysis.screener import StockScreener
-    from trading_system import StockTradingSystem
+    from src.trading_system import StockTradingSystem
     from src.core.strategy_engine import TradeSignal
 
     screener = StockScreener(min_volume=100000)
@@ -799,7 +799,7 @@ def test_tier4_screener_to_portfolio_optimization():
     """Tier 4: end-to-end workflow covering Screener -> Optimization -> Trading -> Trailing Stop checks."""
     from src.analysis.screener import StockScreener
     from src.analysis.backtest import BacktestEngine
-    from trading_system import StockTradingSystem
+    from src.trading_system import StockTradingSystem
 
     # 1. Screen
     screener = StockScreener(min_volume=500000)
@@ -848,7 +848,7 @@ def test_tier4_multi_strategy_dashboard_sync():
 
 def test_tier4_volatile_market_trailing_stop_onslaught():
     """Tier 4: verify trailing stop handles highly volatile feeds with large ATR peaks correctly."""
-    from trading_system import StockTradingSystem
+    from src.trading_system import StockTradingSystem
     system = StockTradingSystem()
     system.portfolio.add_position("AAPL", 100, 100.0)
 
@@ -869,7 +869,7 @@ def test_tier4_volatile_market_trailing_stop_onslaught():
 
 def test_tier4_end_to_end_trading_session():
     """Tier 4: sets up complete StockTradingSystem with R1-R5 components active for a full simulated session."""
-    from trading_system import StockTradingSystem
+    from src.trading_system import StockTradingSystem
     from src.analysis.screener import StockScreener
     from src.core.strategy_engine import TradeSignal
 

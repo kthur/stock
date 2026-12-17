@@ -6,7 +6,7 @@ Verifies prediction pipeline outputs for 5 markets (SP500, NASDAQ, RUSSELL2000, 
 across all 31 multi-factor strategies.
 
 Usage:
-    python trading_system/scripts/verify_gha_artifacts.py --result-dir trading_system/result --gh-pages-dir gh-pages
+    python scripts/verify_gha_artifacts.py --result-dir result --gh-pages-dir gh-pages
 """
 
 from __future__ import annotations
@@ -707,7 +707,7 @@ def generate_step_summary(report: PipelineVerificationReport) -> str:
 
 def main():
     parser = argparse.ArgumentParser(description="Verify pipeline outputs and GitHub Pages artifacts.")
-    parser.add_argument("--result-dir", type=str, default="trading_system/result", help="Path to result directory")
+    parser.add_argument("--result-dir", type=str, default="result", help="Path to result directory")
     parser.add_argument("--gh-pages-dir", type=str, default="gh-pages", help="Path to gh-pages directory")
     parser.add_argument("--strict", action="store_true", help="Exit with code 1 if verification fails")
     parser.add_argument("--json", action="store_true", help="Output JSON report")

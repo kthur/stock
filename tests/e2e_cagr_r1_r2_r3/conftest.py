@@ -23,7 +23,7 @@ from src.backtest.historical_stock_universe_pipeline import (
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT
 
 CORE_5_MARKETS: List[str] = ["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"]
 CANONICAL_4_SECTORS: List[str] = ["Technology", "Financials", "Healthcare", "Industrials"]
@@ -198,7 +198,7 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Dict[str, P
 
 def run_isolated_phase_benchmark(phase: int, sandbox_dir: Path) -> Dict[str, Any]:
     """
-    Execute trading_system/scripts/benchmark_phase{phase}_quant_performance.py inside
+    Execute scripts/benchmark_phase{phase}_quant_performance.py inside
     an isolated sandbox_dir by redirecting PROJECT_ROOT and TRADING_SYSTEM_DIR so
     no tracked files under d:\\Finance\\code\\stock are mutated.
     """
@@ -218,8 +218,7 @@ def run_isolated_phase_benchmark(phase: int, sandbox_dir: Path) -> Dict[str, Any
 
     (sandbox_root / "scripts").mkdir(parents=True, exist_ok=True)
     (sandbox_root / "docs" / "reports").mkdir(parents=True, exist_ok=True)
-    (sandbox_root / "trading_system" / "reports").mkdir(parents=True, exist_ok=True)
-    (sandbox_root / "trading_system" / "result").mkdir(parents=True, exist_ok=True)
+    (sandbox_root / "result").mkdir(parents=True, exist_ok=True)
 
     mod_name = f"_isolated_benchmark_phase{phase}"
     spec = importlib.util.spec_from_file_location(mod_name, str(script_path))
@@ -230,7 +229,7 @@ def run_isolated_phase_benchmark(phase: int, sandbox_dir: Path) -> Dict[str, Any
     try:
         spec.loader.exec_module(mod)
         mod.PROJECT_ROOT = sandbox_root  # type: ignore[attr-defined]
-        mod.TRADING_SYSTEM_DIR = sandbox_root / "trading_system"  # type: ignore[attr-defined]
+        mod.TRADING_SYSTEM_DIR = sandbox_root  # type: ignore[attr-defined]
 
         if hasattr(mod, "run_benchmark_and_generate_reports"):
             ret = mod.run_benchmark_and_generate_reports()

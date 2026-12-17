@@ -146,8 +146,8 @@ class TestPhase51AdversarialMicrostructureOMS:
         """Verify that Phase 51 benchmark markdown reports exist across all target paths."""
         paths = [
             "reports/quant_benchmark_comparison_phase51.md",
-            "trading_system/result/quant_benchmark_comparison_phase51.md",
-            "trading_system/reports/quant_benchmark_comparison_phase51.md",
+            "result/quant_benchmark_comparison_phase51.md",
+            "reports/quant_benchmark_comparison_phase51.md",
         ]
         for path in paths:
             assert os.path.exists(path), f"Report path {path} missing"

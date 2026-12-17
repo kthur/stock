@@ -40,7 +40,7 @@ import pandas as pd
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
-TRADING_SYS_DIR = os.path.join(PROJECT_ROOT, "trading_system")
+TRADING_SYS_DIR = PROJECT_ROOT
 if TRADING_SYS_DIR not in sys.path:
     sys.path.insert(0, TRADING_SYS_DIR)
 

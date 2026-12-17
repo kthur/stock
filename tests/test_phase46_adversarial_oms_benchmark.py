@@ -275,15 +275,15 @@ class TestPhase46BenchmarkAndDeliverablesAdversarial:
 
     def test_benchmark_script_runs_cleanly(self, tmp_path):
         """Verify the production benchmark script runs cleanly with code 0 in an isolated directory."""
-        script_path = os.path.abspath("d:/Finance/code/stock/trading_system/scripts/benchmark_phase46_quant_performance.py")
+        script_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "scripts", "benchmark_phase46_quant_performance.py"))
         cmd = [sys.executable, script_path]
         res = subprocess.run(cmd, capture_output=True, text=True, cwd=str(tmp_path))
         assert res.returncode == 0, f"Benchmark script failed:\nSTDOUT:\n{res.stdout}\nSTDERR:\n{res.stderr}"
         assert "All 7 Phase 46 targets PASSED" in res.stdout
         for rel_p in (
             "reports/quant_benchmark_comparison_phase46.md",
-            "trading_system/result/quant_benchmark_comparison_phase46.md",
-            "trading_system/reports/quant_benchmark_comparison_phase46.md",
+            "result/quant_benchmark_comparison_phase46.md",
+            "reports/quant_benchmark_comparison_phase46.md",
         ):
             assert (tmp_path / rel_p).exists(), f"Missing generated output in tmp_path: {rel_p}"
 
@@ -354,8 +354,8 @@ class TestPhase46BenchmarkAndDeliverablesAdversarial:
         """
         paths = [
             "reports/quant_benchmark_comparison_phase46.md",
-            "trading_system/result/quant_benchmark_comparison_phase46.md",
-            "trading_system/reports/quant_benchmark_comparison_phase46.md",
+            "result/quant_benchmark_comparison_phase46.md",
+            "reports/quant_benchmark_comparison_phase46.md",
         ]
 
         hashes = []

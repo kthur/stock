@@ -73,7 +73,7 @@ class TestPhase110ToxicityFilter:
         p1 = Path("src/core/intraday_toxicity_filter.py")
         assert p1.exists(), f"Missing canonical file: {p1}"
         m1 = importlib.import_module("src.core.intraday_toxicity_filter")
-        m2 = importlib.import_module("trading_system.src.core.intraday_toxicity_filter")
+        m2 = importlib.import_module("src.core.intraday_toxicity_filter")
         assert m1 is m2, "Proxy identity mismatch for intraday_toxicity_filter.py"
 
     def test_tc04_continuous_volume_bucketing(self):

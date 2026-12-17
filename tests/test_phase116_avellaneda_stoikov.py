@@ -32,7 +32,7 @@ import numpy as np
 
 # Ensure project roots are on sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -71,7 +71,7 @@ class TestPhase116AvellanedaStoikovController(unittest.TestCase):
         p1 = PROJECT_ROOT / "src" / "risk" / "avellaneda_stoikov_controller.py"
         self.assertTrue(p1.exists(), f"Primary path {p1} must exist")
         m1 = importlib.import_module("src.risk.avellaneda_stoikov_controller")
-        m2 = importlib.import_module("trading_system.src.risk.avellaneda_stoikov_controller")
+        m2 = importlib.import_module("src.risk.avellaneda_stoikov_controller")
         self.assertIs(m1, m2, "Dual-tree proxy mismatch for avellaneda_stoikov_controller.py")
 
     def test_tc02_version_metadata(self) -> None:

@@ -43,8 +43,8 @@ class TestProductionMasterVerification:
     @classmethod
     def setup_class(cls) -> None:
         cls.benchmarks_dir = PROJECT_ROOT / "benchmarks" / "30year"
-        cls.result_dir = PROJECT_ROOT / "trading_system" / "result"
-        cls.result_30year_dir = PROJECT_ROOT / "trading_system" / "result" / "30year"
+        cls.result_dir = PROJECT_ROOT / "result"
+        cls.result_30year_dir = PROJECT_ROOT / "result" / "30year"
         cls.dashboard_file = PROJECT_ROOT / "gh-pages" / "index.html"
 
     def test_benchmarks_30year_strict_all_39_assertions_pass(self) -> None:
@@ -60,24 +60,24 @@ class TestProductionMasterVerification:
         assert summary_dict["warning_checks"] == 0, f"Expected 0 warning checks, got {summary_dict['warning_checks']}"
 
     def test_trading_system_result_strict_all_39_assertions_pass(self) -> None:
-        """Verify all 39 assertions pass with 0 failures and 0 warnings in trading_system/result."""
+        """Verify all 39 assertions pass with 0 failures and 0 warnings in result."""
         passed, summary_dict = verify_stock_universe_backtest_results(
             result_dir=self.result_dir,
             strict=True,
         )
-        assert passed is True, "Verification failed for trading_system/result in strict mode"
+        assert passed is True, "Verification failed for result in strict mode"
         assert summary_dict["total_checks"] == 39, f"Expected 39 checks, got {summary_dict['total_checks']}"
         assert summary_dict["passed_checks"] == 39, f"Expected 39 passed checks, got {summary_dict['passed_checks']}"
         assert summary_dict["failed_checks"] == 0, f"Expected 0 failed checks, got {summary_dict['failed_checks']}"
         assert summary_dict["warning_checks"] == 0, f"Expected 0 warning checks, got {summary_dict['warning_checks']}"
 
     def test_trading_system_result_30year_strict_all_39_assertions_pass(self) -> None:
-        """Verify all 39 assertions pass with 0 failures and 0 warnings in trading_system/result/30year."""
+        """Verify all 39 assertions pass with 0 failures and 0 warnings in result/30year."""
         passed, summary_dict = verify_stock_universe_backtest_results(
             result_dir=self.result_30year_dir,
             strict=True,
         )
-        assert passed is True, "Verification failed for trading_system/result/30year in strict mode"
+        assert passed is True, "Verification failed for result/30year in strict mode"
         assert summary_dict["total_checks"] == 39, f"Expected 39 checks, got {summary_dict['total_checks']}"
         assert summary_dict["passed_checks"] == 39, f"Expected 39 passed checks, got {summary_dict['passed_checks']}"
         assert summary_dict["failed_checks"] == 0, f"Expected 0 failed checks, got {summary_dict['failed_checks']}"
@@ -436,8 +436,8 @@ def main() -> int:
     print("=" * 100)
 
     benchmarks_dir = PROJECT_ROOT / "benchmarks" / "30year"
-    result_dir = PROJECT_ROOT / "trading_system" / "result"
-    result_30year_dir = PROJECT_ROOT / "trading_system" / "result" / "30year"
+    result_dir = PROJECT_ROOT / "result"
+    result_30year_dir = PROJECT_ROOT / "result" / "30year"
     dashboard_file = PROJECT_ROOT / "gh-pages" / "index.html"
 
     print("\n[1/5] Verifying canonical directory: benchmarks/30year ...")
@@ -448,21 +448,21 @@ def main() -> int:
         return 1
     print(f"[PASS] benchmarks/30year: {s_bench.passed_checks}/{s_bench.total_checks} checks passed (0 fail, 0 warn)")
 
-    print("\n[2/5] Verifying mirrored directory: trading_system/result ...")
+    print("\n[2/5] Verifying mirrored directory: result ...")
     v_res = StockUniverse30YearVerifier(result_dir=result_dir, strict=True)
     s_res = v_res.verify_all()
     if not s_res.passed or s_res.failed_checks > 0 or s_res.warning_checks > 0:
-        print(f"[FAIL] trading_system/result verification failed: {s_res.failed_checks} failed, {s_res.warning_checks} warnings")
+        print(f"[FAIL] result verification failed: {s_res.failed_checks} failed, {s_res.warning_checks} warnings")
         return 1
-    print(f"[PASS] trading_system/result: {s_res.passed_checks}/{s_res.total_checks} checks passed (0 fail, 0 warn)")
+    print(f"[PASS] result: {s_res.passed_checks}/{s_res.total_checks} checks passed (0 fail, 0 warn)")
 
-    print("\n[3/5] Verifying nested mirrored directory: trading_system/result/30year ...")
+    print("\n[3/5] Verifying nested mirrored directory: result/30year ...")
     v_res30 = StockUniverse30YearVerifier(result_dir=result_30year_dir, strict=True)
     s_res30 = v_res30.verify_all()
     if not s_res30.passed or s_res30.failed_checks > 0 or s_res30.warning_checks > 0:
-        print(f"[FAIL] trading_system/result/30year verification failed: {s_res30.failed_checks} failed, {s_res30.warning_checks} warnings")
+        print(f"[FAIL] result/30year verification failed: {s_res30.failed_checks} failed, {s_res30.warning_checks} warnings")
         return 1
-    print(f"[PASS] trading_system/result/30year: {s_res30.passed_checks}/{s_res30.total_checks} checks passed (0 fail, 0 warn)")
+    print(f"[PASS] result/30year: {s_res30.passed_checks}/{s_res30.total_checks} checks passed (0 fail, 0 warn)")
 
     print("\n[4/5] Verifying dual-tree parity floor (>= 378 modules, 100% SHA-256 match) ...")
     from scripts.verify_dual_tree_parity import DualTreeParityVerifier

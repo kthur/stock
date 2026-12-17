@@ -45,7 +45,7 @@ jobs:
       timeout-minutes: 10
       run: |
         uv pip install --system --upgrade pip
-        if [ -f trading_system/requirements.lock ]; then uv pip install --system -r trading_system/requirements.lock; fi
+        if [ -f requirements.lock ]; then uv pip install --system -r requirements.lock; fi
         uv pip install --system pytest pytest-timeout pytest-xdist pytest-cov ruff mypy coverage bandit pip-audit pytest-github-actions-annotate-failures
         uv pip install --system --index-url https://download.pytorch.org/whl/cpu torch==2.12.1
 
@@ -54,7 +54,6 @@ jobs:
       if: success() || failure()
       continue-on-error: true
       timeout-minutes: 5
-      working-directory: trading_system
       run: |
         python -m mypy src --explicit-package-bases --ignore-missing-imports --warn-unused-configs --warn-redundant-casts --warn-return-any
 
@@ -64,7 +63,7 @@ jobs:
       continue-on-error: true
       timeout-minutes: 5
       run: |
-        ruff check trading_system/src
+        ruff check src
 
     - name: Security audit (bandit)
       id: security
@@ -72,7 +71,7 @@ jobs:
       continue-on-error: true
       timeout-minutes: 5
       run: |
-        bandit -r trading_system/src -ll
+        bandit -r src -ll
 
     - name: Dependency vulnerability audit (pip-audit)
       id: audit
@@ -80,7 +79,7 @@ jobs:
       continue-on-error: true
       timeout-minutes: 5
       run: |
-        pip-audit -r trading_system/requirements.lock --desc on || true
+        pip-audit -r requirements.lock --desc on || true
 
     - name: Run unit tests
       id: test
@@ -90,7 +89,7 @@ jobs:
       env:
         STOCK_PRICE_FRESHNESS_DAYS: none
         HISTORICAL_OFFLINE: "1"
-        PYTHONPATH: trading_system:trading_system/src:.
+        PYTHONPATH: .:src
       run: |
         python -m pytest tests/ -v -n auto --dist=loadscope --timeout=300 \
           --ignore=tests/e2e_cagr_r1_r2_r3 \
@@ -107,7 +106,7 @@ jobs:
           --ignore-glob='tests/*challenger*.py' \
           --ignore-glob='tests/test_phase*.py' \
           -k "not (test_r3_global_outperformer_screener or test_r4_dash_callbacks or test_optuna_tuning_runs_and_saves_params or test_tune_strategy_1_regression or test_market_specific_params_loading_all_5_markets or test_vcp_predictor_market_params_loading or test_training_saving_loading_prediction or test_prediction_model_unified_8d_lstm_mh_wiring_and_zero_mismatch_warnings or test_high_dimensional_scalability_and_latency or test_benchmark_orthogonalization_latency or test_optuna_purged_embargoed_gap or test_fundamentals_stress_edge_cases or test_screener_predictions_not_identical or test_bear_regime_ensemble or test_oms_gate7_krx_hurdle_and_price_limit or test_continuous_45_58_breadth_ramp_and_sustained_high_vol_classification or test_strict_pit_global_markets_zero_synthetic_and_multi_horizon_eval or test_m2_asset_level_alpha_hurdle_rule or test_m2_dynamic_us_tech_expansion_tilt_and_kosdaq_cap)" \
-          --cov=trading_system/src --cov-report=term --cov-report=xml:coverage.xml
+          --cov=src --cov-report=term --cov-report=xml:coverage.xml
 
     - name: Generate coverage report
       if: always()

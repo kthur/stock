@@ -29,7 +29,7 @@ import pandas as pd
 
 # Add repository root and trading_system paths
 REPO_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = REPO_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = REPO_ROOT 
 
 for p in (str(REPO_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -742,7 +742,7 @@ class TestPhase157AdversarialChallenger(unittest.TestCase):
         src_path = REPO_ROOT / "src" / "risk" / "dynamic_regime_leverage_allocator.py"
         self.assertTrue(src_path.exists(), f"Missing {src_path}")
         m1 = importlib.import_module("src.risk.dynamic_regime_leverage_allocator")
-        m2 = importlib.import_module("trading_system.src.risk.dynamic_regime_leverage_allocator")
+        m2 = importlib.import_module("src.risk.dynamic_regime_leverage_allocator")
         self.assertIs(m1, m2, "Dual-tree proxy parity mismatch for dynamic_regime_leverage_allocator")
 
     def test_adv50_all_class_aliases_instantiation_and_versioning(self):

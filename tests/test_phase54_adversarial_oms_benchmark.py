@@ -149,8 +149,8 @@ class TestPhase54AdversarialMicrostructureOMS:
         """Verify that Phase 54 benchmark markdown reports exist across all target paths."""
         paths = [
             "reports/quant_benchmark_comparison_phase54.md",
-            "trading_system/result/quant_benchmark_comparison_phase54.md",
-            "trading_system/reports/quant_benchmark_comparison_phase54.md",
+            "result/quant_benchmark_comparison_phase54.md",
+            "reports/quant_benchmark_comparison_phase54.md",
         ]
         for path in paths:
             assert os.path.exists(path), f"Report path {path} missing"
@@ -166,8 +166,8 @@ class TestPhase54AdversarialMicrostructureOMS:
         """Verify SHA-256 hash synchronization across all canonical report copies."""
         paths = [
             "reports/quant_benchmark_comparison_phase54.md",
-            "trading_system/result/quant_benchmark_comparison_phase54.md",
-            "trading_system/reports/quant_benchmark_comparison_phase54.md",
+            "result/quant_benchmark_comparison_phase54.md",
+            "reports/quant_benchmark_comparison_phase54.md",
         ]
         hashes = []
         for path in paths:

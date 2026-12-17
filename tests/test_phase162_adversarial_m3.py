@@ -57,7 +57,7 @@ import pytest
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
-_TRADING_SYS = _PROJECT_ROOT / "trading_system"
+_TRADING_SYS = _PROJECT_ROOT 
 if str(_TRADING_SYS) not in sys.path:
     sys.path.insert(0, str(_TRADING_SYS))
 

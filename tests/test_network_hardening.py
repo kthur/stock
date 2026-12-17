@@ -6,7 +6,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from run_pipeline import (
+from src.run_pipeline import (
     _fetch_yf_primary,
     _fetch_data_fdr_network
 )
@@ -17,7 +17,7 @@ class TestNetworkHardening(unittest.TestCase):
     def setUp(self):
         self.handler = MarketDataHandler()
 
-    @patch('run_pipeline.yf.download')
+    @patch('src.run_pipeline.yf.download')
     def test_fetch_yf_primary_retries_on_exception_and_succeeds(self, mock_yf):
         """_fetch_yf_primary should retry on transient exception and return data when it succeeds."""
         mock_df = pd.DataFrame({'Close': [100.0]}, index=pd.date_range('2023-01-01', periods=1))
@@ -30,7 +30,7 @@ class TestNetworkHardening(unittest.TestCase):
         self.assertEqual(res.iloc[0]['Close'], 100.0)
         self.assertEqual(mock_yf.call_count, 2)
 
-    @patch('run_pipeline.yf.download')
+    @patch('src.run_pipeline.yf.download')
     def test_fetch_yf_primary_retries_on_empty_result(self, mock_yf):
         """_fetch_yf_primary should retry when yf.download returns an empty DataFrame."""
         empty_df = pd.DataFrame()
@@ -44,8 +44,8 @@ class TestNetworkHardening(unittest.TestCase):
         self.assertEqual(res.iloc[0]['Close'], 150.0)
         self.assertEqual(mock_yf.call_count, 2)
 
-    @patch('run_pipeline._fetch_yf_primary')
-    @patch('run_pipeline.fdr.DataReader')
+    @patch('src.run_pipeline._fetch_yf_primary')
+    @patch('src.run_pipeline.fdr.DataReader')
     def test_fetch_data_fdr_network_fallback_to_tier2_after_tier1_exhaustion(self, mock_fdr, mock_tier1):
         """_fetch_data_fdr_network should attempt Tier 1 first and fall back to Tier 2 only if Tier 1 fails."""
         mock_tier1.side_effect = Exception("Tier 1 retries exhausted")

@@ -141,7 +141,7 @@ class TestPhase112TradingDaemon(unittest.TestCase):
         src_path = Path("src/execution/live_trading_daemon.py")
         self.assertTrue(src_path.exists())
         m1 = importlib.import_module("src.execution.live_trading_daemon")
-        m2 = importlib.import_module("trading_system.src.execution.live_trading_daemon")
+        m2 = importlib.import_module("src.execution.live_trading_daemon")
         self.assertIs(m1, m2, "Mirrored live_trading_daemon.py modules must resolve identically!")
 
     def test_tc04_enums_and_dataclasses(self):

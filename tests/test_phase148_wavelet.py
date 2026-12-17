@@ -80,7 +80,7 @@ class TestPhase148Wavelet(unittest.TestCase):
         src_file = os.path.join(self.root_dir, "src", "core", "spectral_wavelet_decomposition.py")
         self.assertTrue(os.path.exists(src_file), f"Missing {src_file}")
         m1 = importlib.import_module("src.core.spectral_wavelet_decomposition")
-        m2 = importlib.import_module("trading_system.src.core.spectral_wavelet_decomposition")
+        m2 = importlib.import_module("src.core.spectral_wavelet_decomposition")
         self.assertIs(m1, m2, "Dual-tree proxy mismatch in spectral_wavelet_decomposition.py")
 
     def test_tc03_alias_tree_completeness(self) -> None:

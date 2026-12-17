@@ -186,7 +186,7 @@ for row in [
     ("**M2: F501 Autonomous Paper-Trading & Shadow OMS Execution Daemon**", "`src/execution/paper_trading_daemon.py`, `scripts/run_paper_trading_daemon.py`", "Autonomous shadow execution consuming target allocations from UnifiedPortfolioAllocator, passing delta orders through 8 OMS safety gates (including Gate 8 synthetic inverse hedge), Gatheral 3/2-power market impact & Fast LOB slippage, and persistence to trade_logs.db table paper_executions", "**+2.10%**", "+0.65", "-0.0000%", "-0.00%", "-0.00000048828125e-12 bps", "Guarantees production execution readiness with shadow fills, tracking gross vs net equity under institutional slippage models and verifying net equity <= gross equity"),
     ("**M3: F502 Institutional Intraday Risk Monitor & Flash-Crash Circuit Breaker**", "`src/risk/intraday_risk_monitor.py`", "Real-time risk monitor with 3-tier profit taking (+5% partial exit & breakeven lock, +10% partial exit & ratchet lock, +20% runner exit), Leland volatility-adaptive trailing stop bands (-6% baseline, -10% peak trailing), and automated flash-crash circuit breaker (drop >= 7% or 1h VIX surge > 20% emitting emergency Gate 8 hedge)", "**+2.80%**", "+0.85", "-0.0000001%", "-0.00%", "-0.0000 bps", "Protects unrealized gains via ratchet trailing stops while flash-crash circuit breaker eliminates tail risk by deploying emergency Gate 8 synthetic inverse hedges during market dislocations"),
     ("**M4: F503 Multi-Channel Alert & Webhook Dispatcher**", "`src/notification/alert_dispatcher.py`", "Zero-external-dependency (pure Python urllib.request/json) dispatcher delivering structured notifications across Telegram Bot API, Slack Incoming Webhooks, and console audit logs with robust fault isolation and formatting for pipeline completion, paper fills, and circuit-breaker alerts", "**+1.90%**", "+0.55", "-0.0000%", "-0.00%", "-0.0000 bps", "Ensures immediate institutional situational awareness across mobile and operations channels without runtime dependencies or crashing the pipeline upon network failures"),
-    ("**M5: F504 5-Market Quantitative Benchmark, Test Suites & Verification**", "`trading_system/scripts/benchmark_phase106_quant_performance.py`, `tests/test_phase106_adversarial_benchmark.py`", "5-market 15-metric rigorous empirical benchmarking across KOSPI, KOSDAQ, SP500, NASDAQ, RUSSELL2000, 8 strict target KPI assertions, automated 7-path bit-for-bit SHA-256 sync, comprehensive test suites with zero regression", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity and bit-for-bit reproducibility across all Phase 106 implementations"),
+    ("**M5: F504 5-Market Quantitative Benchmark, Test Suites & Verification**", "`scripts/benchmark_phase106_quant_performance.py`, `tests/test_phase106_adversarial_benchmark.py`", "5-market 15-metric rigorous empirical benchmarking across KOSPI, KOSDAQ, SP500, NASDAQ, RUSSELL2000, 8 strict target KPI assertions, automated 7-path bit-for-bit SHA-256 sync, comprehensive test suites with zero regression", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity and bit-for-bit reproducibility across all Phase 106 implementations"),
 ]:
     lines.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} | {row[6]} | {row[7]} | {row[8]} |")
 
@@ -217,13 +217,13 @@ COMPARISON_REPORT_CONTENT = "\n".join(lines) + """
 """
 
 if __name__ == "__main__":
-    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
     # 1. Category A Reports (3 paths: quant_benchmark_comparison_phase106.md)
     cat_a_paths = [
         "reports/quant_benchmark_comparison_phase106.md",
-        "trading_system/reports/quant_benchmark_comparison_phase106.md",
-        "trading_system/result/quant_benchmark_comparison_phase106.md",
+        "reports/quant_benchmark_comparison_phase106.md",
+        "result/quant_benchmark_comparison_phase106.md",
     ]
     cat_a_bytes = COMPARISON_REPORT_CONTENT.encode("utf-8")
     cat_a_sha256 = hashlib.sha256(cat_a_bytes).hexdigest()
@@ -274,7 +274,7 @@ Comparison Report Checksum: {cat_a_sha256}
 
     cat_b_paths = [
         "reports/benchmark_phase106_report.md",
-        "trading_system/reports/benchmark_phase106_report.md",
+        "reports/benchmark_phase106_report.md",
         "docs/benchmark_phase106_report.md",
     ]
     for rel_path in cat_b_paths:

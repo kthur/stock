@@ -604,7 +604,7 @@ def generate_phase10_markdown_report(
     md.append("| **M1: F60.2 Decic ($\\alpha=10.0$) Hyperbolic Deadband** | `src/ai/factor_suppression.py` | $S_{10}(z) = z \\cdot [1 - \\tanh((\\delta_{\\text{noise}} / (|z|+\\epsilon))^{10})]$ | **+0.75%** | +0.12 | -0.06% | -0.8% | -0.3 bps | 99.9999% attenuation of non-breakout noise in $|z| \\le 0.010$ |")
     md.append("| **M2: F61.1 MMOT Sinkhorn Barycenter Blending & EVaR** | `src/risk/unified_portfolio_allocator.py` | Multi-Marginal Optimal Transport 2-Wasserstein barycenter & Entropic Value-at-Risk headroom redistribution | **+0.80%** | +0.12 | -0.06% | -0.5% | -0.2 bps | Most conservative coherent risk measure strictly bounding CVaR with optimal transport barycenter |")
     md.append("| **M2: F61.2 Multivariate Hawkes & Preemptive ATS Routing** | `src/core/fast_lob_engine.py`, `src/execution/oms_engine.py`, `src/execution/smart_order_router.py` | Self/cross-excited multi-venue Hawkes arrival intensities, 92% ATS dark allocation, 0.02 maker floor & 80% anti-gaming MinQty | **+0.40%** | +0.08 | -0.04% | -0.3% | -0.4 bps | Stepping back against cross-venue toxic sweeps and saving half-spread rebates |")
-    md.append("| **M3: F62 Phase 10 Quantitative Verification Engine** | `trading_system/scripts/benchmark_phase10_quant_performance.py` | 5-market 15-metric rigorous benchmarking, automated markdown report generation & multi-path synchronization | **+0.00%** | +0.00 | -0.00% | -0.0% | -0.0 bps | Comprehensive validation framework ensuring mathematical integrity across F59-F61 implementations |")
+    md.append("| **M3: F62 Phase 10 Quantitative Verification Engine** | `scripts/benchmark_phase10_quant_performance.py` | 5-market 15-metric rigorous benchmarking, automated markdown report generation & multi-path synchronization | **+0.00%** | +0.00 | -0.00% | -0.0% | -0.0 bps | Comprehensive validation framework ensuring mathematical integrity across F59-F61 implementations |")
     md.append(f"| **Total Compound Enhancement (Phase 10 Transcendental)** | *All Core Modules* | **Integrated System Architecture (v17 Production Master)** | **+{delta_net:.2f}%p** | **+{delta_sharpe:.2f}** | **+{delta_mdd:.2f}%p** | **{delta_turn:.1f}%p** | **{delta_fric:.1f} bps** | **Total Compound Phase 10 Transcendental Alpha Enhancement** |")
     md.append("")
     md.append("---")
@@ -651,7 +651,7 @@ def main():
     # 3 canonical paths to sync
     report_paths = [
         Path("reports/quant_benchmark_comparison_phase10.md"),
-        Path("trading_system/result/quant_benchmark_comparison_phase10.md"),
+        Path("result/quant_benchmark_comparison_phase10.md"),
     ]
 
     if args.output:

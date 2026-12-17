@@ -19,7 +19,7 @@ import pytest
 
 # Ensure project paths are resolvable
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-trading_system_path = os.path.join(project_root, "trading_system")
+trading_system_path = project_root
 if trading_system_path not in sys.path:
     sys.path.insert(0, trading_system_path)
 if project_root not in sys.path:

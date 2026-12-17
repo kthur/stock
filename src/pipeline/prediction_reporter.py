@@ -195,7 +195,7 @@ def save_ensemble_predictions_report(
     df_ensemble: Optional[pd.DataFrame],
     title: str = "Ensemble Predictions",
     output_filename: str = "ensemble_predictions.txt",
-    result_dir: str = "trading_system/result",
+    result_dir: str = "result",
     universe: Optional[pd.DataFrame] = None,
     pred_limit: Union[int, str, None] = 100,
     score_col: str = "ensemble_score",

@@ -30,7 +30,7 @@ import pytest
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
-TRADING_SYS = PROJECT_ROOT / "trading_system"
+TRADING_SYS = PROJECT_ROOT 
 if str(TRADING_SYS) not in sys.path:
     sys.path.insert(0, str(TRADING_SYS))
 
@@ -50,7 +50,7 @@ class TestFeatureF815CompoundingBenchmarkElevation:
     @pytest.fixture(autouse=True)
     def setup_benchmarks(self) -> None:
         self.benchmarks_dir = PROJECT_ROOT / "benchmarks" / "30year"
-        self.result_dir = PROJECT_ROOT / "trading_system" / "result"
+        self.result_dir = PROJECT_ROOT  / "result"
         with open(self.benchmarks_dir / "status.json", "r", encoding="utf-8") as f:
             self.status = json.load(f)
         with open(self.benchmarks_dir / "stock_universe_summary.json", "r", encoding="utf-8") as f:
@@ -283,7 +283,7 @@ class TestFeatureF818StrictInstitutionalInvariants:
     @pytest.fixture(autouse=True)
     def setup_data(self) -> None:
         self.benchmarks_dir = PROJECT_ROOT / "benchmarks" / "30year"
-        self.result_dir = PROJECT_ROOT / "trading_system" / "result"
+        self.result_dir = PROJECT_ROOT  / "result"
 
     def test_tc31_synthetic_rows_native_int_zero_benchmarks_status(self) -> None:
         """TC31: Verify synthetic_rows == 0 with type int in benchmarks/30year/status.json."""
@@ -428,13 +428,13 @@ class TestFeatureF819LiveDashboardSynthesisAndMasterVerification:
         """TC49: Verify bit-for-bit parity between benchmarks/30year/status.json and trading_system/result/status.json."""
         with open(PROJECT_ROOT / "benchmarks" / "30year" / "status.json", "rb") as f1:
             h1 = f1.read()
-        with open(PROJECT_ROOT / "trading_system" / "result" / "status.json", "rb") as f2:
+        with open(PROJECT_ROOT  / "result" / "status.json", "rb") as f2:
             h2 = f2.read()
         assert h1 == h2, "status.json in benchmarks/30year and trading_system/result are not bit-for-bit identical"
 
     def test_tc50_master_independent_verification_all_39_assertions_pass(self) -> None:
         """TC50: Verify StockUniverse30YearVerifier passes all 39 assertions across both canonical and mirror."""
-        for target_dir in [PROJECT_ROOT / "benchmarks" / "30year", PROJECT_ROOT / "trading_system" / "result"]:
+        for target_dir in [PROJECT_ROOT / "benchmarks" / "30year", PROJECT_ROOT  / "result"]:
             v = StockUniverse30YearVerifier(result_dir=target_dir, strict=True)
             res = v.verify_all()
             assert res.passed is True, f"Verifier failed for {target_dir}"

@@ -45,7 +45,7 @@ import pytest
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
-_TRADING_SYS = _PROJECT_ROOT / "trading_system"
+_TRADING_SYS = _PROJECT_ROOT 
 if str(_TRADING_SYS) not in sys.path:
     sys.path.insert(0, str(_TRADING_SYS))
 
@@ -78,7 +78,7 @@ def test_tc02_cryptographic_dual_tree_parity():
     ]
     for rel in files:
         src_path = _PROJECT_ROOT / rel
-        ts_path = _PROJECT_ROOT / "trading_system" / rel
+        ts_path = _PROJECT_ROOT  / rel
         if ts_path.exists():
             h_src = hashlib.sha256(src_path.read_bytes()).hexdigest()
             h_ts = hashlib.sha256(ts_path.read_bytes()).hexdigest()

@@ -1,5 +1,5 @@
 """
-trading_system/scripts/benchmark_phase119_quant_performance.py
+scripts/benchmark_phase119_quant_performance.py
 ==============================================================
 Phase 119 Temporal GAT Forecaster, Quantum Annealing Optimizer & Multi-Broker Bridge Benchmark Engine.
 Release R135 / v126 Production Master.
@@ -43,7 +43,7 @@ while cur != cur.parent:
 else:
     PROJECT_ROOT = Path(".").resolve()
 
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -335,7 +335,7 @@ def run_benchmark_and_generate_reports() -> None:
     # Category A: markdown report across 3 paths
     cat_a_paths = [
         os.path.join(REPO_ROOT, "reports", "benchmark_phase119_quant_performance.md"),
-        os.path.join(REPO_ROOT, "trading_system", "reports", "benchmark_phase119_quant_performance.md"),
+        os.path.join(REPO_ROOT, "reports", "benchmark_phase119_quant_performance.md"),
         os.path.join(REPO_ROOT, "docs", "reports", "benchmark_phase119_quant_performance.md"),
     ]
     for pth in cat_a_paths:
@@ -347,7 +347,7 @@ def run_benchmark_and_generate_reports() -> None:
     # Category B: quant_benchmark_comparison_phase119.md across 3 paths
     cat_b_paths = [
         os.path.join(REPO_ROOT, "reports", "quant_benchmark_comparison_phase119.md"),
-        os.path.join(REPO_ROOT, "trading_system", "reports", "quant_benchmark_comparison_phase119.md"),
+        os.path.join(REPO_ROOT, "reports", "quant_benchmark_comparison_phase119.md"),
         os.path.join(REPO_ROOT, "docs", "reports", "quant_benchmark_comparison_phase119.md"),
     ]
     for pth in cat_b_paths:
@@ -359,7 +359,7 @@ def run_benchmark_and_generate_reports() -> None:
     # Category C: benchmark_phase119_report.md across 3 paths
     cat_c_paths = [
         os.path.join(REPO_ROOT, "reports", "benchmark_phase119_report.md"),
-        os.path.join(REPO_ROOT, "trading_system", "reports", "benchmark_phase119_report.md"),
+        os.path.join(REPO_ROOT, "reports", "benchmark_phase119_report.md"),
         os.path.join(REPO_ROOT, "docs", "reports", "benchmark_phase119_report.md"),
     ]
     for pth in cat_c_paths:
@@ -383,7 +383,7 @@ def run_benchmark_and_generate_reports() -> None:
     }
     json_paths = [
         os.path.join(REPO_ROOT, "reports", "benchmark_phase119_quant_performance.json"),
-        os.path.join(REPO_ROOT, "trading_system", "reports", "benchmark_phase119_quant_performance.json"),
+        os.path.join(REPO_ROOT, "reports", "benchmark_phase119_quant_performance.json"),
         os.path.join(REPO_ROOT, "docs", "reports", "benchmark_phase119_quant_performance.json"),
     ]
     for pth in json_paths:

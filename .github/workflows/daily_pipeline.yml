@@ -107,19 +107,17 @@ jobs:
       - name: Create venv and install dependencies
         run: |
           uv venv --seed .venv --python 3.12
-          if [ -f trading_system/requirements.lock ]; then
-            uv pip install -r trading_system/requirements.lock
+          if [ -f requirements.lock ]; then
+            uv pip install -r requirements.lock
           elif [ -f pyproject.toml ]; then
             uv pip install -e .
-          elif [ -f trading_system/pyproject.toml ]; then
-            uv pip install ./trading_system
           else
             echo "CRITICAL: No lockfile or pyproject.toml found for deterministic build."
             exit 1
           fi
 
       - name: Create logs directory
-        run: mkdir -p trading_system/logs
+        run: mkdir -p logs
 
       - name: Get current date
         id: date
@@ -129,7 +127,7 @@ jobs:
         uses: actions/cache@v4
         id: db-cache
         with:
-          path: trading_system/stock_prices.db
+          path: stock_prices.db
           key: stock-prices-db-${{ matrix.target }}-${{ steps.date.outputs.date }}-${{ github.run_id }}
           restore-keys: |
             stock-prices-db-${{ matrix.target }}-${{ steps.date.outputs.date }}-
@@ -140,7 +138,7 @@ jobs:
         uses: actions/cache@v4
         id: indicators-cache
         with:
-          path: trading_system/market_indicators.db
+          path: market_indicators.db
           key: market-indicators-db-${{ matrix.target }}-${{ steps.date.outputs.date }}-${{ github.run_id }}
           restore-keys: |
             market-indicators-db-${{ matrix.target }}-${{ steps.date.outputs.date }}-
@@ -151,7 +149,7 @@ jobs:
         uses: actions/cache/restore@v4
         id: models-cache
         with:
-          path: trading_system/models
+          path: models
           key: ai-models-${{ matrix.target }}-${{ steps.date.outputs.date }}
           restore-keys: |
             ai-models-${{ matrix.target }}-
@@ -185,9 +183,9 @@ jobs:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
-          mkdir -p trading_system/logs
+          mkdir -p logs
           set -o pipefail
-          .venv/bin/python trading_system/run_pipeline.py 2>&1 | tee trading_system/logs/pipeline_${{ matrix.target }}.log
+          .venv/bin/python -m src.run_pipeline 2>&1 | tee logs/pipeline_${{ matrix.target }}.log
 
       # P0/P2: GitHub Step Summary — visible in GHA Actions tab without opening logs
       - name: Write Step Summary
@@ -214,7 +212,7 @@ jobs:
             echo ">" >> $GITHUB_STEP_SUMMARY
             echo "> 최근 실행 로그 (마지막 25줄):" >> $GITHUB_STEP_SUMMARY
             echo '```text' >> $GITHUB_STEP_SUMMARY
-            LOG_FILE=$(ls -t trading_system/logs/*.log 2>/dev/null | head -1)
+            LOG_FILE=$(ls -t logs/*.log 2>/dev/null | head -1)
             if [ -n "$LOG_FILE" ] && [ -f "$LOG_FILE" ]; then
               tail -n 25 "$LOG_FILE" >> $GITHUB_STEP_SUMMARY
             else
@@ -228,7 +226,7 @@ jobs:
           TOTAL_COUNT=${#STRATEGY_FILES[@]}
           EXIST_COUNT=0
           for f in "${STRATEGY_FILES[@]}"; do
-            [ -f "trading_system/result/$f" ] && ((EXIST_COUNT++)) || true
+            [ -f "result/$f" ] && ((EXIST_COUNT++)) || true
           done
 
           echo "### 📊 38대 전략 산출물 요약" >> $GITHUB_STEP_SUMMARY
@@ -244,7 +242,7 @@ jobs:
           echo "| 전략 / 파일명 | 크기 | 줄 수 |" >> $GITHUB_STEP_SUMMARY
           echo "|----------------|:---:|:---:|" >> $GITHUB_STEP_SUMMARY
           for f in "${STRATEGY_FILES[@]}"; do
-            FPATH="trading_system/result/$f"
+            FPATH="result/$f"
             if [ -f "$FPATH" ]; then
               SIZE=$(du -sh "$FPATH" 2>/dev/null | cut -f1)
               LINES=$(wc -l < "$FPATH" 2>/dev/null || echo "?")
@@ -256,23 +254,23 @@ jobs:
           echo "</details>" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
 
-          if [ -f "trading_system/result/ensemble_predictions.txt" ]; then
+          if [ -f "result/ensemble_predictions.txt" ]; then
             echo "<details>" >> $GITHUB_STEP_SUMMARY
             echo "<summary><b>📊 38대 전략 동적 앙상블 상세 추천 리스트 (펼치기)</b></summary>" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
             echo '```text' >> $GITHUB_STEP_SUMMARY
-            head -n 60 trading_system/result/ensemble_predictions.txt >> $GITHUB_STEP_SUMMARY
+            head -n 60 result/ensemble_predictions.txt >> $GITHUB_STEP_SUMMARY
             echo '```' >> $GITHUB_STEP_SUMMARY
             echo "</details>" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
           fi
 
-          if [ -f "trading_system/result/strategy_data_coverage_report.txt" ]; then
+          if [ -f "result/strategy_data_coverage_report.txt" ]; then
             echo "<details>" >> $GITHUB_STEP_SUMMARY
             echo "<summary><b>🔍 전략별 데이터 커버리지 & 결측 분석 (펼치기)</b></summary>" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
             echo '```text' >> $GITHUB_STEP_SUMMARY
-            cat trading_system/result/strategy_data_coverage_report.txt >> $GITHUB_STEP_SUMMARY
+            cat result/strategy_data_coverage_report.txt >> $GITHUB_STEP_SUMMARY
             echo '```' >> $GITHUB_STEP_SUMMARY
             echo "</details>" >> $GITHUB_STEP_SUMMARY
           fi
@@ -286,7 +284,7 @@ jobs:
           if [ -n "$TOKEN" ] && [ -n "$CHAT" ]; then
             RUN_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             ERR_SNIPPET=""
-            LOG_FILE=$(ls -t trading_system/logs/*.log 2>/dev/null | head -1)
+            LOG_FILE=$(ls -t logs/*.log 2>/dev/null | head -1)
             if [ -n "$LOG_FILE" ] && [ -f "$LOG_FILE" ]; then
               ERR_SNIPPET=$(tail -n 5 "$LOG_FILE" | tr '\n' ' ' | cut -c1-200)
             fi
@@ -305,17 +303,17 @@ jobs:
       - name: Rename output files to avoid conflicts
         if: always()
         run: |
-          mkdir -p trading_system/result_split
+          mkdir -p result_split
           for f in pipeline_result surge_predictions lead_lag_predictions vcp_patterns vcp_ml_predictions lstm_predictions stat_arb_predictions sector_predictions rim_predictions event_driven_predictions mq_factor_predictions iv_skew_predictions order_flow_predictions short_term_reversal_predictions ensemble_predictions strategy_data_coverage_report portfolio_allocation arm_factor_predictions card_factor_predictions latr_factor_predictions inst_foreign_sector_predictions supply_chain_predictions sentiment_predictions factor_neutralized_predictions vol_target_predictions microstructure_predictions accruals_quality_predictions short_squeeze_predictions valueup_catalyst_predictions trend_efficiency_predictions gamma_squeeze_predictions insider_buying_predictions hft_order_flow_predictions darkpool_predictions earnings_tone_drift_predictions cross_asset_spillover_predictions supply_chain_gnn_predictions range_expansion_predictions dual_correction_predictions index_rebalance_predictions overnight_gap_predictions cross_market_micro_momentum_predictions run_comparison; do
-            src="trading_system/result/${f}.txt"
+            src="result/${f}.txt"
             if [ -f "$src" ]; then
-              cp "$src" "trading_system/result_split/${f}_${{ matrix.target }}.txt"
+              cp "$src" "result_split/${f}_${{ matrix.target }}.txt"
             fi
           done
           # backtest_summary.json is JSON (not .txt) — carry it per-market so the
           # merge job can reconstruct the dashboard's real performance table
-          if [ -f "trading_system/result/backtest_summary.json" ]; then
-            cp "trading_system/result/backtest_summary.json" "trading_system/result_split/backtest_summary_${{ matrix.target }}.json"
+          if [ -f "result/backtest_summary.json" ]; then
+            cp "result/backtest_summary.json" "result_split/backtest_summary_${{ matrix.target }}.json"
           fi
 
       - name: Upload split results as artifacts
@@ -323,7 +321,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: result-${{ matrix.target }}
-          path: trading_system/result_split/
+          path: result_split/
           retention-days: 7
 
       - name: Upload market indicators DB
@@ -331,7 +329,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: db-${{ matrix.target }}
-          path: trading_system/market_indicators.db
+          path: market_indicators.db
           retention-days: 7
 
   merge-and-release:
@@ -352,13 +350,13 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           pattern: result-*
-          path: trading_system/artifacts_in
+          path: artifacts_in
         continue-on-error: true
 
       - name: Guard - require at least one successful market
         run: |
           FOUND=0
-          if ls trading_system/artifacts_in/*/*.txt >/dev/null 2>&1 || ls trading_system/result_*/*.txt >/dev/null 2>&1; then
+          if ls artifacts_in/*/*.txt >/dev/null 2>&1 || ls result_*/*.txt >/dev/null 2>&1; then
             FOUND=1
           fi
           if [ "$FOUND" != "1" ]; then
@@ -368,18 +366,18 @@ jobs:
 
       - name: Merge and reconstruct outputs
         run: |
-          mkdir -p trading_system/result
+          mkdir -p result
           # Copy all market-split prediction files and backtest summaries into result directory
-          cp trading_system/artifacts_in/*/*.* trading_system/result/ 2>/dev/null || true
-          cp trading_system/result_*/*.* trading_system/result/ 2>/dev/null || true
+          cp artifacts_in/*/*.* result/ 2>/dev/null || true
+          cp result_*/*.* result/ 2>/dev/null || true
 
           # Run python merging script to generate unified result files
-          python3 trading_system/merge_predictions.py
-          python3 trading_system/generate_run_snapshot.py
+          python3 -m src.merge_predictions
+          python3 -m src.generate_run_snapshot
 
       - name: Verify merged artifacts
         run: |
-          python3 trading_system/scripts/verify_gha_artifacts.py --result-dir trading_system/result --step-summary
+          python3 scripts/verify_gha_artifacts.py --result-dir result --step-summary
 
       - name: Write Merge & Release Step Summary
         if: always()
@@ -389,9 +387,9 @@ jobs:
           echo "| 항목 | 내용 |" >> $GITHUB_STEP_SUMMARY
           echo "|:---|:---|" >> $GITHUB_STEP_SUMMARY
           echo "| 병합 대상 마켓 | 5대 시장 (SP500, NASDAQ, RUSSELL2000, KOSPI, KOSDAQ) |" >> $GITHUB_STEP_SUMMARY
-          TOTAL_RECS=$(grep -c '^[0-9]' trading_system/result/ensemble_predictions.txt 2>/dev/null || echo "N/A")
+          TOTAL_RECS=$(grep -c '^[0-9]' result/ensemble_predictions.txt 2>/dev/null || echo "N/A")
           echo "| 총 추천 종목 수 | ${TOTAL_RECS}개 종목 |" >> $GITHUB_STEP_SUMMARY
-          REGIME=$(grep -m1 -o 'Regime: [^,]*' trading_system/result/ensemble_predictions.txt 2>/dev/null || echo "정상")
+          REGIME=$(grep -m1 -o 'Regime: [^,]*' result/ensemble_predictions.txt 2>/dev/null || echo "정상")
           echo "| 시장 레짐 | ${REGIME} |" >> $GITHUB_STEP_SUMMARY
           echo "| 릴리스 태그 | [v${{ steps.date.outputs.date }}](https://github.com/${{ github.repository }}/releases/tag/v${{ steps.date.outputs.date }}) |" >> $GITHUB_STEP_SUMMARY
           echo "| 실행 일시 | $(TZ='Asia/Seoul' date '+%Y-%m-%d %H:%M KST') |" >> $GITHUB_STEP_SUMMARY
@@ -401,7 +399,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: merged-results
-          path: trading_system/result/
+          path: result/
           retention-days: 7
 
       - name: Create GitHub Release and Upload Assets
@@ -410,7 +408,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # Check for target files safely using find to avoid argument errors if directory has different files
-          if ls trading_system/result/*.txt 1> /dev/null 2>&1 || ls trading_system/result/*/*.txt 1> /dev/null 2>&1; then
+          if ls result/*.txt 1> /dev/null 2>&1 || ls result/*/*.txt 1> /dev/null 2>&1; then
             TAG_NAME="v${{ steps.date.outputs.date }}"
             gh release create "$TAG_NAME" \
               --title "Daily Predictions $TAG_NAME" \
@@ -433,12 +431,12 @@ jobs:
                       dual_correction_predictions.txt index_rebalance_predictions.txt overnight_gap_predictions.txt \
                       cross_market_micro_momentum_predictions.txt \
                       ensemble_predictions.txt strategy_data_coverage_report.txt portfolio_allocation.txt run_comparison.txt; do
-              fpath="trading_system/result/$f"
+              fpath="result/$f"
               [ -f "$fpath" ] && gh release upload "$TAG_NAME" "$fpath" --clobber || true
             done
             # JSON metadata (realized backtest summary & run snapshot) for external consumers and permanent backup
-            [ -f "trading_system/result/backtest_summary.json" ] && gh release upload "$TAG_NAME" "trading_system/result/backtest_summary.json" --clobber || true
-            [ -f "trading_system/result/run_snapshot.json" ] && gh release upload "$TAG_NAME" "trading_system/result/run_snapshot.json" --clobber || true
+            [ -f "result/backtest_summary.json" ] && gh release upload "$TAG_NAME" "result/backtest_summary.json" --clobber || true
+            [ -f "result/run_snapshot.json" ] && gh release upload "$TAG_NAME" "result/run_snapshot.json" --clobber || true
 
           else
             echo "No prediction output files found to upload."
@@ -466,26 +464,26 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: merged-results
-          path: trading_system/result
+          path: result
 
       - name: Download per-market indicator DBs
         uses: actions/download-artifact@v4
         with:
           pattern: db-*
-          path: trading_system/db_split
+          path: db_split
         continue-on-error: true
 
       - name: List downloaded DB artifacts
         run: |
-          find trading_system/db_split -name '*.db' | sed 's/^/  /' || true
+          find db_split -name '*.db' | sed 's/^/  /' || true
 
       - name: Verify merged results present (abort stale deploys)
         run: |
-          if ! ls trading_system/result/*.txt >/dev/null 2>&1; then
+          if ! ls result/*.txt >/dev/null 2>&1; then
             echo "::error::Merged result files missing - refusing to deploy a stale/fabricated dashboard."
             exit 1
           fi
-          ls -la trading_system/result/ | head -40
+          ls -la result/ | head -40
 
       - name: Install uv and Python 3.12
         uses: astral-sh/setup-uv@v5
@@ -499,13 +497,13 @@ jobs:
           uv python install 3.12
           uv venv --python 3.12 .venv
           # Install minimal deps required by generate_report.py
-          uv pip sync trading_system/requirements.lock
+          uv pip sync requirements.lock
           uv pip install --python .venv/bin/python --index-url https://download.pytorch.org/whl/cpu torch==2.12.1
-          .venv/bin/python trading_system/generate_report.py \
-            --result-dir trading_system/result \
+          .venv/bin/python -m src.generate_report \
+            --result-dir result \
             --out gh-pages/index.html
           # Copy any extra static assets if they exist
-          cp trading_system/result/pipeline_result.txt gh-pages/ 2>/dev/null || true
+          cp result/pipeline_result.txt gh-pages/ 2>/dev/null || true
 
       - name: Write build info
         run: |
@@ -515,8 +513,8 @@ jobs:
 
       - name: Verify dashboard & artifacts before deploy
         run: |
-          .venv/bin/python trading_system/scripts/verify_gha_artifacts.py \
-            --result-dir trading_system/result \
+          .venv/bin/python scripts/verify_gha_artifacts.py \
+            --result-dir result \
             --gh-pages-dir gh-pages \
             --strict \
             --step-summary

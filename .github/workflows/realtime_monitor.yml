@@ -28,13 +28,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/uv
-          key: ${{ runner.os }}-uv-${{ hashFiles('trading_system/requirements.lock') }}
+          key: ${{ runner.os }}-uv-${{ hashFiles('requirements.lock') }}
 
       - name: Install dependencies
         run: |
           uv python install 3.12
           uv venv --python 3.12 .venv
-          uv pip sync trading_system/requirements.lock
+          uv pip sync requirements.lock
 
       - name: Get current date
         id: date
@@ -45,7 +45,7 @@ jobs:
         uses: actions/cache/restore@v4
         id: state-cache
         with:
-          path: trading_system/realtime_state.db
+          path: realtime_state.db
           key: realtime-state-${{ steps.date.outputs.date }}
           restore-keys: |
             realtime-state-
@@ -54,8 +54,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir -p trading_system/result
-          if gh release download --pattern "ensemble_predictions.txt" --dir trading_system/result --clobber 2>/dev/null; then
+          mkdir -p result
+          if gh release download --pattern "ensemble_predictions.txt" --dir result --clobber 2>/dev/null; then
             echo "ensemble_predictions.txt downloaded from latest release"
           else
             echo "No release asset found - watchlist will be empty (monitor will exit cleanly)"
@@ -66,13 +66,13 @@ jobs:
         env:
           LOG_LEVEL: INFO
           TZ: 'Asia/Seoul'
-          REALTIME_STATE_DB: trading_system/realtime_state.db
+          REALTIME_STATE_DB: realtime_state.db
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          mkdir -p trading_system/logs
+          mkdir -p logs
           set -o pipefail
-          .venv/bin/python trading_system/realtime_monitor.py --once --dry-run 2>&1 | tee trading_system/logs/realtime_monitor.log
+          .venv/bin/python -m src.realtime_monitor --once --dry-run 2>&1 | tee logs/realtime_monitor.log
 
       - name: Write Monitor Step Summary
         if: always()
@@ -86,7 +86,7 @@ jobs:
           echo "|:---|:---|" >> $GITHUB_STEP_SUMMARY
           echo "| 실행 일시 | $(TZ='Asia/Seoul' date '+%Y-%m-%d %H:%M KST') |" >> $GITHUB_STEP_SUMMARY
           echo "| 모니터링 상태 | ${STATUS} |" >> $GITHUB_STEP_SUMMARY
-          LOG_FILE="trading_system/logs/realtime_monitor.log"
+          LOG_FILE="logs/realtime_monitor.log"
           SYMBOLS_CNT=$(grep -o 'Monitored symbols: [0-9]*' "$LOG_FILE" 2>/dev/null | cut -d: -f2 | tr -d ' ' || echo "전체 감시")
           [ -z "$SYMBOLS_CNT" ] && SYMBOLS_CNT="워치리스트 종목 (정상)"
           echo "| 점검 종목 수 | ${SYMBOLS_CNT} |" >> $GITHUB_STEP_SUMMARY
@@ -111,7 +111,7 @@ jobs:
           if [ -n "$TOKEN" ] && [ -n "$CHAT" ]; then
             RUN_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             ERR_SNIPPET=""
-            LOG_FILE="trading_system/logs/realtime_monitor.log"
+            LOG_FILE="logs/realtime_monitor.log"
             if [ -f "$LOG_FILE" ]; then
               ERR_SNIPPET=$(tail -n 5 "$LOG_FILE" | tr '\n' ' ' | cut -c1-200)
             fi
@@ -130,5 +130,5 @@ jobs:
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: trading_system/realtime_state.db
+          path: realtime_state.db
           key: realtime-state-${{ steps.date.outputs.date }}

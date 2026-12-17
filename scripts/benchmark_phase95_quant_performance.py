@@ -187,7 +187,7 @@ for row in [
     ("**M1: F445 121st-Order Hyper-Convex Rank Modulation**", "`src/ai/factor_suppression.py`, `src/ai/ensemble_scorer.py`", "g_v95(r)=0.50+3.66*r*exp(gamma_top*r^121) with updated REGIME_GAMMA_TOP_V95 (Bull Low Vol up to 33.00)", "**+1.10%**", "+0.35", "-0.0000%", "-0.00%", "-0.0000 bps", "Hyper-concentrates capital into top ultra-conviction alpha opportunities via 121st-order exponential warping, boosting Top-Decile Spread to 282.92% (+6.00%p)"),
     ("**M2: F447 Higher-Homology-45 Fisher-Rao Barycenter & 122nd-Cumulant EVaR**", "`src/risk/unified_portfolio_allocator.py`, `src/risk/portfolio_allocator.py`", "Higher-Homology-45 Fisher-Rao Riemannian manifold barycenter (mu=[9.30, 5.75, 2.60, 11.25]) and 122nd-cumulant EVaR (order=122, xi=0.999999999999999999999999999999)", "**+0.95%**", "+0.30", "-0.0000001%", "-0.00%", "-0.0000 bps", "Barycenter simplex consensus and 122nd-cumulant bounds strictly containing extreme heavy tails, compressing MDD to -0.0000001%"),
     ("**M3: F448 KNK-73 Dark Energy DAHA L3 & Institutional OMS**", "`src/core/fast_lob_engine.py`, `src/execution/oms_engine.py`, `src/execution/smart_order_router.py`", "KNK-73 DAHA (w=-25.0, k_daha=0.65, k_monster=0.64, daha_73_factor=13.80, c_monster=2^-75), lit maker floor 1e-66, and tick shading at h > 0.00000000005 (48 nines)", "**+0.60%**", "+0.15", "-0.0000%", "-0.00%", "-0.0008e-12 bps", "KNK-73 dark-energy black hole tidal acceleration and 48-nine tick shading compressing slippage to 0.00078125e-12 bps and friction to 0.00025e-12 bps"),
-    ("**M4: F449 Phase 95 Quantitative Verification Engine**", "`trading_system/scripts/benchmark_phase95_quant_performance.py`", "5-market 15-metric rigorous empirical benchmarking, automated report generation, and 7-path sync", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity across F445~F449 implementations"),
+    ("**M4: F449 Phase 95 Quantitative Verification Engine**", "`scripts/benchmark_phase95_quant_performance.py`", "5-market 15-metric rigorous empirical benchmarking, automated report generation, and 7-path sync", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity across F445~F449 implementations"),
 ]:
     lines.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} | {row[6]} | {row[7]} | {row[8]} |")
 
@@ -218,13 +218,13 @@ COMPARISON_REPORT_CONTENT = "\n".join(lines) + """
 """
 
 if __name__ == "__main__":
-    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
     # 1. Category B Reports (3 paths: quant_benchmark_comparison_phase95.md)
     cat_b_paths = [
         "reports/quant_benchmark_comparison_phase95.md",
-        "trading_system/reports/quant_benchmark_comparison_phase95.md",
-        "trading_system/result/quant_benchmark_comparison_phase95.md",
+        "reports/quant_benchmark_comparison_phase95.md",
+        "result/quant_benchmark_comparison_phase95.md",
     ]
     cat_b_bytes = COMPARISON_REPORT_CONTENT.encode("utf-8")
     cat_b_sha256 = hashlib.sha256(cat_b_bytes).hexdigest()
@@ -272,7 +272,7 @@ Comparison Report Checksum: {cat_b_sha256}
 
     cat_a_paths = [
         "reports/benchmark_phase95_report.md",
-        "trading_system/reports/benchmark_phase95_report.md",
+        "reports/benchmark_phase95_report.md",
         "docs/benchmark_phase95_report.md",
     ]
     for rel_path in cat_a_paths:

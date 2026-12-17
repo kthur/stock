@@ -81,7 +81,7 @@ class TestPhase148CurvatureGNN(unittest.TestCase):
         src_file = os.path.join(self.root_dir, "src", "core", "value_chain_curvature_gnn.py")
         self.assertTrue(os.path.exists(src_file), f"Missing {src_file}")
         m1 = importlib.import_module("src.core.value_chain_curvature_gnn")
-        m2 = importlib.import_module("trading_system.src.core.value_chain_curvature_gnn")
+        m2 = importlib.import_module("src.core.value_chain_curvature_gnn")
         self.assertIs(m1, m2, "Dual-tree proxy mismatch in value_chain_curvature_gnn.py")
 
     def test_tc03_complete_alias_trees(self) -> None:

@@ -50,7 +50,7 @@ def test_fresh_regeneration_and_size_budgets():
         os.path.dirname(os.path.dirname(__file__)), "trading_system", "generate_report.py"
     )
     result_dir = os.path.join(
-        os.path.dirname(os.path.dirname(__file__)), "trading_system", "result"
+        os.path.dirname(os.path.dirname(__file__)), "result"
     )
     out_file = os.path.join(GH_PAGES_DIR, "index.html")
 

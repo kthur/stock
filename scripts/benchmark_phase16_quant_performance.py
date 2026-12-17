@@ -493,7 +493,7 @@ class Phase16QuantBenchmarkEngine:
         if sync_reports:
             target_paths = [
                 Path("reports/quant_benchmark_comparison_phase16.md"),
-                Path("trading_system/result/quant_benchmark_comparison_phase16.md"),
+                Path("result/quant_benchmark_comparison_phase16.md"),
             ]
             for p in target_paths:
                 p.parent.mkdir(parents=True, exist_ok=True)
@@ -600,7 +600,7 @@ def generate_phase16_markdown_report(
         "| **M1: F84.2 Octacosagonal ($\\alpha=28.0$) Hyperbolic Deadband** | `src/ai/factor_suppression.py`, `src/ai/ensemble_scorer.py` | $z_{\\text{denoised}} = z \\cdot \\tanh((|z|/\\delta_{\\text{eff}})^{28})$ eliminating noise leakage to $< 10^{-16}$ for $|z| \\le 0.007$ | **+0.40%** | +0.08 | -0.01% | -0.1% | -0.02 bps | Sub-threshold noise leakage attenuation to $< 10^{-16}$ in $|z| \\le 0.007$, driving Win Rate to 99.7% (+0.3%p) |",
         "| **M2: F85.1 Non-Abelian Gauge Barycenter & Ultra-Transfinite EVaR** | `src/risk/unified_portfolio_allocator.py` | Non-Abelian gauge Fisher-Rao Riemannian manifold barycenter & Ultra-Transfinite 10th-order cumulant EVaR tail risk measure bounds | **+0.40%** | +0.10 | -0.01% | -0.1% | -0.03 bps | Non-Abelian gauge connection consensus and 10th-cumulant bounds strictly containing extreme heavy tails, compressing MDD to -0.10% (+0.05%p) |",
         "| **M3: F85.2 Relativistic MHD L3 & 99.5% ATS Preemption** | `src/core/fast_lob_engine.py`, `src/execution/oms_engine.py`, `src/execution/smart_order_router.py` | Relativistic MHD Alfven wave order flow hydrodynamics, 99.5% dark ATS routing, 0.0002 lit maker floor, 99.8% anti-gaming MinQty & $-0.95 \\cdot \\text{spread} \\cdot (h - 0.14)$ preemptive tick shading | **+0.30%** | +0.07 | -0.01% | -0.1% | -0.03 bps | Relativistic magnetohydrodynamic order flow preemption reducing execution slippage to 0.02 bps and total friction costs to 0.35 bps |",
-        "| **M4: F86 Phase 16 Quantitative Verification Engine** | `trading_system/scripts/benchmark_phase16_quant_performance.py` | 5-market 15-metric rigorous benchmarking, automated markdown report generation & multi-path synchronization | **+0.00%** | +0.00 | -0.00% | -0.0% | -0.0 bps | Comprehensive validation framework ensuring mathematical integrity across F83-F85 implementations |",
+        "| **M4: F86 Phase 16 Quantitative Verification Engine** | `scripts/benchmark_phase16_quant_performance.py` | 5-market 15-metric rigorous benchmarking, automated markdown report generation & multi-path synchronization | **+0.00%** | +0.00 | -0.00% | -0.0% | -0.0 bps | Comprehensive validation framework ensuring mathematical integrity across F83-F85 implementations |",
         "| **Total Compound Enhancement (Phase 16 Enhancement)** | *All Core Modules* | **Integrated System Architecture (v23 Production Master)** | **+2.60%p** | **+0.60** | **+0.05%p** | **-0.7%p** | **-0.15 bps** | **Total Compound Phase 16 Quantitative Alpha Enhancement** |",
         "",
         "---",

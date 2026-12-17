@@ -19,8 +19,8 @@ TEST_DB_PATH = tmp_db.name
 tmp_db.close()
 os.environ["DB_PATH"] = TEST_DB_PATH
 
-import orchestrator
-import run_orchestrator
+import src.orchestrator as orchestrator
+import src.run_orchestrator as run_orchestrator
 from src.data_layer.indicator_storage import MarketIndicatorStorage
 
 class TestOrchestrator(unittest.TestCase):
@@ -119,10 +119,10 @@ class TestOrchestrator(unittest.TestCase):
             self.assertEqual(row['error_message'], "Something went wrong")
 
     # 2. CLI Command Routing Tests
-    @patch('run_orchestrator.start_daemon')
-    @patch('run_orchestrator.stop_daemon')
-    @patch('run_orchestrator.print_status')
-    @patch('run_orchestrator.run_now')
+    @patch('src.run_orchestrator.start_daemon')
+    @patch('src.run_orchestrator.stop_daemon')
+    @patch('src.run_orchestrator.print_status')
+    @patch('src.run_orchestrator.run_now')
     def test_cli_parsing(self, mock_run_now, mock_status, mock_stop, mock_start):
         with patch('sys.argv', ['run_orchestrator.py', 'start']):
             run_orchestrator.main()
@@ -142,7 +142,7 @@ class TestOrchestrator(unittest.TestCase):
 
     # 3. Daemon Process Control (Start/Stop) Tests
     @patch('subprocess.Popen')
-    @patch('run_orchestrator.is_process_running')
+    @patch('src.run_orchestrator.is_process_running')
     def test_start_daemon(self, mock_is_running, mock_popen):
         # Setup mocks
         mock_process = MagicMock()
@@ -157,7 +157,7 @@ class TestOrchestrator(unittest.TestCase):
         self.assertEqual(pid, 99999)
         mock_popen.assert_called_once()
 
-    @patch('run_orchestrator.is_process_running')
+    @patch('src.run_orchestrator.is_process_running')
     @patch('os.kill')
     @patch('subprocess.run')
     def test_stop_daemon(self, mock_sub_run, mock_kill, mock_is_running):
@@ -175,12 +175,12 @@ class TestOrchestrator(unittest.TestCase):
         self.assertFalse(run_orchestrator.STOP_FLAG.exists())
 
     # 4. Pipeline Runner Execution Tests (indicators, universe, train, predict, score, ingest, weekly_train_predict)
-    @patch('orchestrator.run_stage_indicators')
-    @patch('orchestrator.run_stage_universe')
-    @patch('orchestrator.run_stage_train')
-    @patch('orchestrator.run_stage_predict')
-    @patch('orchestrator.run_stage_score')
-    @patch('orchestrator.NotificationSystem.broadcast')
+    @patch('src.orchestrator.run_stage_indicators')
+    @patch('src.orchestrator.run_stage_universe')
+    @patch('src.orchestrator.run_stage_train')
+    @patch('src.orchestrator.run_stage_predict')
+    @patch('src.orchestrator.run_stage_score')
+    @patch('src.orchestrator.NotificationSystem.broadcast')
     def test_stage_runners(self, mock_notify, mock_score, mock_predict, mock_train, mock_universe, mock_indicators):
         # Mock stage return values
         mock_indicators.return_value = "Indicators saved"

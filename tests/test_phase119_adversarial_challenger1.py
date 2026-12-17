@@ -23,7 +23,7 @@ import numpy as np
 
 # Path setup
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -546,7 +546,7 @@ class TestPhase119AdversarialChallenger1(unittest.TestCase):
         root_path = PROJECT_ROOT / "src" / "risk" / "quantum_annealing_portfolio_optimizer.py"
         self.assertTrue(root_path.exists(), f"Missing {root_path}")
         m1 = importlib.import_module("src.risk.quantum_annealing_portfolio_optimizer")
-        m2 = importlib.import_module("trading_system.src.risk.quantum_annealing_portfolio_optimizer")
+        m2 = importlib.import_module("src.risk.quantum_annealing_portfolio_optimizer")
         self.assertIs(m1, m2, "Dual-tree proxy parity violated!")
 
 

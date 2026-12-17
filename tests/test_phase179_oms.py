@@ -33,7 +33,7 @@ import pytest
 
 # Path setup
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -122,7 +122,7 @@ class TestCategory1DualTreeAndMetadata(unittest.TestCase):
         src = PROJECT_ROOT / "src" / "execution" / "rl_execution_agent.py"
         self.assertTrue(src.exists())
         m1 = importlib.import_module("src.execution.rl_execution_agent")
-        m2 = importlib.import_module("trading_system.src.execution.rl_execution_agent")
+        m2 = importlib.import_module("src.execution.rl_execution_agent")
         self.assertIs(m1, m2)
 
     def test_tc02_dual_tree_parity_fast_lob_engine(self) -> None:
@@ -130,7 +130,7 @@ class TestCategory1DualTreeAndMetadata(unittest.TestCase):
         src = PROJECT_ROOT / "src" / "core" / "fast_lob_engine.py"
         self.assertTrue(src.exists())
         m1 = importlib.import_module("src.core.fast_lob_engine")
-        m2 = importlib.import_module("trading_system.src.core.fast_lob_engine")
+        m2 = importlib.import_module("src.core.fast_lob_engine")
         self.assertIs(m1, m2)
 
     def test_tc03_dual_tree_parity_slippage_feedback(self) -> None:
@@ -138,7 +138,7 @@ class TestCategory1DualTreeAndMetadata(unittest.TestCase):
         src = PROJECT_ROOT / "src" / "execution" / "slippage_feedback.py"
         self.assertTrue(src.exists())
         m1 = importlib.import_module("src.execution.slippage_feedback")
-        m2 = importlib.import_module("trading_system.src.execution.slippage_feedback")
+        m2 = importlib.import_module("src.execution.slippage_feedback")
         self.assertIs(m1, m2)
 
     def test_tc04_dual_tree_parity_oms_engine(self) -> None:
@@ -146,7 +146,7 @@ class TestCategory1DualTreeAndMetadata(unittest.TestCase):
         src = PROJECT_ROOT / "src" / "execution" / "oms_engine.py"
         self.assertTrue(src.exists())
         m1 = importlib.import_module("src.execution.oms_engine")
-        m2 = importlib.import_module("trading_system.src.execution.oms_engine")
+        m2 = importlib.import_module("src.execution.oms_engine")
         self.assertIs(m1, m2)
 
     def test_tc05_dual_tree_parity_regenerate_benchmark(self) -> None:

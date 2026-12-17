@@ -12,7 +12,7 @@ import numpy as np
 
 from src.ai.ensemble_scorer import EnsembleScoringEngine
 from src.analysis.coverage_analyzer import StrategyCoverageAnalyzer
-from generate_report import EnsembleData, EnsembleMarket, EnsembleRow, build_html
+from src.generate_report import EnsembleData, EnsembleMarket, EnsembleRow, build_html
 
 
 def test_kst_timezone_format():

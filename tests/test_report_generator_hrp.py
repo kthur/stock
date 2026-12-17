@@ -16,7 +16,7 @@ if str(ts_dir) not in sys.path:
     sys.path.insert(0, str(ts_dir))
 
 try:
-    from trading_system.generate_report import (
+    from src.generate_report import (
         EnsembleData,
         EnsembleMarket,
         EnsembleRow,
@@ -27,7 +27,7 @@ try:
         parse_portfolio_allocation,
     )
 except ModuleNotFoundError:
-    from generate_report import (
+    from src.generate_report import (
         EnsembleData,
         EnsembleMarket,
         EnsembleRow,
@@ -243,9 +243,9 @@ Allocated Capital: 30.00% (    30,000,000)
 def test_merge_portfolio_allocation_multi_market(tmp_path):
     """Verify merge_portfolio_allocation re-normalizes 5 market files to <= max_alloc and writes cash balance."""
     try:
-        from merge_predictions import merge_portfolio_allocation
+        from src.merge_predictions import merge_portfolio_allocation
     except ModuleNotFoundError:
-        from merge_predictions import merge_portfolio_allocation
+        from src.merge_predictions import merge_portfolio_allocation
 
     target_dirs = {}
     markets = ["KOSPI", "KOSDAQ", "SP500", "NASDAQ", "RUSSELL2000"]
@@ -495,7 +495,7 @@ Remaining Cash    : 82.50% (    82,500,000)
 
 
 def test_merge_portfolio_allocation_robust_tokens_and_scientific(tmp_path):
-    from merge_predictions import merge_portfolio_allocation
+    from src.merge_predictions import merge_portfolio_allocation
 
     sp500_dir = tmp_path / "result-SP500"
     sp500_dir.mkdir()

@@ -46,7 +46,7 @@ import pytest
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
-TRADING_SYS_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYS_DIR = PROJECT_ROOT 
 if str(TRADING_SYS_DIR) not in sys.path:
     sys.path.insert(0, str(TRADING_SYS_DIR))
 
@@ -903,7 +903,7 @@ class TestTier1FeatureCoverage:
             assert p1.exists(), f"Missing {p1}"
             mod_name = rel[:-3].replace("/", ".")
             m1 = importlib.import_module(f"src.{mod_name}")
-            m2 = importlib.import_module(f"trading_system.src.{mod_name}")
+            m2 = importlib.import_module(f"src.{mod_name}")
             assert m1 is m2, f"Dual-tree proxy mismatch in {rel}"
 
     def test_tc044_f977_zero_content_mismatches_random_sample(self):
@@ -964,7 +964,7 @@ class TestTier1FeatureCoverage:
     def test_tc050_f979_benchmark_artifacts_dual_directory_sync(self):
         """TC050 [F979 / M4]: 100% SHA-256 match for status.json across benchmarks/30year and trading_system/result."""
         p1 = PROJECT_ROOT / "benchmarks" / "30year" / "status.json"
-        p2 = PROJECT_ROOT / "trading_system" / "result" / "status.json"
+        p2 = PROJECT_ROOT  / "result" / "status.json"
         if p1.exists() and p2.exists():
             assert _compute_sha256(p1) == _compute_sha256(p2)
         else:
@@ -1413,7 +1413,7 @@ class TestTier2BoundaryCases:
         for s in subdirs:
             assert (PROJECT_ROOT / "src" / s).is_dir()
             m1 = importlib.import_module(f"src.{s}")
-            m2 = importlib.import_module(f"trading_system.src.{s}")
+            m2 = importlib.import_module(f"src.{s}")
             assert m1 is m2
 
     def test_tc105_f977_boundary_file_count_parity_exact(self):
@@ -1589,7 +1589,7 @@ class TestTier3CrossFeatureInteractions:
     def test_tc125_interaction_f978_benchmark_and_f979_artifacts_sync(self):
         """TC125: F978 Benchmark elevation outputs synchronize with F979 9 canonical files across dual directories."""
         p1 = PROJECT_ROOT / "benchmarks" / "30year" / "status.json"
-        p2 = PROJECT_ROOT / "trading_system" / "result" / "status.json"
+        p2 = PROJECT_ROOT  / "result" / "status.json"
         if p1.exists() and p2.exists():
             with open(p1, "r", encoding="utf-8") as f1, open(p2, "r", encoding="utf-8") as f2:
                 d1 = json.load(f1)

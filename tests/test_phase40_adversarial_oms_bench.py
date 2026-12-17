@@ -500,7 +500,7 @@ class TestBenchmarkAndReportIntegrity:
         """Verify that all 4 benchmark report destinations are synchronized and non-empty."""
         # Ensure Phase 40 benchmark script is executed to generate canonical reports
         res = subprocess.run(
-            [sys.executable, "trading_system/scripts/benchmark_phase40_quant_performance.py"],
+            [sys.executable, "scripts/benchmark_phase40_quant_performance.py"],
             capture_output=True,
             text=True,
             check=True,
@@ -508,8 +508,8 @@ class TestBenchmarkAndReportIntegrity:
         assert "All 6 Phase 40 targets PASSED" in res.stdout
 
         path1 = "reports/quant_benchmark_comparison_phase40.md"
-        path2 = "trading_system/result/quant_benchmark_comparison_phase40.md"
-        path3 = "trading_system/reports/quant_benchmark_comparison_phase40.md"
+        path2 = "result/quant_benchmark_comparison_phase40.md"
+        path3 = "reports/quant_benchmark_comparison_phase40.md"
         canon_path = "reports/quant_benchmark_comparison.md"
 
         for p in [path1, path2, path3, canon_path]:

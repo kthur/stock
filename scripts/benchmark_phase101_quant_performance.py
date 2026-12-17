@@ -187,7 +187,7 @@ for row in [
     ("**M1: F475 Pipeline Propagation & Negative Return Preservation**", "`src/pipeline/strategy_executor.py`, `src/ai/ensemble_scorer.py`", "Explicit propagation of sector_map=ctx.sector_mapping to spillover/GNN engines and return sign preservation in [-50.0, 50.0] for Gate 8 synthetic inverse hedge", "**+0.40%**", "+0.12", "-0.0000%", "-0.00%", "-0.0000 bps", "Restores macro spillover and supply chain GNN sector elasticity, preserving directional hedging alpha"),
     ("**M2: F477.1 & F477.2 Higher-Homology-51 Fisher-Rao Barycenter, Sideways Drag Release & 134th-Cumulant EVaR**", "`src/risk/unified_portfolio_allocator.py`, `src/risk/portfolio_allocator.py`", "Higher-Homology-51 Fisher-Rao Riemannian manifold barycenter (mu=[10.50, 6.65, 2.90, 12.75]), sideways drag release (0.85->0.95), dynamic CVaR budget scaling, and 134th-cumulant EVaR (order=134, 134! ≈ 1.15e228, xi=1.0 - 10^-37 [37-nines])", "**+0.80%**", "+0.25", "-0.0000001%", "-0.00%", "-0.0000 bps", "Barycenter simplex consensus and 134th-cumulant bounds strictly containing extreme heavy tails, compressing MDD to -0.0000001%"),
     ("**M3: F478 KNK-79 Dark Energy DAHA L3 & Institutional OMS**", "`src/core/fast_lob_engine.py`, `src/execution/oms_engine.py`, `src/execution/smart_order_router.py`", "KNK-79 DAHA (w=-81/3 = -27.000, k_daha=0.71, k_monster=0.70, daha_79_factor=15.60, c_monster=2^-81), lit maker floor 1e-72, tick shading at h > 0.000000000010 (54 nines), Gate 7.7 adaptive discount min(0.5*Gap, 1.2*ATR), VIX single gating, and rebalance liquidation guarantee", "**+0.35%**", "+0.08", "-0.0000%", "-0.00%", "-0.00001220703125e-12 bps", "KNK-79 dark-energy black hole tidal acceleration and 54-nine tick shading compressing slippage to 0.00001220703125e-12 bps and friction to 0.00000390625e-12 bps"),
-    ("**M4: F479 Phase 101 Quantitative Verification Engine**", "`trading_system/scripts/benchmark_phase101_quant_performance.py`", "5-market 15-metric rigorous empirical benchmarking, automated report generation, and 7-path sync", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity across F475~F479 implementations"),
+    ("**M4: F479 Phase 101 Quantitative Verification Engine**", "`scripts/benchmark_phase101_quant_performance.py`", "5-market 15-metric rigorous empirical benchmarking, automated report generation, and 7-path sync", "**+0.00%**", "+0.00", "-0.0000%", "-0.00%", "-0.0000 bps", "Comprehensive validation framework ensuring mathematical integrity across F475~F479 implementations"),
 ]:
     lines.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} | {row[6]} | {row[7]} | {row[8]} |")
 
@@ -218,13 +218,13 @@ COMPARISON_REPORT_CONTENT = "\n".join(lines) + """
 """
 
 if __name__ == "__main__":
-    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
     # 1. Category A Reports (3 paths: quant_benchmark_comparison_phase101.md)
     cat_a_paths = [
         "reports/quant_benchmark_comparison_phase101.md",
-        "trading_system/reports/quant_benchmark_comparison_phase101.md",
-        "trading_system/result/quant_benchmark_comparison_phase101.md",
+        "reports/quant_benchmark_comparison_phase101.md",
+        "result/quant_benchmark_comparison_phase101.md",
     ]
     cat_a_bytes = COMPARISON_REPORT_CONTENT.encode("utf-8")
     cat_a_sha256 = hashlib.sha256(cat_a_bytes).hexdigest()
@@ -278,7 +278,7 @@ Comparison Report Checksum: {cat_a_sha256}
 
     cat_b_paths = [
         "reports/benchmark_phase101_report.md",
-        "trading_system/reports/benchmark_phase101_report.md",
+        "reports/benchmark_phase101_report.md",
         "docs/benchmark_phase101_report.md",
     ]
     for rel_path in cat_b_paths:

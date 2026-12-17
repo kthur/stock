@@ -36,18 +36,13 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-# Ensure project root and trading_system are in sys.path
+# Ensure project root is in sys.path
 _SCRIPT_DIR = Path(__file__).resolve().parent
-if _SCRIPT_DIR.parent.name == "trading_system":
-    TRADING_SYSTEM_DIR = _SCRIPT_DIR.parent
-    PROJECT_ROOT = TRADING_SYSTEM_DIR.parent
-else:
-    PROJECT_ROOT = _SCRIPT_DIR.parent
-    TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+PROJECT_ROOT = _SCRIPT_DIR.parent
+TRADING_SYSTEM_DIR = PROJECT_ROOT
 
-for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
-    if p not in sys.path:
-        sys.path.insert(0, p)
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.execution.paper_trading_daemon import (
     PaperTradingDaemon,

@@ -111,7 +111,7 @@ class TestPhase161RiskArchitecture(unittest.TestCase):
             self.assertTrue(os.path.exists(src_f), f"Missing {src_f}")
             mod_name = rel_path[:-3].replace("/", ".")
             m1 = importlib.import_module(mod_name)
-            m2 = importlib.import_module(f"trading_system.{mod_name}")
+            m2 = importlib.import_module(mod_name)
             self.assertIs(m1, m2, f"Dual-tree proxy parity mismatch for {rel_path}")
 
     def test_tc03_complete_alias_hierarchy(self):

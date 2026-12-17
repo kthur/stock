@@ -38,7 +38,7 @@ from typing import Any, Dict, List
 # Path setup: Ensure repo root and trading_system are on sys.path
 # ---------------------------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -654,7 +654,7 @@ class TestPhase107PipelineDaemonSupervisor(unittest.TestCase):
         """TC34: Verify trading_system/scripts/run_daily_supervisor.py runs identically."""
         cmd = [
             sys.executable,
-            "trading_system/scripts/run_daily_supervisor.py",
+            "scripts/run_daily_supervisor.py",
             "--once",
             "--dry-run",
             "--db", self.db_path,

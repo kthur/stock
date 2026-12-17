@@ -15,7 +15,7 @@ KST = timezone(timedelta(hours=9))
 
 logger = logging.getLogger(__name__)
 
-# Absolute path constant — resolves to trading_system/ directory regardless of CWD
+# Absolute path constant — resolves to repository root directory regardless of CWD
 _TRADING_SYSTEM_ROOT = Path(__file__).resolve().parent.parent.parent
 _DEFAULT_INDICATORS_DB = _TRADING_SYSTEM_ROOT / "market_indicators.db"
 
@@ -280,17 +280,10 @@ class MarketIndicatorStorage:
     def __init__(self, db_path: Union[str, Path] = str(_DEFAULT_INDICATORS_DB)):
         p = Path(db_path)
         if not p.is_absolute():
-            ts_p = _TRADING_SYSTEM_ROOT / "trading_system" / p
-            if ts_p.exists():
-                p = ts_p
-            elif str(db_path) in ("market_indicators.db", str(_DEFAULT_INDICATORS_DB), "") and _DEFAULT_INDICATORS_DB.exists():
+            if str(db_path) in ("market_indicators.db", str(_DEFAULT_INDICATORS_DB), "") and _DEFAULT_INDICATORS_DB.exists():
                 p = _DEFAULT_INDICATORS_DB
             else:
                 p = (_TRADING_SYSTEM_ROOT / p).resolve()
-        elif p.name == "market_indicators.db" and p.parent.name != "trading_system":
-            ts_p = p.parent / "trading_system" / "market_indicators.db"
-            if ts_p.exists() and (not p.exists() or ts_p.stat().st_size > p.stat().st_size):
-                p = ts_p
         self.db_path = str(p)
         # S6/D6 fix: reentrant write lock to prevent self-deadlock under ThreadPoolExecutor
         self._write_lock = MarketIndicatorStorage._SHARED_WRITE_LOCK

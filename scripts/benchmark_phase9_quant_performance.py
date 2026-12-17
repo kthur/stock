@@ -663,7 +663,7 @@ def main():
 
     # 2-Way Path Synchronization
     out_path1 = Path(args.output)
-    out_path2 = Path("trading_system/result/quant_benchmark_comparison_phase9.md")
+    out_path2 = Path("result/quant_benchmark_comparison_phase9.md")
 
     for p in [out_path1, out_path2]:
         p.parent.mkdir(parents=True, exist_ok=True)

@@ -34,7 +34,7 @@ import pandas as pd
 
 # Ensure project roots are on sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -153,7 +153,7 @@ class TestPhase110CorporateActions(unittest.TestCase):
         p1 = PROJECT_ROOT / "src" / "data_layer" / "corporate_action_rebalancer.py"
         self.assertTrue(p1.exists(), f"Root file missing: {p1}")
         m1 = importlib.import_module("src.data_layer.corporate_action_rebalancer")
-        m2 = importlib.import_module("trading_system.src.data_layer.corporate_action_rebalancer")
+        m2 = importlib.import_module("src.data_layer.corporate_action_rebalancer")
         self.assertIs(m1, m2, "Dual placement proxy identity mismatch for corporate_action_rebalancer.py")
 
     # -----------------------------------------------------------------------

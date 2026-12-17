@@ -390,7 +390,7 @@ class TestPhase25ChallengerAdversarialBenchmark:
 
     def test_benchmark_subprocess_execution(self):
         """Empirical execution: run benchmark_phase25_quant_performance.py via subprocess."""
-        cmd = [sys.executable, "trading_system/scripts/benchmark_phase25_quant_performance.py"]
+        cmd = [sys.executable, "scripts/benchmark_phase25_quant_performance.py"]
         proc = subprocess.run(cmd, capture_output=True, text=True, cwd="d:/Finance/code/stock")
         assert proc.returncode == 0, f"Benchmark script failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
         assert "All 6 targets PASSED" in proc.stdout
@@ -436,7 +436,7 @@ class TestPhase25ChallengerAdversarialBenchmark:
         """Empirical verification: markdown reports exist, are synchronized, and contain all 3 canonical tables."""
         paths = [
             Path("reports/quant_benchmark_comparison_phase25.md"),
-            Path("trading_system/result/quant_benchmark_comparison_phase25.md"),
+            Path("result/quant_benchmark_comparison_phase25.md"),
             Path("reports/quant_benchmark_comparison.md"),
         ]
 

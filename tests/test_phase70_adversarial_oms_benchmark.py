@@ -181,10 +181,10 @@ class TestPhase70AdversarialMicrostructureOMS:
         """Verify that Phase 70 benchmark markdown reports exist across all target paths."""
         standalone_paths = [
             "reports/quant_benchmark_comparison_phase70.md",
-            "trading_system/result/quant_benchmark_comparison_phase70.md",
-            "trading_system/reports/quant_benchmark_comparison_phase70.md",
+            "result/quant_benchmark_comparison_phase70.md",
+            "reports/quant_benchmark_comparison_phase70.md",
             "reports/benchmark_phase70_report.md",
-            "trading_system/reports/benchmark_phase70_report.md",
+            "reports/benchmark_phase70_report.md",
             "docs/benchmark_phase70_report.md",
         ]
         for path in standalone_paths:
@@ -204,8 +204,8 @@ class TestPhase70AdversarialMicrostructureOMS:
         """Verify bit-for-bit SHA-256 hash synchronization across Category A and Category B reports."""
         category_a_paths = [
             "reports/quant_benchmark_comparison_phase70.md",
-            "trading_system/reports/quant_benchmark_comparison_phase70.md",
-            "trading_system/result/quant_benchmark_comparison_phase70.md",
+            "reports/quant_benchmark_comparison_phase70.md",
+            "result/quant_benchmark_comparison_phase70.md",
         ]
         hashes_a = []
         for path in category_a_paths:
@@ -217,7 +217,7 @@ class TestPhase70AdversarialMicrostructureOMS:
 
         category_b_paths = [
             "reports/benchmark_phase70_report.md",
-            "trading_system/reports/benchmark_phase70_report.md",
+            "reports/benchmark_phase70_report.md",
             "docs/benchmark_phase70_report.md",
         ]
         hashes_b = []

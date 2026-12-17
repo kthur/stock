@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-trading_system/scripts/verify_macro_stock_integrity.py
+scripts/verify_macro_stock_integrity.py
 
 Automated production-grade verification suite evaluating:
   - R1: Live & latest macroeconomic data collection & verification (exchange rates, interest rates, VIX, commodities)
@@ -34,7 +34,7 @@ import numpy as np
 import pandas as pd
 
 # Add repository root to Python path
-REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 

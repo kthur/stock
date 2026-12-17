@@ -41,11 +41,10 @@ logger = logging.getLogger(__name__)
 _HERE = Path(__file__).resolve().parent  # src/web/
 
 def _result_dir() -> Path:
-    """Return the pipeline result directory (trading_system/result/)."""
+    """Return the pipeline result directory (result/)."""
     candidates = [
-        _HERE / ".." / ".." / "result",                        # src/web/../../result
-        _HERE / ".." / ".." / ".." / "trading_system" / "result",  # from project root
-        Path("trading_system") / "result",
+        _HERE / ".." / ".." / "result",  # src/web/../../result (repo root)
+        Path("result"),
     ]
     for c in candidates:
         p = c.resolve()

@@ -572,7 +572,7 @@ class TestAdversarialBenchmarkVerification:
 
     def test_benchmark_script_subprocess_execution_and_idempotency(self):
         """Run benchmark script twice to verify clean zero exit code and idempotent canonical file writes."""
-        script_path = Path("trading_system/scripts/benchmark_phase41_quant_performance.py")
+        script_path = Path("scripts/benchmark_phase41_quant_performance.py")
 
         # Run 1
         res1 = subprocess.run([sys.executable, str(script_path)], capture_output=True, text=True)

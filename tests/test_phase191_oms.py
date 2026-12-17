@@ -39,7 +39,7 @@ import pytest
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
-TS_ROOT = PROJECT_ROOT / "trading_system"
+TS_ROOT = PROJECT_ROOT 
 if str(TS_ROOT) not in sys.path:
     sys.path.insert(0, str(TS_ROOT))
 
@@ -868,8 +868,8 @@ class TestCategory7MultiMarketAndConcurrency:
         files = [
             PROJECT_ROOT / "benchmarks" / "30year" / "status.json",
             PROJECT_ROOT / "benchmarks" / "30year" / "stock_universe_summary.json",
-            PROJECT_ROOT / "trading_system" / "result" / "status.json",
-            PROJECT_ROOT / "trading_system" / "result" / "stock_universe_summary.json",
+            PROJECT_ROOT  / "result" / "status.json",
+            PROJECT_ROOT  / "result" / "stock_universe_summary.json",
         ]
         for f in files:
             assert f.exists(), f"File missing: {f}"

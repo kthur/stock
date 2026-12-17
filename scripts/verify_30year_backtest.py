@@ -136,7 +136,7 @@ def _normalize_pct(val: Optional[float]) -> Optional[float]:
 class Backtest30YearVerifier:
     """Automated independent verifier for 30-year backtest artifacts and quantitative rules."""
 
-    def __init__(self, result_dir: str | Path = "trading_system/result", strict: bool = True) -> None:
+    def __init__(self, result_dir: str | Path = "result", strict: bool = True) -> None:
         self.result_dir = Path(result_dir).resolve()
         self.strict = strict
         self.checks: List[VerificationCheck] = []
@@ -810,7 +810,7 @@ class Backtest30YearVerifier:
 # Public API Function & CLI
 # ==============================================================================
 
-def verify_backtest_results(result_dir: str | Path = "trading_system/result", strict: bool = True) -> Tuple[bool, Dict[str, Any]]:
+def verify_backtest_results(result_dir: str | Path = "result", strict: bool = True) -> Tuple[bool, Dict[str, Any]]:
     """
     Public programmatic verification interface.
     Returns (passed, summary_dict).
@@ -826,8 +826,8 @@ def main() -> int:
     parser.add_argument(
         "--result-dir",
         type=str,
-        default="trading_system/result",
-        help="Path to backtest output artifacts directory (default: trading_system/result)",
+        default="result",
+        help="Path to backtest output artifacts directory (default: result)",
     )
     parser.add_argument(
         "--strict",

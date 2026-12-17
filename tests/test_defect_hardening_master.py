@@ -27,7 +27,7 @@ os.environ["BYPASS_TORCH"] = "1"
 # Ensure trading_system directory and workspace root are in sys.path
 _current_dir = os.path.dirname(os.path.abspath(__file__))
 _root_dir = os.path.abspath(os.path.join(_current_dir, ".."))
-_trading_sys_dir = os.path.join(_root_dir, "trading_system")
+_trading_sys_dir = _root_dir
 
 for _p in [_trading_sys_dir, _root_dir, _current_dir]:
     if os.path.exists(_p) and _p not in sys.path:
@@ -182,7 +182,7 @@ def test_d05_timezone_desync_in_indicator_cache():
     """D5: Timezone Desync in Indicator Cache
     Verify run_pipeline exports canonical KST timezone (UTC+9) and ensures consistent date checks.
     """
-    import run_pipeline
+    import src.run_pipeline as run_pipeline
     from datetime import timezone, timedelta
 
     assert hasattr(run_pipeline, 'KST')
@@ -232,7 +232,7 @@ def test_d08_stat_arb_adaptive_fallback():
     """D8: Stat-Arb '데이터 없음' Output on Sparse Markets
     Verify adaptive pair generation creates valid regression & correlation pairs for sparse markets.
     """
-    import run_pipeline
+    import src.run_pipeline as run_pipeline
 
     prices = {
         'SYM_A': [10.0 + i * 0.1 for i in range(30)],
@@ -291,7 +291,7 @@ def test_d10_atomic_file_writes_in_pipeline_core_outputs():
     Verify atomic swap pattern via os.replace is implemented for core pipeline text outputs.
     """
     import inspect
-    import run_pipeline
+    import src.run_pipeline as run_pipeline
 
     source = inspect.getsource(run_pipeline)
     assert "os.replace(stat_arb_tmp_path, stat_arb_output_path)" in source

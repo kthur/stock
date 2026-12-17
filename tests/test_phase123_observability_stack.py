@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -60,7 +60,7 @@ class TestPhase123ObservabilityStack:
         f1 = PROJECT_ROOT / "src" / "utils" / "structured_logger.py"
         assert f1.exists(), f"File {f1} does not exist"
         m1 = importlib.import_module("src.utils.structured_logger")
-        m2 = importlib.import_module("trading_system.src.utils.structured_logger")
+        m2 = importlib.import_module("src.utils.structured_logger")
         assert m1 is m2, "Proxy identity mismatch for structured_logger.py"
 
     def test_tc03_dual_tree_sha256_parity_metrics(self):
@@ -69,7 +69,7 @@ class TestPhase123ObservabilityStack:
         f1 = PROJECT_ROOT / "src" / "utils" / "metrics_collector.py"
         assert f1.exists(), f"File {f1} does not exist"
         m1 = importlib.import_module("src.utils.metrics_collector")
-        m2 = importlib.import_module("trading_system.src.utils.metrics_collector")
+        m2 = importlib.import_module("src.utils.metrics_collector")
         assert m1 is m2, "Proxy identity mismatch for metrics_collector.py"
 
     def test_tc04_dual_tree_sha256_parity_health(self):
@@ -78,7 +78,7 @@ class TestPhase123ObservabilityStack:
         f1 = PROJECT_ROOT / "src" / "utils" / "health_checker.py"
         assert f1.exists(), f"File {f1} does not exist"
         m1 = importlib.import_module("src.utils.health_checker")
-        m2 = importlib.import_module("trading_system.src.utils.health_checker")
+        m2 = importlib.import_module("src.utils.health_checker")
         assert m1 is m2, "Proxy identity mismatch for health_checker.py"
 
     def test_tc05_package_exports(self):

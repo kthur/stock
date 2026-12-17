@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 from bs4 import BeautifulSoup
 
-from trading_system.report_multipage import (
+from src.report_multipage import (
     build_head,
     build_styles,
     build_index_html,

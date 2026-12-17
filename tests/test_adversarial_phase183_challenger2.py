@@ -36,7 +36,7 @@ import pytest
 
 # Ensure repo root and trading_system are on path
 REPO_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYS = REPO_ROOT / "trading_system"
+TRADING_SYS = REPO_ROOT 
 for p in (str(REPO_ROOT), str(TRADING_SYS)):
     if p not in sys.path:
         sys.path.insert(0, p)

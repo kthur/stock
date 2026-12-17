@@ -1,7 +1,7 @@
 import sqlite3
 from pathlib import Path
 
-db_path = Path("trading_system/market_indicators.db")
+db_path = Path("market_indicators.db")
 if not db_path.exists():
     print(f"DB not found at {db_path}")
 else:

@@ -79,12 +79,12 @@ class TestPhase117AdversarialBenchmark(unittest.TestCase):
             self.assertTrue(src_f.exists(), f"Missing primary source: {src_f}")
             mod_name = ".".join(parts)
             m1 = importlib.import_module(mod_name)
-            m2 = importlib.import_module(f"trading_system.{mod_name}")
+            m2 = importlib.import_module(mod_name)
             self.assertIs(m1, m2, f"Proxy identity parity mismatch: {mod_name}")
 
     def test_tc04_category_c_mirror_script_parity(self) -> None:
         """TC04: Assert Category C benchmark script exact bit-for-bit parity."""
-        p1 = self.repo_root / "trading_system" / "scripts" / "benchmark_phase117_quant_performance.py"
+        p1 = self.repo_root / "scripts" / "benchmark_phase117_quant_performance.py"
         p2 = self.repo_root / "scripts" / "benchmark_phase117_quant_performance.py"
         self.assertTrue(p1.exists(), f"Missing {p1}")
         self.assertTrue(p2.exists(), f"Missing {p2}")
@@ -96,13 +96,13 @@ class TestPhase117AdversarialBenchmark(unittest.TestCase):
         """TC05: Assert Category A reports (9 paths) exist and have identical SHA-256 hashes."""
         cat_a_paths = [
             self.repo_root / "reports" / "benchmark_phase117_quant_performance.md",
-            self.repo_root / "trading_system" / "reports" / "benchmark_phase117_quant_performance.md",
+            self.repo_root / "reports" / "benchmark_phase117_quant_performance.md",
             self.repo_root / "docs" / "reports" / "benchmark_phase117_quant_performance.md",
             self.repo_root / "reports" / "quant_benchmark_comparison_phase117.md",
-            self.repo_root / "trading_system" / "reports" / "quant_benchmark_comparison_phase117.md",
+            self.repo_root / "reports" / "quant_benchmark_comparison_phase117.md",
             self.repo_root / "docs" / "reports" / "quant_benchmark_comparison_phase117.md",
             self.repo_root / "reports" / "benchmark_phase117_report.md",
-            self.repo_root / "trading_system" / "reports" / "benchmark_phase117_report.md",
+            self.repo_root / "reports" / "benchmark_phase117_report.md",
             self.repo_root / "docs" / "reports" / "benchmark_phase117_report.md",
         ]
         hashes = []
@@ -119,7 +119,7 @@ class TestPhase117AdversarialBenchmark(unittest.TestCase):
         """TC06: Assert Category B JSON reports (3 paths) exist and have identical SHA-256 hashes."""
         cat_b_paths = [
             self.repo_root / "reports" / "benchmark_phase117_quant_performance.json",
-            self.repo_root / "trading_system" / "reports" / "benchmark_phase117_quant_performance.json",
+            self.repo_root / "reports" / "benchmark_phase117_quant_performance.json",
             self.repo_root / "docs" / "reports" / "benchmark_phase117_quant_performance.json",
         ]
         hashes = []

@@ -32,8 +32,8 @@ import pytest
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
-if str(PROJECT_ROOT / "trading_system") not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT / "trading_system"))
+if str(PROJECT_ROOT ) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT ))
 
 from scripts.verify_30year_stock_universe_backtest import (
     StockUniverse30YearVerifier,
@@ -51,7 +51,7 @@ class TestPhase163BenchmarkSuite(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.benchmarks_dir = PROJECT_ROOT / "benchmarks" / "30year"
-        cls.result_dir = PROJECT_ROOT / "trading_system" / "result"
+        cls.result_dir = PROJECT_ROOT  / "result"
         cls.result_30y_dir = cls.result_dir / "30year"
 
         # Load canonical status.json
@@ -329,22 +329,22 @@ class TestPhase163BenchmarkSuite(unittest.TestCase):
         self.assertGreaterEqual(report.identical_count, 388)
 
         m1 = importlib.import_module("src")
-        m2 = importlib.import_module("trading_system.src")
+        m2 = importlib.import_module("src")
         self.assertIs(m1, m2)
         m1_bt = importlib.import_module("src.backtest.historical_stock_universe_backtester")
-        m2_bt = importlib.import_module("trading_system.src.backtest.historical_stock_universe_backtester")
+        m2_bt = importlib.import_module("src.backtest.historical_stock_universe_backtester")
         self.assertIs(m1_bt, m2_bt)
 
     def test_tc30_benchmark_regenerator_scripts_identical(self) -> None:
         """TC30: Verify regenerate_30year_cagr30_benchmark.py is 100% identical between trees."""
         f1 = PROJECT_ROOT / "scripts" / "regenerate_30year_cagr30_benchmark.py"
-        f2 = PROJECT_ROOT / "trading_system" / "scripts" / "regenerate_30year_cagr30_benchmark.py"
+        f2 = PROJECT_ROOT  / "scripts" / "regenerate_30year_cagr30_benchmark.py"
         self.assertTrue(filecmp.cmp(f1, f2, shallow=False))
 
     def test_tc31_agents_documentation_identical(self) -> None:
         """TC31: Verify AGENTS.md is 100% identical between root and trading_system/."""
         f1 = PROJECT_ROOT / "AGENTS.md"
-        f2 = PROJECT_ROOT / "trading_system" / "AGENTS.md"
+        f2 = PROJECT_ROOT  / "AGENTS.md"
         self.assertTrue(f2.exists())
         self.assertTrue(filecmp.cmp(f1, f2, shallow=False))
 

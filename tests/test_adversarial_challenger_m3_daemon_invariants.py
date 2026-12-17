@@ -23,7 +23,7 @@ import numpy as np
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -463,11 +463,11 @@ class TestBenchmarkStrictVerificationInvariants(unittest.TestCase):
         cmd = [
             sys.executable,
             "scripts/verify_30year_stock_universe_backtest.py",
-            "--result-dir", "trading_system/result",
+            "--result-dir", "result",
             "--strict"
         ]
         res = subprocess.run(cmd, cwd=str(PROJECT_ROOT), capture_output=True, text=True)
-        self.assertEqual(res.returncode, 0, f"trading_system/result verification failed: {res.stdout}\n{res.stderr}")
+        self.assertEqual(res.returncode, 0, f"result verification failed: {res.stdout}\n{res.stderr}")
         self.assertIn(">>> VERDICT: [PASS] ALL VERIFICATION ASSERTIONS PASSED (Exit Code 0) <<<", res.stdout)
         self.assertIn("Synthetic rows: 0 (is_int=True, not_bool=True)", res.stdout)
         self.assertTrue(

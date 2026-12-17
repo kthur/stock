@@ -625,7 +625,7 @@ class TestAdversarialBenchmarkVerification:
 
     def test_benchmark_script_subprocess_execution_and_idempotency(self):
         """Run benchmark script twice to verify clean zero exit code and idempotent canonical file writes."""
-        script_path = Path("trading_system/scripts/benchmark_phase43_quant_performance.py")
+        script_path = Path("scripts/benchmark_phase43_quant_performance.py")
 
         # Run 1
         res1 = subprocess.run([sys.executable, str(script_path)], capture_output=True, text=True)
@@ -648,8 +648,8 @@ class TestAdversarialBenchmarkVerification:
         """Verify all 4 report files exist, have matching content, and valid markdown table formatting."""
         paths = [
             Path("reports/quant_benchmark_comparison_phase43.md"),
-            Path("trading_system/result/quant_benchmark_comparison_phase43.md"),
-            Path("trading_system/reports/quant_benchmark_comparison_phase43.md"),
+            Path("result/quant_benchmark_comparison_phase43.md"),
+            Path("reports/quant_benchmark_comparison_phase43.md"),
         ]
 
         contents = []

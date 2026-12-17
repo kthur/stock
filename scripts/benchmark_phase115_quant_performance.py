@@ -178,12 +178,12 @@ lines.extend([
 BENCHMARK_REPORT_CONTENT = "\n".join(lines) + "\n"
 
 def run_benchmark_and_generate_reports():
-    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
     # 1. Write Category A reports
     category_a_paths = [
         os.path.join(REPO_ROOT, "reports", "quant_benchmark_comparison_phase115.md"),
-        os.path.join(REPO_ROOT, "trading_system", "reports", "quant_benchmark_comparison_phase115.md"),
+        os.path.join(REPO_ROOT, "reports", "quant_benchmark_comparison_phase115.md"),
         os.path.join(REPO_ROOT, "docs", "reports", "quant_benchmark_comparison_phase115.md"),
     ]
     for p_path in category_a_paths:
@@ -197,7 +197,7 @@ def run_benchmark_and_generate_reports():
     # 2. Write Category B reports
     category_b_paths = [
         os.path.join(REPO_ROOT, "reports", "benchmark_phase115_report.md"),
-        os.path.join(REPO_ROOT, "trading_system", "reports", "benchmark_phase115_report.md"),
+        os.path.join(REPO_ROOT, "reports", "benchmark_phase115_report.md"),
         os.path.join(REPO_ROOT, "docs", "reports", "benchmark_phase115_report.md"),
     ]
     for p_path in category_b_paths:

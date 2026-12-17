@@ -36,7 +36,7 @@ import numpy as np
 
 # Ensure project root and trading_system are on sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -85,7 +85,7 @@ class TestPhase121SymplecticAllocator(unittest.TestCase):
         src_file = PROJECT_ROOT / "src" / "risk" / "symplectic_hamiltonian_allocator.py"
         self.assertTrue(src_file.exists(), f"Source file missing: {src_file}")
         m1 = importlib.import_module("src.risk.symplectic_hamiltonian_allocator")
-        m2 = importlib.import_module("trading_system.src.risk.symplectic_hamiltonian_allocator")
+        m2 = importlib.import_module("src.risk.symplectic_hamiltonian_allocator")
         self.assertIs(m1, m2, "Single-tree proxy parity violation between src and trading_system!")
 
     def test_tc02_version_and_metadata_constants(self) -> None:

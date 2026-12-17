@@ -25,7 +25,7 @@ from src.pipeline.strategy_executor import (
     PipelineStrategyContext,
     StrategySpec,
 )
-from trading_system.run_pipeline import _prepare_lagged_fundamentals_df
+from src.run_pipeline import _prepare_lagged_fundamentals_df
 
 
 def _make_ohlcv(n_days: int = 180, start: str = "2024-01-01", seed: int = 42, drift: float = 0.0008) -> pd.DataFrame:
@@ -275,7 +275,7 @@ class TestF2SignalHygiene:
 
     def test_run_pipeline_f1_f2_configuration_flags(self):
         """Verify run_pipeline.py sets fallback_on_error=False, days=240, and no 0.50 sparse backfill."""
-        rp_src = Path("trading_system/run_pipeline.py").read_text(encoding="utf-8")
+        rp_src = Path("src/run_pipeline.py").read_text(encoding="utf-8")
         assert "_strat_executor.execute_all(_strat_ctx, fallback_on_error=False)" in rp_src
         assert "days=240" in rp_src
         # No 0.50 fallback in lines around sparse strategy alignment
@@ -580,7 +580,7 @@ class TestM1Iteration2Remediation:
 
         # Verify run_pipeline.py removed synthetic VCP 50.0 loop, calls fallback_on_error=False,
         # and filters NaNs before lead_lag_predictions*.txt output
-        rp_src = Path("trading_system/run_pipeline.py").read_text(encoding="utf-8")
+        rp_src = Path("src/run_pipeline.py").read_text(encoding="utf-8")
         assert "_vcp_seen" not in rp_src
         assert "fallback_on_error=False" in rp_src
         ll_block = re.search(r"# 10d\. Run lead-lag inference.*?# 10e\. Run Statistical Arbitrage", rp_src, re.S)

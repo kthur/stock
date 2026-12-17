@@ -33,7 +33,7 @@ from src.backtest.historical_stock_universe_backtester import (
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BENCHMARKS_DIR = PROJECT_ROOT / "benchmarks" / "30year"
-RESULT_DIR = PROJECT_ROOT / "trading_system" / "result"
+RESULT_DIR = PROJECT_ROOT  / "result"
 
 
 class TestAdversarialRollingCompounding(unittest.TestCase):

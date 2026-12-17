@@ -7,7 +7,7 @@ from datetime import datetime
 print("=== Starting Database Cleanup and Repair ===")
 
 # 1. Clean NULL rows from global_indicators in market_indicators.db
-for ind_db_path in ['trading_system/market_indicators.db', 'market_indicators.db']:
+for ind_db_path in ['market_indicators.db']:
     if os.path.exists(ind_db_path):
         conn = sqlite3.connect(ind_db_path)
         cur = conn.cursor()
@@ -22,7 +22,7 @@ for ind_db_path in ['trading_system/market_indicators.db', 'market_indicators.db
         conn.close()
 
 # 2. Rectify negative/inverted/zero OHLC rows in stock_prices.db for equity symbols
-for price_db_path in ['trading_system/stock_prices.db', 'stock_prices.db']:
+for price_db_path in ['stock_prices.db']:
     if os.path.exists(price_db_path):
         conn = sqlite3.connect(price_db_path)
         cur = conn.cursor()

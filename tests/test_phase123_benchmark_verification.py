@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
+TRADING_SYSTEM_DIR = PROJECT_ROOT 
 
 for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
@@ -46,7 +46,7 @@ class TestPhase123MasterVerification:
             ("src/utils/structured_logger.py", "trading_system/src/utils/structured_logger.py"),
             ("src/utils/metrics_collector.py", "trading_system/src/utils/metrics_collector.py"),
             ("src/utils/health_checker.py", "trading_system/src/utils/health_checker.py"),
-            ("scripts/benchmark_phase123_quant_performance.py", "trading_system/scripts/benchmark_phase123_quant_performance.py"),
+            ("scripts/benchmark_phase123_quant_performance.py", "scripts/benchmark_phase123_quant_performance.py"),
         ]
         for src_rel, mirror_rel in file_pairs:
             f1 = PROJECT_ROOT / src_rel

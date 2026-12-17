@@ -105,10 +105,10 @@ class TestVerifierCLIExecution:
         stdout = self.cli_result.stdout
         assert "[1/5] Verifying canonical directory: benchmarks/30year" in stdout
         assert "[PASS] benchmarks/30year: 39/39 checks passed" in stdout
-        assert "[2/5] Verifying mirrored directory: trading_system/result" in stdout
-        assert "[PASS] trading_system/result: 39/39 checks passed" in stdout
-        assert "[3/5] Verifying nested mirrored directory: trading_system/result/30year" in stdout
-        assert "[PASS] trading_system/result/30year: 39/39 checks passed" in stdout
+        assert "[2/5] Verifying mirrored directory: result" in stdout
+        assert "[PASS] result: 39/39 checks passed" in stdout
+        assert "[3/5] Verifying nested mirrored directory: result/30year" in stdout
+        assert "[PASS] result/30year: 39/39 checks passed" in stdout
 
     def test_cli_execution_dual_tree_floor_output(self) -> None:
         """TC-11: Verify CLI logs dual-tree parity check with >= 378 module floor."""
@@ -129,8 +129,8 @@ class TestTriDirectoryConsistency:
     @classmethod
     def setup_class(cls) -> None:
         cls.dir1 = PROJECT_ROOT / "benchmarks" / "30year"
-        cls.dir2 = PROJECT_ROOT / "trading_system" / "result"
-        cls.dir3 = PROJECT_ROOT / "trading_system" / "result" / "30year"
+        cls.dir2 = PROJECT_ROOT / "result"
+        cls.dir3 = PROJECT_ROOT / "result" / "30year"
 
     def test_tri_directory_status_json_identity(self) -> None:
         """TC-13: Verify status.json metrics are identical across all 3 directories."""

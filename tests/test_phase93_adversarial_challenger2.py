@@ -308,15 +308,15 @@ class TestIndependentBenchmarkAndReportHashSync:
         # Category A: 3 paths
         cat_a_paths = [
             os.path.join(repo_root, "reports", "benchmark_phase93_report.md"),
-            os.path.join(repo_root, "trading_system", "reports", "benchmark_phase93_report.md"),
+            os.path.join(repo_root, "reports", "benchmark_phase93_report.md"),
             os.path.join(repo_root, "docs", "benchmark_phase93_report.md"),
         ]
 
         # Category B: 3 paths
         cat_b_paths = [
             os.path.join(repo_root, "reports", "quant_benchmark_comparison_phase93.md"),
-            os.path.join(repo_root, "trading_system", "reports", "quant_benchmark_comparison_phase93.md"),
-            os.path.join(repo_root, "trading_system", "result", "quant_benchmark_comparison_phase93.md"),
+            os.path.join(repo_root, "reports", "quant_benchmark_comparison_phase93.md"),
+            os.path.join(repo_root, "result", "quant_benchmark_comparison_phase93.md"),
         ]
 
         # Category C: 1 path

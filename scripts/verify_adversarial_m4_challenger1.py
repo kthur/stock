@@ -29,9 +29,7 @@ import numpy as np
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
-TS_ROOT = PROJECT_ROOT / "trading_system"
-if str(TS_ROOT) not in sys.path:
-    sys.path.insert(0, str(TS_ROOT))
+TS_ROOT = PROJECT_ROOT
 
 from src.execution.rl_execution_agent import (
     DistributionalSAC95QuantileCritic,

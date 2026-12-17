@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from src.ai.prediction_model import OnDevicePredictionModel
 from src.ai.vcp_ml_predictor import VCPSurgePredictor
 from scripts.tune_models import tune_hyperparameters
-from run_pipeline import _download_indicator_network
+from src.run_pipeline import _download_indicator_network
 from src.data_layer.earnings_data import fetch_fundamentals
 from src.utils.rate_limiter import get_global_rate_limiter
 
@@ -76,8 +76,8 @@ class TestTuningAndRetry(unittest.TestCase):
         self.assertGreaterEqual(mock_yf.call_count, 1)
         self.assertEqual(result.iloc[0]['Close'], 102)
 
-    @patch('run_pipeline.yf.download')
-    @patch('run_pipeline.fdr.DataReader')
+    @patch('src.run_pipeline.yf.download')
+    @patch('src.run_pipeline.fdr.DataReader')
     def test_fetch_data_fdr_max_retries_fail(self, mock_fdr, mock_yf):
         """Verify that _download_indicator_network retries up to max limit and resumes gracefully returning None or empty."""
         mock_yf.side_effect = Exception("yfinance network error")

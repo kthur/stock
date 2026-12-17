@@ -452,9 +452,9 @@ class TestAdversarialMutationRejectionHarness(unittest.TestCase):
         # 4. Canonical benchmark artifacts
         benchmark_paths = [
             PROJECT_ROOT / "benchmarks" / "30year" / "status.json",
-            PROJECT_ROOT / "trading_system" / "result" / "status.json",
+            PROJECT_ROOT  / "result" / "status.json",
             PROJECT_ROOT / "benchmarks" / "30year" / "stock_universe_summary.json",
-            PROJECT_ROOT / "trading_system" / "result" / "stock_universe_summary.json",
+            PROJECT_ROOT  / "result" / "stock_universe_summary.json",
         ]
         for bp in benchmark_paths:
             data = json.loads(bp.read_text(encoding="utf-8"))

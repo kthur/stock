@@ -40,15 +40,14 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 import numpy as np
 
 # ---------------------------------------------------------------------------
-# Path setup for dual-tree imports
+# Path setup for repository-root imports
 # ---------------------------------------------------------------------------
 _CURRENT_DIR = Path(__file__).resolve().parent
-_TRADING_SYSTEM_DIR = _CURRENT_DIR.parent.parent
-_REPO_ROOT = _TRADING_SYSTEM_DIR.parent if _TRADING_SYSTEM_DIR.name == "trading_system" else _TRADING_SYSTEM_DIR
+_REPO_ROOT = _CURRENT_DIR.parent.parent
+_TRADING_SYSTEM_DIR = _REPO_ROOT
 
-for p in (str(_REPO_ROOT), str(_TRADING_SYSTEM_DIR)):
-    if p not in sys.path:
-        sys.path.insert(0, p)
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
 logger = logging.getLogger("TriangularArbitrageSlicer")
 

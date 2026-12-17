@@ -91,7 +91,7 @@ class TestBorrowDynamicsExportsAndIntegrity:
         p1 = Path("src/risk/borrow_dynamics_model.py")
         assert p1.exists(), f"Canonical file missing: {p1}"
         m1 = importlib.import_module("src.risk.borrow_dynamics_model")
-        m2 = importlib.import_module("trading_system.src.risk.borrow_dynamics_model")
+        m2 = importlib.import_module("src.risk.borrow_dynamics_model")
         assert m1 is m2, "Proxy identity mismatch for borrow_dynamics_model.py"
 
 

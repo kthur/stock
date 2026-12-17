@@ -29,7 +29,7 @@ import pytest
 
 # Ensure repo root and trading_system are on path
 REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT / "trading_system"))
+sys.path.insert(0, str(REPO_ROOT ))
 sys.path.insert(0, str(REPO_ROOT))
 
 from src.execution.live_trading_daemon import (

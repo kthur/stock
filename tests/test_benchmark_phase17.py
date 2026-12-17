@@ -130,7 +130,7 @@ def test_benchmark_report_synchronization(tmp_path):
 
     target_paths = [
         Path("reports/quant_benchmark_comparison_phase17.md"),
-        Path("trading_system/result/quant_benchmark_comparison_phase17.md"),
+        Path("result/quant_benchmark_comparison_phase17.md"),
         Path("reports/quant_benchmark_comparison.md"),
     ]
     for p in target_paths:

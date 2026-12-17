@@ -5,11 +5,8 @@ import sys
 import pytest
 from pathlib import Path
 
-# Add project root to sys.path (strictly ahead of trading_system/ so `trading_system` resolves as a package)
+# Add project root to sys.path
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
-_TRADING_SYS = _PROJECT_ROOT / "trading_system"
-if str(_TRADING_SYS) not in sys.path:
-    sys.path.insert(0, str(_TRADING_SYS))
 if str(_PROJECT_ROOT) in sys.path:
     sys.path.remove(str(_PROJECT_ROOT))
 sys.path.insert(0, str(_PROJECT_ROOT))
@@ -149,9 +146,7 @@ def _protect_shared_repo_reports(request):
         repo_root / "docs",
         repo_root / "reports",
         repo_root / "gh-pages",
-        repo_root / "trading_system" / "gh-pages",
-        repo_root / "trading_system" / "reports",
-        repo_root / "trading_system" / "result",
+        repo_root / "result",
     ]
     protected_files = [
         repo_root / "data" / "optimized_params.json",
@@ -206,14 +201,13 @@ def _protect_shared_repo_reports(request):
 
 @pytest.fixture(scope="module", autouse=True)
 def _guard_repo_models_immutable(request):
-    """Verify tests do not add, remove, or mutate files under repo models/ or trading_system/models/."""
+    """Verify tests do not add, remove, or mutate files under repo models/."""
     import os
     from pathlib import Path
 
     repo_root = Path(__file__).resolve().parent.parent
     model_dirs = [
         repo_root / "models",
-        repo_root / "trading_system" / "models",
     ]
 
     def _scan_dir(d: Path):

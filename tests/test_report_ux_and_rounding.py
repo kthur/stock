@@ -1,5 +1,5 @@
 import re
-from trading_system.generate_report import (
+from src.generate_report import (
     largest_remainder_round,
     build_html,
     EnsembleData,
@@ -139,7 +139,7 @@ def test_ensemble_table_headers_31_strategies_alignment():
 
 
 def test_parse_regression_embedded_horizon():
-    from trading_system.generate_report import parse_regression
+    from src.generate_report import parse_regression
     sample_text = """=== Full Pipeline Inference Results (Merged) ===
 Date: 2026-08-23 01:29
 
@@ -165,7 +165,7 @@ Date: 2026-08-23 01:29
 
 
 def test_parse_sector_multi_word_name_and_markets():
-    from trading_system.generate_report import parse_sector
+    from src.generate_report import parse_sector
     sample_text = """=== Sector Rotation Momentum & Macro Sensitivity Report ===
 Date: 2026-08-23 01:29 KST
 
@@ -191,7 +191,7 @@ Date: 2026-08-23 01:29 KST
 
 
 def test_format_metric_cell_nan_sanitization():
-    from trading_system.generate_report import format_metric_cell
+    from src.generate_report import format_metric_cell
     # Null and NaN cases
     assert "badge-na" in format_metric_cell(None)
     assert "badge-na" in format_metric_cell("nan")
@@ -219,7 +219,7 @@ def test_format_metric_cell_nan_sanitization():
 
 
 def test_parse_strategy_coverage_report_full():
-    from trading_system.generate_report import parse_strategy_coverage_report
+    from src.generate_report import parse_strategy_coverage_report
     sample_report = """
 ================================================================================
 34-Strategy Data Coverage & Missingness Audit Report (2026-08-29)
@@ -252,7 +252,7 @@ stat_arb                           0       948       0.0%   NO_COINTEGRATED_PAIR
 
 
 def test_build_strategy_health_monitor_html():
-    from trading_system.generate_report import build_strategy_health_monitor_html, StrategyHealthInfo
+    from src.generate_report import build_strategy_health_monitor_html, StrategyHealthInfo
     sample_items = [
         StrategyHealthInfo("regression", 1, "XGBoost 회귀", "AI", "regression", 948, 0, 100.0, "HEALTHY", "None", "정상"),
         StrategyHealthInfo("rim_valuation", 9, "RIM Valuation", "가치", "rim", 0, 948, 0.0, "NO_DATA", "NO_FUNDAMENTAL_DATA", "재무미비"),
@@ -266,7 +266,7 @@ def test_build_strategy_health_monitor_html():
 
 
 def test_build_tab_status_banner():
-    from trading_system.generate_report import build_tab_status_banner
+    from src.generate_report import build_tab_status_banner
     banner_empty = build_tab_status_banner("Test Strategy", "KOSPI", "empty", "NO_FUNDAMENTAL_DATA")
     assert "strategy-status-banner" in banner_empty
     assert "banner-warning" in banner_empty
@@ -278,7 +278,7 @@ def test_build_tab_status_banner():
 
 
 def test_parse_rim_na_and_clean_formatting():
-    from trading_system.generate_report import parse_rim
+    from src.generate_report import parse_rim
     rim_text = """
 ================================================================================
 RIM (Residual Income Model) Intrinsic Value Analysis (2026-08-29)
@@ -329,7 +329,7 @@ def test_34_strategies_tabs_and_panels_presence():
 
 
 def test_parse_32_33_34_strategies():
-    from trading_system.generate_report import (
+    from src.generate_report import (
         parse_cross_asset_spillover,
         parse_supply_chain_gnn,
         parse_range_expansion
@@ -423,7 +423,7 @@ def test_javascript_syntax_validity():
 
 
 def test_mobile_ux_enhancements_presence():
-    from trading_system.generate_report import _generate_catalyst_chips, EnsembleRow, EnsembleMarket, EnsembleData
+    from src.generate_report import _generate_catalyst_chips, EnsembleRow, EnsembleMarket, EnsembleData
 
     sample_erow = EnsembleRow(
         rank=1,

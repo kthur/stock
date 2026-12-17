@@ -37,7 +37,7 @@ from typing import Dict
 import pytest
 from bs4 import BeautifulSoup
 
-from trading_system.report_multipage import (
+from src.report_multipage import (
     build_head,
     build_styles,
     build_sticky_nav,
@@ -116,10 +116,10 @@ def extract_media_query_content(css: str, max_width: int) -> str:
 @pytest.fixture(scope="module", autouse=True)
 def ensure_reports_generated():
     """Ensure all 7 static pages exist in gh-pages/ before running tests."""
-    from trading_system.generate_report import main as generate_report_main
+    from src.generate_report import main as generate_report_main
     all_exist = all((GH_PAGES_DIR / p).exists() for p in EXPECTED_PAGES)
     if not all_exist:
-        generate_report_main(["--result-dir", "trading_system/result", "--out", str(GH_PAGES_DIR / "index.html")])
+        generate_report_main(["--result-dir", "result", "--out", str(GH_PAGES_DIR / "index.html")])
 
 
 @pytest.fixture(scope="module")

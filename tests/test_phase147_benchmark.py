@@ -36,7 +36,7 @@ import pandas as pd
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 _BENCHMARK_DIR = _PROJECT_ROOT / "benchmarks" / "30year"
-_RESULT_DIR = _PROJECT_ROOT / "trading_system" / "result"
+_RESULT_DIR = _PROJECT_ROOT  / "result"
 
 
 def test_tc01_benchmark_files_exist_in_both_directories():

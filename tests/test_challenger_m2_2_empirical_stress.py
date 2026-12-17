@@ -369,7 +369,7 @@ class TestEnsembleScoringEngineRobustness:
     def test_combine_predictions_extreme_outliers(self):
         """Verify combine_predictions produces finite, non-NaN scores under extreme outlier signals."""
         engine = EnsembleScoringEngine()
-        from merge_predictions import ALL_31_STRATEGIES
+        from src.merge_predictions import ALL_31_STRATEGIES
         strats = ALL_31_STRATEGIES + [
             "cross_asset_spillover", "supply_chain_gnn", "range_expansion",
             "dual_correction", "index_rebalance", "overnight_gap"

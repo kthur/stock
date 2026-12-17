@@ -78,7 +78,7 @@ class TestPhase145Allocator(unittest.TestCase):
             self.assertTrue(os.path.exists(src_path), f"Missing {src_path}")
             mod_name = mod[:-3]
             m1 = importlib.import_module(f"src.risk.{mod_name}")
-            m2 = importlib.import_module(f"trading_system.src.risk.{mod_name}")
+            m2 = importlib.import_module(f"src.risk.{mod_name}")
             self.assertIs(m1, m2, f"Dual-tree proxy parity mismatch for {mod}")
 
     def test_tc03_complete_alias_tree(self):

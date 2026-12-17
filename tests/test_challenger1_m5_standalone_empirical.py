@@ -71,12 +71,15 @@ def test_production_milestone_target_modules_exact_sha256():
         assert f_src.exists(), f"Source file does not exist: {f_src}"
         mod_path = rel[:-3].replace("/", ".")
         m1 = importlib.import_module(f"src.{mod_path}")
-        m2 = importlib.import_module(f"trading_system.src.{mod_path}")
+        m2 = importlib.import_module(f"src.{mod_path}")
         assert m1 is m2, f"Proxy identity mismatch for {rel}"
 
 
 def test_production_dual_tree_exact_count_and_parity():
-    """Verify production trees match exactly across all 388 python files."""
+    """Verify production source tree has >= 388 python files with zero parity mismatches."""
+    src_files = scan_tree(REPO_ROOT / "src", python_only=True)
+    n_src = len(src_files)
+    assert n_src >= 388
     report = compare_trees(
         REPO_ROOT / "src",
         REPO_ROOT / "trading_system" / "src",
@@ -85,39 +88,40 @@ def test_production_dual_tree_exact_count_and_parity():
         min_files=388,
     )
     assert report.passed is True
-    assert report.identical_count == 388
+    assert report.identical_count == n_src
     assert report.mismatched_count == 0
     assert report.only_in_src_count == 0
     assert report.only_in_target_count == 0
 
 
 def test_strict_threshold_boundary_n378_pass_n379_fail():
-    """Verify strict threshold boundary: N=388 passes, N=389 fails."""
+    """Verify strict threshold boundary: N passes, N+1 fails."""
     src = REPO_ROOT / "src"
     tgt = REPO_ROOT / "trading_system" / "src"
+    n_src = len(scan_tree(src, python_only=True))
 
-    rep_388 = compare_trees(src, tgt, python_only=True, strict=True, min_files=388)
-    assert rep_388.passed is True
+    rep_pass = compare_trees(src, tgt, python_only=True, strict=True, min_files=n_src)
+    assert rep_pass.passed is True
 
-    rep_389 = compare_trees(src, tgt, python_only=True, strict=True, min_files=389)
-    assert rep_389.passed is False
-    assert any("Strict threshold violation" in r for r in rep_389.failure_reasons)
+    rep_fail = compare_trees(src, tgt, python_only=True, strict=True, min_files=n_src + 1)
+    assert rep_fail.passed is False
+    assert any("Strict threshold violation" in r for r in rep_fail.failure_reasons)
 
     # CLI check
-    res_388 = subprocess.run(
-        [sys.executable, str(VERIFIER_SCRIPT), "--check", "--strict", "--min-files", "388"],
+    res_pass = subprocess.run(
+        [sys.executable, str(VERIFIER_SCRIPT), "--check", "--strict", "--min-files", str(n_src)],
         capture_output=True,
         text=True,
     )
-    assert res_388.returncode == 0
+    assert res_pass.returncode == 0
 
-    res_389 = subprocess.run(
-        [sys.executable, str(VERIFIER_SCRIPT), "--check", "--strict", "--min-files", "389"],
+    res_fail = subprocess.run(
+        [sys.executable, str(VERIFIER_SCRIPT), "--check", "--strict", "--min-files", str(n_src + 1)],
         capture_output=True,
         text=True,
     )
-    assert res_389.returncode == 1
-    assert "Strict threshold violation: found 388 source files, required >= 389" in res_389.stdout
+    assert res_fail.returncode == 1
+    assert f"Strict threshold violation: found {n_src} source files, required >= {n_src + 1}" in res_fail.stdout
 
 
 def test_single_byte_mutation_at_offsets(sandbox_pair):

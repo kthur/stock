@@ -85,8 +85,8 @@ class TestCustomOutDirectory:
         out_dir = tmp_path / "custom_test_out"
         out_file = out_dir / "custom_name.html"
         
-        from trading_system.generate_report import main as generate_report_main
-        generate_report_main(["--result-dir", "trading_system/result", "--out", str(out_file)])
+        from src.generate_report import main as generate_report_main
+        generate_report_main(["--result-dir", "result", "--out", str(out_file)])
         
         # Verify all 7 files were created in out_dir
         for page in EXPECTED_PAGES:
@@ -107,8 +107,8 @@ class TestCustomOutDirectory:
         nested_dir = tmp_path / "a" / "b" / "c" / "nested_out"
         nested_out = nested_dir / "dashboard.html"
         
-        from trading_system.generate_report import main as generate_report_main
-        generate_report_main(["--result-dir", "trading_system/result", "--out", str(nested_out)])
+        from src.generate_report import main as generate_report_main
+        generate_report_main(["--result-dir", "result", "--out", str(nested_out)])
         
         assert nested_dir.exists(), "Nested directory was not created"
         for page in EXPECTED_PAGES:
@@ -134,7 +134,7 @@ class TestSparseAndMissingDataResilience:
         out_dir = tmp_path / "empty_out"
         out_file = out_dir / "index.html"
         
-        from trading_system.generate_report import main as generate_report_main
+        from src.generate_report import main as generate_report_main
         # Generator must not crash with uncaught FileNotFoundError / KeyError / ValueError
         generate_report_main(["--result-dir", str(empty_res_dir), "--out", str(out_file)])
         
@@ -180,7 +180,7 @@ class TestSparseAndMissingDataResilience:
         out_dir = tmp_path / "partial_out"
         out_file = out_dir / "index.html"
         
-        from trading_system.generate_report import main as generate_report_main
+        from src.generate_report import main as generate_report_main
         generate_report_main(["--result-dir", str(partial_res_dir), "--out", str(out_file)])
         
         for page in EXPECTED_PAGES:
@@ -206,7 +206,7 @@ class TestSparseAndMissingDataResilience:
         out_dir = tmp_path / "corrupt_out"
         out_file = out_dir / "index.html"
         
-        from trading_system.generate_report import main as generate_report_main
+        from src.generate_report import main as generate_report_main
         # Should gracefully log warnings and succeed without unhandled exceptions
         generate_report_main(["--result-dir", str(corrupt_res_dir), "--out", str(out_file)])
         
@@ -231,7 +231,7 @@ Regime: BULL_LOW_VOL
         out_dir = tmp_path / "single_mkt_out"
         out_file = out_dir / "index.html"
         
-        from trading_system.generate_report import main as generate_report_main
+        from src.generate_report import main as generate_report_main
         generate_report_main(["--result-dir", str(single_mkt_dir), "--out", str(out_file)])
         
         # Check KOSPI page has rows
