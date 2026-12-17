@@ -50,6 +50,11 @@ from src.backtest.historical_30yr_backtester import (
 from src.analysis.historical_30yr_analytics import (
     Historical30YrAnalytics,
 )
+from src.utils.currency_display import (
+    DEFAULT_USDKRW_RATE,
+    extract_usdkrw_rate,
+    format_usd_with_krw,
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -78,7 +83,24 @@ def print_executive_summary_table(summary_payload: Dict[str, Any]) -> None:
 
     print(f"\n{'PORTFOLIO OVERALL PERFORMANCE':^90}")
     print("-" * 90)
-    print(f"  Initial Capital:        {overall.get('initial_capital', 0.0):>15,.0f} KRW  |  Final Net Equity:     {overall.get('final_equity', 0.0):>15,.2f} KRW")
+    base_ccy = str(meta.get("base_currency") or overall.get("base_currency") or "KRW").upper()
+    fx_disp = extract_usdkrw_rate(meta.get("usdkrw") or overall.get("usdkrw"), default=DEFAULT_USDKRW_RATE)
+    init_disp = format_usd_with_krw(
+        overall.get("initial_capital", 0.0),
+        src_currency=base_ccy,
+        fx_rate=fx_disp,
+        usd_decimals=0,
+        krw_decimals=0,
+    )
+    final_disp = format_usd_with_krw(
+        overall.get("final_equity", 0.0),
+        src_currency=base_ccy,
+        fx_rate=fx_disp,
+        usd_decimals=2,
+        krw_decimals=2,
+    )
+    print(f"  Initial Capital:        {init_disp}")
+    print(f"  Final Net Equity:       {final_disp}")
     print(f"  Total Gross Return:     {overall.get('total_gross_return_pct', 0.0):>15.2f} %    |  Total Net Return:     {overall.get('total_net_return_pct', 0.0):>15.2f} %")
     print(f"  CAGR (Annualized):      {overall.get('cagr_pct', 0.0):>15.2f} %    |  Annual Volatility:    {overall.get('annualized_volatility_pct', 0.0):>15.2f} %")
     print(f"  Sharpe Ratio (rf=2.0%): {overall.get('sharpe_ratio', 0.0):>15.2f}      |  Sortino Ratio:        {overall.get('sortino_ratio', 0.0):>15.2f}")

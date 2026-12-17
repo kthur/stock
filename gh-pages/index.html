@@ -2707,7 +2707,7 @@ padding: 0 14px 24px 14px !important;
   <div class="sticky-nav-actions" style="display:flex; align-items:center; gap:8px;">
   <span id="live-market-status" class="market-status-pill" title="실시간 시장 거래 세션 상태">⚪ 장마감</span>
   <button class="btn-shortcuts-toggle" onclick="toggleShortcutsModal()" title="단축키 안내 (?)" style="background:var(--surface2); border:1px solid var(--border); color:var(--text-secondary); border-radius:6px; padding:3px 8px; font-size:0.75rem; cursor:pointer; font-weight:600;">⌨️ ?</button>
-  <span class="nav-update-time" style="font-size:0.78rem; color:var(--text-secondary);">🔄 2026-12-15 08:06 KST</span>
+  <span class="nav-update-time" style="font-size:0.78rem; color:var(--text-secondary);">🔄 2026-12-17 16:13 KST</span>
   </div>
   </div>
 </header>
@@ -2794,9 +2794,9 @@ function toggleShortcutsModal() {
   <span class="badge" style="color: #3fb950; border-color: #3fb950; background: #3fb95020;">🇰🇷 KR: 🟢 BULL_HIGH_VOL (고변동 강세)</span>
   <span class="badge" style="color:#e3b341; border-color:#e3b341; background:#e3b34120;">⚡ Decoupled (DECOUPLING_KR_BULL_US_BEAR)</span>
   <span class="badge market-hours-badge" id="krx-status-badge">🇰🇷 KRX <span class="pulse-dot closed" id="krx-pulse"></span> <span id="krx-status-text">장마감 (Closed)</span></span>
-  <span class="badge market-hours-badge" id="us-status-badge">🇺🇸 US <span class="pulse-dot pre" id="us-pulse"></span> <span id="us-status-text">After-Hours</span></span>
+  <span class="badge market-hours-badge" id="us-status-badge">🇺🇸 US <span class="pulse-dot closed" id="us-pulse"></span> <span id="us-status-text">장마감 (Closed)</span></span>
   <span class="badge badge-date">📅 2026-11-24 23:35 KST</span>
-  <span class="badge badge-updated">🔄 갱신: 2026-12-15 08:06 KST</span>
+  <span class="badge badge-updated">🔄 갱신: 2026-12-17 16:13 KST</span>
   </div>
 </div>
 
@@ -2815,7 +2815,7 @@ function toggleShortcutsModal() {
   <span class="badge" style="color:#e3b341; border-color:#e3b341; background:#e3b34120;">⚡ Decoupled (DECOUPLING_KR_BULL_US_BEAR)</span>
   <span class="badge badge-crisis-none" style="color: #2ea043; border-color: rgba(46, 160, 67, 0.5); background: rgba(46, 160, 67, 0.15);">🛡️ Crisis: NONE</span>
   <span class="badge badge-date">📅 2026-11-24 23:35 KST</span>
-  <span class="badge badge-updated">🔄 2026-12-15 08:06 KST</span>
+  <span class="badge badge-updated">🔄 2026-12-17 16:13 KST</span>
   </div>
   </div>
 
@@ -7808,10 +7808,10 @@ function toggleShortcutsModal() {
   <div class="tab-panel" id="panel-portfolio" role="tabpanel" aria-labelledby="tab-portfolio">
   <div class="macro-strip" style="margin-bottom: 20px; border-radius: 8px;">
   <div class="macro-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px;">
-  <div class="macro-item"><span class="ml">총 자본금</span><span class="mv">1,000,000,000 KRW/USD</span></div>
+  <div class="macro-item"><span class="ml">총 자본금</span><span class="mv">$745,112 (1,000,000,000 KRW)</span></div>
   <div class="macro-item"><span class="ml">투자기간</span><span class="mv">20d</span></div>
-  <div class="macro-item"><span class="ml">배분 비중</span><span class="mv pos">85.00% (850,000,000)</span></div>
-  <div class="macro-item"><span class="ml">현금 잔고</span><span class="mv">15.00% (150,000,000)</span></div>
+  <div class="macro-item"><span class="ml">배분 비중</span><span class="mv pos">85.00% &middot; $633,345 (850,000,000 KRW)</span></div>
+  <div class="macro-item"><span class="ml">현금 잔고</span><span class="mv">15.00% &middot; $111,767 (150,000,000 KRW)</span></div>
   <div class="macro-item"><span class="ml">포트폴리오 예상수익률</span><span class="mv pos">+38.6%</span></div>
   <div class="macro-item"><span class="ml">실현 변동성 (Vol)</span><span class="mv">12.4%</span></div>
   <div class="macro-item"><span class="ml">Sharpe Ratio</span><span class="mv pos">2.68</span></div>
@@ -7882,7 +7882,7 @@ function toggleShortcutsModal() {
   <thead>
   <tr>
   <th>순위</th><th>종목코드</th><th>종목명</th><th>시장</th>
-  <th title="20일(20D) Horizon 기준 순예상수익률 (%)">예상수익률 (20D)</th><th>변동성</th><th>비중</th><th>투자금액</th><th>Leland 실행 상태</th>
+  <th title="20일(20D) Horizon 기준 순예상수익률 (%)">예상수익률 (20D)</th><th>변동성</th><th>비중</th><th>투자금액 (USD / KRW)</th><th>Leland 실행 상태</th>
   </tr>
   </thead>
   <tbody>
@@ -7894,7 +7894,7 @@ function toggleShortcutsModal() {
   <td class="pos">8.44%</td>
   <td>1.02%</td>
   <td class="pos">12.45%</td>
-  <td>124,548,207</td>
+  <td>$92,802 (124,548,207 KRW)</td>
   <td><span class="badge-healthy">🟢 BUY (New Entry)</span></td>
   </tr>
   <tr>
@@ -7905,7 +7905,7 @@ function toggleShortcutsModal() {
   <td class="pos">3.36%</td>
   <td>1.02%</td>
   <td class="pos">12.45%</td>
-  <td>124,548,207</td>
+  <td>$92,802 (124,548,207 KRW)</td>
   <td><span class="badge-healthy">🟢 BUY (New Entry)</span></td>
   </tr>
   <tr>
@@ -7916,7 +7916,7 @@ function toggleShortcutsModal() {
   <td class="pos">4.27%</td>
   <td>1.02%</td>
   <td class="pos">11.71%</td>
-  <td>117,075,315</td>
+  <td>$87,234 (117,075,315 KRW)</td>
   <td><span class="badge-healthy">🟢 BUY (New Entry)</span></td>
   </tr>
   <tr>
@@ -7927,7 +7927,7 @@ function toggleShortcutsModal() {
   <td class="pos">4.62%</td>
   <td>1.02%</td>
   <td class="pos">5.85%</td>
-  <td>58,537,658</td>
+  <td>$43,617 (58,537,658 KRW)</td>
   <td><span class="badge-healthy">🟢 BUY (New Entry)</span></td>
   </tr>
   <tr>
@@ -7938,7 +7938,7 @@ function toggleShortcutsModal() {
   <td class="pos">4.75%</td>
   <td>1.02%</td>
   <td class="pos">5.85%</td>
-  <td>58,537,658</td>
+  <td>$43,617 (58,537,658 KRW)</td>
   <td><span class="badge-healthy">🟢 BUY (New Entry)</span></td>
   </tr>
   <tr>
@@ -7949,7 +7949,7 @@ function toggleShortcutsModal() {
   <td class="pos">8.41%</td>
   <td>2.97%</td>
   <td class="pos">5.13%</td>
-  <td>51,313,861</td>
+  <td>$38,235 (51,313,861 KRW)</td>
   <td><span class="badge-healthy">🟢 BUY (New Entry)</span></td>
   </tr>
   <tr>
@@ -7960,7 +7960,7 @@ function toggleShortcutsModal() {
   <td class="pos">7.48%</td>
   <td>1.88%</td>
   <td class="pos">3.52%</td>
-  <td>35,205,627</td>
+  <td>$26,232 (35,205,627 KRW)</td>
   <td><span class="badge-healthy">🟢 BUY (New Entry)</span></td>
   </tr>
   <tr>
@@ -7971,7 +7971,7 @@ function toggleShortcutsModal() {
   <td class="pos">9.08%</td>
   <td>2.26%</td>
   <td class="pos">2.94%</td>
-  <td>29,393,377</td>
+  <td>$21,901 (29,393,377 KRW)</td>
   <td><span class="badge-healthy">🟢 BUY (New Entry)</span></td>
   </tr>
   <tr>
@@ -7982,7 +7982,7 @@ function toggleShortcutsModal() {
   <td class="pos">8.16%</td>
   <td>2.12%</td>
   <td class="pos">2.90%</td>
-  <td>28,978,216</td>
+  <td>$21,592 (28,978,216 KRW)</td>
   <td><span class="badge-healthy">🟢 BUY (New Entry)</span></td>
   </tr>
   <tr>
@@ -7993,7 +7993,7 @@ function toggleShortcutsModal() {
   <td class="pos">10.59%</td>
   <td>1.92%</td>
   <td class="pos">2.82%</td>
-  <td>28,230,927</td>
+  <td>$21,035 (28,230,927 KRW)</td>
   <td><span class="badge-healthy">🟢 BUY (New Entry)</span></td>
   </tr>
   <tr>
@@ -8004,7 +8004,7 @@ function toggleShortcutsModal() {
   <td class="pos">11.70%</td>
   <td>4.57%</td>
   <td class="pos">2.57%</td>
-  <td>25,656,931</td>
+  <td>$19,117 (25,656,931 KRW)</td>
   <td><span class="badge-fallback">🟡 HOLD (Within &plusmn;2.5%)</span></td>
   </tr>
   <tr>
@@ -8015,7 +8015,7 @@ function toggleShortcutsModal() {
   <td class="pos">6.95%</td>
   <td>2.77%</td>
   <td class="pos">2.49%</td>
-  <td>24,909,641</td>
+  <td>$18,560 (24,909,641 KRW)</td>
   <td><span class="badge-fallback">🟡 HOLD (Within &plusmn;2.5%)</span></td>
   </tr>
   <tr>
@@ -8026,7 +8026,7 @@ function toggleShortcutsModal() {
   <td class="pos">9.44%</td>
   <td>4.37%</td>
   <td class="pos">2.32%</td>
-  <td>23,248,999</td>
+  <td>$17,323 (23,248,999 KRW)</td>
   <td><span class="badge-fallback">🟡 HOLD (Within &plusmn;2.5%)</span></td>
   </tr>
   <tr>
@@ -8037,7 +8037,7 @@ function toggleShortcutsModal() {
   <td class="pos">7.88%</td>
   <td>3.99%</td>
   <td class="pos">2.32%</td>
-  <td>23,248,999</td>
+  <td>$17,323 (23,248,999 KRW)</td>
   <td><span class="badge-fallback">🟡 HOLD (Within &plusmn;2.5%)</span></td>
   </tr>
   <tr>
@@ -8048,7 +8048,7 @@ function toggleShortcutsModal() {
   <td class="pos">8.71%</td>
   <td>2.57%</td>
   <td class="pos">2.11%</td>
-  <td>21,090,163</td>
+  <td>$15,715 (21,090,163 KRW)</td>
   <td><span class="badge-fallback">🟡 HOLD (Within &plusmn;2.5%)</span></td>
   </tr>
   <tr>
@@ -8059,7 +8059,7 @@ function toggleShortcutsModal() {
   <td class="pos">6.74%</td>
   <td>4.39%</td>
   <td class="pos">2.08%</td>
-  <td>20,841,067</td>
+  <td>$15,529 (20,841,067 KRW)</td>
   <td><span class="badge-fallback">🟡 HOLD (Within &plusmn;2.5%)</span></td>
   </tr>
   <tr>
@@ -8070,7 +8070,7 @@ function toggleShortcutsModal() {
   <td class="pos">6.32%</td>
   <td>2.80%</td>
   <td class="pos">1.92%</td>
-  <td>19,180,424</td>
+  <td>$14,292 (19,180,424 KRW)</td>
   <td><span class="badge-fallback">🟡 HOLD (Within &plusmn;2.5%)</span></td>
   </tr>
   <tr>
@@ -8081,7 +8081,7 @@ function toggleShortcutsModal() {
   <td class="pos">6.24%</td>
   <td>4.48%</td>
   <td class="pos">1.79%</td>
-  <td>17,934,942</td>
+  <td>$13,364 (17,934,942 KRW)</td>
   <td><span class="badge-fallback">🟡 HOLD (Within &plusmn;2.5%)</span></td>
   </tr>
   <tr>
@@ -8092,7 +8092,7 @@ function toggleShortcutsModal() {
   <td class="pos">6.92%</td>
   <td>4.13%</td>
   <td class="pos">1.75%</td>
-  <td>17,519,781</td>
+  <td>$13,054 (17,519,781 KRW)</td>
   <td><span class="badge-fallback">🟡 HOLD (Within &plusmn;2.5%)</span></td>
   </tr>
   </tbody>

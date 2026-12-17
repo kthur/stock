@@ -52,6 +52,11 @@ from src.execution.paper_trading_daemon import (
     PortfolioSnapshot,
 )
 from src.execution.slippage_feedback import SlippageFeedbackEngine
+from src.utils.currency_display import (
+    DEFAULT_USDKRW_RATE,
+    extract_usdkrw_rate,
+    format_usd_with_krw,
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -276,6 +281,7 @@ def run_daemon(args: argparse.Namespace) -> Dict[str, Any]:
         "metadata": {
             "mode": args.mode,
             "timestamp": datetime.now(KST).isoformat(),
+            "base_currency": str(getattr(daemon, "base_currency", "KRW")).upper(),
             "initial_capital_krw": args.initial_capital,
             "regime": args.regime,
             "crisis_level": args.crisis_level,
@@ -307,13 +313,30 @@ def run_daemon(args: argparse.Namespace) -> Dict[str, Any]:
     logger.info(f"Saved session Markdown report: {md_path}")
 
     # Console summary
+    daemon_meta = session_report["metadata"]
+    paper_ccy = str(daemon_meta.get("base_currency", "KRW")).upper()
+    fx_disp = extract_usdkrw_rate(daemon_meta.get("usdkrw"), default=DEFAULT_USDKRW_RATE)
+    net_eq_disp = format_usd_with_krw(
+        daemon.net_equity,
+        src_currency=paper_ccy,
+        fx_rate=fx_disp,
+        usd_decimals=2,
+        krw_decimals=2,
+    )
+    gross_eq_disp = format_usd_with_krw(
+        daemon.gross_equity,
+        src_currency=paper_ccy,
+        fx_rate=fx_disp,
+        usd_decimals=2,
+        krw_decimals=2,
+    )
     print("\n" + "=" * 80)
     print("SHADOW PAPER TRADING EXECUTION SUMMARY")
     print("=" * 80)
     print("Status           : SUCCESS")
     print(f"Mode             : {args.mode.upper()}")
-    print(f"Net Equity       : {daemon.net_equity:,.2f} KRW")
-    print(f"Gross Equity     : {daemon.gross_equity:,.2f} KRW")
+    print(f"Net Equity       : {net_eq_disp}")
+    print(f"Gross Equity     : {gross_eq_disp}")
     print(f"Invariant Passed : {'YES' if session_report['invariant_net_le_gross'] else 'NO'}")
     print("=" * 80 + "\n")
 
@@ -324,6 +347,17 @@ def _generate_markdown_report(report: Dict[str, Any], md_path: Path) -> None:
     meta = report["metadata"]
     snap = report["final_snapshot"]
     holdings = report["holdings"]
+    paper_ccy = str(meta.get("base_currency", "KRW")).upper()
+    fx_disp = extract_usdkrw_rate(meta.get("usdkrw"), default=DEFAULT_USDKRW_RATE)
+
+    def _fmt_pt(val: Any, dec_krw: int = 2) -> str:
+        return format_usd_with_krw(
+            val,
+            src_currency=paper_ccy,
+            fx_rate=fx_disp,
+            usd_decimals=2,
+            krw_decimals=dec_krw,
+        )
 
     lines = [
         "# Track 3: Autonomous Paper Trading Session & Shadow OMS Execution Report",
@@ -336,16 +370,16 @@ def _generate_markdown_report(report: Dict[str, Any], md_path: Path) -> None:
         "",
         "## 1. Portfolio Financial Snapshot",
         "",
-        "| Metric | Value (KRW) | Percentage / Details |",
+        "| Metric | Value (USD / KRW) | Percentage / Details |",
         "| :--- | :---: | :---: |",
-        f"| **Initial Capital** | {meta['initial_capital_krw']:,.2f} | 100.0% Baseline |",
-        f"| **Gross Equity** | {snap.get('gross_equity', 0.0):,.2f} | Before statutory fees & slippage |",
-        f"| **Net Equity** | **{snap.get('net_equity', 0.0):,.2f}** | **Realized Net (Fees & Slippage accounted)** |",
-        f"| **Cash Balance** | {snap.get('cash_balance', 0.0):,.2f} | Unallocated liquid cash reserve |",
-        f"| **Invested Market Value** | {snap.get('invested_value', 0.0):,.2f} | Active risk asset exposure |",
-        f"| **Total Statutory Fees Paid** | {report['total_fees_paid_krw']:,.2f} | KRX STT + Broker Fees |",
-        f"| **Total Slippage Friction Cost** | {report['total_slippage_cost_krw']:,.2f} | Gatheral 3/2 & Fast LOB orderbook slippage |",
-        f"| **Total Realized Net PnL** | {report['total_realized_net_pnl_krw']:,.2f} | Cumulative closed position returns |",
+        f"| **Initial Capital** | {_fmt_pt(meta['initial_capital_krw'])} | 100.0% Baseline |",
+        f"| **Gross Equity** | {_fmt_pt(snap.get('gross_equity', 0.0))} | Before statutory fees & slippage |",
+        f"| **Net Equity** | **{_fmt_pt(snap.get('net_equity', 0.0))}** | **Realized Net (Fees & Slippage accounted)** |",
+        f"| **Cash Balance** | {_fmt_pt(snap.get('cash_balance', 0.0))} | Unallocated liquid cash reserve |",
+        f"| **Invested Market Value** | {_fmt_pt(snap.get('invested_value', 0.0))} | Active risk asset exposure |",
+        f"| **Total Statutory Fees Paid** | {_fmt_pt(report['total_fees_paid_krw'])} | KRX STT + Broker Fees |",
+        f"| **Total Slippage Friction Cost** | {_fmt_pt(report['total_slippage_cost_krw'])} | Gatheral 3/2 & Fast LOB orderbook slippage |",
+        f"| **Total Realized Net PnL** | {_fmt_pt(report['total_realized_net_pnl_krw'])} | Cumulative closed position returns |",
         "",
         "## 2. Active Holdings & Rebalanced Positions",
         "",

@@ -7,6 +7,12 @@ import datetime
 import os
 from typing import List, Optional
 
+from src.utils.currency_display import (
+    DEFAULT_USDKRW_RATE,
+    extract_usdkrw_rate,
+    format_usd_with_krw,
+)
+
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import letter
@@ -102,19 +108,21 @@ def _metrics_table(data: dict, styles: dict) -> Table:
     init_cap = _to_int(data.get("initial_capital", 0))
     fin_cap = _to_int(data.get("final_capital", 0))
     tot_fees = _to_int(data.get("total_fees", 0))
+    base_ccy = str(data.get("base_currency", "KRW")).upper()
+    fx_disp = extract_usdkrw_rate(data.get("usdkrw"), default=DEFAULT_USDKRW_RATE)
 
     rows = [
         ["Metric", "Value"],
         ["Symbol", str(data.get("symbol", "N/A"))],
         ["Period", f"{data.get('start_date', '?')} → {data.get('end_date', '?')}"],
-        ["Initial Capital", f"₩{init_cap:,}"],
-        ["Final Capital", f"₩{fin_cap:,}"],
+        ["Initial Capital", format_usd_with_krw(init_cap, src_currency=base_ccy, fx_rate=fx_disp)],
+        ["Final Capital", format_usd_with_krw(fin_cap, src_currency=base_ccy, fx_rate=fx_disp)],
         ["Total Return", str(data.get("total_return_pct", "N/A"))],
         ["Win Rate", str(data.get("win_rate", "N/A"))],
         ["Max Drawdown", str(data.get("max_drawdown", "N/A"))],
         ["Profit Factor", str(data.get("profit_factor", "N/A"))],
         ["Sharpe Ratio", str(data.get("sharpe_ratio", "N/A"))],
-        ["Total Fees", f"₩{tot_fees:,}"],
+        ["Total Fees", format_usd_with_krw(tot_fees, src_currency=base_ccy, fx_rate=fx_disp, krw_decimals=0)],
         ["Total Trades", str(data.get("trades_count", "N/A"))],
     ]
 

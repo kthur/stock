@@ -43,6 +43,12 @@ for p in (str(PROJECT_ROOT),):
     if p not in sys.path:
         sys.path.insert(0, p)
 
+from src.utils.currency_display import (
+    DEFAULT_USDKRW_RATE,
+    extract_usdkrw_rate,
+    format_usd_with_krw,
+)
+
 logger = logging.getLogger("Historical30YrAnalytics")
 
 # ==============================================================================
@@ -671,6 +677,8 @@ class Historical30YrAnalytics:
             mkt_returns = getattr(result, "market_returns", pd.DataFrame())
             rebal_records = getattr(result, "rebalance_records", [])
             init_cap = float(getattr(result, "initial_capital", 100_000_000.0))
+            metrics_dict = getattr(result, "metrics", {})
+            base_ccy = str(metrics_dict.get("base_currency", "KRW") if isinstance(metrics_dict, dict) else "KRW").upper()
         elif isinstance(result, dict):
             eq = result["equity_curve"]
             gross_eq = result.get("gross_equity_curve", eq)
@@ -681,6 +689,7 @@ class Historical30YrAnalytics:
             mkt_returns = result.get("market_returns", pd.DataFrame())
             rebal_records = result.get("rebalance_records", [])
             init_cap = float(result.get("initial_capital", 100_000_000.0))
+            base_ccy = str(result.get("base_currency", "KRW")).upper()
         else:
             raise TypeError("result must be BacktestSimulationResult or dict")
 
@@ -735,6 +744,7 @@ class Historical30YrAnalytics:
                 "lookahead_bias_detected": False,
                 "synthetic_rows": int(synthetic_rows),
                 "return_multiplier": 1.0,
+                "base_currency": base_ccy,
             },
             "portfolio_overall": {
                 "initial_capital": metrics["initial_capital"],
@@ -834,6 +844,26 @@ class Historical30YrAnalytics:
         mkt_map = summary_payload.get("market_breakdown", {})
         rebal = summary_payload.get("rebalance_summary", {})
 
+        base_ccy = str(meta.get("base_currency") or overall.get("base_currency") or "KRW").upper()
+        fx_disp = extract_usdkrw_rate(
+            meta.get("usdkrw") or overall.get("usdkrw"),
+            default=DEFAULT_USDKRW_RATE,
+        )
+        init_disp = format_usd_with_krw(
+            overall.get("initial_capital", 0.0),
+            src_currency=base_ccy,
+            fx_rate=fx_disp,
+            usd_decimals=0,
+            krw_decimals=0,
+        )
+        final_disp = format_usd_with_krw(
+            overall.get("final_equity", 0.0),
+            src_currency=base_ccy,
+            fx_rate=fx_disp,
+            usd_decimals=2,
+            krw_decimals=2,
+        )
+
         md_lines: List[str] = [
             "# 30-Year Historical Backtest & Quantitative Benchmark Report (1996–2026)",
             "",
@@ -849,8 +879,8 @@ class Historical30YrAnalytics:
             "",
             "| # | Metric | Value | Target Constraint / Unit |",
             "|---|---|---|---|",
-            f"| 1 | **Initial Capital** | {overall.get('initial_capital', 0.0):,.0f} KRW | Base portfolio capital |",
-            f"| 2 | **Final Net Equity** | {overall.get('final_equity', 0.0):,.2f} KRW | Realized after all frictions |",
+            f"| 1 | **Initial Capital** | {init_disp} | Base portfolio capital |",
+            f"| 2 | **Final Net Equity** | {final_disp} | Realized after all frictions |",
             f"| 3 | **Total Gross Return** | {overall.get('total_gross_return_pct', 0.0):+.2f}% | Pre-friction portfolio return |",
             f"| 4 | **Total Net Return** | {overall.get('total_net_return_pct', 0.0):+.2f}% | Net return (frictions deducted) |",
             f"| 5 | **CAGR** | {overall.get('cagr_pct', 0.0):.2f}% | Compound Annual Growth Rate |",

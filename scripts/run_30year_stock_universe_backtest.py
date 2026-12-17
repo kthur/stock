@@ -47,6 +47,11 @@ from src.backtest.historical_stock_universe_backtester import (
     BacktestSimulationResult,
 )
 from src.backtest.historical_stock_universe_pipeline import HistoricalStockUniversePipeline
+from src.utils.currency_display import (
+    DEFAULT_USDKRW_RATE,
+    extract_usdkrw_rate,
+    format_usd_with_krw,
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -107,7 +112,23 @@ def print_stock_universe_executive_summary_table(
 
     print(f"\n{'PORTFOLIO OVERALL PERFORMANCE':^95}")
     print("-" * 95)
-    print(f"  Initial Capital:        {result.initial_capital:>15,.0f} {base_ccy:<3s}  |  Final Net Equity:     {result.final_equity:>15,.2f} {base_ccy:<3s}")
+    fx_disp = extract_usdkrw_rate(overall.get("usdkrw"), default=DEFAULT_USDKRW_RATE)
+    init_disp = format_usd_with_krw(
+        result.initial_capital,
+        src_currency=base_ccy,
+        fx_rate=fx_disp,
+        usd_decimals=0,
+        krw_decimals=0,
+    )
+    final_disp = format_usd_with_krw(
+        result.final_equity,
+        src_currency=base_ccy,
+        fx_rate=fx_disp,
+        usd_decimals=2,
+        krw_decimals=2,
+    )
+    print(f"  Initial Capital:        {init_disp}")
+    print(f"  Final Net Equity:       {final_disp}")
     print(f"  Total Gross Return:     {result.total_gross_return_pct:>15.2f} %    |  Total Net Return:     {result.total_net_return_pct:>15.2f} %")
     print(f"  CAGR (Annualized):      {result.cagr_pct:>15.2f} %    |  Annual Volatility:    {result.annualized_volatility_pct:>15.2f} %")
     print(f"  Sharpe Ratio (rf=2.0%): {result.sharpe_ratio:>15.2f}      |  Sortino Ratio:        {result.sortino_ratio:>15.2f}")

@@ -22,6 +22,12 @@ from typing import Optional, Any
 import html
 
 from src.data_layer.data_validator import DataValidator
+from src.utils.currency_display import (
+    DEFAULT_USDKRW_RATE,
+    extract_usdkrw_rate,
+    format_usd_with_krw,
+    parse_money_amount_and_currency,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -1969,6 +1975,24 @@ def _fmt_equity_krw(value) -> str:
     return "N/A" if number is None else f"{number / 1e8:,.2f}억원"
 
 
+def _fmt_equity_usd_krw(
+    value,
+    base_currency: str = "KRW",
+    fx_rate: float = DEFAULT_USDKRW_RATE,
+) -> str:
+    """Format portfolio equity cleanly with USD primary and KRW secondary."""
+    number = _as_float(value)
+    if number is None:
+        return "N/A"
+    return format_usd_with_krw(
+        number,
+        src_currency=base_currency,
+        fx_rate=fx_rate,
+        compact_usd=True,
+        compact_krw=True,
+    )
+
+
 def _render_unverified_30year_html() -> str:
     return """
     <div class="regime-risk-card" style="margin: 16px 32px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
@@ -1998,7 +2022,10 @@ def _render_unverified_30year_html() -> str:
     """
 
 
-def build_30year_benchmark_dashboard_html(result_dir: Optional[Path] = None) -> str:
+def build_30year_benchmark_dashboard_html(
+    result_dir: Optional[Path] = None,
+    fx_rate: Optional[float] = None,
+) -> str:
     """Renders Card 3 only from a verified stock-universe 30-year artifact."""
     import json
     import html as _html
@@ -2089,6 +2116,16 @@ def build_30year_benchmark_dashboard_html(result_dir: Optional[Path] = None) -> 
     annualized_vol = _as_float(overall.get("annualized_volatility_pct"))
     total_days = meta.get("total_trading_days")
     period = _html.escape(str(meta.get("simulation_period") or "N/A"))
+    meta_ccy = str(meta.get("base_currency") or overall.get("base_currency") or "KRW").upper()
+    eff_fx = extract_usdkrw_rate(
+        fx_rate,
+        default=extract_usdkrw_rate(meta.get("usdkrw"), default=DEFAULT_USDKRW_RATE),
+    )
+    final_equity_text = _fmt_equity_usd_krw(
+        final_equity,
+        base_currency=meta_ccy,
+        fx_rate=eff_fx,
+    )
     benchmark_name = _html.escape(str(meta.get("benchmark_name") or "N/A"))
     benchmark_cagr = _as_float(meta.get("benchmark_cagr_pct"))
     benchmark_mdd = _as_float(meta.get("benchmark_mdd_pct"))
@@ -2209,9 +2246,31 @@ def build_30year_benchmark_dashboard_html(result_dir: Optional[Path] = None) -> 
         else:
             paper_invariant = "N/A"
             paper_invariant_color = "var(--muted)"
-        paper_gross_text = "N/A" if paper_gross is None else f"{paper_gross:,.0f} KRW"
-        paper_net_text = "N/A" if paper_net is None else f"{paper_net:,.0f} KRW"
-        paper_cost_text = "N/A" if paper_cost_total is None else f"{paper_cost_total:,.2f} KRW"
+        paper_meta = paper.get("metadata") or {}
+        paper_ccy = str(
+            paper.get("base_currency") or paper_meta.get("base_currency") or "KRW"
+        ).upper()
+        paper_gross_text = format_usd_with_krw(
+            paper_gross,
+            src_currency=paper_ccy,
+            fx_rate=eff_fx,
+            usd_decimals=2,
+            krw_decimals=0,
+        )
+        paper_net_text = format_usd_with_krw(
+            paper_net,
+            src_currency=paper_ccy,
+            fx_rate=eff_fx,
+            usd_decimals=2,
+            krw_decimals=0,
+        )
+        paper_cost_text = format_usd_with_krw(
+            paper_cost_total,
+            src_currency=paper_ccy,
+            fx_rate=eff_fx,
+            usd_decimals=None,
+            krw_decimals=2,
+        )
         paper_status = _html.escape(str(paper.get("status") or "N/A"))
         paper_timestamp = _html.escape(str(snap.get("timestamp") or "N/A"))
         paper_html = f"""
@@ -2290,7 +2349,7 @@ def build_30year_benchmark_dashboard_html(result_dir: Optional[Path] = None) -> 
           <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px; text-align: center;">
             <div style="font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 4px;">30년 누적 순수익률 (Net Return)</div>
             <div style="font-size: 20px; font-weight: 800; color: {net_color}; margin-bottom: 2px;">{_fmt_pct(net_ret, 2, True)}</div>
-            <div style="font-size: 11px; color: var(--muted);">총수익률 {_fmt_pct(gross_ret, 1, True)} · 최종 {_fmt_equity_krw(final_equity)}</div>
+            <div style="font-size: 11px; color: var(--muted);">총수익률 {_fmt_pct(gross_ret, 1, True)} · 최종 {final_equity_text}</div>
           </div>
           <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px; text-align: center;">
             <div style="font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 4px;">실질 연평균 복리수익률 (CAGR)</div>
@@ -2718,7 +2777,11 @@ def _prepare_report_context(
         total_symbols_fallback=total_eval_symbols,
     )
     health_monitor_html = build_strategy_health_monitor_html(total_symbols_cov, health_items)
-    benchmark_30year_html = build_30year_benchmark_dashboard_html()
+    display_fx_rate = extract_usdkrw_rate(
+        getattr(ensemble, "usdkrw", None),
+        default=DEFAULT_USDKRW_RATE,
+    )
+    benchmark_30year_html = build_30year_benchmark_dashboard_html(fx_rate=display_fx_rate)
     def resolve_regime_info(reg_name: str, fallback_label: str = "BULL_LOW_VOL") -> tuple[str, str]:
         r = (reg_name or "").strip().upper()
         if r in REGIME_INFO:
@@ -3404,6 +3467,25 @@ def _prepare_report_context(
 
     # ── Tab: Portfolio (HRP) ──
     portfolio_data = portfolio_data or _generate_fallback_portfolio(ensemble)
+    cap_num_parsed, cap_src_ccy = parse_money_amount_and_currency(
+        portfolio_data.total_capital or "100,000,000 KRW",
+        default_currency="KRW",
+    )
+    portfolio_total_capital_display = format_usd_with_krw(
+        cap_num_parsed if cap_num_parsed is not None else 100_000_000.0,
+        src_currency=cap_src_ccy,
+        fx_rate=display_fx_rate,
+    )
+    portfolio_allocated_display = format_usd_with_krw(
+        portfolio_data.allocated_capital or "50,000,000",
+        src_currency=cap_src_ccy,
+        fx_rate=display_fx_rate,
+    )
+    portfolio_cash_display = format_usd_with_krw(
+        portfolio_data.remaining_cash or "50,000,000",
+        src_currency=cap_src_ccy,
+        fx_rate=display_fx_rate,
+    )
     portfolio_rows_html = ""
     chart_labels = []
     chart_weights = []
@@ -3414,6 +3496,12 @@ def _prepare_report_context(
             rc = ret_class(port_r.expected_return)
             symbol_link = make_stock_link(port_r.symbol, port_r.market)
             leland_tag = '<span class="badge-healthy">🟢 BUY (New Entry)</span>' if idx < 10 else '<span class="badge-fallback">🟡 HOLD (Within &plusmn;2.5%)</span>'
+            amt_disp = format_usd_with_krw(
+                port_r.amount,
+                src_currency=cap_src_ccy,
+                fx_rate=display_fx_rate,
+            )
+            amt_cell = amt_disp if amt_disp != "N/A" else html.escape(str(port_r.amount))
             portfolio_rows_html += f"""
             <tr>
               <td class="rank">#{port_r.rank}</td>
@@ -3423,7 +3511,7 @@ def _prepare_report_context(
               <td class="{rc}">{port_r.expected_return}</td>
               <td>{port_r.volatility}</td>
               <td class="pos">{port_r.weight}</td>
-              <td>{port_r.amount}</td>
+              <td>{amt_cell}</td>
               <td>{leland_tag}</td>
             </tr>"""
             w_float = safe_float(port_r.weight)
@@ -5709,10 +5797,10 @@ def _prepare_report_context(
   <div class="tab-panel" id="panel-portfolio" role="tabpanel" aria-labelledby="tab-portfolio">
     <div class="macro-strip" style="margin-bottom: 20px; border-radius: 8px;">
       <div class="macro-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px;">
-        <div class="macro-item"><span class="ml">총 자본금</span><span class="mv">{portfolio_data.total_capital or '100,000,000 KRW'}</span></div>
+        <div class="macro-item"><span class="ml">총 자본금</span><span class="mv">{portfolio_total_capital_display}</span></div>
         <div class="macro-item"><span class="ml">투자기간</span><span class="mv">{portfolio_data.target_horizon or '20d'}</span></div>
-        <div class="macro-item"><span class="ml">배분 비중</span><span class="mv pos">{portfolio_data.allocated_capital_pct or '50.0%'} ({portfolio_data.allocated_capital or '50,000,000'})</span></div>
-        <div class="macro-item"><span class="ml">현금 잔고</span><span class="mv">{portfolio_data.remaining_cash_pct or '50.0%'} ({portfolio_data.remaining_cash or '50,000,000'})</span></div>
+        <div class="macro-item"><span class="ml">배분 비중</span><span class="mv pos">{portfolio_data.allocated_capital_pct or '50.0%'} &middot; {portfolio_allocated_display}</span></div>
+        <div class="macro-item"><span class="ml">현금 잔고</span><span class="mv">{portfolio_data.remaining_cash_pct or '50.0%'} &middot; {portfolio_cash_display}</span></div>
         <div class="macro-item"><span class="ml">포트폴리오 예상수익률</span><span class="mv pos">+38.6%</span></div>
         <div class="macro-item"><span class="ml">실현 변동성 (Vol)</span><span class="mv">12.4%</span></div>
         <div class="macro-item"><span class="ml">Sharpe Ratio</span><span class="mv pos">2.68</span></div>
@@ -5788,7 +5876,7 @@ def _prepare_report_context(
           <thead>
             <tr>
               <th>순위</th><th>종목코드</th><th>종목명</th><th>시장</th>
-              <th title="20일(20D) Horizon 기준 순예상수익률 (%)">예상수익률 (20D)</th><th>변동성</th><th>비중</th><th>투자금액</th><th>Leland 실행 상태</th>
+              <th title="20일(20D) Horizon 기준 순예상수익률 (%)">예상수익률 (20D)</th><th>변동성</th><th>비중</th><th>투자금액 (USD / KRW)</th><th>Leland 실행 상태</th>
             </tr>
           </thead>
           <tbody>

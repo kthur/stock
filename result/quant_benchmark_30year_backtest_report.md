@@ -12,8 +12,8 @@
 
 | # | Metric | Value | Target Constraint / Unit |
 |---|---|---|---|
-| 1 | **Initial Capital** | 100,000,000 KRW | Base portfolio capital |
-| 2 | **Final Net Equity** | 1,894,303,387.86 KRW | Realized after all frictions |
+| 1 | **Initial Capital** | $72,464 (100,000,000 KRW) | Base portfolio capital |
+| 2 | **Final Net Equity** | $1,372,683.61 (1,894,303,387.86 KRW) | Realized after all frictions |
 | 3 | **Total Gross Return** | +2985.77% | Pre-friction portfolio return |
 | 4 | **Total Net Return** | +1794.30% | Net return (frictions deducted) |
 | 5 | **CAGR** | 9.54% | Compound Annual Growth Rate |
