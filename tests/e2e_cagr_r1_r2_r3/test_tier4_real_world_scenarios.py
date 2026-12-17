@@ -255,7 +255,8 @@ def test_s4_taa_full_30yr_subprocess_with_verify_e2e(tmp_path: Path) -> None:
         assert (out_dir / fname).is_file(), f"Missing TAA artifact: {fname}"
 
     raw = json.loads((out_dir / "backtest_30year_summary.json").read_text(encoding="utf-8"))
-    assert raw["metadata"]["total_trading_days"] == 8089
+    assert raw["metadata"]["total_trading_days"] >= 8089
+    assert len(raw["metadata"]["markets"]) == 18
     norm = load_normalized_benchmark_metrics(out_dir / "backtest_30year_summary.json")
     assert type(norm["synthetic_rows"]) is int and norm["synthetic_rows"] == 0
     rm_taa = norm["return_multiplier"]

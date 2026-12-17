@@ -45,6 +45,7 @@ class TestM1Challenger2Stress(unittest.TestCase):
             target_volatility=0.12,
             initial_capital=100_000_000.0,
             base_currency="KRW",
+            markets=list(Historical30YrBacktester.TARGET_MARKETS),
         )
         cls.backtester.load_data()
         cls.sample_date = cls.backtester._aligned_dates[600]

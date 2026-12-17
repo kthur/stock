@@ -268,7 +268,8 @@ class TestAdversarialMatrixAndCovarianceStability(unittest.TestCase):
 
         try:
             cov, vols, mkts = self.backtester.compute_covariance_matrix(dates[-1], lookback_days=25)
-            self.assertEqual(cov.shape, (5, 5))
+            n_active = len(self.backtester._active_markets())
+            self.assertEqual(cov.shape, (n_active, n_active))
             eigvals = np.linalg.eigvalsh(cov)
             self.assertTrue(np.all(eigvals > 0.0), f"All eigenvalues must be > 0, got {eigvals}")
         finally:
@@ -280,7 +281,8 @@ class TestAdversarialMatrixAndCovarianceStability(unittest.TestCase):
         first_date = self.backtester._aligned_dates[5]  # only 5 historical days available
         cov, vols, mkts = self.backtester.compute_covariance_matrix(first_date, lookback_days=60)
 
-        self.assertEqual(cov.shape, (5, 5))
+        n_active = len(self.backtester._active_markets())
+        self.assertEqual(cov.shape, (n_active, n_active))
         np.testing.assert_allclose(cov, np.diag(np.diag(cov)), atol=1e-8)
         self.assertTrue(np.all(vols > 0.0))
 
@@ -289,7 +291,7 @@ class TestAdversarialMatrixAndCovarianceStability(unittest.TestCase):
         test_date = self.backtester._aligned_dates[100]
         alphas = self.backtester.compute_multi_factor_alpha(test_date, regime="CRISIS")
 
-        self.assertEqual(len(alphas), 5)
+        self.assertEqual(len(alphas), len(self.backtester._active_markets()))
         for m, score in alphas.items():
             self.assertTrue(math.isfinite(score))
             self.assertGreaterEqual(score, -3.0)

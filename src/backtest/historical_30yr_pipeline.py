@@ -115,12 +115,64 @@ CRISIS_ALIASES: Dict[str, str] = {
 # Canonical Market & Macro Tickers
 # ==============================================================================
 
+TARGET_MARKETS: List[str] = ["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"]
+
+GLOBAL_MARKETS: List[str] = [
+    "SP500",
+    "NASDAQ",
+    "RUSSELL2000",
+    "KOSPI",
+    "KOSDAQ",
+    "CHINA_SSE",
+    "CHINA_SZSE",
+    "JAPAN_TSE",
+    "INDIA_NSE",
+    "INDIA_BSE",
+    "EUROPE_STOXX",
+    "VIETNAM_HOSE",
+    "TAIWAN_TWSE",
+    "AUSTRALIA_ASX",
+    "BRAZIL_B3",
+    "HKEX",
+    "SINGAPORE_SGX",
+    "CANADA_TSX",
+]
+
+NON_AMERICAS_MARKETS: Set[str] = {
+    "KOSPI",
+    "KOSDAQ",
+    "CHINA_SSE",
+    "CHINA_SZSE",
+    "JAPAN_TSE",
+    "INDIA_NSE",
+    "INDIA_BSE",
+    "EUROPE_STOXX",
+    "VIETNAM_HOSE",
+    "TAIWAN_TWSE",
+    "AUSTRALIA_ASX",
+    "HKEX",
+    "SINGAPORE_SGX",
+}
+
 MARKET_TICKERS: Dict[str, List[str]] = {
     "SP500": ["S&P500", "^GSPC", "SP500"],
     "NASDAQ": ["^IXIC", "NASDAQ", "IXIC"],
     "RUSSELL2000": ["^RUT", "RUT", "RUSSELL2000"],
     "KOSPI": ["KS11", "^KS11", "KOSPI"],
     "KOSDAQ": ["KQ11", "^KQ11", "KOSDAQ"],
+    "CHINA_SSE": ["000001.SS", "SSEC"],
+    "CHINA_SZSE": ["399001.SZ"],
+    "JAPAN_TSE": ["^N225"],
+    "INDIA_NSE": ["^NSEI", "^CRSLDX"],
+    "INDIA_BSE": ["^BSESN"],
+    "EUROPE_STOXX": ["^GDAXI", "^STOXX", "^STOXX50E", "^FCHI"],
+    "VIETNAM_HOSE": ["E1VFVN30.VN", "FUEVFVND.VN", "VNM"],
+    "TAIWAN_TWSE": ["^TWII"],
+    "AUSTRALIA_ASX": ["^AXJO", "^AORD"],
+    "BRAZIL_B3": ["^BVSP"],
+    "HKEX": ["^HSI"],
+    "SINGAPORE_SGX": ["^STI"],
+    "CANADA_TSX": ["^GSPTSE"],
 }
 
 MACRO_TICKERS: Dict[str, List[str]] = {
@@ -184,8 +236,77 @@ class CaseInsensitiveDict(dict):
         "cl=f": "WTI",
         "dcoilwtico": "WTI",
         "fred:dcoilwtico": "WTI",
+        # SOX
         "sox": "SOX",
         "^sox": "SOX",
+        # Expanded Global Markets (13 international indices)
+        "china_sse": "CHINA_SSE",
+        "china": "CHINA_SSE",
+        "sse": "CHINA_SSE",
+        "csi300": "CHINA_SSE",
+        "000001.ss": "CHINA_SSE",
+        "ssec": "CHINA_SSE",
+        "china_szse": "CHINA_SZSE",
+        "szse": "CHINA_SZSE",
+        "399001.sz": "CHINA_SZSE",
+        "japan_tse": "JAPAN_TSE",
+        "japan": "JAPAN_TSE",
+        "tse": "JAPAN_TSE",
+        "nikkei": "JAPAN_TSE",
+        "topix": "JAPAN_TSE",
+        "^n225": "JAPAN_TSE",
+        "n225": "JAPAN_TSE",
+        "india_nse": "INDIA_NSE",
+        "india": "INDIA_NSE",
+        "nse": "INDIA_NSE",
+        "nifty50": "INDIA_NSE",
+        "^nsei": "INDIA_NSE",
+        "india_bse": "INDIA_BSE",
+        "bse": "INDIA_BSE",
+        "sensex": "INDIA_BSE",
+        "^bsesn": "INDIA_BSE",
+        "europe_stoxx": "EUROPE_STOXX",
+        "europe": "EUROPE_STOXX",
+        "stoxx": "EUROPE_STOXX",
+        "dax": "EUROPE_STOXX",
+        "ftse": "EUROPE_STOXX",
+        "cac": "EUROPE_STOXX",
+        "^gdaxi": "EUROPE_STOXX",
+        "^stoxx": "EUROPE_STOXX",
+        "^stoxx50e": "EUROPE_STOXX",
+        "vietnam_hose": "VIETNAM_HOSE",
+        "vietnam": "VIETNAM_HOSE",
+        "hose": "VIETNAM_HOSE",
+        "vn30": "VIETNAM_HOSE",
+        "e1vfvn30.vn": "VIETNAM_HOSE",
+        "taiwan_twse": "TAIWAN_TWSE",
+        "taiwan": "TAIWAN_TWSE",
+        "twse": "TAIWAN_TWSE",
+        "taiex": "TAIWAN_TWSE",
+        "^twii": "TAIWAN_TWSE",
+        "australia_asx": "AUSTRALIA_ASX",
+        "australia": "AUSTRALIA_ASX",
+        "asx": "AUSTRALIA_ASX",
+        "asx200": "AUSTRALIA_ASX",
+        "^axjo": "AUSTRALIA_ASX",
+        "brazil_b3": "BRAZIL_B3",
+        "brazil": "BRAZIL_B3",
+        "b3": "BRAZIL_B3",
+        "ibovespa": "BRAZIL_B3",
+        "^bvsp": "BRAZIL_B3",
+        "hkex": "HKEX",
+        "hongkong": "HKEX",
+        "hangseng": "HKEX",
+        "^hsi": "HKEX",
+        "singapore_sgx": "SINGAPORE_SGX",
+        "singapore": "SINGAPORE_SGX",
+        "sgx": "SINGAPORE_SGX",
+        "sti": "SINGAPORE_SGX",
+        "^sti": "SINGAPORE_SGX",
+        "canada_tsx": "CANADA_TSX",
+        "canada": "CANADA_TSX",
+        "tsx": "CANADA_TSX",
+        "^gsptse": "CANADA_TSX",
     }
 
     def _norm(self, key: Any) -> Any:
@@ -543,69 +664,131 @@ class HistoricalDataPipeline:
     # Main Entry Point: load_30year_panel
     # --------------------------------------------------------------------------
 
+    @staticmethod
+    def _resolve_requested_markets(markets: Optional[Union[str, List[str], Tuple[str, ...]]] = None) -> List[str]:
+        if markets is None:
+            return list(TARGET_MARKETS)
+        if isinstance(markets, str):
+            tok = markets.strip().upper()
+            if tok in ("ALL", "GLOBAL", "*"):
+                return list(GLOBAL_MARKETS)
+            if tok in ("CORE_5", "CORE5", "DEFAULT"):
+                return list(TARGET_MARKETS)
+            raw_list = [x.strip() for x in markets.split(",") if x.strip()]
+        else:
+            raw_list = [str(x).strip() for x in markets if str(x).strip()]
+        if not raw_list:
+            return list(TARGET_MARKETS)
+        resolved: List[str] = []
+        alias_lookup = CaseInsensitiveDict._ALIAS_MAP
+        for item in raw_list:
+            u = item.upper()
+            if u in ("ALL", "GLOBAL", "*"):
+                return list(GLOBAL_MARKETS)
+            canon = alias_lookup.get(item.lower(), u)
+            if canon not in resolved:
+                resolved.append(canon)
+        return resolved
+
+    def load_global_30year_panel(
+        self,
+        start_date: str = "1996-01-01",
+        end_date: str = "2026-08-31",
+        force_refresh: bool = False,
+    ) -> CaseInsensitiveDict:
+        """Convenience loader returning all 18 global market index panels."""
+        return self.load_30year_panel(
+            start_date=start_date,
+            end_date=end_date,
+            force_refresh=force_refresh,
+            markets=GLOBAL_MARKETS,
+        )
+
     def load_30year_panel(
         self,
         start_date: str = "1996-01-01",
         end_date: str = "2026-08-31",
-        force_refresh: bool = False
+        force_refresh: bool = False,
+        markets: Optional[Union[str, List[str], Tuple[str, ...]]] = None,
     ) -> CaseInsensitiveDict:
         """
-        Loads 30-year daily panels for SP500, NASDAQ, RUSSELL2000, KOSPI, KOSDAQ
-        with causally aligned macro series and zero lookahead leakage.
+        Loads 30-year daily panels for requested markets (defaults to core 5; pass
+        markets='ALL' or GLOBAL_MARKETS for all 18 global indices) with causally
+        aligned macro series and zero lookahead leakage.
 
         Args:
             start_date: YYYY-MM-DD (default '1996-01-01')
             end_date: YYYY-MM-DD (default '2026-08-31')
             force_refresh: if True, re-fetches and updates cache
+            markets: Optional market list or 'ALL' for all 18 global markets
 
         Returns:
             CaseInsensitiveDict mapping market name to daily DataFrame.
         """
-        markets = ["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"]
+        req_markets = self._resolve_requested_markets(markets)
         panel_dict = CaseInsensitiveDict()
         self.synthetic_rows = 0
 
-        # Check if all 5 cached panels exist
-        all_cached = True
-        for m in markets:
-            p_file = os.path.join(self.cache_dir, f"{m.lower()}_panel.parquet")
-            if not os.path.exists(p_file):
-                all_cached = False
-                break
+        prov = self._read_cache_provenance() if self.use_cache else {}
+        market_syn_map: Dict[str, int] = dict(prov.get("market_synthetic_rows", {})) if isinstance(prov.get("market_synthetic_rows"), dict) else {}
 
-        if self.use_cache and all_cached and not force_refresh:
-            logger.info("Loading 30-year panels from local cache: %s", self.cache_dir)
-            prov = self._read_cache_provenance()
-            if "panel_total_synthetic_rows" in prov:
+        cached_markets: List[str] = []
+        missing_markets: List[str] = []
+        for m in req_markets:
+            p_file = os.path.join(self.cache_dir, f"{m.lower()}_panel.parquet")
+            if self.use_cache and not force_refresh and os.path.exists(p_file):
+                cached_markets.append(m)
+            else:
+                missing_markets.append(m)
+
+        # Fast-path: all requested markets already cached cleanly
+        if not missing_markets:
+            logger.info("Loading 30-year panels (%d markets) from local cache: %s", len(req_markets), self.cache_dir)
+            if "panel_total_synthetic_rows" in prov and not market_syn_map:
                 self.synthetic_rows = int(prov["panel_total_synthetic_rows"])
             else:
-                self.synthetic_rows = int(prov.get("macro_synthetic_rows", 0)) + int(prov.get("panel_synthetic_rows", 0))
-            for m in markets:
+                macro_syn_cached = int(prov.get("macro_synthetic_rows", 0))
+                if market_syn_map:
+                    panel_syn_sum = sum(int(market_syn_map.get(m, 0)) for m in req_markets)
+                    self.synthetic_rows = macro_syn_cached + panel_syn_sum
+                else:
+                    self.synthetic_rows = macro_syn_cached + int(prov.get("panel_synthetic_rows", 0))
+            for m in req_markets:
                 p_file = os.path.join(self.cache_dir, f"{m.lower()}_panel.parquet")
                 df = pd.read_parquet(p_file)
-                # Slice requested dates
                 df = self._slice_date_range(df, start_date, end_date)
                 panel_dict[m] = df
             return panel_dict
 
-        # Build or re-fetch panels
-        logger.info("Building 30-year panels (1996–2026)...")
+        # Load already-cached requested markets without overwriting them
+        for m in cached_markets:
+            p_file = os.path.join(self.cache_dir, f"{m.lower()}_panel.parquet")
+            df_cached = pd.read_parquet(p_file)
+            panel_dict[m] = self._slice_date_range(df_cached, start_date, end_date)
+
+        # Build or re-fetch only missing/refreshed panels
+        logger.info("Building 30-year panels for %d markets (1996–2026): %s", len(missing_markets), missing_markets)
         macro_df = self.load_macro_series(start_date="1996-01-01", end_date=end_date, force_refresh=force_refresh)
         macro_syn = int(self.synthetic_rows)
 
-        for m in markets:
+        for m in missing_markets:
+            syn_before_m = int(self.synthetic_rows)
             df = self._build_market_panel(m, macro_df, start_date="1996-01-01", end_date=end_date)
+            market_syn_map[m] = max(0, int(self.synthetic_rows) - syn_before_m)
             # Save to cache
             p_file = os.path.join(self.cache_dir, f"{m.lower()}_panel.parquet")
             df.to_parquet(p_file)
             # Slice requested dates
             panel_dict[m] = self._slice_date_range(df, start_date, end_date)
 
-        panel_only_syn = max(0, int(self.synthetic_rows) - macro_syn)
+        # Aggregate exact synthetic rows across all requested markets (including cached ones)
+        total_req_panel_syn = sum(int(market_syn_map.get(m, 0)) for m in req_markets)
+        self.synthetic_rows = macro_syn + total_req_panel_syn
         self._write_cache_provenance({
             "macro_synthetic_rows": macro_syn,
-            "panel_synthetic_rows": panel_only_syn,
+            "panel_synthetic_rows": total_req_panel_syn,
             "panel_total_synthetic_rows": int(self.synthetic_rows),
+            "market_synthetic_rows": market_syn_map,
         })
 
         return panel_dict
@@ -788,9 +971,9 @@ class HistoricalDataPipeline:
         df["return_20d"] = df["Close"].pct_change(20).fillna(0.0)
 
         # Align macro indicators
-        is_krx = target_market in ["KOSPI", "KOSDAQ"]
-        if is_krx:
-            # Geographic Shift (+1d): US macro indicators shifted by +1 day for KRX trading calendar
+        is_non_americas = target_market in NON_AMERICAS_MARKETS
+        if is_non_americas:
+            # Geographic Shift (+1d): US macro indicators shifted by +1 day for APAC & European calendars
             aligned_macro = apply_geographical_shift(macro_df, df.index)
         else:
             aligned_macro = macro_df.reindex(df.index).ffill()
@@ -867,43 +1050,57 @@ class HistoricalDataPipeline:
 
     def _standardize_ohlcv_columns(self, df: pd.DataFrame) -> pd.DataFrame:
         """
-        Ensures standard Open, High, Low, Close, Volume column formatting.
+        Ensures standard Open, High, Low, Close, Volume column formatting,
+        handling yfinance MultiIndex outputs safely without duplicate DataFrames.
         """
         out = df.copy()
+        if isinstance(out.columns, pd.MultiIndex):
+            out.columns = [c[0] if isinstance(c, tuple) else c for c in out.columns]
+
         col_map = {}
+        seen_targets: Set[str] = set()
         for c in out.columns:
             cl = str(c).lower().replace(" ", "").replace("_", "")
+            tgt = None
             if cl in ["close", "adjclose", "prc"]:
-                if "Close" not in col_map.values():
-                    col_map[c] = "Close"
-            elif cl in ["open"]:
-                col_map[c] = "Open"
-            elif cl in ["high"]:
-                col_map[c] = "High"
-            elif cl in ["low"]:
-                col_map[c] = "Low"
+                tgt = "Close"
+            elif cl == "open":
+                tgt = "Open"
+            elif cl == "high":
+                tgt = "High"
+            elif cl == "low":
+                tgt = "Low"
             elif cl in ["volume", "vol"]:
-                col_map[c] = "Volume"
+                tgt = "Volume"
+            if tgt and tgt not in seen_targets:
+                col_map[c] = tgt
+                seen_targets.add(tgt)
 
         out.rename(columns=col_map, inplace=True)
+        out = out.loc[:, ~out.columns.duplicated(keep="first")].copy()
 
         if "Close" not in out.columns:
-            out["Close"] = out.iloc[:, 0]
-        if "Open" not in out.columns:
-            out["Open"] = out["Close"]
-        if "High" not in out.columns:
-            out["High"] = out["Close"]
-        if "Low" not in out.columns:
-            out["Low"] = out["Close"]
+            first_col = out.iloc[:, 0]
+            out["Close"] = first_col.iloc[:, 0] if isinstance(first_col, pd.DataFrame) else first_col
+        out["Close"] = pd.to_numeric(out["Close"], errors="coerce")
+        out = out.loc[out["Close"].notna()].copy()
+
+        for col_name in ("Open", "High", "Low"):
+            if col_name not in out.columns:
+                out[col_name] = out["Close"]
+            else:
+                out[col_name] = pd.to_numeric(out[col_name], errors="coerce").fillna(out["Close"])
         if "Volume" not in out.columns:
-            out["Volume"] = 1_000_000
+            out["Volume"] = 1_000_000.0
+        else:
+            out["Volume"] = pd.to_numeric(out["Volume"], errors="coerce").fillna(0.0)
 
         # Enforce positive prices & logical consistency
         out["Close"] = out["Close"].clip(lower=0.01)
         out["Open"] = out["Open"].clip(lower=0.01)
-        out["High"] = np.maximum(out["High"], np.maximum(out["Open"], out["Close"]))
-        out["Low"] = np.minimum(out["Low"], np.minimum(out["Open"], out["Close"]))
-        out["Volume"] = out["Volume"].fillna(0).clip(lower=0)
+        out["High"] = np.maximum(out["High"].to_numpy(dtype=float), np.maximum(out["Open"].to_numpy(dtype=float), out["Close"].to_numpy(dtype=float)))
+        out["Low"] = np.minimum(out["Low"].to_numpy(dtype=float), np.minimum(out["Open"].to_numpy(dtype=float), out["Close"].to_numpy(dtype=float)))
+        out["Volume"] = out["Volume"].clip(lower=0.0)
         return out
 
     # --------------------------------------------------------------------------
@@ -924,29 +1121,57 @@ class HistoricalDataPipeline:
             return self._generate_synthetic_anchor_panel(tickers[0], start_date, end_date)
 
         for sym in tickers:
-            # Try FinanceDataReader
-            try:
-                import FinanceDataReader as fdr
-                df = fdr.DataReader(sym, start_date, end_date)
-                if df is not None and not df.empty and len(df) > 10:
-                    df.index = pd.to_datetime(df.index)
-                    return df
-            except Exception as e:
-                logger.debug("fdr.DataReader failed for %s: %s", sym, e)
+            # For Yahoo dot/caret international indices (e.g. ^AXJO, 000001.SS, E1VFVN30.VN),
+            # prefer yf.Ticker.history first so exchange-local dates are preserved without UTC Sunday shifts.
+            prefer_yf_first = ("." in sym) or sym.startswith("^")
 
-            # Try yfinance
+            if not prefer_yf_first:
+                try:
+                    import FinanceDataReader as fdr
+                    df = fdr.DataReader(sym, start_date, end_date)
+                    if df is not None and not df.empty and len(df) > 10:
+                        df.index = pd.to_datetime(df.index)
+                        if df.index.tz is not None:
+                            df.index = df.index.tz_localize(None)
+                        df.index = df.index.normalize()
+                        df = df[~df.index.duplicated(keep="last")].sort_index()
+                        return df
+                except Exception as e:
+                    logger.debug("fdr.DataReader failed for %s: %s", sym, e)
+
+            # Try yfinance Ticker.history (preserves exchange-local calendar dates without UTC shifts)
             try:
                 import yfinance as yf
                 yf_sym = sym.replace("KS11", "^KS11").replace("KQ11", "^KQ11")
-                df = yf.download(yf_sym, start=start_date, end=end_date, progress=False, auto_adjust=False)
+                tkr = yf.Ticker(yf_sym)
+                df = tkr.history(start=start_date, end=end_date, auto_adjust=True)
+                if df is None or df.empty or len(df) <= 10:
+                    df = yf.download(yf_sym, start=start_date, end=end_date, progress=False, auto_adjust=True)
                 if df is not None and not df.empty and len(df) > 10:
-                    # Flatten MultiIndex columns if present
                     if isinstance(df.columns, pd.MultiIndex):
                         df.columns = df.columns.get_level_values(0)
                     df.index = pd.to_datetime(df.index)
+                    if df.index.tz is not None:
+                        df.index = df.index.tz_localize(None)
+                    df.index = df.index.normalize()
+                    df = df[~df.index.duplicated(keep="last")].sort_index()
                     return df
             except Exception as e:
-                logger.debug("yf.download failed for %s: %s", sym, e)
+                logger.debug("yfinance fetch failed for %s: %s", sym, e)
+
+            if prefer_yf_first and ("." not in sym):
+                try:
+                    import FinanceDataReader as fdr
+                    df = fdr.DataReader(sym, start_date, end_date)
+                    if df is not None and not df.empty and len(df) > 10:
+                        df.index = pd.to_datetime(df.index)
+                        if df.index.tz is not None:
+                            df.index = df.index.tz_localize(None)
+                        df.index = df.index.normalize()
+                        df = df[~df.index.duplicated(keep="last")].sort_index()
+                        return df
+                except Exception as e:
+                    logger.debug("fdr.DataReader fallback failed for %s: %s", sym, e)
 
         # Deterministic Offline Anchor Fallback (ensures zero crashes in air-gapped environments)
         logger.warning("Using deterministic historical synthesis for %s", tickers[0])
@@ -1188,6 +1413,10 @@ class HistoricalDataPipeline:
             if rm not in panel_dict:
                 report["passed"] = False
                 report["errors"].append(f"Missing required market: {rm}")
+
+        all_to_check = list(dict.fromkeys(list(required_markets) + [k for k in panel_dict.keys() if k in panel_dict]))
+        for rm in all_to_check:
+            if rm not in panel_dict:
                 continue
 
             df = panel_dict[rm]
@@ -1201,12 +1430,17 @@ class HistoricalDataPipeline:
                 report["passed"] = False
                 report["errors"].append(f"Market {rm} index is not monotonically increasing")
 
-            # 2. Date span check
+            # 2. Date span check (full 1996-2026 required for core 5; expanded global markets must reach 2026)
             start_yr = df.index.min().year
             end_yr = df.index.max().year
-            if start_yr > 1996 or end_yr < 2026:
-                report["passed"] = False
-                report["errors"].append(f"Market {rm} date range ({start_yr}–{end_yr}) does not cover 1996–2026")
+            if rm in required_markets:
+                if start_yr > 1996 or end_yr < 2026:
+                    report["passed"] = False
+                    report["errors"].append(f"Market {rm} date range ({start_yr}–{end_yr}) does not cover 1996–2026")
+            else:
+                if end_yr < 2026:
+                    report["passed"] = False
+                    report["errors"].append(f"Expanded market {rm} date range ({start_yr}–{end_yr}) does not reach 2026")
 
             # 3. Macro columns check
             for m_col in ["vix", "us10y", "usdkrw", "wti", "sox"]:

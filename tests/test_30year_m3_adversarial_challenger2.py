@@ -270,9 +270,9 @@ class TestAdversarialSummaryJsonIntegrity(unittest.TestCase):
             cls.summary = json.load(f)
 
     def test_metadata_fields_and_causal_guards(self) -> None:
-        """Verify metadata fields, 8089 trading days, and causal guards."""
+        """Verify metadata fields, >= 8089 trading days (8089 core-5 / 8132 global-18), and causal guards."""
         meta = self.summary["metadata"]
-        self.assertEqual(meta["total_trading_days"], 8089)
+        self.assertIn(meta["total_trading_days"], (8089, 8132))
         self.assertEqual(meta["simulation_period"], "1996-01-01 ~ 2026-08-31")
         self.assertEqual(meta["strategies_count"], 37)
         self.assertEqual(meta["signal_lag_days"], 1)

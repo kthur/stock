@@ -106,7 +106,7 @@ class TestHistorical30YrBacktesterUnit(unittest.TestCase):
         """Verifies multi-factor alpha scores are cross-sectionally normalized and bounded."""
         test_date = self.backtester._aligned_dates[500]
         alphas = self.backtester.compute_multi_factor_alpha(test_date, "BULL_LOW_VOL")
-        self.assertEqual(len(alphas), 5)
+        self.assertEqual(len(alphas), len(self.backtester.markets))
         for m, score in alphas.items():
             self.assertTrue(math.isfinite(score))
             self.assertGreaterEqual(score, -3.0)
@@ -116,7 +116,7 @@ class TestHistorical30YrBacktesterUnit(unittest.TestCase):
         """Ledoit-Wolf shrinkage covariance matrix must be strictly positive definite."""
         test_date = self.backtester._aligned_dates[300]
         cov, ann_vols, mkts = self.backtester.compute_covariance_matrix(test_date)
-        self.assertEqual(cov.shape, (5, 5))
+        self.assertEqual(cov.shape, (len(self.backtester.markets), len(self.backtester.markets)))
         # Check symmetry
         np.testing.assert_allclose(cov, cov.T, atol=1e-8)
         # Check positive eigenvalues
@@ -298,6 +298,46 @@ class TestHistorical30YrBacktesterUnit(unittest.TestCase):
 
         # Fresh entry on NASDAQ must execute (bypass)
         self.assertGreater(exec_w["NASDAQ"], 0.0, "Fresh entry on NASDAQ must bypass hurdle")
+
+
+    def test_global_18_markets_loaded_and_analytics_coverage(self) -> None:
+        """All 18 global markets load with 0 synthetic rows, no Australia weekend bars, and full analytics breakdown."""
+        from src.backtest.historical_30yr_pipeline import GLOBAL_MARKETS
+        from src.analysis.historical_30yr_analytics import Historical30YrAnalytics
+
+        self.assertEqual(len(self.backtester.markets), 18)
+        self.assertEqual(set(self.backtester.markets), set(GLOBAL_MARKETS))
+        self.assertEqual(self.backtester.data_pipeline.get_synthetic_row_count(), 0)
+
+        panels = self.backtester._panels
+        self.assertEqual(len(panels), 18)
+        aus_idx = panels["AUSTRALIA_ASX"].index
+        self.assertEqual(int((aus_idx.weekday >= 5).sum()), 0)
+
+        # Unstarted market isolation in 1996 (before VIETNAM_HOSE inception in 2014)
+        early_dt = self.backtester._aligned_dates[30]
+        cov_early, vols_early, mkts_early = self.backtester.compute_covariance_matrix(early_dt)
+        self.assertEqual(cov_early.shape, (18, 18))
+        self.assertTrue(np.all(np.isfinite(cov_early)))
+        vn_pos = mkts_early.index("VIETNAM_HOSE")
+        off_diag = np.delete(cov_early[vn_pos, :], vn_pos)
+        self.assertTrue(np.allclose(off_diag, 0.0, atol=1e-10))
+
+        # Analytics breaks down all 18 markets
+        analytics = Historical30YrAnalytics(risk_free_rate=0.02, target_volatility=0.12, rebalance_freq_days=24)
+        sim_res = self.backtester.run_simulation()
+        summary, _, _ = analytics.analyze_simulation_result(
+            result=sim_res,
+            start_date="1996-01-01",
+            end_date="2026-08-31",
+            rebalance_freq_days=24,
+            target_volatility=0.12,
+            synthetic_rows=0,
+        )
+        self.assertEqual(len(summary["metadata"]["markets"]), 18)
+        self.assertEqual(len(summary["market_breakdown"]), 18)
+        self.assertGreater(summary["portfolio_overall"]["cagr_pct"], 8.5)
+        self.assertGreater(summary["portfolio_overall"]["max_drawdown_pct"], -26.0)
 
 
 if __name__ == "__main__":

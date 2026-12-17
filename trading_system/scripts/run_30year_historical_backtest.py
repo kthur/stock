@@ -103,16 +103,16 @@ def print_executive_summary_table(summary_payload: Dict[str, Any]) -> None:
         print(f"  {c_name:<35} | {p_ret:>13} | {b_ret:>10} | {mdd:>9} | {rec:>9}")
     print("-" * 90)
 
-    print(f"\n{'MARKET ATTRIBUTION (5 GLOBAL MARKETS)':^90}")
+    print(f"\n{f'MARKET ATTRIBUTION ({len(mkt_map)} GLOBAL MARKETS)':^90}")
     print("-" * 90)
-    print(f"  {'Market':<15} | {'CAGR (%)':>12} | {'Annual Vol (%)':>16} | {'Sharpe':>10} | {'Max DD (%)':>12}")
+    print(f"  {'Market':<18} | {'CAGR (%)':>12} | {'Annual Vol (%)':>16} | {'Sharpe':>10} | {'Max DD (%)':>12}")
     print("-" * 90)
     for m, s in mkt_map.items():
         cagr_s = f"{s.get('cagr_pct', 0.0):.2f}%"
         vol_s = f"{s.get('annualized_volatility_pct', 0.0):.2f}%"
         sharpe_s = f"{s.get('sharpe', 0.0):.2f}"
         mdd_s = f"{s.get('mdd_pct', 0.0):.2f}%"
-        print(f"  {m:<15} | {cagr_s:>12} | {vol_s:>16} | {sharpe_s:>10} | {mdd_s:>12}")
+        print(f"  {m:<18} | {cagr_s:>12} | {vol_s:>16} | {sharpe_s:>10} | {mdd_s:>12}")
     print("=" * 90 + "\n")
 
 
@@ -127,6 +127,9 @@ def run_30year_backtest(
     capital: float = 100_000_000.0,
     target_vol: float = 0.12,
     rebalance_days: int = 24,
+    base_currency: str = "KRW",
+    use_fx_conversion: bool = True,
+    markets: list[str] | None = None,
     verify: bool = False,
 ) -> int:
     """
@@ -143,6 +146,8 @@ def run_30year_backtest(
     logger.info("  Initial Capital: %s KRW", f"{capital:,.0f}")
     logger.info("  Target Vol:      %.1f%%", target_vol * 100.0)
     logger.info("  Rebalance Freq:  %d trading days (~quarterly)", rebalance_days)
+    logger.info("  Base Currency:   %s (FX=%s)", base_currency, use_fx_conversion)
+    logger.info("  Markets:         %s", "ALL (18 global indices)" if markets is None else ",".join(markets))
     logger.info("  Output Dir:      %s", out_dir)
     logger.info("  Auto Verify:     %s", verify)
     logger.info("======================================================================")
@@ -154,6 +159,9 @@ def run_30year_backtest(
         initial_capital=capital,
         target_volatility=target_vol,
         rebalance_freq_days=rebalance_days,
+        base_currency=base_currency,
+        use_fx_conversion=use_fx_conversion,
+        markets=markets,
     )
 
     # 2. Execute Walk-Forward Simulation
@@ -253,6 +261,24 @@ def main() -> int:
         help="Rebalance frequency in trading days (default: 24)",
     )
     parser.add_argument(
+        "--base-currency",
+        type=str,
+        default="KRW",
+        help="Portfolio FX base currency (default: KRW)",
+    )
+    parser.add_argument(
+        "--no-fx",
+        action="store_true",
+        default=False,
+        help="Disable causal FX conversion to base currency (evaluate in local index terms)",
+    )
+    parser.add_argument(
+        "--markets",
+        type=str,
+        default="ALL",
+        help="ALL (18 global indices), CORE_5, or comma-separated market list (default: ALL)",
+    )
+    parser.add_argument(
         "--verify",
         action="store_true",
         default=False,
@@ -261,6 +287,14 @@ def main() -> int:
 
     args = parser.parse_args()
 
+    mkt_raw = (args.markets or "ALL").strip()
+    if mkt_raw.upper() in ("ALL", "GLOBAL", "GLOBAL_18"):
+        selected_markets = None
+    elif mkt_raw.upper() in ("CORE_5", "TARGET_5", "5"):
+        selected_markets = ["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"]
+    else:
+        selected_markets = [m.strip().upper() for m in mkt_raw.split(",") if m.strip()]
+
     exit_code = run_30year_backtest(
         start_date=args.start_date,
         end_date=args.end_date,
@@ -268,6 +302,9 @@ def main() -> int:
         capital=args.capital,
         target_vol=args.target_vol,
         rebalance_days=args.rebalance_days,
+        base_currency=args.base_currency,
+        use_fx_conversion=not args.no_fx,
+        markets=selected_markets,
         verify=args.verify,
     )
     return exit_code

@@ -93,6 +93,12 @@ HISTORICAL_CRISIS_SPECS: List[Dict[str, Any]] = [
 ]
 
 TARGET_MARKETS: List[str] = ["KOSPI", "KOSDAQ", "SP500", "NASDAQ", "RUSSELL2000"]
+GLOBAL_MARKETS: List[str] = [
+    "SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ",
+    "CHINA_SSE", "CHINA_SZSE", "JAPAN_TSE", "INDIA_NSE", "INDIA_BSE",
+    "EUROPE_STOXX", "VIETNAM_HOSE", "TAIWAN_TWSE", "AUSTRALIA_ASX",
+    "BRAZIL_B3", "HKEX", "SINGAPORE_SGX", "CANADA_TSX",
+]
 
 
 # ==============================================================================
@@ -600,11 +606,21 @@ class Historical30YrAnalytics:
         Computes per-market benchmark stats: CAGR, Volatility, Sharpe, MDD.
         """
         breakdown: Dict[str, Dict[str, float]] = {}
-        for m in TARGET_MARKETS:
+        cols_to_eval = (
+            list(market_returns.columns)
+            if (market_returns is not None and not market_returns.empty)
+            else list(TARGET_MARKETS)
+        )
+        for m in cols_to_eval:
             if m in market_returns.columns:
                 m_ret = market_returns[m].dropna()
+                if not m_ret.empty:
+                    # Trim leading pre-inception zero-padding so younger markets report true active statistics
+                    nz_idx = np.flatnonzero(np.abs(m_ret.to_numpy(dtype=np.float64)) > 1e-12)
+                    if len(nz_idx) > 0:
+                        m_ret = m_ret.iloc[int(nz_idx[0]):]
             else:
-                m_ret = pd.Series()
+                m_ret = pd.Series(dtype=np.float64)
 
             if not m_ret.empty and len(m_ret) > 10:
                 m_cagr = float(((1.0 + m_ret.mean()) ** 252.0 - 1.0) * 100.0)
@@ -702,13 +718,15 @@ class Historical30YrAnalytics:
         # 4. Market Breakdown
         market_stats = self.calculate_market_breakdown(mkt_returns)
 
+        analyzed_markets = list(market_stats.keys()) if market_stats else list(TARGET_MARKETS)
+
         # 5. Build Summary Dictionary
         summary_payload: Dict[str, Any] = {
             "metadata": {
                 "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S KST"),
                 "simulation_period": f"{start_date} ~ {end_date}",
                 "total_trading_days": int(metrics["total_trading_days"]),
-                "markets": TARGET_MARKETS,
+                "markets": analyzed_markets,
                 "strategies_count": 37,
                 "signal_lag_days": 1,
                 "krx_filing_lag_days": 45,

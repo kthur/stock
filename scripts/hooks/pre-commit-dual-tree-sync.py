@@ -148,6 +148,21 @@ def run_git_rm_cached(repo_root: Path, file_path_posix: str) -> None:
     )
 
 
+def _is_proxy_or_single_tree(ts_dir: Path) -> bool:
+    """Return True when trading_system/src is absent or acts strictly as an __init__.py proxy forwarder."""
+    if not ts_dir.exists():
+        return True
+    py_files = [f for f in os.listdir(ts_dir) if f.endswith(".py")]
+    subdirs = [d for d in os.listdir(ts_dir) if os.path.isdir(ts_dir / d) and not d.startswith(".") and d != "__pycache__"]
+    if len(subdirs) != 0 or py_files != ["__init__.py"]:
+        return False
+    try:
+        init_text = (ts_dir / "__init__.py").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    return "__path__" in init_text and ("_root_src" in init_text or "Proxy Forwarder" in init_text)
+
+
 def is_monitored_file(rel_path: str) -> bool:
     """Determines if the relative file should be monitored for dual-tree parity."""
     if "__pycache__" in rel_path or rel_path.endswith((".pyc", ".pyo", ".tmp", ".swp")):
@@ -186,6 +201,17 @@ def synchronize_and_verify(
 
     # Fast path: if neither tree is touched, exit 0 immediately
     if not src_touched and not ts_touched:
+        return 0
+
+    # Single-tree / Proxy Forwarder support: never recreate duplicate files inside trading_system/src/
+    ts_root = repo_root / "trading_system" / "src"
+    if not ts_touched and _is_proxy_or_single_tree(ts_root):
+        verifier_script = repo_root / "scripts" / "verify_dual_tree_parity.py"
+        if verifier_script.is_file():
+            cmd = [sys.executable, str(verifier_script), "--check"]
+            if quiet:
+                cmd.append("--quiet")
+            return subprocess.run(cmd, cwd=repo_root).returncode
         return 0
 
     all_touched_rel = sorted(list(set(src_touched.keys()) | set(ts_touched.keys())))
