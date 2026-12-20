@@ -25,7 +25,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Set, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Union
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +106,7 @@ class InteractiveTelegramOpsBot:
         version: int = 119,
     ) -> None:
         self.bot_token = bot_token or os.environ.get("TELEGRAM_BOT_TOKEN", "")
-        
+
         # Configure authorized chat / user IDs
         self.authorized_chat_ids: Set[int] = set()
         if authorized_chat_ids:
@@ -165,12 +165,12 @@ class InteractiveTelegramOpsBot:
             uid = int(user_id)
         except (ValueError, TypeError):
             return False
-        
+
         # If whitelist is empty (e.g. initial setup without env vars), deny for safety
         if not self.authorized_chat_ids:
             logger.warning("[TelegramOpsBot] Denied access: No authorized chat IDs configured.")
             return False
-        
+
         return uid in self.authorized_chat_ids
 
     def generate_callback_token(self, action: str, payload: str, timestamp: Optional[int] = None) -> str:
@@ -294,7 +294,7 @@ class InteractiveTelegramOpsBot:
         Performs authentication, signature validation, and executes the target action.
         """
         audit_id = f"aud_{int(time.time() * 1000)}_{os.urandom(2).hex()}"
-        
+
         # 1. Verify User
         if not self.verify_user(user_id):
             res = TelegramOpsCommandResult(
@@ -451,7 +451,7 @@ class InteractiveTelegramOpsBot:
         try:
             self.kill_switch_path.parent.mkdir(parents=True, exist_ok=True)
             self.kill_switch_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-            
+
             # Also touch the KILL_SWITCH flag file for filesystem watchers
             flag_file = self.kill_switch_path.parent / "KILL_SWITCH"
             flag_file.write_text(f"ENGAGED by Telegram user {user_id} at {payload['updated_at']}", encoding="utf-8")

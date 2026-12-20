@@ -27,11 +27,9 @@ Strict Causal Invariants Enforced:
 from __future__ import annotations
 
 import os
-import sys
 import math
 import logging
-from datetime import datetime, timedelta
-from typing import Dict, List, Optional, Tuple, Any, Union
+from typing import Dict, List, Optional, Set, Tuple, Any, Union
 
 import numpy as np
 import pandas as pd
@@ -173,6 +171,9 @@ MARKET_TICKERS: Dict[str, List[str]] = {
     "HKEX": ["^HSI"],
     "SINGAPORE_SGX": ["^STI"],
     "CANADA_TSX": ["^GSPTSE"],
+    "GOLD": ["GC=F"],
+    "IEF": ["IEF"],
+    "TLT": ["TLT"],
 }
 
 MACRO_TICKERS: Dict[str, List[str]] = {

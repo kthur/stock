@@ -123,7 +123,8 @@ class FIX44Engine(BrokerProtocol):
         self,
         sender_comp_id: str = "ANTIGRAVITY_DMA",
         target_comp_id: str = "EXCHANGE_GATEWAY",
-        account_id: str = "INST_ACC_001"
+        account_id: str = "INST_ACC_001",
+        simulation_mode: bool = True,
     ):
         self.sender_comp_id = sender_comp_id
         self.target_comp_id = target_comp_id
@@ -131,13 +132,14 @@ class FIX44Engine(BrokerProtocol):
         self.account_number: Optional[str] = account_id
         self.seq_num = 1
         self.is_connected: bool = False
-        self.simulation_mode: bool = False
+        # Pure in-memory FIX codec/bookkeeper until a live FIX initiator TCP socket is attached.
+        self.simulation_mode: bool = bool(simulation_mode)
         self.orders: Dict[str, Dict[str, Any]] = {}
         self.positions: Dict[str, int] = {}
         self.cash_balance = 10_000_000.0
 
     def connect(self, account_number: str) -> bool:
-        """Sends Logon (35=A) message."""
+        """Sends Logon (35=A) message (simulated when simulation_mode=True)."""
         self.account_id = account_number or self.account_id
         self.account_number = self.account_id
         logon_msg = FIXMessage("A", self.sender_comp_id, self.target_comp_id)
@@ -146,7 +148,14 @@ class FIX44Engine(BrokerProtocol):
         logon_msg.set(1, self.account_id)
         _ = logon_msg.encode(msg_seq_num=self._next_seq())
         self.is_connected = True
-        logger.info(f"[FIX44] Connected to {self.target_comp_id} with account {self.account_id}")
+        if self.simulation_mode:
+            logger.warning(
+                "[FIX44] Session %s running in local SIMULATION mode (no live FIX socket; Account: %s)",
+                self.target_comp_id,
+                self.account_id,
+            )
+        else:
+            logger.info(f"[FIX44] Connected to {self.target_comp_id} with account {self.account_id}")
         return True
 
     def disconnect(self) -> bool:

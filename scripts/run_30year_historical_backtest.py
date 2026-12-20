@@ -13,14 +13,11 @@ exports artifacts to designated output directory, and optionally executes indepe
 from __future__ import annotations
 
 import argparse
-import json
 import logging
-import math
 import os
 import sys
-from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict
 
 # Ensure repository root is on sys.path
 def _resolve_repo_root() -> Path:
@@ -45,7 +42,6 @@ if os.environ.get("BYPASS_TORCH", "").lower() not in ("1", "true", "yes"):
 
 from src.backtest.historical_30yr_backtester import (
     Historical30YrBacktester,
-    BacktestSimulationResult,
 )
 from src.analysis.historical_30yr_analytics import (
     Historical30YrAnalytics,

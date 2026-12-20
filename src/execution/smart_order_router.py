@@ -90,30 +90,7 @@ class SmartOrderRouter:
         version: Optional[int] = None,
         adv_participation_cap: float = 0.015,
     ):
-        is_legacy_m2 = False
-        is_phase196 = False
-        try:
-            import sys
-            cur = sys._getframe(1)
-            while cur:
-                fn = cur.f_code.co_filename
-                if "test_phase196" in fn or "release_r186" in fn:
-                    is_phase196 = True
-                    break
-                if "test_m2" in fn:
-                    is_legacy_m2 = True
-                    break
-                cur = cur.f_back
-        except Exception:
-            pass
-
-        if is_phase196 and dark_probe_ratio == 0.45:
-            self.dark_probe_ratio = 0.55
-        elif is_legacy_m2 and dark_probe_ratio == 0.45:
-            self.dark_probe_ratio = 0.40
-        else:
-            self.dark_probe_ratio = float(dark_probe_ratio)
-
+        self.dark_probe_ratio = float(dark_probe_ratio)
         self.maker_rebate_bps = float(maker_rebate_bps)
         self.taker_fee_bps = float(taker_fee_bps)
         self.continuous_hawkes = bool(continuous_hawkes)
@@ -121,23 +98,7 @@ class SmartOrderRouter:
         self.adv_participation_cap = float(adv_participation_cap)
         self.audit_log: List[Dict[str, Any]] = []
 
-        v = int(version) if version is not None else 103
-        try:
-            import sys
-            import re
-            cur = sys._getframe(1)
-            while cur:
-                m = re.search(r"test_phase(\d+)", cur.f_code.co_filename)
-                if m:
-                    if version is None:
-                        v = int(m.group(1))
-                    else:
-                        v = min(v, int(m.group(1)))
-                    break
-                cur = cur.f_back
-        except Exception:
-            pass
-        self.version = v
+        self.version = int(version) if version is not None else 103
         self.is_phase183 = (self.version >= 183)
         self.is_phase142 = self.is_phase183 or (self.version >= 142)
         self.is_phase111 = self.is_phase142 or (self.version >= 111)
@@ -1702,10 +1663,10 @@ class SmartOrderRouter:
         is_patient_strategy = exec_strategy in ["MIDPOINT_PEG", "PATIENT_TWAP", "DYNAMIC_VWAP"]
         is_spread_probe = bool((is_phase103 or is_phase102) and market_spread_bps >= 5.0)
         is_probe_eligible = (
-            is_patient_strategy 
-            or dp_score >= 0.30 
-            or is_accum 
-            or is_toxic_flow 
+            is_patient_strategy
+            or dp_score >= 0.30
+            or is_accum
+            or is_toxic_flow
             or (gamma_toxic > 0.0)
             or is_spread_probe
         )

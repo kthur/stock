@@ -937,7 +937,7 @@ class DynamicRegimeLeverageAllocator:
             theta = 0.50
             z = np.clip(gamma * (trend_ratio - theta), -10.0, 10.0)
             sig = 1.0 / (1.0 + math.exp(-z))
-            
+
             # Phase 182 Contango Lock: unlock up to 1.95x if contango lock satisfied or version 182 requested
             c_days = kwargs.get("contango_days")
             v_ratio = kwargs.get("vts_ratio", 0.90)

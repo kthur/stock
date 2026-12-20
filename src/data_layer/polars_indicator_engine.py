@@ -13,7 +13,7 @@ Key Capabilities:
 from __future__ import annotations
 
 import logging
-from typing import Dict, List, Optional, Union, Any
+from typing import List, Optional, Union
 import numpy as np
 import pandas as pd
 
@@ -53,7 +53,7 @@ class PolarsIndicatorEngine:
         """Converts input data to a Polars DataFrame with zero-copy when possible."""
         if not _POLARS_AVAILABLE:
             raise RuntimeError("Polars is required for PolarsIndicatorEngine operations.")
-        
+
         if isinstance(data, pl.DataFrame):
             return data
         elif isinstance(data, pl.LazyFrame):
@@ -111,7 +111,7 @@ class PolarsIndicatorEngine:
         pldf = self._ensure_polars_df(df)
         if pldf.is_empty():
             return pldf.to_pandas() if as_pandas else pldf
-        
+
         if symbol_col and symbol_col in pldf.columns:
             mid = pl.col(price_col).rolling_mean(window_size=window).over(symbol_col)
             std = pl.col(price_col).rolling_std(window_size=window).over(symbol_col)
@@ -144,7 +144,7 @@ class PolarsIndicatorEngine:
         pldf = self._ensure_polars_df(df)
         if pldf.is_empty():
             return pldf.to_pandas() if as_pandas else pldf
-        
+
         if symbol_col and symbol_col in pldf.columns:
             prev_close = pl.col("close").shift(1).over(symbol_col)
         else:
@@ -153,14 +153,14 @@ class PolarsIndicatorEngine:
         tr1 = pl.col("high") - pl.col("low")
         tr2 = (pl.col("high") - prev_close).abs()
         tr3 = (pl.col("low") - prev_close).abs()
-        
+
         tr = pl.max_horizontal([tr1, tr2, tr3]).fill_null(tr1)
-        
+
         if symbol_col and symbol_col in pldf.columns:
             atr = tr.ewm_mean(span=window).over(symbol_col)
         else:
             atr = tr.ewm_mean(span=window)
-            
+
         natr = (atr / (pl.col("close") + 1e-9)) * 100.0
 
         res = pldf.with_columns([
@@ -182,7 +182,7 @@ class PolarsIndicatorEngine:
         pldf = self._ensure_polars_df(df)
         if pldf.is_empty():
             return pldf.to_pandas() if as_pandas else pldf
-        
+
         if symbol_col and symbol_col in pldf.columns:
             diff = pl.col(price_col).diff().over(symbol_col)
         else:
@@ -218,7 +218,7 @@ class PolarsIndicatorEngine:
         pldf = self._ensure_polars_df(df)
         if pldf.is_empty():
             return pldf.to_pandas() if as_pandas else pldf
-        
+
         if symbol_col and symbol_col in pldf.columns:
             ema_fast = pl.col(price_col).ewm_mean(span=fast).over(symbol_col)
             ema_slow = pl.col(price_col).ewm_mean(span=slow).over(symbol_col)
@@ -227,7 +227,7 @@ class PolarsIndicatorEngine:
             ema_slow = pl.col(price_col).ewm_mean(span=slow)
 
         macd_line = ema_fast - ema_slow
-        
+
         # Intermediate dataframe to compute signal line over macd_line
         df_temp = pldf.with_columns(macd_line.alias("__macd_line__"))
         if symbol_col and symbol_col in pldf.columns:
@@ -242,7 +242,7 @@ class PolarsIndicatorEngine:
             sig_line.alias("macd_signal"),
             hist.alias("macd_hist"),
         ]).drop(["__macd_line__"])
-        
+
         return res.to_pandas() if as_pandas else res
 
     def compute_stochastic(
@@ -257,7 +257,7 @@ class PolarsIndicatorEngine:
         pldf = self._ensure_polars_df(df)
         if pldf.is_empty():
             return pldf.to_pandas() if as_pandas else pldf
-        
+
         if symbol_col and symbol_col in pldf.columns:
             low_k = pl.col("low").rolling_min(window_size=k_window).over(symbol_col)
             high_k = pl.col("high").rolling_max(window_size=k_window).over(symbol_col)
@@ -266,7 +266,7 @@ class PolarsIndicatorEngine:
             high_k = pl.col("high").rolling_max(window_size=k_window)
 
         fast_k = ((pl.col("close") - low_k) / ((high_k - low_k) + 1e-9)) * 100.0
-        
+
         df_temp = pldf.with_columns(fast_k.alias("__fast_k__"))
         if symbol_col and symbol_col in pldf.columns:
             fast_d = pl.col("__fast_k__").rolling_mean(window_size=d_window).over(symbol_col)
@@ -277,7 +277,7 @@ class PolarsIndicatorEngine:
             pl.col("__fast_k__").alias("stoch_k"),
             fast_d.alias("stoch_d"),
         ]).drop(["__fast_k__"])
-        
+
         return res.to_pandas() if as_pandas else res
 
     def compute_obv(
@@ -290,7 +290,7 @@ class PolarsIndicatorEngine:
         pldf = self._ensure_polars_df(df)
         if pldf.is_empty():
             return pldf.to_pandas() if as_pandas else pldf
-        
+
         if symbol_col and symbol_col in pldf.columns:
             diff = pl.col("close").diff().over(symbol_col)
         else:
@@ -320,7 +320,7 @@ class PolarsIndicatorEngine:
         pldf = self._ensure_polars_df(df)
         if pldf.is_empty():
             return pldf.to_pandas() if as_pandas else pldf
-        
+
         if symbol_col and symbol_col in pldf.columns:
             log_ret = (pl.col("close") / pl.col("close").shift(1)).log().over(symbol_col)
             vol = log_ret.rolling_std(window_size=window).over(symbol_col) * np.sqrt(annualization_factor)
@@ -359,7 +359,7 @@ class PolarsIndicatorEngine:
         inv_4ln2 = 1.0 / (4.0 * np.log(2.0))
         hl_ratio = (pl.col("high") / (pl.col("low") + 1e-9)).log()
         park_inst = inv_4ln2 * (hl_ratio ** 2)
-        
+
         if symbol_col and symbol_col in pldf.columns:
             park_vol = park_inst.rolling_mean(window_size=window).over(symbol_col).sqrt() * np.sqrt(252.0)
         else:
@@ -371,7 +371,7 @@ class PolarsIndicatorEngine:
         co_ratio = (pl.col("close") / (pl.col("open") + 1e-9)).log()
         gk_inst = (0.5 * (hl_ratio ** 2)) - (gk_const * (co_ratio ** 2))
         gk_inst_clipped = pl.when(gk_inst > 0).then(gk_inst).otherwise(0.0)
-        
+
         if symbol_col and symbol_col in pldf.columns:
             gk_vol = gk_inst_clipped.rolling_mean(window_size=window).over(symbol_col).sqrt() * np.sqrt(252.0)
         else:
@@ -390,7 +390,7 @@ class PolarsIndicatorEngine:
         if "bid_volume" in pldf.columns and "ask_volume" in pldf.columns:
             depth_imb = (pl.col("bid_volume") - pl.col("ask_volume")) / (pl.col("bid_volume") + pl.col("ask_volume") + 1e-9)
             exprs.append(depth_imb.alias("depth_imbalance"))
-            
+
             # VPIN proxy: absolute order flow imbalance normalized by total volume
             abs_imb = (pl.col("bid_volume") - pl.col("ask_volume")).abs()
             tot_vol = pl.col("bid_volume") + pl.col("ask_volume")
@@ -443,7 +443,7 @@ class PolarsIndicatorEngine:
         pldf = self._ensure_polars_df(data)
         if pldf.is_empty():
             return pldf.to_pandas() if as_pandas else pldf
-        
+
         # 1. Moving Averages
         res = self.compute_moving_averages(pldf, windows=[5, 10, 20, 60, 120, 200], symbol_col=symbol_col, as_pandas=False)
         # 2. Bollinger Bands

@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union, cast
 
 import aiosqlite
-import numpy as np
 import pandas as pd
 
 logger = logging.getLogger(__name__)

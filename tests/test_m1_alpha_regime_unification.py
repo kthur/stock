@@ -580,8 +580,10 @@ class TestM1ProductionRegimeAndOrthogonalizerContracts(unittest.TestCase):
         self.assertAlmostEqual(sum(probs_2d.values()), 1.0, places=6)
         self.assertEqual(set(probs_2d.keys()), set(EnsembleScoringEngine.REGIME_2D_WEIGHTS.keys()))
 
-        # Verify trading_system/run_pipeline.py handles p_bull / p_sideways / p_bear continuous scaling
-        rp_path = TRADING_SYSTEM_DIR / "run_pipeline.py"
+        # Verify src/run_pipeline.py handles p_bull / p_sideways / p_bear continuous scaling
+        rp_path = PROJECT_ROOT / "src" / "run_pipeline.py"
+        if not rp_path.exists():
+            rp_path = TRADING_SYSTEM_DIR / "run_pipeline.py"
         rp_text = rp_path.read_text(encoding="utf-8", errors="ignore")
         self.assertIn("current_regime_probs = regime_2d_info.get('regime_probs')", rp_text)
         self.assertIn("current_2d_regime_probs = regime_2d_info.get('regime_2d_probs')", rp_text)

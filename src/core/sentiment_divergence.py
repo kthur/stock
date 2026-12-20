@@ -12,11 +12,11 @@ from __future__ import annotations
 
 import logging
 import math
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 
-from .base_strategy import BaseStrategyEngine, ScoreDataFrame, make_score_dataframe
+from .base_strategy import BaseStrategyEngine, make_score_dataframe
 from src.core.strategy_registry import register_strategy, StrategyMeta
 
 logger = logging.getLogger(__name__)

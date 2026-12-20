@@ -23,7 +23,6 @@ Features:
 
 from __future__ import annotations
 
-import collections
 from dataclasses import dataclass, field
 from enum import IntEnum
 import logging

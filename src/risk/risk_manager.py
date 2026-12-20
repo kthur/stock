@@ -745,70 +745,10 @@ class RiskManager:
         w_tsr = min(1.0, max(0.0, (vix_tsr - 0.95) / 0.30))
         w_spread = min(1.0, max(0.0, (credit_spread_bps - 150.0) / 300.0))
         w_contagion = min(1.0, max(0.0, (contagion_eig - 0.90) / 0.50))
-        
-        xi = 0.35 * w_vix + 0.25 * w_tsr + 0.20 * w_spread + 0.20 * w_contagion
-        return float(np.clip(xi, 0.0, 1.0))
-
-    def evaluate_mcsi_crisis_severity_index(
-        self,
-        vix_velocity: float = 1.0,
-        vix_tsr: float = 1.0,
-        credit_spread_bps: float = 200.0,
-        contagion_eig: float = 0.30,
-        **kwargs: Any,
-    ) -> float:
-        """Feature F889: MCSI v180 Multi-Horizon Crisis Severity Index in [0.0, 1.0]."""
-        w_vix = float(np.clip((float(vix_velocity) - 1.0) / 1.5, 0.0, 1.0))
-        w_tsr = float(np.clip((float(vix_tsr) - 0.95) / 0.30, 0.0, 1.0))
-        w_spread = float(np.clip((float(credit_spread_bps) - 150.0) / 350.0, 0.0, 1.0))
-        w_contagion = float(np.clip((float(contagion_eig) - 0.25) / 0.60, 0.0, 1.0))
 
         xi = 0.35 * w_vix + 0.25 * w_tsr + 0.20 * w_spread + 0.20 * w_contagion
         return float(np.clip(xi, 0.0, 1.0))
 
-    def check_crisis_circuit_breaker(
-        self,
-        xi: float,
-        threshold: float = 0.65,
-        **kwargs: Any,
-    ) -> Dict[str, Any]:
-        """Feature F889: Multi-Horizon MCSI Crisis Circuit-Breaker & Emergency Hedging."""
-        xi_val = float(xi)
-        th_val = float(threshold)
-        is_triggered = bool(xi_val >= th_val)
-
-        if is_triggered:
-            tier = "SYSTEMIC_CRISIS"
-            max_leverage = 0.20
-            hedge_overlay = 1.0
-            action = "EMERGENCY_CIRCUIT_BREAKER_TRIPPED"
-        elif xi_val >= 0.45:
-            tier = "HIGH_STRESS"
-            max_leverage = 0.70
-            hedge_overlay = 0.50
-            action = "CAUTION_HIGH_STRESS"
-        elif xi_val >= 0.20:
-            tier = "ELEVATED"
-            max_leverage = 1.20
-            hedge_overlay = 0.15
-            action = "CAUTION_ELEVATED"
-        else:
-            tier = "NORMAL"
-            max_leverage = 1.85
-            hedge_overlay = 0.0
-            action = "NORMAL_OPERATION"
-
-        return {
-            "is_circuit_breaker_triggered": is_triggered,
-            "xi": float(round(xi_val, 4)),
-            "threshold": float(th_val),
-            "crisis_tier": tier,
-            "max_allowed_leverage": float(max_leverage),
-            "gate8_inverse_hedge_active": bool(is_triggered),
-            "new_longs_allowed": bool(not is_triggered),
-            "hedge_overlay_ratio": float(hedge_overlay),
-            "action": action,
-        }
     def __init__(
         self,
         portfolio_value: float = 1000000,

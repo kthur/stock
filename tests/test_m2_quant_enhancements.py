@@ -202,7 +202,7 @@ class TestF12DynamicDarkProbingAndSORRouting(unittest.TestCase):
     """Tests for Feature F12: Dynamic Dark Probing & 3-Tier Multi-Leg SOR Routing."""
 
     def setUp(self):
-        self.sor = SmartOrderRouter()
+        self.sor = SmartOrderRouter(dark_probe_ratio=0.40)
 
     def test_dynamic_dark_probe_ratio_scaling(self):
         """Verify dark pool allocation scales from 40% up to 70% based on darkpool_score."""

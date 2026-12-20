@@ -26,11 +26,10 @@ import os
 import sys
 import json
 import time
-import math
 import hashlib
 import datetime
 from pathlib import Path
-from typing import Dict, Any, List
+from typing import Dict, Any
 
 # Ensure roots are on sys.path robustly
 SCRIPT_PATH = Path(__file__).resolve()
@@ -61,14 +60,12 @@ from src.ai.marl_liquidity_harvester import (
 )
 from src.risk.symplectic_hamiltonian_allocator import (
     SymplecticManifoldHMCAllocator,
-    SymplecticAllocatorConfig,
     AllocationMode,
 )
 from src.broker.pcie_dma_trading_engine import (
     PCIeDMATradingEngine,
     OrderSide,
     OrderType,
-    PriorityClass,
 )
 
 

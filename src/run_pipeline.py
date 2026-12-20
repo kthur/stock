@@ -10,7 +10,7 @@ from datetime import datetime, timezone, timedelta
 
 # D5: Pipeline-wide canonical Korea Standard Time (UTC+9) timezone
 KST = timezone(timedelta(hours=9))
-from typing import Optional, Any, Dict, List, Union, Tuple
+from typing import Optional, Any, Dict, List, Union
 import pandas as pd
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -26,15 +26,23 @@ _CPU_WORKERS: int = max(1, cpu_count if cpu_count is not None else 4)
 _IO_WORKERS: int = min(32, max(16, _CPU_WORKERS * 8))
 _PER_SYMBOL_TIMEOUT = 30  # seconds per symbol before skipping
 
-# Reconfigure stdout to UTF-8 to prevent UnicodeEncodeError on Windows (cp949)
-if hasattr(sys.stdout, 'reconfigure'):
-    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+_RUNTIME_CONFIGURED = False
 
-# Set default socket timeout to prevent hanging connections (relaxed to 30s to prevent premature drops during batch downloads)
-socket.setdefaulttimeout(30)
 
-# Ignore Pandas pct_change FutureWarning to keep logs clean
-warnings.filterwarnings('ignore', category=FutureWarning)
+def _configure_pipeline_runtime(configure_logging: bool = False) -> None:
+    """Apply process-wide stdout/socket/warning/HTTP settings lazily on execution."""
+    global _RUNTIME_CONFIGURED
+    if _RUNTIME_CONFIGURED:
+        return
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    socket.setdefaulttimeout(30)
+    warnings.filterwarnings("ignore", category=FutureWarning)
+    if configure_logging or not logging.getLogger().handlers:
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
+    setup_global_http_headers()
+    _RUNTIME_CONFIGURED = True
+
 
 # Add root directory and src to sys.path
 _repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -60,13 +68,7 @@ from src.utils.http_session import setup_global_http_headers
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_result, retry_if_exception_type
 from src.data_layer.ecos_client import BOKECOSClient, ECOS_ITEM_MAP
 
-
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
-
-
-# Initialize global HTTP session headers for yfinance and FinanceDataReader calls
-setup_global_http_headers()
 
 
 def detect_shared_series_corruption(vix_val, wti_val, gold_val, us10y_val) -> bool:
@@ -92,15 +94,15 @@ def largest_remainder_round(values: list[float], target_sum: float = 100.0, deci
         rem = int(round(target_sum * factor - base * n))
         res = [base + (1 if i < rem else 0) for i in range(n)]
         return [r / factor for r in res]
-    
+
     target_int = int(round(target_sum * factor))
     scaled = [v * (target_int / total_val) for v in safe_values]
     floored = [int(s) for s in scaled]
     remainders = [(s - f, -v, i) for i, (s, f, v) in enumerate(zip(scaled, floored, safe_values))]
-    
+
     current_sum = sum(floored)
     diff = target_int - current_sum
-    
+
     if diff > 0:
         # Sort by remainder descending, then original value descending
         remainders.sort(key=lambda x: (x[0], x[1]), reverse=True)
@@ -112,7 +114,7 @@ def largest_remainder_round(values: list[float], target_sum: float = 100.0, deci
         for j in range(-diff):
             idx = remainders[j % len(remainders)][2]
             floored[idx] = max(0, floored[idx] - 1)
-            
+
     return [f / factor for f in floored]
 
 
@@ -169,7 +171,7 @@ def _setup_rotating_logger() -> None:
     from logging.handlers import RotatingFileHandler
     from pathlib import Path
     import json
-    
+
     class JSONFormatter(logging.Formatter):
         def format(self, record):
             log_obj = {
@@ -236,8 +238,7 @@ def _notify_telegram(msg: str, level: str = "INFO", buttons: list | None = None)
     text = f"{border}\n{icon} *[{level}] Pipeline Alert*\n{border}\n{msg}"
     try:
         import json
-        import urllib.request
-        import urllib.parse
+        import requests
         url = f"https://api.telegram.org/bot{token}/sendMessage"
         payload: dict = {
             "chat_id": chat_id,
@@ -246,9 +247,7 @@ def _notify_telegram(msg: str, level: str = "INFO", buttons: list | None = None)
         }
         if buttons:
             payload["reply_markup"] = json.dumps({"inline_keyboard": buttons})
-        data = urllib.parse.urlencode(payload).encode()
-        req = urllib.request.Request(url, data=data)
-        urllib.request.urlopen(req, timeout=10)
+        requests.post(url, data=payload, timeout=10)
         logger.debug("[Telegram] Notification sent (%s)", level)
     except Exception as e:
         logger.debug("[Telegram] Notification failed: %s", e)
@@ -465,14 +464,14 @@ def format_canonical_yf_symbol(symbol: str, market: str) -> str:
 
 def _fetch_naver_direct(symbol: str, start_date: str) -> pd.DataFrame:
     """Tier 3 fallback for KRX: Naver Financial Chart XML API."""
-    import urllib.request
-    import xml.etree.ElementTree as ET
+    import defusedxml.ElementTree as ET
+    import requests
     code = symbol.zfill(6) if symbol.isdigit() and len(symbol) <= 6 else symbol.split('.')[0]
     url = f"https://fchart.stock.naver.com/sise.nhn?symbol={code}&timeframe=day&count=3000&requestType=0"
     try:
-        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            xml_data = resp.read().decode('euc-kr', errors='ignore')
+        resp = requests.get(url, headers={'User-Agent': 'Mozilla/5.0'}, timeout=10)
+        resp.raise_for_status()
+        xml_data = resp.content.decode('euc-kr', errors='ignore')
         root = ET.fromstring(xml_data)
         items = root.findall('.//item')
         rows = []
@@ -1470,6 +1469,7 @@ _ACTIVE_PIPELINE_CTX = _PipelineContext()
 
 
 def execute_prediction_pipeline():
+    _configure_pipeline_runtime()
     _pipeline_start_time = time.time()
     _ACTIVE_PIPELINE_CTX.start_time = _pipeline_start_time
     _ACTIVE_PIPELINE_CTX.storage = None
@@ -2092,7 +2092,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         with storage.pipeline_stage("train_lead_lag_vcp"):
             if not df_train.empty and len(df_train) > 1000:
                 model.compute_lead_lag(df_train, indicator_df=indicator_train, symbol_to_market=symbol_market)
-        
+
         # 7e. Fit Isotonic Regression calibrators on training data for score alignment
         if not df_train.empty and 'Close' in df_train.columns:
             try:
@@ -2101,11 +2101,11 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                 df_calib_base = df_train.copy()
                 if 'date' in df_calib_base.columns:
                     df_calib_base = df_calib_base.sort_values('date')
-                
+
                 # Split chronologically to avoid overfitting calibrator on same data
                 split_idx = int(len(df_calib_base) * 0.8)
                 df_calib_base = df_calib_base.iloc[split_idx:].copy()
-                
+
                 df_calib_base['future_return_20d'] = df_calib_base.groupby('symbol')['Close'].transform(lambda x: x.shift(-20) / x.replace(0, np.nan) - 1)
                 valid_calib_df = df_calib_base.dropna(subset=['future_return_20d'])
                 if len(valid_calib_df) > 200 and 'symbol' in valid_calib_df.columns:
@@ -2118,7 +2118,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                             storage=storage, fundamentals_cache=train_fund_cache if 'train_fund_cache' in locals() else None)
                     else:
                         reg_preds, surge_preds = pd.DataFrame(), pd.DataFrame()
-                    
+
                     val_holdout_latest = valid_calib_df.groupby('symbol').last().reset_index()
                     common_syms = [s for s in val_holdout_latest['symbol'] if s in reg_preds.index and s in surge_preds.index] if not reg_preds.empty and not surge_preds.empty else []
                     if len(common_syms) >= 20:
@@ -2597,7 +2597,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     logger.info(f"==> CURRENT MARKET REGIME DETECTED: {current_regime_label} (Code: {current_regime}), 2D: {current_2d_regime} | US: {us_2d_regime}, KR: {kr_2d_regime} ({decoupling_status})")
 
     # Feature F5: Continuous Posterior-Weighted Exposure Scaling & Dynamic Compounding
-    p_dict = locals().get('current_regime_probs') or locals().get('regime_probs') or (current_regime_dict.get('probs') if 'current_regime_dict' in locals() and isinstance(current_regime_dict, dict) else None)
+    p_dict = current_regime_probs
     if p_dict and isinstance(p_dict, dict) and any(k in p_dict for k in ('BULL', 'bull', 2, 'p_bull')):
         p_bull = float(p_dict.get('BULL', p_dict.get('bull', p_dict.get('p_bull', p_dict.get(2, 0.0)))))
         p_side = float(p_dict.get('SIDEWAYS', p_dict.get('sideways', p_dict.get('p_sideways', p_dict.get(1, 0.0)))))
@@ -4278,7 +4278,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
             else None
         )
         bl_alloc_df = allocator.allocate_black_litterman(
-            prices_dict=infer_data_dict, 
+            prices_dict=infer_data_dict,
             predicted_returns=top_preds,
             total_portfolio_value=getattr(cfg, 'portfolio_capital_krw', 100_000_000.0),
             returns_are_percentage=_bl_ret_is_pct,
@@ -5079,6 +5079,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
 
 if __name__ == "__main__":
     import argparse
+    _configure_pipeline_runtime(configure_logging=True)
 
     parser = argparse.ArgumentParser(
         description="Stock Trading Prediction Pipeline",
@@ -5162,7 +5163,6 @@ Examples:
             _cmp_path = Path(__file__).resolve().parent.parent / "result" / "run_comparison.txt"
             if _cmp_path.exists():
                 _cmp_raw = _cmp_path.read_text(encoding="utf-8", errors="replace")
-                import re
                 _new_lines = [l.strip() for l in _cmp_raw.splitlines() if "NEW" in l or "UP" in l or "DOWN" in l][:4]
                 if _new_lines:
                     _cmp_msg = "\n\n📈 *이전 대비 TOP 종목 변동 요약:*\n" + "\n".join([f"• {l}" for l in _new_lines])

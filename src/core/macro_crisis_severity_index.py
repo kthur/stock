@@ -17,7 +17,7 @@ Phase 177 Release R179:
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, Optional
 import numpy as np
 import pandas as pd
 
@@ -184,20 +184,20 @@ def compute_mcsi_score(
     # Historical baseline constants
     # VIX baseline: mean 18.0, std 6.5
     z_vix = calculate_stress_zscore(vix, 18.0, 6.5)
-    
+
     # VIX term structure inversion ratio
     vix3m_safe = max(vix3m, 1e-4)
     ratio_vix = max(0.0, (vix / vix3m_safe) - 0.90) * 2.0  # > 1.0 indicates backwardation/panic
-    
+
     # USD/KRW 5d change baseline: mean 0.001, std 0.015
     z_fx = calculate_stress_zscore(usdkrw_5d_return, 0.001, 0.015)
-    
+
     # HY OAS baseline: mean 350 bps, std 150 bps
     z_hy = calculate_stress_zscore(hy_oas_spread, 350.0, 150.0)
-    
+
     # TED spread baseline: mean 25 bps, std 20 bps
     z_ted = calculate_stress_zscore(ted_spread, 25.0, 20.0)
-    
+
     # Spillover norm baseline: mean 0.20, std 0.15
     z_spill = calculate_stress_zscore(macro_spillover_norm, 0.20, 0.15)
 
@@ -390,7 +390,7 @@ class MacroCrisisSeverityIndexEngine(BaseStrategyEngine):
         symbols = df["symbol"].tolist()
         status = self.evaluate_status()
         mcsi = status["mcsi_score"]
-        
+
         # In higher MCSI, defensive stance reduces raw equity scores
         score_val = float(np.clip((1.5 - mcsi) * 1.5, -3.0, 3.0))
         prob_val = float(np.clip(1.0 - mcsi * 0.18, 0.05, 0.95))

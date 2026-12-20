@@ -29,7 +29,7 @@ Error responses::
 import json
 import logging
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -185,7 +185,7 @@ def register_api_routes(flask_server) -> None:
             "last_pipeline_run": last_run,
             "total_symbols_analyzed": total_symbols,
             "result_dir": str(rdir),
-            "server_time": datetime.utcnow().isoformat() + "Z",
+            "server_time": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         })
 
     @flask_server.route("/api/v1/predictions/latest")

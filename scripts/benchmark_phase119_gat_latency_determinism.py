@@ -10,12 +10,10 @@ Date: 2026-10-17
 
 from __future__ import annotations
 
-import json
-import math
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict
 
 import numpy as np
 
@@ -32,15 +30,11 @@ from src.ai.temporal_gat_lead_lag_forecaster import (
     TemporalGATLeadLagForecaster,
     TemporalGATConfig,
     _TORCH_AVAILABLE,
-    CANONICAL_MACRO_NODES,
-    CANONICAL_SECTOR_NODES,
-    CANONICAL_KRX_NODES,
-    ALL_CANONICAL_NODES,
     NUM_CANONICAL_NODES,
 )
 
 if _TORCH_AVAILABLE:
-    import torch
+    pass
 
 
 def run_latency_benchmark(
@@ -131,7 +125,7 @@ def run_cross_backend_numerical_parity() -> Dict[str, Any]:
                 d_t = res_t.horizons[h].expected_drift_bps
                 d_n = res_n.horizons[h].expected_drift_bps
                 d_max_diff = float(np.max(np.abs(d_t - d_n)))
-                
+
                 # Pearson correlation
                 if np.std(d_t) > 1e-12 and np.std(d_n) > 1e-12:
                     corr = float(np.corrcoef(d_t, d_n)[0, 1])

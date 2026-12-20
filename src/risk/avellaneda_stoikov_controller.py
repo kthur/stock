@@ -24,7 +24,7 @@ import math
 import sys
 import time
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, Optional, Tuple
 
 # ---------------------------------------------------------------------------
 # Version Metadata
@@ -204,10 +204,10 @@ class AvellanedaStoikovController:
     ) -> None:
         self.market = market.upper()
         self.symbol = symbol.upper()
-        
+
         # Load empirical market defaults
         profile = MARKET_AS_PROFILES.get(self.market, MARKET_AS_PROFILES["SP500"])
-        
+
         # Build configuration starting with dataclass defaults
         merged_params: Dict[str, Any] = dict(AvellanedaStoikovConfig().__dict__)
         merged_params["market"] = self.market
@@ -251,7 +251,7 @@ class AvellanedaStoikovController:
         """
         side = fill_side.strip().upper()
         qty = abs(float(fill_qty))
-        
+
         if side in ("BUY", "BID"):
             self.current_inventory += qty
         elif side in ("SELL", "ASK"):
@@ -292,15 +292,15 @@ class AvellanedaStoikovController:
         sigma = max(1e-6, vol if vol is not None else self.config.base_vol)
         q_max = max(1.0, self.config.max_inventory)
         T = max(1.0, self.config.horizon_T_sec)
-        
+
         # Remaining time horizon normalized
         t_rem = max(0.0, T - max(0.0, elapsed_sec))
         time_factor = t_rem / T
-        
+
         # Non-linear quadratic terminal inventory penalty
         inv_ratio = min(10.0, abs(q) / q_max)
         term_penalty = self.config.alpha_term * (inv_ratio ** self.config.eta)
-        
+
         # Total reservation offset:
         # We scale variance by price so dimensions match currency units:
         # offset = q * (gamma * (s * sigma)^2 * (t_rem / T) / s + s * term_penalty / q_max)
@@ -352,7 +352,7 @@ class AvellanedaStoikovController:
         elasticity_term_bps = (2.0 / gamma) * math.log(1.0 + gamma / kappa) * 100.0
         variance_term_bps = gamma * (sigma ** 2) * time_factor * 10_000.0
         base_spread_bps = elasticity_term_bps + variance_term_bps
-        
+
         # Clamp base spread to configured bounds
         base_spread_bps = max(self.config.min_spread_bps, min(self.config.max_spread_bps, base_spread_bps))
 
@@ -421,7 +421,7 @@ class AvellanedaStoikovController:
         q_max = max(1.0, self.config.max_inventory)
         T = max(1.0, self.config.horizon_T_sec)
         t_rem = max(0.0, T - max(0.0, elapsed_sec))
-        
+
         # Extract metrics from HawkesIntensitySnapshot if provided
         if hawkes_snapshot is not None:
             if hasattr(hawkes_snapshot, "arrival_imbalance"):

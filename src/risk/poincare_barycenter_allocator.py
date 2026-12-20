@@ -13,19 +13,13 @@ Features Covered:
 
 from __future__ import annotations
 
-import sys
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
-import numpy as np
 
 from src.risk.hyperbolic_optimal_transport_allocator import (
     VERSION,
     RELEASE,
     FEATURE,
-    VERSION_PHASE186,
     VERSION_PHASE182,
-    RELEASE_PHASE186,
     RELEASE_PHASE182,
-    FEATURE_PHASE186,
     FEATURE_PHASE182,
     VERSION_PHASE178,
     RELEASE_PHASE178,
@@ -66,9 +60,6 @@ from src.risk.hyperbolic_optimal_transport_allocator import (
     compute_lorentz_hyperbolic_ot,
     compute_poincare_wasserstein_barycenter,
     allocate_hyperbolic_barycenter_phase182,
-    allocate_hyperbolic_ot_phase186,
-    compute_poincare_lorentz_ot_barycenter,
-    PoincareLorentzBarycenterAllocator,
     REGIME_HYPERBOLIC_PARAMS,
     REGIME_HYPERBOLIC_PARAMS_PHASE178,
 )

@@ -35,10 +35,9 @@ from __future__ import annotations
 
 import enum
 import math
-import sys
 import time
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
@@ -229,8 +228,8 @@ class ScoreDiffusionVolatilityForecaster:
     def compute_forward_marginal_params(self, t: float) -> Tuple[float, float]:
         """
         Computes mean scale and perturbation variance at time t in [0, 1] for VP SDE:
-            \mu_t = e^{-\frac{1}{4} t^2 (\beta_{\max} - \beta_{\min}) - \frac{1}{2} t \beta_{\min}}
-            \sigma_t^2 = 1 - e^{-\frac{1}{2} t^2 (\beta_{\max} - \beta_{\min}) - t \beta_{\min}}
+            \\mu_t = e^{-\frac{1}{4} t^2 (\beta_{\\max} - \beta_{\\min}) - \frac{1}{2} t \beta_{\\min}}
+            \\sigma_t^2 = 1 - e^{-\frac{1}{2} t^2 (\beta_{\\max} - \beta_{\\min}) - t \beta_{\\min}}
         """
         t = float(np.clip(t, 0.0, 1.0))
         b_min = self.config.beta_min
@@ -242,8 +241,8 @@ class ScoreDiffusionVolatilityForecaster:
 
     def compute_score_function(self, sigma_noisy: np.ndarray, t: float) -> np.ndarray:
         """
-        Computes analytic score function \nabla_{\sigma_t} \ln p_t(\sigma_t) for diffusion reverse SDE:
-            \mathbf{s}(\sigma_t, t) = -\frac{\sigma_t - \mu_t \sigma_0}{\sigma_t^2}
+        Computes analytic score function \nabla_{\\sigma_t} \\ln p_t(\\sigma_t) for diffusion reverse SDE:
+            \\mathbf{s}(\\sigma_t, t) = -\frac{\\sigma_t - \\mu_t \\sigma_0}{\\sigma_t^2}
         """
         mean_scale, std_scale = self.compute_forward_marginal_params(t)
         var = max(EPSILON, std_scale ** 2)
@@ -256,7 +255,7 @@ class ScoreDiffusionVolatilityForecaster:
         steps: Optional[int] = None,
         seed: Optional[int] = 42
     ) -> float:
-        """
+        r"""
         Integrates reverse-time SDE from t=1.0 down to t=0.0 using Euler-Maruyama predictor:
             \Delta \sigma = - [f(\sigma, t) - g(t)^2 \mathbf{s}(\sigma, t)] \Delta t + g(t) \sqrt{\Delta t} z
         """
@@ -288,7 +287,7 @@ class ScoreDiffusionVolatilityForecaster:
         return float(np.clip(realized_pred, 0.02, 1.20))
 
     def estimate_merton_jumps(self, returns: np.ndarray) -> Tuple[float, float, float]:
-        """
+        r"""
         Estimates Merton Jump-Diffusion parameters:
         - Jump Intensity \lambda_J (annualized count of > 3.0 sigma events)
         - Jump Mean \mu_J
@@ -332,8 +331,8 @@ class ScoreDiffusionVolatilityForecaster:
     ) -> np.ndarray:
         """
         Constructs an arbitrage-free 3D Implied Volatility Surface using Gatheral's SVI:
-            w(k, \tau) = a + b (\rho (k - m) + \sqrt{(k - m)^2 + \sigma^2})
-            \sigma_{\text{implied}}(k, \tau) = \sqrt{w(k, \tau) / \tau}
+            w(k, \tau) = a + b (\rho (k - m) + \\sqrt{(k - m)^2 + \\sigma^2})
+            \\sigma_{\text{implied}}(k, \tau) = \\sqrt{w(k, \tau) / \tau}
         """
         grid = np.zeros((len(tenors_days), len(moneyness_levels)), dtype=float)
 

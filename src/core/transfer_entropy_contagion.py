@@ -19,7 +19,7 @@ Phase 177 Release R179:
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, Union
 import numpy as np
 import pandas as pd
 
@@ -145,7 +145,7 @@ def discretize_time_series(series: np.ndarray, bins: int = 5) -> np.ndarray:
     s = np.asarray(series, dtype=np.float64)
     if len(s) == 0:
         return np.array([], dtype=np.int32)
-        
+
     quantiles = np.linspace(0.0, 1.0, bins + 1)
     bin_edges = np.quantile(s, quantiles)
     # Ensure strictly monotonic bin edges
@@ -154,7 +154,7 @@ def discretize_time_series(series: np.ndarray, bins: int = 5) -> np.ndarray:
     for i in range(1, len(bin_edges)):
         if bin_edges[i] <= bin_edges[i - 1]:
             bin_edges[i] = bin_edges[i - 1] + 1e-6
-            
+
     discretized = np.digitize(s, bin_edges[1:-1])
     return np.clip(discretized, 0, bins - 1).astype(np.int32)
 
@@ -219,7 +219,7 @@ def compute_shannon_transfer_entropy(
                 p_joint = p_3d[x_n, x_p, y_p]
                 p_xp_yp = p_xt_yt[x_p, y_p]
                 p_cond_joint = p_joint / p_xp_yp       # p(x_{t+1} | x_t, y_t)
-                
+
                 ratio = p_cond_joint / p_cond_base
                 if ratio > 0.0 and p_joint > 0.0:
                     te += p_joint * np.log2(ratio)
@@ -258,7 +258,7 @@ def compute_directed_transfer_entropy_matrix(
                 continue
             y_series = returns_matrix[:, j]
             raw_te = compute_shannon_transfer_entropy(y_series, x_series, bins=bins, lag=lag)
-            
+
             if surrogate_bias_correction and raw_te > 1e-4:
                 null_tes = []
                 for s in range(n_surrogates):
@@ -289,7 +289,7 @@ def evaluate_systemic_contagion_centrality(
     """
     A = np.asarray(adjacency_matrix, dtype=np.float64)
     N = A.shape[0]
-    
+
     in_degree = np.sum(A, axis=1)    # rows are target i (received from j)
     out_degree = np.sum(A, axis=0)   # cols are source j (transmitted to i)
     net_transmission = out_degree - in_degree
@@ -329,7 +329,7 @@ def evaluate_systemic_contagion_centrality(
     norm_out = (out_degree - np.min(out_degree)) / (np.ptp(out_degree) + 1e-12)
     norm_pr = (pagerank - np.min(pagerank)) / (np.ptp(pagerank) + 1e-12)
     norm_eig = (eig_centrality - np.min(eig_centrality)) / (np.ptp(eig_centrality) + 1e-12)
-    
+
     composite = 0.40 * norm_out + 0.35 * norm_pr + 0.25 * norm_eig
     contagion_centrality = np.clip(composite, 0.0, 1.0)
 
@@ -355,7 +355,7 @@ def detect_systemic_contagion_cascade(
     c_sys = metrics["contagion_centrality"]
     max_centrality = float(np.max(c_sys))
     systemic_hubs = np.where(c_sys >= 0.70)[0].tolist()
-    
+
     mean_connectivity = float(np.mean(te_matrix))
     is_cascade_active = mean_connectivity >= spillover_threshold or len(systemic_hubs) >= 2
 

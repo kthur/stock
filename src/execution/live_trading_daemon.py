@@ -16,13 +16,11 @@ High-performance, non-blocking asyncio event-driven live execution daemon:
 from __future__ import annotations
 
 import asyncio
-import collections
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone, timedelta
 from enum import Enum, IntEnum
 import json
 import logging
-import math
 import os
 from pathlib import Path
 import signal
@@ -30,7 +28,7 @@ import sqlite3
 import sys
 import threading
 import time
-from typing import Any, Callable, Coroutine, Dict, List, Optional, Set, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 
@@ -300,7 +298,6 @@ class LiveTradingDaemon:
 
         if self.lob_engine is None:
             try:
-                from src.core.vectorized_lob_engine import VectorizedOrderBook
                 self._default_orderbooks: Dict[str, Any] = {}
             except Exception:
                 self._default_orderbooks = {}

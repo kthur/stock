@@ -295,7 +295,7 @@ Comparison Report Checksum: {cat_a_sha256}
         f.write(cat_b_bytes)
 
     # 3. Category C Report (reports/quant_benchmark_cumulative_comparison.md)
-    CUMULATIVE_TABLE_CONTENT = f"""# Quantitative Benchmark Cumulative Comparison Report (Phases 95 ~ 102)
+    CUMULATIVE_TABLE_CONTENT = """# Quantitative Benchmark Cumulative Comparison Report (Phases 95 ~ 102)
 
 ## Global 5-Market Production Portfolio Cumulative Performance
 

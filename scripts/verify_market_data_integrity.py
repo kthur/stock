@@ -10,18 +10,14 @@ import sys
 import os
 import json
 import sqlite3
-import math
-from datetime import datetime, timezone, timedelta
-from typing import Dict, Any, List, Tuple
+from datetime import timezone, timedelta
 
 # Add repository root to path
 sys.path.insert(0, os.path.abspath('.'))
 
-from src.data_layer.global_market import GlobalMarketClient, GLOBAL_INDICES, MACRO_COMMODITIES, FX_PAIRS
 from src.data_layer.indicator_storage import MarketIndicatorStorage
 from src.data_layer.data_validator import DataValidator
 from src.persistence.database import StockPriceDB
-from src.config import TradingConfig
 from src.utils.rate_limiter import get_global_rate_limiter
 
 KST = timezone(timedelta(hours=9))
@@ -117,7 +113,7 @@ def run_diagnostics() -> bool:
 
     expected_markets = ['KOSPI', 'KOSDAQ', 'KONEX', 'SP500', 'NASDAQ', 'RUSSELL2000']
     missing_markets = [m for m in expected_markets if m not in univ_breakdown]
-    
+
     print("  Stock Universe Breakdown by Market:")
     for m, cnt in univ_breakdown.items():
         print(f"    - {m:<15}: {cnt:,} symbols")
@@ -129,7 +125,7 @@ def run_diagnostics() -> bool:
         all_passed = False
         print(f"  ==> Universe Verification FAILED: missing {missing_markets} or rankings != 3379")
     else:
-        print(f"  ==> Universe & 5-Market Rankings Verification: PASSED (3,379 symbols verified)")
+        print("  ==> Universe & 5-Market Rankings Verification: PASSED (3,379 symbols verified)")
 
     # ─────────────────────────────────────────────────────────────────────────────
     # 4. Stock Prices DB & Strict OHLC Integrity (R2, R3)
@@ -143,7 +139,7 @@ def run_diagnostics() -> bool:
         pcur = pconn.cursor()
         pcur.execute("SELECT COUNT(*), COUNT(DISTINCT symbol), MIN(date), MAX(date) FROM stock_prices")
         tot_prices, uniq_price_syms, min_pdate, max_pdate = pcur.fetchone()
-        
+
         # Strict check on corrupted equity prices:
         # Open, High, Low, Close must be positive, non-null, and satisfy High >= Low, High >= Open/Close, Low <= Open/Close
         pcur.execute("""

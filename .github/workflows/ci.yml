@@ -60,15 +60,16 @@ jobs:
     - name: Lint (ruff)
       id: lint
       if: success() || failure()
-      continue-on-error: true
+      continue-on-error: false
       timeout-minutes: 5
       run: |
-        ruff check src
+        ruff check src --select E9,F6,F7,F82,F811,E702,E711,E712,E401,W605
+        ruff check src --statistics || true
 
     - name: Security audit (bandit)
       id: security
       if: success() || failure()
-      continue-on-error: true
+      continue-on-error: false
       timeout-minutes: 5
       run: |
         bandit -r src -ll

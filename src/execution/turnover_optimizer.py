@@ -14,7 +14,7 @@ from __future__ import annotations
 import logging
 import math
 import sys
-from typing import Any, Dict, Optional, Tuple, Union
+from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
 

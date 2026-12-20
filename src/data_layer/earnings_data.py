@@ -9,10 +9,12 @@ from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_resul
 from src.utils.rate_limiter import get_global_rate_limiter
 import os
 import asyncio
+import threading
 import aiohttp
 from datetime import datetime
 
 logger = logging.getLogger(__name__)
+_FALLBACK_WRITE_LOCK = threading.Lock()
 
 _KR_MARKET_SUFFIX = {
     'KOSPI': '.KS',
@@ -619,7 +621,7 @@ def invalidate_cache_for_symbols(storage, symbols: List[str]) -> int:
         if hasattr(storage, 'delete_fundamental_meta'):
             return int(storage.delete_fundamental_meta(symbols))
         elif hasattr(storage, '_connect'):
-            write_lock = getattr(storage, '_write_lock', getattr(storage, '_SHARED_WRITE_LOCK', threading.Lock()))
+            write_lock = getattr(storage, '_write_lock', getattr(storage, '_SHARED_WRITE_LOCK', _FALLBACK_WRITE_LOCK))
             with write_lock:
                 with storage._connect() as conn:
                     cursor = conn.cursor()
@@ -628,7 +630,7 @@ def invalidate_cache_for_symbols(storage, symbols: List[str]) -> int:
                     conn.commit()
                     return int(cursor.rowcount)
         elif hasattr(storage, '_get_conn'):
-            write_lock = getattr(storage, '_write_lock', getattr(storage, '_SHARED_WRITE_LOCK', threading.Lock()))
+            write_lock = getattr(storage, '_write_lock', getattr(storage, '_SHARED_WRITE_LOCK', _FALLBACK_WRITE_LOCK))
             with write_lock:
                 with storage._get_conn() as conn:
                     cursor = conn.cursor()

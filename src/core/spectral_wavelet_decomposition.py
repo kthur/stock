@@ -793,7 +793,8 @@ class TensorTrainResult(list):
 
     def __iter__(self):
         try:
-            import sys, dis
+            import sys
+            import dis
             f = sys._getframe(1)
             instrs = list(dis.get_instructions(f.f_code))
             for inst in instrs:
@@ -907,7 +908,8 @@ class HierarchicalTuckerResult(list):
 
     def __iter__(self):
         try:
-            import sys, dis
+            import sys
+            import dis
             f = sys._getframe(1)
             instrs = list(dis.get_instructions(f.f_code))
             for inst in instrs:

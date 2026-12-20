@@ -15,18 +15,18 @@ Provides high-frequency, resilient connectivity to KIS OpenAPI:
 from __future__ import annotations
 
 import asyncio
-from abc import ABC, abstractmethod
-from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
+import hashlib
 import json
 import logging
 import math
 import os
 from pathlib import Path
 import random
+import re
 import threading
 import time
-from typing import Any, Callable, Coroutine, Dict, List, Optional, Union
+from typing import Any, Callable, Dict, List, Optional, Union
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +67,7 @@ class KISBrokerConnector(BaseBrokerConnector):
     PROD_REST_URL = "https://openapi.koreainvestment.com:9443"
     MOCK_REST_URL = "https://openapivts.koreainvestment.com:29443"
     PROD_WS_URL = "ws://ops.koreainvestment.com:21000"
-    MOCK_WS_URL = "ws://ops.koreainvestment.com:21000"
+    MOCK_WS_URL = "ws://ops.koreainvestment.com:31000"  # 모의투자 WS 포트 (실전 21000)
 
     def __init__(
         self,
@@ -88,6 +88,9 @@ class KISBrokerConnector(BaseBrokerConnector):
         )
 
         self.use_mock = bool(use_mock)
+        if not account_number:
+            account_number = os.getenv("KIS_ACCOUNT_NO")
+            self.account_number = account_number
         self.app_key = app_key or os.getenv("KIS_APP_KEY")
         self.app_secret = app_secret or os.getenv("KIS_APP_SECRET")
 
@@ -139,6 +142,12 @@ class KISBrokerConnector(BaseBrokerConnector):
             if not self.token_cache_file.exists():
                 return False
             data = json.loads(self.token_cache_file.read_text(encoding="utf-8"))
+            # 모의/실전 토큰 혼용 방지: 환경과 앱키 지문이 일치할 때만 재사용
+            if data.get("env") != ("vts" if self.use_mock else "prod"):
+                return False
+            fp = hashlib.sha256((self.app_key or "").encode()).hexdigest()[:16]
+            if data.get("appkey_fp") != fp:
+                return False
             token = data.get("access_token")
             expires_at = float(data.get("expires_at", 0.0))
             # Require at least 3600 seconds of remaining validity
@@ -156,7 +165,12 @@ class KISBrokerConnector(BaseBrokerConnector):
         try:
             self.token_cache_file.parent.mkdir(parents=True, exist_ok=True)
             self.token_cache_file.write_text(
-                json.dumps({"access_token": token, "expires_at": expires_at}),
+                json.dumps({
+                    "access_token": token,
+                    "expires_at": expires_at,
+                    "env": "vts" if self.use_mock else "prod",
+                    "appkey_fp": hashlib.sha256((self.app_key or "").encode()).hexdigest()[:16],
+                }),
                 encoding="utf-8",
             )
         except Exception as e:
@@ -262,6 +276,37 @@ class KISBrokerConnector(BaseBrokerConnector):
         self._issue_token()
         return self.access_token or ""
 
+    def _account_parts(self):
+        """계좌번호를 (CANO 앞 8자리, ACNT_PRDT_CD 뒤 2자리)로 분리.
+
+        10자리(또는 하이픈 포함)를 넣으면 8+2로 나누고, 8자리만 넣으면
+        상품코드는 KIS_ACCOUNT_PRODUCT_CODE 환경변수(기본 "01")를 쓴다.
+        기존 코드는 8자리 계좌의 마지막 2자리를 상품코드로 잘못 썼다.
+        """
+        raw = re.sub(r"\D", "", self.account_number or "")
+        if len(raw) >= 10:
+            return raw[:8], raw[8:10]
+        return raw[:8], os.getenv("KIS_ACCOUNT_PRODUCT_CODE", "01")
+
+    def _get_hashkey(self, body: Dict[str, Any]) -> str:
+        """주문 POST용 hashkey 발급 (/uapi/hashkey). 실패 시 빈 문자열."""
+        if self.simulation_mode:
+            return ""
+        try:
+            import requests
+            self.rate_limiter.acquire()
+            resp = requests.post(
+                f"{self.rest_url}/uapi/hashkey",
+                headers={"Content-Type": "application/json; charset=utf-8",
+                         "appkey": self.app_key, "appsecret": self.app_secret},
+                json=body, timeout=10,
+            )
+            resp.raise_for_status()
+            return resp.json().get("HASH", "")
+        except Exception as e:
+            self.logger.warning("KIS hashkey issue failed: %s", e)
+            return ""
+
     def _get_auth_headers(self, tr_id: str = "") -> Dict[str, str]:
         """Construct standard REST request headers with active token and TR code."""
         if not self.access_token or (self.token_expires_at - time.time() < 3600.0):
@@ -273,6 +318,7 @@ class KISBrokerConnector(BaseBrokerConnector):
             "appkey": self.app_key or "SIMULATED_KEY",
             "appsecret": self.app_secret or "SIMULATED_SECRET",
             "tr_id": tr_id,
+            "custtype": "P",
         }
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -426,10 +472,12 @@ class KISBrokerConnector(BaseBrokerConnector):
 
         # Real / Mock OpenAPI Request
         import requests
-        tr_id = "VTTC0802U" if self.use_mock else "TTTC0802U" if is_buy else ("VTTC0801U" if self.use_mock else "TTTC0801U")
+        # 신 TR: 매수 0012 / 매도 0011 (구 0802/0801은 종료 예정).
+        # 기존 식은 연산자 우선순위 때문에 모의 매도에도 매수 TR이 나갔다.
+        _prefix = "V" if self.use_mock else "T"
+        tr_id = f"{_prefix}TTC0012U" if is_buy else f"{_prefix}TTC0011U"
         headers = self._get_auth_headers(tr_id)
-        cano = (self.account_number or "")[:8]
-        acnt_prdt_cd = (self.account_number or "")[-2:] or "01"
+        cano, acnt_prdt_cd = self._account_parts()
         clean_code = code.split(".")[0]
 
         ord_dvsn = "01" if p <= 0 else "00"
@@ -440,7 +488,9 @@ class KISBrokerConnector(BaseBrokerConnector):
             "ORD_DVSN": ord_dvsn,
             "ORD_QTY": str(q),
             "ORD_UNPR": "0" if ord_dvsn == "01" else str(int(p)),
+            "EXCG_ID_DVSN_CD": kwargs.get("exchange", "KRX"),
         }
+        headers["hashkey"] = self._get_hashkey(body)
 
         self.rate_limiter.acquire()
         url = f"{self.rest_url}/uapi/domestic-stock/v1/trading/order-cash"
@@ -473,7 +523,7 @@ class KISBrokerConnector(BaseBrokerConnector):
         new_quantity: int,
         **kwargs: Any,
     ) -> Dict[str, Any]:
-        """Revise an open order's price and quantity via TTTC0803U."""
+        """Revise an open order's price and quantity via TTTC0013U."""
         market_price = kwargs.get("market_price", None)
         if market_price is None and self.simulation_mode and order_id in self._sim_orders:
             market_price = self._sim_orders[order_id].get("price")
@@ -542,10 +592,9 @@ class KISBrokerConnector(BaseBrokerConnector):
             })
 
         import requests
-        tr_id = "VTTC0803U" if self.use_mock else "TTTC0803U"
+        tr_id = "VTTC0013U" if self.use_mock else "TTTC0013U"
         headers = self._get_auth_headers(tr_id)
-        cano = (self.account_number or "")[:8]
-        acnt_prdt_cd = (self.account_number or "")[-2:] or "01"
+        cano, acnt_prdt_cd = self._account_parts()
 
         body = {
             "CANO": cano,
@@ -557,7 +606,9 @@ class KISBrokerConnector(BaseBrokerConnector):
             "ORD_QTY": str(new_quantity),
             "ORD_UNPR": str(int(new_price)),
             "QTY_ALL_ORD_YN": "N",
+            "EXCG_ID_DVSN_CD": kwargs.get("exchange", "KRX"),
         }
+        headers["hashkey"] = self._get_hashkey(body)
 
         self.rate_limiter.acquire()
         url = f"{self.rest_url}/uapi/domestic-stock/v1/trading/order-rvsecncl"
@@ -579,7 +630,7 @@ class KISBrokerConnector(BaseBrokerConnector):
         quantity: Optional[int] = None,
         **kwargs: Any,
     ) -> Dict[str, Any]:
-        """Cancel an open order via TTTC0803U (or local simulation)."""
+        """Cancel an open order via TTTC0013U (or local simulation)."""
         if self.simulation_mode:
             with self._sim_lock:
                 if order_id not in self._sim_orders:
@@ -632,10 +683,9 @@ class KISBrokerConnector(BaseBrokerConnector):
             return BrokerResponse({"success": True, "order_id": order_id, "status": "CANCELLED"})
 
         import requests
-        tr_id = "VTTC0803U" if self.use_mock else "TTTC0803U"
+        tr_id = "VTTC0013U" if self.use_mock else "TTTC0013U"
         headers = self._get_auth_headers(tr_id)
-        cano = (self.account_number or "")[:8]
-        acnt_prdt_cd = (self.account_number or "")[-2:] or "01"
+        cano, acnt_prdt_cd = self._account_parts()
 
         body = {
             "CANO": cano,
@@ -647,7 +697,9 @@ class KISBrokerConnector(BaseBrokerConnector):
             "ORD_QTY": str(quantity or 0),
             "ORD_UNPR": "0",
             "QTY_ALL_ORD_YN": "Y" if not quantity else "N",
+            "EXCG_ID_DVSN_CD": kwargs.get("exchange", "KRX"),
         }
+        headers["hashkey"] = self._get_hashkey(body)
 
         self.rate_limiter.acquire()
         url = f"{self.rest_url}/uapi/domestic-stock/v1/trading/order-rvsecncl"
@@ -685,8 +737,7 @@ class KISBrokerConnector(BaseBrokerConnector):
         import requests
         tr_id = "VTTC8001R" if self.use_mock else "TTTC8001R"
         headers = self._get_auth_headers(tr_id)
-        cano = (self.account_number or "")[:8]
-        acnt_prdt_cd = (self.account_number or "")[-2:] or "01"
+        cano, acnt_prdt_cd = self._account_parts()
 
         params = {
             "CANO": cano,
@@ -799,8 +850,7 @@ class KISBrokerConnector(BaseBrokerConnector):
         import requests
         tr_id = "VTTC8434R" if self.use_mock else "TTTC8434R"
         headers = self._get_auth_headers(tr_id)
-        cano = (self.account_number or "")[:8]
-        acnt_prdt_cd = (self.account_number or "")[-2:] or "01"
+        cano, acnt_prdt_cd = self._account_parts()
 
         params = {
             "CANO": cano,
@@ -881,8 +931,7 @@ class KISBrokerConnector(BaseBrokerConnector):
         import requests
         tr_id = "VTTC8434R" if self.use_mock else "TTTC8434R"
         headers = self._get_auth_headers(tr_id)
-        cano = (self.account_number or "")[:8]
-        acnt_prdt_cd = (self.account_number or "")[-2:] or "01"
+        cano, acnt_prdt_cd = self._account_parts()
 
         params = {
             "CANO": cano,

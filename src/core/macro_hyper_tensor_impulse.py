@@ -14,7 +14,7 @@ Institutional Master Release R181 / Phase 185:
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 
@@ -240,7 +240,7 @@ def compute_dynamic_macro_tensor_elasticity(
         betas_map.get("Information Technology", {f: 0.5 for f in GLOBAL_MACRO_FACTORS}),
     )
     vol_scale = 1.0 + 1.6 * max(0.0, float(macro_vol) - 0.15)
-    
+
     adjusted_betas: Dict[str, float] = {}
     for factor in GLOBAL_MACRO_FACTORS:
         b = base_betas.get(factor, 0.0)
@@ -267,7 +267,7 @@ def compute_macro_hyper_tensor_impulse_order4(
         sector,
         betas_map.get("Information Technology", {f: 0.5 for f in GLOBAL_MACRO_FACTORS}),
     )
-    
+
     # 1. Linear contraction
     linear_term = 0.0
     for factor in GLOBAL_MACRO_FACTORS:
@@ -355,7 +355,7 @@ def decompose_macro_impulse_wavelet(
     arr = np.asarray(series, dtype=np.float64)
     if len(arr) < 4:
         return np.zeros_like(arr), arr.copy()
-    
+
     # Structural trend via smoothing filter (approximating low-frequency wavelet approximation)
     window = min(len(arr), max(5, int(len(arr) * 0.4)))
     kernel = np.ones(window) / float(window)
@@ -363,7 +363,7 @@ def decompose_macro_impulse_wavelet(
     pad_len = window // 2
     padded = np.pad(arr, pad_len, mode="reflect")
     structural = np.convolve(padded, kernel, mode="valid")[:len(arr)]
-    
+
     transitory = arr - structural
     return transitory, structural
 

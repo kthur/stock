@@ -934,10 +934,6 @@ class FastOrderBookMatchingEngine:
 
         return fills
 
-    def get_top_of_book(self, symbol: Optional[str] = None) -> TopOfBook:
-        """Returns the current TopOfBook snapshot."""
-        return self._update_top_of_book_internal()
-
     def estimate_queue_position(self, order_id: str) -> Optional[Dict[str, Any]]:
         """
         F44: Computes exact FIFO queue position and fill probability for a resting order.
@@ -19417,9 +19413,6 @@ class FastOrderBookMatchingEngine:
             "is_in_horizon": is_in_horizon,
             "frame_dragging_omega": round(omega_drag, 6),
             "tidal_force": round(f_tidal, 6),
-            "knk_pcqtgbddddd_mass_M": round(m_mass, 4),
-            "knk_pcqtgbddddd_spin_a": round(a_spin, 4),
-            "knk_pcqtgbddddd_charge_Q": round(q_charge, 4),
             "knk_pcqtgbddddd_tidal_force": round(f_tidal, 6),
             "knk_pcqtgbddddd_hydrodynamic_acceleration": round(a_knk_pcqtgbddddd_clamped, 6),
             "knk_pcqtgbddddd_rotational_acceleration": round(a_knk_pcqtgbddddd_clamped, 6),
@@ -25642,7 +25635,6 @@ Phase146FastLOBEngine = FastOrderBookMatchingEngine
 Phase146FastOrderBookMatchingEngine = FastOrderBookMatchingEngine
 Phase142FastLOBEngine = FastOrderBookMatchingEngine
 Phase142FastOrderBookMatchingEngine = FastOrderBookMatchingEngine
-from src.core.streaming_feed_adapter import StreamingLOBManager, MultiSymbolLOBManager
 
 
 

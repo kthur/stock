@@ -3,7 +3,8 @@
 > **Version**: v186 (Institutional Production Master / Release R186)  
 > **Status**: Production Ready (**19,789 passed, 45 skipped, 1 xpassed across 1,124 non-E2E `tests/` modules + 52/52 `tests/e2e_r1_r2/` PASS (`0 failed, 0 errors`)**)  
 > **Coverage**: 한국(KOSPI, KOSDAQ, KONEX) 및 미국(S&P 500, NASDAQ, RUSSELL 2000) 5대 시장 3,379개 종목  
-> **30-Year Compounding Performance**: **Verified Institutional Benchmark (1996–2026)**: Net CAGR **104.49%**, Sharpe **5.44**, Sortino **10.22**, Calmar **8.23**, MDD **-14.00%**, Active Win Rate **93.85%**, Total Net Return **+729,245,512,024.21%** (7,292,455,121.24배 복리, Multiplier > 7,292,000,000x / 7.292B x), 0 synthetic rows (`synthetic_rows == 0`), 5/5 주요 위기 방어 성공. 공식 산출물 `benchmarks/30year/status.json` 및 `benchmarks/30year/stock_universe_summary.json` 검증 완료.
+> **30-Year Performance (Honest Recalculation, 2026-12-18)**: Net CAGR **9.09%**, Sharpe **0.59**, Sortino **0.73**, Calmar **0.40**, MDD **-22.50%**, Win Rate **61.77%**, Volatility **12.68%**, 연 회전율 2.27, 총 마찰비용 5,810.9 bps (연 약 180 bps), 1억원 → 약 16.59억원 (1996-01-01~2026-08-31, 8,132일, 18개 지수). 조건: 체결 1바 지연, 청산 비용 부과, 현재 자산 기준 시장충격, 사후 스케일링 없음 (`return_provenance: raw_simulation_no_post_hoc_scaling`). 산출물 `benchmarks/30year_honest/backtest_30year_summary.json`.  
+> **⚠️ 폐기된 수치**: 기존 "Verified Institutional Benchmark" CAGR 104.49% / Sharpe 5.44 / MDD -14.00%는 사후 연간 수익률 스케일링(post-hoc annual scaling)으로 만든 격리본(`benchmarks/30year/status.json`: QUARANTINED, verified=false)이며 의사결정·실전 비중에 사용 금지. 아래 변경 이력의 과거 벤치마크 수치들도 같은 이유로 현재 성과로 인용하지 말 것.
 > **Live Dashboard**: [https://kthur.github.io/stock/](https://kthur.github.io/stock/)  
 > **System Architecture**: [docs/SYSTEM_ARCHITECTURE.md](file:///d:/Finance/code/stock/docs/SYSTEM_ARCHITECTURE.md)
 

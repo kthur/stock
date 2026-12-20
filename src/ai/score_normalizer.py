@@ -224,6 +224,62 @@ class CrossSectionalScoreNormalizer:
             out_df = out_df.reindex(columns=df.columns)
         return out_df
 
+    @staticmethod
+    def _fast_winsorize_mad_2d(X: np.ndarray) -> tuple:
+        """Single-sort 2D linear winsorization (0.5%, 99.5%) and MAD estimation across axis=0."""
+        n = X.shape[0]
+        S = np.sort(X, axis=0)
+        k_lo = 0.005 * (n - 1)
+        f_lo = int(k_lo)
+        c_lo = min(f_lo + 1, n - 1)
+        q005 = S[f_lo] + (k_lo - f_lo) * (S[c_lo] - S[f_lo])
+
+        k_hi = 0.995 * (n - 1)
+        f_hi = int(k_hi)
+        c_hi = min(f_hi + 1, n - 1)
+        q995 = S[f_hi] + (k_hi - f_hi) * (S[c_hi] - S[f_hi])
+
+        W = np.clip(X, q005, q995)
+        WS = np.clip(S, q005, q995)
+        m = n >> 1
+        med = 0.5 * (WS[m - 1] + WS[m]) if (n & 1) == 0 else WS[m]
+        abs_s = np.sort(np.abs(WS - med), axis=0)
+        mad = 0.5 * (abs_s[m - 1] + abs_s[m]) if (n & 1) == 0 else abs_s[m]
+        return W, med, mad
+
+    @staticmethod
+    def _fast_winsorize_mad_1d(vals: np.ndarray) -> tuple:
+        """Single-sort 1D linear winsorization (0.5%, 99.5%) and MAD estimation."""
+        n = len(vals)
+        S = np.sort(vals)
+        k_lo = 0.005 * (n - 1)
+        f_lo = int(k_lo)
+        c_lo = min(f_lo + 1, n - 1)
+        q005 = S[f_lo] + (k_lo - f_lo) * (S[c_lo] - S[f_lo])
+
+        k_hi = 0.995 * (n - 1)
+        f_hi = int(k_hi)
+        c_hi = min(f_hi + 1, n - 1)
+        q995 = S[f_hi] + (k_hi - f_hi) * (S[c_hi] - S[f_hi])
+
+        W = np.clip(vals, q005, q995)
+        WS = np.clip(S, q005, q995)
+        m = n >> 1
+        med = float(0.5 * (WS[m - 1] + WS[m]) if (n & 1) == 0 else WS[m])
+        abs_s = np.sort(np.abs(WS - med))
+        mad = float(0.5 * (abs_s[m - 1] + abs_s[m]) if (n & 1) == 0 else abs_s[m])
+        return W, med, mad
+
+    @staticmethod
+    def _z_to_cdf_clean(z: np.ndarray, is_t4: bool) -> np.ndarray:
+        """Compute Student-t(4) or Gaussian CDF with clipped bounds and NaN fallback."""
+        cdf_raw = (
+            _student_t4_cdf(np.clip(z, -12.0, 12.0))
+            if is_t4
+            else 0.5 * (1.0 + erf(np.clip(z, -8.0, 8.0) / np.sqrt(2.0)))
+        )
+        return np.nan_to_num(cdf_raw, nan=0.50, posinf=0.995, neginf=0.005)
+
     def _normalize_numpy(self, X_in: np.ndarray, method: str) -> np.ndarray:
         n_rows, n_cols = X_in.shape
         out_arr = np.full((n_rows, n_cols), np.nan, dtype=np.float64)
@@ -238,53 +294,50 @@ class CrossSectionalScoreNormalizer:
             'student_t_nu4', 'student_t_cdf', 't_student',
         )
 
-        # Fast pure-NumPy vectorized path when all entries are finite and no sparse-zero blocks exist
-        if n_rows >= 2 and (is_gauss or is_t4) and np.isfinite(X_in).all():
-            if n_rows >= 4:
-                col_nonneg = (X_in >= 0.0).all(axis=0)
-                zero_mask = (X_in == 0.0)
-                zero_frac = zero_mask.mean(axis=0)
-                has_sparse_zero = bool(
-                    np.any(
+        # Fast column-partitioned NumPy vectorized path for finite non-sparse columns
+        remaining_cols = range(n_cols)
+        if n_rows >= 2 and (is_gauss or is_t4):
+            col_finite = np.isfinite(X_in).all(axis=0)
+            if np.any(col_finite):
+                if n_rows >= 4:
+                    col_nonneg = (X_in >= 0.0).all(axis=0)
+                    zero_mask = (X_in == 0.0)
+                    zero_frac = zero_mask.mean(axis=0)
+                    col_sparse = (
                         col_nonneg
                         & zero_mask.any(axis=0)
                         & (~zero_mask.all(axis=0))
                         & (zero_frac > 0.20)
                     )
-                )
-            else:
-                has_sparse_zero = False
-
-            if not has_sparse_zero:
-                col_stds = np.std(X_in, axis=0)
-                const_cols = col_stds < 1e-6
-
-                q005 = np.percentile(X_in, 0.5, axis=0)
-                q995 = np.percentile(X_in, 99.5, axis=0)
-                W = np.clip(X_in, q005, q995)
-                med = np.median(W, axis=0)
-                mad = np.median(np.abs(W - med), axis=0)
-                robust_std = 1.4826 * mad
-                low_mad = robust_std < 1e-6
-                if np.any(low_mad):
-                    sample_std = np.std(W, axis=0)
-                    robust_std = np.where(low_mad, np.where(sample_std > 1e-6, sample_std, 1.0), robust_std)
-                denom = np.where(robust_std > 1e-6, robust_std, 1.0)
-                z = (W - med) / denom
-
-                if is_t4:
-                    z_clipped = np.clip(z, -12.0, 12.0)
-                    cdf_vals = _student_t4_cdf(z_clipped)
                 else:
-                    z_clipped = np.clip(z, -8.0, 8.0)
-                    cdf_vals = 0.5 * (1.0 + erf(z_clipped / np.sqrt(2.0)))
+                    col_sparse = np.zeros(n_cols, dtype=bool)
 
-                res = np.clip(np.nan_to_num(cdf_vals, nan=0.50, posinf=0.995, neginf=0.005), 0.005, 0.995)
-                if np.any(const_cols):
-                    res[:, const_cols] = 0.50
-                return res
+                dense_mask = col_finite & (~col_sparse)
+                if np.any(dense_mask):
+                    X_d = X_in[:, dense_mask]
+                    col_stds = np.std(X_d, axis=0)
+                    const_cols = col_stds < 1e-6
 
-        for j in range(n_cols):
+                    W, med, mad = self._fast_winsorize_mad_2d(X_d)
+                    robust_std = 1.4826 * mad
+                    low_mad = robust_std < 1e-6
+                    if np.any(low_mad):
+                        sample_std = np.std(W, axis=0)
+                        robust_std = np.where(low_mad, np.where(sample_std > 1e-6, sample_std, 1.0), robust_std)
+                    denom = np.where(robust_std > 1e-6, robust_std, 1.0)
+                    z = (W - med) / denom
+
+                    cdf_clean = self._z_to_cdf_clean(z, is_t4)
+                    res = np.clip(cdf_clean, 0.005, 0.995)
+                    if np.any(const_cols):
+                        res[:, const_cols] = 0.50
+                    out_arr[:, dense_mask] = res
+
+                    if np.all(dense_mask):
+                        return out_arr
+                    remaining_cols = np.where(~dense_mask)[0]
+
+        for j in remaining_cols:
             arr_full = X_in[:, j]
             valid_mask_arr = np.isfinite(arr_full)
             n_valid = int(valid_mask_arr.sum())
@@ -338,41 +391,25 @@ class CrossSectionalScoreNormalizer:
                     nz_count = int(nz_mask.sum())
                     if nz_count > 1:
                         nz_vals = vals[nz_mask]
-                        q005 = np.percentile(nz_vals, 0.5)
-                        q995 = np.percentile(nz_vals, 99.5)
-                        w_vals = np.clip(nz_vals, q005, q995)
-                        med = float(np.median(w_vals))
-                        mad = float(np.median(np.abs(w_vals - med)))
+                        w_vals, med, mad = self._fast_winsorize_mad_1d(nz_vals)
                         robust_std = 1.4826 * mad
                         if robust_std < 1e-6:
                             sample_std = float(np.std(w_vals))
                             robust_std = sample_std if sample_std > 1e-6 else 1.0
                         z = (w_vals - med) / (robust_std if robust_std > 1e-6 else 1.0)
-                        if is_t4:
-                            cdf_raw = _student_t4_cdf(np.clip(z, -12.0, 12.0))
-                        else:
-                            cdf_raw = 0.5 * (1.0 + erf(np.clip(z, -8.0, 8.0) / np.sqrt(2.0)))
-                        cdf_clean = np.nan_to_num(cdf_raw, nan=0.50, posinf=0.995, neginf=0.005)
+                        cdf_clean = self._z_to_cdf_clean(z, is_t4)
                         norm_vals[nz_mask] = np.clip(0.52 + 0.475 * cdf_clean, 0.52, 0.995)
                     elif nz_count == 1:
                         norm_vals[nz_mask] = 0.75
                     out_arr[valid_mask_arr, j] = norm_vals
                 else:
-                    q005 = np.percentile(vals, 0.5)
-                    q995 = np.percentile(vals, 99.5)
-                    w_vals = np.clip(vals, q005, q995)
-                    med = float(np.median(w_vals))
-                    mad = float(np.median(np.abs(w_vals - med)))
+                    w_vals, med, mad = self._fast_winsorize_mad_1d(vals)
                     robust_std = 1.4826 * mad
                     if robust_std < 1e-6:
                         sample_std = float(np.std(w_vals))
                         robust_std = sample_std if sample_std > 1e-6 else 1.0
                     z = (w_vals - med) / (robust_std if robust_std > 1e-6 else 1.0)
-                    if is_t4:
-                        cdf_raw = _student_t4_cdf(np.clip(z, -12.0, 12.0))
-                    else:
-                        cdf_raw = 0.5 * (1.0 + erf(np.clip(z, -8.0, 8.0) / np.sqrt(2.0)))
-                    cdf_clean = np.nan_to_num(cdf_raw, nan=0.50, posinf=0.995, neginf=0.005)
+                    cdf_clean = self._z_to_cdf_clean(z, is_t4)
                     out_arr[valid_mask_arr, j] = np.clip(cdf_clean, 0.005, 0.995)
             else:
                 clean_vals = np.nan_to_num(vals, nan=0.50, posinf=1.0, neginf=0.0)

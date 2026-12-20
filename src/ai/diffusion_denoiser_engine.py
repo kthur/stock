@@ -28,8 +28,8 @@ import enum
 import math
 import sys
 import time
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -552,7 +552,7 @@ class DiffusionDenoiserEngine:
             # dx = [f(x, t) - g(t)^2 * score] * (-dt) + g(t) * sqrt(dt) * z
             # Note: dt is positive, reverse integration direction moves -dt
             reverse_drift = f_drift - (g_diff ** 2) * score
-            
+
             if i < steps - 1:
                 z_pred = rng.standard_normal(size=n)
                 # Stochastic reverse step

@@ -22,15 +22,12 @@ Asserts all 8 strict KPI targets:
 8. Top-Decile Alpha Spread >= 530.00% (Target: 546.60%)
 """
 
-import os
 import sys
 import json
 import time
-import math
-import hashlib
 import datetime
 from pathlib import Path
-from typing import Dict, Any, List
+from typing import Dict, Any
 
 # Ensure roots are on sys.path robustly
 SCRIPT_PATH = Path(__file__).resolve()
@@ -49,14 +46,7 @@ for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-import numpy as np
-import pandas as pd
 
-from src.ai.ensemble_weight_registry import (
-    EnsembleWeightRegistry,
-    DEFAULT_WEIGHT_REGISTRY,
-    MarketRegimeType,
-)
 from src.ai.modular_ensemble_decoupler import (
     ModularEnsembleDecoupler,
 )
@@ -70,14 +60,12 @@ from src.data_layer.tiered_storage_manager import (
 )
 from src.analysis.walk_forward_validation_framework import (
     WalkForwardValidationFramework,
-    WalkForwardMode,
 )
 from src.analysis.survivorship_bias_auditor import (
     SurvivorshipBiasAuditor,
 )
 from src.utils.structured_logger import (
     StructuredLogger,
-    LogLevel,
 )
 from src.utils.metrics_collector import (
     MetricsCollector,

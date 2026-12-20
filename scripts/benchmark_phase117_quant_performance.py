@@ -26,11 +26,10 @@ import os
 import sys
 import json
 import time
-import math
 import hashlib
 import datetime
 from pathlib import Path
-from typing import Dict, Any, List
+from typing import Dict, Any
 
 # Ensure roots are on sys.path robustly
 SCRIPT_PATH = Path(__file__).resolve()
@@ -54,7 +53,6 @@ import numpy as np
 from src.ai.diffusion_denoiser_engine import (
     DiffusionDenoiserEngine,
     DiffusionDenoiserConfig,
-    SdeType,
 )
 from src.ai.lob_transformer_engine import (
     LOBTransformerEngine,
@@ -62,7 +60,6 @@ from src.ai.lob_transformer_engine import (
 )
 from src.risk.dynamic_liquidity_risk_parity import (
     DynamicLiquidityRiskParityAllocator,
-    LiquidityRiskParityConfig,
 )
 from src.execution.realtime_tca_feedback_engine import (
     RealTimeTCAFeedbackEngine,
@@ -177,7 +174,7 @@ def run_live_phase117_simulation() -> Dict[str, Any]:
     """
     results = {}
     markets = ["KOSPI", "KOSDAQ", "SP500", "NASDAQ", "RUSSELL2000"]
-    
+
     for m in markets:
         # F555: Continuous Score-Based Generative Diffusion Time-Series Denoiser
         diff_cfg = DiffusionDenoiserConfig(market=m, num_diffusion_steps=20, seed=42)

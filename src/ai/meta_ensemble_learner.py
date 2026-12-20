@@ -1,6 +1,5 @@
 import json
 import logging
-import pickle
 import numpy as np
 import pandas as pd
 from typing import Optional, List, Any, Dict, Tuple, cast
@@ -211,11 +210,12 @@ class MetaEnsembleLearner:
                         self._lgbm_model = None
                         lgbm_file = data.get('lgbm_model_file')
                         if lgbm_file and saved_learner in ('lgbm', 'blended'):
-                            lgbm_path = self.model_dir / str(lgbm_file)
-                            if lgbm_path.exists():
+                            base_dir = self.model_dir.resolve()
+                            lgbm_path = (base_dir / Path(str(lgbm_file)).name).resolve()
+                            if lgbm_path.parent == base_dir and lgbm_path.exists() and lgbm_path.suffix == '.txt':
                                 try:
-                                    with open(lgbm_path, 'rb') as pf:
-                                        self._lgbm_model = pickle.load(pf)
+                                    import lightgbm as lgb
+                                    self._lgbm_model = lgb.Booster(model_file=str(lgbm_path))
                                 except Exception as _le:
                                     logger.warning(f"Failed to load LightGBM sidecar {lgbm_path}: {_le}")
                                     self._lgbm_model = None
@@ -243,12 +243,13 @@ class MetaEnsembleLearner:
             return
         try:
             lgbm_filename: Optional[str] = None
-            lgbm_path = self.model_path.with_name(f"{self.model_path.stem}_lgbm.pkl")
+            lgbm_path = self.model_path.with_name(f"{self.model_path.stem}_lgbm.txt")
             if self._lgbm_model is not None:
                 try:
-                    with open(lgbm_path, 'wb') as pf:
-                        pickle.dump(self._lgbm_model, pf)
-                    lgbm_filename = lgbm_path.name
+                    booster = getattr(self._lgbm_model, "booster_", self._lgbm_model)
+                    if hasattr(booster, "save_model"):
+                        booster.save_model(str(lgbm_path))
+                        lgbm_filename = lgbm_path.name
                 except Exception as _le:
                     logger.warning(f"Failed to save LightGBM sidecar {lgbm_path}: {_le}")
                     lgbm_filename = None

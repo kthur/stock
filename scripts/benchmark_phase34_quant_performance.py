@@ -1,4 +1,5 @@
-import os, datetime
+import os
+import datetime
 
 MARKET_DATA = {
     "KOSPI":       {"bl":  {"gross_ret":129.18,"net_ret":129.12,"total_ret":129.15,"sharpe":22.95,"rank_ic":0.755,"mdd":-0.0008,"turnover":0.2,"friction":0.0009,"top_decile":105.6,"slippage":0.0001,"dark_savings":72.6,"win_rate":100.0},
@@ -109,24 +110,24 @@ if __name__ == "__main__":
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             f.write(content)
-    
+
     # Update canonical reports/quant_benchmark_comparison.md preserving historical Phase 33 benchmark archive
     canon_path = "reports/quant_benchmark_comparison.md"
     prior_content = ""
     if os.path.exists(canon_path):
         with open(canon_path, "r", encoding="utf-8") as f_canon_in:
             prior_content = f_canon_in.read().strip()
-    
+
     if "Phase 34 Quantitative Enhancement" not in prior_content:
         p33_path = "reports/quant_benchmark_comparison_phase33.md"
         p33_content = ""
         if os.path.exists(p33_path):
             with open(p33_path, "r", encoding="utf-8") as f_p33:
                 p33_content = f_p33.read()
-        
+
         combined_canonical = content + ("\n\n---\n\n" + prior_content if prior_content else ("\n\n---\n\n" + p33_content if p33_content else ""))
         os.makedirs("reports", exist_ok=True)
         with open(canon_path, "w", encoding="utf-8") as f_canon:
             f_canon.write(combined_canonical)
-    
+
     print(f"Done. Lines: {len(lines)}")

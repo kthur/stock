@@ -23,7 +23,7 @@ import logging
 import os
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -262,8 +262,9 @@ def run_once(args) -> None:
     if vix is not None or usdkrw is not None:
         logger.info(f"[MACRO] VIX={vix}, USD/KRW={usdkrw}")
 
-    # 3) 모니터링 평가
-    date_str = datetime.now().strftime("%Y-%m-%d")
+    # 3) 모니터링 평가 (KST 기준)
+    _kst = timezone(timedelta(hours=9))
+    date_str = datetime.now(_kst).strftime("%Y-%m-%d")
     actions = monitor.evaluate_batch(items, quotes, date_str, volumes=volumes, vix=vix, usdkrw=usdkrw)
     logger.info(f"[MONITOR] evaluated {len(items)} items -> {len(actions)} actions")
 

@@ -1,4 +1,5 @@
-import os, datetime
+import os
+import datetime
 
 MARKET_DATA = {
     "KOSPI":       {"bl":  {"gross_ret":108.18,"net_ret":108.12,"total_ret":108.15,"sharpe":16.95,"rank_ic":0.555,"mdd":-0.010,"turnover":0.6,"friction":0.025,"top_decile":82.5,"slippage":0.001,"dark_savings":59.5,"win_rate":100.0},

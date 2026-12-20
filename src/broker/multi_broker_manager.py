@@ -13,7 +13,6 @@ from .miraeasset import MiraeAssetConnector
 from .nh import NHConnector
 from .interactive_brokers import InteractiveBrokersConnector
 from .fix_protocol_engine import FIX44Engine
-from .protocol import BrokerProtocol
 
 logger = logging.getLogger(__name__)
 

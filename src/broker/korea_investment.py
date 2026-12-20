@@ -4,10 +4,11 @@ import json
 import logging
 import os
 import random
+import re
 import time
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Dict, List, Optional, cast
+from typing import Any, Dict, List, Optional, Tuple, cast
 
 import requests
 
@@ -108,7 +109,36 @@ class KoreaInvestmentConnector:
             "appkey": self.app_key or "SIMULATED_KEY",
             "appsecret": self.app_secret or "SIMULATED_SECRET",
             "tr_id": tr_id,
+            "custtype": "P",
         }
+
+    def _account_parts(self) -> Tuple[str, str]:
+        """계좌번호를 (CANO 8자리, ACNT_PRDT_CD 2자리)로 분리."""
+        raw = re.sub(r"\D", "", self.account_number or "")
+        if len(raw) >= 10:
+            return raw[:8], raw[8:10]
+        return raw[:8], os.getenv("KIS_ACCOUNT_PRODUCT_CODE", "01")
+
+    def _get_hashkey(self, body: Dict[str, Any]) -> str:
+        """주문 POST용 hashkey 발급 (/uapi/hashkey). 실패 시 빈 문자열."""
+        if self.simulation_mode:
+            return ""
+        try:
+            res = requests.post(
+                f"{self.domain}/uapi/hashkey",
+                headers={
+                    "Content-Type": "application/json; charset=utf-8",
+                    "appkey": self.app_key or "",
+                    "appsecret": self.app_secret or "",
+                },
+                json=body,
+                timeout=10,
+            )
+            res.raise_for_status()
+            return str(res.json().get("HASH", ""))
+        except Exception as e:
+            self.logger.warning(f"KIS hashkey issue failed: {e}")
+            return ""
 
     def connect(self, account_number: str) -> bool:
         """서버 연결 (토큰 발급 테스트)"""
@@ -143,9 +173,7 @@ class KoreaInvestmentConnector:
         headers = self._get_auth_headers(tr_id)
 
         # 계좌번호 포맷 처리 (앞 8자리, 뒤 2자리)
-        assert self.account_number is not None
-        cano = self.account_number[:8] if len(self.account_number) >= 8 else self.account_number
-        acnt_prdt_cd = self.account_number[-2:] if len(self.account_number) >= 10 else "01"
+        cano, acnt_prdt_cd = self._account_parts()
 
         params = {
             "CANO": cano,
@@ -224,7 +252,7 @@ class KoreaInvestmentConnector:
         market_price: Optional[float] = None,
     ) -> str:
         """
-        주식 현금 매수/매도 주문 (TR_ID: VTTC0802U 등)
+        주식 현금 매수/매도 주문 (TR_ID: VTTC0012U 등)
         Pre-order safety guards applied:
           - Single order max value cap (max 50,000,000 KRW)
           - Limit price sanity bounds (max ±3% deviation from market price)
@@ -280,15 +308,12 @@ class KoreaInvestmentConnector:
         is_buy = order_type.upper() == "BUY"
 
         if self.use_mock:
-            tr_id = "VTTC0802U" if is_buy else "VTTC0801U"
+            tr_id = "VTTC0012U" if is_buy else "VTTC0011U"
         else:
-            tr_id = "TTTC0802U" if is_buy else "TTTC0801U"
+            tr_id = "TTTC0012U" if is_buy else "TTTC0011U"
 
         headers = self._get_auth_headers(tr_id)
-
-        assert self.account_number is not None
-        cano = self.account_number[:8] if len(self.account_number) >= 8 else self.account_number
-        acnt_prdt_cd = self.account_number[-2:] if len(self.account_number) >= 10 else "01"
+        cano, acnt_prdt_cd = self._account_parts()
 
         # 가격이 0이면 시장가(01), 아니면 지정가(00)
         ord_dvsn = "01" if price <= 0 else "00"
@@ -300,9 +325,13 @@ class KoreaInvestmentConnector:
             "ORD_DVSN": ord_dvsn,
             "ORD_QTY": str(quantity),
             "ORD_UNPR": "0" if ord_dvsn == "01" else str(int(price)),
+            "EXCG_ID_DVSN_CD": "KRX",
         }
 
         url = f"{self.domain}/uapi/domestic-stock/v1/trading/order-cash"
+        hk = self._get_hashkey(body)
+        if hk:
+            headers["hashkey"] = hk
         try:
             res = requests.post(url, headers=headers, data=json.dumps(body), timeout=10)
             res.raise_for_status()
@@ -330,7 +359,7 @@ class KoreaInvestmentConnector:
             return ""
 
     def cancel_order(self, order_id: str, code: Optional[str] = None, quantity: Optional[int] = None) -> bool:
-        """주문 취소 (TR_ID: VTTC0803U / TTTC0803U)"""
+        """주문 취소 (TR_ID: VTTC0013U / TTTC0013U)"""
         if self.simulation_mode:
             if order_id in self.orders:
                 self.orders[order_id].status = "CANCELLED"
@@ -338,10 +367,9 @@ class KoreaInvestmentConnector:
                 return True
             return False
 
-        tr_id = "VTTC0803U" if self.use_mock else "TTTC0803U"
+        tr_id = "VTTC0013U" if self.use_mock else "TTTC0013U"
         headers = self._get_auth_headers(tr_id)
-        cano = self.account_number[:8] if self.account_number and len(self.account_number) >= 8 else (self.account_number or "")
-        acnt_prdt_cd = self.account_number[-2:] if self.account_number and len(self.account_number) >= 10 else "01"
+        cano, acnt_prdt_cd = self._account_parts()
         code.split(".")[0] if code and "." in code else (code or "")
 
         body = {
@@ -354,9 +382,13 @@ class KoreaInvestmentConnector:
             "ORD_QTY": str(quantity) if quantity else "0",
             "ORD_UNPR": "0",
             "QTY_ALL_ORD_YN": "Y" if not quantity else "N",
+            "EXCG_ID_DVSN_CD": "KRX",
         }
 
         url = f"{self.domain}/uapi/domestic-stock/v1/trading/order-rvsecncl"
+        hk = self._get_hashkey(body)
+        if hk:
+            headers["hashkey"] = hk
         try:
             res = requests.post(url, headers=headers, data=json.dumps(body), timeout=10)
             res.raise_for_status()
@@ -391,8 +423,7 @@ class KoreaInvestmentConnector:
 
         tr_id = "VTTC8001R" if self.use_mock else "TTTC8001R"
         headers = self._get_auth_headers(tr_id)
-        cano = self.account_number[:8] if self.account_number and len(self.account_number) >= 8 else (self.account_number or "")
-        acnt_prdt_cd = self.account_number[-2:] if self.account_number and len(self.account_number) >= 10 else "01"
+        cano, acnt_prdt_cd = self._account_parts()
 
         params = {
             "CANO": cano,

@@ -2,7 +2,7 @@
 """
 generate_run_snapshot.py — Pipeline Execution JSON Snapshot Generator
 
-Extracts consolidated pipeline run metadata, top 50 ensemble picks with 31-strategy scores,
+Extracts consolidated pipeline run metadata, top 50 ensemble picks with 37-strategy scores,
 and applied strategy weights, serializing them to a structured run_snapshot.json file.
 
 Usage:
@@ -89,9 +89,19 @@ def generate_snapshot(result_dir: Path, db_path: Path, output_file: Path) -> Dic
                     'range_expansion_score', 'dual_correction_score',
                     'index_rebalance_score', 'overnight_gap_score'
                 ]
-                cols_sql = ", ".join(score_cols)
-                p_rows = conn.execute(f"""
-                    SELECT symbol, ensemble_score, net_expected_return, regime, portfolio_weight, {cols_sql}
+                p_rows = conn.execute("""
+                    SELECT symbol, ensemble_score, net_expected_return, regime, portfolio_weight,
+                           reg_score, surge_score, ll_score, vcp_rule_score, vcp_ml_score,
+                           lstm_score, stat_arb_score, sector_score, rim_score, event_score,
+                           mq_score, iv_skew_score, order_flow_score, reversal_score,
+                           arm_score, card_score, latr_score, inst_foreign_sector_score,
+                           supply_chain_score, sentiment_score, factor_neutralized_score,
+                           vol_target_score, microstructure_score, accruals_quality_score,
+                           short_squeeze_score, valueup_catalyst_score, trend_efficiency_score,
+                           gamma_squeeze_score, insider_buying_score, darkpool_score,
+                           earnings_tone_drift_score, cross_asset_spillover_score,
+                           supply_chain_gnn_score, range_expansion_score, dual_correction_score,
+                           index_rebalance_score, overnight_gap_score
                     FROM ensemble_prediction_history
                     WHERE run_id = ?
                     ORDER BY ensemble_score DESC LIMIT 50

@@ -143,9 +143,11 @@ class TestSymbolInspector(unittest.TestCase):
 
     def test_cli_execution(self):
         """Verify CLI inspect_symbol.py subprocess execution."""
-        script_path = str(_root  / "inspect_symbol.py")
+        script_path = _root / "src" / "inspect_symbol.py"
+        if not script_path.exists():
+            script_path = _root / "inspect_symbol.py"
         res = subprocess.run(
-            [sys.executable, script_path, "005930"],
+            [sys.executable, str(script_path), "005930"],
             capture_output=True,
             text=True,
             cwd=str(_root),

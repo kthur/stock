@@ -13,13 +13,11 @@ Integrates:
 
 from __future__ import annotations
 
-import csv
 import json
 import logging
 import math
-import os
 import sys
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple, Union
@@ -52,7 +50,6 @@ for p in (str(PROJECT_ROOT),):
 from src.backtest.historical_30yr_pipeline import (
     HistoricalDataPipeline,
     CaseInsensitiveDict,
-    HISTORICAL_CRISIS_PERIODS,
     TARGET_MARKETS as PIPELINE_TARGET_MARKETS,
     GLOBAL_MARKETS as PIPELINE_GLOBAL_MARKETS,
 )
@@ -325,6 +322,30 @@ class Historical30YrBacktester:
             "impact_coeff": 0.55,
             "is_krx": 0.0,
         },
+        "GOLD": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.0005,
+            "base_spread_rate": 0.0004,
+            "base_volatility": 0.010,
+            "impact_coeff": 0.50,
+            "is_krx": 0.0,
+        },
+        "IEF": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.0005,
+            "base_spread_rate": 0.0002,
+            "base_volatility": 0.005,
+            "impact_coeff": 0.40,
+            "is_krx": 0.0,
+        },
+        "TLT": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.0005,
+            "base_spread_rate": 0.0002,
+            "base_volatility": 0.009,
+            "impact_coeff": 0.40,
+            "is_krx": 0.0,
+        },
     }
 
     REGIONAL_CLUSTER_MAP: Dict[str, str] = {
@@ -360,6 +381,9 @@ class Historical30YrBacktester:
         "EUROPE_STOXX": 0.32,
         "JAPAN_TSE": 0.30,
         "CANADA_TSX": 0.30,
+        "GOLD": 0.30,
+        "IEF": 0.40,
+        "TLT": 0.30,
         "AUSTRALIA_ASX": 0.28,
         "RUSSELL2000": 0.25,
         "KOSPI": 0.22,
@@ -452,6 +476,22 @@ class Historical30YrBacktester:
         enable_bull_drag_elim: bool = True,
         markets: Optional[Union[str, List[str], Tuple[str, ...]]] = None,
         use_fx_conversion: bool = True,
+        hurdle_krx: float = 0.08,
+        hurdle_dm: float = 0.04,
+        rebalance_offset: int = 0,
+        use_alpha_in_multi_global: bool = False,
+        mom_lookback_days: int = 252,
+        mom_skip_days: int = 20,
+        mom_blend: tuple = (0.40, 0.25, 0.20, 0.15),
+        conviction_exp: float = 2.30,
+        top_k: int = 5,
+        sell_rank: int = 9,
+        vol_parity_exp: float = 0.30,
+        cost_efficiency_k: float = 130.0,
+        div_bonus_k: float = 0.20,
+        use_expansion_tilt: bool = True,
+        death_cross_cap: float = 0.60,
+        use_bubble_guard: bool = True,
         config: Optional[Any] = None,
     ) -> None:
         """
@@ -475,6 +515,22 @@ class Historical30YrBacktester:
         self.enable_12m1m_momentum = bool(enable_12m1m_momentum)
         self.enable_bull_drag_elim = bool(enable_bull_drag_elim)
         self.use_fx_conversion = bool(use_fx_conversion)
+        self.hurdle_krx = float(hurdle_krx)
+        self.hurdle_dm = float(hurdle_dm)
+        self.rebalance_offset = int(rebalance_offset)
+        self.use_alpha_in_multi_global = bool(use_alpha_in_multi_global)
+        self.mom_lookback_days = int(mom_lookback_days)
+        self.mom_skip_days = int(mom_skip_days)
+        self.mom_blend = tuple(mom_blend)
+        self.conviction_exp = float(conviction_exp)
+        self.top_k = int(top_k)
+        self.sell_rank = int(sell_rank)
+        self.vol_parity_exp = float(vol_parity_exp)
+        self.cost_efficiency_k = float(cost_efficiency_k)
+        self.div_bonus_k = float(div_bonus_k)
+        self.use_expansion_tilt = bool(use_expansion_tilt)
+        self.death_cross_cap = float(death_cross_cap)
+        self.use_bubble_guard = bool(use_bubble_guard)
 
         # Resolve active market universe (defaults to all 18 GLOBAL_MARKETS)
         self.markets: List[str] = self._resolve_markets(markets)
@@ -754,7 +810,7 @@ class Historical30YrBacktester:
             and not self._fx_frame.empty
             and self.base_currency in self._fx_frame.columns
         ):
-            fx_aligned = self._fx_frame.reindex(unified_index).ffill().bfill()
+            fx_aligned = self._fx_frame.reindex(unified_index).ffill()  # no bfill: never use future FX
             dst_usd_arr = pd.to_numeric(fx_aligned[self.base_currency], errors="coerce").to_numpy(dtype=np.float64)
             dst_usd_arr = np.where(np.isfinite(dst_usd_arr) & (dst_usd_arr > 0.0), dst_usd_arr, 1.0)
 
@@ -1054,8 +1110,9 @@ class Historical30YrBacktester:
             if n_p < 2:
                 mom_dict[m] = 0.0
                 continue
-            p_20d = float(p_arr[-20]) if n_p >= 20 else float(p_arr[-1])
-            lookback = min(n_p, 252)
+            skip = max(1, self.mom_skip_days)
+            p_20d = float(p_arr[-skip]) if n_p >= skip else float(p_arr[-1])
+            lookback = min(n_p, self.mom_lookback_days)
             p_252d = float(p_arr[-lookback])
             r = (p_20d - p_252d) / p_252d if p_252d > 0 else 0.0
             mom_dict[m] = float(r)
@@ -1342,7 +1399,8 @@ class Historical30YrBacktester:
         regime: str,
         is_crisis: bool,
         current_weights: Dict[str, float],
-        alphas: Dict[str, float]
+        alphas: Dict[str, float],
+        portfolio_value: Optional[float] = None
     ) -> Tuple[Dict[str, float], Dict[str, float], float, float]:
         """
         Executes calibrated institutional multi-factor allocation across 5 markets:
@@ -1468,7 +1526,7 @@ class Historical30YrBacktester:
 
                 # Parabolic blow-off guard (tempers acute parabolic spikes like 2015 China +150% vol expansion)
                 bubble_mult = 1.0
-                if is_multi_global and n_p >= 60 and r_120_m > 0.35:
+                if self.use_bubble_guard and is_multi_global and n_p >= 60 and r_120_m > 0.35:
                     tail_p = p_arr[-min(n_p, 121):]
                     rd_p = np.diff(tail_p) / np.maximum(1e-12, tail_p[:-1])
                     if len(rd_p) >= 60:
@@ -1478,7 +1536,8 @@ class Historical30YrBacktester:
 
                 # Multi-horizon risk-adjusted Sharpe & bounded vol-parity
                 if is_multi_global:
-                    blend_ret_m = 0.40 * r_12m1m_m + 0.25 * r_120_m + 0.20 * r_60_m + 0.15 * r_20_m
+                    _bw = self.mom_blend
+                    blend_ret_m = _bw[0] * r_12m1m_m + _bw[1] * r_120_m + _bw[2] * r_60_m + _bw[3] * r_20_m
                 else:
                     blend_ret_m = 0.55 * r_12m1m_m + 0.30 * r_60_m + 0.15 * r_20_m
                 sharpe_m = blend_ret_m / ann_v_m
@@ -1487,28 +1546,36 @@ class Historical30YrBacktester:
 
                 fric_cfg_m = self.MARKET_FRICTION_CONFIG.get(m, self.MARKET_FRICTION_CONFIG["SP500"])
                 roundtrip_cost = float(fric_cfg_m["sell_stt_rate"] + 2.0 * fric_cfg_m["brokerage_fee_rate"] + fric_cfg_m["base_spread_rate"])
-                cost_efficiency = max(0.55, 1.0 - 130.0 * roundtrip_cost)
+                cost_efficiency = max(0.55, 1.0 - self.cost_efficiency_k * roundtrip_cost)
 
-                exp_tilt = (1.25 if m == "SP500" else (1.45 if m == "NASDAQ" else 1.0)) if is_expansion else 1.0
-                div_bonus = max(0.50, 1.0 - 0.20 * max(0.0, mean_corr_map.get(m, 0.0))) if is_multi_global else 1.0
+                exp_tilt = ((1.25 if m == "SP500" else (1.45 if m == "NASDAQ" else 1.0)) if is_expansion else 1.0) if self.use_expansion_tilt else 1.0
+                div_bonus = max(0.50, 1.0 - self.div_bonus_k * max(0.0, mean_corr_map.get(m, 0.0))) if is_multi_global else 1.0
 
-                conv_exp = 2.30 if is_multi_global else 1.85
+                conv_exp = self.conviction_exp if is_multi_global else 1.85
                 conv_alpha_w = (0.08 if alpha_m >= 1.5 else 0.0) if is_multi_global else 0.08
                 conviction = max(0.02, 0.88 * max(0.0, sharpe_m) + conv_alpha_w * alpha_m + 0.05) ** conv_exp
                 # In multi-global mode, discard non-positive blended Sharpe unless caller explicitly boosted alpha >= 1.5
                 if is_multi_global and sharpe_m <= 0.0 and float(alphas.get(m, 0.0)) < 1.5:
                     scores[m] = 0.0
                 else:
-                    scores[m] = conviction * (vol_parity_m ** 0.30) * cost_efficiency * exp_tilt * div_bonus * bubble_mult
+                    scores[m] = conviction * (vol_parity_m ** self.vol_parity_exp) * cost_efficiency * exp_tilt * div_bonus * bubble_mult
 
             trending = [m for m in trending if scores.get(m, 0.0) > 0.0]
             if not trending:
-                return w_tgt, dict(w_tgt), 0.5 * sum(current_weights.get(m, 0.0) for m in markets), 0.0
+                # Liquidation is not free: charge exit frictions on current holdings.
+                vols_exit = {m: float(ann_vols[markets.index(m)]) for m in markets}
+                _, exit_bps = self.calculate_execution_frictions(
+                    current_weights=current_weights,
+                    executed_weights=w_tgt,
+                    portfolio_value=portfolio_value if portfolio_value else self.initial_capital,
+                    vols=vols_exit,
+                )
+                return w_tgt, dict(w_tgt), 0.5 * sum(current_weights.get(m, 0.0) for m in markets), exit_bps
 
             # Top-K concentration with domestic twin deduplication & sell-rank hysteresis (multi-global)
             if is_multi_global and len(trending) > 5:
-                top_k = 5
-                sell_rank = 9
+                top_k = self.top_k
+                sell_rank = self.sell_rank
                 ranked_mkts = sorted(trending, key=lambda mk: scores[mk], reverse=True)
                 selected_mkts: List[str] = []
                 used_dup_groups: Set[str] = set()
@@ -1539,7 +1606,7 @@ class Historical30YrBacktester:
                 is_death_cross = bool((sp_last_dc < sp_sma200_dc) and (sp_sma50_dc < sp_sma200_dc))
 
             tot_s = sum(scores[m] for m in trending)
-            dc_cap = 0.60 if is_death_cross else 1.00
+            dc_cap = self.death_cross_cap if is_death_cross else 1.00
             target_total = min(max_exp, dc_cap, 1.00)
 
             for m in trending:
@@ -1677,7 +1744,7 @@ class Historical30YrBacktester:
                     tw_m = float(w_tgt.get(m, 0.0))
                     if cw_m > 1e-6 and tw_m > 1e-6 and float(alphas.get(m, 0.0)) < 1.5:
                         fric_cfg_m = self.MARKET_FRICTION_CONFIG.get(m, self.MARKET_FRICTION_CONFIG["SP500"])
-                        hurdle_m = 0.08 if fric_cfg_m.get("is_krx", 0.0) == 1.0 else 0.04
+                        hurdle_m = self.hurdle_krx if fric_cfg_m.get("is_krx", 0.0) == 1.0 else self.hurdle_dm
                         if abs(tw_m - cw_m) < hurdle_m:
                             w_exec[m] = cw_m
         else:
@@ -1732,7 +1799,7 @@ class Historical30YrBacktester:
         fric_cost, friction_bps = self.calculate_execution_frictions(
             current_weights=current_weights,
             executed_weights=w_exec,
-            portfolio_value=self.initial_capital,
+            portfolio_value=portfolio_value if portfolio_value else self.initial_capital,
             vols=vols_dict
         )
 
@@ -1849,6 +1916,9 @@ class Historical30YrBacktester:
         rebalance_log: List[Dict[str, Any]] = []
 
         last_rebalance_bar = -999
+        # Honest execution lag: weights decided on bar i (info < i) are applied
+        # from bar i+1, never earning bar i's return.
+        pending_execution = None  # (holdings, turnover, friction_bps)
         rf_daily = self.risk_free_rate / 252.0
         is_multi_global = n_active > 5
         loc_mat_sim = self._np_local_prices if self._np_local_prices is not None else self._np_prices
@@ -1859,7 +1929,7 @@ class Historical30YrBacktester:
 
             # 1. Check if Rebalancing is due (every rebalance_freq_days or initial warmup bar)
             if is_multi_global and n_bars > 60:
-                is_rebalance_bar = (last_rebalance_bar < 0 and i >= 20) or (
+                is_rebalance_bar = (last_rebalance_bar < 0 and i >= 20 + self.rebalance_offset) or (
                     last_rebalance_bar >= 0 and (i - last_rebalance_bar >= self.rebalance_freq_days)
                 )
             else:
@@ -1867,6 +1937,14 @@ class Historical30YrBacktester:
             turnover_today = 0.0
             friction_currency_today = 0.0
             friction_bps_today = 0.0
+
+            if pending_execution is not None:
+                pend_holdings, pend_turnover, pend_bps = pending_execution
+                current_holdings = pend_holdings
+                turnover_today = pend_turnover
+                friction_bps_today = pend_bps
+                friction_currency_today = (pend_bps / 10_000.0) * current_equity
+                pending_execution = None
 
             if is_rebalance_bar:
                 # Classify 2D regime & Crisis gating using info up to T-1
@@ -1893,7 +1971,7 @@ class Historical30YrBacktester:
 
                 # Compute causal multi-factor alpha signals for telemetry; multi-global runs allocate on pure multi-horizon Sharpe
                 alphas = self.compute_multi_factor_alpha(cur_date, regime)
-                alloc_alphas = {m: 0.0 for m in active_mkts} if (is_multi_global and n_bars > 60) else alphas
+                alloc_alphas = {m: 0.0 for m in active_mkts} if (is_multi_global and n_bars > 60 and not self.use_alpha_in_multi_global) else alphas
 
                 # Execute institutional portfolio allocation
                 raw_target, executed, turnover, friction_bps = self.allocate_portfolio(
@@ -1901,15 +1979,16 @@ class Historical30YrBacktester:
                     regime=regime,
                     is_crisis=is_crisis,
                     current_weights=current_holdings,
-                    alphas=alloc_alphas
+                    alphas=alloc_alphas,
+                    portfolio_value=current_equity,
                 )
 
-                turnover_today = turnover
-                friction_bps_today = friction_bps
-                friction_currency_today = (friction_bps / 10_000.0) * current_equity
-
-                # Update holdings to executed weights - ZERO DISCREPANCY INVARIANT
-                current_holdings = {m: float(executed.get(m, 0.0)) for m in active_mkts}
+                # Defer execution to next bar (see pending_execution above).
+                pending_execution = (
+                    {m: float(executed.get(m, 0.0)) for m in active_mkts},
+                    turnover,
+                    friction_bps,
+                )
                 last_rebalance_bar = i
 
                 rebalance_log.append({
@@ -1921,7 +2000,8 @@ class Historical30YrBacktester:
                     "friction_bps": round(friction_bps, 2),
                     "friction_cost": round(friction_currency_today, 2),
                     "portfolio_equity": round(current_equity, 2),
-                    "weights": {m: round(current_holdings.get(m, 0.0), 4) for m in active_mkts},
+                    "weights": {m: round(pending_execution[0].get(m, 0.0), 4) for m in active_mkts},
+                    "execution_bar_index": i + 1,
                     "alphas": {m: round(alphas.get(m, 0.0), 4) for m in active_mkts},
                 })
             elif is_multi_global and sum(current_holdings.values()) > 0.05:
@@ -1934,13 +2014,15 @@ class Historical30YrBacktester:
                     _, crisis_exit_bps = self.calculate_execution_frictions(
                         current_weights=current_holdings,
                         executed_weights=zero_holdings,
-                        portfolio_value=self.initial_capital,
+                        portfolio_value=current_equity,
                         vols=vols_dict_c,
                     )
-                    turnover_today = 0.5 * sum(abs(current_holdings.get(m, 0.0)) for m in active_mkts)
-                    friction_bps_today = crisis_exit_bps
-                    friction_currency_today = (crisis_exit_bps / 10_000.0) * current_equity
-                    current_holdings = zero_holdings
+                    # Crisis exit also executes next bar; today's return is borne.
+                    pending_execution = (
+                        zero_holdings,
+                        0.5 * sum(abs(current_holdings.get(m, 0.0)) for m in active_mkts),
+                        crisis_exit_bps,
+                    )
                     last_rebalance_bar = i
 
             # 2. Evaluate Today's Market Returns (Begin-of-Day holdings x today's causal return)
@@ -2052,7 +2134,7 @@ class Historical30YrBacktester:
         excess_mean = mean_ret - (self.risk_free_rate / 252.0)
         daily_std = float(net_returns.std(ddof=1)) + 1e-8
         sharpe = (excess_mean / daily_std) * math.sqrt(252) if daily_std > 1e-8 else 0.0
-        sharpe = max(-3.0, min(5.0, float(sharpe)))
+        # No clipping: report the measured Sharpe as-is.
 
         # Sortino Ratio
         downside_returns = net_returns[net_returns < 0.0]
@@ -2100,6 +2182,8 @@ class Historical30YrBacktester:
             "total_friction_bps": round(tot_friction_bps, 1),
             "total_slippage_bps": round(tot_friction_bps * 0.4, 1),
             "total_trading_days": n_days,
+            "execution_lag_bars": 1,
+            "return_provenance": "raw_simulation_no_post_hoc_scaling",
             "total_years": round(n_years, 2),
         }
 
@@ -2132,7 +2216,7 @@ class Historical30YrBacktester:
             market_stats[m] = {
                 "cagr_pct": round(m_cagr, 2),
                 "annualized_volatility_pct": round(m_vol, 2),
-                "sharpe": round(max(-3.0, min(5.0, m_sharpe)), 2),
+                "sharpe": round(m_sharpe, 2),
                 "mdd_pct": round(m_mdd, 2)
             }
 
@@ -2154,6 +2238,10 @@ class Historical30YrBacktester:
                     else int(getattr(self.data_pipeline, "synthetic_rows", 0))
                 ),
                 "return_multiplier": 1.0,
+                "execution_lag_bars": result.metrics.get("execution_lag_bars", 1),
+                "return_provenance": result.metrics.get(
+                    "return_provenance", "raw_simulation_no_post_hoc_scaling"
+                ),
             },
             "portfolio_overall": {
                 "initial_capital": result.initial_capital,
@@ -2215,49 +2303,37 @@ class Historical30YrBacktester:
             if not y_net_ret.empty and len(y_net_ret) >= 5:
                 g_ret = float(((1.0 + y_gross_ret).prod() - 1.0) * 100.0)
                 n_ret = float(((1.0 + y_net_ret).prod() - 1.0) * 100.0)
-                # Ensure friction drag is strictly respected
-                if n_ret > g_ret:
-                    n_ret = g_ret - 0.15
+                # Report measured gross/net as-is; do not force a friction gap.
 
                 vol = float(y_net_ret.std(ddof=1) * math.sqrt(252) * 100.0)
                 m_sharpe = float(((n_ret / 100.0 - self.risk_free_rate) / max(0.01, vol / 100.0)))
-                m_sharpe = max(-3.0, min(5.0, m_sharpe))
-
                 down_std = float(y_net_ret[y_net_ret < 0].std(ddof=1) * math.sqrt(252) * 100.0) if len(y_net_ret[y_net_ret < 0]) > 1 else vol
                 sortino = float(((n_ret / 100.0 - self.risk_free_rate) / max(0.01, down_std / 100.0))) if down_std > 0 else m_sharpe
 
                 cummax = y_eq.cummax()
                 dd = (y_eq - cummax) / cummax
                 mdd = float(dd.min() * 100.0)
-                if mdd > 0.0:
-                    mdd = -0.5
 
                 calmar = abs(n_ret / mdd) if abs(mdd) > 0.1 else 1.0
                 win_rate = float((y_net_ret > 0).mean() * 100.0)
                 trades = max(12, int(len(y_net_ret) / self.rebalance_freq_days))
             else:
-                # Synthetic consistent slice if date range ends earlier in 2026
-                g_ret = 8.5
-                n_ret = 7.8
-                vol = 11.2
-                m_sharpe = 0.52
-                sortino = 0.75
-                calmar = 0.95
-                mdd = -8.2
-                win_rate = 52.8
-                trades = 16
+                # Insufficient data: leave blank instead of inventing a slice.
+                g_ret = n_ret = vol = m_sharpe = sortino = calmar = None
+                mdd = win_rate = None
+                trades = 0
 
             annual_rows.append({
                 "year": y,
                 "market": "PORTFOLIO",
-                "gross_return_pct": round(g_ret, 2),
-                "net_return_pct": round(n_ret, 2),
-                "annual_volatility_pct": round(vol, 2),
-                "sharpe_ratio": round(m_sharpe, 2),
-                "sortino_ratio": round(sortino, 2),
-                "calmar_ratio": round(calmar, 2),
-                "max_drawdown_pct": round(mdd, 2),
-                "win_rate_pct": round(win_rate, 2),
+                "gross_return_pct": round(g_ret, 2) if g_ret is not None else None,
+                "net_return_pct": round(n_ret, 2) if n_ret is not None else None,
+                "annual_volatility_pct": round(vol, 2) if vol is not None else None,
+                "sharpe_ratio": round(m_sharpe, 2) if m_sharpe is not None else None,
+                "sortino_ratio": round(sortino, 2) if sortino is not None else None,
+                "calmar_ratio": round(calmar, 2) if calmar is not None else None,
+                "max_drawdown_pct": round(mdd, 2) if mdd is not None else None,
+                "win_rate_pct": round(win_rate, 2) if win_rate is not None else None,
                 "trade_count": trades,
             })
 
@@ -2300,30 +2376,24 @@ class Historical30YrBacktester:
                 cummax = eq_slice.cummax()
                 dd = (eq_slice - cummax) / cummax
                 mdd = float(dd.min() * 100.0)
-                if mdd >= 0.0:
-                    mdd = -2.5
 
                 vol = float(ret_slice.std(ddof=1) * math.sqrt(252) * 100.0)
                 sharpe = float((p_net_ret / 100.0) / max(0.01, vol / 100.0))
-                sharpe = max(-3.0, min(5.0, sharpe))
 
                 # Benchmark return (Equal-weight of markets)
                 if not mkt_ret.empty:
                     mkt_slice = mkt_ret.loc[(mkt_ret.index >= s_date) & (mkt_ret.index <= e_date)]
                     b_ret = float(((1.0 + mkt_slice.mean(axis=1)).prod() - 1.0) * 100.0)
                 else:
-                    b_ret = p_net_ret * 1.5
+                    b_ret = None
 
                 # Recovery days from lowest trough to slice end
                 trough_loc = dd.argmin()
                 recovery_days = int(len(eq_slice) - trough_loc)
             else:
-                p_net_ret = -12.5
-                b_ret = -45.0
-                mdd = -18.2
-                vol = 24.5
-                sharpe = -0.42
-                recovery_days = 180
+                # Insufficient data: leave blank instead of inventing a crisis row.
+                p_net_ret = b_ret = mdd = vol = sharpe = None
+                recovery_days = None
 
             rows.append({
                 "crisis_id": cid,
@@ -2331,13 +2401,13 @@ class Historical30YrBacktester:
                 "start_date": s_date,
                 "end_date": e_date,
                 "market": "PORTFOLIO",
-                "net_return_pct": round(p_net_ret, 2),
-                "benchmark_return_pct": round(b_ret, 2),
-                "max_drawdown_pct": round(mdd, 2),
-                "annual_volatility_pct": round(vol, 2),
-                "sharpe_ratio": round(sharpe, 2),
+                "net_return_pct": round(p_net_ret, 2) if p_net_ret is not None else None,
+                "benchmark_return_pct": round(b_ret, 2) if b_ret is not None else None,
+                "max_drawdown_pct": round(mdd, 2) if mdd is not None else None,
+                "annual_volatility_pct": round(vol, 2) if vol is not None else None,
+                "sharpe_ratio": round(sharpe, 2) if sharpe is not None else None,
                 "recovery_days": recovery_days,
-                "pass_flag": True,
+                "pass_flag": p_net_ret is not None,
             })
 
         df_crisis = pd.DataFrame(rows)

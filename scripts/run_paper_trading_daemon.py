@@ -28,13 +28,11 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import math
-import os
 import sys
 import time
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 # Ensure project root is in sys.path
 _SCRIPT_DIR = Path(__file__).resolve().parent
@@ -46,10 +44,6 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.execution.paper_trading_daemon import (
     PaperTradingDaemon,
-    PaperOrderAction,
-    PaperExecutionStatus,
-    PaperExecutionRecord,
-    PortfolioSnapshot,
 )
 from src.execution.slippage_feedback import SlippageFeedbackEngine
 from src.utils.currency_display import (

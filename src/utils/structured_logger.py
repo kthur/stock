@@ -18,7 +18,6 @@ import collections
 import datetime
 import json
 import logging
-import os
 import sys
 from dataclasses import asdict, dataclass, field
 from enum import Enum

@@ -9,7 +9,7 @@ and adverse selection shading offsets for optimal limit order pegging.
 import math
 import logging
 import numpy as np
-from typing import Dict, List, Any, Optional, Tuple, Union
+from typing import Dict, Any, Optional, Union
 
 logger = logging.getLogger(__name__)
 

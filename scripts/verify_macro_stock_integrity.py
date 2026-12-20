@@ -18,11 +18,8 @@ Mandatory Invariant:
 # A Forensic Auditor will independently verify your work.
 # Integrity violations WILL be detected and your work WILL be rejected.
 
-import os
 import sys
 import json
-import math
-import time
 import argparse
 import logging
 import sqlite3
@@ -41,19 +38,14 @@ if str(REPO_ROOT) not in sys.path:
 from src.data_layer.global_market import GlobalMarketClient
 from src.data_layer.indicator_storage import MarketIndicatorStorage
 from src.data_layer.data_validator import (
-    DataValidator,
     detect_shared_series_corruption,
-    clean_macro_value,
-    filter_price_spikes,
 )
 from src.data_layer.market_data_handler import MarketDataHandler
 from src.persistence.database import StockPriceDB
 from src.analysis.macro_analyzer import (
     calculate_cross_correlation,
     fetch_macro_indices_data,
-    MACRO_SYMBOLS,
 )
-from src.core.cross_asset_spillover import DEFAULT_SECTOR_MACRO_BETAS
 from src.config import TradingConfig
 
 logging.basicConfig(

@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import enum
 import math
-import sys
 import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
@@ -194,8 +193,8 @@ class HawkesCrossExcitationAlphaEngine:
         depth_levels: Optional[int] = None
     ) -> float:
         """
-        Computes multi-level exponential depth weighted order book queue imbalance OI \in [-1, 1]:
-            OI = \frac{\sum_{l=1}^L e^{-0.5 l} (V_l^b - V_l^a)}{\sum_{l=1}^L e^{-0.5 l} (V_l^b + V_l^a)}
+        Computes multi-level exponential depth weighted order book queue imbalance OI \\in [-1, 1]:
+            OI = \frac{\\sum_{l=1}^L e^{-0.5 l} (V_l^b - V_l^a)}{\\sum_{l=1}^L e^{-0.5 l} (V_l^b + V_l^a)}
         """
         levels = depth_levels or self.config.depth_levels
         bids = np.asarray(bid_sizes[:levels], dtype=float)
@@ -221,7 +220,7 @@ class HawkesCrossExcitationAlphaEngine:
         event_history_seconds: Optional[Dict[MarketNode, List[float]]] = None,
         current_time_s: float = 1.0,
     ) -> Tuple[float, float, float]:
-        """
+        r"""
         Computes self-excitation intensity \lambda_{self}, inflow cross-intensity \lambda_{cross_in},
         and outflow propagation intensity \lambda_{cross_out} at current_time_s.
         """
@@ -269,7 +268,7 @@ class HawkesCrossExcitationAlphaEngine:
     ) -> Tuple[float, float]:
         """
         Calculates microprice directional drift (in basis points) and 1s expected alpha:
-            \Delta P_{\text{micro}} = OI \cdot \frac{\lambda_{\text{self}}}{\mu_{\text{ref}}} \cdot \text{spread}
+            \\Delta P_{\text{micro}} = OI \\cdot \frac{\\lambda_{\text{self}}}{\\mu_{\text{ref}}} \\cdot \text{spread}
         """
         px = max(1.0, float(mid_price))
         spread_bps = 5.0

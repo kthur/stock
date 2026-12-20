@@ -498,7 +498,6 @@ jobs:
           uv venv --python 3.12 .venv
           # Install minimal deps required by generate_report.py
           uv pip sync requirements.lock
-          uv pip install --python .venv/bin/python --index-url https://download.pytorch.org/whl/cpu torch==2.12.1
           .venv/bin/python -m src.generate_report \
             --result-dir result \
             --out gh-pages/index.html

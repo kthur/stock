@@ -1,4 +1,5 @@
-import os, datetime
+import os
+import datetime
 
 MARKET_DATA = {
     "KOSPI": {
@@ -187,16 +188,16 @@ if __name__ == "__main__":
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             f.write(content)
-    
+
     # Update canonical reports/quant_benchmark_comparison.md preserving historical Phase 60 and prior benchmark archive
     canon_path = os.path.join(REPO_ROOT, "reports/quant_benchmark_comparison.md")
     prior_content = ""
     p60_path = os.path.join(REPO_ROOT, "reports/quant_benchmark_comparison_phase60.md")
-    
+
     if os.path.exists(canon_path):
         with open(canon_path, "r", encoding="utf-8") as f_canon_in:
             prior_content = f_canon_in.read().strip()
-    
+
     # If canonical file already has Phase 61, extract only prior phases to ensure idempotency
     if "Phase 61 Quantitative Alpha Enhancement" in prior_content:
         if "# Global Multi-Market Quantitative Benchmark Report (Phase 60 Quantitative Alpha Enhancement)" in prior_content:
@@ -208,10 +209,10 @@ if __name__ == "__main__":
     elif not prior_content and os.path.exists(p60_path):
         with open(p60_path, "r", encoding="utf-8") as f_p60:
             prior_content = f_p60.read().strip()
-    
+
     combined_canonical = content + ("\n\n---\n\n" + prior_content if prior_content else "")
     os.makedirs(os.path.dirname(canon_path), exist_ok=True)
     with open(canon_path, "w", encoding="utf-8") as f_canon:
         f_canon.write(combined_canonical)
-    
+
     print(f"Done. Lines: {len(lines)}")

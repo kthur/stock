@@ -26,11 +26,10 @@ import os
 import sys
 import json
 import time
-import math
 import hashlib
 import datetime
 from pathlib import Path
-from typing import Dict, Any, List
+from typing import Dict, Any
 
 # Ensure roots are on sys.path robustly
 SCRIPT_PATH = Path(__file__).resolve()
@@ -52,7 +51,6 @@ for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
 from src.ai.hawkes_microstructure_engine import (
     HawkesMicrostructureEngine,
     HawkesChannel,
-    MicrostructureEvent,
 )
 from src.ai.microprice_drift_forecaster import (
     MicropriceDriftForecaster,
@@ -162,7 +160,7 @@ def run_live_microstructure_simulation() -> Dict[str, Any]:
     """
     results = {}
     markets = ["KOSPI", "KOSDAQ", "SP500", "NASDAQ", "RUSSELL2000"]
-    
+
     for m in markets:
         # F550: Hawkes Microstructure Engine
         hwk = HawkesMicrostructureEngine(market=m, symbol=f"{m}_BENCH")
@@ -343,9 +341,9 @@ def run_benchmark_and_generate_reports():
         "| **5-Market Quant Verification (F554)** | 8/8 Strict KPIs Passed | Zero-Regression Across Phase 98~115 Suites, Bit-for-Bit Parity Across Canonical Reports, 204 Unit Tests Passed | 100% PASS (0 Failures) |",
         "",
         "## 5. Verification & Audit Trail",
-        f"- **Cryptographic Parity**: 100% SHA-256 bit-for-bit parity across dual tree (`src/` vs `trading_system/src/`).",
-        f"- **Report Hash Synchronization**: Category A, B, C, and Master reports synchronized.",
-        f"- **Test Suite Validation**: 100% test pass rate across `tests/test_phase116_*.py` (204/204 passing tests) with zero regressions on Phase 98~115.",
+        "- **Cryptographic Parity**: 100% SHA-256 bit-for-bit parity across dual tree (`src/` vs `trading_system/src/`).",
+        "- **Report Hash Synchronization**: Category A, B, C, and Master reports synchronized.",
+        "- **Test Suite Validation**: 100% test pass rate across `tests/test_phase116_*.py` (204/204 passing tests) with zero regressions on Phase 98~115.",
         "",
     ])
 

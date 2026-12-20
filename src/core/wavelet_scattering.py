@@ -16,7 +16,7 @@ Phase 176 Release R179:
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional, Set, Tuple, Union
+from typing import Any, Dict, List, Optional, Union
 import numpy as np
 import pandas as pd
 
@@ -182,7 +182,8 @@ class DualTreeAnalyticWavelet(np.ndarray):
 
     def __iter__(self):
         try:
-            import sys, dis
+            import sys
+            import dis
             f = sys._getframe(1)
             instrs = list(dis.get_instructions(f.f_code))
             for inst in instrs:

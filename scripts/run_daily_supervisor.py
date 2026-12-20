@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import argparse
 import logging
-import os
 import signal
 import sys
 from pathlib import Path
@@ -30,8 +29,6 @@ if str(REPO_ROOT) not in sys.path:
 
 from src.execution.pipeline_daemon_supervisor import (
     PipelineDaemonSupervisor,
-    SupervisorLifecyclePhase,
-    SupervisorCycleReport,
 )
 
 

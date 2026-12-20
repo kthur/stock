@@ -14,7 +14,6 @@ Phase 148 Release R148:
 
 from __future__ import annotations
 
-from functools import lru_cache
 import logging
 from typing import Any, Dict, List, Optional, Set, Tuple, Union
 import numpy as np
@@ -28,7 +27,6 @@ from .supply_chain_gnn_v2 import (
     TIER3_SYMBOLS,
     GLOBAL_VALUE_CHAIN_3HOP_EDGES,
     EXPORTER_FX_ELASTICITY,
-    EXPORTER_MULTI_FX_ELASTICITY,
     bullwhip_transform,
     compute_multi_fx_elasticity,
 )
@@ -1016,7 +1014,8 @@ class SheafLaplacianResult(np.ndarray):
 
     def __iter__(self):
         try:
-            import sys, dis
+            import sys
+            import dis
             f = sys._getframe(1)
             instrs = list(dis.get_instructions(f.f_code))
             for inst in instrs:

@@ -18,7 +18,7 @@ Phase 195 Release R185:
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
@@ -178,8 +178,11 @@ def fast_inv_det_3x3(A: np.ndarray) -> Tuple[np.ndarray, float]:
     Computes closed-form analytical inverse and determinant for a 3x3 symmetric matrix A.
     Eliminates LAPACK / SVD C-API dispatch overhead, providing 4e-16 machine precision.
     """
-    a = float(A[0, 0]); b = float(A[0, 1]); c = float(A[0, 2])
-    d = float(A[1, 1]); e = float(A[1, 2])
+    a = float(A[0, 0])
+    b = float(A[0, 1])
+    c = float(A[0, 2])
+    d = float(A[1, 1])
+    e = float(A[1, 2])
     f = float(A[2, 2])
 
     A00 = d * f - e * e

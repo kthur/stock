@@ -505,25 +505,57 @@ STRATEGY_CATALOG: List[Dict[str, Any]] = [
 MARKET_FLAGS = {
     "KOSPI": "🇰🇷",
     "KOSDAQ": "🇰🇷",
+    "KRX": "🇰🇷",
     "SP500": "🇺🇸",
     "NASDAQ": "🇺🇸",
     "RUSSELL2000": "🇺🇸",
+    "US": "🇺🇸",
     "JAPAN_TSE": "🇯🇵",
+    "TSE": "🇯🇵",
+    "JAPAN": "🇯🇵",
     "CHINA_SSE": "🇨🇳",
     "CHINA_SZSE": "🇨🇳",
+    "SSE": "🇨🇳",
+    "SZSE": "🇨🇳",
+    "CHINA": "🇨🇳",
     "HKEX": "🇭🇰",
+    "HONGKONG": "🇭🇰",
     "INDIA_NSE": "🇮🇳",
+    "INDIA_BSE": "🇮🇳",
+    "INDIA": "🇮🇳",
     "TAIWAN_TWSE": "🇹🇼",
+    "TWSE": "🇹🇼",
+    "TAIWAN": "🇹🇼",
     "UK_LSE": "🇬🇧",
+    "LSE": "🇬🇧",
+    "FTSE": "🇬🇧",
+    "UK": "🇬🇧",
     "GERMANY_DAX": "🇩🇪",
+    "DAX": "🇩🇪",
+    "GERMANY": "🇩🇪",
     "FRANCE_CAC": "🇫🇷",
+    "CAC": "🇫🇷",
+    "FRANCE": "🇫🇷",
     "SWISS_SIX": "🇨🇭",
+    "SIX": "🇨🇭",
+    "SWISS": "🇨🇭",
     "CANADA_TSX": "🇨🇦",
+    "TSX": "🇨🇦",
+    "CANADA": "🇨🇦",
     "AUSTRALIA_ASX": "🇦🇺",
+    "ASX": "🇦🇺",
+    "AUSTRALIA": "🇦🇺",
     "BRAZIL_B3": "🇧🇷",
+    "B3": "🇧🇷",
+    "BRAZIL": "🇧🇷",
     "SINGAPORE_SGX": "🇸🇬",
+    "SGX": "🇸🇬",
+    "SINGAPORE": "🇸🇬",
     "VIETNAM_HOSE": "🇻🇳",
+    "HOSE": "🇻🇳",
+    "VIETNAM": "🇻🇳",
     "EUROPE_STOXX": "🇪🇺",
+    "EUROPE": "🇪🇺",
 }
 
 # ─────────────────────────────────────────────
@@ -1914,7 +1946,7 @@ def build_sticky_nav(active_page: str, now_kst: str = "") -> str:
         is_active = (active_page.lower() == pid.lower())
         active_cls = "nav-link active nav-active" if is_active else "nav-link"
         links_html.append(f'<a href="{href}" class="{active_cls}">{label}</a>')
-    
+
     return f"""<!-- Sticky Global Navigation Bar -->
 <header class="sticky-nav">
   <div class="sticky-nav-container">
@@ -2008,7 +2040,7 @@ def build_strategy_catalog_html() -> str:
         cat_badge_class = "badge-cat-ai" if "AI" in s["category"] else ("badge-cat-mom" if "모멘텀" in s["category"] else ("badge-cat-val" if "가치" in s["category"] else ("badge-cat-flow" if "수급" in s["category"] else "badge-cat-macro")))
         regimes_th = "".join([f"<th>{_regime_short_labels.get(k, k[:4])}</th>" for k in s["regime_weights"].keys()])
         regimes_td = "".join([f"<td>{v:.1f}</td>" for v in s["regime_weights"].values()])
-        
+
         cards_html.append(f"""
         <div class="strat-encyclopedia-card" id="strat-card-{s['id']}">
           <div class="strat-card-top">
@@ -2206,13 +2238,13 @@ def _render_market_page_body(mkt: str, mkt_data: Any, ctx: dict) -> str:
         for cid, lbl, url in chips
     ])
     quick_switcher_html = f'<div class="market-quick-switch-bar"><span style="font-size:0.78rem; font-weight:700; color:var(--text-secondary); margin-right:4px;">빠른 시장 전환:</span>{quick_chips_html}</div>'
-    
+
     rows_html = ""
     if mkt_data and getattr(mkt_data, "rows", None):
         for row_idx, erow in enumerate(mkt_data.rows):
             ret_disp = f"▲ {erow.expected_return}" if erow.expected_return.startswith('+') else (f"▼ {erow.expected_return}" if erow.expected_return.startswith('-') else erow.expected_return)
             rc = "pos" if erow.expected_return.startswith('+') else ("neg" if erow.expected_return.startswith('-') else "")
-            
+
             # Stock link
             if mkt in ("KOSPI", "KOSDAQ"):
                 symbol_link = f'<a href="https://finance.naver.com/item/main.naver?code={erow.symbol}" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">{erow.symbol}</a>'
@@ -2261,8 +2293,8 @@ def _render_market_page_body(mkt: str, mkt_data: Any, ctx: dict) -> str:
             factors_encoded = urllib.parse.quote(json.dumps(factors_dict, ensure_ascii=False))
             clean_name = html.escape(erow.name).replace("'", "\\'").replace('"', '&quot;')
             drawer_call = f"openStockDrawer('{erow.symbol}', '{clean_name}', '{mkt}', '{erow.score}', '{ret_disp}', '{factors_encoded}', {row_idx})"
-            rank_badge_html = f'<span class="rank-badge rank-1">1</span>' if erow.rank == 1 else (f'<span class="rank-badge rank-2">2</span>' if erow.rank == 2 else (f'<span class="rank-badge rank-3">3</span>' if erow.rank == 3 else f'#{erow.rank}'))
-            
+            rank_badge_html = '<span class="rank-badge rank-1">1</span>' if erow.rank == 1 else ('<span class="rank-badge rank-2">2</span>' if erow.rank == 2 else ('<span class="rank-badge rank-3">3</span>' if erow.rank == 3 else f'#{erow.rank}'))
+
             rows_html += f"""
         <tr class="clickable-row" data-symbol="{erow.symbol}" data-name="{clean_name}" data-initial-rank="{erow.rank}" data-initial-order="{row_idx}" onclick="{drawer_call}" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();this.click()}}" title="클릭하여 37대 전략 상세 보기">
           <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="{erow.symbol}" onclick="toggleWatchlist('{erow.symbol}', event)" title="관심종목 등록/해제">⭐</button>{rank_badge_html}</td>
@@ -3321,7 +3353,7 @@ def build_market_html(market_name: str, ctx: dict) -> str:
     nav_html = build_sticky_nav(mkt.lower(), now_kst)
     ensemble = ctx.get("ensemble")
     mkt_data = next((em for em in ensemble.markets if em.market == mkt), None) if ensemble and getattr(ensemble, "markets", None) else None
-    
+
     content_html = _render_market_page_body(mkt, mkt_data, ctx)
     drawer = ctx.get("rendered_drawer_body", "")
     mobile_bottom_nav_html = _build_market_mobile_bottom_nav_html()

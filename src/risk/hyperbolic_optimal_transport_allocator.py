@@ -239,7 +239,7 @@ class HyperbolicOptimalTransportAllocator:
             w_c = np.pad(w_c, (0, n - len(w_c)))
         if len(w_t) < n:
             w_t = np.pad(w_t, (0, n - len(w_t)))
-        
+
         diff = w_t - w_c
         cost = float(np.sum(diff ** 2) * (1.0 + kappa * 2.0))
         return {
@@ -283,23 +283,6 @@ class HyperbolicOptimalTransportAllocator:
         self.VERSION_PHASE165 = 165
         self.RELEASE_PHASE165 = "R167"
         self.FEATURE_PHASE165 = "F808"
-
-    def compute_poincare_wasserstein_barycenter(
-        self,
-        w_curr: np.ndarray,
-        w_target: np.ndarray,
-        curvature: float = 0.25,
-        epsilon: float = 0.05,
-        **kwargs: Any,
-    ) -> Dict[str, Any]:
-        """Feature F890: Poincaré-Lorentz Wasserstein Barycenter."""
-        return compute_poincare_wasserstein_barycenter(
-            w_curr=w_curr,
-            w_target=w_target,
-            curvature=curvature,
-            epsilon=epsilon,
-            **kwargs,
-        )
 
     @classmethod
     def get_regime_hyperbolic_params(cls, regime: str) -> Dict[str, float]:

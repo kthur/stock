@@ -86,16 +86,16 @@ Examples:
         print("=" * 80)
         print("📊 [시스템 전체 종목 제외 현황 및 원인 분석 요약]")
         print("=" * 80)
-        
+
         u_df = None
         if inspector.indicator_storage is not None:
             try:
                 u_df = inspector.indicator_storage.get_universe(args.market if args.market else None)
             except Exception as e:
                 print(f"⚠️ 유니버스 로드 실패: {e}")
-        
+
         batch_res = inspector.generate_batch_diagnostics(universe_df=u_df)
-        
+
         if args.json:
             print(json.dumps(batch_res, ensure_ascii=False, indent=2))
             return
@@ -105,12 +105,12 @@ Examples:
         top_reasons = batch_res.get("top_exclusion_reasons", {})
 
         print(f"• 총 평가 대상 종목 수: {total:,}개")
-        print(f"• 단계별 탈락 분포:")
+        print("• 단계별 탈락 분포:")
         for stg, cnt in stages.items():
             pct = (cnt / total * 100) if total > 0 else 0
             icon = "🟢" if stg == "INCLUDED" else "🔴"
             print(f"  {icon} [{stg:<14}]: {cnt:>5,}개 ({pct:>5.1f}%)")
-        
+
         print("\n• 최다 제외 사유 TOP 5:")
         for r_name, r_cnt in list(top_reasons.items())[:5]:
             r_pct = (r_cnt / total * 100) if total > 0 else 0

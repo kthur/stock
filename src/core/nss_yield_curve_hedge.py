@@ -19,7 +19,7 @@ Phase 177 Release R179:
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, Optional, Tuple
 import numpy as np
 import pandas as pd
 from scipy.optimize import least_squares
@@ -445,14 +445,14 @@ class NSSYieldCurveDurationHedgeEngine(BaseStrategyEngine):
             return make_score_dataframe([], score_column="score")
 
         symbols = df["symbol"].tolist()
-        
+
         # Canonical UST curve tenors and empirical benchmark yields
         maturities = np.array([0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 7.0, 10.0, 20.0, 30.0])
         yields = np.array([0.052, 0.051, 0.048, 0.045, 0.043, 0.042, 0.043, 0.044, 0.047, 0.046])
 
         params = self.fit_curve(maturities, yields)
         inversion = self.evaluate_inversion(maturities, yields, nss_params=params)
-        
+
         # Duration hedge allocation ratio
         hedge_ratio = compute_bond_duration_hedge_ratio(
             portfolio_equity_duration=18.0,

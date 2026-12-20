@@ -34,7 +34,6 @@ Features:
 from __future__ import annotations
 
 import copy
-import json
 import math
 import random
 import sys
@@ -42,9 +41,8 @@ import threading
 import time
 from dataclasses import dataclass, field
 from enum import IntEnum
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
-import numpy as np
 
 # ---------------------------------------------------------------------------
 # Module Metadata
@@ -1657,6 +1655,7 @@ class AdaptiveIcebergPeggedRouter:
                             current_quote=q,
                             timestamp_ns=ts,
                         )
+                        prev_child = parent.child_slices[-1] if parent.child_slices else None
                         parent.hidden_reserve_quantity = max(0.0, parent.remaining_quantity - child.display_quantity)
                         parent.active_child = child
                         parent.active_child_slice_id = child.child_order_id
@@ -1666,14 +1665,15 @@ class AdaptiveIcebergPeggedRouter:
                         self.child_to_parent[child.child_order_id] = parent.parent_order_id
                         self.active_slices[child.child_order_id] = child
                         self.telemetry.total_child_slices += 1
-                        actions.append(RouterAction(
-                            action_type=RouterActionType.SUBMIT_SLICE,
-                            parent_order_id=parent.parent_order_id,
-                            child_order_id=child.child_order_id,
-                            symbol=symbol,
-                            side=parent.side,
-                            price=child.target_price,
+                        repeg_actions.append(RepegAction(
+                            parent_id=parent.parent_order_id,
+                            old_child_id=prev_child.child_order_id if prev_child else "",
+                            new_child_id=child.child_order_id,
+                            old_price=prev_child.target_price if prev_child else child.target_price,
+                            new_price=child.target_price,
                             quantity=child.display_quantity,
+                            reason=RepegTriggerReason.TOXICITY_RECOVERY,
+                            latency_ns=time.perf_counter_ns() - t0,
                             timestamp_ns=ts,
                         ))
                         continue

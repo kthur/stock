@@ -14,7 +14,7 @@ import logging
 import math
 from dataclasses import dataclass
 from enum import IntEnum
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import sys
 import numpy as np
@@ -180,7 +180,7 @@ RELEASE_PHASE191: str = "R182"
 FEATURE_PHASE191: str = "F935_DISTRIBUTIONAL_SAC_95_QUANTILE_EXECUTION_AGENT"
 
 
-class Phase191ExecutionActionResult(str):
+class _Phase191ExecutionActionStrResult(str):
     """
     Subclass of str representing the Phase 191 execution action string
     ('TACTICAL_PAUSE', 'AGGRESSIVE_TAKER', 'PASSIVE_MAKER', 'MID_PEG')
@@ -1846,7 +1846,7 @@ class RLOrderExecutionAgent:
 
         if return_tuple:
             return (simplex, slicing_ratio)
-        return Phase191ExecutionActionResult(
+        return _Phase191ExecutionActionStrResult(
             action_str=action_str,
             simplex=simplex,
             ratio=slicing_ratio,

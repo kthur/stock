@@ -31,7 +31,7 @@ from __future__ import annotations
 import logging
 import math
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
@@ -871,7 +871,7 @@ class ConformalPredictionCalibrator:
         limit_w = float(max_width) if max_width is not None else self.max_allowed_band_width
 
         mask = (
-            (df["conformal_confident_flag"] == True)
+            df["conformal_confident_flag"].fillna(False).astype(bool)
             & (df["conformal_width"] <= limit_w)
             & (df["conformal_lower"] >= float(min_lower_bound))
         )

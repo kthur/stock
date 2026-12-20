@@ -35,17 +35,15 @@ Core Subsystems:
 
 from __future__ import annotations
 
-import csv
-import hashlib
 import json
 import logging
 import math
 import os
 import sys
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 if os.environ.get("BYPASS_TORCH", "").lower() not in ("1", "true", "yes"):
     try:
@@ -60,7 +58,9 @@ import pandas as pd
 def _resolve_repo_root() -> Path:
     here = Path(__file__).resolve()
     for cand in here.parents:
-        if (cand / "src").is_dir() and (cand / "trading_system").is_dir():
+        if (cand / "src").is_dir() and (
+            (cand / "pyproject.toml").is_file() or (cand / "trading_system").is_dir()
+        ):
             return cand
     return here.parent.parent.parent
 
@@ -68,13 +68,13 @@ def _resolve_repo_root() -> Path:
 PROJECT_ROOT = _resolve_repo_root()
 TRADING_SYSTEM_DIR = PROJECT_ROOT / "trading_system"
 
-for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
-    if p not in sys.path:
-        sys.path.insert(0, p)
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+if TRADING_SYSTEM_DIR.is_dir() and str(TRADING_SYSTEM_DIR) not in sys.path:
+    sys.path.insert(0, str(TRADING_SYSTEM_DIR))
 
 # Quantitative and Pipeline Modules
 from src.analysis.portfolio_optimizer import (
-    apply_portfolio_constraints,
     shrink_covariance_matrix,
     calculate_hrp_weights,
 )
@@ -83,7 +83,6 @@ from src.ai.score_normalizer import CrossSectionalScoreNormalizer
 from src.ai.factor_orthogonalizer import (
     FactorOrthogonalizerEngine,
     repair_covariance_psd,
-    compute_pairwise_available_covariance,
 )
 from src.ai.ensemble_scorer import EnsembleScoringEngine
 from src.analysis.regime_detector import MarketRegimeDetector
@@ -94,10 +93,8 @@ from src.backtest.historical_stock_universe_pipeline import (
     PointInTimeStockUniverse,
     HistoricalStockUniversePipeline,
     MultiStockPanel,
-    StockListingMetadata,
     TARGET_MARKETS,
     GLOBAL_MARKETS,
-    CANONICAL_SECTORS,
     FUNDAMENTALS_WITHDRAWAL_WINDOWS,
     FUNDAMENTAL_COLUMNS,
     align_fundamentals_causally,
@@ -315,11 +312,29 @@ def _fast_std(arr: np.ndarray, ddof: int = 0) -> float:
     return math.sqrt(max(0.0, float(np.dot(d, d)) / float(n - ddof)))
 
 
+def _np_ffill_1d(arr: np.ndarray) -> np.ndarray:
+    """Fast pure-NumPy forward-fill preserving leading NaNs, matching pd.Series.ffill()."""
+    if arr.size == 0:
+        return arr
+    mask = np.isnan(arr)
+    if not mask.any():
+        return arr
+    idx = np.where(~mask, np.arange(arr.size), 0)
+    np.maximum.accumulate(idx, out=idx)
+    out = arr[idx].copy()
+    if mask[0]:
+        first_valid = int(np.argmax(~mask)) if not mask.all() else arr.size
+        out[:first_valid] = np.nan
+    return out
+
+
 def _get_panel_fx_cache(panel: Any) -> Optional[Dict[str, Any]]:
     fx_mat = getattr(panel, "fx_matrix", None) if panel is not None else None
     if fx_mat is None or not isinstance(fx_mat, pd.DataFrame) or fx_mat.empty:
         return None
     cache = getattr(panel, "_fx_np_cache", None)
+    if cache is not None and getattr(panel, "_immutable_sim_cache", False):
+        return cache
     mgr = getattr(fx_mat, "_mgr", None)
     blk_sig = tuple(id(b.values) for b in getattr(mgr, "blocks", ())) if mgr is not None else ()
     sig = (id(fx_mat), fx_mat.shape, tuple(str(c) for c in fx_mat.columns), blk_sig)
@@ -514,6 +529,10 @@ def _get_panel_sym_cache(panel: Any, sym: str, df: pd.DataFrame) -> Tuple[bool, 
             setattr(panel, "_factor_np_cache", cache)
         except Exception:
             pass
+    if getattr(panel, "_immutable_sim_cache", False):
+        entry = cache.get(sym)
+        if entry is not None:
+            return entry[1]
     mgr = getattr(df, "_mgr", None)
     blk_sig = tuple(id(b.values) for b in getattr(mgr, "blocks", ())) if mgr is not None else ()
     sig = (id(df), len(df), blk_sig)
@@ -1628,7 +1647,7 @@ class HistoricalStockUniverseBacktester:
         max_sector_weight: float = 0.25,
         max_adv_participation: float = 0.015,
         rebalance_freq_days: int = 10,
-        stop_loss_pct: float = 0.06,
+        stop_loss_pct: float = 0.085,
         trailing_stop_pct: float = 0.25,
         w_r12: float = 0.55,
         w_r6: float = 0.45,
@@ -1650,6 +1669,14 @@ class HistoricalStockUniverseBacktester:
         use_fx_conversion: bool = True,
         leland_gamma: float = 2.4,
         enable_cost_aware_alpha: bool = True,
+        alpha_norm_mode: str = "global",
+        rank_hysteresis_bonus: float = 0.038,
+        regime_exp_caps: Optional[Dict[str, float]] = None,
+        regime_vol_caps: Optional[Dict[str, float]] = None,
+        conviction_beta: float = 2.05,
+        headroom_floor: float = 0.0080,
+        disable_intra_redeploy: bool = False,
+        smart_adv_headroom: bool = False,
     ) -> None:
         """
         Initializes 30-Year Stock Universe Backtest Engine with champion parameters.
@@ -1694,6 +1721,30 @@ class HistoricalStockUniverseBacktester:
         self.use_fx_conversion = bool(use_fx_conversion)
         self.leland_gamma = float(leland_gamma)
         self.enable_cost_aware_alpha = bool(enable_cost_aware_alpha)
+        self.alpha_norm_mode = str(alpha_norm_mode or "global").lower()
+        self.rank_hysteresis_bonus = float(rank_hysteresis_bonus)
+        self.regime_exp_caps = dict(regime_exp_caps) if regime_exp_caps else {
+            "BULL_LOW_VOL": 1.00,
+            "BULL_HIGH_VOL": 0.95,
+            "SIDEWAYS_LOW_VOL": 0.97,
+            "SIDEWAYS_HIGH_VOL": 0.60,
+            "BEAR_LOW_VOL": 0.36,
+            "BEAR_HIGH_VOL": 0.20,
+            "CRISIS": 0.00,
+        }
+        self.regime_vol_caps = dict(regime_vol_caps) if regime_vol_caps else {
+            "BULL_LOW_VOL": 0.24,
+            "BULL_HIGH_VOL": 0.21,
+            "SIDEWAYS_LOW_VOL": 0.20,
+            "SIDEWAYS_HIGH_VOL": 0.140,
+            "BEAR_LOW_VOL": 0.115,
+            "BEAR_HIGH_VOL": 0.100,
+            "DEFAULT": 0.200,
+        }
+        self.conviction_beta = float(conviction_beta)
+        self.headroom_floor = float(headroom_floor)
+        self.disable_intra_redeploy = bool(disable_intra_redeploy)
+        self.smart_adv_headroom = bool(smart_adv_headroom)
         self._market_rt_bps_cache: Dict[str, float] = {}
         self.markets: List[str] = list(dict.fromkeys(
             normalize_market(m) for m in (markets if markets is not None else self.GLOBAL_MARKETS)
@@ -1758,113 +1809,216 @@ class HistoricalStockUniverseBacktester:
         slice_end = as_of_ts - pd.Timedelta(days=1)
         slice_end_ns = int(slice_end.value)
 
-        candidate_syms = p.get_active_symbols(as_of_ts)
-        if not candidate_syms:
-            candidate_syms = list(p.symbols)
-
-        mkt_ret_series: Dict[str, List[pd.Series]] = {}
-        above_sma_cnt = 0
-        valid_sma_cnt = 0
-
         use_fx_reg = bool(
             getattr(self, "use_fx_conversion", True)
             and getattr(p, "fx_matrix", None) is not None
             and not p.fx_matrix.empty
         )
         base_ccy_reg = str(getattr(self, "base_currency", "KRW") or "KRW").upper()
-        reg_fx_ret_by_ccy: Dict[str, Tuple[np.ndarray, np.ndarray, pd.Series]] = {}
-        if use_fx_reg:
-            fx_cache_reg = _get_panel_fx_cache(p)
-            if fx_cache_reg is not None and fx_cache_reg["idx_ns"] is not None:
-                end_fx = int(np.searchsorted(fx_cache_reg["idx_ns"], slice_end_ns, side="right"))
-                start_fx = max(0, end_fx - 265)
-                if end_fx - start_fx >= 2:
-                    idx_fx_sub = fx_cache_reg["index"][start_fx:end_fx]
-                    dst_arr = fx_cache_reg["cols_full"].get(base_ccy_reg)
-                    if dst_arr is not None:
-                        dst_sub = pd.Series(dst_arr[start_fx:end_fx], index=idx_fx_sub).ffill().replace(0.0, np.nan)
-                        for ccy_k, src_arr in fx_cache_reg["cols_full"].items():
-                            if ccy_k == base_ccy_reg:
-                                continue
-                            pair_s = (pd.Series(src_arr[start_fx:end_fx], index=idx_fx_sub).ffill() / dst_sub).ffill().dropna()
-                            if len(pair_s) >= 2:
-                                r_ser = pair_s.pct_change().iloc[1:].fillna(0.0)
-                                r_ns = r_ser.index.as_unit("ns").asi8 if isinstance(r_ser.index, pd.DatetimeIndex) else fx_cache_reg["idx_ns"][start_fx + 1:end_fx]
-                                r_vals = r_ser.to_numpy(dtype=np.float64, copy=False)
-                                if len(r_ns) == len(r_vals) and len(r_vals) > 0:
-                                    reg_fx_ret_by_ccy[ccy_k] = (r_ns, r_vals, r_ser)
 
-        for sym in candidate_syms:
-            df = p.price_tensor.get(sym)
-            if df is None or df.empty:
-                continue
-            idx = df.index
-            is_mono, idx_ns, cols_np = _get_panel_sym_cache(p, sym, df)
-            close_full = cols_np.get("close")
-            if close_full is None:
-                continue
-            idx_ns_sub: Optional[np.ndarray] = None
-            if is_mono and idx_ns is not None:
-                end_pos = int(np.searchsorted(idx_ns, slice_end_ns, side="right"))
-                if end_pos < 20:
-                    continue
-                start_pos = max(0, end_pos - 260)
-                c_arr = close_full[start_pos:end_pos]
-                idx_sub = idx[start_pos:end_pos]
-                idx_ns_sub = idx_ns[start_pos + 1:end_pos]
-            elif is_mono:
-                end_pos = int(idx.searchsorted(slice_end, side="right"))
-                if end_pos < 20:
-                    continue
-                start_pos = max(0, end_pos - 260)
-                c_arr = close_full[start_pos:end_pos]
-                idx_sub = idx[start_pos:end_pos]
-            else:
-                mask = (idx <= slice_end)
-                if int(np.sum(mask)) < 20:
-                    continue
-                c_arr = close_full[mask][-260:]
-                idx_sub = idx[mask][-260:]
+        # Memoize causal market-aggregates within an immutable run_backtest() bar
+        agg_key = (id(p), slice_end_ns, base_ccy_reg, use_fx_reg)
+        sim_rc_dict = getattr(self, "_sim_regime_cache", None)
+        cached_agg = sim_rc_dict.get(agg_key) if isinstance(sim_rc_dict, dict) else None
 
-            if len(c_arr) >= 50:
-                p_last = float(c_arr[-1])
-                sma_val = float(np.mean(c_arr[-200:])) if len(c_arr) >= 200 else float(np.mean(c_arr[-50:]))
-                valid_sma_cnt += 1
-                if np.isfinite(p_last) and np.isfinite(sma_val) and p_last > sma_val:
-                    above_sma_cnt += 1
+        if cached_agg is not None:
+            r_arr, mkt_breadth = cached_agg
+        else:
+            candidate_syms = p.get_active_symbols(as_of_ts)
+            if not candidate_syms:
+                candidate_syms = list(p.symbols)
+            cand_set = set(candidate_syms)
 
-            prev_c = np.maximum(1e-8, c_arr[:-1])
-            rets = (c_arr[1:] / prev_c) - 1.0
-            rets = np.where(np.isfinite(rets), rets, 0.0)
+            reg_fx_ret_by_ccy: Dict[str, Tuple[np.ndarray, np.ndarray, Optional[pd.Series]]] = {}
             if use_fx_reg:
-                mkt_raw = p.market_map.get(sym, "SP500")
-                ccy_s = p.get_symbol_currency(sym) if hasattr(p, "get_symbol_currency") else get_symbol_currency(sym, mkt_raw)
-                fx_entry = reg_fx_ret_by_ccy.get(ccy_s)
-                if fx_entry is not None:
-                    fx_ns_arr, fx_vals_arr, fx_ser = fx_entry
-                    if idx_ns_sub is not None and len(idx_ns_sub) == len(rets):
-                        pos_fx = np.searchsorted(fx_ns_arr, idx_ns_sub, side="left")
-                        pos_clip = np.minimum(pos_fx, len(fx_ns_arr) - 1)
-                        valid_fx = (pos_fx < len(fx_ns_arr)) & (fx_ns_arr[pos_clip] == idx_ns_sub)
-                        fx_aligned = np.where(valid_fx, fx_vals_arr[pos_clip], 0.0)
+                fx_cache_reg = _get_panel_fx_cache(p)
+                if fx_cache_reg is not None and fx_cache_reg["idx_ns"] is not None:
+                    end_fx = int(np.searchsorted(fx_cache_reg["idx_ns"], slice_end_ns, side="right"))
+                    start_fx = max(0, end_fx - 265)
+                    if end_fx - start_fx >= 2:
+                        idx_ns_fx_sub = fx_cache_reg["idx_ns"][start_fx:end_fx]
+                        dst_raw = fx_cache_reg["cols_full"].get(base_ccy_reg)
+                        if dst_raw is not None:
+                            dst_arr = _np_ffill_1d(dst_raw[start_fx:end_fx])
+                            dst_arr = np.where(dst_arr == 0.0, np.nan, dst_arr)
+                            for ccy_k, src_raw in fx_cache_reg["cols_full"].items():
+                                if ccy_k == base_ccy_reg:
+                                    continue
+                                pair_arr = _np_ffill_1d(_np_ffill_1d(src_raw[start_fx:end_fx]) / dst_arr)
+                                valid_p = ~np.isnan(pair_arr)
+                                if int(valid_p.sum()) >= 2:
+                                    pv = pair_arr[valid_p]
+                                    p_ns = idx_ns_fx_sub[valid_p]
+                                    denom_p = pv[:-1]
+                                    with np.errstate(divide="ignore", invalid="ignore"):
+                                        r_vals = (pv[1:] / denom_p) - 1.0
+                                    r_vals = np.where(np.isfinite(r_vals), r_vals, 0.0)
+                                    r_ns = p_ns[1:]
+                                    if len(r_ns) == len(r_vals) and len(r_vals) > 0:
+                                        reg_fx_ret_by_ccy[ccy_k] = (r_ns, r_vals, None)
+
+            # Fast pre-indexed monotonic NumPy path (eliminates 250 pd.Series + 18 pd.concat calls/bar)
+            reg_panel_cache = getattr(p, "_regime_union_cache", None)
+            if reg_panel_cache is None or not getattr(p, "_immutable_sim_cache", False):
+                # Validate panel identity & rebuild compact regime cache if needed
+                pt = p.price_tensor
+                if reg_panel_cache is None or reg_panel_cache.get("pt_len") != len(pt):
+                    all_ns_parts = []
+                    sym_entries = []
+                    mkt_to_id: Dict[str, int] = {}
+                    has_non_mono = False
+                    for sym_k, df_k in pt.items():
+                        if df_k is None or df_k.empty:
+                            continue
+                        is_m_k, idx_ns_k, cols_k = _get_panel_sym_cache(p, sym_k, df_k)
+                        c_k = cols_k.get("close")
+                        if c_k is None:
+                            continue
+                        if not is_m_k or idx_ns_k is None:
+                            has_non_mono = True
+                            break
+                        mkt_raw_k = p.market_map.get(sym_k, "SP500")
+                        mkt_k = normalize_market(mkt_raw_k)
+                        mid_k = mkt_to_id.setdefault(mkt_k, len(mkt_to_id))
+                        ccy_k2 = p.get_symbol_currency(sym_k) if hasattr(p, "get_symbol_currency") else get_symbol_currency(sym_k, mkt_raw_k)
+                        all_ns_parts.append(idx_ns_k)
+                        sym_entries.append((sym_k, df_k, mid_k, ccy_k2, idx_ns_k))
+                    if not has_non_mono:
+                        union_ns = np.unique(np.concatenate(all_ns_parts)) if all_ns_parts else np.empty(0, dtype=np.int64)
+                        packed_entries = []
+                        for sym_k, df_k, mid_k, ccy_k2, idx_ns_k in sym_entries:
+                            u_pos = np.searchsorted(union_ns, idx_ns_k)
+                            packed_entries.append((sym_k, df_k, mid_k, ccy_k2, idx_ns_k, u_pos))
+                        reg_panel_cache = {
+                            "pt_len": len(pt),
+                            "has_non_mono": False,
+                            "union_ns": union_ns,
+                            "n_mkts": len(mkt_to_id),
+                            "entries": packed_entries,
+                        }
                     else:
-                        fx_aligned = fx_ser.reindex(idx_sub[1:]).fillna(0.0).to_numpy(dtype=np.float64, copy=False)
-                    rets = (1.0 + rets) * (1.0 + fx_aligned) - 1.0
-            mkt = normalize_market(p.market_map.get(sym, "SP500"))
-            mkt_ret_series.setdefault(mkt, []).append(pd.Series(rets, index=idx_sub[1:]))
+                        reg_panel_cache = {"pt_len": len(pt), "has_non_mono": True}
+                    try:
+                        setattr(p, "_regime_union_cache", reg_panel_cache)
+                    except Exception:
+                        pass
 
-        mkt_breadth = float(above_sma_cnt / valid_sma_cnt) if valid_sma_cnt > 0 else 0.50
+            above_sma_cnt = 0
+            valid_sma_cnt = 0
 
-        mkt_aggs: List[pd.Series] = []
-        for mkt, s_list in mkt_ret_series.items():
-            if len(s_list) == 1:
-                mkt_aggs.append(s_list[0])
+            if reg_panel_cache is not None and not reg_panel_cache.get("has_non_mono", True):
+                union_ns = reg_panel_cache["union_ns"]
+                n_mkts = reg_panel_cache["n_mkts"]
+                u_end = int(np.searchsorted(union_ns, slice_end_ns, side="right")) if len(union_ns) > 0 else 0
+                u_base = max(0, u_end - 450)
+                u_len = max(1, u_end - u_base)
+                mkt_sum = np.zeros((n_mkts, u_len), dtype=np.float64)
+                mkt_cnt = np.zeros((n_mkts, u_len), dtype=np.int32)
+                use_fast_c = getattr(p, "_immutable_sim_cache", False)
+
+                for sym_k, df_k, mid_k, ccy_k2, idx_ns_k, u_pos_k in reg_panel_cache["entries"]:
+                    if sym_k not in cand_set:
+                        continue
+                    if use_fast_c:
+                        close_full = _get_panel_sym_cache(p, sym_k, df_k)[2].get("close")
+                    else:
+                        df_now = p.price_tensor.get(sym_k)
+                        if df_now is None or df_now.empty:
+                            continue
+                        is_m_now, idx_ns_now, cols_now = _get_panel_sym_cache(p, sym_k, df_now)
+                        close_full = cols_now.get("close")
+                        if is_m_now and idx_ns_now is not None and len(idx_ns_now) != len(idx_ns_k):
+                            idx_ns_k = idx_ns_now
+                            u_pos_k = np.searchsorted(union_ns, idx_ns_k)
+                    if close_full is None:
+                        continue
+                    end_pos = int(np.searchsorted(idx_ns_k, slice_end_ns, side="right"))
+                    if end_pos < 20:
+                        continue
+                    start_pos = max(0, end_pos - 260)
+                    c_arr = close_full[start_pos:end_pos]
+                    if len(c_arr) >= 50:
+                        p_last = float(c_arr[-1])
+                        sma_val = float(np.mean(c_arr[-200:])) if len(c_arr) >= 200 else float(np.mean(c_arr[-50:]))
+                        valid_sma_cnt += 1
+                        if math.isfinite(p_last) and math.isfinite(sma_val) and p_last > sma_val:
+                            above_sma_cnt += 1
+
+                    prev_c = np.maximum(1e-8, c_arr[:-1])
+                    rets = (c_arr[1:] / prev_c) - 1.0
+                    rets = np.where(np.isfinite(rets), rets, 0.0)
+                    if use_fx_reg:
+                        fx_entry = reg_fx_ret_by_ccy.get(ccy_k2)
+                        if fx_entry is not None:
+                            fx_ns_arr, fx_vals_arr, _ = fx_entry
+                            idx_ns_sub = idx_ns_k[start_pos + 1 : end_pos]
+                            pos_fx = np.searchsorted(fx_ns_arr, idx_ns_sub, side="left")
+                            pos_clip = np.minimum(pos_fx, len(fx_ns_arr) - 1)
+                            valid_fx = (pos_fx < len(fx_ns_arr)) & (fx_ns_arr[pos_clip] == idx_ns_sub)
+                            fx_aligned = np.where(valid_fx, fx_vals_arr[pos_clip], 0.0)
+                            rets = (1.0 + rets) * (1.0 + fx_aligned) - 1.0
+
+                    rel_pos = u_pos_k[start_pos + 1 : end_pos] - u_base
+                    if len(rel_pos) > 0 and rel_pos[0] < 0:
+                        m_ok = rel_pos >= 0
+                        rel_pos = rel_pos[m_ok]
+                        rets = rets[m_ok]
+                    if len(rel_pos) > 0:
+                        mkt_sum[mid_k, rel_pos] += rets
+                        mkt_cnt[mid_k, rel_pos] += 1
+
+                mkt_breadth = float(above_sma_cnt / valid_sma_cnt) if valid_sma_cnt > 0 else 0.50
+                with np.errstate(invalid="ignore", divide="ignore"):
+                    mkt_mean = np.where(mkt_cnt > 0, mkt_sum / mkt_cnt, np.nan)
+                has_any = np.any(mkt_cnt > 0, axis=0)
+                if np.any(has_any):
+                    with np.errstate(invalid="ignore"):
+                        r_arr = np.nanmean(mkt_mean[:, has_any], axis=0)
+                    r_arr = np.nan_to_num(r_arr, nan=0.0)
+                else:
+                    r_arr = np.empty(0, dtype=np.float64)
             else:
-                mkt_aggs.append(pd.concat(s_list, axis=1).mean(axis=1))
+                mkt_ret_series: Dict[str, List[pd.Series]] = {}
+                for sym in candidate_syms:
+                    df = p.price_tensor.get(sym)
+                    if df is None or df.empty:
+                        continue
+                    idx = df.index
+                    is_mono, idx_ns, cols_np = _get_panel_sym_cache(p, sym, df)
+                    close_full = cols_np.get("close")
+                    if close_full is None:
+                        continue
+                    mask = (idx <= slice_end)
+                    if int(np.sum(mask)) < 20:
+                        continue
+                    c_arr = close_full[mask][-260:]
+                    idx_sub = idx[mask][-260:]
+                    if len(c_arr) >= 50:
+                        p_last = float(c_arr[-1])
+                        sma_val = float(np.mean(c_arr[-200:])) if len(c_arr) >= 200 else float(np.mean(c_arr[-50:]))
+                        valid_sma_cnt += 1
+                        if np.isfinite(p_last) and np.isfinite(sma_val) and p_last > sma_val:
+                            above_sma_cnt += 1
+                    prev_c = np.maximum(1e-8, c_arr[:-1])
+                    rets = np.where(np.isfinite((c_arr[1:] / prev_c) - 1.0), (c_arr[1:] / prev_c) - 1.0, 0.0)
+                    mkt = normalize_market(p.market_map.get(sym, "SP500"))
+                    mkt_ret_series.setdefault(mkt, []).append(pd.Series(rets, index=idx_sub[1:]))
 
-        if mkt_aggs:
-            mkt_ret = pd.concat(mkt_aggs, axis=1).mean(axis=1).fillna(0.0) if len(mkt_aggs) > 1 else mkt_aggs[0].fillna(0.0)
-            r_arr = mkt_ret.to_numpy(dtype=np.float64, copy=False)
+                mkt_breadth = float(above_sma_cnt / valid_sma_cnt) if valid_sma_cnt > 0 else 0.50
+                mkt_aggs: List[pd.Series] = [
+                    s_list[0] if len(s_list) == 1 else pd.concat(s_list, axis=1).mean(axis=1)
+                    for s_list in mkt_ret_series.values()
+                ]
+                if mkt_aggs:
+                    mkt_ret = pd.concat(mkt_aggs, axis=1).mean(axis=1).fillna(0.0) if len(mkt_aggs) > 1 else mkt_aggs[0].fillna(0.0)
+                    r_arr = mkt_ret.to_numpy(dtype=np.float64, copy=False)
+                else:
+                    r_arr = np.empty(0, dtype=np.float64)
+
+            if isinstance(sim_rc_dict, dict):
+                sim_rc_dict[agg_key] = (r_arr, mkt_breadth)
+
+        if len(r_arr) > 0:
             n_r = len(r_arr)
             ret_3d = float(np.sum(r_arr[-3:])) if n_r >= 3 else float(np.sum(r_arr))
             ret_20d = float(np.sum(r_arr[-20:])) if n_r >= 20 else float(np.sum(r_arr))
@@ -2135,10 +2289,20 @@ class HistoricalStockUniverseBacktester:
         if normalizer is None:
             normalizer = CrossSectionalScoreNormalizer(method="student_t_4")
             self.normalizer = normalizer
+        norm_mode = str(getattr(self, "alpha_norm_mode", "market") or "market").lower()
+        reg_upper = str(regime).upper()
+        if norm_mode == "global":
+            eff_market_col = None
+        elif norm_mode == "adaptive":
+            eff_market_col = "market" if ("BULL_LOW_VOL" in reg_upper) else None
+        elif norm_mode == "bear_global":
+            eff_market_col = None if ("BEAR" in reg_upper or "CRISIS" in reg_upper or "SIDEWAYS_HIGH_VOL" in reg_upper) else "market"
+        else:
+            eff_market_col = "market"
         df_norm = normalizer.normalize_scores(
             df_factors,
             strategy_cols=strat_cols,
-            market_col="market",
+            market_col=eff_market_col,
             method="student_t_4",
         )
 
@@ -2515,7 +2679,7 @@ class HistoricalStockUniverseBacktester:
             scale = 0.00
         else:
             risk_budgets = UnifiedPortfolioAllocator.REGIME_ADAPTIVE_RISK_BUDGET
-            _regime_ceilings = {
+            _regime_ceilings = self.regime_exp_caps or {
                 "BULL_LOW_VOL": 1.00,
                 "BULL_HIGH_VOL": 0.96,
                 "SIDEWAYS_LOW_VOL": 0.98,
@@ -2635,6 +2799,19 @@ class HistoricalStockUniverseBacktester:
 
         # Cost-aware held-position persistence & new-entry friction hurdle (selection-only; preserves z_a sizing & SMA200 exits)
         rank_scores = self._build_cost_aware_rank_scores(scores, curr_w, trend_dict, p)
+        hyst_b = float(getattr(self, "rank_hysteresis_bonus", 0.0) or 0.0)
+        if hyst_b > 0.0 and curr_w:
+            cap_warn_w = max(0.0, float(self.max_stock_weight) - 0.003)
+            rank_scores = {
+                s: (
+                    v + (
+                        hyst_b
+                        if (s in curr_w and curr_w[s] <= cap_warn_w and trend_dict.get(s, True) and v >= 0.42)
+                        else 0.0
+                    )
+                )
+                for s, v in rank_scores.items()
+            }
 
         # Select top-k picks with sector diversification (break 20 x 0.05 == 1.00 uniform lock)
         cooldown_symbols = set(kwargs.get("cooldown_symbols") or ())
@@ -2792,7 +2969,8 @@ class HistoricalStockUniverseBacktester:
                     except Exception:
                         w_risk = w_inv_vol
 
-                raw_unit = w_risk * np.exp(2.05 * z_a)
+                conv_beta = float(getattr(self, "conviction_beta", 2.05) or 2.05)
+                raw_unit = w_risk * np.exp(conv_beta * z_a)
                 raw_unit = raw_unit / max(float(np.sum(raw_unit)), 1e-12)
                 if use_fx_cov and cov_shrunk_fit is not None and ret_mat_fit is not None:
                     port_var = float(raw_unit @ cov_shrunk_fit @ raw_unit)
@@ -2800,7 +2978,11 @@ class HistoricalStockUniverseBacktester:
                     p_series = ret_mat_fit[-20:] @ raw_unit if len(ret_mat_fit) >= 15 else np.empty(0)
                     vol_20d_p = float(np.std(p_series, ddof=1) * math.sqrt(252.0)) if len(p_series) >= 10 else ex_ante_vol
                     eff_port_vol = max(ex_ante_vol, vol_20d_p)
-                    vol_ceil = max(float(getattr(self, "target_volatility", 0.12) or 0.12) * 2.0, 0.24)
+                    r_vol_caps = getattr(self, "regime_vol_caps", None)
+                    if r_vol_caps:
+                        vol_ceil = float(r_vol_caps.get(str(regime).upper(), r_vol_caps.get("DEFAULT", 0.20)))
+                    else:
+                        vol_ceil = max(float(getattr(self, "target_volatility", 0.12) or 0.12) * 2.0, 0.24)
                     if math.isfinite(eff_port_vol) and eff_port_vol > vol_ceil:
                         scale = min(scale, scale * (vol_ceil / eff_port_vol))
                 raw_w = raw_unit * scale
@@ -2825,7 +3007,11 @@ class HistoricalStockUniverseBacktester:
                         fx_c = float(f_cfg_c.get("fx_to_krw", 1.0 if f_cfg_c.get("is_krx", 0.0) == 1.0 else 1200.0))
                     adv_krw_c = max(100.0, adv_c * fx_c)
                     max_dw_c = (self.max_adv_participation * adv_krw_c) / max(1.0, port_val)
-                    headroom_c = max(0.0065, 0.016 - 0.80 * max_dw_c)
+                    if getattr(self, "smart_adv_headroom", False):
+                        headroom_c = 0.0040 if max_dw_c >= 0.020 else max(0.0100, 0.0220 - 0.65 * max_dw_c)
+                    else:
+                        hr_floor = float(getattr(self, "headroom_floor", 0.0080) or 0.0080)
+                        headroom_c = max(hr_floor, 0.0185 - 0.80 * max_dw_c)
                     eff_stock_cap_map[s_cap] = min(
                         self.max_stock_weight,
                         max(0.028, self.max_stock_weight - headroom_c),
@@ -3490,6 +3676,12 @@ class HistoricalStockUniverseBacktester:
         rebal_won = 0
         rebal_tot = 0
 
+        try:
+            setattr(p, "_immutable_sim_cache", True)
+        except Exception:
+            pass
+        self._sim_regime_cache = {}
+
         for i in range(1, n_bars):
             cur_date = sim_dates[i]
             prev_date = sim_dates[i - 1]
@@ -3624,7 +3816,8 @@ class HistoricalStockUniverseBacktester:
 
             # 2.5 Causal T+1 Close Redeployment of Prior-Bar Stopped-Out Capital
             if (
-                not is_rebal
+                not getattr(self, "disable_intra_redeploy", False)
+                and not is_rebal
                 and pending_redeploy_w >= 0.01
                 and (i - last_rebal_idx) <= max(1, self.rebalance_freq_days - 2)
             ):
@@ -3903,6 +4096,12 @@ class HistoricalStockUniverseBacktester:
             "friction_bps": pd.concat([pd.Series([0.0], index=[sim_dates[0]]), friction_bps_series]),
         })
 
+        self._sim_regime_cache = None
+        try:
+            setattr(p, "_immutable_sim_cache", False)
+        except Exception:
+            pass
+
         # Calculate Performance Metrics & Summaries
         metrics = self._compute_performance_metrics(
             equity_curve=equity_series,
@@ -3917,10 +4116,12 @@ class HistoricalStockUniverseBacktester:
         loc_series = pd.Series(daily_local_returns, index=sim_dates[1:])
         fx_cum_ret_pct = float(((1.0 + fx_series).prod() - 1.0) * 100.0) if has_fx_matrix and len(fx_series) > 0 else 0.0
         loc_cum_ret_pct = float(((1.0 + loc_series).prod() - 1.0) * 100.0) if len(loc_series) > 0 else 0.0
-        loaded_mkts = sorted(set(p.market_map.values())) if p.market_map else list(getattr(self, "markets", self.TARGET_MARKETS))
+        mkt_map_p = getattr(p, "market_map", None)
+        syms_p = getattr(p, "symbols", None)
+        loaded_mkts = sorted(set(mkt_map_p.values())) if mkt_map_p else list(getattr(self, "markets", self.TARGET_MARKETS))
         loaded_ccys = sorted({
-            p.get_symbol_currency(s) for s in p.symbols
-        }) if p.symbols and hasattr(p, "get_symbol_currency") else [self.base_currency]
+            p.get_symbol_currency(s) for s in syms_p
+        }) if syms_p and hasattr(p, "get_symbol_currency") else [self.base_currency]
         metrics["base_currency"] = self.base_currency
         metrics["fx_conversion_enabled"] = bool(has_fx_matrix)
         metrics["fx_return_contribution_pct"] = round(fx_cum_ret_pct, 2)
@@ -4800,7 +5001,7 @@ class HistoricalStockUniverseBacktester:
     def export_artifacts(
         self,
         result: BacktestSimulationResult,
-        result_dir: Union[str, Path] = "trading_system/result"
+        result_dir: Union[str, Path] = "result"
     ) -> Dict[str, str]:
         """Exports all 4 official Phase 105 result artifacts to result_dir."""
         r_dir = Path(result_dir).resolve()

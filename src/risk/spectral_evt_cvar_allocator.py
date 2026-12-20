@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import math
 import sys
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
@@ -140,7 +140,7 @@ def compute_spectral_evt_cvar_risk_budget_phase186(
     if arr.ndim == 1:
         arr = arr.reshape(-1, 1)
     n_assets = arr.shape[1]
-    
+
     cvars = []
     xis = []
     for j in range(n_assets):
@@ -148,11 +148,11 @@ def compute_spectral_evt_cvar_risk_budget_phase186(
         res = compute_clamped_gpd_spectral_cvar(losses, alpha=alpha, gamma=gamma, xi_bounds=xi_bounds)
         cvars.append(max(1e-6, res["cvar"]))
         xis.append(res["xi"])
-    
+
     inv_risk = [1.0 / c for c in cvars]
     tot = sum(inv_risk)
     weights = [x / tot for x in inv_risk]
-    
+
     return {
         "risk_budget_weights": weights,
         "weights": weights,

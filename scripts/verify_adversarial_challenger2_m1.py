@@ -30,20 +30,15 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 from src.core.nlp_catalyst_engine import (
     NLPCatalystEngine,
-    compute_finbert_polarity,
-    compute_tone_drift_and_accel,
     EVENT_WEIGHTS,
 )
 from src.core.option_surface_accelerator import (
-    OptionSurfaceAccelerator,
     compute_black_scholes_greeks,
     compute_net_dealer_gex_and_vanna,
 )
 from src.ai.factor_orthogonalizer import (
     FactorOrthogonalizerEngine,
     apply_hyperbolic_deadband_phase140,
-    repair_covariance_psd,
-    compute_pairwise_available_covariance,
 )
 
 
@@ -156,7 +151,7 @@ def run_nlp_adversarial_suite() -> int:
         if np.any(scores < 0.05) or np.any(scores > 0.95):
             bound_violations += int(np.sum((scores < 0.05) | (scores > 0.95)))
 
-    print(f"  Total scores evaluated: 5,000")
+    print("  Total scores evaluated: 5,000")
     print(f"  NaN scores detected: {nan_count}")
     print(f"  Bounds [0.05, 0.95] violations detected: {bound_violations}")
     if nan_count > 0 or bound_violations > 0:

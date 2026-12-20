@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 
@@ -158,15 +158,15 @@ def compute_nonlinear_cip_deviation(
     """
     if spot_fx <= 0:
         raise ValueError(f"Spot FX rate must be positive, got {spot_fx}")
-    
+
     tau = max(1, tenor_days) / 360.0
     denom = 1.0 + r_krw * tau
     if abs(denom) < 1e-12:
         denom = 1e-12
-        
+
     theoretical_ratio = (1.0 + r_usd * tau) / denom
     actual_ratio = forward_fx / spot_fx
-    
+
     deviation = actual_ratio - theoretical_ratio
     return float(deviation)
 
@@ -178,18 +178,18 @@ def calculate_fx_rsi(prices: np.ndarray, period: int = 14) -> float:
     """
     if len(prices) < period + 1:
         return 50.0  # Neutral midpoint
-        
+
     deltas = np.diff(prices)
     gains = np.maximum(deltas, 0.0)
     losses = np.maximum(-deltas, 0.0)
-    
+
     avg_gain = np.mean(gains[:period])
     avg_loss = np.mean(losses[:period])
-    
+
     for i in range(period, len(deltas)):
         avg_gain = (avg_gain * (period - 1) + gains[i]) / period
         avg_loss = (avg_loss * (period - 1) + losses[i]) / period
-        
+
     if avg_loss < 1e-12:
         return 100.0 if avg_gain > 0 else 50.0
     rs = avg_gain / avg_loss
@@ -225,7 +225,7 @@ def compute_adaptive_fx_hedge_ratio(
         fx_vol = 0.10
 
     basis_impact = np.tanh(cip_basis * 100.0)
-    
+
     raw_hedge = beta_0 + beta_basis * basis_impact + beta_rsi * rsi_term - beta_vol * fx_vol
     return float(np.clip(raw_hedge, 0.0, 1.0))
 
@@ -272,7 +272,7 @@ def evaluate_currency_protection_overlay(
     hedged_usd = portfolio_usd_value * clamped_hr
     unhedged_usd = portfolio_usd_value * (1.0 - clamped_hr)
     forward_notional_krw = hedged_usd * forward_rate
-    
+
     # Net currency risk position
     net_exposure_ratio = 1.0 - clamped_hr
     forward_pnl_per_dollar = forward_rate - spot_rate
@@ -365,7 +365,7 @@ class AdaptiveFXForwardHedgingEngine(BaseStrategyEngine):
             return make_score_dataframe([], score_column="score")
 
         symbols = df["symbol"].tolist()
-        
+
         # Simulated standard FX rates for pipeline score generation
         spot = 1350.0
         fwd = 1346.5

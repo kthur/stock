@@ -43,7 +43,6 @@ from __future__ import annotations
 
 import argparse
 import logging
-import math
 import os
 import sys
 from dataclasses import dataclass
@@ -51,8 +50,6 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Dict, List, Any, Optional
 
-import numpy as np
-import pandas as pd
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("benchmark_phase9_quant")
@@ -671,7 +668,6 @@ def main():
         logger.info(f"Saved Phase 9 benchmark report to: {p.resolve()}")
 
     # Update canonical reports/quant_benchmark_comparison.md with idempotency guard
-    import os
     canon_path = "reports/quant_benchmark_comparison.md"
     prior_content = ""
     if os.path.exists(canon_path):
@@ -684,7 +680,7 @@ def main():
         if os.path.exists(pPREV_path):
             with open(pPREV_path, "r", encoding="utf-8") as f_pPREV:
                 pPREV_content = f_pPREV.read()
-        
+
         combined_canonical = report_md + ("\n\n---\n\n" + prior_content if prior_content else ("\n\n---\n\n" + pPREV_content if pPREV_content else ""))
         os.makedirs("reports", exist_ok=True)
         with open(canon_path, "w", encoding="utf-8") as f_canon:

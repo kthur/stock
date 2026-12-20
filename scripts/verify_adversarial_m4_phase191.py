@@ -28,7 +28,6 @@ TS_ROOT = PROJECT_ROOT
 
 from src.execution.slippage_feedback import (
     FourteenDimensionalJosephKalmanFilter,
-    SlippageFeedbackEngine,
 )
 from src.execution.oms_engine import ExecutionOMSEngine
 
@@ -561,7 +560,7 @@ def verify_f938_oms_per_order_latency_benchmark() -> dict:
     print(f"  P95 latency:    {p95_lat_ms * 1000:.2f} us ({p95_lat_ms:.4f} ms)")
     print(f"  P99 latency:    {p99_lat_ms * 1000:.2f} us ({p99_lat_ms:.4f} ms)")
     print(f"  Max latency:    {max_lat_ms * 1000:.2f} us ({max_lat_ms:.4f} ms)")
-    print(f"  SLA Target:     < 1.5000 ms")
+    print("  SLA Target:     < 1.5000 ms")
 
     assert mean_lat_ms < 1.50, f"Mean latency {mean_lat_ms:.4f} ms exceeded SLA target 1.5 ms"
     assert p99_lat_ms < 1.50, f"P99 latency {p99_lat_ms:.4f} ms exceeded SLA target 1.5 ms"

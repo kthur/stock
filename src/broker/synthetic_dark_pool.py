@@ -45,7 +45,7 @@ import math
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Set, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 logger = logging.getLogger(__name__)
 
@@ -831,7 +831,7 @@ class SyntheticDarkPool:
 
         for item in residuals:
             plan_dict = item.to_dict() if isinstance(item, ResidualOrderPlan) else copy.deepcopy(item)
-            
+
             # Format plan structure compatible with SmartOrderRouter.route_order()
             sor_order_spec = {
                 "order_id": plan_dict["order_id"],

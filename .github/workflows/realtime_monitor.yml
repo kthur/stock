@@ -46,8 +46,9 @@ jobs:
         id: state-cache
         with:
           path: realtime_state.db
-          key: realtime-state-${{ steps.date.outputs.date }}
+          key: realtime-state-${{ steps.date.outputs.date }}-${{ github.run_id }}
           restore-keys: |
+            realtime-state-${{ steps.date.outputs.date }}-
             realtime-state-
 
       - name: Download latest ensemble predictions
@@ -131,4 +132,4 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: realtime_state.db
-          key: realtime-state-${{ steps.date.outputs.date }}
+          key: realtime-state-${{ steps.date.outputs.date }}-${{ github.run_id }}

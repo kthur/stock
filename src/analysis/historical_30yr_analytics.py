@@ -14,15 +14,13 @@ Provides:
 
 from __future__ import annotations
 
-import csv
 import json
 import logging
 import math
-import os
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -871,7 +869,7 @@ class Historical30YrAnalytics:
             f"**Simulation Horizon**: {meta.get('simulation_period', '1996-01-01 ~ 2026-08-31')}  ",
             f"**Total Trading Days**: {meta.get('total_trading_days', 0):,} bars  ",
             f"**Target Markets**: {', '.join(meta.get('markets', TARGET_MARKETS))}  ",
-            f"**Strategy Architecture**: 37 Multi-Factor Strategies & 2D Regime Multi-Model Ensemble  ",
+            "**Strategy Architecture**: 37 Multi-Factor Strategies & 2D Regime Multi-Model Ensemble  ",
             "",
             "---",
             "",

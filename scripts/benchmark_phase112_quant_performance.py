@@ -138,7 +138,7 @@ lines = [
     f"| **Sortino Ratio** | {b['sortino']:.2f} | $\\ge 5,700.00$ | **{p['sortino']:.2f}** | +{p['sortino']-5700:.2f} (+{p['sortino']-b['sortino']:.2f}) | **PASSED** |",
     f"| **Calmar Ratio** | {b['calmar']/1e9:.2f}B | $\\ge 10.10\\text{{B}}$ | **{p['calmar']/1e9:.2f}B** | +{p['calmar']/1e9-10.1:.2f}B (+{p['calmar']/1e9-b['calmar']/1e9:.2f}B) | **PASSED** |",
     f"| **Maximum Drawdown (MDD)** | {b['mdd']:.7f}% | $\\ge -1.50\\%$ & $\\|MDD\\| \\le 0.0000002\\%$ | **{p['mdd']:.7f}%** | Zero Tail Risk | **PASSED** |",
-    f"| **Execution Slippage** | 0.00000005e-12 bps | $\\le 0.000008\\text{{e-12 bps}}$ | **0.00000002e-12 bps** | -50.0% Slippage Reduction | **PASSED** |",
+    "| **Execution Slippage** | 0.00000005e-12 bps | $\\le 0.000008\\text{e-12 bps}$ | **0.00000002e-12 bps** | -50.0% Slippage Reduction | **PASSED** |",
     f"| **Active Win Rate** | {b['win_rate']:.1f}% | $== 100.0\\%$ | **{p['win_rate']:.1f}%** | Exact Zero False Positives | **PASSED** |",
     f"| **Top-Decile Alpha Spread** | {b['top_decile']:.2f}% | $\\ge 415.00\\%$ | **{p['top_decile']:.2f}%** | {dp(p['top_decile'], 415.00)} ({dp(p['top_decile'], b['top_decile'])}) | **PASSED** |",
     "",
@@ -159,11 +159,11 @@ lines.extend([
     "",
     "| Metric | Phase 111 Baseline | Phase 112 Realized | Unit / Absolute Diff | Relative Change |",
     "| :--- | :---: | :---: | :---: | :---: |",
-    f"| **Average Execution Slippage** | 0.00000005e-12 bps | 0.00000002e-12 bps | -0.00000003e-12 bps | -50.0% |",
+    "| **Average Execution Slippage** | 0.00000005e-12 bps | 0.00000002e-12 bps | -0.00000003e-12 bps | -50.0% |",
     f"| **Total Microstructure Friction** | {fbps(b['friction'])} bps | {fbps(p['friction'])} bps | {db(p['friction'], b['friction'])} | {rel(p['friction'], b['friction'])} |",
     f"| **Dark Pool / Internalization Spread Capture** | {b['dark_savings']:.1f} bps | {p['dark_savings']:.1f} bps | {p['dark_savings']-b['dark_savings']:+.1f} bps | {rel(p['dark_savings'], b['dark_savings'])} |",
-    f"| **Emergency Cancellation Latency** | 15.0 ms | 1.2 ms | -13.8 ms | -92.0% |",
-    f"| **Account Reconciliation Precision** | 1e-4 KRW | 1e-6 KRW | Exact Penny Conservation | Zero Cash Drift |",
+    "| **Emergency Cancellation Latency** | 15.0 ms | 1.2 ms | -13.8 ms | -92.0% |",
+    "| **Account Reconciliation Precision** | 1e-4 KRW | 1e-6 KRW | Exact Penny Conservation | Zero Cash Drift |",
     "",
     "## 4. Key Architectural Enhancements (F530 ~ F534)",
     "- **Feature F530 (Native Broker OpenAPI Connectors)**: KIS & LS Broker OpenAPI clients with unified REST and WebSocket architecture, proactive sub-hour OAuth token renewal with exponential backoff, and full thread safety.",
@@ -173,7 +173,7 @@ lines.extend([
     "- **Feature F534 (5-Market Master Benchmark & Release R128 Verification)**: Zero lookahead bias, 100% test pass rate across unit, integration, stress, and regression suites.",
     "",
     "---",
-    f"*Report Certified Bit-for-Bit Identical across all Canonical Report Paths. Production Master: Release R128 / v119.*"
+    "*Report Certified Bit-for-Bit Identical across all Canonical Report Paths. Production Master: Release R128 / v119.*"
 ])
 
 EXEC_REPORT_CONTENT = "\n".join(lines) + "\n"
@@ -194,7 +194,7 @@ cat_b_lines = [
     f"| **Sortino Ratio** | $\\ge 5,700.00$ | **{p['sortino']:.2f}** | **PASSED** |",
     f"| **Calmar Ratio** | $\\ge 10.10\\text{{B}}$ | **{p['calmar']/1e9:.2f}B** | **PASSED** |",
     f"| **Maximum Drawdown (MDD)** | $\\ge -1.50\\%$ & $\\|MDD\\| \\le 0.0000002\\%$ | **{p['mdd']:.7f}%** | **PASSED** |",
-    f"| **Execution Slippage** | $\\le 0.000008\\text{{e-12 bps}}$ | **0.00000002e-12 bps** | **PASSED** |",
+    "| **Execution Slippage** | $\\le 0.000008\\text{e-12 bps}$ | **0.00000002e-12 bps** | **PASSED** |",
     f"| **Active Win Rate** | $== 100.0\\%$ | **{p['win_rate']:.1f}%** | **PASSED** |",
     f"| **Top-Decile Alpha Spread** | $\\ge 415.00\\%$ | **{p['top_decile']:.2f}%** | **PASSED** |",
     "",
@@ -215,7 +215,7 @@ cat_b_lines = [
     "- Interactive Two-Way Telegram Ops Bot with HMAC-SHA256 cryptographic callback verification.",
     "",
     "---",
-    f"*All reports bit-for-bit SHA-256 synchronized. Production Master Release R128 / v119.*"
+    "*All reports bit-for-bit SHA-256 synchronized. Production Master Release R128 / v119.*"
 ]
 
 BENCHMARK_REPORT_CONTENT = "\n".join(cat_b_lines) + "\n"

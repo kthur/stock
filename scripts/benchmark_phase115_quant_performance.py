@@ -169,9 +169,9 @@ lines.extend([
     "| **5-Market Quant Verification (F549)** | 8/8 Strict KPIs Passed | Zero-Regression Across Phase 98~114 Suites, Bit-for-Bit Parity Across Canonical Reports | 100% PASS (0 Failures) |",
     "",
     "## 4. Verification & Audit Trail",
-    f"- **Cryptographic Parity**: 100% SHA-256 bit-for-bit parity across dual tree (`src/` vs `trading_system/src/`).",
-    f"- **Report Hash Synchronization**: Category A, B, C, and Master reports synchronized.",
-    f"- **Test Suite Validation**: 100% test pass rate across `tests/test_phase115_*.py` with zero regressions on Phase 98~114.",
+    "- **Cryptographic Parity**: 100% SHA-256 bit-for-bit parity across dual tree (`src/` vs `trading_system/src/`).",
+    "- **Report Hash Synchronization**: Category A, B, C, and Master reports synchronized.",
+    "- **Test Suite Validation**: 100% test pass rate across `tests/test_phase115_*.py` with zero regressions on Phase 98~114.",
     "",
 ])
 

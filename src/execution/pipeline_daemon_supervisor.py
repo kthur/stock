@@ -27,15 +27,12 @@ Coordinates the end-to-end continuous automated trading lifecycle across 5 marke
 
 from __future__ import annotations
 
-import argparse
 import collections
 import copy
 import json
 import logging
 import math
 import os
-import signal
-import sqlite3
 import sys
 import threading
 import time
@@ -44,7 +41,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional
 
 # ---------------------------------------------------------------------------
 # Path setup for resilient imports
@@ -374,7 +371,7 @@ class PipelineDaemonSupervisor:
         t0 = time.time()
 
         try:
-            logger.info(f"[Phase 1: Pre-Market] Executing macro data ingestion & factor timing...")
+            logger.info("[Phase 1: Pre-Market] Executing macro data ingestion & factor timing...")
 
             # 1. Ingest macro indicator dictionary
             macro_data = copy.deepcopy(self.DEFAULT_MACRO_INDICATORS)
@@ -500,7 +497,7 @@ class PipelineDaemonSupervisor:
         t0 = time.time()
 
         try:
-            logger.info(f"[Phase 2: Market-Open] Generating portfolio allocations & orders...")
+            logger.info("[Phase 2: Market-Open] Generating portfolio allocations & orders...")
 
             # 1. Filter candidate universe based on target market
             cand_pool = copy.deepcopy(candidates if candidates is not None else self.DEFAULT_CANDIDATES)
@@ -566,7 +563,8 @@ class PipelineDaemonSupervisor:
                 # Fallback mock order generation if paper daemon unavailable
                 orders_executed = len(target_allocations)
                 for sym, w in target_allocations.items():
-                    px = market_prices.get(sym, 1000.0)
+                    raw_px = market_data_dict.get(sym, {}).get("price", 1000.0)
+                    px = float(raw_px) if raw_px and float(raw_px) > 0 else 1000.0
                     qty = max(1, int((self.capital * w) / px))
                     execution_details.append({
                         "order_id": f"ORD_{sym}_{uuid.uuid4().hex[:6]}",
@@ -650,7 +648,7 @@ class PipelineDaemonSupervisor:
         t0 = time.time()
 
         try:
-            logger.info(f"[Phase 3: Intraday Risk] Monitoring positions and volatility...")
+            logger.info("[Phase 3: Intraday Risk] Monitoring positions and volatility...")
 
             # 1. Synchronize positions from paper daemon
             active_holdings: Dict[str, Dict[str, Any]] = {}
@@ -812,7 +810,7 @@ class PipelineDaemonSupervisor:
         t0 = time.time()
 
         try:
-            logger.info(f"[Phase 4: Market-Close] Reconciling shadow execution & daily PnL...")
+            logger.info("[Phase 4: Market-Close] Reconciling shadow execution & daily PnL...")
 
             gross_equity = self.capital
             net_equity = self.capital

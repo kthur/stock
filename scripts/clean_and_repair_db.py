@@ -1,8 +1,5 @@
 import sqlite3
-import math
 import os
-import pandas as pd
-from datetime import datetime
 
 print("=== Starting Database Cleanup and Repair ===")
 
@@ -26,7 +23,7 @@ for price_db_path in ['stock_prices.db']:
     if os.path.exists(price_db_path):
         conn = sqlite3.connect(price_db_path)
         cur = conn.cursor()
-        
+
         # Check corrupted equity rows (non-positive OHLC, High < Low, High < Open/Close, Low > Open/Close)
         cur.execute("""
             SELECT COUNT(*) FROM stock_prices 
@@ -38,7 +35,7 @@ for price_db_path in ['stock_prices.db']:
         """)
         bad_cnt = cur.fetchone()[0]
         print(f"[{price_db_path}] Bad equity price rows found: {bad_cnt}")
-        
+
         if bad_cnt > 0:
             cur.execute("""
                 UPDATE stock_prices 
@@ -68,7 +65,7 @@ for price_db_path in ['stock_prices.db']:
             """)
             conn.commit()
             print(f"[{price_db_path}] Rectified {cur.rowcount} bad equity price rows.")
-            
+
             # Re-verify
             cur.execute("""
                 SELECT COUNT(*) FROM stock_prices 
@@ -81,7 +78,7 @@ for price_db_path in ['stock_prices.db']:
             remaining = cur.fetchone()[0]
             print(f"[{price_db_path}] Remaining bad equity price rows: {remaining}")
             assert remaining == 0, f"Expected 0 bad equity rows, got {remaining}"
-            
+
         conn.close()
 
 print("=== DB Repair Complete ===")

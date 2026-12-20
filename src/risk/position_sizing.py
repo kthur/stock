@@ -1,10 +1,9 @@
 import logging
 import pandas as pd
 import numpy as np
-from typing import Dict, Optional, Any, List, Union, Tuple
+from typing import Dict, Optional, Any, List, Union
 
 from src.risk.portfolio_allocator import (
-    MULTI_HORIZON_TARGETS,
     blend_multi_horizon_returns_df,
     parse_target_horizon,
     resolve_effective_horizon_days,

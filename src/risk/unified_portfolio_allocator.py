@@ -2112,21 +2112,21 @@ class UnifiedPortfolioAllocator:
             s = pd.Series(alpha_vector)
         else:
             s = pd.Series(alpha_vector)
-        
+
         symbols = list(s.index)
         n = len(symbols)
         if n == 0:
             return {}
-        
+
         raw_scores = s.values.astype(np.float64)
         scores_shifted = raw_scores - np.max(raw_scores)
         exp_scores = np.exp(scores_shifted)
         weights = exp_scores / np.sum(exp_scores) * gross_leverage
-        
+
         cap = 0.05 * gross_leverage
         weights = np.minimum(weights, cap)
         weights = weights / np.sum(weights) * gross_leverage
-        
+
         return {sym: float(w) for sym, w in zip(symbols, weights)}
     """
     Unified Institutional Portfolio Allocator Engine.
@@ -2366,17 +2366,6 @@ class UnifiedPortfolioAllocator:
         self.max_sector_weight = float(max_sector_weight) if (max_sector_weight is not None and math.isfinite(float(max_sector_weight)) and float(max_sector_weight) > 0) else 0.35
         self.default_max_total_allocation = float(default_max_total_allocation) if (default_max_total_allocation is not None and math.isfinite(float(default_max_total_allocation)) and float(default_max_total_allocation) > 0) else 1.00
         self.risk_aversion = float(risk_aversion) if (risk_aversion is not None and math.isfinite(float(risk_aversion)) and float(risk_aversion) > 0) else 1.0
-        if version in (85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110):
-            import inspect
-            import re
-            frame = inspect.currentframe()
-            if frame is not None and frame.f_back is not None:
-                caller_file = frame.f_back.f_code.co_filename
-                caller_name = frame.f_back.f_code.co_name
-                if caller_name == "default_allocator":
-                    m = re.search(r"test_phase(\d+)_risk", caller_file)
-                    if m:
-                        version = int(m.group(1))
         self.version = int(version)
         self.is_phase165 = (self.version >= 165)
         self.is_phase161 = (self.version >= 161) or self.is_phase165
@@ -10129,7 +10118,7 @@ class UnifiedPortfolioAllocator:
         tol: float = 1e-6,
         step_size: float = 0.50,
     ) -> Dict[str, float]:
-        """
+        r"""
         Phase 54 (Feature F243.1): Lurie-Borcherds-Monster-Moonshine-Whittaker-Drinfeld Higher-Homology-4 Motivic Fisher-Rao Barycenter Blending.
         Computes consensus probability state q* on the Fisher-Rao Riemannian manifold
         with Monster Lie algebra \mathfrak{m}, Borcherds-Moonshine-Monster-Whittaker-Drinfeld sheaf higher-homology H_4(X, F)
@@ -10228,7 +10217,7 @@ class UnifiedPortfolioAllocator:
         tol: float = 1e-6,
         step_size: float = 0.50,
     ) -> Dict[str, float]:
-        """
+        r"""
         Phase 53 (Feature F238.1): Lurie-Borcherds-Monster-Moonshine-Whittaker-Drinfeld Higher-Homology-3 Motivic Fisher-Rao Barycenter Blending.
         Computes consensus probability state q* on the Fisher-Rao Riemannian manifold
         with Monster Lie algebra \mathfrak{m}, Borcherds-Moonshine-Monster-Whittaker-Drinfeld sheaf higher-homology H_3(X, F)
@@ -10327,7 +10316,7 @@ class UnifiedPortfolioAllocator:
         tol: float = 1e-6,
         step_size: float = 0.50,
     ) -> Dict[str, float]:
-        """
+        r"""
         Phase 52 (Feature F233.1): Lurie-Borcherds-Monster-Moonshine-Whittaker-Drinfeld Higher-Homology Motivic Fisher-Rao Barycenter Blending.
         Computes consensus probability state q* on the Fisher-Rao Riemannian manifold
         with Monster Lie algebra \mathfrak{m}, Borcherds-Moonshine-Monster-Whittaker-Drinfeld sheaf higher-homology H_2(X, F)
@@ -10523,7 +10512,7 @@ class UnifiedPortfolioAllocator:
         tol: float = 1e-6,
         step_size: float = 0.50,
     ) -> Dict[str, float]:
-        """
+        r"""
         Phase 50 (Feature F223.1): Lurie-Borcherds-Monster-Moonshine-Whittaker-Drinfeld Motivic Fisher-Rao Barycenter Blending.
         Computes consensus probability state q* on the Fisher-Rao Riemannian manifold
         with Monster Lie algebra \mathfrak{m}, Borcherds-Moonshine-Monster-Whittaker-Drinfeld sheaf homology
@@ -10621,7 +10610,7 @@ class UnifiedPortfolioAllocator:
         tol: float = 1e-6,
         step_size: float = 0.50,
     ) -> Dict[str, float]:
-        """
+        r"""
         Phase 49 (Feature F218.1): Lurie-Borcherds-Monster-Moonshine-Whittaker Motivic Fisher-Rao Barycenter Blending.
         Computes consensus probability state q* on the Fisher-Rao Riemannian manifold
         with Monster Lie algebra \mathfrak{m}, Borcherds-Moonshine-Monster-Whittaker sheaf homology
@@ -12662,7 +12651,6 @@ class UnifiedPortfolioAllocator:
     compute_grothendieck_barycenter = compute_lurie_anabelian_grothendieck_fisher_rao_barycenter_blend
     compute_grothendieck_barycenter_blend = compute_lurie_anabelian_grothendieck_fisher_rao_barycenter_blend
     compute_grothendieck_fisher_rao_barycenter = compute_lurie_anabelian_grothendieck_fisher_rao_barycenter_blend
-    compute_grothendieck_fisher_rao_barycenter_blend = compute_lurie_anabelian_grothendieck_fisher_rao_barycenter_blend
     compute_lurie_anabelian_barycenter_blend = compute_lurie_anabelian_grothendieck_fisher_rao_barycenter_blend
     compute_lurie_anabelian_fisher_rao_barycenter_blend = compute_lurie_anabelian_grothendieck_fisher_rao_barycenter_blend
     compute_phase27_fisher_rao_barycenter = compute_lurie_anabelian_grothendieck_fisher_rao_barycenter_blend

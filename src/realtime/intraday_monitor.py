@@ -171,26 +171,29 @@ class IntradayMonitor:
         state.peak_price = max(state.peak_price, qp)
         state.low_price = min(state.low_price if state.low_price > 0 else qp, qp)
 
+        eff_stop_loss = item.stop_loss_pct if item.stop_loss_pct != -0.04 else self.stop_loss_pct
+        eff_take_profit = item.take_profit_pct if item.take_profit_pct != 0.08 else self.take_profit_pct
+
         # 1) 손절: 진입가 대비 하락
         if not state.stop_triggered and item.entry_price > 0 and item.position_qty > 0:
             drop_pct = (qp - item.entry_price) / item.entry_price
-            if math.isfinite(drop_pct) and drop_pct <= self.stop_loss_pct:
+            if math.isfinite(drop_pct) and drop_pct <= eff_stop_loss:
                 state.stop_triggered = True
                 state.stop_reasons = f"ENTRY_DROP {drop_pct*100:.1f}%"
                 actions.append(MonitorAction(
                     symbol=item.symbol, action_type="STOP_LOSS",
-                    reason=f"진입 대비 {drop_pct*100:.1f}% 하락 (임계 {self.stop_loss_pct*100:.0f}%)",
+                    reason=f"진입 대비 {drop_pct*100:.1f}% 하락 (임계 {eff_stop_loss*100:.0f}%)",
                     price=qp, drop_pct=drop_pct,
                 ))
 
         # 2) 익절: 진입가 대비 상승
         if not state.take_profit_triggered and item.entry_price > 0 and item.position_qty > 0:
             gain_pct = (qp - item.entry_price) / item.entry_price
-            if math.isfinite(gain_pct) and gain_pct >= self.take_profit_pct:
+            if math.isfinite(gain_pct) and gain_pct >= eff_take_profit:
                 state.take_profit_triggered = True
                 actions.append(MonitorAction(
                     symbol=item.symbol, action_type="TAKE_PROFIT",
-                    reason=f"진입 대비 {gain_pct*100:.1f}% 상승 (임계 {self.take_profit_pct*100:.0f}%)",
+                    reason=f"진입 대비 {gain_pct*100:.1f}% 상승 (임계 {eff_take_profit*100:.0f}%)",
                     price=qp, drop_pct=gain_pct,
                 ))
 

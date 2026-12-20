@@ -85,7 +85,7 @@ FEATURE: str = "F566"
 # Enums
 # ---------------------------------------------------------------------------
 class TunnelingScheduleType(str, enum.Enum):
-    """Annealing schedule for quantum transverse field \Gamma(t)."""
+    r"""Annealing schedule for quantum transverse field \Gamma(t)."""
     LINEAR = "linear"
     EXPONENTIAL = "exponential"
     POWER_LAW = "power_law"
@@ -746,7 +746,7 @@ class QuantumAnnealingPortfolioOptimizer:
         Q: np.ndarray,
         c: Optional[np.ndarray] = None,
     ) -> Tuple[np.ndarray, np.ndarray, float]:
-        """
+        r"""
         Maps symmetric QUBO matrix Q to Ising parameters (h, J, offset):
         x_i = (1 - \sigma_i) / 2
         E_QUBO(x) = E_Ising(\sigma) + offset
@@ -809,7 +809,7 @@ class QuantumAnnealingPortfolioOptimizer:
         return float(x_vec @ Q @ x_vec)
 
     def compute_ising_energy(self, h: np.ndarray, J: np.ndarray, sigma: np.ndarray) -> float:
-        """
+        r"""
         Computes classical Ising energy:
         H(s) = - \sum_i h_i \sigma_i - \sum_{i < j} J_ij \sigma_i \sigma_j
         """
@@ -824,7 +824,7 @@ class QuantumAnnealingPortfolioOptimizer:
         return e_linear + e_quadratic
 
     def build_transverse_field_matrix(self, num_spins: int, gamma: float) -> np.ndarray:
-        """
+        r"""
         Constructs the transition amplitude matrix for driver -\Gamma \sum \sigma_i^x.
         Connects states differing by exactly Hamming distance 1.
         """
@@ -845,7 +845,7 @@ class QuantumAnnealingPortfolioOptimizer:
         state2: Union[int, Sequence[int]],
         gamma: float,
     ) -> float:
-        """Returns the transition matrix element <state1| - \Gamma \sum \sigma^x |state2>."""
+        r"""Returns the transition matrix element <state1| - \Gamma \sum \sigma^x |state2>."""
         if isinstance(state1, int) and isinstance(state2, int):
             hamming_dist = bin(state1 ^ state2).count("1")
         else:
@@ -867,7 +867,7 @@ class QuantumAnnealingPortfolioOptimizer:
         gamma_min: float = 1e-4,
         schedule_type: Union[TunnelingScheduleType, str] = TunnelingScheduleType.COSINE,
     ) -> np.ndarray:
-        """Computes monotonic decay of transverse field \Gamma(t) from \Gamma_0 to \Gamma_{min}."""
+        r"""Computes monotonic decay of transverse field \Gamma(t) from \Gamma_0 to \Gamma_{min}."""
         if isinstance(schedule_type, str):
             try:
                 schedule_type = TunnelingScheduleType(schedule_type.lower())
@@ -901,8 +901,8 @@ class QuantumAnnealingPortfolioOptimizer:
 
     def compute_inter_slice_coupling(self, gamma: float, beta: float, P: int) -> float:
         """
-        Computes ferromagnetic inter-slice coupling J_\perp(t):
-        J_\perp = - 1 / (2 * \beta_{slice}) * \ln \tanh(\beta_{slice} \Gamma)
+        Computes ferromagnetic inter-slice coupling J_\\perp(t):
+        J_\\perp = - 1 / (2 * \beta_{slice}) * \\ln \tanh(\beta_{slice} \\Gamma)
         Guards against zero-division and overflows.
         """
         beta_slice = max(1e-6, beta / float(P))

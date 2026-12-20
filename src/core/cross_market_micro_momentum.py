@@ -17,19 +17,15 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from .base_strategy import BaseStrategyEngine, ScoreDataFrame, make_score_dataframe
+from .base_strategy import BaseStrategyEngine, make_score_dataframe
 from src.core.strategy_registry import register_strategy, StrategyMeta
 from .rough_path_hawkes import (
     compute_degree6_rough_path_signature,
     compute_degree5_rough_path_signature,
-    compute_rough_path_signature,
     compute_degree6_log_signature,
     compute_log_signature,
-    compute_volterra_hawkes_intensity,
     compute_fractional_volterra_intensity,
-    compute_rough_volterra_micro_momentum,
     compute_rough_volterra_micro_momentum_deg6,
-    RoughPathVolterraHawkesEngine,
 )
 
 logger = logging.getLogger(__name__)
@@ -170,10 +166,14 @@ def initialize_stable_branching_matrix(m: int = 8, target_radius: float = 0.85) 
     np.random.seed(42)
     beta_mat = np.full((m, m), 2.50, dtype=np.float64)
     alpha_mat = np.eye(m, dtype=np.float64) * 0.40
-    alpha_mat[0, 7] = 0.35; alpha_mat[7, 0] = 0.30
-    alpha_mat[1, 5] = 0.40; alpha_mat[5, 1] = 0.20
-    alpha_mat[6, 7] = 0.35; alpha_mat[7, 6] = 0.25
-    alpha_mat[3, 4] = 0.15; alpha_mat[4, 3] = 0.15
+    alpha_mat[0, 7] = 0.35
+    alpha_mat[7, 0] = 0.30
+    alpha_mat[1, 5] = 0.40
+    alpha_mat[5, 1] = 0.20
+    alpha_mat[6, 7] = 0.35
+    alpha_mat[7, 6] = 0.25
+    alpha_mat[3, 4] = 0.15
+    alpha_mat[4, 3] = 0.15
 
     gamma_mat = alpha_mat / beta_mat
     eigvals = np.linalg.eigvals(gamma_mat)
@@ -1698,14 +1698,6 @@ class CrossMarketMicroMomentumEngine(BaseStrategyEngine):
     ) -> float:
         """Feature F822 alias for compute_quadratic_zumbach_feedback."""
         return compute_quadratic_zumbach_feedback(returns, decay_rate=decay_rate)
-
-    def compute_rough_path_signature(
-        self,
-        series: np.ndarray,
-        degree: int = 4,
-    ) -> Dict[str, Any]:
-        """Feature F842: Truncated Rough Path Signature Tensor of Degree M=4."""
-        return compute_rough_path_signature(series, degree=degree)
 
     def compute_volterra_hawkes_intensity(
         series_or_timestamps: np.ndarray,

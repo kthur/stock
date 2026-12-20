@@ -519,7 +519,7 @@ class AlertDispatcher:
                         f"  {idx}. `{sym}` ({name}) | Score: `{score:.3f}` | Price: `{price_fmt}` | Tgt: `{target_fmt}`"
                     )
 
-        lines.append(f"\n🔗 Dashboard: https://kthur.github.io/stock/")
+        lines.append("\n🔗 Dashboard: https://kthur.github.io/stock/")
         message = "\n".join(lines)
 
         data = {
@@ -634,7 +634,7 @@ class AlertDispatcher:
         title = f"RISK CIRCUIT BREAKER TRIGGERED: [{trigger_type}] on {symbol}"
 
         lines = [
-            f"🚨 *URGENT INTRADAY RISK MITIGATION ACTIVATED*",
+            "🚨 *URGENT INTRADAY RISK MITIGATION ACTIVATED*",
             f"• *Trigger Event*: `{trigger_type}`",
             f"• *Target Symbol*: `{symbol}`",
             f"• *Observed Value*: `{trigger_value:+.2f}%`",

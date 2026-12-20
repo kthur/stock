@@ -75,14 +75,14 @@ if __name__ == "__main__":
     if os.path.exists(canon_path):
         with open(canon_path, "r", encoding="utf-8") as f_canon_in:
             prior_content = f_canon_in.read().strip()
-    
+
     if "Phase 2 Quantitative Enhancement" not in prior_content:
         pPREV_path = "reports/quant_benchmark_comparison_phase1.md"
         pPREV_content = ""
         if os.path.exists(pPREV_path):
             with open(pPREV_path, "r", encoding="utf-8") as f_pPREV:
                 pPREV_content = f_pPREV.read()
-        
+
         combined_canonical = report_content + ("\n\n---\n\n" + prior_content if prior_content else ("\n\n---\n\n" + pPREV_content if pPREV_content else ""))
         os.makedirs("reports", exist_ok=True)
         with open(canon_path, "w", encoding="utf-8") as f_canon:

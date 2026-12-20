@@ -33,7 +33,7 @@ _TRUTHY = {"1", "true", "yes", "on"}
 
 
 def _candidate_files() -> list[Path]:
-    paths = [KILL_SWITCH_FILE]
+    paths = [KILL_SWITCH_FILE, WORKSPACE_KILL_SWITCH_FILE]
     return list({p.resolve() for p in paths})
 
 

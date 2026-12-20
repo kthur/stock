@@ -1,0 +1,113 @@
+"""Regression tests for P2 security, escaping, dependency lock, and CI hygiene fixes."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from src.ai.meta_ensemble_learner import MetaEnsembleLearner, STRATEGY_SCORE_COLS
+from src.data_layer.duckdb_analytical_engine import DuckDBAnalyticalEngine
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_requirements_lock_is_utf8_without_bom():
+    raw = (ROOT / "requirements.lock").read_bytes()
+    assert not raw.startswith(b"\xff\xfe")
+    assert not raw.startswith(b"\xfe\xff")
+    text = raw.decode("utf-8")
+    assert "defusedxml==" in text
+    assert "pandas==" in text
+
+
+def test_meta_ensemble_lgbm_persistence_without_pickle(tmp_path):
+    rng = np.random.RandomState(42)
+    df = pd.DataFrame({c: rng.uniform(0.0, 1.0, size=40) for c in STRATEGY_SCORE_COLS})
+    y = 0.6 * df["reg_score"] + 0.4 * df["surge_score"] + rng.normal(0, 0.02, size=40)
+
+    learner = MetaEnsembleLearner(model_dir=tmp_path, learner_type="blended")
+    learner.fit(df, y, alpha=1.0)
+    assert learner.is_fitted
+    assert not list(tmp_path.glob("*.pkl"))
+
+    reloaded = MetaEnsembleLearner(model_dir=tmp_path, learner_type="ridge")
+    assert reloaded.is_fitted
+    np.testing.assert_allclose(learner.predict(df), reloaded.predict(df), atol=1e-6)
+
+    # Path traversal in lgbm_model_file is ignored safely
+    meta_json = learner.model_path
+    assert meta_json.exists()
+    data = json.loads(meta_json.read_text(encoding="utf-8"))
+    data["lgbm_model_file"] = "../../outside.txt"
+    meta_json.write_text(json.dumps(data), encoding="utf-8")
+    safe_reload = MetaEnsembleLearner(model_dir=tmp_path)
+    assert safe_reload._lgbm_model is None
+
+
+def test_duckdb_engine_rejects_sql_injection_identifiers():
+    eng = DuckDBAnalyticalEngine(db_path=":memory:")
+    df = pd.DataFrame({"market": ["KOSPI", "SP500"], "score": [0.9, 0.8]})
+    with pytest.raises(ValueError, match="Invalid SQL identifier"):
+        eng.query_top_n_ranked(df, partition_col="market; DROP TABLE x")
+    with pytest.raises(ValueError, match="Unsafe SQL tokens"):
+        eng.query_parquet_lakehouse("dummy.parquet", where_clause="1=1; DROP TABLE y")
+    ranked = eng.query_top_n_ranked(df, top_n=1, return_format="pandas")
+    assert len(ranked) == 2
+    eng.close()
+
+
+def test_run_orchestrator_uses_no_shell_true():
+    src_text = (ROOT / "src" / "run_orchestrator.py").read_text(encoding="utf-8")
+    assert "shell=True" not in src_text
+    assert "shell=False" in src_text
+
+
+def test_realtime_feature_store_parameterized_market_query(tmp_path):
+    from src.data_layer.realtime_feature_store import MarketTick, RealTimeFeatureStore
+
+    store = RealTimeFeatureStore(lakehouse_dir=tmp_path)
+    store.update_tick(MarketTick(symbol="005930", timestamp_ns=1_000_000, price=70000.0, volume=100.0, market="KOSPI"))
+    # Adversarial SQL-like market string returns None cleanly instead of raising parser error
+    assert store.flush_to_lakehouse("KOSPI' OR '1'='1", "2026-12-20") is None
+    out = store.flush_to_lakehouse("KOSPI", "2026-12-20")
+    assert out is not None and out.exists()
+
+
+def test_generate_report_history_escapes_html(tmp_path):
+    from src.generate_report import build_history_section
+
+    db_path = tmp_path / "market_indicators.db"
+    with sqlite3.connect(db_path) as conn:
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS pipeline_run_history ("
+            "run_id TEXT, run_date TEXT, start_time TEXT, end_time TEXT, "
+            "status TEXT, trigger_type TEXT, git_sha TEXT, markets_processed TEXT, "
+            "total_symbols INT, duration_seconds REAL, regime_detected TEXT)"
+        )
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS ensemble_prediction_history ("
+            "date TEXT, symbol TEXT, ensemble_score REAL, run_id TEXT)"
+        )
+        conn.execute(
+            "INSERT INTO pipeline_run_history VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            ("<script>alert(1)</script>", "2026-12-20", "2026-12-20T09:00:00", "2026-12-20T09:05:00",
+             "SUCCESS", "manual<img src=x>", "abc1234", "ALL", 10, 300.0, "<b>BULL</b>"),
+        )
+        conn.commit()
+
+    html_out = build_history_section(tmp_path)
+    assert "<script>alert(1)</script>" not in html_out
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html_out
+    assert "<img src=x>" not in html_out
+
+
+def test_web_api_health_uses_timezone_aware_utc():
+    src_text = (ROOT / "src" / "web" / "api.py").read_text(encoding="utf-8")
+    assert "utcnow" not in src_text
+    assert "timezone.utc" in src_text

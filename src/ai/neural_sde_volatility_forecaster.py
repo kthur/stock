@@ -41,7 +41,7 @@ import math
 import sys
 import time
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
@@ -590,9 +590,9 @@ if _TORCH_AVAILABLE:
     class TorchNeuralSDEModel(nn.Module):
         """
         Lightweight Neural SDE Network parametrization:
-        - Drift network \mu(X_t, t) = -\kappa (X_t - \bar{X}) + c \tanh(W_\mu X_t)
-        - Diffusion network \sigma(X_t, t) = \sigma_floor + Softplus(b_\sigma - \beta_lev X_t)
-        - Jump intensity network \lambda(X_t) = \lambda_min + Softplus(b_\lambda + \gamma |X_t|)
+        - Drift network \\mu(X_t, t) = -\\kappa (X_t - \bar{X}) + c \tanh(W_\\mu X_t)
+        - Diffusion network \\sigma(X_t, t) = \\sigma_floor + Softplus(b_\\sigma - \beta_lev X_t)
+        - Jump intensity network \\lambda(X_t) = \\lambda_min + Softplus(b_\\lambda + \\gamma |X_t|)
         """
         def __init__(self, hidden_dim: int = 64, vol_floor: float = VOLATILITY_FLOOR) -> None:
             super().__init__()
@@ -880,7 +880,7 @@ class NeuralSDEVolatilityForecaster:
         seed: Optional[int] = None,
         zero_drift: bool = False,
     ) -> np.ndarray:
-        """
+        r"""
         Simulates trajectories via Euler-Maruyama discretization with Poisson jumps:
             X_{t+\Delta t} = X_t + \mu \Delta t + \sigma \sqrt{\Delta t} Z + J * 1_{U < \lambda \Delta t}
         """

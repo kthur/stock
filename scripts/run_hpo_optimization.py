@@ -1,6 +1,5 @@
 import sys
 import os
-from pathlib import Path
 import logging
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -18,12 +17,12 @@ def main():
     registry.auto_discover()
     all_strategies = registry.get_all_ids()
     logger.info(f"Registered strategies count: {len(all_strategies)}: {all_strategies}")
-    
+
     tuner = OptunaStrategyTuner()
-    
+
     # Run full optimization across all 31 strategies and 6 regimes
     tuned_params = tuner.tune_all(n_trials=15)
-    
+
     logger.info("Optuna HPO Optimization Complete!")
     logger.info(f"Tuned 2D Regimes: {list(tuned_params.get('regime_2d_weights', {}).keys())}")
     logger.info(f"Parameters saved to: {tuner.params_file}")

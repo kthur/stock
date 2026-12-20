@@ -26,11 +26,10 @@ import os
 import sys
 import json
 import time
-import math
 import hashlib
 import datetime
 from pathlib import Path
-from typing import Dict, Any, List
+from typing import Dict, Any
 
 # Ensure roots are on sys.path robustly
 SCRIPT_PATH = Path(__file__).resolve()
@@ -61,13 +60,11 @@ from src.ai.mfdfa_singularity_alpha_engine import (
 )
 from src.risk.riemannian_manifold_portfolio_allocator import (
     RiemannianManifoldPortfolioAllocator,
-    RiemannianAllocatorConfig,
 )
 from src.broker.ebpf_xdp_order_router import (
     EBPFXDPOrderRouter,
     XDPSide,
     XDPOrderType,
-    XDPTIF,
 )
 
 MARKET_DATA = {

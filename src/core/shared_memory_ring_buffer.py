@@ -42,7 +42,6 @@ import logging
 import mmap
 import os
 import struct
-import sys
 import tempfile
 import time
 from contextlib import contextmanager

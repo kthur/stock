@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from .base_strategy import BaseStrategyEngine, ScoreDataFrame, make_score_dataframe
+from .base_strategy import BaseStrategyEngine, make_score_dataframe
 from src.core.strategy_registry import register_strategy, StrategyMeta
 from .essvi_greeks import (
     compute_svi_jw_total_variance,
@@ -25,7 +25,6 @@ from .essvi_greeks import (
     compute_ninth_order_black_scholes_greeks,
     calculate_tenth_order_surface_skew,
     calculate_ninth_order_surface_skew,
-    NinthOrderSABReSSVIAccelerator,
 )
 
 logger = logging.getLogger(__name__)

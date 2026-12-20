@@ -14,10 +14,29 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import threading
 from pathlib import Path
-from typing import Dict, List, Optional, Union, Any
+from typing import List, Optional, Union, Any
 import pandas as pd
+
+_SQL_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_TOLERANCE_INTERVAL_RE = re.compile(r"^INTERVAL\s+[0-9]+(?:\.[0-9]+)?\s+(?:SECOND|MINUTE|HOUR|DAY|MILLISECOND|MICROSECOND)S?$", re.IGNORECASE)
+
+
+def _validate_sql_ident(name: str) -> str:
+    """Validate SQL column/partition identifiers before query composition."""
+    if not isinstance(name, str) or not _SQL_IDENT_RE.fullmatch(name):
+        raise ValueError(f"Invalid SQL identifier: {name!r}")
+    return name
+
+
+def _validate_tolerance_interval(interval: str) -> str:
+    """Validate DuckDB INTERVAL literals against strict whitelist pattern."""
+    cleaned = interval.strip()
+    if not _TOLERANCE_INTERVAL_RE.fullmatch(cleaned):
+        raise ValueError(f"Invalid SQL interval expression: {interval!r}")
+    return cleaned
 
 try:
     import duckdb
@@ -55,7 +74,7 @@ class DuckDBAnalyticalEngine:
         self.db_path = db_path
         self.threads = threads or os.cpu_count() or 4
         self._lock = threading.Lock()
-        
+
         if not _DUCKDB_AVAILABLE:
             logger.warning("DuckDBAnalyticalEngine: duckdb package not available.")
             self.conn = None
@@ -145,24 +164,19 @@ class DuckDBAnalyticalEngine:
         Executes an exact Point-In-Time AS-OF Join between trades and quotes,
         strictly preventing any lookahead bias (trade_time >= quote_time).
         """
+        sym_col = _validate_sql_ident(symbol_col)
+        t_col = _validate_sql_ident(trade_time_col)
+        q_col = _validate_sql_ident(quote_time_col)
+
         self.register_dataframe("_t_trades", trades_df)
         self.register_dataframe("_t_quotes", quotes_df)
 
         tolerance_filter = ""
         if tolerance_interval:
-            tolerance_filter = f"AND t.{trade_time_col} - q.{quote_time_col} <= {tolerance_interval}"
+            safe_interval = _validate_tolerance_interval(tolerance_interval)
+            tolerance_filter = f"AND t.{t_col} - q.{q_col} <= {safe_interval}"
 
-        sql = f"""
-        SELECT 
-            t.*,
-            q.* EXCLUDE ({symbol_col})
-        FROM _t_trades t
-        ASOF JOIN _t_quotes q
-            ON t.{symbol_col} = q.{symbol_col}
-            AND t.{trade_time_col} >= q.{quote_time_col}
-            {tolerance_filter}
-        ORDER BY t.{trade_time_col}
-        """
+        sql = f"SELECT t.*, q.* EXCLUDE ({sym_col}) FROM _t_trades t ASOF JOIN _t_quotes q ON t.{sym_col} = q.{sym_col} AND t.{t_col} >= q.{q_col} {tolerance_filter} ORDER BY t.{t_col}"  # nosec B608 - validated SQL identifiers
         try:
             res = self.execute_query(sql, return_format=return_format)
             return res
@@ -179,19 +193,11 @@ class DuckDBAnalyticalEngine:
         return_format: str = "polars",
     ) -> Union[pl.DataFrame, pd.DataFrame]:
         """Calculates multi-market summary statistics (count, median price, total volume) via SQL."""
+        m_col = _validate_sql_ident(market_col)
+        p_col = _validate_sql_ident(price_col)
+        v_col = _validate_sql_ident(volume_col)
         self.register_dataframe("_t_cs_data", df)
-        sql = f"""
-        SELECT 
-            {market_col},
-            COUNT(*) as symbol_count,
-            AVG({price_col}) as avg_price,
-            MEDIAN({price_col}) as median_price,
-            SUM({volume_col}) as total_volume,
-            AVG({volume_col}) as avg_volume
-        FROM _t_cs_data
-        GROUP BY {market_col}
-        ORDER BY symbol_count DESC
-        """
+        sql = f"SELECT {m_col}, COUNT(*) as symbol_count, AVG({p_col}) as avg_price, MEDIAN({p_col}) as median_price, SUM({v_col}) as total_volume, AVG({v_col}) as avg_volume FROM _t_cs_data GROUP BY {m_col} ORDER BY symbol_count DESC"  # nosec B608 - validated SQL identifiers
         try:
             return self.execute_query(sql, return_format=return_format)
         finally:
@@ -207,22 +213,14 @@ class DuckDBAnalyticalEngine:
         return_format: str = "polars",
     ) -> Union[pl.DataFrame, pd.DataFrame]:
         """Extracts top N assets per market/sector partition using SQL window functions."""
+        part_col = _validate_sql_ident(partition_col)
+        ord_col = _validate_sql_ident(order_col)
+        limit_n = max(1, int(top_n))
         self.register_dataframe("_t_ranked", df)
         sort_dir = "ASC" if ascending else "DESC"
-        sql = f"""
-        WITH ranked AS (
-            SELECT *,
-                ROW_NUMBER() OVER (PARTITION BY {partition_col} ORDER BY {order_col} {sort_dir}) as __rank__
-            FROM _t_ranked
-            WHERE {order_col} IS NOT NULL
-        )
-        SELECT * EXCLUDE (__rank__)
-        FROM ranked
-        WHERE __rank__ <= {top_n}
-        ORDER BY {partition_col}, __rank__
-        """
+        sql = f"WITH ranked AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY {part_col} ORDER BY {ord_col} {sort_dir}) as __rank__ FROM _t_ranked WHERE {ord_col} IS NOT NULL) SELECT * EXCLUDE (__rank__) FROM ranked WHERE __rank__ <= ? ORDER BY {part_col}, __rank__"  # nosec B608 - validated identifiers and parameterized limit
         try:
-            return self.execute_query(sql, return_format=return_format)
+            return self.execute_query(sql, params=[limit_n], return_format=return_format)
         finally:
             self.unregister_view("_t_ranked")
 
@@ -271,15 +269,13 @@ class DuckDBAnalyticalEngine:
         """
         Directly queries Parquet Lakehouse files with predicate and projection pushdown.
         """
-        path_str = str(parquet_glob_or_path).replace("\\", "/")
-        col_str = ", ".join(columns) if columns else "*"
+        path_str = str(parquet_glob_or_path).replace("\\", "/").replace("'", "''")
+        col_str = ", ".join(_validate_sql_ident(c) for c in columns) if columns else "*"
+        if where_clause and any(tok in where_clause for tok in (";", "--", "/*", "*/")):
+            raise ValueError("Unsafe SQL tokens detected in where_clause")
         where_str = f"WHERE {where_clause}" if where_clause else ""
 
-        sql = f"""
-        SELECT {col_str}
-        FROM read_parquet('{path_str}')
-        {where_str}
-        """
+        sql = f"SELECT {col_str} FROM read_parquet('{path_str}') {where_str}"  # nosec B608 - validated cols/path
         return self.execute_query(sql, return_format=return_format)
 
     def close(self) -> None:

@@ -24,7 +24,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 from enum import IntEnum
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -247,10 +247,10 @@ class DarkPoolLiquiditySeeker:
     ) -> None:
         self.market = market.upper()
         self.symbol = symbol.upper()
-        
+
         # Load empirical market defaults
         profile = MARKET_DARKPOOL_PROFILES.get(self.market, MARKET_DARKPOOL_PROFILES["SP500"])
-        
+
         # Build configuration starting with dataclass defaults
         merged_params: Dict[str, Any] = dict(DarkPoolSeekerConfig().__dict__)
         merged_params["market"] = self.market
@@ -266,7 +266,7 @@ class DarkPoolLiquiditySeeker:
 
         self.config = DarkPoolSeekerConfig(**merged_params)
         self.rng = np.random.default_rng(self.config.random_seed)
-        
+
         # Telemetry counters
         self.telemetry = DarkPoolTelemetrySummary()
         self.total_orders_handled: int = 0
@@ -296,16 +296,16 @@ class DarkPoolLiquiditySeeker:
         """
         qty = max(1, int(order_quantity))
         p = max(1e-4, float(mid_price))
-        
+
         notional_shares = math.ceil(self.config.min_meq_notional / p)
         ratio_shares = round(self.config.meq_ratio * qty)
-        
+
         meq = max(self.config.min_execution_quantity, ratio_shares, notional_shares)
-        
+
         # Terminal tranche bypass: if remaining order is smaller than standard MEQ, adapt
         if is_terminal_order and qty < meq:
             meq = min(qty, meq)
-            
+
         return max(1, int(meq))
 
     def evaluate_meq(
@@ -335,7 +335,7 @@ class DarkPoolLiquiditySeeker:
         """
         q_parent = max(1, int(parent_quantity))
         q_rem = q_parent if remaining_quantity is None else max(1, int(remaining_quantity))
-        
+
         if not self.config.enable_anti_gaming:
             # Deterministic mid-point slice
             slice_pct = (self.config.probe_slice_min_pct + self.config.probe_slice_max_pct) / 2.0
@@ -349,9 +349,9 @@ class DarkPoolLiquiditySeeker:
             self.config.probe_slice_min_pct,
             min(self.config.probe_slice_max_pct, base_slice_pct + jitter),
         )
-        
+
         raw_probe_qty = max(1, round(q_parent * noisy_slice_pct))
-        
+
         # Enforce dynamic MEQ lower bound for probe
         meq = self.calculate_meq(raw_probe_qty, mid_price, is_terminal_order=(q_rem <= raw_probe_qty))
         probe_qty = max(raw_probe_qty, meq)
@@ -391,7 +391,7 @@ class DarkPoolLiquiditySeeker:
         qty = max(1, int(quantity))
         bid = float(bbo_bid)
         ask = float(bbo_ask)
-        
+
         if bid > ask:
             # Crossed book safety: normalize
             bid, ask = ask, bid
@@ -566,7 +566,7 @@ class DarkPoolLiquiditySeeker:
             contra_rem = max(0, contra_rem - ping_result.filled_quantity)
             rem_dark = max(0, rem_dark - ping_result.filled_quantity)
             total_pi_usd += ping_result.price_improvement_usd
-            
+
             # --- STEP 2: WALK IN PHASE ---
             # Expand allocation up to max_dark_ratio
             current_phase = WalkPhase.WALK_IN
@@ -578,7 +578,7 @@ class DarkPoolLiquiditySeeker:
             while rem_dark > 0 and contra_rem > 0 and filled_dark < total_qty:
                 chunk_qty = min(rem_dark, total_qty - filled_dark, max(probe_qty * 2, self.calculate_meq(rem_dark, mid)))
                 chunk_meq = self.calculate_meq(chunk_qty, mid, is_terminal_order=(chunk_qty >= rem_dark))
-                
+
                 sweep_result = self.execute_ioc_midpoint_sweep(
                     symbol=sym,
                     side=sd,

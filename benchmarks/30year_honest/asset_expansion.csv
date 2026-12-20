@@ -1,0 +1,13 @@
+variant,period,cagr_pct,sharpe_ratio,max_drawdown_pct,annualized_volatility_pct,annualized_turnover,total_friction_bps
+baseline_18,full,9.09,0.59,-22.5,12.68,2.27,5810.9
+baseline_18,late,5.8,0.36,-22.88,12.04,2.63,2769.7
+plus_GOLD,full,7.94,0.52,-21.63,12.43,2.4,5804.9
+plus_GOLD,late,6.15,0.39,-18.2,11.88,2.71,2815.9
+plus_IEF,full,8.71,0.57,-20.77,12.38,2.39,5712.7
+plus_IEF,late,6.88,0.45,-15.08,11.78,2.72,2703.3
+plus_TLT,full,8.05,0.52,-19.97,12.42,2.4,5722.1
+plus_TLT,late,5.55,0.35,-17.87,11.81,2.71,2690.5
+plus_GOLD_IEF,full,8.46,0.56,-20.84,12.31,2.49,5819.7
+plus_GOLD_IEF,late,7.14,0.48,-14.56,11.68,2.84,2830.7
+plus_GOLD_TLT,full,8.05,0.53,-19.68,12.36,2.5,5853.5
+plus_GOLD_TLT,late,6.22,0.4,-17.43,11.72,2.82,2796.9

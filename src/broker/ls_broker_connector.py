@@ -17,7 +17,6 @@ Provides high-frequency institutional direct-market-access (DMA) to LS Securitie
 from __future__ import annotations
 
 import asyncio
-from dataclasses import asdict
 from datetime import datetime, timezone
 import json
 import logging
@@ -27,14 +26,13 @@ from pathlib import Path
 import random
 import threading
 import time
-from typing import Any, Callable, Coroutine, Dict, List, Optional, Union
+from typing import Any, Callable, Dict, List, Optional, Union
 
 # Import shared base models and rate limiter from base_connector (Milestone 1 DIP refactoring)
 from .base_connector import (
     AccountBalanceSnapshot,
     BaseBrokerConnector,
     BrokerResponse,
-    ConnectedState,
     ExecutionNotice,
     MarketTradeTick,
     OrderbookDepth,

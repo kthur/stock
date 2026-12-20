@@ -57,8 +57,8 @@ def is_process_running(pid: int) -> bool:
     if is_active:
         try:
             output = subprocess.check_output(
-                f'tasklist /FI "PID eq {pid}" /NH',
-                shell=True,
+                ["tasklist", "/FI", f"PID eq {int(pid)}", "/NH"],
+                shell=False,
                 text=True,
                 stderr=subprocess.DEVNULL
             )

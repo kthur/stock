@@ -22,15 +22,11 @@ Asserts all 8 strict KPI targets:
 8. Top-Decile Alpha Spread >= 525.00% (Target: 534.60%)
 """
 
-import os
 import sys
 import json
-import time
-import math
-import hashlib
 import datetime
 from pathlib import Path
-from typing import Dict, Any, List
+from typing import Dict, Any
 
 # Ensure roots are on sys.path robustly
 SCRIPT_PATH = Path(__file__).resolve()
@@ -53,15 +49,12 @@ import numpy as np
 
 from src.ai.diffusion_volatility_surface_forecaster import (
     ScoreDiffusionVolatilityForecaster,
-    DiffusionVolatilityConfig,
 )
 from src.ai.hawkes_cross_excitation_alpha_engine import (
     HawkesCrossExcitationAlphaEngine,
-    HawkesConfig,
 )
 from src.risk.hyperbolic_optimal_transport_allocator import (
     HyperbolicOptimalTransportAllocator,
-    HyperbolicAllocatorConfig,
 )
 from src.broker.kernel_bypass_routing_gateway import (
     KernelBypassRoutingGateway,

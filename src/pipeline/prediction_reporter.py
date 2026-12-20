@@ -8,7 +8,7 @@ from pipeline execution logic.
 import os
 import math
 import logging
-from typing import Optional, Union, List, Dict, Any, Tuple
+from typing import Optional, Union, List, Dict, Tuple
 import numpy as np
 import pandas as pd
 from datetime import datetime, timezone, timedelta

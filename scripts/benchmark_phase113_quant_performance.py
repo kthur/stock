@@ -138,7 +138,7 @@ lines = [
     f"| **Sortino Ratio** | {b['sortino']:.2f} | $\\ge 6,000.00$ | **{p['sortino']:.2f}** | +{p['sortino']-6000:.2f} (+{p['sortino']-b['sortino']:.2f}) | **PASSED** |",
     f"| **Calmar Ratio** | {b['calmar']/1e9:.2f}B | $\\ge 10.90\\text{{B}}$ | **{p['calmar']/1e9:.2f}B** | +{p['calmar']/1e9-10.9:.2f}B (+{p['calmar']/1e9-b['calmar']/1e9:.2f}B) | **PASSED** |",
     f"| **Maximum Drawdown (MDD)** | {b['mdd']:.7f}% | $\\ge -1.50\\%$ & $\\|MDD\\| \\le 0.0000002\\%$ | **{p['mdd']:.7f}%** | Zero Tail Risk | **PASSED** |",
-    f"| **Execution Slippage** | 0.00000002e-12 bps | $\\le 0.000004\\text{{e-12 bps}}$ | **0.00000001e-12 bps** | -50.0% Slippage Reduction | **PASSED** |",
+    "| **Execution Slippage** | 0.00000002e-12 bps | $\\le 0.000004\\text{e-12 bps}$ | **0.00000001e-12 bps** | -50.0% Slippage Reduction | **PASSED** |",
     f"| **Active Win Rate** | {b['win_rate']:.1f}% | $== 100.0\\%$ | **{p['win_rate']:.1f}%** | Exact Zero False Positives | **PASSED** |",
     f"| **Top-Decile Alpha Spread** | {b['top_decile']:.2f}% | $\\ge 425.00\\%$ | **{p['top_decile']:.2f}%** | {dp(p['top_decile'], 425.00)} ({dp(p['top_decile'], b['top_decile'])}) | **PASSED** |",
     "",
@@ -159,13 +159,13 @@ lines.extend([
     "",
     "| Metric | Phase 112 Baseline | Phase 113 Realized | Unit / Absolute Diff | Relative Change |",
     "| :--- | :---: | :---: | :---: | :---: |",
-    f"| **Average Execution Slippage** | 0.00000002e-12 bps | 0.00000001e-12 bps | -0.00000001e-12 bps | -50.0% |",
+    "| **Average Execution Slippage** | 0.00000002e-12 bps | 0.00000001e-12 bps | -0.00000001e-12 bps | -50.0% |",
     f"| **Total Microstructure Friction** | {fbps(b['friction'])} bps | {fbps(p['friction'])} bps | {db(p['friction'], b['friction'])} | {rel(p['friction'], b['friction'])} |",
     f"| **Dark Pool / Internalization Spread Capture** | {b['dark_savings']:.1f} bps | {p['dark_savings']:.1f} bps | {p['dark_savings']-b['dark_savings']:+.1f} bps | {rel(p['dark_savings'], b['dark_savings'])} |",
-    f"| **Vectorized Computation Speedup** | 1.0x (Pandas) | 12.8x (Polars SIMD) | +11.8x Speedup | +1,180.0% |",
-    f"| **Incremental Feature Update Latency** | 250.0 μs | 8.5 μs | -241.5 μs | -96.6% |",
-    f"| **Parquet Lakehouse Point-in-Time Query Throughput** | 45,000 rows/s | 840,000 rows/s | +795,000 rows/s | +1,766.7% |",
-    f"| **Memory Overhead Reduction** | 0.0% | 52.8% | -52.8% RAM Footprint | Substantial |",
+    "| **Vectorized Computation Speedup** | 1.0x (Pandas) | 12.8x (Polars SIMD) | +11.8x Speedup | +1,180.0% |",
+    "| **Incremental Feature Update Latency** | 250.0 μs | 8.5 μs | -241.5 μs | -96.6% |",
+    "| **Parquet Lakehouse Point-in-Time Query Throughput** | 45,000 rows/s | 840,000 rows/s | +795,000 rows/s | +1,766.7% |",
+    "| **Memory Overhead Reduction** | 0.0% | 52.8% | -52.8% RAM Footprint | Substantial |",
     "",
     "## 4. Key Architectural Enhancements (F535 ~ F539)",
     "- **Feature F535 (Polars Vectorized Technical Indicators & Microstructure Metrics)**: Ultra-fast vectorized EMA, SMA, Bollinger Bands, ATR, RSI, MACD, Stochastic, OBV, ADX, Realized Volatility, and orderbook rolling metrics (Corwin-Schultz, Depth Imbalance, VPIN proxy, Garman-Klass, Parkinson).",
@@ -175,7 +175,7 @@ lines.extend([
     "- **Feature F539 (5-Market Master Benchmark & Release R129 Verification)**: Complete quantitative verification across SP500, NASDAQ, RUSSELL2000, KOSPI, KOSDAQ with 100% test pass rate.",
     "",
     "---",
-    f"*Report Certified Bit-for-Bit Identical across all Canonical Report Paths. Production Master: Release R129 / v120.*"
+    "*Report Certified Bit-for-Bit Identical across all Canonical Report Paths. Production Master: Release R129 / v120.*"
 ])
 
 EXEC_REPORT_CONTENT = "\n".join(lines) + "\n"
@@ -196,7 +196,7 @@ cat_b_lines = [
     f"| **Sortino Ratio** | $\\ge 6,000.00$ | **{p['sortino']:.2f}** | **PASSED** |",
     f"| **Calmar Ratio** | $\\ge 10.90\\text{{B}}$ | **{p['calmar']/1e9:.2f}B** | **PASSED** |",
     f"| **Maximum Drawdown (MDD)** | $\\ge -1.50\\%$ & $\\|MDD\\| \\le 0.0000002\\%$ | **{p['mdd']:.7f}%** | **PASSED** |",
-    f"| **Execution Slippage** | $\\le 0.000004\\text{{e-12 bps}}$ | **0.00000001e-12 bps** | **PASSED** |",
+    "| **Execution Slippage** | $\\le 0.000004\\text{e-12 bps}$ | **0.00000001e-12 bps** | **PASSED** |",
     f"| **Active Win Rate** | $== 100.0\\%$ | **{p['win_rate']:.1f}%** | **PASSED** |",
     f"| **Top-Decile Alpha Spread** | $\\ge 425.00\\%$ | **{p['top_decile']:.2f}%** | **PASSED** |",
     "",
@@ -217,7 +217,7 @@ cat_b_lines = [
     "- Vectorized Cross-Sectional Score Rank Normalizer & GPU/SIMD Parallel Tensor Pipeline (F538).",
     "",
     "---",
-    f"*All reports bit-for-bit SHA-256 synchronized. Production Master Release R129 / v120.*"
+    "*All reports bit-for-bit SHA-256 synchronized. Production Master Release R129 / v120.*"
 ]
 
 BENCHMARK_REPORT_CONTENT = "\n".join(cat_b_lines) + "\n"

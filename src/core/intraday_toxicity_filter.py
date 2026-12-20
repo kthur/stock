@@ -11,10 +11,10 @@ Integrates into OMS (Safety Gate 7.8) and SmartOrderRouter (quote shading & dark
 from __future__ import annotations
 
 import collections
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 import logging
 import math
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 

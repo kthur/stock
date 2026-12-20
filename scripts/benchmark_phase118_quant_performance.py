@@ -26,11 +26,10 @@ import os
 import sys
 import json
 import time
-import math
 import hashlib
 import datetime
 from pathlib import Path
-from typing import Dict, Any, List
+from typing import Dict, Any
 
 # Ensure roots are on sys.path robustly
 SCRIPT_PATH = Path(__file__).resolve()
@@ -53,8 +52,6 @@ import numpy as np
 
 from src.core.simd_lob_matching_core import (
     SIMDLOBMatchingCore,
-    OrderSide as SIMDOrderSide,
-    OrderType as SIMDOrderType,
 )
 from src.ai.neural_sde_volatility_forecaster import (
     NeuralSDEVolatilityForecaster,
@@ -181,7 +178,7 @@ def run_live_phase118_simulation() -> Dict[str, Any]:
     """
     results = {}
     markets = ["KOSPI", "KOSDAQ", "SP500", "NASDAQ", "RUSSELL2000"]
-    
+
     for m in markets:
         # F560: Ultra-Low Latency SIMD/AVX2 Vectorized Zero-Copy LOB Matching Core
         simd_core = SIMDLOBMatchingCore(symbol=f"{m}_CORE")

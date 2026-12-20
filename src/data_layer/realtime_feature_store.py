@@ -14,12 +14,10 @@ from __future__ import annotations
 
 import collections
 import dataclasses
-import datetime
 import logging
 import threading
-import time
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple, Union, Any
+from typing import Dict, List, Optional, Union, Any
 import numpy as np
 import pandas as pd
 
@@ -63,31 +61,31 @@ class SymbolRollingState:
     symbol: str
     last_timestamp_ns: int = 0
     count: int = 0
-    
+
     # Welford algorithm state for price
     mean_price: float = 0.0
     m2_price: float = 0.0
-    
+
     # Cumulative VWAP state
     cum_pv: float = 0.0
     cum_vol: float = 0.0
-    
+
     # Incremental EMAs (span=5, 20, 60)
     ema_5: float = 0.0
     ema_20: float = 0.0
     ema_60: float = 0.0
-    
+
     # Incremental True Range & ATR
     prev_close: float = 0.0
     atr_14: float = 0.0
-    
+
     # Order Flow Imbalance
     cum_ofi: float = 0.0
-    
+
     # Microstructure
     last_price: float = 0.0
     last_volume: float = 0.0
-    
+
     # Recent history deque (max 200 ticks for rolling min/max and windowed quantiles)
     tick_history: collections.deque = dataclasses.field(default_factory=lambda: collections.deque(maxlen=200))
 
@@ -108,12 +106,12 @@ class RealTimeFeatureStore:
         self.lakehouse_dir.mkdir(parents=True, exist_ok=True)
         self.max_watermark_delay_ms = max_watermark_delay_ms
         self.enable_duckdb_l2 = enable_duckdb_l2 and _DUCKDB_AVAILABLE
-        
+
         # Symbol -> SymbolRollingState
         self._states: Dict[str, SymbolRollingState] = {}
         self._locks: Dict[str, threading.RLock] = {}
         self._global_lock = threading.RLock()
-        
+
         # L2 DuckDB in-memory table
         self._duckdb_conn = None
         if self.enable_duckdb_l2:
@@ -174,9 +172,9 @@ class RealTimeFeatureStore:
         with lock:
             if tick.symbol not in self._states:
                 self._states[tick.symbol] = SymbolRollingState(symbol=tick.symbol)
-            
+
             st = self._states[tick.symbol]
-            
+
             # Point-in-time check: reject out-of-order ticks exceeding watermark delay
             if st.last_timestamp_ns > 0:
                 time_diff_ms = (st.last_timestamp_ns - tick.timestamp_ns) / 1e6
@@ -313,7 +311,10 @@ class RealTimeFeatureStore:
             return out_path
 
         try:
-            rel = self._duckdb_conn.execute(f"SELECT * FROM realtime_features WHERE market = '{market}'")
+            rel = self._duckdb_conn.execute(
+                "SELECT * FROM realtime_features WHERE market = ?",
+                [market],
+            )
             arrow_tbl = rel.arrow()
             if hasattr(arrow_tbl, "read_all"):
                 arrow_tbl = arrow_tbl.read_all()

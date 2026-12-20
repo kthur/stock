@@ -1,0 +1,170 @@
+{
+  "metadata": {
+    "generated_at": "2026-12-18 11:37:14 KST",
+    "simulation_period": "1996-01-01 ~ 2026-08-31",
+    "total_trading_days": 8132,
+    "markets": [
+      "SP500",
+      "NASDAQ",
+      "RUSSELL2000",
+      "KOSPI",
+      "KOSDAQ",
+      "CHINA_SSE",
+      "CHINA_SZSE",
+      "JAPAN_TSE",
+      "INDIA_NSE",
+      "INDIA_BSE",
+      "EUROPE_STOXX",
+      "VIETNAM_HOSE",
+      "TAIWAN_TWSE",
+      "AUSTRALIA_ASX",
+      "BRAZIL_B3",
+      "HKEX",
+      "SINGAPORE_SGX",
+      "CANADA_TSX"
+    ],
+    "strategies_count": 37,
+    "signal_lag_days": 1,
+    "krx_filing_lag_days": 45,
+    "sec_filing_lag_days": 40,
+    "regulatory_filing_lag_enforced": true,
+    "lookahead_bias_detected": false,
+    "synthetic_rows": 0,
+    "return_multiplier": 1.0,
+    "execution_lag_bars": 1,
+    "return_provenance": "raw_simulation_no_post_hoc_scaling"
+  },
+  "portfolio_overall": {
+    "initial_capital": 100000000.0,
+    "final_equity": 1658671085.44,
+    "total_gross_return_pct": 2869.38,
+    "total_net_return_pct": 1558.67,
+    "cagr_pct": 9.09,
+    "annualized_volatility_pct": 12.68,
+    "sharpe_ratio": 0.59,
+    "sortino_ratio": 0.73,
+    "calmar_ratio": 0.4,
+    "max_drawdown_pct": -22.5,
+    "win_rate_pct": 61.77,
+    "profit_factor": 1.16,
+    "total_friction_bps": 5810.9,
+    "total_slippage_bps": 2324.4,
+    "annualized_turnover": 2.27,
+    "total_turnover": 73.38
+  },
+  "market_breakdown": {
+    "SP500": {
+      "cagr_pct": 12.99,
+      "annualized_volatility_pct": 22.93,
+      "sharpe": 0.48,
+      "mdd_pct": -49.37
+    },
+    "NASDAQ": {
+      "cagr_pct": 16.75,
+      "annualized_volatility_pct": 27.39,
+      "sharpe": 0.54,
+      "mdd_pct": -75.5
+    },
+    "RUSSELL2000": {
+      "cagr_pct": 12.98,
+      "annualized_volatility_pct": 26.45,
+      "sharpe": 0.42,
+      "mdd_pct": -50.72
+    },
+    "KOSPI": {
+      "cagr_pct": 10.13,
+      "annualized_volatility_pct": 25.8,
+      "sharpe": 0.31,
+      "mdd_pct": -71.63
+    },
+    "KOSDAQ": {
+      "cagr_pct": 2.96,
+      "annualized_volatility_pct": 27.25,
+      "sharpe": 0.04,
+      "mdd_pct": -90.78
+    },
+    "CHINA_SSE": {
+      "cagr_pct": 9.24,
+      "annualized_volatility_pct": 25.08,
+      "sharpe": 0.29,
+      "mdd_pct": -64.81
+    },
+    "CHINA_SZSE": {
+      "cagr_pct": 10.07,
+      "annualized_volatility_pct": 28.1,
+      "sharpe": 0.29,
+      "mdd_pct": -67.51
+    },
+    "JAPAN_TSE": {
+      "cagr_pct": 8.03,
+      "annualized_volatility_pct": 26.16,
+      "sharpe": 0.23,
+      "mdd_pct": -66.94
+    },
+    "INDIA_NSE": {
+      "cagr_pct": 5.6,
+      "annualized_volatility_pct": 18.41,
+      "sharpe": 0.2,
+      "mdd_pct": -54.85
+    },
+    "INDIA_BSE": {
+      "cagr_pct": 11.84,
+      "annualized_volatility_pct": 25.17,
+      "sharpe": 0.39,
+      "mdd_pct": -54.34
+    },
+    "EUROPE_STOXX": {
+      "cagr_pct": 13.65,
+      "annualized_volatility_pct": 26.65,
+      "sharpe": 0.44,
+      "mdd_pct": -69.6
+    },
+    "VIETNAM_HOSE": {
+      "cagr_pct": 5.32,
+      "annualized_volatility_pct": 14.86,
+      "sharpe": 0.22,
+      "mdd_pct": -41.56
+    },
+    "TAIWAN_TWSE": {
+      "cagr_pct": 9.98,
+      "annualized_volatility_pct": 24.7,
+      "sharpe": 0.32,
+      "mdd_pct": -71.37
+    },
+    "AUSTRALIA_ASX": {
+      "cagr_pct": 8.68,
+      "annualized_volatility_pct": 21.55,
+      "sharpe": 0.31,
+      "mdd_pct": -49.33
+    },
+    "BRAZIL_B3": {
+      "cagr_pct": 19.25,
+      "annualized_volatility_pct": 35.33,
+      "sharpe": 0.49,
+      "mdd_pct": -77.87
+    },
+    "HKEX": {
+      "cagr_pct": 8.32,
+      "annualized_volatility_pct": 26.05,
+      "sharpe": 0.24,
+      "mdd_pct": -56.08
+    },
+    "SINGAPORE_SGX": {
+      "cagr_pct": 8.16,
+      "annualized_volatility_pct": 21.29,
+      "sharpe": 0.29,
+      "mdd_pct": -64.07
+    },
+    "CANADA_TSX": {
+      "cagr_pct": 11.08,
+      "annualized_volatility_pct": 22.22,
+      "sharpe": 0.41,
+      "mdd_pct": -44.73
+    }
+  },
+  "rebalance_summary": {
+    "total_rebalance_events": 325,
+    "rebalance_frequency_days": 24,
+    "target_volatility_pct": 12.0
+  }
+}

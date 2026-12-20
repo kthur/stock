@@ -22,13 +22,11 @@ from __future__ import annotations
 
 import collections
 import enum
-import math
 import struct
-import sys
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Set, Union
 
 # ---------------------------------------------------------------------------
 # Version & Module Metadata
@@ -313,7 +311,7 @@ class ProtocolAdapter:
         tags: List[str] = [
             "8=FIX.4.4",
             f"35={'D' if event.event_type == BridgeEventType.NEW_ORDER_REQ else 'F'}",
-            f"49=CLIENT",
+            "49=CLIENT",
             f"56={event.broker_id}",
             f"34={event.seq_num}",
             f"52={time.strftime('%Y%m%d-%H:%M:%S', time.gmtime(event.timestamp_ns / 1e9))}",

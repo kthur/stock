@@ -13,7 +13,7 @@ Key Capabilities:
 from __future__ import annotations
 
 import logging
-from typing import Dict, List, Optional, Union, Any
+from typing import List, Optional, Union
 import numpy as np
 import pandas as pd
 from scipy.special import erf
@@ -201,7 +201,7 @@ class VectorizedScoreNormalizer:
 
         eff_method = method or self.method
         res_df = df.copy()
-        
+
         # Verify valid strategy columns present in dataframe
         valid_cols = [c for c in strategy_cols if c in res_df.columns]
         if not valid_cols:

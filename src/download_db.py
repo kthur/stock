@@ -1,13 +1,11 @@
 import os
 import zipfile
 import io
-import urllib.request
-import urllib.error
 import urllib.parse
-import json
 import logging
 from pathlib import Path
 from dotenv import load_dotenv
+import requests
 
 # Set up logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -51,15 +49,17 @@ def download_github_databases():
     target_name = f"stock-databases-{target_market}" if target_market else "stock-databases"
 
     url = f"https://api.github.com/repos/{repo}/actions/artifacts?per_page=30"
-    req = urllib.request.Request(url)
-    req.add_header("Authorization", f"Bearer {token}")
-    req.add_header("Accept", "application/vnd.github+json")
-    req.add_header("X-GitHub-Api-Version", "2022-11-28")
-    req.add_header("User-Agent", "Python-urllib")
+    api_headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "Python-requests",
+    }
 
     try:
-        with urllib.request.urlopen(req) as response:
-            data = json.loads(response.read().decode('utf-8'))
+        api_resp = requests.get(url, headers=api_headers, timeout=30)
+        api_resp.raise_for_status()
+        data = api_resp.json()
 
         artifacts = data.get("artifacts", [])
         matched_artifact = None
@@ -89,32 +89,19 @@ def download_github_databases():
         #    which Azure rejects with 401. Fix: intercept the redirect, extract the
         #    Location URL, then download from the blob URL *without* Authorization.
         download_url = f"https://api.github.com/repos/{repo}/actions/artifacts/{artifact_id}/zip"
-
-        class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
-            """Capture the redirect Location header and do NOT follow it."""
-            def redirect_request(self, req, fp, code, msg, headers, newurl):
-                return None  # abort redirect chain
-
-        no_redirect_opener = urllib.request.build_opener(_NoRedirectHandler)
-        download_req = urllib.request.Request(download_url)
-        download_req.add_header("Authorization", f"Bearer {token}")
-        download_req.add_header("Accept", "application/vnd.github+json")
-        download_req.add_header("X-GitHub-Api-Version", "2022-11-28")
-        download_req.add_header("User-Agent", "Python-urllib")
-
         logger.info("Resolving artifact download URL...")
+        redir_resp = requests.get(download_url, headers=api_headers, timeout=30, allow_redirects=False)
         blob_url = None
-        try:
-            with no_redirect_opener.open(download_req) as response:
-                # No redirect occurred — use final URL as-is
-                blob_url = response.url
-        except urllib.error.HTTPError as e:
-            if e.code in (301, 302, 303, 307, 308) and "Location" in e.headers:
-                blob_url = e.headers["Location"]
-                parsed = urllib.parse.urlparse(blob_url)
-                logger.info(f"Redirect captured → blob host: {parsed.netloc}")
-            else:
-                raise
+        if redir_resp.status_code in (301, 302, 303, 307, 308) and "Location" in redir_resp.headers:
+            blob_url = redir_resp.headers["Location"]
+            parsed = urllib.parse.urlparse(blob_url)
+            if parsed.scheme != "https":
+                raise RuntimeError(f"Refusing non-HTTPS artifact redirect URL scheme: {parsed.scheme}")
+            logger.info(f"Redirect captured → blob host: {parsed.netloc}")
+        elif redir_resp.ok:
+            blob_url = redir_resp.url
+        else:
+            redir_resp.raise_for_status()
 
         if not blob_url:
             raise RuntimeError("Could not resolve artifact blob URL.")
@@ -122,10 +109,9 @@ def download_github_databases():
         # 3. Download the actual ZIP from the blob URL.
         #    No Authorization header — Azure Blob Storage rejects it with 401.
         logger.info("Downloading database artifact ZIP (this might take a few moments)...")
-        blob_req = urllib.request.Request(blob_url)
-        blob_req.add_header("User-Agent", "Python-urllib")
-        with urllib.request.urlopen(blob_req) as response:
-            zip_data = response.read()
+        blob_resp = requests.get(blob_url, headers={"User-Agent": "Python-requests"}, timeout=60)
+        blob_resp.raise_for_status()
+        zip_data = blob_resp.content
 
         # 4. Unzip the databases
         logger.info("Extracting database files...")

@@ -370,21 +370,21 @@ class GraphGrangerCausalityNetwork:
             data = X.values
         else:
             data = np.asarray(X, dtype=np.float64)
-        
+
         T, K = data.shape
         if T < lag + 5 or K < 2:
             return np.zeros((K, K), dtype=np.float64)
-        
+
         Y = data[lag:]
         X_lag = data[:-lag]
-        
+
         adj = np.zeros((K, K), dtype=np.float64)
         for i in range(K):
             y_i = Y[:, i]
             ridge = np.linalg.inv(X_lag.T @ X_lag + 1e-4 * np.eye(K)) @ (X_lag.T @ y_i)
             adj[i, :] = np.abs(ridge)
             adj[i, i] = 0.0
-        
+
         return adj
 
     def fit_renyi_transfer_entropy_network(

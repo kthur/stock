@@ -35,8 +35,6 @@ from src.execution.rl_execution_agent import (
     DistributionalSAC95QuantileCritic,
     DistributionalSAC95QuantileAgent,
     ExecutionState,
-    evaluate_execution_action_phase191,
-    compute_optimal_execution_slice_95quantile,
 )
 from src.core.fast_lob_engine import (
     ZeroCopyRingBuffer,
@@ -439,7 +437,7 @@ def verify_f936_latency_benchmark() -> Dict[str, Any]:
     print(f"  Mean read latency: {mean_read_lat:.3f} us, P95: {p95_read_lat:.3f} us")
     assert mean_read_lat < LATENCY_TARGET_US_PHASE191, f"Read latency exceeded {LATENCY_TARGET_US_PHASE191} us"
 
-    print(f"Latency target strictly met with massive safety headroom (PASS).")
+    print("Latency target strictly met with massive safety headroom (PASS).")
     return {
         "n_samples": n_samples,
         "mean_latency_us": mean_lat,

@@ -17,7 +17,7 @@ Phase 177 Release R179:
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 
@@ -257,7 +257,7 @@ def compute_orthogonalized_impulse_response(
     """
     K = sigma_cov.shape[0]
     p = len(A_matrices)
-    
+
     # Stable Cholesky factorization
     reg_cov = sigma_cov + np.eye(K) * ridge_eps
     try:
@@ -298,7 +298,7 @@ def compute_macro_impulse_response_tensor(
     """
     if macro_returns.ndim == 1:
         macro_returns = macro_returns.reshape(-1, 1)
-    
+
     A_mats, sigma_cov = fit_vector_autoregression(macro_returns, lags=lags)
     return compute_orthogonalized_impulse_response(A_mats, sigma_cov, horizons=horizons)
 
@@ -333,7 +333,7 @@ def project_sector_impulse_elasticity(
             macro_shocks = macro_shocks[:K]
 
     sector_trajectories: Dict[str, np.ndarray] = {}
-    
+
     for sector, betas in sector_betas.items():
         beta_vec = np.zeros(K, dtype=np.float64)
         for idx, factor in enumerate(factor_names):
@@ -349,7 +349,7 @@ def project_sector_impulse_elasticity(
             # Impulse impact on factor m at step tau: [Phi(tau) @ eps]
             factor_impacts = oirf_tensor[tau] @ macro_shocks
             trajectory[tau] = np.dot(beta_vec, factor_impacts)
-            
+
         sector_trajectories[sector] = trajectory
 
     return sector_trajectories
@@ -370,10 +370,10 @@ def compute_unpriced_macro_diffusion(
     H = len(expected_macro_trajectory)
     decay_weights = np.exp(-np.arange(H) / max(0.5, half_life))
     decay_weights /= np.sum(decay_weights)
-    
+
     expected_cum_impulse = np.sum(expected_macro_trajectory * decay_weights)
     gap = expected_cum_impulse - realized_sector_momentum
-    
+
     # Scale to standard alpha domain [-3.0, 3.0]
     score = np.clip(np.tanh(gap * 2.5) * 3.0, -3.0, 3.0)
     return float(score)
@@ -480,7 +480,7 @@ class CrossAssetTensorImpulseEngine(BaseStrategyEngine):
 
         symbols = df["symbol"].tolist()
         sectors = df["sector"].tolist() if "sector" in df.columns else ["Information Technology"] * len(symbols)
-        
+
         # Synthesize empirical historical macro factors if not passed in extra context
         # 8 factors over 60 steps for estimation
         np.random.seed(42)

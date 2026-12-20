@@ -26,11 +26,10 @@ import os
 import sys
 import json
 import time
-import math
 import hashlib
 import datetime
 from pathlib import Path
-from typing import Dict, Any, List
+from typing import Dict, Any
 
 # Ensure roots are on sys.path robustly
 SCRIPT_PATH = Path(__file__).resolve()
@@ -57,7 +56,6 @@ from src.ai.temporal_gat_lead_lag_forecaster import (
 )
 from src.risk.quantum_annealing_portfolio_optimizer import (
     QuantumAnnealingPortfolioOptimizer,
-    QuantumAnnealingConfig,
 )
 from src.execution.adaptive_iceberg_pegged_router import (
     AdaptiveIcebergPeggedRouter,

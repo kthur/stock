@@ -930,7 +930,7 @@ class SlippageFeedbackEngine:
         if not hasattr(self, "_kalman_state_6d"):
             self._kalman_state_6d = np.array([0.05, 0.08, 0.40, 0.15, 0.25, 1.0], dtype=np.float64)
             self._kalman_cov_6d = np.eye(6, dtype=np.float64) * 0.1
-        
+
         innovation = float(observed_slippage_bps) - float(self._kalman_state_6d[0] * math.sqrt(trade_volume) + self._kalman_state_6d[2] * market_spread_bps)
         gain = 0.05
         self._kalman_state_6d += gain * innovation * np.array([0.01, 0.01, 0.02, 0.01, 0.01, 0.0], dtype=np.float64)

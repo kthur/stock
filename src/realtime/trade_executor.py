@@ -9,7 +9,9 @@ REALTIME_TRADE_ENABLED=true 이면 실제 주문을 접수한다.
 import logging
 import os
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+
+_KST = timezone(timedelta(hours=9))
 from typing import Dict, Any, Optional
 
 logger = logging.getLogger(__name__)
@@ -52,7 +54,7 @@ class TradeExecutor:
             self.lot_size_krx = 1 if kiwoom is not None else 10
         self.lot_size_us = max(1, int(lot_size_us)) if lot_size_us is not None else 1
         self._executed_today: Dict[str, str] = {}   # symbol -> action (중복 실행 방지)
-        self._last_execution_date: str = datetime.now().strftime('%Y-%m-%d')
+        self._last_execution_date: str = datetime.now(_KST).strftime('%Y-%m-%d')
 
     @property
     def can_trade_live(self) -> bool:
@@ -76,7 +78,7 @@ class TradeExecutor:
             return (qty // lot) * lot
 
     def _check_and_reset_daily_tracker(self) -> None:
-        today_str = datetime.now().strftime('%Y-%m-%d')
+        today_str = datetime.now(_KST).strftime('%Y-%m-%d')
         if self._last_execution_date != today_str:
             self._executed_today.clear()
             self._last_execution_date = today_str
@@ -100,10 +102,7 @@ class TradeExecutor:
         # Kill switch gate (highest priority): blocks ALL new order executions.
         # Emergency liquidation can still be forced with force_liquidate=True.
         if not force_liquidate:
-            try:
-                from src.execution.kill_switch import is_kill_switch_active
-            except ImportError:
-                from src.execution.kill_switch import is_kill_switch_active
+            from src.execution.kill_switch import is_kill_switch_active
             if is_kill_switch_active():
                 return ExecResult(symbol=symbol, action="NONE", quantity=0, price=price,
                                   executed=False, mode="dry_run" if self.dry_run else "live",
@@ -129,10 +128,7 @@ class TradeExecutor:
 
         # Precision Tick Size Rounding (KRX statutory tick size table or US penny)
         try:
-            try:
-                from src.execution.oms_engine import ExecutionOMSEngine
-            except ImportError:
-                from src.execution.oms_engine import ExecutionOMSEngine
+            from src.execution.oms_engine import ExecutionOMSEngine
             p_val = ExecutionOMSEngine.round_to_tick_size(p_val, market=mkt_upper if mkt_upper else ("KOSPI" if is_krx else "US"))
         except Exception:
             pass
@@ -205,10 +201,7 @@ class TradeExecutor:
         # OMS 기록 (항상)
         if self.oms is not None:
             try:
-                try:
-                    from src.core.order_management import Order, OrderStatus, OrderType
-                except ImportError:
-                    from src.core.order_management import Order, OrderStatus, OrderType
+                from src.core.order_management import Order, OrderStatus, OrderType
                 order = Order(
                     symbol=symbol,
                     order_type=OrderType.BUY if action == "BUY" else OrderType.SELL,
@@ -219,7 +212,7 @@ class TradeExecutor:
                 )
                 order.status = OrderStatus.EXECUTED if not live else OrderStatus.SUBMITTED
                 order.filled_quantity = q_val if not live else 0
-                order.executed_at = datetime.now() if not live else None
+                order.executed_at = datetime.now(_KST) if not live else None
                 self.oms.orders[order.order_id] = order
             except Exception as e:
                 logger.warning(f"[EXEC] OMS record failed: {e}")

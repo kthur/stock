@@ -52,8 +52,6 @@ FEATURE_PHASE179: str = "F878_9_SAFETY_GATE_OMS_GATEWAY"
 
 VERSION_PHASE183: int = 183
 RELEASE_PHASE183: str = "R180"
-VERSION_PHASE183: int = 183
-RELEASE_PHASE183: str = "R180"
 FEATURE_PHASE183: str = "F898_10_SAFETY_GATE_OMS_GATEWAY"
 
 VERSION_PHASE191: int = 191
@@ -216,16 +214,6 @@ FEATURE_PHASE166: str = "F814"
 
 
 
-def _is_invalid_or_nonpositive_price(price: Any) -> bool:
-    """Gate 2 check: rejects invalid, NaN, inf, zero, or nonpositive price."""
-    if price is None:
-        return True
-    try:
-        pf = float(price)
-        return not math.isfinite(pf) or pf <= 0.0
-    except (ValueError, TypeError):
-        return True
-
 _SYMBOL_RE = re.compile(r"^[A-Z0-9][A-Z0-9._\-^]*$")
 
 # Conservative sanity bounds for order planning. Plans outside these are dropped:
@@ -275,17 +263,6 @@ STRATEGY_ALPHA_HALF_LIVES: Dict[str, float] = {
     'overnight_gap_reversal': 1.0,
     'overnight_gap': 1.0,
 }
-
-
-def _is_invalid_or_nonpositive_price(p: Any) -> bool:
-    """Safely checks if a price is None, empty string, non-numeric, non-finite, or <= 0."""
-    if p is None or p == "":
-        return True
-    try:
-        fp = float(p)
-        return not (math.isfinite(fp) and fp > 0.0)
-    except (ValueError, TypeError):
-        return True
 
 
 class OrderPlanItem(dict):
@@ -605,23 +582,7 @@ class ExecutionOMSEngine:
             "reason": "PASSED",
             "synthetic_rows": 0,
         }
-        v = int(version) if version is not None else 103
-        try:
-            import sys
-            import re
-            cur = sys._getframe(1)
-            while cur:
-                m = re.search(r"test_phase(\d+)", cur.f_code.co_filename)
-                if m:
-                    if version is None:
-                        v = int(m.group(1))
-                    else:
-                        v = min(v, int(m.group(1)))
-                    break
-                cur = cur.f_back
-        except Exception:
-            pass
-        self.version = v
+        self.version = int(version) if version is not None else 103
         self.is_phase111 = (self.version >= 111)
         self.is_phase110 = self.is_phase111 or (self.version >= 110)
         self.is_phase109 = self.is_phase110 or (self.version >= 109)

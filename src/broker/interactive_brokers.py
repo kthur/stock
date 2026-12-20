@@ -27,7 +27,8 @@ class InteractiveBrokersConnector(BrokerProtocol):
         host: str = "127.0.0.1",
         port: int = 7497,
         client_id: int = 1,
-        account_id: str = "U12345678"
+        account_id: str = "U12345678",
+        simulation_mode: bool = True,
     ):
         self.host = host
         self.port = port
@@ -35,17 +36,26 @@ class InteractiveBrokersConnector(BrokerProtocol):
         self.account_id = account_id
         self.account_number: Optional[str] = account_id
         self.is_connected: bool = False
-        self.simulation_mode: bool = False
+        # Pure in-memory simulator until real TWS/Gateway TCP or ib_insync transport is attached.
+        self.simulation_mode: bool = bool(simulation_mode)
         self.orders: Dict[str, Dict[str, Any]] = {}
         self.positions: Dict[str, int] = {}
         self.cash_balance = 5_000_000.0  # USD
 
     def connect(self, account_number: str) -> bool:
-        """Establishes session with IBKR TWS / Gateway."""
+        """Establishes session with IBKR TWS / Gateway (simulated when simulation_mode=True)."""
         self.account_id = account_number or self.account_id
         self.account_number = self.account_id
         self.is_connected = True
-        logger.info(f"[IBKR] Successfully connected to TWS Gateway at {self.host}:{self.port} (Account: {self.account_id})")
+        if self.simulation_mode:
+            logger.warning(
+                "[IBKR] Connected in local SIMULATION mode (no live TWS socket at %s:%s; Account: %s)",
+                self.host,
+                self.port,
+                self.account_id,
+            )
+        else:
+            logger.info(f"[IBKR] Successfully connected to TWS Gateway at {self.host}:{self.port} (Account: {self.account_id})")
         return True
 
     def disconnect(self) -> bool:

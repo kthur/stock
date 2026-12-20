@@ -28,7 +28,7 @@ import random
 import threading
 import time
 from abc import ABC, abstractmethod
-from typing import Any, Callable, Deque, Dict, List, Optional, Sequence, Set, Tuple, Union
+from typing import Any, Callable, Deque, Dict, List, Optional, Sequence, Set, Union
 
 import numpy as np
 

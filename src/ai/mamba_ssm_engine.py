@@ -13,7 +13,7 @@ Key Capabilities:
 from __future__ import annotations
 
 import logging
-from typing import Dict, List, Optional, Tuple, Union, Any
+from typing import Optional, Union, Any
 import numpy as np
 
 try:
@@ -60,12 +60,12 @@ class MambaSSMBlockNumPy:
         self.d_model = d_model
         self.d_state = d_state
         self.dt_rank = dt_rank
-        
+
         rng = np.random.RandomState(seed)
         # S4 parameter A: initialized as diagonal negative real elements
         self.A = -np.exp(rng.uniform(0.1, 2.0, size=(d_model, d_state))).astype(np.float64)
         self.D = rng.normal(0, 0.1, size=(d_model,)).astype(np.float64)
-        
+
         # Projection weights for dynamic selection
         self.W_delta = rng.normal(0, 0.05, size=(d_model, dt_rank)).astype(np.float64)
         self.W_delta_proj = rng.normal(0, 0.05, size=(dt_rank, d_model)).astype(np.float64)
@@ -84,23 +84,23 @@ class MambaSSMBlockNumPy:
             h = np.zeros((d_model, self.d_state), dtype=np.float64)
             for t in range(seq_len):
                 xt = x[b, t]  # (d_model,)
-                
+
                 # Dynamic Delta: x_t @ W_delta @ W_delta_proj
                 delta_pre = (xt @ self.W_delta) @ self.W_delta_proj
                 delta = softplus_np(delta_pre)  # (d_model,)
-                
+
                 # Dynamic B and C: (d_state,)
                 Bt = xt @ self.W_B  # (d_state,)
                 Ct = xt @ self.W_C  # (d_state,)
-                
+
                 # Discretization: A_bar = exp(delta[:, None] * A)
                 A_bar = np.exp(delta[:, None] * self.A)  # (d_model, d_state)
                 # B_bar = delta[:, None] * B[None, :]
                 B_bar = delta[:, None] * Bt[None, :]    # (d_model, d_state)
-                
+
                 # State update: h_t = A_bar * h_{t-1} + B_bar * x_t[:, None]
                 h = (A_bar * h) + (B_bar * xt[:, None])
-                
+
                 # Output computation: y_t = sum(h_t * C_t[None, :], axis=-1) + D * x_t
         return y_out
 

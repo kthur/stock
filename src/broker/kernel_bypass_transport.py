@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import collections
 import logging
-import socket
 import struct
 import time
 from datetime import datetime, timezone

@@ -25,12 +25,12 @@ def measure_file_and_gen_stats(html_path: Path):
     print("=" * 70)
     print("1. Dashboard Build & Asset Size Performance")
     print("=" * 70)
-    
+
     # 1. File Size
     size_bytes = html_path.stat().st_size
     size_kb = size_bytes / 1024
     size_mb = size_kb / 1024
-    
+
     with open(html_path, "rb") as f:
         content = f.read()
         gzipped = gzip.compress(content)
@@ -40,7 +40,7 @@ def measure_file_and_gen_stats(html_path: Path):
     print(f"- Raw File Size: {size_kb:.1f} KB ({size_mb:.2f} MB)")
     print(f"- Gzip Compressed Size (Network Transfer): {gzip_kb:.1f} KB")
     print(f"- Compression Ratio: {compression_ratio:.1f}% reduction")
-    
+
     # 2. Text line & element breakdown
     text_content = content.decode("utf-8", errors="ignore")
     lines = text_content.count("\n")
@@ -48,7 +48,7 @@ def measure_file_and_gen_stats(html_path: Path):
     style_chars = sum(len(s) for s in text_content.split("<style>")[1:]) if "<style>" in text_content else 0
     table_rows = text_content.count("<tr")
     stock_cards = text_content.count('class="stock-card"')
-    
+
     print(f"- Line Count: {lines:,} lines")
     print(f"- HTML Table Rows: {table_rows:,} rows")
     print(f"- Stock Cards Rendered: {stock_cards:,} cards")
@@ -67,7 +67,7 @@ def measure_file_and_gen_stats(html_path: Path):
         dur = time.perf_counter() - t0
         durations.append(dur)
         print(f"  Run {r+1}: {dur:.3f}s")
-    
+
     avg_gen = sum(durations) / len(durations)
     print(f"- Average Generation Time: {avg_gen:.3f}s")
 
@@ -316,13 +316,13 @@ def inspect_quant_metrics():
     print("=" * 70)
 
     res_dir = Path("result")
-    
+
     # 1. Coverage
     cov_path = res_dir / "strategy_data_coverage_report.txt"
     if cov_path.exists():
         with open(cov_path, encoding="utf-8", errors="ignore") as f:
             lines = f.readlines()
-        
+
         tot_syms = 0
         healthy_count = 0
         for l in lines:
@@ -333,7 +333,7 @@ def inspect_quant_metrics():
                     pass
             if "100.0%" in l or "HEALTHY" in l or "Valid)" in l:
                 healthy_count += 1
-        
+
         print(f"- Evaluated Symbols: {tot_syms:,} symbols")
         print(f"- Strategies with 100% Data Coverage: {healthy_count} / 37 strategies")
 

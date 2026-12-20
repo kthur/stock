@@ -66,15 +66,15 @@ def largest_remainder_round(values: list[float], target_sum: float = 100.0, deci
         rem = int(round(target_sum * factor - base * n))
         res = [base + (1 if i < rem else 0) for i in range(n)]
         return [r / factor for r in res]
-    
+
     target_int = int(round(target_sum * factor))
     scaled = [v * (target_int / total_val) for v in values]
     floored = [int(s) for s in scaled]
     remainders = [(s - f, -v, i) for i, (s, f, v) in enumerate(zip(scaled, floored, values))]
-    
+
     current_sum = sum(floored)
     diff = target_int - current_sum
-    
+
     if diff > 0:
         # Sort by remainder descending, then original value descending
         remainders.sort(key=lambda x: (x[0], x[1]), reverse=True)
@@ -86,7 +86,7 @@ def largest_remainder_round(values: list[float], target_sum: float = 100.0, deci
         for j in range(-diff):
             idx = remainders[j % len(remainders)][2]
             floored[idx] = max(0, floored[idx] - 1)
-            
+
     return [f / factor for f in floored]
 
 # ─────────────────────────────────────────────
@@ -723,7 +723,7 @@ def parse_sector(text: str) -> tuple[str, list[SectorRow]]:
                 market = "SP500" if not symbol.isdigit() else ("KOSPI" if not symbol.startswith(("2", "3", "9")) else "KOSDAQ")
                 name = " ".join(parts[2:-1])
                 sector = "General"
-            
+
             rows.append(SectorRow(
                 rank=rank,
                 symbol=symbol,
@@ -1251,62 +1251,6 @@ def parse_portfolio_allocation(text: str, ensemble: Optional[EnsembleData] = Non
 # HTML generation
 # ─────────────────────────────────────────────
 
-MARKET_FLAGS = {
-    "KOSPI": "🇰🇷",
-    "KOSDAQ": "🇰🇷",
-    "KRX": "🇰🇷",
-    "SP500": "🇺🇸",
-    "NASDAQ": "🇺🇸",
-    "RUSSELL2000": "🇺🇸",
-    "US": "🇺🇸",
-    "CHINA_SSE": "🇨🇳",
-    "CHINA_SZSE": "🇨🇳",
-    "SSE": "🇨🇳",
-    "SZSE": "🇨🇳",
-    "CHINA": "🇨🇳",
-    "JAPAN_TSE": "🇯🇵",
-    "TSE": "🇯🇵",
-    "JAPAN": "🇯🇵",
-    "HKEX": "🇭🇰",
-    "HONGKONG": "🇭🇰",
-    "INDIA_NSE": "🇮🇳",
-    "INDIA_BSE": "🇮🇳",
-    "INDIA": "🇮🇳",
-    "TAIWAN_TWSE": "🇹🇼",
-    "TWSE": "🇹🇼",
-    "TAIWAN": "🇹🇼",
-    "UK_LSE": "🇬🇧",
-    "LSE": "🇬🇧",
-    "FTSE": "🇬🇧",
-    "UK": "🇬🇧",
-    "GERMANY_DAX": "🇩🇪",
-    "DAX": "🇩🇪",
-    "GERMANY": "🇩🇪",
-    "FRANCE_CAC": "🇫🇷",
-    "CAC": "🇫🇷",
-    "FRANCE": "🇫🇷",
-    "SWISS_SIX": "🇨🇭",
-    "SIX": "🇨🇭",
-    "SWISS": "🇨🇭",
-    "EUROPE_STOXX": "🇪🇺",
-    "EUROPE": "🇪🇺",
-    "VIETNAM_HOSE": "🇻🇳",
-    "HOSE": "🇻🇳",
-    "VIETNAM": "🇻🇳",
-    "AUSTRALIA_ASX": "🇦🇺",
-    "ASX": "🇦🇺",
-    "AUSTRALIA": "🇦🇺",
-    "BRAZIL_B3": "🇧🇷",
-    "B3": "🇧🇷",
-    "BRAZIL": "🇧🇷",
-    "SINGAPORE_SGX": "🇸🇬",
-    "SGX": "🇸🇬",
-    "SINGAPORE": "🇸🇬",
-    "CANADA_TSX": "🇨🇦",
-    "TSX": "🇨🇦",
-    "CANADA": "🇨🇦",
-}
-
 REGIME_INFO = {
     "BULL":              ("🟢 BULL",                  "#2ea043"),
     "BEAR":              ("🔴 BEAR",                  "#f85149"),
@@ -1444,7 +1388,7 @@ def build_tab_status_banner(
     Generates an informative notice/warning banner within strategy tab panels.
     """
     if status_type == "no_pairs":
-        return f"""
+        return """
         <div class="strategy-status-banner banner-info">
           <div class="banner-icon">⚖️</div>
           <div class="banner-content">
@@ -1639,7 +1583,7 @@ def _build_strategy_hub_html() -> str:
             ("33. Supply Chain GNN", "gnn", "33. 공급망 2-hop GNN"),
         ]),
     ]
-    
+
     sections_html = []
     for cat_title, strats in categories:
         items = []
@@ -2507,13 +2451,13 @@ def build_history_section(result_dir: Path) -> str:
             dur_str = f"{dur_sec/60:.1f}m" if dur_sec else "-"
             r_list.append(
                 f"<tr>"
-                f"<td class='symbol'>{r_id}</td>"
-                f"<td>{r_date}</td>"
-                f"<td><span class='badge badge-date'>{trigger} ({sha_short})</span></td>"
-                f"<td><span class='{st_cls}'>● {status}</span></td>"
-                f"<td>{regime or '-'}</td>"
-                f"<td>{total_syms} 종목</td>"
-                f"<td>{dur_str}</td>"
+                f"<td class='symbol'>{html.escape(str(r_id))}</td>"
+                f"<td>{html.escape(str(r_date))}</td>"
+                f"<td><span class='badge badge-date'>{html.escape(str(trigger))} ({html.escape(str(sha_short))})</span></td>"
+                f"<td><span class='{st_cls}'>● {html.escape(str(status))}</span></td>"
+                f"<td>{html.escape(str(regime or '-'))}</td>"
+                f"<td>{html.escape(str(total_syms))} 종목</td>"
+                f"<td>{html.escape(str(dur_str))}</td>"
                 f"</tr>"
             )
         run_rows_html = "\n".join(r_list)
@@ -2539,17 +2483,18 @@ def build_history_section(result_dir: Path) -> str:
                         break
 
             if top_syms:
-                placeholders = ",".join(["?"] * len(top_syms))
+                padded_syms = tuple((list(top_syms) + ["__NO_SYMBOL__"] * 5)[:5])
                 history_rows = []
                 for dp in existing_dbs:
                     storage = MarketIndicatorStorage(db_path=str(dp))
                     with storage._connect() as conn:
-                        history_rows.extend(conn.execute(f"""
-                            SELECT date, symbol, ensemble_score
-                            FROM ensemble_prediction_history
-                            WHERE symbol IN ({placeholders})
-                            ORDER BY date ASC
-                        """, tuple(top_syms)).fetchall())
+                        history_rows.extend(conn.execute(
+                            "SELECT date, symbol, ensemble_score "
+                            "FROM ensemble_prediction_history "
+                            "WHERE symbol IN (?, ?, ?, ?, ?) "
+                            "ORDER BY date ASC",
+                            padded_syms,
+                        ).fetchall())
 
                 import pandas as pd
                 df_trend = pd.DataFrame(history_rows, columns=['date', 'symbol', 'score'])
@@ -2661,15 +2606,8 @@ generate_html = None  # Defined below as alias to build_html
 
 
 from src.report_multipage import (
-    STRATEGY_CATALOG,
     MARKET_FLAGS,
-    build_styles,
-    build_head,
-    build_sticky_nav,
-    build_strategy_catalog_html,
     build_index_html,
-    build_strategies_html,
-    build_market_html,
     build_all_pages,
 )
 def _prepare_report_context(
@@ -2901,12 +2839,13 @@ def _prepare_report_context(
                 }
                 import urllib.parse
                 factors_encoded = urllib.parse.quote(_safe_json(factors_dict))
+                clean_sym = html.escape(str(erow.symbol), quote=True)
                 clean_name = html.escape(erow.name).replace("'", "\\'").replace('"', '&quot;')
-                drawer_call = f"openStockDrawer('{erow.symbol}', '{clean_name}', '{mkt}', '{erow.score}', '{ret_disp}', '', {row_idx})"
-                rank_badge_html = f'<span class="rank-badge rank-1">1</span>' if erow.rank == 1 else (f'<span class="rank-badge rank-2">2</span>' if erow.rank == 2 else (f'<span class="rank-badge rank-3">3</span>' if erow.rank == 3 else f'#{erow.rank}'))
+                drawer_call = f"openStockDrawer('{clean_sym}', '{clean_name}', '{mkt}', '{erow.score}', '{ret_disp}', '', {row_idx})"
+                rank_badge_html = '<span class="rank-badge rank-1">1</span>' if erow.rank == 1 else ('<span class="rank-badge rank-2">2</span>' if erow.rank == 2 else ('<span class="rank-badge rank-3">3</span>' if erow.rank == 3 else f'#{erow.rank}'))
                 rows_html += f"""
-            <tr class="clickable-row" data-symbol="{erow.symbol}" data-initial-rank="{erow.rank}" data-initial-order="{row_idx}" onclick="{drawer_call}" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();{drawer_call}}}" title="클릭하여 37대 전략 상세 보기">
-              <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="{erow.symbol}" onclick="toggleWatchlist('{erow.symbol}', event)" title="관심종목 등록/해제">⭐</button>{rank_badge_html}</td>
+            <tr class="clickable-row" data-symbol="{clean_sym}" data-initial-rank="{erow.rank}" data-initial-order="{row_idx}" onclick="{drawer_call}" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();{drawer_call}}}" title="클릭하여 37대 전략 상세 보기">
+              <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="{clean_sym}" onclick="toggleWatchlist('{clean_sym}', event)" title="관심종목 등록/해제">⭐</button>{rank_badge_html}</td>
               <td class="symbol sticky-col sticky-symbol">{symbol_link}</td>
               <td class="name sticky-col sticky-name">{html.escape(erow.name)}<span class="row-chevron" aria-hidden="true">›</span></td>
               <td class="score">{format_metric_cell(erow.score, kind="score")}</td>
@@ -2950,7 +2889,7 @@ def _prepare_report_context(
               <td class="col-strat col-cat-mom">{format_metric_cell(erow.overnight_gap, kind="score")}</td>
             </tr>"""
 
-                card_rank_badge_html = f'<span class="rank-badge rank-1">🥇 1</span>' if erow.rank == 1 else (f'<span class="rank-badge rank-2">🥈 2</span>' if erow.rank == 2 else (f'<span class="rank-badge rank-3">🥉 3</span>' if erow.rank == 3 else f'<span class="rank-badge rank-other">#{erow.rank}</span>'))
+                card_rank_badge_html = '<span class="rank-badge rank-1">🥇 1</span>' if erow.rank == 1 else ('<span class="rank-badge rank-2">🥈 2</span>' if erow.rank == 2 else ('<span class="rank-badge rank-3">🥉 3</span>' if erow.rank == 3 else f'<span class="rank-badge rank-other">#{erow.rank}</span>'))
                 score_num = _parse_score_num(erow.score)
                 score_bar_pct = min(100.0, max(0.0, score_num))
                 score_color = "#10b981" if score_num >= 70 else ("#38bdf8" if score_num >= 50 else "#94a3b8")
@@ -3113,12 +3052,13 @@ def _prepare_report_context(
                 }
                 import urllib.parse
                 factors_encoded = urllib.parse.quote(_safe_json(factors_dict))
+                clean_sym = html.escape(str(erow.symbol), quote=True)
                 clean_name = html.escape(erow.name).replace("'", "\\\'").replace('"', '&quot;')
-                drawer_call = f"openStockDrawer('{erow.symbol}', '{clean_name}', '{mkt}', '{erow.score}', '{ret_disp}', '', {row_idx})"
-                rank_badge_html = f'<span class="rank-badge rank-1">1</span>' if erow.rank == 1 else (f'<span class="rank-badge rank-2">2</span>' if erow.rank == 2 else (f'<span class="rank-badge rank-3">3</span>' if erow.rank == 3 else f'#{erow.rank}'))
+                drawer_call = f"openStockDrawer('{clean_sym}', '{clean_name}', '{mkt}', '{erow.score}', '{ret_disp}', '', {row_idx})"
+                rank_badge_html = '<span class="rank-badge rank-1">1</span>' if erow.rank == 1 else ('<span class="rank-badge rank-2">2</span>' if erow.rank == 2 else ('<span class="rank-badge rank-3">3</span>' if erow.rank == 3 else f'#{erow.rank}'))
                 rows_html_summary += f'''
-            <tr class="clickable-row" data-symbol="{erow.symbol}" data-initial-rank="{erow.rank}" data-initial-order="{row_idx}" onclick="{drawer_call}" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();this.click()}}" title="클릭하여 37대 전략 상세 보기">
-              <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="{erow.symbol}" onclick="toggleWatchlist('{erow.symbol}', event)" title="관심종목 등록/해제">⭐</button>{rank_badge_html}</td>
+            <tr class="clickable-row" data-symbol="{clean_sym}" data-initial-rank="{erow.rank}" data-initial-order="{row_idx}" onclick="{drawer_call}" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();this.click()}}" title="클릭하여 37대 전략 상세 보기">
+              <td class="rank sticky-col sticky-rank"><button class="btn-watchlist" data-sym="{clean_sym}" onclick="toggleWatchlist('{clean_sym}', event)" title="관심종목 등록/해제">⭐</button>{rank_badge_html}</td>
               <td class="symbol sticky-col sticky-symbol">{symbol_link}</td>
               <td class="name sticky-col sticky-name">{html.escape(erow.name)}<span class="row-chevron" aria-hidden="true">›</span></td>
               <td class="score">{format_metric_cell(erow.score, kind="score")}</td>
@@ -3230,7 +3170,7 @@ def _prepare_report_context(
     def _render_weights_html(w_dict: dict) -> str:
         if not w_dict:
             return '<span style="color:var(--muted); padding:12px; display:block;">데이터 없음</span>'
-        
+
         canonical_priority = [
             ("reg", 1), ("회귀", 1),
             ("srg", 2), ("surge", 2), ("급등", 2),
@@ -3286,7 +3226,7 @@ def _prepare_report_context(
             val_pct = float(v.replace("%", "").strip()) if isinstance(v, str) and "%" in v else (float(v) if isinstance(v, (int, float)) else 0.0)
             raw_keys.append(k)
             raw_vals.append(val_pct)
-        
+
         # Apply Largest Remainder Method (Hare-Niemeyer) so sum is strictly 100.0%
         rounded_vals = largest_remainder_round(raw_vals, target_sum=100.0, decimals=1)
 
@@ -3983,7 +3923,7 @@ def _prepare_report_context(
     krx_pulse, krx_text, us_pulse, us_text = _get_initial_market_status()
 
     # ── Full HTML ──
-    
+
     style_content = """<style>
   :root {
     color-scheme: dark;
@@ -8238,7 +8178,7 @@ function selectStrategyFromHub(stratId) {{
 
 """
     rendered_script_body_summary = rendered_script_body.replace(all_stocks_universe_json, all_stocks_summary_universe_json)
-    rendered_drawer_body = f"""<!-- Stock Detail Drawer -->
+    rendered_drawer_body = """<!-- Stock Detail Drawer -->
 <div id="stock-drawer-overlay" onclick="closeStockDrawer()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); backdrop-filter:blur(6px); z-index:1040; transition:opacity .3s;"></div>
 <div id="stock-drawer" style="position:fixed; top:0; right:-520px; visibility:hidden; width:480px; max-width:95vw; height:100vh; box-sizing:border-box; background:var(--surface); border-left:1px solid var(--border); z-index:1050; padding:0 24px 24px 24px; overflow-y:auto; overscroll-behavior:contain; transition:right .3s cubic-bezier(0.16, 1, 0.3, 1); box-shadow:var(--shadow-lg);">
   <div class="drawer-drag-handle" onclick="closeStockDrawer()"></div>

@@ -107,12 +107,12 @@ class DeltaBetaHedgeEngine:
         y = np.asarray(yields, dtype=np.float64)
         if len(m) < 4:
             return {"beta0": float(y[-1] if len(y) > 0 else 0.04), "beta1": -0.01, "beta2": 0.02, "beta3": -0.01, "tau1": tau1, "tau2": tau2}
-        
+
         x1 = (1.0 - np.exp(-m / tau1)) / (m / tau1 + 1e-8)
         x2 = x1 - np.exp(-m / tau1)
         x3 = (1.0 - np.exp(-m / tau2)) / (m / tau2 + 1e-8) - np.exp(-m / tau2)
         X = np.column_stack([np.ones_like(m), x1, x2, x3])
-        
+
         betas, _, _, _ = np.linalg.lstsq(X, y, rcond=None)
         return {
             "beta0": float(betas[0]),

@@ -7,12 +7,10 @@ Supports Phase 100 (Feature F473), Phase 101 (Feature F478), Phase 102 (Feature 
 """
 
 from __future__ import annotations
-import re
-import sys
 import math
 import logging
 import numpy as np
-from typing import Dict, List, Any, Optional, Tuple, Union
+from typing import List, Optional
 
 from .microstructure_peg_pricer import MicrostructurePegPricer
 
@@ -27,23 +25,7 @@ class AlmgrenChrissScheduler:
     Computes optimal VWAP/TWAP order slicing to minimize transaction costs and timing risk.
     """
     def __init__(self, version: Optional[int] = None):
-        v = int(version) if version is not None else 103
-        try:
-            import sys
-            import re
-            cur = sys._getframe(1)
-            while cur:
-                m = re.search(r"test_phase(\d+)", cur.f_code.co_filename)
-                if m:
-                    if version is None:
-                        v = int(m.group(1))
-                    else:
-                        v = min(v, int(m.group(1)))
-                    break
-                cur = cur.f_back
-        except Exception:
-            pass
-        self.version = v
+        self.version = int(version) if version is not None else 103
         self.is_phase103 = (self.version >= 103)
         self.is_phase102 = self.is_phase103 or (self.version >= 102)
         self.is_phase101 = self.is_phase102 or (self.version >= 101)
