@@ -90,7 +90,14 @@ result/*
 
 # Test artifacts
 *.pdf
+*.bak-*
 test_*.log
+test_*.db
+mock.db
+nonexistent.db
+orchestrator.log
+run_*.log
+tmp_run_*/
 .coverage
 kill_switch_state.json
 KILL_SWITCH
@@ -134,4 +141,5 @@ realtime_state.db
 trading_system/
 
 # Teamwork agent metadata
-.agents/teamwork/
+.agents/*
+!.agents/skills/
