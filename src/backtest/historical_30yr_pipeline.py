@@ -136,6 +136,84 @@ GLOBAL_MARKETS: List[str] = [
     "CANADA_TSX",
 ]
 
+# Phase 1 Multi-Asset Non-Equity Expansion (5-Asset Global Macro + Sector + Credit Universe)
+MULTI_ASSET_RATES: List[str] = ["TBILL_US", "SHY", "IEF", "TLT", "TIP", "KTB_10Y"]
+MULTI_ASSET_METALS: List[str] = ["GOLD", "SILVER", "GOLD_MINERS"]
+MULTI_ASSET_COMMODITIES: List[str] = ["COMMODITY_DBC", "COPPER", "AGRI_DBA"]
+MULTI_ASSET_FX: List[str] = ["DXY_USD", "FX_JPY", "FX_EUR", "FX_AUD"]
+MULTI_ASSET_SECTORS: List[str] = [
+    "SECTOR_TECH", "SECTOR_SEMIS", "SECTOR_ENERGY", "SECTOR_HEALTH", "REIT_US",
+    "SECTOR_STAPLES", "SECTOR_UTILITIES", "SECTOR_FINANCIALS", "SECTOR_DEFENSE",
+]
+MULTI_ASSET_CREDIT: List[str] = ["CREDIT_HY", "CREDIT_IG", "CREDIT_EM"]
+
+CORE_MULTI_ASSET_MARKETS: List[str] = (
+    list(GLOBAL_MARKETS)
+    + MULTI_ASSET_RATES
+    + ["GOLD", "SILVER"]
+    + MULTI_ASSET_COMMODITIES
+    + MULTI_ASSET_FX
+)
+
+MULTI_ASSET_MARKETS: List[str] = (
+    list(GLOBAL_MARKETS)
+    + MULTI_ASSET_RATES
+    + MULTI_ASSET_METALS
+    + MULTI_ASSET_COMMODITIES
+    + MULTI_ASSET_FX
+    + MULTI_ASSET_SECTORS
+    + MULTI_ASSET_CREDIT
+)
+
+ASSET_CLASS_MAP: Dict[str, str] = {
+    "SP500": "EQUITY_DM",
+    "NASDAQ": "EQUITY_DM",
+    "RUSSELL2000": "EQUITY_DM",
+    "EUROPE_STOXX": "EQUITY_DM",
+    "JAPAN_TSE": "EQUITY_DM",
+    "AUSTRALIA_ASX": "EQUITY_DM",
+    "CANADA_TSX": "EQUITY_DM",
+    "SINGAPORE_SGX": "EQUITY_DM",
+    "HKEX": "EQUITY_EM",
+    "TAIWAN_TWSE": "EQUITY_EM",
+    "KOSPI": "EQUITY_EM",
+    "KOSDAQ": "EQUITY_EM",
+    "CHINA_SSE": "EQUITY_EM",
+    "CHINA_SZSE": "EQUITY_EM",
+    "INDIA_NSE": "EQUITY_EM",
+    "INDIA_BSE": "EQUITY_EM",
+    "BRAZIL_B3": "EQUITY_EM",
+    "VIETNAM_HOSE": "EQUITY_EM",
+    "TBILL_US": "RATES_SHORT",
+    "SHY": "RATES_SHORT",
+    "IEF": "RATES_LONG",
+    "TLT": "RATES_LONG",
+    "KTB_10Y": "RATES_LONG",
+    "TIP": "RATES_TIPS",
+    "GOLD": "GOLD",
+    "SILVER": "GOLD",
+    "COMMODITY_DBC": "COMMODITY",
+    "COPPER": "COMMODITY",
+    "AGRI_DBA": "COMMODITY",
+    "DXY_USD": "FX",
+    "FX_JPY": "FX",
+    "FX_EUR": "FX",
+    "FX_AUD": "FX",
+    "SECTOR_TECH": "SECTOR_GROWTH",
+    "SECTOR_SEMIS": "SECTOR_GROWTH",
+    "SECTOR_ENERGY": "SECTOR_INFLATION",
+    "SECTOR_HEALTH": "SECTOR_DEFENSIVE",
+    "SECTOR_STAPLES": "SECTOR_DEFENSIVE",
+    "SECTOR_UTILITIES": "SECTOR_DEFENSIVE",
+    "SECTOR_FINANCIALS": "SECTOR_CYCLICAL",
+    "SECTOR_DEFENSE": "SECTOR_CYCLICAL",
+    "GOLD_MINERS": "GOLD",
+    "REIT_US": "SECTOR_INFLATION",
+    "CREDIT_HY": "CREDIT_RISK",
+    "CREDIT_IG": "RATES_CREDIT",
+    "CREDIT_EM": "CREDIT_RISK",
+}
+
 NON_AMERICAS_MARKETS: Set[str] = {
     "KOSPI",
     "KOSDAQ",
@@ -171,9 +249,64 @@ MARKET_TICKERS: Dict[str, List[str]] = {
     "HKEX": ["^HSI"],
     "SINGAPORE_SGX": ["^STI"],
     "CANADA_TSX": ["^GSPTSE"],
-    "GOLD": ["GC=F"],
-    "IEF": ["IEF"],
-    "TLT": ["TLT"],
+    # Real Total-Return Market / Bond / Metal / Commodity / FX Instruments (no random synthesis)
+    "TBILL_US": ["BIL"],
+    "SHY": ["SHY", "VFISX"],
+    "IEF": ["IEF", "VFITX"],
+    "TLT": ["TLT", "VUSTX"],
+    "TIP": ["TIP", "VIPSX"],
+    "KTB_10Y": ["273130.KS"],
+    "GOLD": ["GLD", "GC=F"],
+    "SILVER": ["SLV", "SI=F"],
+    "COMMODITY_DBC": ["DBC", "PCRIX"],
+    "COPPER": ["HG=F"],
+    "AGRI_DBA": ["DBA"],
+    "DXY_USD": ["UUP", "DX-Y.NYB"],
+    "FX_JPY": ["FXY"],
+    "FX_EUR": ["FXE", "EURUSD=X"],
+    "FX_AUD": ["FXA"],
+    "SECTOR_TECH": ["XLK", "FSPTX"],
+    "SECTOR_SEMIS": ["SMH", "FSELX"],
+    "SECTOR_ENERGY": ["XLE", "VGENX"],
+    "SECTOR_HEALTH": ["XLV", "VGHCX"],
+    "GOLD_MINERS": ["GDX", "USERX"],
+    "REIT_US": ["VNQ", "VGSIX"],
+    "CREDIT_HY": ["HYG", "VWEHX"],
+    "CREDIT_IG": ["LQD", "VWESX"],
+    "CREDIT_EM": ["EMB", "FNMIX"],
+    "SECTOR_STAPLES": ["XLP", "FDFAX"],
+    "SECTOR_UTILITIES": ["XLU", "FSUTX"],
+    "SECTOR_FINANCIALS": ["XLF", "FIDSX"],
+    "SECTOR_DEFENSE": ["ITA", "FSDAX"],
+}
+
+# Chronological total-return splice legs: (legacy_series, primary_series)
+# Returns are chained strictly forward in time so pre-ETF history never sees future levels.
+SPLICED_TOTAL_RETURN_SPECS: Dict[str, List[Tuple[str, str]]] = {
+    "SHY": [("yf", "VFISX"), ("yf", "SHY")],
+    "IEF": [("yf", "VFITX"), ("yf", "IEF")],
+    "TLT": [("yf", "VUSTX"), ("yf", "TLT")],
+    "TIP": [("yf", "VIPSX"), ("yf", "TIP")],
+    "GOLD": [("yf", "GC=F"), ("yf", "GLD")],
+    "SILVER": [("yf", "SI=F"), ("yf", "SLV")],
+    "GOLD_MINERS": [("yf", "USERX"), ("yf", "GDX")],
+    "COMMODITY_DBC": [("yf", "PCRIX"), ("yf", "DBC")],
+    "DXY_USD": [("yf", "DX-Y.NYB"), ("yf", "UUP")],
+    "FX_EUR": [("yf", "EURUSD=X"), ("yf", "FXE")],
+    "FX_JPY": [("yf_inv", "USDJPY=X"), ("yf", "FXY")],
+    "TBILL_US": [("yf_yield_irx", "^IRX"), ("yf", "BIL")],
+    "SECTOR_TECH": [("yf", "FSPTX"), ("yf", "XLK")],
+    "SECTOR_SEMIS": [("yf", "FSELX"), ("yf", "SMH")],
+    "SECTOR_ENERGY": [("yf", "VGENX"), ("yf", "XLE")],
+    "SECTOR_HEALTH": [("yf", "VGHCX"), ("yf", "XLV")],
+    "REIT_US": [("yf", "VGSIX"), ("yf", "VNQ")],
+    "CREDIT_HY": [("yf", "VWEHX"), ("yf", "HYG")],
+    "CREDIT_IG": [("yf", "VWESX"), ("yf", "LQD")],
+    "CREDIT_EM": [("yf", "FNMIX"), ("yf", "EMB")],
+    "SECTOR_STAPLES": [("yf", "FDFAX"), ("yf", "XLP")],
+    "SECTOR_UTILITIES": [("yf", "FSUTX"), ("yf", "XLU")],
+    "SECTOR_FINANCIALS": [("yf", "FIDSX"), ("yf", "XLF")],
+    "SECTOR_DEFENSE": [("yf", "FSDAX"), ("yf", "ITA")],
 }
 
 MACRO_TICKERS: Dict[str, List[str]] = {
@@ -182,6 +315,19 @@ MACRO_TICKERS: Dict[str, List[str]] = {
     "USDKRW": ["FRED:DEXKOUS", "USD/KRW", "USDKRW=X", "DEXKOUS"],
     "WTI": ["FRED:DCOILWTICO", "CL=F", "DCOILWTICO"],
     "SOX": ["^SOX", "SOX"],
+}
+
+EXTENDED_MACRO_TICKERS: Dict[str, str] = {
+    "us3m": "^IRX",
+    "us5y": "^FVX",
+    "us30y": "^TYX",
+    "dxy": "DX-Y.NYB",
+    "copper": "HG=F",
+    "gold_macro": "GC=F",
+    "usdjpy": "USDJPY=X",
+    "tips_fund": "VIPSX",
+    "nom_bond_fund": "VFITX",
+    "vix3m": "^VIX3M",
 }
 
 
@@ -308,6 +454,42 @@ class CaseInsensitiveDict(dict):
         "canada": "CANADA_TSX",
         "tsx": "CANADA_TSX",
         "^gsptse": "CANADA_TSX",
+        # Multi-Asset Non-Equity Aliases
+        "tbill_us": "TBILL_US",
+        "bil": "TBILL_US",
+        "^irx": "TBILL_US",
+        "shy": "SHY",
+        "vfisx": "SHY",
+        "ief": "IEF",
+        "vfitx": "IEF",
+        "tlt": "TLT",
+        "vustx": "TLT",
+        "tip": "TIP",
+        "vipsx": "TIP",
+        "ktb_10y": "KTB_10Y",
+        "273130.ks": "KTB_10Y",
+        "gold": "GOLD",
+        "gc=f": "GOLD",
+        "gld": "GOLD",
+        "silver": "SILVER",
+        "si=f": "SILVER",
+        "slv": "SILVER",
+        "commodity_dbc": "COMMODITY_DBC",
+        "dbc": "COMMODITY_DBC",
+        "pcrix": "COMMODITY_DBC",
+        "copper": "COPPER",
+        "hg=f": "COPPER",
+        "agri_dba": "AGRI_DBA",
+        "dba": "AGRI_DBA",
+        "dxy_usd": "DXY_USD",
+        "uup": "DXY_USD",
+        "dx-y.nyb": "DXY_USD",
+        "fx_jpy": "FX_JPY",
+        "fxy": "FX_JPY",
+        "fx_eur": "FX_EUR",
+        "fxe": "FX_EUR",
+        "fx_aud": "FX_AUD",
+        "fxa": "FX_AUD",
     }
 
     def _norm(self, key: Any) -> Any:
@@ -669,6 +851,10 @@ class HistoricalDataPipeline:
             tok = markets.strip().upper()
             if tok in ("ALL", "GLOBAL", "*"):
                 return list(GLOBAL_MARKETS)
+            if tok in ("MULTI_ASSET", "ALL_MULTI_ASSET"):
+                return list(MULTI_ASSET_MARKETS)
+            if tok in ("MULTI_ASSET_33", "CORE_MULTI_ASSET"):
+                return list(CORE_MULTI_ASSET_MARKETS)
             if tok in ("CORE_5", "CORE5", "DEFAULT"):
                 return list(TARGET_MARKETS)
             raw_list = [x.strip() for x in markets.split(",") if x.strip()]
@@ -682,10 +868,28 @@ class HistoricalDataPipeline:
             u = item.upper()
             if u in ("ALL", "GLOBAL", "*"):
                 return list(GLOBAL_MARKETS)
+            if u in ("MULTI_ASSET", "ALL_MULTI_ASSET"):
+                return list(MULTI_ASSET_MARKETS)
+            if u in ("MULTI_ASSET_33", "CORE_MULTI_ASSET"):
+                return list(CORE_MULTI_ASSET_MARKETS)
             canon = alias_lookup.get(item.lower(), u)
             if canon not in resolved:
                 resolved.append(canon)
         return resolved
+
+    def load_multi_asset_30year_panel(
+        self,
+        start_date: str = "1996-01-01",
+        end_date: str = "2026-08-31",
+        force_refresh: bool = False,
+    ) -> CaseInsensitiveDict:
+        """Convenience loader returning full 46-asset expanded multi-asset global panel."""
+        return self.load_30year_panel(
+            start_date=start_date,
+            end_date=end_date,
+            force_refresh=force_refresh,
+            markets=MULTI_ASSET_MARKETS,
+        )
 
     def load_global_30year_panel(
         self,
@@ -863,6 +1067,58 @@ class HistoricalDataPipeline:
         self._write_cache_provenance({"macro_synthetic_rows": int(self.synthetic_rows)})
         return self._slice_date_range(macro_df, start_date, end_date)
 
+    def load_extended_macro_series(
+        self,
+        start_date: str = "1996-01-01",
+        end_date: str = "2026-08-31",
+        force_refresh: bool = False,
+    ) -> pd.DataFrame:
+        """
+        Loads extended 30-year causal macro matrix adding US 3M/5Y/30Y rates, DXY,
+        Copper, Gold, USD/JPY, TIPS-Nominal spread, yield-curve slopes, and Copper/Gold ratio.
+        Never mutates macro_series.parquet used by legacy 18-market tests.
+        """
+        cache_file = os.path.join(self.cache_dir, "macro_extended_series.parquet")
+        if self.use_cache and os.path.exists(cache_file) and not force_refresh:
+            df = pd.read_parquet(cache_file)
+            return self._slice_date_range(df, start_date, end_date)
+
+        prev_syn_rows = int(getattr(self, "synthetic_rows", 0))
+        base_macro = self.load_macro_series(start_date="1996-01-01", end_date=end_date, force_refresh=False).copy()
+        self.synthetic_rows = max(prev_syn_rows, int(getattr(self, "synthetic_rows", 0)))
+        base_macro.index = pd.to_datetime(base_macro.index).tz_localize(None).normalize()
+
+        if self.auto_download and os.getenv("HISTORICAL_OFFLINE", "").lower() not in ("1", "true", "yes"):
+            import yfinance as yf
+            for col_key, yf_sym in EXTENDED_MACRO_TICKERS.items():
+                try:
+                    raw = yf.Ticker(yf_sym).history(start="1996-01-01", end="2026-09-01", auto_adjust=True)
+                    if raw is not None and not raw.empty and "Close" in raw.columns:
+                        raw.index = pd.to_datetime(raw.index).tz_localize(None).normalize()
+                        raw = raw[~raw.index.duplicated(keep="last")].sort_index()
+                        s = pd.to_numeric(raw["Close"], errors="coerce").reindex(base_macro.index).ffill()
+                        base_macro[col_key] = s
+                except Exception as exc:
+                    logger.debug("Extended macro fetch failed for %s (%s): %s", col_key, yf_sym, exc)
+
+        # Causal forward-only derived signals (no .bfill())
+        if "us10y" in base_macro.columns and "us3m" in base_macro.columns:
+            base_macro["yield_curve_10y3m"] = base_macro["us10y"] - base_macro["us3m"]
+        if "us10y" in base_macro.columns and "us5y" in base_macro.columns:
+            base_macro["yield_curve_10y5y"] = base_macro["us10y"] - base_macro["us5y"]
+        if "copper" in base_macro.columns and "gold_macro" in base_macro.columns:
+            denom = base_macro["gold_macro"].replace(0.0, np.nan)
+            base_macro["copper_gold_ratio"] = (base_macro["copper"] / denom) * 1000.0
+        if "tips_fund" in base_macro.columns and "nom_bond_fund" in base_macro.columns:
+            nom_d = base_macro["nom_bond_fund"].replace(0.0, np.nan)
+            base_macro["tips_nom_ratio"] = (base_macro["tips_fund"] / nom_d) * 100.0
+        if "vix3m" in base_macro.columns and "vix" in base_macro.columns:
+            v_den = base_macro["vix"].replace(0.0, np.nan)
+            base_macro["vix_term_ratio"] = base_macro["vix3m"] / v_den
+
+        base_macro.to_parquet(cache_file)
+        return self._slice_date_range(base_macro, start_date, end_date)
+
     def load_market_universe(
         self,
         market: str,
@@ -946,8 +1202,11 @@ class HistoricalDataPipeline:
         target_market = market.upper()
         tickers = MARKET_TICKERS.get(target_market, ["^GSPC"])
 
-        # Fetch index OHLCV
-        df = self._fetch_ohlcv_with_fallbacks(tickers, start_date="1996-01-01", end_date=end_date)
+        # Fetch index OHLCV (with causal forward-chained splice support for pre-ETF total returns)
+        if target_market in SPLICED_TOTAL_RETURN_SPECS:
+            df = self._fetch_spliced_ohlcv(target_market, tickers, start_date="1996-01-01", end_date=end_date)
+        else:
+            df = self._fetch_ohlcv_with_fallbacks(tickers, start_date="1996-01-01", end_date=end_date)
 
         # Special handling for KOSDAQ inception (1996-07-01): backfill Jan-Jun 1996 using KOSPI returns
         if target_market == "KOSDAQ" and df.index.min() > pd.to_datetime("1996-02-01"):
@@ -1173,6 +1432,114 @@ class HistoricalDataPipeline:
         # Deterministic Offline Anchor Fallback (ensures zero crashes in air-gapped environments)
         logger.warning("Using deterministic historical synthesis for %s", tickers[0])
         return self._generate_synthetic_anchor_panel(tickers[0], start_date, end_date)
+
+    def _fetch_spliced_ohlcv(
+        self,
+        market_key: str,
+        fallback_tickers: List[str],
+        start_date: str,
+        end_date: str,
+    ) -> pd.DataFrame:
+        """
+        Constructs a strictly causal forward-chained total-return series by splicing
+        longer-history mutual funds, futures, or T-Bill accrual legs into modern ETFs.
+        Zero random synthesis and zero future-level leakage (.bfill() never used).
+        """
+        if not self.auto_download or os.getenv("HISTORICAL_OFFLINE", "").lower() in ("1", "true", "yes") or os.getenv("STOCK_PRICE_FRESHNESS_DAYS", "").lower() == "none":
+            return self._generate_synthetic_anchor_panel(fallback_tickers[0], start_date, end_date)
+
+        specs = SPLICED_TOTAL_RETURN_SPECS.get(market_key, [])
+        if not specs:
+            return self._fetch_ohlcv_with_fallbacks(fallback_tickers, start_date, end_date)
+
+        import yfinance as yf
+        legs: List[pd.DataFrame] = []
+        fetch_end = (pd.Timestamp(end_date) + pd.Timedelta(days=2)).strftime("%Y-%m-%d")
+
+        for mode, sym in specs:
+            try:
+                use_adj = mode != "yf_yield_irx"
+                raw = yf.Ticker(sym).history(start=start_date, end=fetch_end, auto_adjust=use_adj)
+                if raw is None or raw.empty or len(raw) <= 10:
+                    continue
+                if isinstance(raw.columns, pd.MultiIndex):
+                    raw.columns = raw.columns.get_level_values(0)
+                raw.index = pd.to_datetime(raw.index).tz_localize(None).normalize()
+                raw = raw[~raw.index.duplicated(keep="last")].sort_index()
+                raw = raw.loc[(raw.index >= pd.Timestamp(start_date)) & (raw.index <= pd.Timestamp(end_date))].copy()
+                if raw.empty:
+                    continue
+
+                if mode == "yf_yield_irx":
+                    y_pct = pd.to_numeric(raw["Close"], errors="coerce").ffill().fillna(0.0)
+                    # ^IRX is quoted in % annualized; earn yesterday's yield on bar t strictly causally
+                    r_daily = (y_pct.shift(1).fillna(y_pct.iloc[0]).clip(lower=0.0, upper=25.0) / 100.0) / 252.0
+                    close_s = 100.0 * (1.0 + r_daily).cumprod()
+                    leg_df = pd.DataFrame({
+                        "Close": close_s,
+                        "Open": close_s,
+                        "High": close_s,
+                        "Low": close_s,
+                        "Volume": 1_000_000_000.0,
+                        "_ret": r_daily,
+                    }, index=raw.index)
+                elif mode == "yf_inv":
+                    c_raw = pd.to_numeric(raw["Close"], errors="coerce").clip(lower=1e-6)
+                    c_inv = 10000.0 / c_raw
+                    r_daily = c_inv.pct_change().replace([np.inf, -np.inf], 0.0).fillna(0.0)
+                    leg_df = pd.DataFrame({
+                        "Close": c_inv,
+                        "Open": c_inv,
+                        "High": c_inv,
+                        "Low": c_inv,
+                        "Volume": pd.to_numeric(raw.get("Volume", 1_000_000.0), errors="coerce").fillna(1_000_000.0),
+                        "_ret": r_daily,
+                    }, index=raw.index)
+                else:
+                    std_df = self._standardize_ohlcv_columns(raw)
+                    r_daily = std_df["Close"].pct_change().replace([np.inf, -np.inf], 0.0).fillna(0.0)
+                    std_df["_ret"] = r_daily
+                    leg_df = std_df
+                legs.append(leg_df)
+            except Exception as exc:
+                logger.debug("Spliced leg fetch failed for %s (%s): %s", market_key, sym, exc)
+
+        if not legs:
+            return self._fetch_ohlcv_with_fallbacks(fallback_tickers, start_date, end_date)
+        if len(legs) == 1:
+            return legs[0].drop(columns=["_ret"], errors="ignore")
+
+        # Union of dates ordered earliest leg -> primary ETF
+        all_idx = pd.DatetimeIndex(sorted(set().union(*(lg.index for lg in legs))))
+        chained_ret = pd.Series(0.0, index=all_idx, dtype=np.float64)
+        active_vol = pd.Series(1_000_000.0, index=all_idx, dtype=np.float64)
+
+        for leg in legs:
+            if len(leg) < 3:
+                continue
+            # Start using this leg ONLY from its 2nd trading bar so pct_change is clean
+            switch_dt = leg.index[1]
+            leg_ret = leg["_ret"].reindex(all_idx).fillna(0.0)
+            leg_vol = pd.to_numeric(leg["Volume"], errors="coerce").reindex(all_idx).ffill().fillna(1_000_000.0)
+            mask = all_idx >= switch_dt
+            chained_ret.loc[mask] = leg_ret.loc[mask]
+            active_vol.loc[mask] = leg_vol.loc[mask]
+
+        # Anchor level causally at earliest leg's starting Close (never depends on future ETF prices)
+        first_valid_dt = min(lg.index.min() for lg in legs)
+        chained_ret = chained_ret.loc[all_idx >= first_valid_dt]
+        active_vol = active_vol.loc[all_idx >= first_valid_dt]
+        chained_ret.iloc[0] = 0.0
+        anchor_px = float(legs[0]["Close"].iloc[0]) if not legs[0].empty else 100.0
+        close_chained = anchor_px * (1.0 + chained_ret).cumprod()
+        out = pd.DataFrame({
+            "Open": close_chained,
+            "High": close_chained,
+            "Low": close_chained,
+            "Close": close_chained,
+            "Volume": active_vol.clip(lower=1.0),
+        }, index=chained_ret.index)
+        return out
 
     def _fetch_series_with_fallbacks(
         self,

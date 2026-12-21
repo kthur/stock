@@ -52,6 +52,12 @@ from src.backtest.historical_30yr_pipeline import (
     CaseInsensitiveDict,
     TARGET_MARKETS as PIPELINE_TARGET_MARKETS,
     GLOBAL_MARKETS as PIPELINE_GLOBAL_MARKETS,
+    MULTI_ASSET_MARKETS as PIPELINE_MULTI_ASSET_MARKETS,
+)
+from src.backtest.multi_asset_engine import (
+    FourQuadrantMacroEngine,
+    MultiAssetPortfolioEngine,
+    asset_to_sleeve,
 )
 from src.backtest.historical_stock_universe_pipeline import (
     MARKET_CURRENCY_MAP,
@@ -175,6 +181,7 @@ class Historical30YrBacktester:
 
     TARGET_MARKETS: List[str] = list(PIPELINE_TARGET_MARKETS)
     GLOBAL_MARKETS: List[str] = list(PIPELINE_GLOBAL_MARKETS)
+    MULTI_ASSET_MARKETS: List[str] = list(PIPELINE_MULTI_ASSET_MARKETS)
 
     # Statutory Taxes, Fees, and Base Spreads per Market (aligned with MARKET_COST_REGISTRY across all 18 markets)
     MARKET_FRICTION_CONFIG: Dict[str, Dict[str, float]] = {
@@ -326,24 +333,224 @@ class Historical30YrBacktester:
             "sell_stt_rate": 0.0,
             "brokerage_fee_rate": 0.0005,
             "base_spread_rate": 0.0004,
-            "base_volatility": 0.010,
-            "impact_coeff": 0.50,
+            "base_volatility": 0.014,
+            "impact_coeff": 0.45,
+            "is_krx": 0.0,
+        },
+        "SILVER": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.0005,
+            "base_spread_rate": 0.0006,
+            "base_volatility": 0.022,
+            "impact_coeff": 0.55,
+            "is_krx": 0.0,
+        },
+        "TBILL_US": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00003,
+            "base_spread_rate": 0.0001,
+            "base_volatility": 0.002,
+            "impact_coeff": 0.15,
+            "is_krx": 0.0,
+        },
+        "SHY": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0002,
+            "base_volatility": 0.003,
+            "impact_coeff": 0.25,
             "is_krx": 0.0,
         },
         "IEF": {
             "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.0005,
+            "brokerage_fee_rate": 0.00005,
             "base_spread_rate": 0.0002,
-            "base_volatility": 0.005,
-            "impact_coeff": 0.40,
+            "base_volatility": 0.006,
+            "impact_coeff": 0.35,
             "is_krx": 0.0,
         },
         "TLT": {
             "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.0005,
+            "brokerage_fee_rate": 0.00005,
             "base_spread_rate": 0.0002,
+            "base_volatility": 0.010,
+            "impact_coeff": 0.35,
+            "is_krx": 0.0,
+        },
+        "TIP": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0003,
+            "base_volatility": 0.006,
+            "impact_coeff": 0.40,
+            "is_krx": 0.0,
+        },
+        "KTB_10Y": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00015,
+            "base_spread_rate": 0.0003,
+            "base_volatility": 0.006,
+            "impact_coeff": 0.45,
+            "is_krx": 1.0,
+        },
+        "COMMODITY_DBC": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0005,
+            "base_volatility": 0.014,
+            "impact_coeff": 0.50,
+            "is_krx": 0.0,
+        },
+        "COPPER": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00010,
+            "base_spread_rate": 0.0005,
+            "base_volatility": 0.018,
+            "impact_coeff": 0.55,
+            "is_krx": 0.0,
+        },
+        "AGRI_DBA": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0006,
+            "base_volatility": 0.013,
+            "impact_coeff": 0.55,
+            "is_krx": 0.0,
+        },
+        "DXY_USD": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0002,
+            "base_volatility": 0.006,
+            "impact_coeff": 0.35,
+            "is_krx": 0.0,
+        },
+        "FX_JPY": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0003,
+            "base_volatility": 0.007,
+            "impact_coeff": 0.35,
+            "is_krx": 0.0,
+        },
+        "FX_EUR": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0003,
+            "base_volatility": 0.007,
+            "impact_coeff": 0.35,
+            "is_krx": 0.0,
+        },
+        "FX_AUD": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0004,
             "base_volatility": 0.009,
             "impact_coeff": 0.40,
+            "is_krx": 0.0,
+        },
+        "SECTOR_TECH": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0002,
+            "base_volatility": 0.014,
+            "impact_coeff": 0.35,
+            "is_krx": 0.0,
+        },
+        "SECTOR_SEMIS": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0003,
+            "base_volatility": 0.018,
+            "impact_coeff": 0.40,
+            "is_krx": 0.0,
+        },
+        "SECTOR_ENERGY": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0002,
+            "base_volatility": 0.015,
+            "impact_coeff": 0.35,
+            "is_krx": 0.0,
+        },
+        "SECTOR_HEALTH": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0002,
+            "base_volatility": 0.011,
+            "impact_coeff": 0.35,
+            "is_krx": 0.0,
+        },
+        "GOLD_MINERS": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0004,
+            "base_volatility": 0.021,
+            "impact_coeff": 0.45,
+            "is_krx": 0.0,
+        },
+        "REIT_US": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0003,
+            "base_volatility": 0.013,
+            "impact_coeff": 0.38,
+            "is_krx": 0.0,
+        },
+        "CREDIT_HY": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0003,
+            "base_volatility": 0.006,
+            "impact_coeff": 0.35,
+            "is_krx": 0.0,
+        },
+        "CREDIT_IG": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0002,
+            "base_volatility": 0.005,
+            "impact_coeff": 0.30,
+            "is_krx": 0.0,
+        },
+        "CREDIT_EM": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0004,
+            "base_volatility": 0.007,
+            "impact_coeff": 0.40,
+            "is_krx": 0.0,
+        },
+        "SECTOR_STAPLES": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0002,
+            "base_volatility": 0.010,
+            "impact_coeff": 0.35,
+            "is_krx": 0.0,
+        },
+        "SECTOR_UTILITIES": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0002,
+            "base_volatility": 0.011,
+            "impact_coeff": 0.35,
+            "is_krx": 0.0,
+        },
+        "SECTOR_FINANCIALS": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0002,
+            "base_volatility": 0.014,
+            "impact_coeff": 0.35,
+            "is_krx": 0.0,
+        },
+        "SECTOR_DEFENSE": {
+            "sell_stt_rate": 0.0,
+            "brokerage_fee_rate": 0.00005,
+            "base_spread_rate": 0.0003,
+            "base_volatility": 0.013,
+            "impact_coeff": 0.38,
             "is_krx": 0.0,
         },
     }
@@ -381,9 +588,34 @@ class Historical30YrBacktester:
         "EUROPE_STOXX": 0.32,
         "JAPAN_TSE": 0.30,
         "CANADA_TSX": 0.30,
-        "GOLD": 0.30,
-        "IEF": 0.40,
-        "TLT": 0.30,
+        "GOLD": 0.35,
+        "SILVER": 0.15,
+        "TBILL_US": 0.50,
+        "SHY": 0.60,
+        "IEF": 0.50,
+        "TLT": 0.35,
+        "TIP": 0.35,
+        "KTB_10Y": 0.25,
+        "COMMODITY_DBC": 0.30,
+        "COPPER": 0.20,
+        "AGRI_DBA": 0.20,
+        "DXY_USD": 0.30,
+        "FX_JPY": 0.25,
+        "FX_EUR": 0.20,
+        "FX_AUD": 0.15,
+        "SECTOR_TECH": 0.25,
+        "SECTOR_SEMIS": 0.18,
+        "SECTOR_ENERGY": 0.22,
+        "SECTOR_HEALTH": 0.22,
+        "GOLD_MINERS": 0.15,
+        "REIT_US": 0.20,
+        "CREDIT_HY": 0.28,
+        "CREDIT_IG": 0.32,
+        "CREDIT_EM": 0.20,
+        "SECTOR_STAPLES": 0.20,
+        "SECTOR_UTILITIES": 0.18,
+        "SECTOR_FINANCIALS": 0.20,
+        "SECTOR_DEFENSE": 0.18,
         "AUSTRALIA_ASX": 0.28,
         "RUSSELL2000": 0.25,
         "KOSPI": 0.22,
@@ -493,6 +725,17 @@ class Historical30YrBacktester:
         death_cross_cap: float = 0.60,
         use_bubble_guard: bool = True,
         config: Optional[Any] = None,
+        enable_multi_asset_engine: Optional[bool] = None,
+        max_gross_leverage: Optional[float] = None,
+        borrow_spread_bps: float = 75.0,
+        enable_dynamic_fx_hedge: Optional[bool] = None,
+        fx_hedge_cost_bps_annual: float = 40.0,
+        enable_dynamic_rf: Optional[bool] = None,
+        target_multi_asset_vol: float = 0.135,
+        staggered_cohorts: Optional[int] = None,
+        ewma_smooth_alpha: float = 0.90,
+        short_borrow_bps: float = 95.0,
+        execution_vehicle_mode: str = "cash_etf",
     ) -> None:
         """
         Initializes 30-Year Historical Backtest Engine across global market indices.
@@ -532,8 +775,47 @@ class Historical30YrBacktester:
         self.death_cross_cap = float(death_cross_cap)
         self.use_bubble_guard = bool(use_bubble_guard)
 
-        # Resolve active market universe (defaults to all 18 GLOBAL_MARKETS)
+        # Resolve active market universe (defaults to 18 GLOBAL_MARKETS for strict backward compatibility)
         self.markets: List[str] = self._resolve_markets(markets)
+
+        # Multi-Asset Engine activation (auto-enabled whenever non-equity sleeves are present or explicitly set)
+        _has_non_eq = any(m not in self.GLOBAL_MARKETS for m in self.markets)
+        self.enable_multi_asset_engine: bool = (
+            bool(enable_multi_asset_engine) if enable_multi_asset_engine is not None else bool(_has_non_eq)
+        )
+        self.max_gross_leverage: float = (
+            float(max_gross_leverage)
+            if max_gross_leverage is not None
+            else (1.45 if self.enable_multi_asset_engine else 1.00)
+        )
+        self.borrow_spread_bps: float = max(0.0, float(borrow_spread_bps))
+        self.enable_dynamic_fx_hedge: bool = (
+            bool(enable_dynamic_fx_hedge) if enable_dynamic_fx_hedge is not None else bool(self.enable_multi_asset_engine)
+        )
+        self.fx_hedge_cost_bps_annual: float = max(0.0, float(fx_hedge_cost_bps_annual))
+        self.enable_dynamic_rf: bool = (
+            bool(enable_dynamic_rf) if enable_dynamic_rf is not None else bool(self.enable_multi_asset_engine)
+        )
+        self.target_multi_asset_vol: float = float(target_multi_asset_vol)
+        self.staggered_cohorts: int = (
+            max(1, int(staggered_cohorts))
+            if staggered_cohorts is not None
+            else (2 if self.enable_multi_asset_engine else 1)
+        )
+        self.ewma_smooth_alpha: float = float(np.clip(ewma_smooth_alpha, 0.25, 1.0))
+        self.short_borrow_bps: float = max(0.0, float(short_borrow_bps))
+        self.execution_vehicle_mode: str = str(execution_vehicle_mode or "cash_etf").strip().lower()
+        self.multi_asset_engine = MultiAssetPortfolioEngine(
+            mom_lookback_days=self.mom_lookback_days,
+            mom_skip_days=(30 if (self.enable_multi_asset_engine and self.mom_skip_days == 20) else self.mom_skip_days),
+            conviction_exp=(1.20 if (self.enable_multi_asset_engine and abs(self.conviction_exp - 2.30) < 1e-6) else self.conviction_exp),
+            max_gross_leverage=self.max_gross_leverage,
+            target_multi_asset_vol=self.target_multi_asset_vol,
+            enable_dynamic_fx_hedge=self.enable_dynamic_fx_hedge,
+            fx_hedge_cost_bps_annual=self.fx_hedge_cost_bps_annual,
+        )
+        self._rolling_drawdown_state: float = 0.0
+        self._last_quadrant_telemetry: Dict[str, Any] = {}
 
         # Core Subsystem Engines
         self.turnover_opt = TurnoverOptimizer(
@@ -587,6 +869,10 @@ class Historical30YrBacktester:
         self._macro_sox_arr: Optional[np.ndarray] = None
         self._macro_fx_arr: Optional[np.ndarray] = None
         self._macro_y10_arr: Optional[np.ndarray] = None
+        self._ext_macro_df: Optional[pd.DataFrame] = None
+        self._ext_macro_arrays: Dict[str, Optional[np.ndarray]] = {}
+        self._fx_ret_matrix: Optional[pd.DataFrame] = None
+        self._np_fx_rets: Optional[np.ndarray] = None
 
     @classmethod
     def _resolve_markets(cls, markets: Optional[Union[str, List[str], Tuple[str, ...]]]) -> List[str]:
@@ -596,6 +882,11 @@ class Historical30YrBacktester:
             tok = markets.strip().upper()
             if tok in ("ALL", "GLOBAL", "*"):
                 return list(cls.GLOBAL_MARKETS)
+            if tok in ("MULTI_ASSET", "ALL_MULTI_ASSET"):
+                return list(cls.MULTI_ASSET_MARKETS)
+            if tok in ("MULTI_ASSET_33", "CORE_MULTI_ASSET"):
+                from src.backtest.historical_30yr_pipeline import CORE_MULTI_ASSET_MARKETS
+                return list(CORE_MULTI_ASSET_MARKETS)
             if tok in ("CORE_5", "CORE5", "DEFAULT"):
                 return list(cls.TARGET_MARKETS)
             raw_list = [x.strip() for x in markets.split(",") if x.strip()]
@@ -608,6 +899,11 @@ class Historical30YrBacktester:
             u = item.upper()
             if u in ("ALL", "GLOBAL", "*"):
                 return list(cls.GLOBAL_MARKETS)
+            if u in ("MULTI_ASSET", "ALL_MULTI_ASSET"):
+                return list(cls.MULTI_ASSET_MARKETS)
+            if u in ("MULTI_ASSET_33", "CORE_MULTI_ASSET"):
+                from src.backtest.historical_30yr_pipeline import CORE_MULTI_ASSET_MARKETS
+                return list(CORE_MULTI_ASSET_MARKETS)
             if u in ("CORE_5", "CORE5"):
                 for cm in cls.TARGET_MARKETS:
                     if cm not in resolved:
@@ -673,6 +969,16 @@ class Historical30YrBacktester:
                 force_refresh=force_refresh,
                 markets=self.markets,
             )
+            if self.enable_multi_asset_engine and hasattr(self.data_pipeline, "load_extended_macro_series"):
+                try:
+                    self._ext_macro_df = self.data_pipeline.load_extended_macro_series(
+                        start_date=self.start_date,
+                        end_date=self.end_date,
+                        force_refresh=False,
+                    )
+                except Exception as exc:
+                    logger.debug("Extended macro load skipped: %s", exc)
+                    self._ext_macro_df = None
             self._fx_frame = self._load_fx_frame()
             self._prepare_matrices()
         return self._panels
@@ -714,7 +1020,11 @@ class Historical30YrBacktester:
             and len(self._price_matrix) != d_len
         )
         idx_dt = pd.DatetimeIndex(self._aligned_dates)
-        self._np_dates_ns = idx_dt.asi8.astype(np.int64, copy=False)
+        try:
+            idx_dt_ns = idx_dt.as_unit("ns")
+        except Exception:
+            idx_dt_ns = pd.DatetimeIndex(idx_dt.to_numpy(dtype="datetime64[ns]"))
+        self._np_dates_ns = idx_dt_ns.asi8.astype(np.int64, copy=False)
 
         if ret_override_only:
             self._np_cols = tuple(self._return_matrix.columns)
@@ -777,6 +1087,24 @@ class Historical30YrBacktester:
             self._macro_sox_arr = None
             self._macro_fx_arr = None
             self._macro_y10_arr = None
+            self._ext_macro_arrays = {}
+
+        if (
+            self._ext_macro_df is not None
+            and not self._ext_macro_df.empty
+        ):
+            ext_reidx = self._ext_macro_df.reindex(idx_dt).ffill()
+            self._ext_macro_arrays = {
+                k: (pd.to_numeric(ext_reidx[k], errors="coerce").to_numpy(dtype=np.float64) if k in ext_reidx.columns else None)
+                for k in ("vix", "vix3m", "us10y", "us3m", "us5y", "us30y", "usdkrw", "wti", "dxy", "copper", "gold_macro", "usdjpy", "tips_nom_ratio")
+            }
+        else:
+            self._ext_macro_arrays = {}
+
+        if self._fx_ret_matrix is not None and tuple(self._fx_ret_matrix.columns) == self._np_cols and len(self._fx_ret_matrix) == d_len:
+            self._np_fx_rets = self._fx_ret_matrix.to_numpy(dtype=np.float64, copy=False)
+        else:
+            self._np_fx_rets = None
 
         self._cached_price_id = p_id
         self._cached_ret_id = r_id
@@ -817,6 +1145,7 @@ class Historical30YrBacktester:
         price_dict: Dict[str, pd.Series] = {}
         local_price_dict: Dict[str, pd.Series] = {}
         return_dict: Dict[str, pd.Series] = {}
+        fx_ret_dict: Dict[str, pd.Series] = {}
 
         for m in prep_markets:
             df = self._panels[m]
@@ -855,14 +1184,17 @@ class Historical30YrBacktester:
                         base_prices[k] = p0
                 price_dict[m] = pd.Series(base_prices, index=unified_index)
                 return_dict[m] = pd.Series(conv_r, index=unified_index)
+                fx_ret_dict[m] = pd.Series(np.where(started_mask, fx_ret, 0.0), index=unified_index)
             else:
                 return_dict[m] = daily_ret
                 # Preserve leading NaNs prior to a market's first real trading date (no future-bar backward-fill)
                 price_dict[m] = ffilled_close
+                fx_ret_dict[m] = pd.Series(np.zeros(len(unified_index), dtype=np.float64), index=unified_index)
 
         self._local_price_matrix = pd.DataFrame(local_price_dict, index=unified_index)
         self._price_matrix = pd.DataFrame(price_dict, index=unified_index)
         self._return_matrix = pd.DataFrame(return_dict, index=unified_index)
+        self._fx_ret_matrix = pd.DataFrame(fx_ret_dict, index=unified_index)
         self._refresh_np_cache()
         logger.info(
             "Prepared aligned 30-year price matrix: %d bars across %d markets (%s to %s, fx=%s, base=%s)",
@@ -1008,6 +1340,37 @@ class Historical30YrBacktester:
         }
 
         return combo_label, is_crisis, macro_state
+
+    def classify_4q_regime(self, date: pd.Timestamp) -> Dict[str, Any]:
+        """
+        Phase 2: Causal 4-Quadrant Macro Regime Engine (Goldilocks, Reflation,
+        Stagflation/Rate-Hike Shock, Deflationary Bust) strictly indexed < date.
+        """
+        assert self._price_matrix is not None and self._aligned_dates is not None
+        date_ts = pd.Timestamp(date)
+        end_idx = self._causal_end_idx(date_ts)
+        loc_mat = self._np_local_prices if self._np_local_prices is not None else self._np_prices
+        macro_arrays = dict(self._ext_macro_arrays) if self._ext_macro_arrays else {}
+        if not macro_arrays:
+            macro_arrays = {
+                "vix": self._sp_vix_arr,
+                "us10y": self._macro_y10_arr,
+                "usdkrw": self._macro_fx_arr,
+                "sox": self._macro_sox_arr,
+            }
+        else:
+            if macro_arrays.get("vix") is None:
+                macro_arrays["vix"] = self._sp_vix_arr
+            if macro_arrays.get("us10y") is None:
+                macro_arrays["us10y"] = self._macro_y10_arr
+            if macro_arrays.get("usdkrw") is None:
+                macro_arrays["usdkrw"] = self._macro_fx_arr
+        return FourQuadrantMacroEngine.classify(
+            end_idx=end_idx,
+            np_local_prices=loc_mat,
+            cols=self._np_cols,
+            macro_arrays=macro_arrays,
+        )
 
     # --------------------------------------------------------------------------
     # 2.3 Causal Multi-Factor Alpha Signal Generation
@@ -1379,12 +1742,24 @@ class Historical30YrBacktester:
         # Ensure strict positive definiteness & realistic daily variances
         cov = 0.5 * (cov + cov.T)
         eigvals, eigvecs = np.linalg.eigh(cov)
-        eigvals = np.maximum(eigvals, (0.05 ** 2) / 252.0)
+        eig_min = (0.002 ** 2) / 252.0 if self.enable_multi_asset_engine else (0.05 ** 2) / 252.0
+        eigvals = np.maximum(eigvals, eig_min)
         cov = eigvecs @ np.diag(eigvals) @ eigvecs.T
 
         daily_vars = np.diag(cov)
-        vol_floor = 0.08 if n_assets > 5 else 0.05
-        ann_vols = np.clip(np.sqrt(np.maximum(daily_vars * 252.0, 1e-6)), vol_floor, 1.0)
+        if self.enable_multi_asset_engine:
+            vol_floors = np.array([
+                0.004 if m == "TBILL_US" else (
+                    0.015 if m == "SHY" else (
+                        0.04 if asset_to_sleeve(m) == "RATES" else 0.06
+                    )
+                )
+                for m in active_mkts
+            ], dtype=np.float64)
+            ann_vols = np.clip(np.sqrt(np.maximum(daily_vars * 252.0, 1e-8)), vol_floors, 1.0)
+        else:
+            vol_floor = 0.08 if n_assets > 5 else 0.05
+            ann_vols = np.clip(np.sqrt(np.maximum(daily_vars * 252.0, 1e-6)), vol_floor, 1.0)
 
         return cov, ann_vols, active_mkts
 
@@ -1393,6 +1768,184 @@ class Historical30YrBacktester:
     # 2.5 Institutional Multi-Factor Portfolio Allocation Engine
     # --------------------------------------------------------------------------
 
+    def _compute_equity_core_weights(
+        self,
+        eq_markets: List[str],
+        eq_cov: np.ndarray,
+        eq_vols: np.ndarray,
+        eff_regime: str,
+        is_expansion: bool,
+        trending: List[str],
+        scores: Dict[str, float],
+        loc_valid_map: Dict[str, np.ndarray],
+        alphas: Dict[str, float],
+        current_weights: Dict[str, float],
+        max_exp: float,
+        eff_max_single: float,
+        is_crisis: bool,
+        eq_is_multi: bool,
+        cluster_sharpes: Optional[Dict[str, float]] = None,
+    ) -> Tuple[Dict[str, float], float]:
+        """
+        Shared institutional equity allocation kernel (Top-K hysteresis, Death-Cross guard,
+        HIGH_VOL min-variance blend, liquidity-tier/regional water-fill, and regime vol cap).
+        """
+        w_eq: Dict[str, float] = {m: 0.0 for m in eq_markets}
+        target_total = max_exp
+        if is_crisis or not trending:
+            return w_eq, target_total
+
+        selected = list(trending)
+        if eq_is_multi and len(selected) > 5:
+            ranked_mkts = sorted(selected, key=lambda mk: scores[mk], reverse=True)
+            selected_mkts: List[str] = []
+            used_dup_groups: Set[str] = set()
+            eff_rank = 0
+            for mk in ranked_mkts:
+                dgrp = self.COUNTRY_DUPLICATE_GROUPS.get(mk)
+                if dgrp is not None and dgrp in used_dup_groups and float(alphas.get(mk, 0.0)) < 2.2:
+                    continue
+                is_held = float(current_weights.get(mk, 0.0)) > 0.02
+                is_strong_alpha = float(alphas.get(mk, 0.0)) >= 2.2
+                if eff_rank < self.top_k or (is_held and eff_rank < self.sell_rank) or is_strong_alpha:
+                    selected_mkts.append(mk)
+                    if dgrp is not None:
+                        used_dup_groups.add(dgrp)
+                eff_rank += 1
+            selected = selected_mkts[:self.sell_rank] if len(selected_mkts) > self.sell_rank else selected_mkts
+
+        sp_all = loc_valid_map.get("SP500", np.empty(0, dtype=np.float64))
+        is_death_cross = False
+        if len(sp_all) >= 200:
+            is_death_cross = bool(
+                float(sp_all[-1]) < float(np.mean(sp_all[-200:]))
+                and float(np.mean(sp_all[-50:])) < float(np.mean(sp_all[-200:]))
+            )
+
+        tot_s = sum(scores.get(m, 0.0) for m in selected)
+        dc_cap = self.death_cross_cap if is_death_cross else 1.00
+        target_total = min(max_exp, dc_cap, 1.00)
+        if tot_s > 0.0:
+            for m in selected:
+                w_eq[m] = (scores[m] / tot_s) * target_total
+
+        if "HIGH_VOL" in eff_regime and len(selected) >= 2:
+            try:
+                t_idxs = [eq_markets.index(m) for m in selected]
+                sub_cov = eq_cov[np.ix_(t_idxs, t_idxs)]
+                inv_c = np.linalg.pinv(sub_cov)
+                mv_raw = np.maximum(0.0, inv_c @ np.ones(len(t_idxs)))
+                iv_raw = np.array([1.0 / max(0.08, float(eq_vols[eq_markets.index(m)])) for m in selected], dtype=float)
+                if np.sum(mv_raw) > 1e-12 and np.sum(iv_raw) > 1e-12:
+                    mv_w = (mv_raw / np.sum(mv_raw)) * target_total
+                    iv_w = (iv_raw / np.sum(iv_raw)) * target_total
+                    for k_idx, m in enumerate(selected):
+                        w_eq[m] = 0.60 * w_eq[m] + 0.28 * float(iv_w[k_idx]) + 0.12 * float(mv_w[k_idx])
+            except Exception:
+                pass
+
+        kq_cap = 0.02 if is_expansion else 0.04
+        eff_tier_caps = dict(self.LIQUIDITY_TIER_CAPS)
+        eff_reg_caps = dict(self.REGIONAL_CLUSTER_CAPS)
+        if cluster_sharpes and eq_is_multi:
+            us_3y_sh = float(cluster_sharpes.get("US", 0.0))
+            if is_expansion and us_3y_sh >= 0.75:
+                stretch = float(np.clip((us_3y_sh - 0.75) / 0.65, 0.0, 1.0))
+                eff_reg_caps["US"] = round(min(0.84, 0.72 + 0.12 * stretch), 4)
+                eff_tier_caps["SP500"] = round(min(0.58, 0.50 + 0.08 * stretch), 4)
+                eff_tier_caps["NASDAQ"] = round(min(0.58, 0.50 + 0.08 * stretch), 4)
+            for em_cl in ("KR", "CN", "IN"):
+                if float(cluster_sharpes.get(em_cl, 0.5)) < 0.15:
+                    eff_reg_caps[em_cl] = max(0.16, eff_reg_caps.get(em_cl, 0.22) - 0.04)
+
+        tier_map: Dict[str, float] = {
+            m: min(eff_max_single, eff_tier_caps.get(m, eff_max_single)) if eq_is_multi else eff_max_single
+            for m in eq_markets
+        }
+        tier_map["KOSDAQ"] = min(tier_map.get("KOSDAQ", eff_max_single), kq_cap)
+
+        if eq_is_multi:
+            for cl_name, cl_cap in eff_reg_caps.items():
+                cl_mkts = [m for m in selected if self.REGIONAL_CLUSTER_MAP.get(m) == cl_name]
+                cl_sum = sum(w_eq[m] for m in cl_mkts)
+                if cl_sum > cl_cap and cl_sum > 1e-6:
+                    sc_cl = cl_cap / cl_sum
+                    for m in cl_mkts:
+                        w_eq[m] *= sc_cl
+
+        for _ in range(5):
+            excess = sum(max(0.0, w_eq[m] - tier_map[m]) for m in selected)
+            for m in selected:
+                w_eq[m] = min(tier_map[m], w_eq[m])
+            deficit = max(0.0, target_total - sum(w_eq[m] for m in selected))
+            pool = excess if excess > 1e-6 else deficit
+            if pool <= 1e-6:
+                break
+            uncapped = []
+            for m in selected:
+                if w_eq[m] < tier_map[m] - 1e-4:
+                    if eq_is_multi and self.REGIONAL_CLUSTER_MAP.get(m) in self.REGIONAL_CLUSTER_CAPS:
+                        cln = self.REGIONAL_CLUSTER_MAP[m]
+                        if sum(w_eq[k] for k in selected if self.REGIONAL_CLUSTER_MAP.get(k) == cln) >= self.REGIONAL_CLUSTER_CAPS[cln] - 1e-4:
+                            continue
+                    uncapped.append(m)
+            if not uncapped:
+                break
+            s_un = sum(w_eq[m] for m in uncapped)
+            headroom = sum(max(0.0, tier_map[m] - w_eq[m]) for m in uncapped)
+            step_add = min(pool, headroom)
+            if s_un <= 1e-8 or step_add <= 1e-6:
+                break
+            for m in uncapped:
+                w_eq[m] = min(tier_map[m], w_eq[m] + step_add * (w_eq[m] / s_un))
+
+        if eq_is_multi:
+            regime_vol_caps = {
+                "BULL_LOW_VOL": max(0.26, float(getattr(self, "target_volatility", 0.12) or 0.12) * 2.15),
+                "BULL_HIGH_VOL": 0.21,
+                "SIDEWAYS_LOW_VOL": 0.18,
+                "SIDEWAYS_HIGH_VOL": 0.14,
+                "BEAR_LOW_VOL": 0.12,
+                "BEAR_HIGH_VOL": 0.10,
+                "CRISIS": 0.08,
+            }
+            eff_vol_cap = min(regime_vol_caps.get(eff_regime, 0.16), 0.14 if is_death_cross else 1.0)
+            w_arr_v = np.array([w_eq.get(m, 0.0) for m in eq_markets], dtype=float)
+            ex_ante_pvol = math.sqrt(max(0.0, float(w_arr_v @ eq_cov @ w_arr_v) * 252.0))
+            if math.isfinite(ex_ante_pvol) and ex_ante_pvol > eff_vol_cap and ex_ante_pvol > 1e-8:
+                vol_scale = eff_vol_cap / ex_ante_pvol
+                w_eq = {m: float(w * vol_scale) for m, w in w_eq.items()}
+        else:
+            held_deltas = {}
+            for m in selected:
+                cw_m = float(current_weights.get(m, 0.0))
+                tw_m = float(w_eq.get(m, 0.0))
+                if cw_m > 1e-4 and tw_m > 1e-4:
+                    fric_cfg_m = self.MARKET_FRICTION_CONFIG.get(m, self.MARKET_FRICTION_CONFIG["SP500"])
+                    hurdle_dw = 0.080 if fric_cfg_m.get("is_krx", 0.0) == 1.0 else 0.040
+                    if abs(tw_m - cw_m) < hurdle_dw and abs(alphas.get(m, 0.0)) < 1.5 and cw_m <= eff_max_single:
+                        held_deltas[m] = cw_m
+            if held_deltas:
+                for m, hw_m in held_deltas.items():
+                    w_eq[m] = hw_m
+                frozen_sum = sum(w_eq[m] for m in held_deltas)
+                free_mkts = [m for m in selected if m not in held_deltas]
+                if free_mkts and target_total > frozen_sum:
+                    rem_budget = target_total - frozen_sum
+                    free_sum = sum(w_eq[m] for m in free_mkts)
+                    if free_sum > 1e-6:
+                        for m in free_mkts:
+                            w_eq[m] = min(eff_max_single, w_eq[m] * (rem_budget / free_sum))
+                        if "KOSDAQ" in w_eq and w_eq["KOSDAQ"] > kq_cap:
+                            w_eq["KOSDAQ"] = kq_cap
+
+        tot_w = sum(w_eq.values())
+        if tot_w > target_total and tot_w > 1e-6:
+            sc = target_total / tot_w
+            w_eq = {m: float(w * sc) for m, w in w_eq.items()}
+
+        return w_eq, target_total
+
     def allocate_portfolio(
         self,
         date: pd.Timestamp,
@@ -1400,7 +1953,8 @@ class Historical30YrBacktester:
         is_crisis: bool,
         current_weights: Dict[str, float],
         alphas: Dict[str, float],
-        portfolio_value: Optional[float] = None
+        portfolio_value: Optional[float] = None,
+        cohort_blend_fn: Optional[Any] = None,
     ) -> Tuple[Dict[str, float], Dict[str, float], float, float]:
         """
         Executes calibrated institutional multi-factor allocation across 5 markets:
@@ -1461,10 +2015,29 @@ class Historical30YrBacktester:
         trends = {m: bool(trends_raw.get(m, False)) for m in markets}
         moms = self.compute_12m1m_momentum(date_ts) if self.enable_12m1m_momentum else {m: 0.0 for m in markets}
 
+        # Compute Base18 institutional Equity Core (plus high-conviction Global Sectors when expanded multi-asset mode is active)
+        eq_markets = [
+            m for m in markets
+            if asset_to_sleeve(m) == "EQUITY"
+            or (self.enable_multi_asset_engine and m in (
+                "SECTOR_TECH", "SECTOR_SEMIS", "SECTOR_ENERGY", "SECTOR_HEALTH", "REIT_US",
+            ))
+        ]
+        eq_idx_list = [markets.index(m) for m in eq_markets]
+        eq_cov = cov[np.ix_(eq_idx_list, eq_idx_list)] if (eq_idx_list and cov.shape[0] == len(markets)) else cov
+        eq_vols = ann_vols[eq_idx_list] if eq_idx_list else ann_vols
+        eq_is_multi = len(eq_markets) > 5
+
         eff_regime = regime
-        # Global breadth bear guard (never elevates max_exp above caller regime ceiling)
-        if is_multi_global and not is_crisis and end_idx > 260:
-            started_mkts = [m for m in markets if started_map.get(m, False)]
+        q_state_ma: Optional[Dict[str, Any]] = None
+        breadth_thrust_val = 0.0
+        if self.enable_multi_asset_engine:
+            q_state_ma = self.classify_4q_regime(date_ts)
+            breadth_thrust_val = float(q_state_ma.get("breadth_thrust_10d", 0.0))
+
+        # Global breadth bear guard (never elevates max_exp above caller regime ceiling; Zweig V-bottom thrust lifts false SMA lag)
+        if eq_is_multi and not is_crisis and end_idx > 260:
+            started_mkts = [m for m in eq_markets if started_map.get(m, False)]
             if started_mkts:
                 above_200_cnt = 0
                 for m in started_mkts:
@@ -1473,40 +2046,55 @@ class Historical30YrBacktester:
                         above_200_cnt += 1
                 breadth = above_200_cnt / len(started_mkts)
                 if breadth < 0.24:
-                    eff_regime = "BEAR_HIGH_VOL"
-                    bear_cfg = self.REGIME_ADAPTIVE_RISK_BUDGET["BEAR_HIGH_VOL"]
-                    max_exp = min(max_exp, float(bear_cfg["max_exposure"]))
-                    eff_max_single = min(eff_max_single, float(bear_cfg["max_single_weight"]))
+                    if breadth_thrust_val >= 0.65:
+                        eff_regime = "SIDEWAYS_LOW_VOL"
+                        sb_cfg = self.REGIME_ADAPTIVE_RISK_BUDGET["SIDEWAYS_LOW_VOL"]
+                        max_exp = max(min(max_exp, float(sb_cfg["max_exposure"])), 0.65)
+                    else:
+                        eff_regime = "BEAR_HIGH_VOL"
+                        bear_cfg = self.REGIME_ADAPTIVE_RISK_BUDGET["BEAR_HIGH_VOL"]
+                        max_exp = min(max_exp, float(bear_cfg["max_exposure"]))
+                        eff_max_single = min(eff_max_single, float(bear_cfg["max_single_weight"]))
+
+        # Zweig Breadth Thrust early V-bottom qualifying check (causal T-1 only)
+        thrust_early_qualified: Set[str] = set()
+        if eq_is_multi and self.enable_multi_asset_engine and not is_crisis and breadth_thrust_val >= 0.60:
+            for m in eq_markets:
+                if started_map.get(m, False) and not trends.get(m, False):
+                    lp_m = loc_valid_map.get(m, np.empty(0, dtype=np.float64))
+                    if len(lp_m) >= 55 and lp_m[-21] > 0:
+                        r20_th = float(lp_m[-1] / lp_m[-21] - 1.0)
+                        sma20_m = float(np.mean(lp_m[-20:]))
+                        sma50_m = float(np.mean(lp_m[-50:]))
+                        if float(lp_m[-1]) > sma20_m and float(lp_m[-1]) > 0.96 * sma50_m and r20_th > 0.04:
+                            thrust_early_qualified.add(m)
 
         # In multi-global mode, defer positive momentum gating to blended horizon sharpe_m > 0
         # so rapid V-bottom recoveries (e.g. Oct-Dec 1998) are not prematurely blocked by 12M-1M lag.
         trending = [
-            m for m in markets
+            m for m in eq_markets
             if started_map.get(m, False) and (
-                trends.get(m, False)
-                if is_multi_global
+                (trends.get(m, False) or m in thrust_early_qualified)
+                if eq_is_multi
                 else (trends.get(m, False) and (moms.get(m, 0.0) > 0.0 or alphas.get(m, 0.0) > 0.0))
             )
         ]
         target_total = max_exp
-        w_tgt = {m: 0.0 for m in markets}
+        w_eq_core = {m: 0.0 for m in eq_markets}
 
-        if is_crisis or not trending:
-            w_tgt = {m: 0.0 for m in markets}
-        else:
+        if not is_crisis and trending:
             # 2. Causal Multi-Horizon Risk-Adjusted Sharpe, Correlation Diversification & Liquidity-Tier Scoring
             scores = {}
             is_expansion = bool("BULL" in eff_regime and (trends.get("NASDAQ", False) or trends.get("SP500", False)))
-            vol_map = {m: max(0.08, float(ann_vols[idx])) for idx, m in enumerate(markets)}
-            started_vols = [vol_map[m] for m in markets if started_map.get(m, False)]
-            med_vol = float(np.median(started_vols)) if started_vols else (float(np.median(list(vol_map.values()))) if vol_map else 0.16)
+            eq_vol_map = {m: max(0.08, float(eq_vols[idx])) for idx, m in enumerate(eq_markets)}
+            started_vols = [eq_vol_map[m] for m in eq_markets if started_map.get(m, False)]
+            med_vol = float(np.median(started_vols)) if started_vols else (float(np.median(list(eq_vol_map.values()))) if eq_vol_map else 0.16)
 
-            # Average pairwise correlation across started markets from covariance matrix
-            d_inv = 1.0 / np.sqrt(np.maximum(1e-12, np.diag(cov)))
-            corr_mat = cov * np.outer(d_inv, d_inv)
+            d_inv = 1.0 / np.sqrt(np.maximum(1e-12, np.diag(eq_cov)))
+            corr_mat = eq_cov * np.outer(d_inv, d_inv)
             mean_corr_map: Dict[str, float] = {}
-            started_idxs = [idx_m for idx_m, m_name in enumerate(markets) if started_map.get(m_name, False)]
-            for idx_m, m_name in enumerate(markets):
+            started_idxs = [idx_m for idx_m, m_name in enumerate(eq_markets) if started_map.get(m_name, False)]
+            for idx_m, m_name in enumerate(eq_markets):
                 peers = [j for j in started_idxs if j != idx_m]
                 if peers:
                     row_vals = np.array([corr_mat[idx_m, j] for j in peers], dtype=np.float64)
@@ -1522,11 +2110,10 @@ class Historical30YrBacktester:
                 r_60_m = ((p_last_m / float(p_arr[-60])) - 1.0) if (n_p >= 60 and p_arr[-60] > 0) else r_20_m
                 r_120_m = ((p_last_m / float(p_arr[-120])) - 1.0) if (n_p >= 120 and p_arr[-120] > 0) else r_60_m
                 r_12m1m_m = float(moms.get(m, r_60_m))
-                ann_v_m = vol_map.get(m, 0.16)
+                ann_v_m = eq_vol_map.get(m, 0.16)
 
-                # Parabolic blow-off guard (tempers acute parabolic spikes like 2015 China +150% vol expansion)
                 bubble_mult = 1.0
-                if self.use_bubble_guard and is_multi_global and n_p >= 60 and r_120_m > 0.35:
+                if self.use_bubble_guard and eq_is_multi and n_p >= 60 and r_120_m > 0.35:
                     tail_p = p_arr[-min(n_p, 121):]
                     rd_p = np.diff(tail_p) / np.maximum(1e-12, tail_p[:-1])
                     if len(rd_p) >= 60:
@@ -1534,8 +2121,7 @@ class Historical30YrBacktester:
                         if v_ratio > 1.50:
                             bubble_mult = float(max(0.35, 1.50 / v_ratio))
 
-                # Multi-horizon risk-adjusted Sharpe & bounded vol-parity
-                if is_multi_global:
+                if eq_is_multi:
                     _bw = self.mom_blend
                     blend_ret_m = _bw[0] * r_12m1m_m + _bw[1] * r_120_m + _bw[2] * r_60_m + _bw[3] * r_20_m
                 else:
@@ -1549,184 +2135,186 @@ class Historical30YrBacktester:
                 cost_efficiency = max(0.55, 1.0 - self.cost_efficiency_k * roundtrip_cost)
 
                 exp_tilt = ((1.25 if m == "SP500" else (1.45 if m == "NASDAQ" else 1.0)) if is_expansion else 1.0) if self.use_expansion_tilt else 1.0
-                div_bonus = max(0.50, 1.0 - self.div_bonus_k * max(0.0, mean_corr_map.get(m, 0.0))) if is_multi_global else 1.0
+                div_bonus = max(0.50, 1.0 - self.div_bonus_k * max(0.0, mean_corr_map.get(m, 0.0))) if eq_is_multi else 1.0
 
-                conv_exp = self.conviction_exp if is_multi_global else 1.85
-                conv_alpha_w = (0.08 if alpha_m >= 1.5 else 0.0) if is_multi_global else 0.08
+                conv_exp = self.conviction_exp if eq_is_multi else 1.85
+                conv_alpha_w = (0.08 if alpha_m >= 1.5 else 0.0) if eq_is_multi else 0.08
                 conviction = max(0.02, 0.88 * max(0.0, sharpe_m) + conv_alpha_w * alpha_m + 0.05) ** conv_exp
-                # In multi-global mode, discard non-positive blended Sharpe unless caller explicitly boosted alpha >= 1.5
-                if is_multi_global and sharpe_m <= 0.0 and float(alphas.get(m, 0.0)) < 1.5:
+                if eq_is_multi and sharpe_m <= 0.0 and float(alphas.get(m, 0.0)) < 1.5 and m not in thrust_early_qualified:
                     scores[m] = 0.0
                 else:
-                    scores[m] = conviction * (vol_parity_m ** self.vol_parity_exp) * cost_efficiency * exp_tilt * div_bonus * bubble_mult
+                    th_mult = 0.72 if m in thrust_early_qualified else 1.0
+                    scores[m] = conviction * th_mult * (vol_parity_m ** self.vol_parity_exp) * cost_efficiency * exp_tilt * div_bonus * bubble_mult
 
             trending = [m for m in trending if scores.get(m, 0.0) > 0.0]
-            if not trending:
-                # Liquidation is not free: charge exit frictions on current holdings.
-                vols_exit = {m: float(ann_vols[markets.index(m)]) for m in markets}
-                _, exit_bps = self.calculate_execution_frictions(
-                    current_weights=current_weights,
-                    executed_weights=w_tgt,
-                    portfolio_value=portfolio_value if portfolio_value else self.initial_capital,
-                    vols=vols_exit,
-                )
-                return w_tgt, dict(w_tgt), 0.5 * sum(current_weights.get(m, 0.0) for m in markets), exit_bps
 
-            # Top-K concentration with domestic twin deduplication & sell-rank hysteresis (multi-global)
-            if is_multi_global and len(trending) > 5:
-                top_k = self.top_k
-                sell_rank = self.sell_rank
-                ranked_mkts = sorted(trending, key=lambda mk: scores[mk], reverse=True)
-                selected_mkts: List[str] = []
-                used_dup_groups: Set[str] = set()
-                eff_rank = 0
-                for mk in ranked_mkts:
-                    dgrp = self.COUNTRY_DUPLICATE_GROUPS.get(mk)
-                    # Always enforce twin deduplication unless explicit external alpha override >= 2.2
-                    if dgrp is not None and dgrp in used_dup_groups and float(alphas.get(mk, 0.0)) < 2.2:
+        cluster_3y_sharpes: Optional[Dict[str, float]] = None
+        if self.enable_multi_asset_engine and eq_is_multi and not is_crisis:
+            cluster_3y_sharpes = {}
+            for cl_n in ("US", "KR", "CN", "IN"):
+                cl_sh_vals = []
+                for mk_c, cl_m in self.REGIONAL_CLUSTER_MAP.items():
+                    if cl_m != cl_n or not started_map.get(mk_c, False):
                         continue
-                    is_held = float(current_weights.get(mk, 0.0)) > 0.02
-                    is_strong_alpha = float(alphas.get(mk, 0.0)) >= 2.2
-                    if eff_rank < top_k or (is_held and eff_rank < sell_rank) or is_strong_alpha:
-                        selected_mkts.append(mk)
-                        if dgrp is not None:
-                            used_dup_groups.add(dgrp)
-                    eff_rank += 1
-                if len(selected_mkts) > sell_rank:
-                    selected_mkts = selected_mkts[:sell_rank]
-                trending = selected_mkts
+                    pa_c = p_valid_map.get(mk_c, np.empty(0, dtype=np.float64))
+                    if len(pa_c) >= 504:
+                        w_p = pa_c[-min(len(pa_c), 756):]
+                        r_d = np.diff(w_p) / np.maximum(1e-12, w_p[:-1])
+                        if len(r_d) >= 120:
+                            mu_ann = float(np.mean(r_d) * 252.0)
+                            sd_ann = float(max(0.06, np.std(r_d, ddof=1) * math.sqrt(252.0)))
+                            cl_sh_vals.append(mu_ann / sd_ann)
+                if cl_sh_vals:
+                    cluster_3y_sharpes[cl_n] = float(np.mean(cl_sh_vals))
 
-            # Check causal Death-Cross regime on SP500 (Price < SMA200 and SMA50 < SMA200)
-            sp_all = loc_valid_map.get("SP500", np.empty(0, dtype=np.float64))
-            is_death_cross = False
-            if len(sp_all) >= 200:
-                sp_last_dc = float(sp_all[-1])
-                sp_sma200_dc = float(np.mean(sp_all[-200:]))
-                sp_sma50_dc = float(np.mean(sp_all[-50:]))
-                is_death_cross = bool((sp_last_dc < sp_sma200_dc) and (sp_sma50_dc < sp_sma200_dc))
+        eq_weights_core, target_total = self._compute_equity_core_weights(
+            eq_markets=eq_markets,
+            eq_cov=eq_cov,
+            eq_vols=eq_vols,
+            eff_regime=eff_regime,
+            is_expansion=bool("BULL" in eff_regime and (trends.get("NASDAQ", False) or trends.get("SP500", False) or breadth_thrust_val >= 0.65)),
+            trending=trending,
+            scores=scores if (not is_crisis and trending) else {},
+            loc_valid_map=loc_valid_map,
+            alphas=alphas,
+            current_weights=current_weights,
+            max_exp=max_exp,
+            eff_max_single=eff_max_single,
+            is_crisis=is_crisis,
+            eq_is_multi=eq_is_multi,
+            cluster_sharpes=cluster_3y_sharpes,
+        )
 
-            tot_s = sum(scores[m] for m in trending)
-            dc_cap = self.death_cross_cap if is_death_cross else 1.00
-            target_total = min(max_exp, dc_cap, 1.00)
+        # Multi-Asset Hierarchical Allocation Branch (Phases 2-4): receives exact Base18 equity core when available
+        if self.enable_multi_asset_engine:
+            q_state = q_state_ma if q_state_ma is not None else self.classify_4q_regime(date_ts)
+            rolling_dd = float(getattr(self, "_rolling_drawdown_state", 0.0))
+            w_tgt, ma_telemetry = self.multi_asset_engine.allocate_multi_asset(
+                markets=markets,
+                p_valid_map=p_valid_map,
+                loc_valid_map=loc_valid_map,
+                started_map=started_map,
+                cov=cov,
+                ann_vols=ann_vols,
+                quadrant_state=q_state,
+                alphas=alphas,
+                friction_config=self.MARKET_FRICTION_CONFIG,
+                liquidity_caps=self.LIQUIDITY_TIER_CAPS,
+                is_crisis=is_crisis,
+                rolling_drawdown=rolling_dd,
+                current_weights=current_weights,
+                equity_core_weights=eq_weights_core,
+            )
+            usdkrw_arr = self._ext_macro_arrays.get("usdkrw") if self._ext_macro_arrays else self._macro_fx_arr
+            ma_telemetry["fx_hedge_ratio"] = round(
+                self.multi_asset_engine.compute_dynamic_fx_hedge_ratio(
+                    macro_state=q_state,
+                    is_crisis=is_crisis,
+                    end_idx=end_idx,
+                    usdkrw_arr=usdkrw_arr,
+                ),
+                4,
+            )
+            ma_telemetry["us3m_rate"] = float(q_state.get("us3m_rate", self.risk_free_rate))
+            ma_telemetry["breadth_thrust_10d"] = float(q_state.get("breadth_thrust_10d", 0.0))
+            ma_telemetry["corr_eq_bond_60d"] = float(q_state.get("corr_eq_bond_60d", -0.25))
+            ma_telemetry["vix_term_ratio"] = float(q_state.get("vix_term_ratio", 1.05))
+            self._last_quadrant_telemetry = ma_telemetry
 
-            for m in trending:
-                w_tgt[m] = (scores[m] / tot_s) * target_total
+            curr_arr = np.array([current_weights.get(m, 0.0) for m in markets])
+            target_arr = np.array([w_tgt.get(m, 0.0) for m in markets])
+            tot_tgt = float(np.sum(target_arr))
+            next_hedge_val = float(self._last_quadrant_telemetry.get("fx_hedge_ratio", 0.0))
+            if cohort_blend_fn is not None:
+                w_tgt, blended_hedge = cohort_blend_fn(w_tgt, bool(is_crisis), next_hedge_val)
+                self._last_quadrant_telemetry["fx_hedge_ratio"] = blended_hedge
+                tot_tgt = float(sum(abs(v) for v in w_tgt.values()))
+                target_arr = np.array([w_tgt.get(m, 0.0) for m in markets], dtype=float)
 
-            # Covariance-aware Min-Variance & Equal-Risk-Contribution stabilization during HIGH_VOL regimes
-            if "HIGH_VOL" in eff_regime and len(trending) >= 2:
-                try:
-                    t_idxs = [markets.index(m) for m in trending]
-                    sub_cov = cov[np.ix_(t_idxs, t_idxs)]
-                    inv_c = np.linalg.pinv(sub_cov)
-                    mv_raw = np.maximum(0.0, inv_c @ np.ones(len(t_idxs)))
-                    iv_raw = np.array([1.0 / max(0.08, vol_map.get(m, 0.16)) for m in trending], dtype=float)
-                    if np.sum(mv_raw) > 1e-12 and np.sum(iv_raw) > 1e-12:
-                        mv_w = (mv_raw / np.sum(mv_raw)) * target_total
-                        iv_w = (iv_raw / np.sum(iv_raw)) * target_total
-                        for k_idx, m in enumerate(trending):
-                            w_tgt[m] = 0.60 * w_tgt[m] + 0.28 * float(iv_w[k_idx]) + 0.12 * float(mv_w[k_idx])
-                except Exception:
-                    pass
-
-            # 3. Liquidity-Tiered & Regional Cluster Capping + Redistribution
-            kq_cap = 0.02 if is_expansion else 0.04
-            tier_map: Dict[str, float] = {}
-            for m in markets:
-                if is_multi_global:
-                    t_c = self.LIQUIDITY_TIER_CAPS.get(m, eff_max_single)
-                    tier_map[m] = min(eff_max_single, t_c)
-                else:
-                    tier_map[m] = eff_max_single
-            tier_map["KOSDAQ"] = min(tier_map.get("KOSDAQ", eff_max_single), kq_cap)
-
-            if is_multi_global:
-                for cl_name, cl_cap in self.REGIONAL_CLUSTER_CAPS.items():
-                    cl_mkts = [m for m in trending if self.REGIONAL_CLUSTER_MAP.get(m) == cl_name]
-                    cl_sum = sum(w_tgt[m] for m in cl_mkts)
-                    if cl_sum > cl_cap and cl_sum > 1e-6:
-                        sc_cl = cl_cap / cl_sum
-                        for m in cl_mkts:
-                            w_tgt[m] *= sc_cl
-
-            for _ in range(5):
-                excess = sum(max(0.0, w_tgt[m] - tier_map[m]) for m in trending)
-                for m in trending:
-                    w_tgt[m] = min(tier_map[m], w_tgt[m])
-                deficit = max(0.0, target_total - sum(w_tgt[m] for m in trending))
-                pool = excess if excess > 1e-6 else deficit
-                if pool <= 1e-6:
-                    break
-                uncapped = []
-                for m in trending:
-                    if w_tgt[m] < tier_map[m] - 1e-4:
-                        if is_multi_global and self.REGIONAL_CLUSTER_MAP.get(m) in self.REGIONAL_CLUSTER_CAPS:
-                            cln = self.REGIONAL_CLUSTER_MAP[m]
-                            if sum(w_tgt[k] for k in trending if self.REGIONAL_CLUSTER_MAP.get(k) == cln) >= self.REGIONAL_CLUSTER_CAPS[cln] - 1e-4:
-                                continue
-                        uncapped.append(m)
-                if not uncapped:
-                    break
-                s_un = sum(w_tgt[m] for m in uncapped)
-                headroom = sum(max(0.0, tier_map[m] - w_tgt[m]) for m in uncapped)
-                step_add = min(pool, headroom)
-                if s_un <= 1e-8 or step_add <= 1e-6:
-                    break
-                for m in uncapped:
-                    w_tgt[m] = min(tier_map[m], w_tgt[m] + step_add * (w_tgt[m] / s_un))
-
-            # 4a. Regime-Adaptive Ex-Ante Portfolio Volatility Ceiling (multi-global heterogeneous volatile universe)
-            if is_multi_global:
-                regime_vol_caps = {
-                    "BULL_LOW_VOL": max(0.26, float(getattr(self, "target_volatility", 0.12) or 0.12) * 2.15),
-                    "BULL_HIGH_VOL": 0.21,
-                    "SIDEWAYS_LOW_VOL": 0.18,
-                    "SIDEWAYS_HIGH_VOL": 0.14,
-                    "BEAR_LOW_VOL": 0.12,
-                    "BEAR_HIGH_VOL": 0.10,
-                    "CRISIS": 0.08,
-                }
-                eff_vol_cap = regime_vol_caps.get(eff_regime, 0.16)
-                if is_death_cross:
-                    eff_vol_cap = min(eff_vol_cap, 0.14)
-                w_arr_v = np.array([w_tgt.get(m, 0.0) for m in markets], dtype=float)
-                ex_ante_pvol = math.sqrt(max(0.0, float(w_arr_v @ cov @ w_arr_v) * 252.0))
-                if math.isfinite(ex_ante_pvol) and ex_ante_pvol > eff_vol_cap and ex_ante_pvol > 1e-8:
-                    vol_scale = eff_vol_cap / ex_ante_pvol
-                    w_tgt = {m: float(w * vol_scale) for m, w in w_tgt.items()}
-
-            # 4b. Cost-Aware Alpha-Hurdle Rebalancing Hysteresis for existing holdings (5-market legacy only; multi-global uses Top-K sell_rank + Leland)
-            if not is_multi_global:
-                held_deltas = {}
-                for m in trending:
+            # EM / KRX STT / High-Friction interior hysteresis prior to Leland boundary check
+            is_thrust_active = float(self._last_quadrant_telemetry.get("breadth_thrust_10d", 0.0)) >= 0.65
+            if not is_crisis:
+                w_hyst = dict(w_tgt)
+                for m in markets:
                     cw_m = float(current_weights.get(m, 0.0))
-                    tw_m = float(w_tgt.get(m, 0.0))
-                    if cw_m > 1e-4 and tw_m > 1e-4:
-                        fric_cfg_m = self.MARKET_FRICTION_CONFIG.get(m, self.MARKET_FRICTION_CONFIG["SP500"])
-                        is_krx_m = bool(fric_cfg_m.get("is_krx", 0.0) == 1.0)
-                        hurdle_dw = 0.080 if is_krx_m else 0.040
-                        if abs(tw_m - cw_m) < hurdle_dw and abs(alphas.get(m, 0.0)) < 1.5 and cw_m <= eff_max_single:
-                            held_deltas[m] = cw_m
-                if held_deltas:
-                    for m, hw_m in held_deltas.items():
-                        w_tgt[m] = hw_m
-                    # Redistribute any deficit/surplus only across non-held/unfrozen trending markets so cash drag stays 0
-                    frozen_sum = sum(w_tgt[m] for m in held_deltas)
-                    free_mkts = [m for m in trending if m not in held_deltas]
-                    if free_mkts and target_total > frozen_sum:
-                        rem_budget = target_total - frozen_sum
-                        free_sum = sum(w_tgt[m] for m in free_mkts)
-                        if free_sum > 1e-6:
-                            for m in free_mkts:
-                                w_tgt[m] = min(eff_max_single, w_tgt[m] * (rem_budget / free_sum))
-                            if "KOSDAQ" in w_tgt and w_tgt["KOSDAQ"] > kq_cap:
-                                w_tgt["KOSDAQ"] = kq_cap
+                    tw_m = float(w_hyst.get(m, 0.0))
+                    # Never suppress new entries, exits, or sign flips
+                    if cw_m * tw_m <= 0.0 or abs(cw_m) <= 1e-4 or abs(tw_m) <= 1e-4:
+                        continue
+                    fric_cfg_m = self.MARKET_FRICTION_CONFIG.get(m, self.MARKET_FRICTION_CONFIG["SP500"])
+                    is_krx_m = fric_cfg_m.get("is_krx", 0.0) == 1.0
+                    is_high_fric = fric_cfg_m.get("base_spread_rate", 0.0) >= 0.0008
+                    hurdle_m = 0.090 if is_krx_m else (0.065 if is_high_fric else 0.030)
+                    if abs(tw_m - cw_m) < hurdle_m:
+                        w_hyst[m] = cw_m
+                w_tgt_leland = w_hyst
+                target_arr = np.array([w_tgt_leland.get(m, 0.0) for m in markets], dtype=float)
+            else:
+                w_tgt_leland = w_tgt
 
-            tot_w = sum(w_tgt.values())
-            if tot_w > target_total and tot_w > 1e-6:
-                sc = target_total / tot_w
-                w_tgt = {m: float(w * sc) for m, w in w_tgt.items()}
+            ma_max_exec = max(float(self.max_gross_leverage), float(ma_telemetry.get("target_leverage", self.max_gross_leverage))) if self.max_gross_leverage > 1.01 else 1.00
+            ma_max_exec = min(1.85, ma_max_exec)
+            orig_dyn_lev = getattr(self.unified_allocator, "enable_dynamic_regime_leverage", False)
+            try:
+                if ma_max_exec > 1.01 and tot_tgt > 1.001:
+                    self.unified_allocator.enable_dynamic_regime_leverage = True
+                leland_res = self.unified_allocator.apply_leland_no_trade_buffers(
+                    target_weights=target_arr,
+                    current_weights=curr_arr,
+                    volatilities=ann_vols,
+                    rebalance_mode="boundary",
+                    use_asymmetric_bands=True,
+                    markets=markets,
+                    max_total_allocation=ma_max_exec,
+                    leverage=max(1.0, tot_tgt),
+                )
+            finally:
+                self.unified_allocator.enable_dynamic_regime_leverage = orig_dyn_lev
+            w_exec = {m: float(leland_res[idx]) for idx, m in enumerate(markets)}
+            if not is_crisis and not is_thrust_active:
+                # Gatheral 3/2 congestion-avoidance cap on interior rotations (0.048 <= 0.05 kink) while allowing full exits and healthy fresh entries
+                max_interior_step = 0.048
+                max_new_entry = 0.145 if eff_regime == "BULL_LOW_VOL" else (0.115 if eff_regime == "BULL_HIGH_VOL" else 0.095)
+                for m in markets:
+                    c_m = float(current_weights.get(m, 0.0))
+                    t_m = float(w_tgt_leland.get(m, 0.0))
+                    if abs(t_m) <= 1e-6 or (c_m * t_m < 0.0):
+                        continue  # Immediate full exit or regime sign flip
+                    if abs(c_m) <= 1e-4:
+                        if abs(w_exec[m]) > max_new_entry:
+                            w_exec[m] = math.copysign(max_new_entry, t_m)
+                    else:
+                        dw_m = w_exec[m] - c_m
+                        if abs(dw_m) > max_interior_step:
+                            w_exec[m] = c_m + math.copysign(max_interior_step, dw_m)
+            for m in markets:
+                tw_m = float(w_tgt_leland.get(m, 0.0))
+                if abs(tw_m) <= 1e-6:
+                    w_exec[m] = 0.0  # Immediate exit on full liquidations (never leave ghost weights)
+                elif tw_m >= 0.0:
+                    w_exec[m] = max(0.0, w_exec[m])
+                else:
+                    w_exec[m] = min(0.0, w_exec[m])
 
-            w_tgt = {m: round(w, 4) for m, w in w_tgt.items()}
+            w_exec = {m: round(v, 4) for m, v in w_exec.items()}
+            tot_exec_gross = sum(abs(v) for v in w_exec.values())
+            if tot_exec_gross > ma_max_exec and tot_exec_gross > 1e-6:
+                sc = ma_max_exec / tot_exec_gross
+                w_exec = {m: round(v * sc, 4) for m, v in w_exec.items()}
+
+            turnover = 0.5 * sum(abs(w_exec.get(m, 0.0) - current_weights.get(m, 0.0)) for m in markets)
+            vols_dict = {m: float(ann_vols[markets.index(m)]) for m in markets}
+            _, friction_bps = self.calculate_execution_frictions(
+                current_weights=current_weights,
+                executed_weights=w_exec,
+                portfolio_value=portfolio_value if portfolio_value else self.initial_capital,
+                vols=vols_dict,
+            )
+            return w_tgt, w_exec, turnover, friction_bps
+
+        # Legacy Base18 / 5-Market Fallback Path (uses shared _compute_equity_core_weights)
+        w_tgt = {m: round(float(eq_weights_core.get(m, 0.0)), 4) for m in markets}
+        if not is_crisis and trending:
             tot_w = sum(w_tgt.values())
             if tot_w > target_total:
                 excess = round(tot_w - target_total, 4)
@@ -1845,10 +2433,11 @@ class Historical30YrBacktester:
             else:
                 tax_fee_rate = cfg["brokerage_fee_rate"]
 
-            # Dynamic half-spread
+            # Dynamic half-spread (futures_repo cuts non-KRX ETF spreads by 35% via CME/repo liquidity; KRX STT preserved)
             vol = vols.get(m, cfg["base_volatility"])
             vol_ratio = max(0.5, vol / cfg["base_volatility"])
-            dynamic_spread = cfg["base_spread_rate"] * math.sqrt(vol_ratio) * self.slippage_multiplier
+            veh_spread_mult = 0.65 if (self.execution_vehicle_mode == "futures_repo" and cfg.get("is_krx", 0.0) == 0.0) else 1.0
+            dynamic_spread = cfg["base_spread_rate"] * veh_spread_mult * math.sqrt(vol_ratio) * self.slippage_multiplier
             half_spread = 0.5 * dynamic_spread
 
             # Market impact (Square-root index participation + block congestion + Gatheral 3/2 capacity penalty)
@@ -1890,10 +2479,13 @@ class Historical30YrBacktester:
         cols = self._np_cols
         col_indices = [cols.index(m) if m in cols else -1 for m in active_mkts]
         np_rets_active = np.zeros((n_bars, n_active), dtype=np.float64)
+        np_fx_rets_active = np.zeros((n_bars, n_active), dtype=np.float64)
         if self._np_rets is not None:
             for j, ci in enumerate(col_indices):
                 if ci >= 0:
                     np_rets_active[:, j] = self._np_rets[:, ci]
+                    if self._np_fx_rets is not None:
+                        np_fx_rets_active[:, j] = self._np_fx_rets[:, ci]
         else:
             for j, m in enumerate(active_mkts):
                 if m in self._return_matrix.columns:
@@ -1904,7 +2496,9 @@ class Historical30YrBacktester:
         # Simulation State
         current_equity = self.initial_capital
         gross_equity = self.initial_capital
+        peak_equity = self.initial_capital
         current_holdings: Dict[str, float] = {m: 0.0 for m in active_mkts}
+        self._rolling_drawdown_state = 0.0
 
         daily_net_equities: List[float] = [self.initial_capital]
         daily_gross_equities: List[float] = [self.initial_capital]
@@ -1913,24 +2507,99 @@ class Historical30YrBacktester:
         turnover_records: List[float] = []
         friction_records: List[float] = []
         friction_bps_records: List[float] = []
+        financing_bps_records: List[float] = []
         rebalance_log: List[Dict[str, Any]] = []
 
         last_rebalance_bar = -999
+        last_crisis_rotation_bar = -999
         # Honest execution lag: weights decided on bar i (info < i) are applied
         # from bar i+1, never earning bar i's return.
-        pending_execution = None  # (holdings, turnover, friction_bps)
+        pending_execution = None  # (holdings, turnover, friction_bps, fx_hedge_ratio)
+        active_fx_hedge_ratio = 0.0
         rf_daily = self.risk_free_rate / 252.0
+        us3m_arr = self._ext_macro_arrays.get("us3m") if self._ext_macro_arrays else None
+        is_foreign_non_fx = np.array([
+            (MARKET_CURRENCY_MAP.get(m, "USD") != self.base_currency) and (asset_to_sleeve(m) != "FX")
+            for m in active_mkts
+        ], dtype=bool)
         is_multi_global = n_active > 5
         loc_mat_sim = self._np_local_prices if self._np_local_prices is not None else self._np_prices
+        use_staggered = bool(self.enable_multi_asset_engine and self.staggered_cohorts > 1 and n_bars > 60)
+        n_cohorts = max(1, int(self.staggered_cohorts)) if use_staggered else 1
+        cohort_step = max(3, self.rebalance_freq_days // n_cohorts) if use_staggered else self.rebalance_freq_days
+        cohort_targets: List[Optional[Dict[str, float]]] = [None] * n_cohorts
+        cohort_hedges: List[float] = [0.0] * n_cohorts
+        cohort_ptr = 0
+        smoothed_target: Optional[Dict[str, float]] = None
+        eff_borrow_spread_bps = (
+            min(self.borrow_spread_bps, 25.0)
+            if self.execution_vehicle_mode == "futures_repo"
+            else self.borrow_spread_bps
+        )
+
+        def _cohort_blend(raw_w: Dict[str, float], crisis_flag: bool, hedge_val: float) -> Tuple[Dict[str, float], float]:
+            nonlocal cohort_ptr, smoothed_target
+            if not use_staggered:
+                return raw_w, hedge_val
+            raw_eq_sum = sum(float(v) for k, v in raw_w.items() if asset_to_sleeve(k) == "EQUITY" and v > 0)
+            prev_eq_sum = (
+                sum(float(v) for k, v in smoothed_target.items() if asset_to_sleeve(k) == "EQUITY" and v > 0)
+                if smoothed_target is not None else raw_eq_sum
+            )
+            # Asymmetric de-risk & V-bottom Breadth-Thrust flush: prevent slow cohort lag at major turning points
+            is_thrust_snap = bool(self._last_quadrant_telemetry.get("breadth_thrust_10d", 0.0) >= 0.65 and raw_eq_sum > prev_eq_sum + 0.10)
+            is_sharp_derisk = crisis_flag or is_thrust_snap or (smoothed_target is not None and raw_eq_sum < prev_eq_sum - 0.12)
+            if is_sharp_derisk or all(c is None for c in cohort_targets):
+                for c_idx in range(n_cohorts):
+                    cohort_targets[c_idx] = dict(raw_w)
+                    cohort_hedges[c_idx] = float(hedge_val)
+                cohort_ptr = 0
+                smoothed_target = dict(raw_w)
+                return dict(raw_w), float(hedge_val)
+            slot = cohort_ptr % n_cohorts
+            cohort_targets[slot] = dict(raw_w)
+            cohort_hedges[slot] = float(hedge_val)
+            cohort_ptr += 1
+            active_slots = [c for c in cohort_targets if c is not None]
+            inv_k = 1.0 / max(1, len(active_slots))
+            blended_w: Dict[str, float] = {}
+            for mk in active_mkts:
+                blended_w[mk] = sum(float(c.get(mk, 0.0)) for c in active_slots) * inv_k
+            blended_h = sum(cohort_hedges[:len(active_slots)]) * inv_k
+            alpha_s = float(self.ewma_smooth_alpha)
+            if smoothed_target is None or alpha_s >= 0.999:
+                smoothed_target = dict(blended_w)
+            else:
+                next_sm: Dict[str, float] = {}
+                for mk in active_mkts:
+                    bw = blended_w.get(mk, 0.0)
+                    pw = float(smoothed_target.get(mk, 0.0))
+                    if abs(bw) <= 1e-4 or (bw * pw < 0.0):
+                        next_sm[mk] = bw
+                    else:
+                        val = alpha_s * bw + (1.0 - alpha_s) * pw
+                        next_sm[mk] = val if abs(val) >= 0.005 else 0.0
+                smoothed_target = next_sm
+            return dict(smoothed_target), float(blended_h)
 
         self._inside_simulation = True
         for i in range(1, n_bars):
             cur_date = dates[i]
+            peak_equity = max(peak_equity, current_equity)
+            self._rolling_drawdown_state = max(0.0, 1.0 - (current_equity / max(1.0, peak_equity)))
 
-            # 1. Check if Rebalancing is due (every rebalance_freq_days or initial warmup bar)
+            # Causal 3-month T-Bill rate strictly from T-1
+            us3m_prev_dec = self.risk_free_rate
+            if self.enable_dynamic_rf and us3m_arr is not None and i > 0:
+                v_rf = float(us3m_arr[i - 1])
+                if math.isfinite(v_rf) and v_rf >= 0.0:
+                    us3m_prev_dec = float(np.clip(v_rf / 100.0, 0.0, 0.15))
+            rf_daily_bar = (us3m_prev_dec / 252.0) if self.enable_dynamic_rf else rf_daily
+
+            # 1. Check if Rebalancing is due (every cohort_step/rebalance_freq_days or initial warmup bar)
             if is_multi_global and n_bars > 60:
                 is_rebalance_bar = (last_rebalance_bar < 0 and i >= 20 + self.rebalance_offset) or (
-                    last_rebalance_bar >= 0 and (i - last_rebalance_bar >= self.rebalance_freq_days)
+                    last_rebalance_bar >= 0 and (i - last_rebalance_bar >= cohort_step)
                 )
             else:
                 is_rebalance_bar = (i - last_rebalance_bar >= self.rebalance_freq_days) or (i == 1)
@@ -1939,7 +2608,11 @@ class Historical30YrBacktester:
             friction_bps_today = 0.0
 
             if pending_execution is not None:
-                pend_holdings, pend_turnover, pend_bps = pending_execution
+                if len(pending_execution) == 4:
+                    pend_holdings, pend_turnover, pend_bps, pend_hedge = pending_execution
+                    active_fx_hedge_ratio = float(pend_hedge)
+                else:
+                    pend_holdings, pend_turnover, pend_bps = pending_execution
                 current_holdings = pend_holdings
                 turnover_today = pend_turnover
                 friction_bps_today = pend_bps
@@ -1971,7 +2644,7 @@ class Historical30YrBacktester:
 
                 # Compute causal multi-factor alpha signals for telemetry; multi-global runs allocate on pure multi-horizon Sharpe
                 alphas = self.compute_multi_factor_alpha(cur_date, regime)
-                alloc_alphas = {m: 0.0 for m in active_mkts} if (is_multi_global and n_bars > 60 and not self.use_alpha_in_multi_global) else alphas
+                alloc_alphas = {m: 0.0 for m in active_mkts} if (is_multi_global and n_bars > 60 and not self.use_alpha_in_multi_global and not self.enable_multi_asset_engine) else alphas
 
                 # Execute institutional portfolio allocation
                 raw_target, executed, turnover, friction_bps = self.allocate_portfolio(
@@ -1981,13 +2654,16 @@ class Historical30YrBacktester:
                     current_weights=current_holdings,
                     alphas=alloc_alphas,
                     portfolio_value=current_equity,
+                    cohort_blend_fn=_cohort_blend if use_staggered else None,
                 )
 
+                next_hedge = float(self._last_quadrant_telemetry.get("fx_hedge_ratio", 0.0)) if self.enable_multi_asset_engine else 0.0
                 # Defer execution to next bar (see pending_execution above).
                 pending_execution = (
                     {m: float(executed.get(m, 0.0)) for m in active_mkts},
                     turnover,
                     friction_bps,
+                    next_hedge,
                 )
                 last_rebalance_bar = i
 
@@ -2005,38 +2681,88 @@ class Historical30YrBacktester:
                     "alphas": {m: round(alphas.get(m, 0.0), 4) for m in active_mkts},
                 })
             elif is_multi_global and sum(current_holdings.values()) > 0.05:
-                # Causal intra-period emergency crisis de-risking (prevents catastrophic crash bleed like Apr 2000 & Mar 2020)
+                # Causal intra-period emergency crisis de-risking
                 _, is_crisis_now, _ = self.classify_2d_regime(cur_date)
                 if is_crisis_now:
-                    zero_holdings = {m: 0.0 for m in active_mkts}
-                    _, ann_vols_c, cov_mkts_c = self.compute_covariance_matrix(cur_date)
-                    vols_dict_c = {m: float(ann_vols_c[idx]) for idx, m in enumerate(cov_mkts_c)}
-                    _, crisis_exit_bps = self.calculate_execution_frictions(
-                        current_weights=current_holdings,
-                        executed_weights=zero_holdings,
-                        portfolio_value=current_equity,
-                        vols=vols_dict_c,
-                    )
-                    # Crisis exit also executes next bar; today's return is borne.
-                    pending_execution = (
-                        zero_holdings,
-                        0.5 * sum(abs(current_holdings.get(m, 0.0)) for m in active_mkts),
-                        crisis_exit_bps,
-                    )
-                    last_rebalance_bar = i
+                    if self.enable_multi_asset_engine:
+                        # Rotate Equity Risk immediately into Safe-Haven Bonds / Gold / FX / T-Bills (with 5-bar cooldown)
+                        eq_w_curr = sum(current_holdings.get(m, 0.0) for m in active_mkts if asset_to_sleeve(m) == "EQUITY")
+                        if eq_w_curr > 0.08 and (i - last_crisis_rotation_bar >= 5):
+                            alphas_c = self.compute_multi_factor_alpha(cur_date, "CRISIS")
+                            _, exec_c, turn_c, bps_c = self.allocate_portfolio(
+                                date=cur_date,
+                                regime="CRISIS",
+                                is_crisis=True,
+                                current_weights=current_holdings,
+                                alphas=alphas_c,
+                                portfolio_value=current_equity,
+                            )
+                            if use_staggered:
+                                for c_idx in range(n_cohorts):
+                                    cohort_targets[c_idx] = dict(exec_c)
+                                    cohort_hedges[c_idx] = 0.0
+                                smoothed_target = dict(exec_c)
+                            pending_execution = (
+                                {m: float(exec_c.get(m, 0.0)) for m in active_mkts},
+                                turn_c,
+                                bps_c,
+                                0.0,
+                            )
+                            last_crisis_rotation_bar = i
+                            last_rebalance_bar = i
+                    else:
+                        zero_holdings = {m: 0.0 for m in active_mkts}
+                        _, ann_vols_c, cov_mkts_c = self.compute_covariance_matrix(cur_date)
+                        vols_dict_c = {m: float(ann_vols_c[idx]) for idx, m in enumerate(cov_mkts_c)}
+                        _, crisis_exit_bps = self.calculate_execution_frictions(
+                            current_weights=current_holdings,
+                            executed_weights=zero_holdings,
+                            portfolio_value=current_equity,
+                            vols=vols_dict_c,
+                        )
+                        # Crisis exit also executes next bar; today's return is borne.
+                        pending_execution = (
+                            zero_holdings,
+                            0.5 * sum(abs(current_holdings.get(m, 0.0)) for m in active_mkts),
+                            crisis_exit_bps,
+                            0.0,
+                        )
+                        last_rebalance_bar = i
 
             # 2. Evaluate Today's Market Returns (Begin-of-Day holdings x today's causal return)
             row_r = np_rets_active[i]
             w_arr = np.array([current_holdings.get(m, 0.0) for m in active_mkts], dtype=np.float64)
             gross_day_ret = float(np.dot(w_arr, row_r))
 
-            # Cash portion yields risk-free interest
-            cash_w = max(0.0, 1.0 - float(np.sum(w_arr)))
-            gross_day_ret += cash_w * rf_daily
+            # Dynamic FX Hedge Overlay on non-FX foreign assets (including conservative swap carry & roll bps)
+            fx_hedge_net = 0.0
+            if self.enable_dynamic_fx_hedge and active_fx_hedge_ratio > 1e-4 and self._np_fx_rets is not None:
+                row_fx_r = np_fx_rets_active[i]
+                hedged_foreign_w = float(np.sum(w_arr[is_foreign_non_fx])) * active_fx_hedge_ratio
+                fx_pnl = -active_fx_hedge_ratio * float(np.dot(w_arr[is_foreign_non_fx], row_fx_r[is_foreign_non_fx]))
+                # Swap point carry drag when USD rate > KR 3% proxy + annual roll cost
+                swap_drag_annual = max(0.0, us3m_prev_dec - 0.025) + (self.fx_hedge_cost_bps_annual / 10_000.0)
+                fx_hedge_net = fx_pnl - hedged_foreign_w * (swap_drag_annual / 252.0)
+                gross_day_ret += fx_hedge_net
 
-            # Friction drag on net return
+            # Positive uninvested cash portion earns causal risk-free interest; borrowed excess pays causal T-Bill + spread
+            # Short weights pay explicit short borrow fee and conservatively earn zero interest credit on locked short proceeds
+            long_w = float(np.sum(np.maximum(0.0, w_arr)))
+            short_w = float(np.sum(np.maximum(0.0, -w_arr)))
+            gross_w_now = long_w + short_w
+            cash_w = max(0.0, 1.0 - gross_w_now)
+            debt_w = max(0.0, long_w - 1.0)
+            gross_day_ret += cash_w * rf_daily_bar
+
+            borrow_cost_drag = (
+                debt_w * ((us3m_prev_dec + (eff_borrow_spread_bps / 10_000.0)) / 252.0)
+                + short_w * ((self.short_borrow_bps / 10_000.0) / 252.0)
+            )
+            financing_bps_today = borrow_cost_drag * 10_000.0
+
+            # Friction + Borrow drag on net return
             friction_drag = (friction_currency_today / max(1.0, current_equity)) if current_equity > 0 else 0.0
-            net_day_ret = gross_day_ret - friction_drag
+            net_day_ret = gross_day_ret - friction_drag - borrow_cost_drag
 
             # Update Equities
             gross_equity *= (1.0 + gross_day_ret)
@@ -2049,14 +2775,18 @@ class Historical30YrBacktester:
             turnover_records.append(turnover_today)
             friction_records.append(friction_currency_today)
             friction_bps_records.append(friction_bps_today)
+            financing_bps_records.append(financing_bps_today)
 
-            # Weight Drift between Rebalance Periods
-            if np.any(w_arr > 0.0):
+            # Weight Drift between Rebalance Periods (preserves leverage, short balance & cash accounting)
+            if np.any(np.abs(w_arr) > 0.0):
                 drifted_vals = w_arr * (1.0 + row_r)
-                tot_drifted = float(np.sum(drifted_vals)) + cash_w * (1.0 + rf_daily)
-                if tot_drifted > 0:
-                    inv_tot = 1.0 / tot_drifted
-                    current_holdings = {m: float(drifted_vals[j] * inv_tot) for j, m in enumerate(active_mkts)}
+                if debt_w > 0.0 or short_w > 0.0:
+                    denom = max(1e-6, 1.0 + net_day_ret)
+                    inv_tot = 1.0 / denom
+                else:
+                    tot_drifted = float(np.sum(drifted_vals)) + cash_w * (1.0 + rf_daily_bar)
+                    inv_tot = (1.0 / tot_drifted) if tot_drifted > 0 else 1.0
+                current_holdings = {m: float(drifted_vals[j] * inv_tot) for j, m in enumerate(active_mkts)}
 
         self._inside_simulation = False
 
@@ -2078,6 +2808,9 @@ class Historical30YrBacktester:
             turnover_series=turnover_series,
             friction_bps_series=friction_bps_series
         )
+        metrics["total_financing_bps"] = round(float(sum(financing_bps_records)), 1)
+        metrics["multi_asset_engine"] = bool(self.enable_multi_asset_engine)
+        metrics["max_gross_leverage"] = float(self.max_gross_leverage)
 
         result = BacktestSimulationResult(
             equity_curve=equity_series,

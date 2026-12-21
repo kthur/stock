@@ -148,6 +148,8 @@ def run_30year_backtest(
     use_fx_conversion: bool = True,
     markets: list[str] | None = None,
     verify: bool = False,
+    max_gross_leverage: float | None = None,
+    execution_vehicle_mode: str = "cash_etf",
 ) -> int:
     """
     Executes the full 30-year historical backtest, computes analytics,
@@ -179,6 +181,8 @@ def run_30year_backtest(
         base_currency=base_currency,
         use_fx_conversion=use_fx_conversion,
         markets=markets,
+        max_gross_leverage=max_gross_leverage,
+        execution_vehicle_mode=execution_vehicle_mode,
     )
 
     # 2. Execute Walk-Forward Simulation
@@ -298,6 +302,19 @@ def main() -> int:
         default=False,
         help="Automatically run independent verification script after export",
     )
+    parser.add_argument(
+        "--max-leverage",
+        type=float,
+        default=None,
+        help="Optional max gross leverage ceiling (e.g. 1.45 or 1.60 for multi-asset)",
+    )
+    parser.add_argument(
+        "--vehicle-mode",
+        type=str,
+        default="cash_etf",
+        choices=["cash_etf", "futures_repo"],
+        help="Execution vehicle financing mode (default: cash_etf)",
+    )
 
     args = parser.parse_args()
 
@@ -320,6 +337,8 @@ def main() -> int:
         use_fx_conversion=not args.no_fx,
         markets=selected_markets,
         verify=args.verify,
+        max_gross_leverage=args.max_leverage,
+        execution_vehicle_mode=args.vehicle_mode,
     )
     return exit_code
 

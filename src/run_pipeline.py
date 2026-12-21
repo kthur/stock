@@ -4428,6 +4428,70 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     except Exception as _p_opt_e:
         logger.warning(f"[PORTFOLIO OPTIMIZATION] UnifiedPortfolioAllocator execution skipped: {_p_opt_e}")
 
+    # ── Phase 5: 4-Quadrant Macro & Multi-Asset Safe-Haven Overlay (Stocks + Bonds + Gold + Commodities + FX) ──
+    live_4q_state = None
+    live_fx_hedge_ratio = 0.0
+    live_safe_haven_weight = 0.0
+    live_defensive_allocs: List[Dict[str, Any]] = []
+    try:
+        from src.backtest.multi_asset_engine import MultiAssetPortfolioEngine
+
+        _macro_det = MarketRegimeDetector()
+        _ind_src = indicator_infer if 'indicator_infer' in locals() and indicator_infer is not None else locals().get("macro_df", pd.DataFrame())
+        live_4q_state = _macro_det.classify_4q_macro_regime(_ind_src)
+        _eq_weight_sum = float(ensemble_df_merged['portfolio_weight'].sum()) if 'portfolio_weight' in ensemble_df_merged.columns else 0.0
+        _etf_prices: Dict[str, Any] = {}
+        _def_syms = (
+            "GLD", "IEF", "TLT", "SHY", "TIP", "DBC", "UUP", "273130.KS", "305720.KS",
+            "TBF", "XLK", "SMH", "XLE", "XLV", "HYG", "EMB", "XLP", "XLU", "XLF", "ITA",
+        )
+        for _ds in _def_syms:
+            if 'infer_data_dict' in locals() and isinstance(infer_data_dict, dict) and _ds in infer_data_dict:
+                _etf_prices[_ds] = infer_data_dict[_ds]
+
+        # Fetch missing multi-asset ETF histories cleanly via GlobalMarketClient if online/available
+        if len(_etf_prices) < len(_def_syms) and os.environ.get("HISTORICAL_OFFLINE", "").strip() != "1":
+            try:
+                _gmc = GlobalMarketClient()
+                for _ds in _def_syms:
+                    if _ds not in _etf_prices:
+                        _hdf = _gmc.fetch_history(_ds, days=320)
+                        if _hdf is not None and not getattr(_hdf, "empty", True):
+                            _etf_prices[_ds] = _hdf
+            except Exception:
+                pass
+
+        _usdkrw_arr = None
+        if isinstance(_ind_src, pd.DataFrame) and not _ind_src.empty:
+            for _fx_col in ("usdkrw", "usdkrw_raw"):
+                if _fx_col in _ind_src.columns and not _ind_src[_fx_col].dropna().empty:
+                    _usdkrw_arr = pd.to_numeric(_ind_src[_fx_col], errors="coerce").dropna().to_numpy(dtype=np.float64)
+                    break
+
+        _live_lev = float(getattr(cfg, "max_gross_leverage", 1.45) if "cfg" in locals() and cfg is not None else 1.45)
+        _ma_live = MultiAssetPortfolioEngine(max_gross_leverage=_live_lev)
+        live_defensive_allocs, live_fx_hedge_ratio, live_safe_haven_weight = _ma_live.build_live_defensive_allocations(
+            quadrant_state=live_4q_state,
+            current_equity_weight_sum=_eq_weight_sum,
+            regime_2d=str(current_2d_regime if 'current_2d_regime' in locals() else "BULL_LOW_VOL"),
+            etf_prices=_etf_prices,
+            usdkrw_series=_usdkrw_arr,
+            allow_bull_overlay=True,
+            max_gross_leverage=_live_lev,
+            enable_cta_inverse_hedge=True,
+        )
+        if live_defensive_allocs:
+            for _d_rec in live_defensive_allocs:
+                if 'infer_data_dict' in locals() and isinstance(infer_data_dict, dict) and _d_rec["symbol"] in _etf_prices:
+                    infer_data_dict[_d_rec["symbol"]] = _etf_prices[_d_rec["symbol"]]
+            logger.info(
+                f"[MULTI-ASSET OVERLAY] Prepared {len(live_defensive_allocs)} defensive safe-haven allocations "
+                f"(quadrant={live_4q_state.get('dominant_quadrant')}, safe_weight={live_safe_haven_weight:.1%}, "
+                f"fx_hedge={live_fx_hedge_ratio:.0%})"
+            )
+    except Exception as _ma_live_e:
+        logger.warning(f"[MULTI-ASSET OVERLAY] Live defensive multi-asset integration skipped cleanly: {_ma_live_e}")
+
     # ── Execution OMS Order Plan Generation & DB Logging ──
     try:
         from src.execution.oms_engine import ExecutionOMSEngine
@@ -4478,6 +4542,14 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
             _crisis_lvl_str = getattr(crisis_lvl, 'value', str(crisis_lvl))
         p_weights = ensemble_df_merged['portfolio_weight'] if 'portfolio_weight' in ensemble_df_merged.columns else pd.Series(0.05, index=ensemble_df_merged.index)
         weight_dict = dict(zip(ensemble_df_merged['symbol'], p_weights))
+        if 'live_defensive_allocs' in locals() and live_defensive_allocs:
+            _top_syms_existing = {p.get('symbol') for p in top_picks_dicts if isinstance(p, dict)}
+            for _d_rec in live_defensive_allocs:
+                _dsym = str(_d_rec.get("symbol", ""))
+                if _dsym and _dsym not in _top_syms_existing:
+                    top_picks_dicts.append(dict(_d_rec))
+                    weight_dict[_dsym] = float(_d_rec.get("portfolio_weight", 0.0))
+                    _top_syms_existing.add(_dsym)
         curr_holdings = oms_engine.get_current_holdings_from_db()
 
         # Phase 101 (F478): Rebalance Liquidation Guarantee
@@ -4609,7 +4681,31 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         f.write(f"Current Market Regime Detected: {current_regime_label} (2D State: {current_2d_regime})\n")
         f.write(f"US Market Regime (S&P500): {us_2d_regime}\n")
         f.write(f"KR Market Regime (KOSPI) : {kr_2d_regime}\n")
-        f.write(f"Maximum Total Allocation Allowed: {max_alloc*100:.1f}%\n\n")
+        f.write(f"Maximum Total Allocation Allowed: {max_alloc*100:.1f}%\n")
+        if 'live_4q_state' in locals() and isinstance(live_4q_state, dict):
+            _qp = live_4q_state.get("quadrant_probs", {})
+            f.write(
+                f"4-Quadrant Global Macro State : {live_4q_state.get('dominant_quadrant', 'Q1_GOLDILOCKS')} "
+                f"(GrowthZ={live_4q_state.get('growth_z', 0.0):+.2f}, InflZ={live_4q_state.get('inflation_z', 0.0):+.2f}, "
+                f"RateShockZ={live_4q_state.get('rate_shock_z', 0.0):+.2f}, StressZ={live_4q_state.get('stress_z', 0.0):+.2f})\n"
+            )
+            f.write(
+                f"Quadrant Probabilities        : Q1={_qp.get('Q1_GOLDILOCKS', 0.0)*100:.1f}% | "
+                f"Q2={_qp.get('Q2_REFLATION', 0.0)*100:.1f}% | "
+                f"Q3={_qp.get('Q3_STAGFLATION', 0.0)*100:.1f}% | "
+                f"Q4={_qp.get('Q4_DEFLATION_BUST', 0.0)*100:.1f}%\n"
+            )
+            f.write(
+                f"Multi-Asset Defensive Overlay : Safe-Haven Weight={float(locals().get('live_safe_haven_weight', 0.0))*100:.1f}% | "
+                f"Dynamic USD/KRW FX Hedge Ratio={float(locals().get('live_fx_hedge_ratio', 0.0))*100:.1f}%\n"
+            )
+            if 'live_defensive_allocs' in locals() and live_defensive_allocs:
+                _def_summary = ", ".join(
+                    f"{d['symbol']}({d['asset_class']}): {d['portfolio_weight']*100:.1f}%"
+                    for d in live_defensive_allocs
+                )
+                f.write(f"Multi-Asset Safe-Haven ETFs   : {_def_summary}\n")
+        f.write("\n")
 
         f.write("--- Judgment Basis (Global Macro Indicators) ---\n")
         f.write(f"  S&P 500 (20d Rolling Mean Return) : {sp500_ret_20d:+.3f}% / day\n")

@@ -39,8 +39,44 @@ MARKET_COST_REGISTRY = {
     'CANADA_TSX': {'spread_bps': 0.0004, 'stt': 0.0, 'brokerage': 0.0005, 'aliases': ('CANADA', 'TSX')},
 }
 
+# Multi-Asset Global Extension Cost Registry (Rates/Bonds, Gold/Metals, Commodities, FX)
+# Kept separate from MARKET_COST_REGISTRY so len(MARKET_COST_REGISTRY) == 18 equity markets remains invariant.
+MULTI_ASSET_COST_REGISTRY = {
+    'TBILL_US': {'spread_bps': 0.0001, 'stt': 0.0, 'brokerage': 0.00003, 'asset_class': 'RATES_SHORT', 'aliases': ('BIL', 'IRX', 'US3M')},
+    'SHY': {'spread_bps': 0.0002, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'RATES_SHORT', 'aliases': ('VFISX', 'UST_2Y')},
+    'IEF': {'spread_bps': 0.0002, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'RATES_LONG', 'aliases': ('VFITX', 'UST_10Y')},
+    'TLT': {'spread_bps': 0.0002, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'RATES_LONG', 'aliases': ('VUSTX', 'UST_20Y')},
+    'TIP': {'spread_bps': 0.0003, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'RATES_TIPS', 'aliases': ('VIPSX', 'TIPS')},
+    'KTB_10Y': {'spread_bps': 0.0003, 'stt': 0.0, 'brokerage': 0.00015, 'asset_class': 'RATES_LONG', 'aliases': ('273130.KS', 'KTB10Y')},
+    'GOLD': {'spread_bps': 0.0003, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'GOLD', 'aliases': ('GC=F', 'GLD', '305720.KS')},
+    'SILVER': {'spread_bps': 0.0005, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'GOLD', 'aliases': ('SI=F', 'SLV')},
+    'COMMODITY_DBC': {'spread_bps': 0.0005, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'COMMODITY', 'aliases': ('DBC', 'PCRIX', 'GSG')},
+    'COPPER': {'spread_bps': 0.0005, 'stt': 0.0, 'brokerage': 0.00010, 'asset_class': 'COMMODITY', 'aliases': ('HG=F',)},
+    'AGRI_DBA': {'spread_bps': 0.0006, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'COMMODITY', 'aliases': ('DBA',)},
+    'DXY_USD': {'spread_bps': 0.0002, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'FX', 'aliases': ('UUP', 'DX-Y.NYB', 'DXY')},
+    'FX_JPY': {'spread_bps': 0.0003, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'FX', 'aliases': ('FXY', 'JPYUSD')},
+    'FX_EUR': {'spread_bps': 0.0003, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'FX', 'aliases': ('FXE', 'EURUSD')},
+    'FX_AUD': {'spread_bps': 0.0004, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'FX', 'aliases': ('FXA', 'AUDUSD')},
+    # Tier 2 Expanded Global Sectors, Miners, REIT & Credit Sleeves (US-listed ETFs / Mutual Fund splices)
+    'SECTOR_TECH': {'spread_bps': 0.0002, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'SECTOR_GROWTH', 'aliases': ('XLK', 'FSPTX')},
+    'SECTOR_SEMIS': {'spread_bps': 0.0003, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'SECTOR_GROWTH', 'aliases': ('SMH', 'FSELX', 'SOXX')},
+    'SECTOR_ENERGY': {'spread_bps': 0.0003, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'SECTOR_INFLATION', 'aliases': ('XLE', 'VGENX')},
+    'SECTOR_HEALTH': {'spread_bps': 0.0002, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'SECTOR_DEFENSIVE', 'aliases': ('XLV', 'VGHCX')},
+    'GOLD_MINERS': {'spread_bps': 0.0004, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'GOLD', 'aliases': ('GDX', 'USERX')},
+    'REIT_US': {'spread_bps': 0.0003, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'SECTOR_INFLATION', 'aliases': ('VNQ', 'VGSIX')},
+    'CREDIT_HY': {'spread_bps': 0.0003, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'CREDIT_RISK', 'aliases': ('HYG', 'VWEHX')},
+    'CREDIT_IG': {'spread_bps': 0.0002, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'RATES_CREDIT', 'aliases': ('LQD', 'VWESX')},
+    'CREDIT_EM': {'spread_bps': 0.0004, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'CREDIT_RISK', 'aliases': ('EMB', 'FNMIX')},
+    'SECTOR_STAPLES': {'spread_bps': 0.0002, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'SECTOR_DEFENSIVE', 'aliases': ('XLP', 'FDFAX')},
+    'SECTOR_UTILITIES': {'spread_bps': 0.0002, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'SECTOR_DEFENSIVE', 'aliases': ('XLU', 'FSUTX')},
+    'SECTOR_FINANCIALS': {'spread_bps': 0.0002, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'SECTOR_CYCLICAL', 'aliases': ('XLF', 'FIDSX')},
+    'SECTOR_DEFENSE': {'spread_bps': 0.0003, 'stt': 0.0, 'brokerage': 0.00005, 'asset_class': 'SECTOR_CYCLICAL', 'aliases': ('ITA', 'FSDAX')},
+}
+
 def _build_market_lookup_table():
     registry = {k: dict(v) for k, v in MARKET_COST_REGISTRY.items()}
+    for k, v in MULTI_ASSET_COST_REGISTRY.items():
+        registry.setdefault(k, dict(v))
     env_costs = os.environ.get("MARKET_COSTS_JSON")
     if env_costs:
         try:
@@ -454,7 +490,10 @@ class TradingConfig:
                         if not isinstance(cfg_m, dict):
                             continue
                         k_u = str(k_m).strip().upper()
-                        aliases = tuple(str(a).strip().upper() for a in MARKET_COST_REGISTRY.get(k_u, {}).get('aliases', ()))
+                        aliases = tuple(
+                            str(a).strip().upper()
+                            for a in (MARKET_COST_REGISTRY.get(k_u) or MULTI_ASSET_COST_REGISTRY.get(k_u) or {}).get('aliases', ())
+                        )
                         if k_u == mkt or mkt in aliases:
                             base_info.update(cfg_m)
                             return base_info

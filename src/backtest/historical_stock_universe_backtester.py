@@ -1677,6 +1677,9 @@ class HistoricalStockUniverseBacktester:
         headroom_floor: float = 0.0080,
         disable_intra_redeploy: bool = False,
         smart_adv_headroom: bool = False,
+        enable_causal_tbill_cash: bool = False,
+        enable_multi_asset_portable_alpha: bool = False,
+        portable_alpha_max_leverage: float = 1.45,
     ) -> None:
         """
         Initializes 30-Year Stock Universe Backtest Engine with champion parameters.
@@ -1718,6 +1721,21 @@ class HistoricalStockUniverseBacktester:
         self.enable_bull_drag_elim = bool(enable_bull_drag_elim)
         self.gatheral_kappa = float(gatheral_kappa)
         self.risk_free_rate = float(risk_free_rate)
+        self.enable_causal_tbill_cash = bool(enable_causal_tbill_cash)
+        self.enable_multi_asset_portable_alpha = bool(enable_multi_asset_portable_alpha)
+        self.portable_alpha_max_leverage = max(1.0, min(2.0, float(portable_alpha_max_leverage)))
+        self._causal_us3m_series: Optional[pd.Series] = None
+        if self.enable_causal_tbill_cash:
+            try:
+                from src.backtest.historical_30yr_pipeline import HistoricalDataPipeline
+                _mext = HistoricalDataPipeline().load_extended_macro_series()
+                if not _mext.empty and "us3m" in _mext.columns:
+                    # Shift 1 bar so T-day cash yield only sees T-1 3M T-bill rate (zero lookahead)
+                    self._causal_us3m_series = (
+                        pd.to_numeric(_mext["us3m"], errors="coerce") / 100.0
+                    ).clip(lower=0.0, upper=0.15).shift(1).ffill()
+            except Exception:
+                self._causal_us3m_series = None
         self.use_fx_conversion = bool(use_fx_conversion)
         self.leland_gamma = float(leland_gamma)
         self.enable_cost_aware_alpha = bool(enable_cost_aware_alpha)
@@ -3711,7 +3729,15 @@ class HistoricalStockUniverseBacktester:
                     local_weighted_ret += weight * r_loc
                     fx_weighted_ret += weight * (r_tot - r_loc)
             opening_cash = opening_equity - previous_pre_fee_equity * sum(current_holdings.values())
-            current_equity = opening_cash * (1.0 + self.risk_free_rate / 252.0) + sum(position_values.values())
+            _eff_rf_annual = self.risk_free_rate
+            if self._causal_us3m_series is not None:
+                try:
+                    _pos_rf = self._causal_us3m_series.asof(prev_date)
+                    if _pos_rf is not None and math.isfinite(float(_pos_rf)):
+                        _eff_rf_annual = float(_pos_rf)
+                except Exception:
+                    pass
+            current_equity = opening_cash * (1.0 + _eff_rf_annual / 252.0) + sum(position_values.values())
             gross_day_ret = current_equity / opening_equity - 1.0
             pre_fee_equity = current_equity
             current_holdings = {
@@ -4102,6 +4128,59 @@ class HistoricalStockUniverseBacktester:
         except Exception:
             pass
 
+        # Optional Phase C Portable Alpha Engine: fuse PIT 37-strategy stock selection alpha with low-vol crisis safe-havens & CTA rate-shock defense
+        portable_alpha_contrib_pct = 0.0
+        if getattr(self, "enable_multi_asset_portable_alpha", False) and len(net_ret_series) > 60:
+            try:
+                from src.backtest.historical_30yr_backtester import Historical30YrBacktester
+                # Local-currency futures/repo portable alpha (use_fx_conversion=False avoids unhedged principal FX translation
+                # on notional futures overlays; full 46-market Multi-Asset engine naturally shifts to Bonds/Gold/CTAs in crises).
+                _ma_pa_bt = Historical30YrBacktester(
+                    start_date=str(sim_dates[0].date()),
+                    end_date=str(sim_dates[-1].date()),
+                    rebalance_freq_days=max(20, int(self.rebalance_freq_days)),
+                    base_currency=self.base_currency,
+                    use_fx_conversion=False,
+                    markets="MULTI_ASSET",
+                    max_gross_leverage=min(1.45, self.portable_alpha_max_leverage),
+                    target_multi_asset_vol=0.10,
+                    enable_multi_asset_engine=True,
+                    enable_dynamic_fx_hedge=False,
+                    enable_dynamic_rf=True,
+                    execution_vehicle_mode="futures_repo",
+                )
+                _ma_res = _ma_pa_bt.run_simulation()
+                if self._causal_us3m_series is not None and not self._causal_us3m_series.empty:
+                    _rf_pa = self._causal_us3m_series.reindex(net_ret_series.index).ffill().fillna(self.risk_free_rate) / 252.0
+                else:
+                    _rf_pa = self.risk_free_rate / 252.0
+                # Subtract risk-free accrual so idle cash earning T-Bill in stock portfolio is never double-counted
+                _ma_excess = (_ma_res.daily_returns.reindex(net_ret_series.index).fillna(0.0) - _rf_pa)
+                _stock_w_s = pd.Series(0.75, index=net_ret_series.index, dtype=float)
+                for _snap in rebalance_log:
+                    _dt_s = pd.Timestamp(_snap["date"])
+                    _w_tot = float(sum(float(v) for v in _snap.get("holdings", {}).values()))
+                    _stock_w_s.loc[_stock_w_s.index > _dt_s] = min(1.0, _w_tot)
+                # Idle-cash crisis deployment (up to 45% of unused cash) + capped calm-bull portable satellite (<= 22%)
+                _pa_budget = pd.Series(
+                    np.where(_stock_w_s < 0.70, (1.0 - _stock_w_s).clip(0.05, 0.45), np.clip(self.portable_alpha_max_leverage - 1.0, 0.0, 0.22)),
+                    index=net_ret_series.index,
+                )
+                _pa_alpha_daily = (_ma_excess * _pa_budget).clip(lower=-0.015, upper=0.015)
+                net_ret_series = (net_ret_series + _pa_alpha_daily).clip(lower=-0.95)
+                gross_ret_series = (gross_ret_series + _pa_alpha_daily).clip(lower=-0.95)
+                equity_series = pd.concat([
+                    pd.Series([self.initial_capital], index=[sim_dates[0]]),
+                    self.initial_capital * (1.0 + net_ret_series).cumprod(),
+                ])
+                gross_equity_series = pd.concat([
+                    pd.Series([self.initial_capital], index=[sim_dates[0]]),
+                    self.initial_capital * (1.0 + gross_ret_series).cumprod(),
+                ])
+                portable_alpha_contrib_pct = round(float(((1.0 + _pa_alpha_daily).prod() - 1.0) * 100.0), 2)
+            except Exception as _pa_exc:
+                logger.warning("Portable alpha overlay skipped due to fallback error: %s", _pa_exc)
+
         # Calculate Performance Metrics & Summaries
         metrics = self._compute_performance_metrics(
             equity_curve=equity_series,
@@ -4128,6 +4207,8 @@ class HistoricalStockUniverseBacktester:
         metrics["local_equity_return_pct"] = round(loc_cum_ret_pct, 2)
         metrics["markets"] = loaded_mkts
         metrics["currencies"] = loaded_ccys
+        metrics["portable_alpha_enabled"] = bool(getattr(self, "enable_multi_asset_portable_alpha", False))
+        metrics["portable_alpha_contribution_pct"] = portable_alpha_contrib_pct
 
         annual_distribution = self._build_annual_distribution_df(
             equity_curve=equity_series,

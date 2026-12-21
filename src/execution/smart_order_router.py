@@ -1798,8 +1798,80 @@ class SmartOrderRouter:
             "composite_toxicity": round(float(comp_tox), 4) if comp_tox > 0.0 else None,
             "is_evaporating": is_evap,
             "quote_shade_offset_bps": round(float(quote_shade_bps), 2) if quote_shade_bps > 0.0 else 0.0,
+            "vehicle_routing": self.select_optimal_execution_vehicle(
+                symbol=symbol,
+                market=order_plan.get("market"),
+                order_notional_usd=float(total_quantity) * float(target_price) / max(1.0, float(order_plan.get("usdkrw_rate", 1380.0))) if str(order_plan.get("currency", "")).upper() == "KRW" else float(total_quantity) * float(target_price),
+                prefer_futures_repo=bool(order_plan.get("prefer_futures_repo", True)),
+            ),
             "audit_record": audit_record,
             "audit_log": audit_record,
+        }
+
+    def select_optimal_execution_vehicle(
+        self,
+        symbol: str,
+        market: Optional[str] = None,
+        order_notional_usd: float = 0.0,
+        prefer_futures_repo: bool = True,
+        min_futures_notional_usd: float = 25_000.0,
+    ) -> Dict[str, Any]:
+        """
+        Selects cost-optimal execution vehicle between Cash ETF margin (75 bps/yr + full spread)
+        and Institutional CME/CBOT Futures-Repo (25 bps/yr + 8 bps roll + 0.65x spread) for macro instruments.
+        """
+        sym_u = str(symbol or "").strip().upper()
+        mkt_u = str(market or "").strip().upper()
+        _futures_map = {
+            "SPY": ("CME_ES", "ES/MES Equity Index Future", 25.0, 6.0),
+            "SP500": ("CME_ES", "ES/MES Equity Index Future", 25.0, 6.0),
+            "QQQ": ("CME_NQ", "NQ/MNQ Nasdaq-100 Future", 25.0, 7.0),
+            "NASDAQ": ("CME_NQ", "NQ/MNQ Nasdaq-100 Future", 25.0, 7.0),
+            "IWM": ("CME_RTY", "RTY/M2K Russell 2000 Future", 25.0, 8.0),
+            "RUSSELL2000": ("CME_RTY", "RTY/M2K Russell 2000 Future", 25.0, 8.0),
+            "TLT": ("CBOT_ZB", "ZB Ultra/30Y Treasury Future", 25.0, 6.0),
+            "TBF": ("CBOT_ZB_SHORT", "Short ZB Treasury Future Overlay", 25.0, 8.0),
+            "IEF": ("CBOT_ZN", "ZN 10Y Treasury Note Future", 25.0, 5.0),
+            "SHY": ("CBOT_ZT", "ZT 2Y Treasury Note Future", 25.0, 4.0),
+            "GLD": ("COMEX_GC", "GC/MGC Gold Future", 25.0, 9.0),
+            "GOLD": ("COMEX_GC", "GC/MGC Gold Future", 25.0, 9.0),
+            "SLV": ("COMEX_SI", "SI/SIL Silver Future", 25.0, 11.0),
+            "DBC": ("NYMEX_COMMODITY", "CL/Commodity Basket Future", 25.0, 12.0),
+            "COMMODITY_DBC": ("NYMEX_COMMODITY", "CL/Commodity Basket Future", 25.0, 12.0),
+            "UUP": ("ICE_DX", "DX US Dollar Index Future", 25.0, 8.0),
+            "DXY_USD": ("ICE_DX", "DX US Dollar Index Future", 25.0, 8.0),
+        }
+        is_krx = (
+            mkt_u in ("KOSPI", "KOSDAQ", "KRX")
+            or (len(sym_u) == 6 and sym_u.isdigit())
+            or sym_u.endswith((".KS", ".KQ"))
+        )
+        if is_krx:
+            return {
+                "vehicle_type": "KRX_SPOT",
+                "contract": sym_u,
+                "estimated_borrow_spread_bps": 120.0,
+                "estimated_annual_savings_bps": 0.0,
+            }
+        fut_info = _futures_map.get(sym_u) or _futures_map.get(mkt_u)
+        notional = max(0.0, float(order_notional_usd or 0.0))
+        if fut_info is not None and prefer_futures_repo and (notional == 0.0 or notional >= min_futures_notional_usd):
+            fut_code, fut_desc, repo_bps, roll_bps = fut_info
+            etf_margin_bps = 75.0
+            savings_bps = max(0.0, etf_margin_bps - (repo_bps + roll_bps))
+            return {
+                "vehicle_type": "CME_FUTURES_REPO",
+                "contract": fut_code,
+                "description": fut_desc,
+                "estimated_borrow_spread_bps": float(repo_bps),
+                "estimated_roll_bps": float(roll_bps),
+                "estimated_annual_savings_bps": round(float(savings_bps), 2),
+            }
+        return {
+            "vehicle_type": "CASH_ETF",
+            "contract": sym_u,
+            "estimated_borrow_spread_bps": 75.0,
+            "estimated_annual_savings_bps": 0.0,
         }
 
     def determine_destination(self, symbol: str, market: Optional[str] = None) -> Dict[str, Any]:

@@ -73,6 +73,40 @@ MACRO_COMMODITIES: Dict[str, str] = {
     "273130.KS": "KODEX KTB 10Y ETF",
 }
 
+MULTI_ASSET_ETFS: Dict[str, str] = {
+    "SHY": "iShares 1-3 Year Treasury Bond ETF",
+    "IEF": "iShares 7-10 Year Treasury Bond ETF",
+    "TLT": "iShares 20+ Year Treasury Bond ETF",
+    "TIP": "iShares TIPS Bond ETF",
+    "BIL": "SPDR Bloomberg 1-3 Month T-Bill ETF",
+    "DBC": "Invesco DB Commodity Index Tracking Fund",
+    "DBA": "Invesco DB Agriculture Fund",
+    "HG=F": "Copper Futures",
+    "SLV": "iShares Silver Trust",
+    "UUP": "Invesco DB US Dollar Index Bullish Fund",
+    "FXY": "Invesco CurrencyShares Japanese Yen Trust",
+    "FXE": "Invesco CurrencyShares Euro Trust",
+    "FXA": "Invesco CurrencyShares Australian Dollar Trust",
+    "SPY": "SPDR S&P 500 ETF Trust",
+    "QQQ": "Invesco QQQ Trust",
+    "273130.KS": "KODEX KTB 10Y ETF",
+    "305720.KS": "KODEX KTB 3Y ETF",
+    "XLK": "Technology Select Sector SPDR Fund",
+    "SMH": "VanEck Semiconductor ETF",
+    "XLE": "Energy Select Sector SPDR Fund",
+    "XLV": "Health Care Select Sector SPDR Fund",
+    "GDX": "VanEck Gold Miners ETF",
+    "VNQ": "Vanguard Real Estate ETF",
+    "HYG": "iShares iBoxx $ High Yield Corporate Bond ETF",
+    "LQD": "iShares iBoxx $ Investment Grade Corporate Bond ETF",
+    "EMB": "iShares J.P. Morgan USD Emerging Markets Bond ETF",
+    "TBF": "ProShares Short 20+ Year Treasury",
+    "XLP": "Consumer Staples Select Sector SPDR Fund",
+    "XLU": "Utilities Select Sector SPDR Fund",
+    "XLF": "Financial Select Sector SPDR Fund",
+    "ITA": "iShares U.S. Aerospace & Defense ETF",
+}
+
 _CACHE_TTL = 300  # 5-minute cache
 
 
@@ -460,4 +494,4 @@ class MarketSessionManager:
         return 'AMERICAS'
 
 
-__all__ = ["FX_PAIRS", "GLOBAL_INDICES", "MACRO_COMMODITIES", "GlobalMarketClient", "MarketSessionManager"]
+__all__ = ["FX_PAIRS", "GLOBAL_INDICES", "MACRO_COMMODITIES", "MULTI_ASSET_ETFS", "GlobalMarketClient", "MarketSessionManager"]

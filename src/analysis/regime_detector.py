@@ -688,6 +688,89 @@ class MarketRegimeDetector:
             'correlation_20d': corr_20d
         }
 
+    def classify_4q_macro_regime(self, indicator_df: pd.DataFrame) -> dict:
+        """
+        Phase 2: Evaluates 4-Quadrant Macro Regime (Growth x Inflation/Rates x Stress/USD)
+        returning quadrant probabilities (Q1_GOLDILOCKS, Q2_REFLATION, Q3_STAGFLATION,
+        Q4_DEFLATION_BUST) and defensive sleeve guidance for live pipeline integration.
+        """
+        base_3d = self.predict_3d_macro_regime(indicator_df)
+        default_probs = {
+            "Q1_GOLDILOCKS": 0.40,
+            "Q2_REFLATION": 0.25,
+            "Q3_STAGFLATION": 0.15,
+            "Q4_DEFLATION_BUST": 0.20,
+        }
+        if indicator_df is None or indicator_df.empty:
+            return {
+                "dominant_quadrant": "Q1_GOLDILOCKS",
+                "quadrant_probs": default_probs,
+                "growth_z": 0.0,
+                "inflation_z": 0.0,
+                "rate_shock_z": 0.0,
+                "stress_z": 0.0,
+                "base_3d": base_3d,
+            }
+
+        df = indicator_df
+        sp_ret_roll = 0.0
+        if "sp500_change" in df.columns:
+            sp_s = pd.to_numeric(df["sp500_change"], errors="coerce").dropna()
+            if len(sp_s) >= 20:
+                sp_ret_roll = float(sp_s.tail(60).sum() / 100.0)
+        vix_val = 18.0
+        for vc in ("vix_raw", "vix"):
+            if vc in df.columns and not df[vc].dropna().empty:
+                vix_val = float(df[vc].dropna().iloc[-1])
+                break
+        us10y_now = float(df["us10y"].dropna().iloc[-1]) if ("us10y" in df.columns and not df["us10y"].dropna().empty) else 4.0
+        us10y_60 = float(df["us10y"].dropna().iloc[-min(len(df["us10y"].dropna()), 61)]) if ("us10y" in df.columns and not df["us10y"].dropna().empty) else us10y_now
+        us3m_now = float(df["us3m"].dropna().iloc[-1]) if ("us3m" in df.columns and not df["us3m"].dropna().empty) else (us10y_now - 0.5)
+        wti_60 = 0.0
+        if "wti_change" in df.columns and not df["wti_change"].dropna().empty:
+            wti_60 = float(df["wti_change"].dropna().tail(60).sum() / 100.0)
+        dxy_20 = 0.0
+        if "dxy" in df.columns and not df["dxy"].dropna().empty:
+            dxy_s = df["dxy"].dropna()
+            if len(dxy_s) >= 21 and dxy_s.iloc[-21] > 0:
+                dxy_20 = float(dxy_s.iloc[-1] / dxy_s.iloc[-21] - 1.0)
+
+        yc_slope = us10y_now - us3m_now
+        yc_penalty = -0.30 if (yc_slope < -0.25 and sp_ret_roll < 0.02) else 0.0
+        growth_z = float(np.clip((sp_ret_roll / 0.06) + yc_penalty, -3.0, 3.0))
+        if base_3d["direction_label"] == "BEAR":
+            growth_z = min(growth_z, -0.45)
+        elif base_3d["direction_label"] == "BULL":
+            growth_z = max(growth_z, 0.35)
+
+        rate_shock_z = float(np.clip((us10y_now - us10y_60) / 0.45, -2.5, 2.5))
+        inflation_z = float(np.clip(0.50 * (wti_60 / 0.15) + 0.50 * rate_shock_z, -3.0, 3.0))
+        stress_z = float(np.clip(max(0.0, (vix_val - 22.0) / 8.0) + max(0.0, (dxy_20 - 0.025) / 0.03), 0.0, 3.5))
+        bull_damp = 1.40 * max(0.0, growth_z - 0.25) if stress_z < 0.50 else 0.0
+
+        logits = {
+            "Q1_GOLDILOCKS": 1.65 * growth_z - 1.05 * max(0.0, inflation_z - 0.45) - 0.85 * stress_z,
+            "Q2_REFLATION": 1.35 * growth_z + 1.15 * max(0.0, inflation_z) - 0.50 * stress_z,
+            "Q3_STAGFLATION": -1.35 * growth_z + 1.45 * inflation_z + 0.45 * max(0.0, rate_shock_z) + 0.25 * stress_z - bull_damp,
+            "Q4_DEFLATION_BUST": -1.45 * growth_z - 0.90 * inflation_z + 0.85 * stress_z - bull_damp,
+        }
+        max_l = max(logits.values())
+        exps = {k: float(np.exp(float(np.clip(v - max_l, -12.0, 0.0)))) for k, v in logits.items()}
+        tot = sum(exps.values()) or 1.0
+        q_probs = {k: round(float(v / tot), 6) for k, v in exps.items()}
+        return {
+            "dominant_quadrant": max(q_probs, key=lambda k: q_probs[k]),
+            "quadrant_probs": q_probs,
+            "growth_z": round(growth_z, 4),
+            "inflation_z": round(inflation_z, 4),
+            "rate_shock_z": round(rate_shock_z, 4),
+            "stress_z": round(stress_z, 4),
+            "us3m_rate": round(float(np.clip(us3m_now / 100.0, 0.0, 0.15)), 6),
+            "us10y_level": round(us10y_now, 4),
+            "yield_curve_10y3m": round(yc_slope, 4),
+            "base_3d": base_3d,
+        }
+
 
 
 

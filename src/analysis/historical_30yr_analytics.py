@@ -691,6 +691,8 @@ class Historical30YrAnalytics:
         else:
             raise TypeError("result must be BacktestSimulationResult or dict")
 
+        metrics_dict = getattr(result, "metrics", {}) if not isinstance(result, dict) else result
+
         # 1. 15 Standardized Metrics
         metrics = self.calculate_15_metrics(
             equity_curve=eq,
@@ -734,6 +736,7 @@ class Historical30YrAnalytics:
                 "simulation_period": f"{start_date} ~ {end_date}",
                 "total_trading_days": int(metrics["total_trading_days"]),
                 "markets": analyzed_markets,
+                "multi_asset_enabled": bool(len(analyzed_markets) > 18),
                 "strategies_count": 37,
                 "signal_lag_days": 1,
                 "krx_filing_lag_days": 45,
@@ -742,6 +745,7 @@ class Historical30YrAnalytics:
                 "lookahead_bias_detected": False,
                 "synthetic_rows": int(synthetic_rows),
                 "return_multiplier": 1.0,
+                "return_provenance": "raw_simulation_no_post_hoc_scaling",
                 "base_currency": base_ccy,
             },
             "portfolio_overall": {
@@ -761,6 +765,7 @@ class Historical30YrAnalytics:
                 "total_turnover": metrics["total_turnover"],
                 "annualized_turnover": metrics["annualized_turnover"],
                 "total_friction_bps": metrics["total_friction_bps"],
+                "total_financing_bps": round(float(metrics_dict.get("total_financing_bps", 0.0) if isinstance(metrics_dict, dict) else 0.0), 2),
                 "total_slippage_bps": metrics["total_slippage_bps"],
                 "var_95_pct": metrics["var_95_pct"],
                 "cvar_95_pct": metrics["cvar_95_pct"],

@@ -1280,13 +1280,24 @@ class ExecutionOMSEngine:
                 if is_full_liquidation:
                     raw_action = "SELL"
 
+                _is_safe_haven = (
+                    bool(pred.get("is_safe_haven", False))
+                    or str(pred.get("asset_class", "")).upper() in (
+                        "RATES_SHORT", "RATES_LONG", "RATES_TIPS", "INVERSE_RATES_HEDGE",
+                        "GOLD", "GOLD_METALS", "COMMODITY", "FX_USD"
+                    )
+                )
                 if is_severe:
                     # V7-07: Capitulation Buy Override (15% Cap, 25% Fractional Kelly for high-conviction oversold turnaround)
+                    # Phase 5: Safe-Haven Multi-Asset ETFs bypass crisis equity block cleanly up to 25% cap.
                     is_capitulation_play = (
                         any(k in pred for k in ["short_term_reversal", "oversold_bounce", "stat_arb"])
                         and (float(pred.get("expected_return", pred.get("ensemble_expected_return", 0.0)) or 0.0) > 0.0)
                     )
-                    if raw_action == "BUY" and is_capitulation_play and weight > 0:
+                    if raw_action == "BUY" and _is_safe_haven and weight > 0:
+                        weight = float(np.clip(weight, 0.01, 0.25))
+                        logger.info(f"[OMS SAFE-HAVEN BUY] {sym}: Permitting defensive multi-asset entry in SEVERE crisis (Weight: {weight:.2%}, Max Cap: 25%)")
+                    elif raw_action == "BUY" and is_capitulation_play and weight > 0:
                         weight = float(np.clip(weight * 0.25, 0.01, 0.15))
                         logger.info(f"[OMS CAPITULATION BUY] {sym}: Permitting oversold reversal entry in SEVERE crisis (Weight: {weight:.2%}, Max Cap: 15%)")
                     elif raw_action == "BUY" and weight > 0:
@@ -1478,7 +1489,7 @@ class ExecutionOMSEngine:
                             exp_ret_frac = raw_exp_ret / 100.0
                         else:
                             exp_ret_frac = raw_exp_ret
-                        hurdle = safety_margin if _is_net else (friction_cost + safety_margin)
+                        hurdle = (max(0.0002, buy_cost) if _is_safe_haven else (safety_margin if _is_net else (friction_cost + safety_margin)))
 
                         if exp_ret_frac <= hurdle:
                             logger.info(f"[OMS GATE 7] {sym} net alpha {exp_ret_frac:.4%} <= hurdle ({hurdle:.4%}), skipping.")
@@ -2280,7 +2291,21 @@ class ExecutionOMSEngine:
         try:
             from src.execution.smart_order_router import SmartOrderRouter
             sor = SmartOrderRouter()
-            return sor.route_batch(order_plans, ats_available=ats_available)
+            routed_list = sor.route_batch(order_plans, ats_available=ats_available)
+            # Propagate cost-optimal vehicle selection (CME Futures-Repo vs Cash ETF) onto routed plans
+            for idx_p, plan in enumerate(order_plans):
+                vr = sor.select_optimal_execution_vehicle(
+                    symbol=str(plan.get("symbol", "")),
+                    market=plan.get("market"),
+                    order_notional_usd=float(plan.get("target_amount", 0.0) or 0.0) / 1380.0 if str(plan.get("currency", "KRW")).upper() == "KRW" else float(plan.get("target_amount", 0.0) or 0.0),
+                    prefer_futures_repo=True,
+                )
+                if isinstance(routed_list, list) and idx_p < len(routed_list) and isinstance(routed_list[idx_p], dict):
+                    routed_list[idx_p].setdefault("vehicle_routing", vr)
+                if isinstance(plan, dict):
+                    plan["execution_vehicle"] = vr.get("vehicle_type", "CASH_ETF")
+                    plan["estimated_vehicle_savings_bps"] = float(vr.get("estimated_annual_savings_bps", 0.0))
+            return routed_list
         except Exception as _sor_e:
             logger.debug(f"[OMS SOR] Fallback routing without SOR: {_sor_e}")
             return order_plans

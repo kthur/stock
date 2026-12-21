@@ -29469,7 +29469,7 @@ class UnifiedPortfolioAllocator:
         Phase 141 Gate 4: Leveraged bandwidth expansion factor (1.0 + 0.40 * max(0, L - 1.0))
         """
         n = len(target_weights)
-        if current_weights is None or len(current_weights) != n or np.all(current_weights <= 0):
+        if current_weights is None or len(current_weights) != n or np.all(np.abs(current_weights) <= 1e-8):
             return target_weights
 
         mode = str(rebalance_mode or getattr(self, "rebalance_mode", "boundary") or "boundary").lower()
@@ -29507,7 +29507,8 @@ class UnifiedPortfolioAllocator:
         vols = np.maximum(volatilities, 0.005)
         ann_variance = 252.0 * (vols ** 2)
         gamma = max(1e-4, float(self.risk_aversion))
-        w_factor = np.maximum(1e-4, target_weights * (1.0 - np.minimum(0.99, target_weights)))
+        abs_targets = np.abs(target_weights)
+        w_factor = np.maximum(1e-4, abs_targets * (1.0 - np.minimum(0.99, abs_targets)))
         # Leland half-width delta (typically 0.5% ~ 4.5%): Delta_i proportional to (c_i * sigma_ann^2 / gamma)^(1/3)
         cubic_term = (0.75 * cost_fraction * w_factor * ann_variance) / gamma
         leland_deltas = np.clip(
@@ -29521,16 +29522,20 @@ class UnifiedPortfolioAllocator:
         bandwidth_factor = 1.0 + 0.40 * max(0.0, lev - 1.0)
         leland_deltas = leland_deltas * bandwidth_factor
 
+        has_shorts = bool(np.any(target_weights < -1e-6) or np.any(current_weights < -1e-6))
         realized_w = np.copy(target_weights)
         for i in range(n):
-            curr_w = current_weights[i]
-            tgt_w = target_weights[i]
-            delta = leland_deltas[i]
+            curr_w = float(current_weights[i])
+            tgt_w = float(target_weights[i])
+            delta = float(leland_deltas[i])
 
-            # Bypass buffer for new entries (curr <= 1e-4), full liquidations (tgt <= 1e-4), absolute drift >= 10%, or relative drift >= 50%
+            # Bypass buffer for new entries, full liquidations, sign flips, abs drift >= 10%, or relative drift >= 50%
+            if abs(curr_w) <= 1e-4 or abs(tgt_w) <= 1e-4 or (curr_w * tgt_w < 0.0):
+                realized_w[i] = tgt_w
+                continue
             abs_drift = abs(curr_w - tgt_w)
-            rel_drift_tgt = abs_drift / max(tgt_w, 1e-6)
-            if curr_w <= 1e-4 or tgt_w <= 1e-4 or abs_drift >= 0.10 or rel_drift_tgt >= 0.50:
+            rel_drift_tgt = abs_drift / max(abs(tgt_w), 1e-6)
+            if abs_drift >= 0.10 or rel_drift_tgt >= 0.50:
                 realized_w[i] = tgt_w
                 continue
 
@@ -29550,8 +29555,12 @@ class UnifiedPortfolioAllocator:
                 upper_mult = 1.0
                 lower_mult = 1.0
 
-            upper_band = tgt_w + upper_mult * delta
-            lower_band = max(0.0, tgt_w - lower_mult * delta)
+            if tgt_w < 0.0:
+                upper_band = min(0.0, tgt_w + lower_mult * delta)
+                lower_band = tgt_w - upper_mult * delta
+            else:
+                upper_band = tgt_w + upper_mult * delta
+                lower_band = max(0.0, tgt_w - lower_mult * delta)
 
             if lower_band <= curr_w <= upper_band:
                 # Within asymmetric no-trade band: hold current weight to save turnover and tax
@@ -29574,8 +29583,20 @@ class UnifiedPortfolioAllocator:
             max_bull_cap = 1.30
         else:
             max_bull_cap = 1.25
-        max_cap = max_bull_cap if getattr(self, "enable_dynamic_regime_leverage", False) else 1.00
-        limit_exec = min(max_total_allocation, max_cap) if (max_total_allocation is not None and max_total_allocation > 0) else 1.00
+        dyn_lev_enabled = bool(getattr(self, "enable_dynamic_regime_leverage", False))
+        if dyn_lev_enabled and max_total_allocation is not None and max_total_allocation > 0:
+            # Explicit multi-asset / dynamic leverage ceilings up to 2.00 are honored without legacy 1.25 truncation
+            limit_exec = min(float(max_total_allocation), 2.00)
+        else:
+            max_cap = max_bull_cap if dyn_lev_enabled else 1.00
+            limit_exec = min(float(max_total_allocation), max_cap) if (max_total_allocation is not None and max_total_allocation > 0) else 1.00
+
+        if has_shorts:
+            tot_gross = float(np.sum(np.abs(realized_w)))
+            if tot_gross > limit_exec and tot_gross > 0:
+                realized_w = realized_w * (limit_exec / tot_gross)
+            return realized_w
+
         tot_target = float(np.sum(target_weights))
         ref_target = min(limit_exec, tot_target) if tot_target > 0 else limit_exec
         tot_w = float(np.sum(realized_w))

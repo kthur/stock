@@ -188,6 +188,8 @@ def run_30year_stock_universe_backtest(
     strict_pit: bool = False,
     cadence_comparison: bool = False,
     comparison_json: Optional[str | Path] = None,
+    enable_portable_alpha: bool = False,
+    portable_alpha_max_leverage: float = 1.55,
 ) -> int:
     """
     Executes the 30-year stock universe backtest, exports the 4 official artifacts,
@@ -237,6 +239,8 @@ def run_30year_stock_universe_backtest(
         symbols_per_market=symbols_per_market,
         strict_pit=strict_pit,
         use_fx_conversion=use_fx_conversion,
+        enable_multi_asset_portable_alpha=enable_portable_alpha,
+        portable_alpha_max_leverage=portable_alpha_max_leverage,
     )
 
     # 2. Execute Walk-Forward Simulation
@@ -423,6 +427,18 @@ def main() -> int:
         default=None,
         help="Optional output path for cadence/horizon comparison JSON",
     )
+    parser.add_argument(
+        "--enable-portable-alpha",
+        action="store_true",
+        default=False,
+        help="Enable Phase C 46-asset multi-asset defense & futures-repo portable alpha overlay",
+    )
+    parser.add_argument(
+        "--portable-leverage",
+        type=float,
+        default=1.55,
+        help="Gross portable alpha leverage ceiling when --enable-portable-alpha is set (default: 1.55)",
+    )
 
     args = parser.parse_args()
 
@@ -466,6 +482,8 @@ def main() -> int:
         strict_pit=args.strict_pit,
         cadence_comparison=args.cadence_comparison,
         comparison_json=args.comparison_json,
+        enable_portable_alpha=args.enable_portable_alpha,
+        portable_alpha_max_leverage=args.portable_leverage,
     )
     return exit_code
 
