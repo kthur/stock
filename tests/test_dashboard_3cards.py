@@ -171,7 +171,7 @@ class TestCard3PortfolioOptimizationAndExecutionOMS:
 
     def test_card3_closed_loop_slippage_feedback_and_oms(self, index_html_content: str):
         assert "Execution OMS &amp; Closed-Loop Realized Slippage Map" in index_html_content or "Execution OMS & Closed-Loop Realized Slippage Map" in index_html_content
-        assert "OMS 7-Safety Gates" in index_html_content
+        assert "OMS 12-Safety Gates" in index_html_content
         assert "KOSPI" in index_html_content
         assert "KOSDAQ" in index_html_content
         assert "SP500" in index_html_content
@@ -179,3 +179,78 @@ class TestCard3PortfolioOptimizationAndExecutionOMS:
         assert "RUSSELL2000" in index_html_content
         assert "bps" in index_html_content
         assert "HRP Risk Parity Position Allocation &amp; Execution Orders" in index_html_content or "HRP Risk Parity Position Allocation & Execution Orders" in index_html_content
+
+
+class TestUpdatedCurrentArchitectureDashboard:
+    """Verify dashboard parses current 4Q Macro, Multi-Asset benchmarks, M3/M4 telemetry, and omits legacy fake KPIs."""
+
+    def test_parse_ensemble_preserves_negative_sp500_and_4q_macro(self):
+        from src.generate_report import parse_ensemble
+
+        sample = """=== Dynamic Multi-Strategy Ensemble Predictions (37 Strategies) ===
+Date: 2026-12-21 08:30 KST
+Current Market Regime Detected: BEAR (2D State: BEAR_HIGH_VOL)
+US Market Regime (S&P500): BEAR_HIGH_VOL
+KR Market Regime (KOSPI) : BULL_HIGH_VOL
+Maximum Total Allocation Allowed: 25.0%
+  S&P 500 (20d Rolling Mean Return) : -0.226% / day
+  KOSPI (20d Rolling Mean Return)   : +0.971% / day
+  VIX Index (Fear Gauge)            : 29.12
+  USD/KRW FX Rate                   : 1,342.08 KRW
+  4-Quadrant Global Macro State : Q3_STAGFLATION (GrowthZ=-0.85, InflZ=+1.12, RateShockZ=+0.74, StressZ=+0.90)
+  Quadrant Probabilities        : Q1=10.0% | Q2=20.0% | Q3=55.0% | Q4=15.0%
+  Multi-Asset Defensive Overlay : Safe-Haven Weight=22.5% | Dynamic USD/KRW FX Hedge Ratio=72.0%
+  Multi-Asset Safe-Haven ETFs   : TLT=10.0%, GLD=7.5%, DBC=5.0%
+"""
+        ens = parse_ensemble(sample)
+        assert ens.sp500_return == "-0.226% / day"
+        assert ens.kr_return == "+0.971% / day"
+        assert ens.quadrant_state == "Q3_STAGFLATION"
+        assert "InflZ=+1.12" in ens.quadrant_zscores
+        assert ens.quadrant_probs["Q3"] == "55.0%"
+        assert ens.safe_haven_weight == "22.5%"
+        assert ens.fx_hedge_ratio == "72.0%"
+        assert "TLT=10.0%" in ens.safe_haven_etfs
+
+    def test_parse_coverage_diagnostics_m3_and_m4(self):
+        from src.generate_report import parse_coverage_diagnostics
+
+        sample_cov = """[MILESTONE 3: CPCV & HISTORICAL STRESS TEST REPORT]
+CPCV Combinatorial Folds: 15 (N=6, k=2)
+Purge Window: 5 bars | Embargo Window: 10 bars
+Probability of Backtest Overfitting (PBO): 0.0000 (0.00%) -> Overfitted: False
+Scenario: 2008_CRISIS
+  - Stressed MDD: -11.55% (Threshold: 30.00%)
+  - Stressed Sharpe Ratio: +0.99
+  - 95% VaR / CVaR: -1.20% / -1.85%
+  - 99% VaR / CVaR: -2.10% / -2.90%
+  - Stress Recovery Time: 163 bars
+  - Stress Test Pass Flag: PASS
+Overall Stress Test Status: PASSED (Position Capacity: 1.00x)
+[MILESTONE 4: CLOSED-LOOP REALIZED SLIPPAGE REPORT]
+Analysis Window: 30 days
+Total Execution Samples Analyzed: 42
+Overall Realized Average Slippage: 4.10 bps
+  - KOSPI      : 4.50 bps
+  - SP500      : 2.80 bps
+"""
+        diag = parse_coverage_diagnostics(sample_cov)
+        assert diag["has_m3"] is True
+        assert diag["pbo_pct"] == "0.00%"
+        assert diag["scenarios"][0]["id"] == "2008_CRISIS"
+        assert diag["scenarios"][0]["flag"] == "PASS"
+        assert diag["has_m4"] is True
+        assert diag["m4_samples"] == 42
+        assert diag["m4_market_bps"]["SP500"] == "2.80 bps"
+
+    def test_generated_index_reflects_honest_benchmarks_and_no_fabricated_kpis(self, index_html_content: str):
+        assert "Honest Unscaled 30-Year Engines" in index_html_content
+        assert "Multi-Asset" in index_html_content
+        assert "12.61%" in index_html_content
+        assert "12.67%" in index_html_content
+        assert "9.09%" in index_html_content
+        assert "OMS 12-Safety Gates" in index_html_content
+        assert "Raw Unscaled PIT Simulation" in index_html_content
+        assert "462.8%" not in index_html_content
+        assert "5-Year Walk-Forward Simulation Preload" not in index_html_content
+        assert "S&amp;P 500 benchmark" not in index_html_content or "106종 PIT" in index_html_content

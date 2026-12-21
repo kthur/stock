@@ -347,7 +347,7 @@ def test_dom_card_3_portfolio_optimization_and_execution_oms():
 
     # Execution OMS & Slippage Feedback Map
     assert 'Execution OMS &amp; Closed-Loop Realized Slippage Map' in content or 'Execution OMS & Closed-Loop Realized Slippage Map' in content
-    assert 'OMS 7-Safety Gates' in content
+    assert 'OMS 12-Safety Gates' in content
     assert 'trade_logs.db' in content
 
     # Execution Orders Table

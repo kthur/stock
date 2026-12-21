@@ -25,7 +25,8 @@ MACRO_BOUNDS: Dict[str, Tuple[float, float]] = {
     "usdkrw": (950.0, 2200.0),
     "wti": (25.0, 180.0),
     "gold": (100.0, 5000.0),
-    "sp500": (0.0, 100.0),
+    "sp500": (-20.0, 20.0),
+    "kr_return": (-20.0, 20.0),
 }
 
 

@@ -150,7 +150,7 @@ def test_8_card3_portfolio_construction_in_index():
     assert 'id="marketExposureChart"' in content
     assert 'EVT-GPD Tail Risk Budgeting' in content
     assert 'Leland No-Trade Buffer Bands' in content
-    assert 'OMS 7-Safety Gates' in content
+    assert 'OMS 12-Safety Gates' in content
 
 
 def test_9_consolidated_top_picks_table_and_cta_buttons_in_index():

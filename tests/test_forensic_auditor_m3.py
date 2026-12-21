@@ -231,7 +231,7 @@ class TestConsolidatedCard3:
 
         # Closed-Loop Realized Slippage map
         assert "Execution OMS &amp; Closed-Loop Realized Slippage Map" in html
-        assert "OMS 7-Safety Gates: <span class=\"badge-healthy\">🟢 PASSED" in html
+        assert 'OMS 12-Safety Gates: <span class="badge-healthy">' in html
         assert "KOSPI" in html
         assert "KOSDAQ" in html
         assert "SP500" in html

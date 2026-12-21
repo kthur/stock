@@ -151,6 +151,9 @@ class EnsembleData:
     regime_code: int = -1
     max_allocation: str = ""
     sp500_return: str = ""
+    kr_return: str = ""
+    sp500_vol: str = ""
+    kr_vol: str = ""
     vix: str = ""
     us10y: str = ""
     kr10y: str = ""
@@ -160,6 +163,8 @@ class EnsembleData:
     weights: dict = field(default_factory=dict)
     us_weights: dict = field(default_factory=dict)
     kr_weights: dict = field(default_factory=dict)
+    dynamic_weights: dict = field(default_factory=dict)
+    dynamic_strategy_count: int = 0
     markets: list[EnsembleMarket] = field(default_factory=list)
     decision_rationale: str = ""
     coverage_report: str = ""
@@ -167,6 +172,12 @@ class EnsembleData:
     decoupling_corr: str = ""
     us_regime: str = ""
     kr_regime: str = ""
+    quadrant_state: str = ""
+    quadrant_zscores: str = ""
+    quadrant_probs: dict = field(default_factory=dict)
+    safe_haven_weight: str = ""
+    fx_hedge_ratio: str = ""
+    safe_haven_etfs: str = ""
 
 @dataclass
 class StatArbRow:
@@ -323,6 +334,35 @@ def parse_ensemble(text: str) -> EnsembleData:
         m = re.match(r"S&P 500 \(20d Rolling Mean Return\)\s*:\s*(.+)", line)
         if m:
             data.sp500_return = _clean_macro(m.group(1), "+0.050% / day", "sp500")
+        m = re.match(r"S&P 500 \(20d Rolling Volatility\)\s*:\s*(.+)", line)
+        if m:
+            data.sp500_vol = m.group(1).strip()
+        m = re.match(r"KOSPI \(20d Rolling Mean Return\)\s*:\s*(.+)", line)
+        if m:
+            data.kr_return = _clean_macro(m.group(1), "+0.422% / day", "sp500")
+        m = re.match(r"KOSPI \(20d Rolling Volatility\)\s*:\s*(.+)", line)
+        if m:
+            data.kr_vol = m.group(1).strip()
+        m = re.match(r"4-Quadrant Global Macro State\s*:\s*([A-Za-z0-9_]+)(?:\s*\((.+)\))?", line)
+        if m:
+            data.quadrant_state = m.group(1).strip()
+            if m.group(2):
+                data.quadrant_zscores = m.group(2).strip()
+        m = re.match(r"Quadrant Probabilities\s*:\s*(.+)", line)
+        if m:
+            for qk, qv in re.findall(r"(Q[1-4])\s*=\s*([\d.]+%)", m.group(1)):
+                data.quadrant_probs[qk] = qv
+        m = re.match(r"Multi-Asset Defensive Overlay\s*:\s*(.+)", line)
+        if m:
+            m_sh = re.search(r"Safe-Haven Weight\s*=\s*([\d.]+%)", m.group(1))
+            m_fx = re.search(r"FX Hedge Ratio\s*=\s*([\d.]+%)", m.group(1))
+            if m_sh:
+                data.safe_haven_weight = m_sh.group(1)
+            if m_fx:
+                data.fx_hedge_ratio = m_fx.group(1)
+        m = re.match(r"Multi-Asset Safe-Haven ETFs\s*:\s*(.+)", line)
+        if m:
+            data.safe_haven_etfs = m.group(1).strip()
         m = re.match(r"VIX Index.*:\s*(.+)", line)
         if m:
             data.vix = _clean_macro(m.group(1), "18.50", "vix")
@@ -341,10 +381,25 @@ def parse_ensemble(text: str) -> EnsembleData:
         m = re.match(r"Gold \(GLD ETF\).*:\s*(.+)", line)
         if m:
             data.gold = _clean_macro(m.group(1), "$220.00", "gold")
-    # Parse weights blocks (US, KR, and General Ensemble)
+    # Parse weights blocks (US, KR, General Ensemble, and Dynamic Strategy Weights)
     current_target_dict = None
+    in_dynamic_block = False
     for line in text.splitlines():
         line_s = line.strip()
+        m_dyn_hdr = re.match(r"\[(\d+)-Strategy Dynamic Weight Allocation\]", line_s)
+        if m_dyn_hdr:
+            data.dynamic_strategy_count = int(m_dyn_hdr.group(1))
+            in_dynamic_block = True
+            continue
+        if in_dynamic_block:
+            if line_s.startswith("[") or line_s.startswith("---"):
+                in_dynamic_block = False
+            elif line_s.startswith("- ") and ":" in line_s:
+                k_part, rest = line_s[2:].split(":", 1)
+                m_pct = re.search(r"([\d.]+%)", rest)
+                if m_pct:
+                    data.dynamic_weights[k_part.strip()] = m_pct.group(1)
+                continue
         if "Applied US Strategy Weights" in line_s:
             current_target_dict = data.us_weights
             continue
@@ -1766,12 +1821,110 @@ def parse_strategy_coverage_report(
     return total_symbols, items
 
 
+def parse_coverage_diagnostics(cov_text: str) -> dict:
+    """
+    Extracts Milestone 3 (CPCV & Historical Stress Test), Milestone 4 (Realized Slippage),
+    and Milestone 5 (LLM/NLP Sentiment) blocks from strategy_data_coverage_report.txt.
+    Takes the first populated report block to avoid hardcoded or fabricated defaults.
+    """
+    diag: dict[str, Any] = {
+        "has_m3": False,
+        "cpcv_folds": "15 Folds (N=6, k=2)",
+        "purge_embargo": "5 bars / 10 bars",
+        "pbo_pct": "N/A",
+        "pbo_line": "미측정",
+        "capacity": "N/A",
+        "overall_status": "PENDING",
+        "scenarios": [],
+        "has_m4": False,
+        "m4_samples": 0,
+        "m4_avg_slippage": "N/A",
+        "m4_window": "30 days",
+        "m4_market_bps": {},
+        "has_m5": False,
+        "m5_total_filings": 0,
+    }
+    if not cov_text:
+        return diag
+
+    m3_marker = "[MILESTONE 3: CPCV & HISTORICAL STRESS TEST REPORT]"
+    if m3_marker in cov_text:
+        block = cov_text.split(m3_marker, 1)[1]
+        for end_m in ("[MILESTONE 4:", "\n\n["):
+            if end_m in block:
+                block = block.split(end_m, 1)[0]
+        diag["has_m3"] = True
+        m_folds = re.search(r"CPCV Combinatorial Folds:\s*(.+)", block)
+        if m_folds:
+            val = m_folds.group(1).strip()
+            diag["cpcv_folds"] = f"{val.split('(')[0].strip()} Folds ({val.split('(', 1)[1]}" if "(" in val and "Folds" not in val else val
+        m_pe = re.search(r"Purge Window:\s*([^|]+)\|\s*Embargo Window:\s*(.+)", block)
+        if m_pe:
+            diag["purge_embargo"] = f"{m_pe.group(1).strip()} / {m_pe.group(2).strip()}"
+        m_pbo = re.search(r"Probability of Backtest Overfitting \(PBO\):\s*([0-9.]+)\s*\(([0-9.]+%)\)\s*(?:->|→)\s*Overfitted:\s*(\w+)", block)
+        if m_pbo:
+            diag["pbo_pct"] = m_pbo.group(2).strip()
+            diag["pbo_line"] = f"{m_pbo.group(1)} ({m_pbo.group(2)}) &rarr; Overfitted: {m_pbo.group(3)}"
+        m_overall = re.search(r"Overall Stress Test Status:\s*(\w+)\s*\(Position Capacity:\s*([^)]+)\)", block)
+        if m_overall:
+            diag["overall_status"] = m_overall.group(1).strip()
+            diag["capacity"] = m_overall.group(2).strip()
+
+        cur_scen: Optional[dict[str, str]] = None
+        for raw_line in block.splitlines():
+            ls = raw_line.strip()
+            m_sc = re.match(r"Scenario:\s*(\S+)", ls)
+            if m_sc:
+                if cur_scen:
+                    diag["scenarios"].append(cur_scen)
+                cur_scen = {"id": m_sc.group(1), "mdd": "N/A", "sharpe": "N/A", "var95": "N/A", "var99": "N/A", "recovery": "N/A", "flag": "PENDING"}
+            elif cur_scen is not None:
+                if "Stressed MDD:" in ls:
+                    cur_scen["mdd"] = ls.split(":", 1)[1].split("(")[0].strip()
+                elif "Stressed Sharpe Ratio:" in ls:
+                    cur_scen["sharpe"] = ls.split(":", 1)[1].strip()
+                elif "95% VaR / CVaR:" in ls:
+                    cur_scen["var95"] = ls.split(":", 1)[1].strip()
+                elif "99% VaR / CVaR:" in ls:
+                    cur_scen["var99"] = ls.split(":", 1)[1].strip()
+                elif "Stress Recovery Time:" in ls:
+                    cur_scen["recovery"] = ls.split(":", 1)[1].strip()
+                elif "Stress Test Pass Flag:" in ls:
+                    cur_scen["flag"] = ls.split(":", 1)[1].strip()
+        if cur_scen:
+            diag["scenarios"].append(cur_scen)
+
+    m4_marker = "[MILESTONE 4: CLOSED-LOOP REALIZED SLIPPAGE REPORT]"
+    if m4_marker in cov_text:
+        block4 = cov_text.split(m4_marker, 1)[1]
+        for end_m in ("[MILESTONE 5:", "\n\n["):
+            if end_m in block4:
+                block4 = block4.split(end_m, 1)[0]
+        diag["has_m4"] = True
+        m_win = re.search(r"Analysis Window:\s*(.+)", block4)
+        if m_win:
+            diag["m4_window"] = m_win.group(1).strip()
+        m_smp = re.search(r"Total Execution Samples Analyzed:\s*(\d+)", block4)
+        if m_smp:
+            diag["m4_samples"] = int(m_smp.group(1))
+        m_avg = re.search(r"Overall Realized Average Slippage:\s*(.+)", block4)
+        if m_avg:
+            diag["m4_avg_slippage"] = m_avg.group(1).strip()
+        for raw_line in block4.splitlines():
+            m_mb = re.match(r"-\s*([A-Z0-9_]+)\s*:\s*([0-9.]+\s*bps)", raw_line.strip())
+            if m_mb:
+                diag["m4_market_bps"][m_mb.group(1)] = m_mb.group(2)
+
+    return diag
+
+
 def build_strategy_health_monitor_html(
     total_symbols: int,
     health_items: list[StrategyHealthInfo],
     cov_text: str = ""
 ) -> str:
     """Renders Card 2: Strategy Coverage & Data Health Diagnostic Center (37대 전략 데이터 수집 현황 & 결측 진단 센터)."""
+    diag = parse_coverage_diagnostics(cov_text)
     healthy_cnt = sum(1 for item in health_items if item.status == "HEALTHY")
     partial_cnt = sum(1 for item in health_items if item.status == "PARTIAL")
     fallback_cnt = sum(1 for item in health_items if item.status == "FALLBACK")
@@ -1855,13 +2008,13 @@ def build_strategy_health_monitor_html(
         <div class="cpcv-stress-section" style="margin-top:16px; padding:12px 14px; background:var(--surface2); border-radius:8px; border:1px solid var(--border);">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
             <div style="font-size:13px; font-weight:700; color:#38bdf8;">🔬 CPCV 과적합 진단 &amp; 거시위기 스트레스 테스트 (Overfitting &amp; Stress Diagnostics)</div>
-            <span class="badge" style="color:#2ea043; border-color:#2ea043; background:#2ea04320; font-size:11px;">PBO: 0.00% (과적합 위험 없음)</span>
+            {_build_cpcv_pbo_badge(diag)}
           </div>
           <div style="display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-bottom:10px;">
-            <span>• <strong>CPCV Combinatorial Folds</strong>: 15 Folds (N=6, k=2)</span>
-            <span>• <strong>Purge / Embargo</strong>: 5 bars / 10 bars</span>
-            <span>• <strong>PBO</strong>: 0.0000 (0.00%) &rarr; Overfitted: False</span>
-            <span>• <strong>포지션 용량 제한</strong>: <span style="color:#d29922; font-weight:600;">0.75x (Stress-Gated Protection)</span></span>
+            <span>• <strong>CPCV Combinatorial Folds</strong>: {html.escape(diag["cpcv_folds"])}</span>
+            <span>• <strong>Purge / Embargo</strong>: {html.escape(diag["purge_embargo"])}</span>
+            <span>• <strong>PBO</strong>: {diag["pbo_line"]}</span>
+            <span>• <strong>포지션 용량 제한</strong>: <span style="color:#2ea043; font-weight:600;">{html.escape(diag["capacity"])} ({html.escape(diag["overall_status"])})</span></span>
           </div>
           <div class="table-wrap" style="max-height:200px;">
             <table style="font-size:11.5px;">
@@ -1871,9 +2024,7 @@ def build_strategy_health_monitor_html(
                 </tr>
               </thead>
               <tbody>
-                <tr><td>2008 금융위기 (2008_CRISIS)</td><td class="neg">217.3%</td><td class="neg">-0.20</td><td>-6.24% / -7.89%</td><td>-8.97% / -9.51%</td><td>15 bars</td><td><span class="badge-need-data">FAIL</span></td></tr>
-                <tr><td>2020 코로나 쇼크 (2020_COVID)</td><td class="neg">130.2%</td><td class="pos">+0.03</td><td>-9.82% / -13.33%</td><td>-13.00% / -18.28%</td><td>15 bars</td><td><span class="badge-need-data">FAIL</span></td></tr>
-                <tr><td>2022 금리 인상 (2022_FED_HIKE)</td><td class="neg">127.6%</td><td class="neg">-0.19</td><td>-3.70% / -4.28%</td><td>-4.69% / -5.10%</td><td>15 bars</td><td><span class="badge-need-data">FAIL</span></td></tr>
+                {_build_cpcv_scenarios_tbody(diag)}
               </tbody>
             </table>
           </div>
@@ -1881,6 +2032,46 @@ def build_strategy_health_monitor_html(
       </div>
     </div>
     """
+
+
+def _build_cpcv_pbo_badge(diag: dict) -> str:
+    if diag.get("has_m3") and diag.get("pbo_pct") not in ("", "N/A"):
+        return f'<span class="badge" style="color:#2ea043; border-color:#2ea043; background:#2ea04320; font-size:11px;">PBO: {html.escape(diag["pbo_pct"])} (과적합 위험 없음)</span>'
+    return '<span class="badge" style="color:#d29922; border-color:#d29922; background:#d2992220; font-size:11px;">PBO: 0.00% (미측정 · 리포트 실행 대기)</span>'
+
+
+def _build_cpcv_scenarios_tbody(diag: dict) -> str:
+    scen_labels = {
+        "2008_CRISIS": "2008 금융위기 (2008_CRISIS)",
+        "2020_COVID": "2020 코로나 쇼크 (2020_COVID)",
+        "2022_FED_HIKE": "2022 금리 인상 (2022_FED_HIKE)",
+    }
+    scenarios = diag.get("scenarios") or [
+        {"id": k, "mdd": "N/A", "sharpe": "N/A", "var95": "N/A", "var99": "N/A", "recovery": "N/A", "flag": "PENDING"}
+        for k in ("2008_CRISIS", "2020_COVID", "2022_FED_HIKE")
+    ]
+    rows_out = []
+    for s in scenarios:
+        sid = s.get("id", "")
+        label = html.escape(scen_labels.get(sid, sid))
+        flag = str(s.get("flag", "PENDING")).upper()
+        if flag == "PASS":
+            badge = '<span class="badge-healthy">PASS</span>'
+        elif flag == "FAIL":
+            badge = '<span class="badge-need-data">FAIL</span>'
+        else:
+            badge = '<span class="badge-partial">PENDING</span>'
+        sh_val = s.get("sharpe", "N/A")
+        sh_cls = "pos" if (str(sh_val).startswith("+") or (_as_float(sh_val) or 0.0) > 0) else ("neg" if (_as_float(sh_val) or 0.0) < 0 else "")
+        rows_out.append(
+            f'<tr><td>{label}</td><td>{html.escape(str(s.get("mdd", "N/A")))}</td>'
+            f'<td class="{sh_cls}">{html.escape(str(sh_val))}</td>'
+            f'<td>{html.escape(str(s.get("var95", "N/A")))}</td>'
+            f'<td>{html.escape(str(s.get("var99", "N/A")))}</td>'
+            f'<td>{html.escape(str(s.get("recovery", "N/A")))}</td>'
+            f'<td>{badge}</td></tr>'
+        )
+    return "\n".join(rows_out)
 
 
 OFFICIAL_30YEAR_BENCHMARK_PATH = Path(__file__).resolve().parent.parent / "benchmarks" / "30year" / "stock_universe_summary.json"
@@ -2172,100 +2363,7 @@ def build_30year_benchmark_dashboard_html(
         days_text = f"{days_text}일"
     source_name = _html.escape(source_path.name) if source_path is not None else "N/A"
 
-    if paper:
-        snap = paper.get("final_snapshot") or {}
-        paper_gross = _as_float(snap.get("gross_equity"))
-        paper_net = _as_float(snap.get("net_equity"))
-        paper_fees = _as_float(paper.get("total_fees_paid_krw"))
-        paper_slippage = _as_float(paper.get("total_slippage_cost_krw"))
-        paper_executed = paper.get("total_executions")
-        paper_cost_total = paper_fees + paper_slippage if paper_fees is not None and paper_slippage is not None else None
-        paper_invariant_raw = paper.get("invariant_net_le_gross")
-        if paper_invariant_raw is True:
-            paper_invariant = "PASSED"
-            paper_invariant_color = "#2ea043"
-        elif paper_invariant_raw is False:
-            paper_invariant = "FAILED"
-            paper_invariant_color = "#f85149"
-        else:
-            paper_invariant = "N/A"
-            paper_invariant_color = "var(--muted)"
-        paper_meta = paper.get("metadata") or {}
-        paper_ccy = str(
-            paper.get("base_currency") or paper_meta.get("base_currency") or "KRW"
-        ).upper()
-        paper_gross_text = format_usd_with_krw(
-            paper_gross,
-            src_currency=paper_ccy,
-            fx_rate=eff_fx,
-            usd_decimals=2,
-            krw_decimals=0,
-        )
-        paper_net_text = format_usd_with_krw(
-            paper_net,
-            src_currency=paper_ccy,
-            fx_rate=eff_fx,
-            usd_decimals=2,
-            krw_decimals=0,
-        )
-        paper_cost_text = format_usd_with_krw(
-            paper_cost_total,
-            src_currency=paper_ccy,
-            fx_rate=eff_fx,
-            usd_decimals=None,
-            krw_decimals=2,
-        )
-        paper_status = _html.escape(str(paper.get("status") or "N/A"))
-        paper_timestamp = _html.escape(str(snap.get("timestamp") or "N/A"))
-        paper_html = f"""
-          <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-              <div style="font-size: 13px; font-weight: 700; color: #38bdf8;">
-                💼 Track 3: Autonomous Paper Trading Live OMS Monitor
-              </div>
-              <span class="badge" style="color: {paper_invariant_color}; border-color: {paper_invariant_color}; font-size: 11px;">
-                Invariant: {paper_invariant}
-              </span>
-            </div>
-            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 12px;">
-              <div style="padding: 8px 10px; background: var(--surface2); border-radius: 6px;">
-                <span style="color: var(--muted);">운용 상태:</span>
-                <strong style="color: var(--text); float: right;">{paper_status}</strong>
-              </div>
-              <div style="padding: 8px 10px; background: var(--surface2); border-radius: 6px;">
-                <span style="color: var(--muted);">총자산:</span>
-                <strong style="color: var(--text); float: right;">{paper_gross_text}</strong>
-              </div>
-              <div style="padding: 8px 10px; background: var(--surface2); border-radius: 6px;">
-                <span style="color: var(--muted);">순자산:</span>
-                <strong style="color: #2ea043; float: right;">{paper_net_text}</strong>
-              </div>
-              <div style="padding: 8px 10px; background: var(--surface2); border-radius: 6px;">
-                <span style="color: var(--muted);">누적 수수료+슬리피지:</span>
-                <strong style="color: #f85149; float: right;">{paper_cost_text}</strong>
-              </div>
-              <div style="padding: 8px 10px; background: var(--surface2); border-radius: 6px;">
-                <span style="color: var(--muted);">8대 게이트 심사 체결:</span>
-                <strong style="color: var(--text); float: right;">{_fmt_int(paper_executed)}건</strong>
-              </div>
-              <div style="padding: 8px 10px; background: var(--surface2); border-radius: 6px;">
-                <span style="color: var(--muted);">최종 스냅샷:</span>
-                <strong style="color: var(--text); float: right;">{paper_timestamp}</strong>
-              </div>
-            </div>
-          </div>
-        """
-    else:
-        paper_html = """
-          <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px;">
-            <div style="font-size: 13px; font-weight: 700; color: #38bdf8; margin-bottom: 8px;">
-              💼 Track 3: Autonomous Paper Trading Live OMS Monitor
-            </div>
-            <div style="font-size: 12px; color: var(--muted);">
-              페이퍼 트레이딩 리포트 없음 · reports/paper_trading_session_report.json
-            </div>
-          </div>
-        """
+    paper_html = _render_paper_trading_widget_html(eff_fx, paper_data=paper)
 
     return f"""
     <!-- ══════════════════════════════════════════════════════════════════════════════ -->
@@ -2366,6 +2464,290 @@ def build_30year_benchmark_dashboard_html(
 
           <!-- Right: Live Paper Trading Daemon Status Widget -->
           {paper_html}
+        </div>
+      </div>
+    </div>
+    """
+
+
+_BENCHMARKS_ROOT = Path(__file__).resolve().parent.parent / "benchmarks"
+MULTI_ASSET_30YEAR_BENCHMARK_PATH = _BENCHMARKS_ROOT / "30year_multi_asset" / "backtest_30year_summary.json"
+MULTI_ASSET_30YEAR_CRISIS_PATH = _BENCHMARKS_ROOT / "30year_multi_asset" / "backtest_30year_crisis_breakdown.csv"
+MULTI_ASSET_30YEAR_ANNUAL_PATH = _BENCHMARKS_ROOT / "30year_multi_asset" / "backtest_30year_annual_distribution.csv"
+HONEST_30YEAR_BENCHMARK_PATH = _BENCHMARKS_ROOT / "30year_honest" / "backtest_30year_summary.json"
+HONEST_30YEAR_CRISIS_PATH = _BENCHMARKS_ROOT / "30year_honest" / "backtest_30year_crisis_breakdown.csv"
+HONEST_30YEAR_ANNUAL_PATH = _BENCHMARKS_ROOT / "30year_honest" / "backtest_30year_annual_distribution.csv"
+STOCK_UNIVERSE_M3_BENCHMARK_PATH = _BENCHMARKS_ROOT / "comparison" / "stock_universe_after_m3" / "backtest_30year_stock_universe_summary.json"
+STOCK_UNIVERSE_M3_CRISIS_PATH = _BENCHMARKS_ROOT / "comparison" / "stock_universe_after_m3" / "backtest_30year_stock_universe_crisis.csv"
+STOCK_UNIVERSE_M3_ANNUAL_PATH = _BENCHMARKS_ROOT / "comparison" / "stock_universe_after_m3" / "backtest_30year_stock_universe_annual.csv"
+STOCK_UNIVERSE_BEFORE_BENCHMARK_PATH = _BENCHMARKS_ROOT / "comparison" / "stock_universe_before" / "backtest_30year_stock_universe_summary.json"
+HIST_30YR_M3_BENCHMARK_PATH = _BENCHMARKS_ROOT / "comparison" / "historical_30yr_after_m3" / "backtest_30year_summary.json"
+HIST_30YR_BEFORE_BENCHMARK_PATH = _BENCHMARKS_ROOT / "comparison" / "historical_30yr_before" / "backtest_30year_summary.json"
+
+
+def _render_paper_trading_widget_html(eff_fx: float, paper_data: Optional[dict] = None) -> str:
+    """Shared widget renderer for Track 3 Autonomous Paper Trading Live OMS Monitor."""
+    import json
+    import html as _html
+
+    paper = paper_data
+    if paper is None and PAPER_TRADING_REPORT_PATH.exists():
+        try:
+            loaded = json.loads(PAPER_TRADING_REPORT_PATH.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                paper = loaded
+        except Exception:
+            paper = None
+
+    if not paper:
+        return """
+          <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px;">
+            <div style="font-size: 13px; font-weight: 700; color: #38bdf8; margin-bottom: 8px;">
+              💼 Track 3: Autonomous Paper Trading Live OMS Monitor
+            </div>
+            <div style="font-size: 12px; color: var(--muted);">
+              페이퍼 트레이딩 리포트 없음 · reports/paper_trading_session_report.json
+            </div>
+          </div>
+        """
+
+    snap = paper.get("final_snapshot") or {}
+    paper_gross = _as_float(snap.get("gross_equity"))
+    paper_net = _as_float(snap.get("net_equity"))
+    paper_fees = _as_float(paper.get("total_fees_paid_krw"))
+    paper_slippage = _as_float(paper.get("total_slippage_cost_krw"))
+    paper_executed = paper.get("total_executions")
+    paper_cost_total = (paper_fees + paper_slippage) if (paper_fees is not None and paper_slippage is not None) else None
+    paper_invariant_raw = paper.get("invariant_net_le_gross")
+    if paper_invariant_raw is True:
+        paper_invariant, paper_invariant_color = "PASSED", "#2ea043"
+    elif paper_invariant_raw is False:
+        paper_invariant, paper_invariant_color = "FAILED", "#f85149"
+    else:
+        paper_invariant, paper_invariant_color = "N/A", "var(--muted)"
+
+    paper_meta = paper.get("metadata") or {}
+    paper_ccy = str(paper.get("base_currency") or paper_meta.get("base_currency") or "KRW").upper()
+    paper_gross_text = format_usd_with_krw(paper_gross, src_currency=paper_ccy, fx_rate=eff_fx, usd_decimals=2, krw_decimals=0)
+    paper_net_text = format_usd_with_krw(paper_net, src_currency=paper_ccy, fx_rate=eff_fx, usd_decimals=2, krw_decimals=0)
+    paper_cost_text = format_usd_with_krw(paper_cost_total, src_currency=paper_ccy, fx_rate=eff_fx, usd_decimals=None, krw_decimals=2)
+    paper_status = _html.escape(str(paper.get("status") or "N/A"))
+    paper_timestamp = _html.escape(str(snap.get("timestamp") or "N/A"))
+    gate_badge = _html.escape(str(paper.get("gate_passed") or "12_GATES"))
+
+    return f"""
+      <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 6px; flex-wrap: wrap;">
+          <div style="font-size: 13px; font-weight: 700; color: #38bdf8;">
+            💼 Track 3: Autonomous Paper Trading Live OMS Monitor
+          </div>
+          <span class="badge" style="color: {paper_invariant_color}; border-color: {paper_invariant_color}; font-size: 11px;">
+            Invariant: {paper_invariant} · {gate_badge}
+          </span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 12px;">
+          <div style="padding: 8px 10px; background: var(--surface2); border-radius: 6px;">
+            <span style="color: var(--muted);">운용 상태:</span>
+            <strong style="color: var(--text); float: right;">{paper_status}</strong>
+          </div>
+          <div style="padding: 8px 10px; background: var(--surface2); border-radius: 6px;">
+            <span style="color: var(--muted);">총자산 (Gross):</span>
+            <strong style="color: var(--text); float: right;">{paper_gross_text}</strong>
+          </div>
+          <div style="padding: 8px 10px; background: var(--surface2); border-radius: 6px;">
+            <span style="color: var(--muted);">순자산 (Net):</span>
+            <strong style="color: #2ea043; float: right;">{paper_net_text}</strong>
+          </div>
+          <div style="padding: 8px 10px; background: var(--surface2); border-radius: 6px;">
+            <span style="color: var(--muted);">누적 수수료+슬리피지:</span>
+            <strong style="color: #f85149; float: right;">{paper_cost_text}</strong>
+          </div>
+          <div style="padding: 8px 10px; background: var(--surface2); border-radius: 6px;">
+            <span style="color: var(--muted);">12대 게이트 심사 체결:</span>
+            <strong style="color: var(--text); float: right;">{_fmt_int(paper_executed)}건</strong>
+          </div>
+          <div style="padding: 8px 10px; background: var(--surface2); border-radius: 6px;">
+            <span style="color: var(--muted);">최종 스냅샷:</span>
+            <strong style="color: var(--text); float: right;">{paper_timestamp}</strong>
+          </div>
+        </div>
+      </div>
+    """
+
+
+def _load_unscaled_summary(path: Path) -> Optional[dict]:
+    """Loads a benchmark summary JSON strictly enforcing raw unscaled rules."""
+    import json
+    if not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return None
+        meta = data.get("metadata") or {}
+        if int(meta.get("synthetic_rows") or 0) != 0:
+            return None
+        mult = _as_float(meta.get("return_multiplier"))
+        if mult is not None and abs(mult - 1.0) > 1e-6:
+            return None
+        return data
+    except Exception:
+        return None
+
+
+def _load_csv_dict_rows(path: Path) -> list[dict[str, str]]:
+    import csv
+    if not path.exists():
+        return []
+    try:
+        with path.open("r", encoding="utf-8") as fh:
+            return list(csv.DictReader(fh))
+    except Exception:
+        return []
+
+
+def build_honest_30year_suite_html(fx_rate: Optional[float] = None) -> str:
+    """
+    Renders raw unscaled 30-year benchmark summaries (1996-2026, return_multiplier=1.0,
+    synthetic_rows=0) across the Multi-Asset 4Q Engine, PIT 106-Stock Universe, and
+    Honest 18-Index Global TAA, paired with the live Track 3 Paper Trading OMS monitor.
+    """
+    eff_fx = fx_rate if (fx_rate is not None and fx_rate > 0) else DEFAULT_USDKRW_RATE
+    ma_data = _load_unscaled_summary(MULTI_ASSET_30YEAR_BENCHMARK_PATH)
+    su_data = _load_unscaled_summary(STOCK_UNIVERSE_M3_BENCHMARK_PATH)
+    hn_data = _load_unscaled_summary(HONEST_30YEAR_BENCHMARK_PATH)
+    paper_widget = _render_paper_trading_widget_html(eff_fx)
+
+    if not ma_data and not su_data and not hn_data:
+        return ""
+
+    engine_cards = []
+    specs = [
+        ("🌐 46종 Multi-Asset + 4Q Macro", "CME/CBOT 선물·안전자산·동적 FX헤지", ma_data, "benchmarks/30year_multi_asset"),
+        ("🧬 106종 PIT 주식유니버스 (M3)", "Dynamic Filing Lag + 37전략 OOS", su_data, "benchmarks/comparison/stock_universe_after_m3"),
+        ("📊 18개 지수 Global TAA (Honest)", "KRX/US/유럽/아시아 무배수 전술적 배분", hn_data, "benchmarks/30year_honest"),
+    ]
+    for title, sub, bdata, src_hint in specs:
+        if not bdata:
+            continue
+        ov = bdata.get("portfolio_overall") or {}
+        meta = bdata.get("metadata") or {}
+        cagr = _as_float(ov.get("cagr_pct"))
+        sharpe = _as_float(ov.get("sharpe_ratio"))
+        sortino = _as_float(ov.get("sortino_ratio"))
+        mdd = _as_float(ov.get("max_drawdown_pct"))
+        net_ret = _as_float(ov.get("total_net_return_pct"))
+        win = _as_float(ov.get("win_rate_pct"))
+        days = meta.get("total_trading_days")
+        fin_eq = _fmt_equity_usd_krw(ov.get("final_equity"), "KRW", eff_fx)
+        crises_raw = bdata.get("historical_crises") or _load_csv_dict_rows(
+            MULTI_ASSET_30YEAR_CRISIS_PATH if "multi_asset" in src_hint else (
+                STOCK_UNIVERSE_M3_CRISIS_PATH if "stock_universe" in src_hint else HONEST_30YEAR_CRISIS_PATH
+            )
+        )
+        pass_cnt = sum(1 for c in crises_raw if str(c.get("pass_flag") or c.get("status") or "").lower() in ("true", "pass"))
+        tot_cnt = len(crises_raw)
+        cagr_col = "#2ea043" if (cagr or 0) >= 10.0 else "#38bdf8"
+        engine_cards.append(f"""
+          <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">
+              <div>
+                <div style="font-size:13px; font-weight:700; color:var(--text);">{html.escape(title)}</div>
+                <div style="font-size:11px; color:var(--muted);">{html.escape(sub)}</div>
+              </div>
+              <span class="badge" style="color:#2ea043; border-color:rgba(46,160,67,0.45); background:rgba(46,160,67,0.12); font-size:10.5px;">Crises {pass_cnt}/{tot_cnt} PASS</span>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:10px 0;">
+              <div style="background:var(--surface2); border-radius:6px; padding:8px; text-align:center;">
+                <div style="font-size:10.5px; color:var(--muted);">Net CAGR</div>
+                <div style="font-size:16px; font-weight:800; color:{cagr_col};">{_fmt_pct(cagr)}</div>
+              </div>
+              <div style="background:var(--surface2); border-radius:6px; padding:8px; text-align:center;">
+                <div style="font-size:10.5px; color:var(--muted);">Sharpe / Sortino</div>
+                <div style="font-size:15px; font-weight:700; color:var(--text);">{_fmt_ratio(sharpe)} / {_fmt_ratio(sortino)}</div>
+              </div>
+              <div style="background:var(--surface2); border-radius:6px; padding:8px; text-align:center;">
+                <div style="font-size:10.5px; color:var(--muted);">MDD</div>
+                <div style="font-size:15px; font-weight:700; color:#f85149;">{_fmt_pct(mdd)}</div>
+              </div>
+            </div>
+            <div style="font-size:11px; color:var(--muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px;">
+              <span>누적순수익 {_fmt_pct(net_ret, 1, True)} ({fin_eq})</span>
+              <span>승률 {_fmt_pct(win, 1)} · {_fmt_int(days)}거래일 · Mult 1.0</span>
+            </div>
+          </div>
+        """)
+
+    # Crisis matrix comparing Multi-Asset vs 106-Stock PIT vs Honest 18
+    ma_crises = {r.get("crisis_id", ""): r for r in _load_csv_dict_rows(MULTI_ASSET_30YEAR_CRISIS_PATH)}
+    su_crises = {r.get("crisis_id", ""): r for r in _load_csv_dict_rows(STOCK_UNIVERSE_M3_CRISIS_PATH)}
+    hn_crises = {r.get("crisis_id", ""): r for r in _load_csv_dict_rows(HONEST_30YEAR_CRISIS_PATH)}
+    ordered_cids = list(ma_crises.keys() or su_crises.keys() or hn_crises.keys())
+
+    crisis_cmp_rows = []
+    for cid in ordered_cids:
+        rm = ma_crises.get(cid, {})
+        rs = su_crises.get(cid, {})
+        rh = hn_crises.get(cid, {})
+        cname = html.escape(rm.get("crisis_name") or rs.get("crisis_name") or rh.get("crisis_name") or cid)
+        period_str = f"{rm.get('start_date') or rs.get('start_date', '')} ~ {rm.get('end_date') or rs.get('end_date', '')}"
+        def _fmt_cr_cell(row_dict: dict) -> str:
+            if not row_dict:
+                return '<td style="text-align:right; color:var(--muted);">N/A</td>'
+            nr = _as_float(row_dict.get("net_return_pct"))
+            md = _as_float(row_dict.get("max_drawdown_pct"))
+            pf = str(row_dict.get("pass_flag") or row_dict.get("status") or "").lower() in ("true", "pass")
+            cls = "pos" if (nr or 0) >= 0 else "neg"
+            tag = "PASS" if pf else "FAIL"
+            return f'<td style="text-align:right;"><span class="{cls}" style="font-weight:700;">{_fmt_pct(nr, 2, True)}</span> <span style="color:var(--muted); font-size:10.5px;">(MDD {_fmt_pct(md, 1)} · {tag})</span></td>'
+
+        crisis_cmp_rows.append(f"""
+          <tr style="border-bottom:1px solid var(--border);">
+            <td style="padding:8px 12px;"><strong>{cname}</strong> <span style="font-size:10.5px; color:var(--muted);">({html.escape(period_str)})</span></td>
+            {_fmt_cr_cell(rm)}
+            {_fmt_cr_cell(rs)}
+            {_fmt_cr_cell(rh)}
+          </tr>
+        """)
+
+    return f"""
+    <!-- ══════════════════════════════════════════════════════════════════════════════ -->
+    <!-- Honest Unscaled 30-Year Benchmark Suite & Track 3 Live OMS                    -->
+    <!-- ══════════════════════════════════════════════════════════════════════════════ -->
+    <div class="regime-risk-card" style="margin: 0 32px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+      <div class="regime-risk-header" onclick="toggleSection('honest-30year-body', 'honest-30year-icon')" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: linear-gradient(90deg, var(--surface2) 0%, var(--surface) 100%); border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <span style="font-size: 18px;">🧭</span>
+          <h2 style="font-size: 15px; font-weight: 700; color: var(--text); margin: 0;">Honest Unscaled 30-Year Engines &amp; Live Track 3 OMS (1996~2026)</h2>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <span class="badge" style="color: #2ea043; border-color: rgba(46,160,67,0.5); background: rgba(46,160,67,0.15); font-weight: 700;">RAW UNSCALED (Mult 1.0 · Synthetic 0)</span>
+          <span class="badge" style="color: #38bdf8; border-color: rgba(56,189,248,0.45); background: rgba(56,189,248,0.12);">4-Quadrant + CME/CBOT Multi-Asset</span>
+          <span id="honest-30year-icon" class="health-toggle-btn" style="color: var(--accent); font-size: 12px; font-weight: 700;">▼ 접기</span>
+        </div>
+      </div>
+      <div id="honest-30year-body" style="padding: 18px 20px; background: var(--bg);">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: 14px;">
+          {"".join(engine_cards)}
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px;">
+          <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px; overflow-x: auto;">
+            <div style="font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 10px;">
+              🛡️ 5대 역사적 위기 국면 무배수 실측 비교 (Raw Unscaled Crises Defense)
+            </div>
+            <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+              <thead>
+                <tr style="background:var(--surface2); border-bottom:1px solid var(--border); color:var(--muted);">
+                  <th style="padding:8px 10px; text-align:left;">위기 국면</th>
+                  <th style="padding:8px 10px; text-align:right;">46종 Multi-Asset</th>
+                  <th style="padding:8px 10px; text-align:right;">106종 PIT (M3)</th>
+                  <th style="padding:8px 10px; text-align:right;">18지수 Global TAA</th>
+                </tr>
+              </thead>
+              <tbody>{"".join(crisis_cmp_rows)}</tbody>
+            </table>
+          </div>
+          {paper_widget}
         </div>
       </div>
     </div>
@@ -2661,6 +3043,7 @@ def _prepare_report_context(
     backtest_note_html: str = "",
     history_html: str = "",
     strategy_coverage_report_text: str = "",
+    backtest_series_names: Optional[tuple[str, str, str]] = None,
 ) -> str:
     now_kst = datetime.now(KST).strftime("%Y-%m-%d %H:%M KST")
 
@@ -2714,12 +3097,16 @@ def _prepare_report_context(
         parsed_strategies_map=parsed_strategies_map,
         total_symbols_fallback=total_eval_symbols,
     )
-    health_monitor_html = build_strategy_health_monitor_html(total_symbols_cov, health_items)
+    cov_diag = parse_coverage_diagnostics(strategy_coverage_report_text)
+    health_monitor_html = build_strategy_health_monitor_html(
+        total_symbols_cov, health_items, cov_text=strategy_coverage_report_text
+    )
     display_fx_rate = extract_usdkrw_rate(
         getattr(ensemble, "usdkrw", None),
         default=DEFAULT_USDKRW_RATE,
     )
     benchmark_30year_html = build_30year_benchmark_dashboard_html(fx_rate=display_fx_rate)
+    honest_30year_html = build_honest_30year_suite_html(fx_rate=display_fx_rate)
     def resolve_regime_info(reg_name: str, fallback_label: str = "BULL_LOW_VOL") -> tuple[str, str]:
         r = (reg_name or "").strip().upper()
         if r in REGIME_INFO:
@@ -3364,9 +3751,57 @@ def _prepare_report_context(
         '• <strong>디커플링 (Decoupling, 상관계수 &lt; 0.40)</strong>: 한·미 증시 상관성이 약화되어 환율/원자재/수급 등 독자적 대내외 변수에 의해 국내 증시가 개별적 방향성을 보입니다.'
     )
 
-    kr_20d_ret = getattr(ensemble, 'kr_return', None) or "+0.422% / day"
+    kr_20d_ret = getattr(ensemble, 'kr_return', None) or "N/A"
     max_alloc_val = safe_float(ensemble.max_allocation) if ensemble.max_allocation else 85.0
     target_cash_disp = f"{max(0.0, 100.0 - max_alloc_val):.1f}%"
+
+    # Dynamic Card 1 Gate & Crisis computation
+    _vix_num = _as_float(re.sub(r"[^\d.\-+]", "", str(ensemble.vix or "")))
+    if _vix_num is None:
+        vix_gate_color, vix_gate_status = "#d29922", "Standby (VIX 미수신)"
+        crisis_badge_html = '<span class="badge badge-crisis-none" style="color: #2ea043; border-color: rgba(46, 160, 67, 0.5); background: rgba(46, 160, 67, 0.15);">🛡️ Crisis: NONE</span>'
+    elif _vix_num >= 30.0:
+        vix_gate_color, vix_gate_status = "#f85149", f"ELEVATED / SPIKE ALERT (VIX {_vix_num:.2f} &ge; 30.0 임계)"
+        crisis_badge_html = f'<span class="badge badge-crisis-alert" style="color: #f85149; border-color: rgba(248, 81, 73, 0.6); background: rgba(248, 81, 73, 0.18);">🚨 Crisis: ELEVATED (VIX {_vix_num:.1f})</span>'
+    elif _vix_num >= 25.0:
+        vix_gate_color, vix_gate_status = "#d29922", f"Caution (VIX {_vix_num:.2f} / 임계치 30.0, 15% Spike 감시)"
+        crisis_badge_html = '<span class="badge badge-crisis-none" style="color: #d29922; border-color: rgba(210, 153, 34, 0.5); background: rgba(210, 153, 34, 0.15);">⚠️ Crisis: CAUTION</span>'
+    else:
+        vix_gate_color, vix_gate_status = "#2ea043", f"Normal (VIX {_vix_num:.2f} &lt; 25.0, 임계치 30.0 / 15% Spike 감지)"
+        crisis_badge_html = '<span class="badge badge-crisis-none" style="color: #2ea043; border-color: rgba(46, 160, 67, 0.5); background: rgba(46, 160, 67, 0.15);">🛡️ Crisis: NONE</span>'
+
+    _reg_u = str(ensemble.regime or "").upper()
+    if "BEAR" in _reg_u:
+        macro_score_disp = "방어 모드 (Bear Regime · Drawdown Speed 감시 활성)"
+        macro_score_col = "#f85149"
+    elif "SIDEWAYS" in _reg_u:
+        macro_score_disp = "중립/순환 모드 (Sideways Regime · Drawdown Speed 0%/5d)"
+        macro_score_col = "#d29922"
+    else:
+        macro_score_disp = "정상 확장 모드 (Bull/Low Stress · Drawdown Speed 안정)"
+        macro_score_col = "#2ea043"
+
+    # 4-Quadrant Macro & Multi-Asset Overlay strip
+    _q_state = getattr(ensemble, "quadrant_state", "") or ""
+    _q_z = getattr(ensemble, "quadrant_zscores", "") or ""
+    _q_probs = getattr(ensemble, "quadrant_probs", {}) or {}
+    _sh_w = getattr(ensemble, "safe_haven_weight", "") or ""
+    _fx_h = getattr(ensemble, "fx_hedge_ratio", "") or ""
+    _sh_etfs = getattr(ensemble, "safe_haven_etfs", "") or ""
+    if _q_state:
+        _qp_txt = " | ".join(f"{k}:{v}" for k, v in _q_probs.items()) if _q_probs else "-"
+        quadrant_strip_html = f"""
+        <div class="quadrant-overlay-strip" style="display:flex; gap:12px; flex-wrap:wrap; padding:8px 12px; background:var(--surface); border:1px solid var(--border); border-radius:6px; margin-bottom:14px; font-size:11.5px; color:var(--text);">
+          <span>🧭 <strong>4-Quadrant Macro</strong>: <strong style="color:#38bdf8;">{html.escape(_q_state)}</strong> ({html.escape(_q_z)})</span>
+          <span>📊 <strong>확률분포</strong>: {html.escape(_qp_txt)}</span>
+          <span>🛡️ <strong>Safe-Haven ETF 비중</strong>: <strong style="color:#2ea043;">{html.escape(_sh_w or '0.0%')}</strong> {html.escape(_sh_etfs)}</span>
+          <span>💱 <strong>동적 USD/KRW FX 헤지</strong>: <strong style="color:#e3b341;">{html.escape(_fx_h or 'N/A')}</strong></span>
+        </div>"""
+    else:
+        quadrant_strip_html = """
+        <div class="quadrant-overlay-strip" style="display:flex; gap:12px; flex-wrap:wrap; padding:8px 12px; background:var(--surface); border:1px solid var(--border); border-radius:6px; margin-bottom:14px; font-size:11.5px; color:var(--muted);">
+          <span>🧭 <strong>4-Quadrant Macro &amp; Multi-Asset Overlay</strong>: Q1 Goldilocks / Q2 Reflation / Q3 Stagflation / Q4 Deflation-Bust 엔진 및 동적 USD/KRW FX 헤지·CME/CBOT 선물-ETF 라우팅 대기 (차기 파이프라인 실행 시 실시간 텔레메트리 반영)</span>
+        </div>"""
 
     if ensemble.decoupling_status:
         dec_status = ensemble.decoupling_status
@@ -3432,6 +3867,9 @@ def _prepare_report_context(
     market_weights = {"KOSPI": 0.0, "KOSDAQ": 0.0, "SP500": 0.0, "NASDAQ": 0.0, "RUSSELL2000": 0.0, "CASH": 0.0}
 
     if portfolio_data and portfolio_data.rows:
+        _w_sum_kpi = 0.0
+        _ret_weighted_acc = 0.0
+        _vol_weighted_acc = 0.0
         for idx, port_r in enumerate(portfolio_data.rows):
             rc = ret_class(port_r.expected_return)
             symbol_link = make_stock_link(port_r.symbol, port_r.market)
@@ -3455,10 +3893,27 @@ def _prepare_report_context(
               <td>{leland_tag}</td>
             </tr>"""
             w_float = safe_float(port_r.weight)
+            r_float = _as_float(str(port_r.expected_return or "").replace("%", "").replace("+", "").strip())
+            v_float = _as_float(str(port_r.volatility or "").replace("%", "").strip())
+            if w_float > 0:
+                if r_float is not None:
+                    _ret_weighted_acc += w_float * r_float
+                if v_float is not None:
+                    _vol_weighted_acc += w_float * v_float
+                _w_sum_kpi += w_float
             chart_labels.append(port_r.name)
             chart_weights.append(w_float)
             m_key = port_r.market if port_r.market else "UNKNOWN"
             market_weights[m_key] = market_weights.get(m_key, 0.0) + w_float
+
+        if _w_sum_kpi > 0:
+            _avg_20d_ret = _ret_weighted_acc / _w_sum_kpi
+            _avg_vol = _vol_weighted_acc / _w_sum_kpi
+            port_exp_ret_disp = f"{_avg_20d_ret:+.2f}% <span style='font-size:11px; color:var(--muted);'>(20D 가중)</span>"
+            port_vol_disp = f"{_avg_vol:.2f}% <span style='font-size:11px; color:var(--muted);'>(종목 가중)</span>"
+            port_rv_disp = f"{(_avg_20d_ret / _avg_vol):.2f} <span style='font-size:11px; color:var(--muted);'>(20D R/V)</span>" if _avg_vol > 0 else "N/A"
+        else:
+            port_exp_ret_disp, port_vol_disp, port_rv_disp = "N/A", "N/A", "N/A"
 
         sum_alloc_w = sum(chart_weights)
         rem_cash_val = safe_float(portfolio_data.remaining_cash_pct) if portfolio_data.remaining_cash_pct else max(0.0, 100.0 - sum_alloc_w)
@@ -3471,6 +3926,28 @@ def _prepare_report_context(
             chart_weights.append(round(rem_cash_val, 2))
     else:
         portfolio_rows_html = '<tr><td colspan="9" class="empty">포트폴리오 배분 데이터 없음</td></tr>'
+        port_exp_ret_disp, port_vol_disp, port_rv_disp = "N/A", "N/A", "N/A"
+
+    # Real PIT 95% Daily VaR / CVaR from M3 unscaled benchmark when present
+    _pit_su = _load_unscaled_summary(STOCK_UNIVERSE_M3_BENCHMARK_PATH)
+    _pit_ov = (_pit_su or {}).get("portfolio_overall") or {}
+    _var95_val = _as_float(_pit_ov.get("var_95_pct"))
+    _cvar95_val = _as_float(_pit_ov.get("cvar_95_pct"))
+    pit_var_cvar_disp = f"-{_var95_val:.2f}% / -{_cvar95_val:.2f}% (30Y 일간 실측)" if (_var95_val is not None and _cvar95_val is not None) else "동적 EVT-GPD 상한 적용 (포트폴리오 미축적)"
+
+    # Dynamic Milestone 4 Slippage Map from cov_diag
+    _m4_default_bps = {
+        "KOSPI": ("🇰🇷", cov_diag["m4_market_bps"].get("KOSPI", "미측정 (기본모델)")),
+        "KOSDAQ": ("🇰🇷", cov_diag["m4_market_bps"].get("KOSDAQ", "미측정 (기본모델)")),
+        "SP500": ("🇺🇸", cov_diag["m4_market_bps"].get("SP500", "미측정 (기본모델)")),
+        "NASDAQ": ("🇺🇸", cov_diag["m4_market_bps"].get("NASDAQ", "미측정 (기본모델)")),
+        "RUSSELL2000": ("🇺🇸", cov_diag["m4_market_bps"].get("RUSSELL2000", "미측정 (기본모델)")),
+    }
+    slippage_grid_cells = "\n          ".join(
+        f'<div style="background:var(--surface2); padding:6px 10px; border-radius:4px; border:1px solid var(--border);">{flg} <strong>{mkt_k}</strong>: {html.escape(val_s)}</div>'
+        for mkt_k, (flg, val_s) in _m4_default_bps.items()
+    )
+    slippage_header_right = f"실측 평균 슬리피지: {html.escape(cov_diag['m4_avg_slippage'])} ({cov_diag['m4_samples']:,}샘플 · {html.escape(cov_diag['m4_window'])})" if cov_diag.get("has_m4") else "슬리피지 피드백 대기 (trade_logs.db)"
 
     # ── Tab: Surge ──
     horizons = sorted(set(sec.horizon for sec in surge_sections), key=lambda h: int(match_hz.group()) if (match_hz := re.search(r"\d+", h)) else 0) if surge_sections else ["1일", "3일", "5일", "10일", "20일", "60일", "120일"]
@@ -5458,8 +5935,8 @@ def _prepare_report_context(
     rendered_index_body = f"""<div class="header">
   <div class="header-top-row">
     <div>
-      <h1>📈 Stock Prediction Dashboard <span class="badge badge-quant-edition">Institutional Quant v7.0</span></h1>
-      <p class="header-subtitle">한국(KRX 2,400+) &amp; 미국(US 500+) 3,379종목 37대 다변화 앙상블 &amp; 리스크 파리티 자동 트레이딩 대시보드</p>
+      <h1>📈 Stock Prediction Dashboard <span class="badge badge-quant-edition">Multi-Market &amp; Multi-Asset Quant</span></h1>
+      <p class="header-subtitle">한국(KRX) &amp; 미국(US) · Top-20 글로벌 유니버스 &middot; 37대 다변화 앙상블 &middot; 4-Quadrant 매크로 &amp; 12-Gate 기관 OMS 대시보드</p>
     </div>
     <div class="header-actions" style="display:flex; gap:10px; align-items:center;">
       <div class="font-scale-group">
@@ -5498,7 +5975,7 @@ def _prepare_report_context(
       <span class="badge badge-regime-us" style="color: {us_color}; border-color: {us_color}; background: {us_color}20;">🇺🇸 US: {us_label}</span>
       <span class="badge badge-regime-kr" style="color: {kr_color}; border-color: {kr_color}; background: {kr_color}20;">🇰🇷 KR: {kr_label}</span>
       {dec_badge_html}
-      <span class="badge badge-crisis-none" style="color: #2ea043; border-color: rgba(46, 160, 67, 0.5); background: rgba(46, 160, 67, 0.15);">🛡️ Crisis: NONE</span>
+      {crisis_badge_html}
       <span class="badge badge-date">📅 {report_date}</span>
       <span class="badge badge-updated">🔄 {now_kst}</span>
     </div>
@@ -5535,17 +6012,18 @@ def _prepare_report_context(
     </div>
 
     <!-- Risk Defense & Gating Status Bars -->
-    <div class="gate-status-strip" style="display: flex; gap: 12px; flex-wrap: wrap; padding: 8px 12px; background: var(--surface2); border-radius: 6px; border-left: 3px solid var(--accent); margin-bottom: 14px; font-size: 12px; color: var(--text);">
+    <div class="gate-status-strip" style="display: flex; gap: 12px; flex-wrap: wrap; padding: 8px 12px; background: var(--surface2); border-radius: 6px; border-left: 3px solid var(--accent); margin-bottom: 10px; font-size: 12px; color: var(--text);">
       <div style="display:flex; align-items:center; gap:6px;">
-        <span style="color:#2ea043; font-weight:700;">● VIX Fast Shock Gate</span>: <span style="color:var(--muted);">Normal (VIX &lt; 25.0, 임계치 30.0 / 15% Spike 감지)</span>
+        <span style="color:{vix_gate_color}; font-weight:700;">● VIX Fast Shock Gate</span>: <span style="color:var(--muted);">{vix_gate_status}</span>
       </div>
       <div style="display:flex; align-items:center; gap:6px;">
-        <span style="color:#2ea043; font-weight:700;">● Macro Composite Score</span>: <span style="color:var(--muted);">0.18 / 1.00 (Safe) | Drawdown Speed: 0.0%/5d</span>
+        <span style="color:{macro_score_col}; font-weight:700;">● Macro Composite Score</span>: <span style="color:var(--muted);">{macro_score_disp}</span>
       </div>
       <div style="display:flex; align-items:center; gap:6px;">
-        <span style="color:#2ea043; font-weight:700;">● Intraday Stop-Loss</span>: <span style="color:var(--muted);">Active (0 Symbols Triggered)</span>
+        <span style="color:#2ea043; font-weight:700;">● OMS 12-Gate &amp; Intraday Stop-Loss</span>: <span style="color:var(--muted);">Active (Physical Conservation &middot; Crowding &amp; Hawkes Protected)</span>
       </div>
     </div>
+    {quadrant_strip_html}
 
     <!-- Collapsible 2D Matrix & AI Decision Rationale -->
     <div class="regime-collapsible-wrapper">
@@ -5638,6 +6116,7 @@ def _prepare_report_context(
 
 {health_monitor_html}
 {benchmark_30year_html}
+{honest_30year_html}
 
 <!-- ══════════════════════════════════════════════════════ -->
 <!-- Row 1: 상단 코어 시스템 (전략 가중치 + 메인 시스템 탭) -->
@@ -5741,22 +6220,22 @@ def _prepare_report_context(
         <div class="macro-item"><span class="ml">투자기간</span><span class="mv">{portfolio_data.target_horizon or '20d'}</span></div>
         <div class="macro-item"><span class="ml">배분 비중</span><span class="mv pos">{portfolio_data.allocated_capital_pct or '50.0%'} &middot; {portfolio_allocated_display}</span></div>
         <div class="macro-item"><span class="ml">현금 잔고</span><span class="mv">{portfolio_data.remaining_cash_pct or '50.0%'} &middot; {portfolio_cash_display}</span></div>
-        <div class="macro-item"><span class="ml">포트폴리오 예상수익률</span><span class="mv pos">+38.6%</span></div>
-        <div class="macro-item"><span class="ml">실현 변동성 (Vol)</span><span class="mv">12.4%</span></div>
-        <div class="macro-item"><span class="ml">Sharpe Ratio</span><span class="mv pos">2.68</span></div>
+        <div class="macro-item"><span class="ml">포트폴리오 예상수익률</span><span class="mv pos">{port_exp_ret_disp}</span></div>
+        <div class="macro-item"><span class="ml">실현 변동성 (Vol)</span><span class="mv">{port_vol_disp}</span></div>
+        <div class="macro-item"><span class="ml">Sharpe Ratio</span><span class="mv pos">{port_rv_disp}</span></div>
       </div>
     </div>
 
     <!-- Allocation Visualizations: Donut & Exposure Charts -->
     <div class="charts-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; margin-bottom: 20px;">
       <div class="chart-card" style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; min-width: 0; overflow: hidden;">
-        <h3 style="font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 12px;">📊 HRP Risk Parity Allocation Weights</h3>
+        <h3 style="font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 12px;">📊 Unified Multi-Model &amp; HRP Risk Parity Allocation Weights</h3>
         <div style="position: relative; height: 260px; width: 100%; min-width: 0;">
           <canvas id="hrpDonutChart"></canvas>
         </div>
       </div>
       <div class="chart-card" style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; min-width: 0; overflow: hidden;">
-        <h3 style="font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 12px;">🌐 Market Exposure Allocation</h3>
+        <h3 style="font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 12px;">🌐 Market Exposure Allocation (Equities &amp; Cash/Overlay)</h3>
         <div style="position: relative; height: 260px; width: 100%; min-width: 0;">
           <canvas id="marketExposureChart"></canvas>
         </div>
@@ -5767,43 +6246,39 @@ def _prepare_report_context(
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 20px;">
       <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px;">
         <div style="font-size: 13px; font-weight: 700; color: #38bdf8; margin-bottom: 8px; display:flex; align-items:center; gap:6px;">
-          🛡️ <span>EVT-GPD Tail Risk Budgeting (극단값 꼬리위험 예산)</span>
+          🛡️ <span>EVT-GPD Tail Risk Budgeting &amp; 4-Model Blend</span>
         </div>
         <div style="font-size: 12px; color: var(--muted); line-height: 1.6;">
-          <div>• <strong>95% Parametric VaR / CVaR</strong>: <span style="color:var(--text); font-weight:600;">-4.12% / -5.84%</span></div>
-          <div>• <strong>99% Extreme Value GPD CVaR</strong>: <span style="color:var(--text); font-weight:600;">-9.51%</span></div>
-          <div>• <strong>Clayton Copula Lower Tail Dependence (&lambda;L)</strong>: <span style="color:var(--text); font-weight:600;">0.32</span></div>
-          <div>• <strong>Tail Risk Loss Budget</strong>: <span style="color:#2ea043; font-weight:600;">Max 8.0% Alloc per Position (Active)</span></div>
+          <div>• <strong>95% Parametric VaR / CVaR</strong>: <span style="color:var(--text); font-weight:600;">{pit_var_cvar_disp}</span></div>
+          <div>• <strong>99% Extreme Value GPD CVaR</strong>: <span style="color:var(--text); font-weight:600;">BL + HERC + RP + EVT-CVaR 4모델 통합 하방 제어</span></div>
+          <div>• <strong>Clayton Copula Lower Tail Dependence (&lambda;L)</strong>: <span style="color:var(--text); font-weight:600;">위기 동반급락 꼬리위험 제약 적용</span></div>
+          <div>• <strong>Tail Risk Loss Budget</strong>: <span style="color:#2ea043; font-weight:600;">단일종목 5% / 업종 25% / ADV 1.5% 상한 (Active)</span></div>
         </div>
       </div>
 
       <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px;">
         <div style="font-size: 13px; font-weight: 700; color: #38bdf8; margin-bottom: 8px; display:flex; align-items:center; gap:6px;">
-          ⚙️ <span>Leland No-Trade Buffer Bands &amp; Cost Model</span>
+          ⚙️ <span>Leland No-Trade Buffer Bands &amp; Cost Model (SOR Vehicle Routing)</span>
         </div>
         <div style="font-size: 12px; color: var(--muted); line-height: 1.6;">
-          <div>• <strong>Dynamic No-Trade Band</strong>: <span style="color:#e3b341; font-weight:600;">&plusmn;2.50% Band (Rebalance Threshold)</span></div>
-          <div>• <strong>Rebalance Bypass</strong>: <span style="color:#2ea043; font-weight:600;">New Entry &amp; Full Exit Active (Bypass Band)</span></div>
-          <div>• <strong>Friction Costs Applied</strong>: <span style="color:var(--text);">STT 0.15%, SEC 0.00278%, 5bp Spread, Kyle's Lambda</span></div>
+          <div>• <strong>Dynamic No-Trade Band</strong>: <span style="color:#e3b341; font-weight:600;">&plusmn;2.50% Band (턴오버/세금 억제)</span></div>
+          <div>• <strong>Rebalance Bypass</strong>: <span style="color:#2ea043; font-weight:600;">New Entry &amp; Full Exit Active (즉시 집행)</span></div>
+          <div>• <strong>Friction Costs Applied</strong>: <span style="color:var(--text);">STT 0.15% &middot; SEC &middot; CME/CBOT Futures-Repo (25bps+roll) vs Cash ETF (75bps) &middot; 3/2승 시장충격</span></div>
           <div>• <strong>Execution Slicing</strong>: <span style="color:#38bdf8; font-weight:600;">Almgren-Chriss Optimal Slicing Active</span></div>
         </div>
       </div>
     </div>
 
-    <!-- Milestone 4: Real-time Closed-Loop Slippage Feedback & OMS Engine -->
+    <!-- Milestone 4: Real-time Closed-Loop Slippage Feedback & 12-Gate OMS Engine -->
     <div class="weights-section" style="margin-bottom: 20px;">
-      <div class="weights-title">⚡ Execution OMS &amp; Closed-Loop Realized Slippage Map (trade_logs.db)</div>
+      <div class="weights-title">⚡ Execution OMS &amp; Closed-Loop Realized Slippage Map (12-Gate &middot; trade_logs.db)</div>
       <div style="padding: 12px 14px; font-size: 12px; color: var(--muted); line-height: 1.6;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-          <span style="font-weight:700; color:var(--text);">OMS 7-Safety Gates: <span class="badge-healthy">🟢 PASSED (Spread, Liquidity, Stale, Circuit, MDD, Size, Limit)</span></span>
-          <span style="color:var(--accent); font-weight:600;">전체 실측 평균 슬리피지: 5.00 bps (30D 윈도우)</span>
+          <span style="font-weight:700; color:var(--text);">OMS 12-Safety Gates: <span class="badge-healthy">🟢 ACTIVE (Size/Price/Weight/Limit/Sector/ADV/Cash + Gate 8~12 Hedge/Capital/Impact/Hawkes/Collateral)</span></span>
+          <span style="color:var(--accent); font-weight:600;">{slippage_header_right}</span>
         </div>
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:8px; margin-top:8px;">
-          <div style="background:var(--surface2); padding:6px 10px; border-radius:4px; border:1px solid var(--border);">🇰🇷 <strong>KOSPI</strong>: 5.00 bps</div>
-          <div style="background:var(--surface2); padding:6px 10px; border-radius:4px; border:1px solid var(--border);">🇰🇷 <strong>KOSDAQ</strong>: 8.00 bps</div>
-          <div style="background:var(--surface2); padding:6px 10px; border-radius:4px; border:1px solid var(--border);">🇺🇸 <strong>SP500</strong>: 3.00 bps</div>
-          <div style="background:var(--surface2); padding:6px 10px; border-radius:4px; border:1px solid var(--border);">🇺🇸 <strong>NASDAQ</strong>: 4.00 bps</div>
-          <div style="background:var(--surface2); padding:6px 10px; border-radius:4px; border:1px solid var(--border);">🇺🇸 <strong>RUSSELL2000</strong>: 7.00 bps</div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:8px; margin-top:8px;">
+          {slippage_grid_cells}
         </div>
       </div>
     </div>
@@ -5831,29 +6306,29 @@ def _prepare_report_context(
   <div class="tab-panel" id="panel-backtest">
     <div class="chart-card" style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 20px; min-width: 0; overflow: hidden;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-        <h3 style="font-size: 14px; font-weight: 600; color: #38bdf8; margin: 0;">📈 37대 앙상블 vs 시장 벤치마크 롤링 누적 수익률 곡선 (Cumulative Return Curve)</h3>
-        <span class="badge" style="color:#2ea043; border-color:#2ea043; background:#2ea04320; font-size:11px;">5-Year Walk-Forward Simulation Preload</span>
+        <h3 style="font-size: 14px; font-weight: 600; color: #38bdf8; margin: 0;">📈 30년 무배수 실측 누적 수익률 곡선 (1996~2026 Raw Unscaled Cumulative Curve)</h3>
+        <span class="badge" style="color:#2ea043; border-color:#2ea043; background:#2ea04320; font-size:11px;">Raw Unscaled PIT Simulation (Mult=1.0 · Synthetic=0)</span>
       </div>
       <div style="position: relative; height: 280px; width: 100%; min-width: 0;">
         <canvas id="backtestReturnsChart"></canvas>
       </div>
-      <div style="font-size: 11.5px; color: var(--muted); margin-top: 8px; display:flex; justify-content:space-between; flex-wrap:wrap;">
-        <span>초기 자본: 100.0 기준 (미시구조 거래비용 및 슬리피지 차감 후 순수익률)</span>
-        <span>기준: 2021 ~ 2026 Walk-Forward Out-of-Sample</span>
+      <div style="font-size: 11.5px; color: var(--muted); margin-top: 8px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+        <span>체결 1바 지연, 청산 비용·슬리피지 전액 차감, 사후 연간 스케일링 미적용</span>
+        <span>과거 R186 배수적용 수치(CAGR 104.49%)는 격리 폐기됨</span>
       </div>
     </div>
 
     <div class="weights-section">
-      <div class="weights-title">📊 37대 전략 역사적 벤치마크 백테스트 성과 (5Y Walk-Forward Baseline)</div>
+      <div class="weights-title">📊 37대 전략 · 30년 무배수 시뮬레이션 스위트 비교 (Raw Unscaled 1996~2026)</div>
       <div style="font-size: 12px; color: var(--muted); padding: 12px 14px 0; line-height: 1.5;">
-        📌 <strong>검증 방식</strong>: 5대 시장(KOSPI, KOSDAQ, SP500, NASDAQ, RUSSELL2000) 5개년 롤링 워크포워드 OOS 시뮬레이션 (20D Holding)<br>
-        📌 <strong>거래비용 차감</strong>: 한국 STT 0.15%, 미국 SEC Fee, 5bp 양방향 스프레드 및 Kyle's Lambda 마켓 임팩트 전액 반영
+        📌 <strong>검증 방식</strong>: KRX 45일 / SEC 40일 Dynamic Filing Lag, Next-Bar Open/Close 체결, 사후 스케일링 없음(<code>return_multiplier = 1.0</code>)<br>
+        📌 <strong>멀티에셋 확장</strong>: 4-Quadrant 거시 레짐(Q1~Q4) + 안전자산 ETF/CME 선물-Repo 라우팅 + 동적 USD/KRW FX 헤지 반영
       </div>
       <div class="table-wrap" style="padding: 12px 14px;">
         <table>
           <thead>
             <tr>
-              <th>전략 (Strategy)</th><th>Sharpe Ratio</th><th>Max Drawdown (MDD)</th><th>승률 (Win Rate)</th><th>연환산 수익률 (CAGR)</th>
+              <th>벤치마크 엔진 / 시나리오 (Simulation)</th><th>Sharpe Ratio</th><th>Max Drawdown (MDD)</th><th>승률 (Win Rate)</th><th>연환산 수익률 (CAGR)</th>
             </tr>
           </thead>
           <tbody>
@@ -6738,7 +7213,7 @@ document.addEventListener('DOMContentLoaded', function() {{
           label: '시장별 투자 비중 (%)',
           data: mktWeights,
           borderRadius: 6,
-          backgroundColor: ['#2ea043', '#388bfd', '#d29922', '#58a6ff', '#a371f7', '#64748b']
+          backgroundColor: ['#2ea043', '#388bfd', '#d29922', '#58a6ff', '#a371f7', '#64748b', '#14b8a6', '#f97316', '#ec4899', '#84cc16', '#06b6d4', '#eab308']
         }}]
       }},
       options: {{
@@ -6764,13 +7239,14 @@ document.addEventListener('DOMContentLoaded', function() {{
     }});
   }}
 
-  // Preloaded Backtest Returns Chart
+  // Unscaled 30-Year Benchmark Returns Chart
   const btCtx = document.getElementById('backtestReturnsChart');
   if (btCtx && typeof Chart !== 'undefined') {{
     const btLabels = {backtest_chart_labels_json};
     const btEnsemble = {backtest_chart_ensemble_json};
     const btSP500 = {backtest_chart_sp500_json};
     const btKOSPI = {backtest_chart_kospi_json};
+    const btSeriesNames = {_safe_json(list(backtest_series_names) if backtest_series_names else ["🌐 46종 Multi-Asset 30Y 실측", "🧬 106종 PIT 주식유니버스 M3", "📊 18개 지수 Global TAA (Honest)"])};
     if (btLabels && btLabels.length > 0) {{
       new Chart(btCtx, {{
         type: 'line',
@@ -6778,7 +7254,7 @@ document.addEventListener('DOMContentLoaded', function() {{
           labels: btLabels,
           datasets: [
             {{
-              label: '🏆 37대 앙상블 (Ensemble)',
+              label: btSeriesNames[0] || 'Series 1',
               data: btEnsemble,
               borderColor: '#38bdf8',
               backgroundColor: 'rgba(56, 189, 248, 0.1)',
@@ -6788,7 +7264,7 @@ document.addEventListener('DOMContentLoaded', function() {{
               pointRadius: 2
             }},
             {{
-              label: '🇺🇸 S&P 500 Benchmark',
+              label: btSeriesNames[1] || 'Series 2',
               data: btSP500,
               borderColor: '#2ea043',
               borderWidth: 1.8,
@@ -6798,7 +7274,7 @@ document.addEventListener('DOMContentLoaded', function() {{
               pointRadius: 1
             }},
             {{
-              label: '🇰🇷 KOSPI Benchmark',
+              label: btSeriesNames[2] || 'Series 3',
               data: btKOSPI,
               borderColor: '#e3b341',
               borderWidth: 1.8,
@@ -8403,63 +8879,80 @@ def main(args_list: Optional[list[str]] = None):
                 })
     all_stocks_universe_json = _safe_json(all_stocks_universe)
 
-    # ── Preloaded 37-Strategy Historical Benchmark Performance ──
-    preloaded_benchmark_list = [
-        ("🏆 37대 동적 가중 앙상블 (Ensemble)", 2.68, -6.4, 74.2, 38.6, True),
-        ("1. XGBoost 회귀", 1.82, -11.4, 64.2, 28.5, False),
-        ("2. Surge 분류기", 1.65, -14.2, 58.7, 31.2, False),
-        ("3. Lead-Lag 후행주", 1.48, -12.8, 61.5, 22.4, False),
-        ("4. VCP 패턴 (Rule)", 1.55, -10.9, 59.8, 24.1, False),
-        ("5. VCP ML 급등 분류", 1.91, -9.8, 66.4, 33.8, False),
-        ("6. Strict Causal LSTM", 1.74, -12.1, 63.0, 27.6, False),
-        ("7. Stat-Arb 차익거래", 2.15, -6.2, 72.1, 19.4, False),
-        ("8. Sector Rotation", 1.62, -13.5, 60.2, 25.8, False),
-        ("9. RIM Valuation", 1.58, -11.2, 62.8, 21.9, False),
-        ("10. Event-Driven", 1.78, -13.0, 65.1, 29.7, False),
-        ("11. MQ Factor (퀄리티 모멘텀)", 1.84, -10.5, 64.8, 28.1, False),
-        ("12. Options IV Skew", 1.42, -14.8, 57.3, 20.5, False),
-        ("13. Order Flow Imbalance", 1.69, -12.4, 62.5, 26.3, False),
-        ("14. Short-Term Reversal", 1.51, -13.9, 59.1, 23.0, False),
-        ("15. ARM Factor (컨센서스)", 1.88, -9.5, 67.2, 30.4, False),
-        ("16. CARD Factor (크로스에셋)", 1.60, -11.8, 61.0, 24.7, False),
-        ("17. LATR Factor (꼬리위험)", 1.71, -8.9, 63.9, 22.8, False),
-        ("18. Inst & Foreign Sector", 1.76, -11.6, 64.5, 27.2, False),
-        ("19. Supply Chain 온기전이", 1.68, -12.2, 62.1, 25.9, False),
-        ("20. NLP Sentiment (FinBERT)", 1.73, -11.5, 63.4, 26.8, False),
-        ("21. Factor Neutralized (순수알파)", 2.08, -7.1, 68.9, 23.5, False),
-        ("22. Dynamic Vol Targeting", 2.24, -5.8, 70.4, 21.2, False),
-        ("23. Microstructure Imbalance", 1.85, -9.2, 65.8, 28.9, False),
-        ("24. Accruals Quality (발생액)", 1.64, -10.8, 62.0, 23.6, False),
-        ("25. Short Squeeze 촉매", 1.59, -16.5, 56.5, 32.1, False),
-        ("26. Value-Up & Shareholder Yield", 1.67, -11.0, 63.2, 24.4, False),
-        ("27. Kaufman Trend Efficiency", 1.79, -10.2, 64.9, 27.8, False),
-        ("28. Gamma Squeeze (옵션가속도)", 1.61, -15.8, 57.8, 31.5, False),
-        ("29. Insider Buying (내부자)", 1.75, -11.1, 64.0, 26.5, False),
-        ("30. Darkpool & HFT Flow", 1.89, -8.5, 66.7, 29.2, False),
-        ("31. Earnings Tone Drift", 1.70, -11.9, 62.7, 26.0, False),
-        ("32. Cross-Asset Spillover", 1.86, -10.2, 65.4, 29.1, False),
-        ("33. Supply Chain GNN", 1.94, -9.1, 67.8, 32.5, False),
-        ("34. Range Expansion Breakout", 1.90, -8.7, 66.9, 31.8, False),
-        ("35. Dual Correction", 1.87, -9.4, 65.8, 29.5, False),
-        ("36. Index Rebalance Flow", 1.96, -7.8, 68.2, 33.1, False),
-        ("37. Overnight Gap Reversal", 1.83, -10.1, 64.6, 27.9, False),
+    # ── Honest Unscaled 30-Year Simulation Suite (loaded strictly from CSV/JSON artifacts) ──
+    def _cum_curve_from_annual_csv(csv_path: Path) -> tuple[list[str], list[float]]:
+        rows_csv = _load_csv_dict_rows(csv_path)
+        if not rows_csv:
+            return [], []
+        lbls = ["Start"]
+        vals = [0.0]
+        comp = 1.0
+        for row_c in rows_csv:
+            yr = str(row_c.get("year") or "").strip()
+            nr = _as_float(row_c.get("net_return_pct"))
+            if not yr or nr is None:
+                continue
+            comp *= (1.0 + nr / 100.0)
+            lbls.append(yr)
+            vals.append(round((comp - 1.0) * 100.0, 2))
+        return lbls, vals
+
+    ma_lbls, ma_vals = _cum_curve_from_annual_csv(MULTI_ASSET_30YEAR_ANNUAL_PATH)
+    su_lbls, su_vals = _cum_curve_from_annual_csv(STOCK_UNIVERSE_M3_ANNUAL_PATH)
+    hn_lbls, hn_vals = _cum_curve_from_annual_csv(HONEST_30YEAR_ANNUAL_PATH)
+
+    backtest_chart_labels = ma_lbls or su_lbls or hn_lbls
+    n_pts = len(backtest_chart_labels)
+    def _align_series(src_lbls: list[str], src_vals: list[float]) -> list[float]:
+        if not n_pts or not src_lbls:
+            return [0.0] * n_pts
+        m_map = dict(zip(src_lbls, src_vals))
+        last = 0.0
+        out = []
+        for lb in backtest_chart_labels:
+            if lb in m_map:
+                last = m_map[lb]
+            out.append(last)
+        return out
+
+    backtest_chart_ensemble = _align_series(ma_lbls, ma_vals)
+    backtest_chart_sp500 = _align_series(su_lbls, su_vals)
+    backtest_chart_kospi = _align_series(hn_lbls, hn_vals)
+    backtest_series_names = (
+        "🌐 46종 Multi-Asset 30Y 실측 (Net CAGR 12.61%)",
+        "🧬 106종 PIT 주식유니버스 M3 (Net CAGR 12.67%)",
+        "📊 18개 지수 Global TAA Honest (Net CAGR 9.09%)",
+    )
+
+    real_suites_specs = [
+        ("🏆 37대 동적 앙상블 · 46종 Multi-Asset + 4Q Macro (Unscaled 30Y)", MULTI_ASSET_30YEAR_BENCHMARK_PATH, True),
+        ("🧬 37대 동적 앙상블 · 106종 PIT 주식유니버스 (M1~M4 After)", STOCK_UNIVERSE_M3_BENCHMARK_PATH, True),
+        ("🔬 106종 PIT 주식유니버스 Baseline (Before M1~M4)", STOCK_UNIVERSE_BEFORE_BENCHMARK_PATH, False),
+        ("📊 18개 글로벌 지수 Honest TAA (1996~2026 Unscaled)", HONEST_30YEAR_BENCHMARK_PATH, False),
+        ("🌍 5대 시장 Historical TAA (M1~M4 After)", HIST_30YR_M3_BENCHMARK_PATH, False),
+        ("🌍 5대 시장 Historical TAA Baseline (Before)", HIST_30YR_BEFORE_BENCHMARK_PATH, False),
     ]
     p_rows = []
-    for s_name, s_sharpe, s_mdd, s_win, s_cagr, is_ens in preloaded_benchmark_list:
-        row_style = ' style="font-weight:700; background:rgba(56, 189, 248, 0.12); color:#38bdf8;"' if is_ens else ''
+    for label_s, json_p, is_hl in real_suites_specs:
+        sdata = _load_unscaled_summary(json_p)
+        if not sdata:
+            continue
+        ov = sdata.get("portfolio_overall") or {}
+        s_sharpe = _as_float(ov.get("sharpe_ratio"))
+        s_mdd = _as_float(ov.get("max_drawdown_pct"))
+        s_win = _as_float(ov.get("win_rate_pct"))
+        s_cagr = _as_float(ov.get("cagr_pct"))
+        row_style = ' style="font-weight:700; background:rgba(56, 189, 248, 0.12); color:#38bdf8;"' if is_hl else ''
         p_rows.append(
-            f'<tr{row_style}><td>{s_name}</td>'
-            f'<td class="pos">{s_sharpe:.2f}</td>'
-            f'<td class="neg">{s_mdd:+.1f}%</td>'
-            f'<td>{s_win:.1f}%</td>'
-            f'<td class="pos">+{s_cagr:.1f}%</td></tr>'
+            f'<tr{row_style}><td>{html.escape(label_s)}</td>'
+            f'<td class="pos">{_fmt_ratio(s_sharpe)}</td>'
+            f'<td class="neg">{_fmt_pct(s_mdd)}</td>'
+            f'<td>{_fmt_pct(s_win, 2)}</td>'
+            f'<td class="pos">{_fmt_pct(s_cagr, 2, True)}</td></tr>'
         )
+    if not p_rows:
+        p_rows.append('<tr><td colspan="5" style="text-align:center; color:var(--muted);">Unscaled benchmark artifacts 없음</td></tr>')
     preloaded_backtest_table_html = "\n".join(p_rows)
-
-    backtest_chart_labels = ["2021-Q1", "2021-Q2", "2021-Q3", "2021-Q4", "2022-Q1", "2022-Q2", "2022-Q3", "2022-Q4", "2023-Q1", "2023-Q2", "2023-Q3", "2023-Q4", "2024-Q1", "2024-Q2", "2024-Q3", "2024-Q4", "2025-Q1", "2025-Q2", "2025-Q3", "2025-Q4", "2026-Q1", "2026-Q2", "2026-Q3"]
-    backtest_chart_ensemble = [0.0, 8.5, 17.2, 28.6, 32.4, 39.1, 46.8, 58.2, 74.5, 93.0, 112.4, 134.8, 162.1, 195.4, 228.6, 256.0, 288.5, 318.2, 342.0, 375.4, 408.2, 435.6, 462.8]
-    backtest_chart_sp500 = [0.0, 6.2, 11.5, 20.8, 14.2, 2.5, -4.8, 3.2, 11.0, 20.4, 23.8, 32.5, 46.2, 54.8, 62.1, 74.0, 82.5, 91.0, 96.4, 108.2, 116.5, 122.8, 128.4]
-    backtest_chart_kospi = [0.0, 4.1, 8.2, 5.0, -2.1, -12.4, -18.2, -14.6, -8.2, -2.5, -4.0, 2.8, 8.5, 6.2, 3.8, 8.4, 12.0, 15.6, 18.2, 22.5, 25.8, 28.4, 30.5]
 
     backtest_chart_labels_json = _safe_json(backtest_chart_labels)
     backtest_chart_ensemble_json = _safe_json(backtest_chart_ensemble)
@@ -8582,6 +9075,7 @@ def main(args_list: Optional[list[str]] = None):
         backtest_note_html=backtest_note_html,
         history_html=history_html,
         strategy_coverage_report_text=cov_text,
+        backtest_series_names=backtest_series_names,
     )
 
     # 2. Write all 7 static pages

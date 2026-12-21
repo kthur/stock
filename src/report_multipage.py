@@ -1930,17 +1930,42 @@ def build_head(title: str, description: str, active_page: str, extra_head: str =
 {build_styles(base_styles)}
 </head>"""
 
-def build_sticky_nav(active_page: str, now_kst: str = "") -> str:
+def _get_generated_markets(ctx: Optional[dict]) -> list[str]:
+    """Returns Core 5 + populated Top-20 global markets matching build_all_pages."""
+    core_mkts = ["KOSPI", "KOSDAQ", "SP500", "NASDAQ", "RUSSELL2000"]
+    if not ctx:
+        return core_mkts
+    ensemble = ctx.get("ensemble")
+    extra_mkts: list[str] = []
+    if ensemble and getattr(ensemble, "markets", None):
+        for em in ensemble.markets:
+            if getattr(em, "rows", None) and em.market not in core_mkts and em.market not in extra_mkts:
+                extra_mkts.append(em.market)
+    return core_mkts + extra_mkts
+
+
+def build_sticky_nav(
+    active_page: str,
+    now_kst: str = "",
+    active_markets: Optional[list[str]] = None,
+) -> str:
     """Builds the sticky top navigation bar with active page indicator."""
+    core_labels = {
+        "KOSPI": "🇰🇷 KOSPI",
+        "KOSDAQ": "🇰🇷 KOSDAQ",
+        "SP500": "🇺🇸 S&P 500",
+        "NASDAQ": "🇺🇸 NASDAQ",
+        "RUSSELL2000": "🇺🇸 Russell 2000",
+    }
     pages = [
         ("index", "index.html", "🏠 메인 대시보드"),
         ("strategies", "strategies.html", "📚 전략 도감 (37)"),
-        ("kospi", "market_kospi.html", "🇰🇷 KOSPI"),
-        ("kosdaq", "market_kosdaq.html", "🇰🇷 KOSDAQ"),
-        ("sp500", "market_sp500.html", "🇺🇸 S&P 500"),
-        ("nasdaq", "market_nasdaq.html", "🇺🇸 NASDAQ"),
-        ("russell2000", "market_russell2000.html", "🇺🇸 Russell 2000"),
     ]
+    mkts = active_markets or ["KOSPI", "KOSDAQ", "SP500", "NASDAQ", "RUSSELL2000"]
+    for m in mkts:
+        lbl = core_labels.get(m, f"{MARKET_FLAGS.get(m, '🌐')} {m}")
+        pages.append((m.lower(), f"market_{m.lower()}.html", lbl))
+
     links_html = []
     for pid, href, label in pages:
         is_active = (active_page.lower() == pid.lower())
@@ -1953,7 +1978,7 @@ def build_sticky_nav(active_page: str, now_kst: str = "") -> str:
     <a href="index.html" class="sticky-nav-brand">
       <span class="brand-icon">📈</span>
       <span class="brand-text">QUANT DASHBOARD</span>
-      <span class="badge badge-quant-edition">Institutional Quant v7.0</span>
+      <span class="badge badge-quant-edition">Multi-Asset Quant</span>
     </a>
     <nav class="sticky-nav-links">
       {"".join(links_html)}
@@ -2094,20 +2119,20 @@ def build_index_html(ctx: dict, is_executive_summary: bool = True) -> str:
     now_kst = ctx.get("now_kst", "")
     base_styles = ctx.get("style_content", "")
     head_html = build_head(
-        title="📈 Stock Prediction Dashboard | KRX & SP500",
-        description="AI 기반 한국·미국 주식 3,379종목 37대 다변화 전략 앙상블 대시보드",
+        title="📈 Stock Prediction Dashboard | Multi-Market & Multi-Asset Quant",
+        description="한국(KRX)·미국(US)·Top-20 글로벌 유니버스 37대 다변화 전략, 4-Quadrant 매크로, Unified Portfolio Allocator & 12-Gate 기관 OMS 대시보드",
         active_page="index",
         base_styles=base_styles
     )
-    nav_html = build_sticky_nav("index", now_kst)
+    nav_html = build_sticky_nav("index", now_kst, active_markets=_get_generated_markets(ctx))
     body_content = ctx.get("rendered_index_body_summary", ctx.get("rendered_index_body", "")) if is_executive_summary else ctx.get("rendered_index_body", "")
     row2_html = "" if is_executive_summary else ctx.get("rendered_row2_body", "")
 
     strategy_banner = """
 <div class="strategy-page-banner" style="margin: 28px 32px; padding: 24px; background: linear-gradient(135deg, rgba(30,41,59,0.8), rgba(15,23,42,0.9)); border: 1px solid var(--border); border-radius: 12px; text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
-  <h3 style="color: var(--accent); font-size: 1.25rem; margin-bottom: 8px;">📚 37대 다변화 알파 전략 기술 백과사전 &amp; 라이브 후보 종목</h3>
-  <p style="color: var(--text-secondary); max-width: 800px; margin: 0 auto 16px; font-size: 0.92rem; line-height: 1.5;">
-    XGBoost 회귀, Surge 분류기, Strict LSTM, VCP 패턴, RIM, Stat-Arb, Supply Chain GNN 등 37대 전략의 정량 공식(LaTeX), 퀀트 가설, 2D 레짐 민감도 가중치 및 전략별 전체 라이브 후보 종목 테이블은 전용 전략 백과사전 페이지에 수록되어 있습니다.
+  <h3 style="color: var(--accent); font-size: 1.25rem; margin-bottom: 8px;">📚 37대 다변화 알파 전략 &amp; Multi-Asset 퀀트 아키텍처</h3>
+  <p style="color: var(--text-secondary); max-width: 820px; margin: 0 auto 16px; font-size: 0.92rem; line-height: 1.5;">
+    XGBoost 회귀, Surge, Strict LSTM, VCP, RIM, Stat-Arb, Supply Chain GNN 등 37대 정규 알파의 수학 공식(LaTeX), Cross-Sectional 정규화, 4-Quadrant 글로벌 매크로, BL+HERC+RP+EVT-CVaR 포트폴리오 최적화 및 전략별 라이브 후보 테이블을 전략 백과사전에서 확인하세요.
   </p>
   <a href="strategies.html" class="btn btn-primary" style="display:inline-block; padding: 12px 28px; background: var(--accent); color: #fff; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 1rem; transition: transform 0.2s ease;">
     ⚡ 37대 전략 백과사전 &amp; 기술 문서 전체 보기 &rarr;
@@ -2173,7 +2198,7 @@ def build_strategies_html(ctx: dict) -> str:
         extra_head=mathjax_script,
         base_styles=base_styles
     )
-    nav_html = build_sticky_nav("strategies", now_kst)
+    nav_html = build_sticky_nav("strategies", now_kst, active_markets=_get_generated_markets(ctx))
     catalog_html = build_strategy_catalog_html()
     row2_html = ctx.get("rendered_row2_body", "")
     scripts = ctx.get("rendered_script_body", "")
@@ -2226,12 +2251,16 @@ def _render_market_page_body(mkt: str, mkt_data: Any, ctx: dict) -> str:
     report_date = ctx.get("report_date", "N/A")
     rows_count = len(mkt_data.rows) if mkt_data and getattr(mkt_data, "rows", None) else 0
 
+    core_labels = {
+        "KOSPI": "🇰🇷 KOSPI",
+        "KOSDAQ": "🇰🇷 KOSDAQ",
+        "SP500": "🇺🇸 S&P 500",
+        "NASDAQ": "🇺🇸 NASDAQ",
+        "RUSSELL2000": "🇺🇸 Russell 2000",
+    }
     chips = [
-        ("KOSPI", "🇰🇷 KOSPI", "market_kospi.html"),
-        ("KOSDAQ", "🇰🇷 KOSDAQ", "market_kosdaq.html"),
-        ("SP500", "🇺🇸 S&P 500", "market_sp500.html"),
-        ("NASDAQ", "🇺🇸 NASDAQ", "market_nasdaq.html"),
-        ("RUSSELL2000", "🇺🇸 Russell 2000", "market_russell2000.html"),
+        (m, core_labels.get(m, f"{MARKET_FLAGS.get(m, '🌐')} {m}"), f"market_{m.lower()}.html")
+        for m in _get_generated_markets(ctx)
     ]
     quick_chips_html = "".join([
         f'<a href="{url}" class="market-quick-chip {"active" if mkt == cid else ""}">{lbl}</a>'
@@ -3350,7 +3379,7 @@ def build_market_html(market_name: str, ctx: dict) -> str:
         active_page=mkt.lower(),
         base_styles=base_styles
     )
-    nav_html = build_sticky_nav(mkt.lower(), now_kst)
+    nav_html = build_sticky_nav(mkt.lower(), now_kst, active_markets=_get_generated_markets(ctx))
     ensemble = ctx.get("ensemble")
     mkt_data = next((em for em in ensemble.markets if em.market == mkt), None) if ensemble and getattr(ensemble, "markets", None) else None
 
@@ -3398,15 +3427,7 @@ def build_all_pages(ctx: dict, out_dir: Path, out_path: Optional[Path] = None) -
     p_strat.write_text(build_strategies_html(ctx), encoding="utf-8", newline="\n")
     generated["strategies"] = p_strat
 
-    # 3-7+. market pages (always generate Core 5 + any active Top 20 global markets)
-    core_mkts = ["KOSPI", "KOSDAQ", "SP500", "NASDAQ", "RUSSELL2000"]
-    ensemble = ctx.get("ensemble")
-    extra_mkts = []
-    if ensemble and getattr(ensemble, "markets", None):
-        for em in ensemble.markets:
-            if getattr(em, "rows", None) and em.market not in core_mkts and em.market not in extra_mkts:
-                extra_mkts.append(em.market)
-    for m in core_mkts + extra_mkts:
+    for m in _get_generated_markets(ctx):
         p_mkt = out_dir / f"market_{m.lower()}.html"
         p_mkt.write_text(build_market_html(m, ctx), encoding="utf-8", newline="\n")
         generated[m.lower()] = p_mkt
