@@ -1679,7 +1679,7 @@ class HistoricalStockUniverseBacktester:
         smart_adv_headroom: bool = False,
         enable_causal_tbill_cash: bool = False,
         enable_multi_asset_portable_alpha: bool = False,
-        portable_alpha_max_leverage: float = 1.45,
+        portable_alpha_max_leverage: float = 1.20,
     ) -> None:
         """
         Initializes 30-Year Stock Universe Backtest Engine with champion parameters.

@@ -246,7 +246,7 @@ Overall Realized Average Slippage: 4.10 bps
     def test_generated_index_reflects_honest_benchmarks_and_no_fabricated_kpis(self, index_html_content: str):
         assert "Honest Unscaled 30-Year Engines" in index_html_content
         assert "Multi-Asset" in index_html_content
-        assert "12.61%" in index_html_content
+        assert "13.46%" in index_html_content
         assert "12.67%" in index_html_content
         assert "9.09%" in index_html_content
         assert "OMS 12-Safety Gates" in index_html_content

@@ -189,7 +189,8 @@ def run_30year_stock_universe_backtest(
     cadence_comparison: bool = False,
     comparison_json: Optional[str | Path] = None,
     enable_portable_alpha: bool = False,
-    portable_alpha_max_leverage: float = 1.55,
+    portable_alpha_max_leverage: float = 1.20,
+    enable_causal_tbill_cash: bool = False,
 ) -> int:
     """
     Executes the 30-year stock universe backtest, exports the 4 official artifacts,
@@ -239,6 +240,7 @@ def run_30year_stock_universe_backtest(
         symbols_per_market=symbols_per_market,
         strict_pit=strict_pit,
         use_fx_conversion=use_fx_conversion,
+        enable_causal_tbill_cash=enable_causal_tbill_cash,
         enable_multi_asset_portable_alpha=enable_portable_alpha,
         portable_alpha_max_leverage=portable_alpha_max_leverage,
     )
@@ -436,8 +438,14 @@ def main() -> int:
     parser.add_argument(
         "--portable-leverage",
         type=float,
-        default=1.55,
-        help="Gross portable alpha leverage ceiling when --enable-portable-alpha is set (default: 1.55)",
+        default=1.20,
+        help="Gross portable alpha leverage ceiling when --enable-portable-alpha is set (default: 1.20)",
+    )
+    parser.add_argument(
+        "--enable-causal-tbill-cash",
+        action="store_true",
+        default=False,
+        help="Earn causal 3M US T-bill annualized yield on idle uninvested cash",
     )
 
     args = parser.parse_args()
@@ -484,6 +492,7 @@ def main() -> int:
         comparison_json=args.comparison_json,
         enable_portable_alpha=args.enable_portable_alpha,
         portable_alpha_max_leverage=args.portable_leverage,
+        enable_causal_tbill_cash=args.enable_causal_tbill_cash,
     )
     return exit_code
 

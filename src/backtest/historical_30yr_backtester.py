@@ -713,12 +713,12 @@ class Historical30YrBacktester:
         rebalance_offset: int = 0,
         use_alpha_in_multi_global: bool = False,
         mom_lookback_days: int = 252,
-        mom_skip_days: int = 20,
+        mom_skip_days: Optional[int] = None,
         mom_blend: tuple = (0.40, 0.25, 0.20, 0.15),
         conviction_exp: float = 2.30,
-        top_k: int = 5,
-        sell_rank: int = 9,
-        vol_parity_exp: float = 0.30,
+        top_k: Optional[int] = None,
+        sell_rank: Optional[int] = None,
+        vol_parity_exp: Optional[float] = None,
         cost_efficiency_k: float = 130.0,
         div_bonus_k: float = 0.20,
         use_expansion_tilt: bool = True,
@@ -763,12 +763,8 @@ class Historical30YrBacktester:
         self.rebalance_offset = int(rebalance_offset)
         self.use_alpha_in_multi_global = bool(use_alpha_in_multi_global)
         self.mom_lookback_days = int(mom_lookback_days)
-        self.mom_skip_days = int(mom_skip_days)
         self.mom_blend = tuple(mom_blend)
         self.conviction_exp = float(conviction_exp)
-        self.top_k = int(top_k)
-        self.sell_rank = int(sell_rank)
-        self.vol_parity_exp = float(vol_parity_exp)
         self.cost_efficiency_k = float(cost_efficiency_k)
         self.div_bonus_k = float(div_bonus_k)
         self.use_expansion_tilt = bool(use_expansion_tilt)
@@ -801,6 +797,26 @@ class Historical30YrBacktester:
             max(1, int(staggered_cohorts))
             if staggered_cohorts is not None
             else (2 if self.enable_multi_asset_engine else 1)
+        )
+        self.mom_skip_days: int = (
+            int(mom_skip_days)
+            if mom_skip_days is not None
+            else (30 if self.enable_multi_asset_engine else 20)
+        )
+        self.top_k: int = (
+            int(top_k)
+            if top_k is not None
+            else (7 if self.enable_multi_asset_engine else 5)
+        )
+        self.sell_rank: int = (
+            int(sell_rank)
+            if sell_rank is not None
+            else (11 if self.enable_multi_asset_engine else 9)
+        )
+        self.vol_parity_exp: float = (
+            float(vol_parity_exp)
+            if vol_parity_exp is not None
+            else (0.60 if self.enable_multi_asset_engine else 0.30)
         )
         self.ewma_smooth_alpha: float = float(np.clip(ewma_smooth_alpha, 0.25, 1.0))
         self.short_borrow_bps: float = max(0.0, float(short_borrow_bps))
@@ -873,6 +889,19 @@ class Historical30YrBacktester:
         self._ext_macro_arrays: Dict[str, Optional[np.ndarray]] = {}
         self._fx_ret_matrix: Optional[pd.DataFrame] = None
         self._np_fx_rets: Optional[np.ndarray] = None
+
+    _MA_EXTRA_EQUITY_SECTORS: Tuple[str, ...] = (
+        "SECTOR_DEFENSE",
+        "SECTOR_STAPLES",
+        "SECTOR_UTILITIES",
+        "SECTOR_FINANCIALS",
+    )
+
+    def _is_multi_asset_equity_like(self, market: str) -> bool:
+        """Return True for core equity indices and multi-asset defensive/cyclical equity sectors."""
+        if asset_to_sleeve(market) == "EQUITY":
+            return True
+        return bool(self.enable_multi_asset_engine and market in self._MA_EXTRA_EQUITY_SECTORS)
 
     @classmethod
     def _resolve_markets(cls, markets: Optional[Union[str, List[str], Tuple[str, ...]]]) -> List[str]:
@@ -2021,6 +2050,7 @@ class Historical30YrBacktester:
             if asset_to_sleeve(m) == "EQUITY"
             or (self.enable_multi_asset_engine and m in (
                 "SECTOR_TECH", "SECTOR_SEMIS", "SECTOR_ENERGY", "SECTOR_HEALTH", "REIT_US",
+                *self._MA_EXTRA_EQUITY_SECTORS,
             ))
         ]
         eq_idx_list = [markets.index(m) for m in eq_markets]
@@ -2541,9 +2571,9 @@ class Historical30YrBacktester:
             nonlocal cohort_ptr, smoothed_target
             if not use_staggered:
                 return raw_w, hedge_val
-            raw_eq_sum = sum(float(v) for k, v in raw_w.items() if asset_to_sleeve(k) == "EQUITY" and v > 0)
+            raw_eq_sum = sum(float(v) for k, v in raw_w.items() if self._is_multi_asset_equity_like(k) and v > 0)
             prev_eq_sum = (
-                sum(float(v) for k, v in smoothed_target.items() if asset_to_sleeve(k) == "EQUITY" and v > 0)
+                sum(float(v) for k, v in smoothed_target.items() if self._is_multi_asset_equity_like(k) and v > 0)
                 if smoothed_target is not None else raw_eq_sum
             )
             # Asymmetric de-risk & V-bottom Breadth-Thrust flush: prevent slow cohort lag at major turning points
@@ -2686,7 +2716,7 @@ class Historical30YrBacktester:
                 if is_crisis_now:
                     if self.enable_multi_asset_engine:
                         # Rotate Equity Risk immediately into Safe-Haven Bonds / Gold / FX / T-Bills (with 5-bar cooldown)
-                        eq_w_curr = sum(current_holdings.get(m, 0.0) for m in active_mkts if asset_to_sleeve(m) == "EQUITY")
+                        eq_w_curr = sum(current_holdings.get(m, 0.0) for m in active_mkts if self._is_multi_asset_equity_like(m))
                         if eq_w_curr > 0.08 and (i - last_crisis_rotation_bar >= 5):
                             alphas_c = self.compute_multi_factor_alpha(cur_date, "CRISIS")
                             _, exec_c, turn_c, bps_c = self.allocate_portfolio(

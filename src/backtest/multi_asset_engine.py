@@ -829,6 +829,33 @@ class MultiAssetPortfolioEngine:
         final_wvol = float(np.dot(np.abs(w_final_vec), ann_vols))
         final_div = (final_wvol / max(1e-6, final_vol)) if final_vol > 1e-6 else 1.0
 
+        # Calm diversified volatility-target water-fill: when single-asset caps prevent uniform scaling
+        # despite ex-ante vol < target vol and high diversification in non-crisis low-stress markets,
+        # water-fill remaining target risk budget proportionally into uncapped positive positions.
+        eff_vrp_scale = vrp_contango_mult if vrp_contango_mult >= 0.98 else 1.0
+        if (
+            not is_crisis
+            and stress_z < 0.35
+            and rolling_drawdown > -0.08
+            and 0.04 < final_vol < float(self.target_multi_asset_vol)
+            and final_div >= 1.20
+            and tot_gross > 0.30
+            and eff_max_gross_lev > tot_gross + 1e-4
+        ):
+            w_tgt = self._apply_diversified_vol_waterfill(
+                weights=w_tgt,
+                ex_ante_vol=final_vol,
+                target_vol=float(self.target_multi_asset_vol),
+                vrp_contango_mult=eff_vrp_scale,
+                max_gross_leverage=eff_max_gross_lev,
+                liquidity_caps=liquidity_caps,
+            )
+            tot_gross = sum(abs(v) for v in w_tgt.values())
+            w_final_vec = np.array([w_tgt.get(m, 0.0) for m in markets], dtype=np.float64)
+            final_vol = math.sqrt(max(0.0, float(w_final_vec @ cov @ w_final_vec) * 252.0))
+            final_wvol = float(np.dot(np.abs(w_final_vec), ann_vols))
+            final_div = (final_wvol / max(1e-6, final_vol)) if final_vol > 1e-6 else 1.0
+
         telemetry = {
             "ex_ante_vol_1x": round(final_vol, 4),
             "diversification_ratio": round(final_div, 3),
@@ -843,6 +870,52 @@ class MultiAssetPortfolioEngine:
             },
         }
         return w_tgt, telemetry
+
+    @staticmethod
+    def _apply_diversified_vol_waterfill(
+        weights: Dict[str, float],
+        ex_ante_vol: float,
+        target_vol: float,
+        vrp_contango_mult: float,
+        max_gross_leverage: float,
+        liquidity_caps: Dict[str, float],
+        max_scale: float = 1.38,
+    ) -> Dict[str, float]:
+        """Water-fill remaining volatility budget across uncapped positive positions in calm contango regimes."""
+        cur_gross = sum(abs(v) for v in weights.values())
+        if cur_gross <= 1e-6 or ex_ante_vol <= 1e-6 or ex_ante_vol >= target_vol:
+            return weights
+        vrp_boost = min(1.12, max(0.95, 0.90 + 0.15 * vrp_contango_mult))
+        desired_scale = min(max_gross_leverage / cur_gross, (target_vol / ex_ante_vol) * vrp_boost)
+        desired_scale = max(1.0, min(desired_scale, max_scale))
+        target_gross = min(max_gross_leverage, cur_gross * desired_scale)
+        rem_gross = target_gross - cur_gross
+        if rem_gross <= 1e-4:
+            return weights
+
+        w_out = dict(weights)
+        for _ in range(5):
+            if rem_gross <= 1e-4:
+                break
+            rooms = {
+                k: max(0.0, float(liquidity_caps.get(k, 0.25)) - abs(v))
+                for k, v in w_out.items()
+                if v > 1e-5
+            }
+            tot_w = sum(w_out[k] for k, rm in rooms.items() if rm > 1e-5)
+            if tot_w <= 1e-9:
+                break
+            added = 0.0
+            for k, rm in rooms.items():
+                if rm <= 1e-5:
+                    continue
+                dw = min(rm, rem_gross * (w_out[k] / tot_w))
+                w_out[k] += dw
+                added += dw
+            rem_gross -= added
+            if added <= 1e-5:
+                break
+        return w_out
 
     def build_live_defensive_allocations(
         self,
