@@ -59,4 +59,4 @@ flowchart LR
 | **BEAR_LOW_VOL** | 0.03 | 외인/기관 방어적 순매수 종목 탐색 |
 | **BEAR_HIGH_VOL** | 0.02 | 전반적 자금 유출 시 신호 왜곡 방지 |
 
-- **관련 소스 파일**: [`src/core/order_flow.py`](file:///d:/Finance/code/stock/trading_system/src/core/order_flow.py)
+- **관련 소스 파일**: [`src/core/order_flow.py`](file:///d:/Finance/code/stock/src/core/order_flow.py)

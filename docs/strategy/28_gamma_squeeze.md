@@ -56,4 +56,4 @@ flowchart LR
 | **BEAR_HIGH_VOL** | 0.01 | 하락장에서는 풋 감마 하방 압력으로 작용 |
 | **BEAR_LOW_VOL** | 0.01 | 약세장 시그널 제한 |
 
-- **관련 소스 파일**: [`src/core/gamma_squeeze.py`](file:///d:/Finance/code/stock/trading_system/src/core/gamma_squeeze.py)
+- **관련 소스 파일**: [`src/core/gamma_squeeze.py`](file:///d:/Finance/code/stock/src/core/gamma_squeeze.py)

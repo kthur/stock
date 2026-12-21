@@ -59,4 +59,4 @@ flowchart LR
 | **BEAR_LOW_VOL** | 0.02 | 하락 추세 종목 역선별 배제 |
 | **BEAR_HIGH_VOL** | 0.01 | 고변동성 노이즈 장세 비중 축소 |
 
-- **관련 소스 파일**: [`src/core/trend_efficiency.py`](file:///d:/Finance/code/stock/trading_system/src/core/trend_efficiency.py)
+- **관련 소스 파일**: [`src/core/trend_efficiency.py`](file:///d:/Finance/code/stock/src/core/trend_efficiency.py)

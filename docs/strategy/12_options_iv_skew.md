@@ -57,4 +57,4 @@ flowchart LR
 | **BULL_HIGH_VOL** | 0.03 | 과열 경계 신호 반영 |
 | **BULL_LOW_VOL** | 0.02 | 안정적 상승장에서는 옵션 왜곡 미미 |
 
-- **관련 소스 파일**: [`src/core/iv_skew.py`](file:///d:/Finance/code/stock/trading_system/src/core/iv_skew.py)
+- **관련 소스 파일**: [`src/core/iv_skew.py`](file:///d:/Finance/code/stock/src/core/iv_skew.py)

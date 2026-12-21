@@ -58,4 +58,4 @@ flowchart LR
 | **BULL_HIGH_VOL** | 0.03 | 인플레이션/원자재 랠리 연동주 포착 |
 | **BULL_LOW_VOL** | 0.02 | 안정적 상승장에서는 매크로 영향력 미미 |
 
-- **관련 소스 파일**: [`src/core/card_factor.py`](file:///d:/Finance/code/stock/trading_system/src/core/card_factor.py)
+- **관련 소스 파일**: [`src/core/card_factor.py`](file:///d:/Finance/code/stock/src/core/card_factor.py)

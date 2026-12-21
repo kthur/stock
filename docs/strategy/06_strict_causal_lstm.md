@@ -64,4 +64,4 @@ flowchart LR
 | **BEAR_LOW_VOL** | 0.03 | 하락 추세 시계열 감쇄 반영 |
 | **BEAR_HIGH_VOL** | 0.02 | 위기 상황 노이즈 방지를 위한 비중 축소 |
 
-- **관련 소스 파일**: [`src/ai/prediction_model.py`](file:///d:/Finance/code/stock/trading_system/src/ai/prediction_model.py), [`src/ai/ml_strategy_adapters.py`](file:///d:/Finance/code/stock/trading_system/src/ai/ml_strategy_adapters.py)
+- **관련 소스 파일**: [`src/ai/prediction_model.py`](file:///d:/Finance/code/stock/src/ai/prediction_model.py), [`src/ai/ml_strategy_adapters.py`](file:///d:/Finance/code/stock/src/ai/ml_strategy_adapters.py)

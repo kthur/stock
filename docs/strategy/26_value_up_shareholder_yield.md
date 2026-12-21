@@ -56,4 +56,4 @@ flowchart LR
 | **BEAR_HIGH_VOL** | 0.03 | 순현금 풍부 기업의 안정성 부각 |
 | **BULL_HIGH_VOL** | 0.02 | 고성장 성장주 장세 대비 보조 역할 |
 
-- **관련 소스 파일**: [`src/core/valueup_catalyst.py`](file:///d:/Finance/code/stock/trading_system/src/core/valueup_catalyst.py)
+- **관련 소스 파일**: [`src/core/valueup_catalyst.py`](file:///d:/Finance/code/stock/src/core/valueup_catalyst.py)

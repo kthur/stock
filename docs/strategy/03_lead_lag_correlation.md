@@ -63,4 +63,4 @@ flowchart LR
 | **BEAR_LOW_VOL** | 0.03 | 선도주 낙폭 과대 시 동반 반등주 선별 |
 | **BEAR_HIGH_VOL** | 0.02 | 전체 시장 급락 시 동조화 붕괴로 비중 축소 |
 
-- **관련 소스 파일**: [`src/ai/prediction_model.py`](file:///d:/Finance/code/stock/trading_system/src/ai/prediction_model.py), [`src/ai/ml_strategy_adapters.py`](file:///d:/Finance/code/stock/trading_system/src/ai/ml_strategy_adapters.py)
+- **관련 소스 파일**: [`src/ai/prediction_model.py`](file:///d:/Finance/code/stock/src/ai/prediction_model.py), [`src/ai/ml_strategy_adapters.py`](file:///d:/Finance/code/stock/src/ai/ml_strategy_adapters.py)

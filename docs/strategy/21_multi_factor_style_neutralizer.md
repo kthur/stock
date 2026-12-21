@@ -59,4 +59,4 @@ flowchart LR
 | **BULL_HIGH_VOL** | 0.03 | 강한 스타일 랠리 장세 대비 보조 역할 |
 | **BEAR_HIGH_VOL** | 0.02 | 전체 시장 급락 시 잔차 분산 확대 반영 |
 
-- **관련 소스 파일**: [`src/core/multi_factor_neutralizer.py`](file:///d:/Finance/code/stock/trading_system/src/core/multi_factor_neutralizer.py)
+- **관련 소스 파일**: [`src/core/multi_factor_neutralizer.py`](file:///d:/Finance/code/stock/src/core/multi_factor_neutralizer.py)

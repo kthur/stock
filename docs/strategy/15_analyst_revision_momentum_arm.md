@@ -58,4 +58,4 @@ flowchart LR
 | **BEAR_LOW_VOL** | 0.03 | 실적 하향 사이클 기업 회피 |
 | **BEAR_HIGH_VOL** | 0.02 | 거시적 실적 하향 압력 시 비중 축소 |
 
-- **관련 소스 파일**: [`src/core/arm_factor.py`](file:///d:/Finance/code/stock/trading_system/src/core/arm_factor.py)
+- **관련 소스 파일**: [`src/core/arm_factor.py`](file:///d:/Finance/code/stock/src/core/arm_factor.py)

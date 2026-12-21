@@ -53,22 +53,26 @@
 - [x] **High 16건**: Top-K 켈리 폴백 안전장치, Index Rebalance 3월/9월 정기변경 확장, Overnight Gap 장중 미해소 왜곡 보정 등.
 - [x] **Medium 14건**: 로깅 포맷 표준화, KST 타임존 변환 일관성 유지, 결측치 보간 안전화 등.
 
-### 5. 시스템 인프라 & 테스트 전수 무결점
+### 5. 시스템 인프라, 보안 & 아키텍처 무결성
+- [x] **단일 루트 `src/` 통합 및 `trading_system/` 은퇴 (`25bc22f9`)**: 과거 `src/`와 `trading_system/` 이중 트리 구조 및 `dual_tree_parity.yml`을 폐기하고 단일 루트 `src/` · 루트 `.env.example` · `src/merge_predictions.py`로 통합.
+- [x] **단일 방향 레이어 아키텍처(0 SCCs) 및 모놀리스 분해 (`63764159`)**: 패키지 순환 의존성 12건을 모두 해소하여 `tests/test_architecture_boundaries.py` AST 경계 가드 기준 0 SCCs / 0 upward violations 달성. `src/pipeline/`, `src/reporting/`, `src/core/strategy_catalog.py`(44대 전략 SSOT)로 책임을 분리.
+- [x] **30년 벤치마크 무결성 회복 및 사후 스케일링 격리 (`81699552`)**: 사후 연간 수익률 스케일링이 적용된 레거시 `benchmarks/30year/`(104.49% CAGR)을 `QUARANTINED` (`verified=false`) 처리하고, 무보정 정직 시뮬레이션 `benchmarks/30year_honest/` (Net CAGR 9.09%, 18개 지수) 및 `benchmarks/30year_multi_asset/` (Net CAGR 12.61%, 4Q 매크로 + 46개 자산)를 기준 지표로 전환.
+- [x] **4사분면 매크로 & 글로벌 Top 20 / 멀티에셋 확장 (`450a07be`, `e9cefe1a`)**: `FourQuadrantMacroEngine` 7개 자산 슬리브 리스크 패리티 및 CME/CBOT Futures-Repo 차량 선택 라우팅, Top 20 글로벌 주식 시장 매트릭스(`daily_pipeline.yml`, `training.yml`), USD 우선 + KRW 보조 통화 표기(`src/utils/currency_display.py`) 적용 (`fd0e32b9`).
 - [x] **전역 소켓 락 제거 & 적응형 타임아웃**: 소스별(FRED, ECOS, DART, yfinance) 개별 적응형 타임아웃(8s/15s) 및 지터 백오프 재시도 적용.
-- [x] **Execution OMS 8대 주문 안전 게이트**: Severe 위기 차단, 킬 스위치(Kill Switch), 심볼 정규식 검증, 가격 이상치 필터, 10주 단위 라운딩, 단일 포지션 상한 하드 캡, 순알파 허들 검증, **Gate 8 합성 인버스 헤지 오버레이**.
+- [x] **Execution OMS 12대 주문 안전 게이트 (`src/execution/oms_safety_gates.py`)**: Gate 1 슬라이스 상한(`<=20M KRW`), Gate 2 가격 이상치/비양수 차단, Gate 3 단일 종목 상한(`<=5.00%`), Gate 4 서킷브레이커(`>=29.5%`), Gate 5 섹터 한도(`<=25.00%`), Gate 6 ADV 유동성 상한(`<=1.50%`), Gate 7 현금/마진 보전(+ 7.1~7.8 마이크로 게이트), Gate 8 위기 인버스 헤지(+ 8.1 스퀴즈/대차 차단 & Safe-Haven 위기 우회), Gate 9 물리적 자본 보존(`Net Equity <= Gross Equity`), Gate 10 역풍 시장충격/호가 지연(`<=45.0 bps` / `<=500.0 ms`), Gate 11 L3 Hawkes/VPIN(`<=0.82`) & IRR(`>=0.70`), Gate 12 결제/담보 정합성 및 팩터 크라우딩(`Z>=3.0`) 차단.
 - [x] **SQLite WAL & Mutex Lock**: `indicator_storage.py` 컨텍스트 매니저 통일 및 `StockPriceDB` `_write_lock` 적용으로 동시성 DB Lock 예외 원천 제거.
-- [x] **단일 통합 `tests/` 스위트 2,182+ 전수 테스트 100% 통과**: 2,182개 테스트 무결점 통과.
+- [x] **CI 품질/아키텍처 게이트 강화 (`.github/workflows/ci.yml`)**: `tests/` 통합 스위트(`1,149`개 `test_*.py` 모듈) 외에 `mypy`, `ruff`, `bandit`, `pip-audit`, `tests/test_architecture_boundaries.py` 상시 검증.
 
 ---
 
 ## 🟡 운영 유지보수 및 모니터링 수칙
 
-1. **GitHub Actions 5-Matrix Runner 모니터링**:
-   - 주말 배치: `training.yml` (토요일 11:30 UTC) 모델 학습 및 캐싱.
-   - 주중 배치: `pipeline.yml` (월~금 11:30 UTC) 5개 시장 분할 추론 및 Pages 릴리즈.
-2. **실시간 슬리피지 추적**:
-   - `trade_logs.db`의 `tracking_error_bps`와 `realized_slippage`를 주기적으로 검토하여 비용 모델 정합성 유지.
-3. **기관 실행 세션 모니터링**:
-   - FIX 4.4 하트비트 세션, IBKR TWS/Gateway 연결 포트, Fast LOB 링버퍼 오버플로우 여부 모니터링.
-4. **거시 위기 단계 모니터링**:
-   - VIX > 30 또는 USDKRW 급등 시 `CrisisLevel.ACTIVE` / `SEVERE` 게이트 및 Gate 8 인버스 헤지가 정상 작동하는지 Telegram 알림 확인.
+1. **GitHub Actions Top 20 글로벌 마켓 매트릭스 모니터링**:
+   - 학습/사전시드/HPO 배치: `training.yml` (모델 학습 및 아티팩트 캐싱), `preseed.yml` (글로벌 시장 OHLCV/지표 사전 적재), `weekly_hpo.yml` (주간 하이퍼파라미터 최적화).
+   - 일일 추론 및 상태 감시: `daily_pipeline.yml` (Top 20 글로벌 시장 분할 추론 및 GitHub Pages 릴리즈), `realtime_monitor.yml` (장중 실시간 감시), `ci.yml` (정적 분석/보안/아키텍처 경계 검증).
+2. **실시간 슬리피지 및 결제 정합성 추적**:
+   - `trade_logs.db`의 `tracking_error_bps`와 `realized_slippage`를 주기적으로 검토하여 비용 모델(18개 주식 시장 + 28개 멀티에셋 레지스트리) 정합성 유지.
+3. **기관 실행 및 선물/레포 라우팅 세션 모니터링**:
+   - FIX 4.4 하트비트 세션, IBKR TWS/Gateway 연결 포트, CME/CBOT Futures-Repo 실행 차량 선택(`SmartOrderRouter.select_optimal_execution_vehicle`), Fast LOB 링버퍼 오버플로우 여부 모니터링.
+4. **거시 위기 및 4사분면 레짐 모니터링**:
+   - VIX > 30 또는 4사분면(`Q1_GOLDILOCKS`~`Q4_DEFLATION_BUST`) 전이 시 `CrisisLevel` 게이트, Safe-Haven 위기 우회(최대 25% 캡), Gate 8 인버스 헤지가 정상 작동하는지 알림 확인.

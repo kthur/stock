@@ -65,4 +65,4 @@ flowchart TD
 | **BULL_HIGH_VOL** | 0.02 | 강력한 모멘텀장에서는 스프레드 발산 위험 |
 | **BEAR_HIGH_VOL** | 0.02 | 위기장에서는 공적분 붕괴(Breakdown) 위험으로 축소 |
 
-- **관련 소스 파일**: [`src/core/stat_arb.py`](file:///d:/Finance/code/stock/trading_system/src/core/stat_arb.py)
+- **관련 소스 파일**: [`src/core/stat_arb.py`](file:///d:/Finance/code/stock/src/core/stat_arb.py)

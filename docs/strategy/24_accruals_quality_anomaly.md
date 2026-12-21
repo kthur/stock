@@ -57,4 +57,4 @@ flowchart LR
 | **BULL_LOW_VOL** | 0.03 | 펀더멘탈 우량주 안정적 지속 |
 | **BULL_HIGH_VOL** | 0.02 | 테마 장세 대비 보조 역할 |
 
-- **관련 소스 파일**: [`src/core/accruals_quality.py`](file:///d:/Finance/code/stock/trading_system/src/core/accruals_quality.py)
+- **관련 소스 파일**: [`src/core/accruals_quality.py`](file:///d:/Finance/code/stock/src/core/accruals_quality.py)

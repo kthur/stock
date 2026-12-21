@@ -57,4 +57,4 @@ flowchart LR
 | **BEAR_HIGH_VOL** | 0.03 | 급락장 패닉 셀링 후 V자 반등 포착 |
 | **BULL_HIGH_VOL** | 0.02 | 강한 상승장에서는 모멘텀 추종이 유리 |
 
-- **관련 소스 파일**: [`src/core/short_term_reversal.py`](file:///d:/Finance/code/stock/trading_system/src/core/short_term_reversal.py)
+- **관련 소스 파일**: [`src/core/short_term_reversal.py`](file:///d:/Finance/code/stock/src/core/short_term_reversal.py)

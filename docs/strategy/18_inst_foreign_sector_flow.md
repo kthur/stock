@@ -57,4 +57,4 @@ flowchart LR
 | **BEAR_LOW_VOL** | 0.03 | 메이저 수급 지지선 방어주 선별 |
 | **BEAR_HIGH_VOL** | 0.02 | 전반적 외인 이탈장 시 비중 축소 |
 
-- **관련 소스 파일**: [`src/core/inst_foreign_sector.py`](file:///d:/Finance/code/stock/trading_system/src/core/inst_foreign_sector.py)
+- **관련 소스 파일**: [`src/core/inst_foreign_sector.py`](file:///d:/Finance/code/stock/src/core/inst_foreign_sector.py)

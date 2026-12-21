@@ -58,4 +58,4 @@ flowchart LR
 | **BULL_LOW_VOL** | 0.03 | 중기적 성장 확신 공유 |
 | **BULL_HIGH_VOL** | 0.02 | 상승 과열장 대비 보조 지표 |
 
-- **관련 소스 파일**: [`src/core/insider_buying.py`](file:///d:/Finance/code/stock/trading_system/src/core/insider_buying.py)
+- **관련 소스 파일**: [`src/core/insider_buying.py`](file:///d:/Finance/code/stock/src/core/insider_buying.py)

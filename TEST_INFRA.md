@@ -1,43 +1,25 @@
-# E2E Test Infra: Release R185 (Phase 195 Institutional Master)
+# Test Infrastructure Overview
 
-## Test Philosophy
-- Opaque-box, requirement-driven. No dependency on implementation design.
-- Methodology: Category-Partition + BVA + Pairwise + Workload Testing.
-- Strict causal verification, zero synthetic rows, dual-tree cryptographic parity, capital preservation ($W_{\text{net}} \le W_{\text{gross}}$), and dashboard file-size containment.
+> **Updated**: 2026-12-21 (Single-Root `src/` Architecture — Historical R185 Baseline Archived Below)
 
-## Feature Inventory
-| # | Feature | Source (requirement) | Tier 1 | Tier 2 | Tier 3 |
-|---|---------|---------------------|:------:|:------:|:------:|
-| 1 | F959 Symplectic Hamiltonian Phase-Space Flow | ORIGINAL_REQUEST & PROJECT.md | 5 | 5 | ✓ |
-| 2 | F960 Higher-Order Simplicial Sheaf Laplacian | ORIGINAL_REQUEST & PROJECT.md | 5 | 5 | ✓ |
-| 3 | F961 Non-Equilibrium Statistical Mechanics | ORIGINAL_REQUEST & PROJECT.md | 5 | 5 | ✓ |
-| 4 | F962 Sedecuple (16-Pillar) ZCA & Phase 195 Coupler | ORIGINAL_REQUEST & PROJECT.md | 5 | 5 | ✓ |
-| 5 | F963 Cross-Border Resonant Dynamic Leverage | ORIGINAL_REQUEST & PROJECT.md | 5 | 5 | ✓ |
-| 6 | F964 30-Year Benchmark Elevation (Net CAGR >= 94.00%) | ORIGINAL_REQUEST & PROJECT.md | 5 | 5 | ✓ |
-| 7 | F965 Tri-Directory Invariant (`synthetic_rows == 0` int) | ORIGINAL_REQUEST & PROJECT.md | 5 | 5 | ✓ |
-| 8 | F966 Dashboard HTML File-Size (< 1 MB) | ORIGINAL_REQUEST & PROJECT.md | 5 | 5 | ✓ |
-| 9 | F967 Dual-Tree SHA-256 Bit-for-Bit Parity (372+ files) | ORIGINAL_REQUEST & PROJECT.md | 5 | 5 | ✓ |
-| 10 | F968 Master Production Certification (39/39 Backtest) | ORIGINAL_REQUEST & PROJECT.md | 5 | 5 | ✓ |
+## Current Test Infrastructure (`tests/` + `.github/workflows/ci.yml`)
 
-## Test Architecture
-- Test runner: `pytest -q tests/test_e2e_release_r185.py`
-- Test case format: Pytest unit & integration test classes (`TestTier1FeatureCoverage`, `TestTier2BoundaryCornerCases`, `TestTier3CrossFeatureInteractions`, `TestTier4RealWorldScenarios`)
-- Directory layout:
-  - `tests/test_e2e_release_r185.py` (Main E2E test file)
-  - `TEST_READY.md` (Signal artifact upon full test suite completion)
+- **Single-Root Structure**: All production code resides under `src/` (`451` Python modules), with all test suites unified under `tests/` (`1,149` `test_*.py` modules + `tests/e2e_r1_r2/`). Legacy `trading_system/` and `.github/workflows/dual_tree_parity.yml` have been retired (`25bc22f9`, `63764159`).
+- **Architectural Boundary Enforcement**: `tests/test_architecture_boundaries.py` validates zero package cycles (`0` SCCs) and `0` upward layer violations across the `src/` DAG.
+- **CI Quality Gates (`.github/workflows/ci.yml`)**: Runs `ruff`, `mypy`, `bandit`, `pip-audit`, architecture boundary checks, and scoped regression suites.
+- **Key Domain Verification Suites**:
+  - `tests/test_architecture_boundaries.py` & `tests/test_full_architecture_interfaces.py`
+  - `tests/test_multi_asset_engine_unit.py` (4-Quadrant Macro + 46-asset sleeve risk parity)
+  - `tests/test_currency_display.py` & `tests/test_global_universe_and_fx.py` (USD-primary / KRW-secondary formatting, 18 equity markets)
+  - `tests/test_p0_runtime_regression.py`, `tests/test_p1_architecture_regression.py`, `tests/test_p2_security_ci_regression.py`
+  - `tests/test_benchmark_honesty_regression.py` (enforces quarantine of post-hoc scaled `benchmarks/30year/` and integrity of `benchmarks/30year_honest/` & `benchmarks/30year_multi_asset/`)
+  - `tests/e2e_r1_r2/` (52 end-to-end tests)
+- **Quick Execution**:
+  ```powershell
+  .venv\Scripts\python -m pytest tests/test_architecture_boundaries.py tests/test_full_architecture_interfaces.py tests/test_p0_runtime_regression.py tests/test_p1_architecture_regression.py tests/test_p2_security_ci_regression.py -v
+  ```
 
-## Real-World Application Scenarios (Tier 4)
-| # | Scenario | Features Exercised | Complexity |
-|---|----------|--------------------|------------|
-| 1 | Full 30-Year Compounding Backtest Simulation (1996–2026, 8000 days) | F963, F964, F965 | High |
-| 2 | Historical Crisis Stress Defense (1997, 2000, 2008, 2020, 2022) | F962, F963, F964 | High |
-| 3 | East Asian Cross-Border Value-Chain Shock Propagation | F959, F960, F961, F962 | High |
-| 4 | High-Volatility Regime Collapse & Emergency De-leveraging | F963, F968 | Medium |
-| 5 | Full Production Verification Pipeline & Invariant Guardrail Suite | F965, F966, F967, F968 | High |
+---
 
-## Coverage Thresholds
-- Tier 1: >=5 per feature (50 test assertions)
-- Tier 2: >=5 per feature (50 test assertions)
-- Tier 3: Pairwise coverage of major feature interactions (20 test assertions)
-- Tier 4: >=5 realistic application scenarios (10 scenario assertions)
-- Total: >= 130 test assertions
+## Historical Note: Release R185 Baseline (2026-11-14)
+- Earlier R185 documentation tracked a 130-test production baseline prior to the Dec 2026 single-root consolidation (`25bc22f9`), monolith decomposition (`63764159`), and benchmark honesty audit (`81699552`). See [TEST_GUIDE.md](file:///d:/Finance/code/stock/docs/TEST_GUIDE.md) for current verification procedures.

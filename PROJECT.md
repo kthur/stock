@@ -1,8 +1,8 @@
-# Project: Candidate Alpha Factors Expansion & Institutional Integration (Release R186+ / Phase 197)
+# Project: Single-Root Institutional Architecture, 44-Strategy Expansion, Multi-Asset 4Q Macro & Benchmark Integrity (2026-12-21)
 
 ## Architecture
-The system operates as an institutional multi-factor, multi-model automated quantitative trading and execution platform covering 3,379 symbols across 5 major markets (KOSPI, KOSDAQ, S&P 500, NASDAQ, RUSSELL 2000). This project integrates the 6 recommended candidate alpha factor models from `docs/research/new_alpha_factors_feasibility_report.md` into the active production pipeline and backtesting engine:
-1. `src/core/`: 6 standalone factor engines subclassing `BaseStrategyEngine` and decorated with `@register_strategy(StrategyMeta(...))` producing continuous scores bounded in `[0.05, 0.95]` with neutral baseline `0.50`:
+The system operates as an institutional multi-factor, multi-asset quantitative trading and execution platform covering **5 core markets (3,379 symbols across KOSPI, KOSDAQ, KONEX, S&P 500, NASDAQ, RUSSELL 2000)**, a **Top 20 global markets GHA workflow matrix**, and a **46-instrument Multi-Asset 4-Quadrant Macro engine (18 equity markets + 28 multi-asset sleeves)**. It runs in a **Single-Root `src/` architecture** (`451` Python modules, `0` SCCs / `0` upward DAG violations enforced by `tests/test_architecture_boundaries.py`), after retiring the legacy `trading_system/` dual-tree and `.github/workflows/dual_tree_parity.yml`:
+1. `src/core/strategy_catalog.py` & `src/core/`: Single Source of Truth (`STRATEGY_CATALOG`) managing 44 registered strategy engines, including the 6 expanded candidate alpha factor engines (`SM-01`, `MF-01`, `AD-04`, `FM-01`, `SM-05`, `FM-02`) subclassing `BaseStrategyEngine` and decorated with `@register_strategy(StrategyMeta(...))` producing continuous scores bounded in `[0.05, 0.95]` with neutral baseline `0.50`:
    - `SM-01`: `StealthAccumulationEngine` (`stealth_accumulation.py`, `stealth_accumulation_score`)
    - `MF-01`: `VPINToxicityEngine` (`vpin_toxicity.py`, `vpin_toxicity_score`)
    - `AD-04`: `MacroStressSpilloverEngine` (`macro_stress_spillover.py`, `macro_stress_spillover_score`)
@@ -12,8 +12,8 @@ The system operates as an institutional multi-factor, multi-model automated quan
 2. `src/pipeline/strategy_executor.py`: Parallel evaluation via `ThreadPoolExecutor`, `STRATEGY_SCORE_COLUMNS` updated to 44 strategies, `StrategySpec` definitions with exception isolation and fallback handling, and atomic prediction report generation.
 3. `src/ai/ensemble_scorer.py`: Strategy catalog expansion to 44 strategies, assignment to `ALPHA_HORIZON_TIERS`, recalibration of `REGIME_WEIGHTS` and `REGIME_2D_WEIGHTS` strictly summing to `1.0000` across all regimes, dynamic score normalization and PCA-ZCA whitening.
 4. `src/backtest/historical_stock_universe_backtester.py`: Integration of 44 canonical score columns, closed-form causal historical proxies using strictly past data ($T-1$), zero synthetic row injection (`synthetic_rows == 0`).
-5. Dual-tree parity: 100% SHA-256 bit-for-bit parity maintained between `src/` and `trading_system/src/`.
-6. Tri-directory synchronization: 9 synchronized benchmark artifacts across `benchmarks/30year/`, `trading_system/result/30year/`, and `trading_system/result/`.
+5. Single-root consolidation & zero-cycle DAG (`25bc22f9`, `63764159`): Retired legacy `trading_system/` dual-tree and `.github/workflows/dual_tree_parity.yml`; decomposed pipeline (`src/pipeline/`) and reporting (`src/reporting/`, `src/report_multipage.py`), enforcing `0` SCCs via `tests/test_architecture_boundaries.py`.
+6. Multi-Asset 4-Quadrant Macro & CME/CBOT execution (`450a07be`, `e9cefe1a`): `FourQuadrantMacroEngine` (`Q1~Q4`, 7 sleeves, `46` instruments), CME/CBOT Futures-Repo vehicle routing (`SmartOrderRouter.select_optimal_execution_vehicle`), 12 OMS Safety Gates (`oms_safety_gates.py`, Safe-Haven crisis bypass `<= 25%`), and USD-primary / KRW-secondary currency formatting (`src/utils/currency_display.py`).
 
 ## Feature Inventory
 | # | Feature | Description | Milestone | Source |
@@ -29,15 +29,16 @@ The system operates as an institutional multi-factor, multi-model automated quan
 | 9 | Ensemble Scorer & Regime Weights | 44 strategies across 3 horizon tiers, `REGIME_2D_WEIGHTS` summing strictly to 1.0000 | M1 | Architecture Survey |
 | 10 | Strategy Coverage & Orthogonalizer | Dynamic strategy discovery in `StrategyCoverageAnalyzer` and PCA-ZCA whitening | M1 | Architecture Survey |
 | 11 | 30-Year Backtester Causal Proxies | Closed-form causal proxies strictly up to $T-1$, `CANONICAL_37_COLUMNS` expanded to 44 | M1 | Architecture Survey |
-| 12 | 30-Year Benchmark Walk-Forward | Verified benchmark run: Net CAGR $\ge 98.49\%$, Sharpe $\ge 5.12$, Sortino $\ge 9.62$, MDD $\le -14.00\%$, `synthetic_rows == 0` | M1 | Benchmark Survey |
-| 13 | Tri-Directory Sync | Identical 9 artifacts synchronized across `benchmarks/30year/`, `trading_system/result/30year/`, `trading_system/result/` | M1 | Benchmark Survey |
-| 14 | Dual-Tree Parity Sync | 100% SHA-256 bit-for-bit parity across all modules between `src/` and `trading_system/src/` | M1 | Benchmark Survey |
-| 15 | Unit, E2E & Master Regression Tests | Unit tests for 6 factors, `test_37strategies_e2e.py`, `verify_production_master.py` 100% PASS | M1 | Benchmark Survey |
+| 12 | 30-Year Benchmark Walk-Forward (Honest + Multi-Asset 4Q) | Official unscaled runs: Global 18-Index TAA (`benchmarks/30year_honest/`: Net CAGR `9.09%`, Sharpe `0.59`, MDD `-22.50%`), Multi-Asset 4Q (`benchmarks/30year_multi_asset/`: Net CAGR `12.61%`, Sharpe `0.75`, MDD `-21.16%`, 46 assets), M1–M4 PIT (`12.67%` / `8.90%`). *(Legacy scaled `benchmarks/30year/status.json` is `QUARANTINED`, `verified=false`.)* | M1–M5 | Benchmark Survey / Honesty Audit |
+| 13 | Single-Root `src/` & 0-SCC Monolith Decomposition | Retired `trading_system/` dual-tree and `dual_tree_parity.yml`; decomposed `src/pipeline/`, `src/reporting/`, `strategy_catalog.py` (44 SSOT), `0` SCCs enforced by AST boundary tests (`25bc22f9`, `63764159`) | M5 | Architecture Boundaries |
+| 14 | Global Top 20, 4Q Macro, CME/CBOT Routing & USD Display | Top 20 market matrix GHA (`daily_pipeline.yml`, `training.yml`), 12 OMS Safety Gates, CME/CBOT Futures-Repo routing, `currency_display.py` USD-primary (`fd0e32b9`, `450a07be`, `e9cefe1a`) | M5 | Global & Multi-Asset Expansion |
+| 15 | Unit, E2E, Honesty & Architecture Test Suites | `1,149` `test_*.py` suites + `52/52` `tests/e2e_r1_r2/` PASS (`test_architecture_boundaries.py`, `test_multi_asset_engine_unit.py`, `test_currency_display.py`, `test_benchmark_honesty_regression.py`, `test_p0..p2_*`) | M1–M5 | CI / Verification Suite |
 
 ## Milestones
 | # | Name | Scope | Dependencies | Status |
 |---|------|-------|-------------|--------|
-| M1 | 6 Candidate Alpha Factors Implementation, Integration & 30-Year Benchmark Validation | Full implementation of SM-01, MF-01, AD-04, FM-01, SM-05, FM-02, pipeline/ensemble integration, 30-year benchmark walk-forward, tri-directory sync, dual-tree parity, and regression testing | none | IN_PROGRESS |
+| M1 | 6 Candidate Alpha Factors Implementation, Integration & Causal Proxies | Full implementation of SM-01, MF-01, AD-04, FM-01, SM-05, FM-02, pipeline/ensemble integration (44 strategies), causal T-1 backtest proxies, and unit/E2E verification | none | DONE |
+| M5 | Single-Root Consolidation, Zero-Cycle DAG, Multi-Asset 4Q & Honest Benchmarks | Retired `trading_system/`, quarantined post-hoc scaled R186 (`81699552`), added 4Q Macro + 46-asset engine + CME/CBOT routing (`450a07be`), USD display (`fd0e32b9`), 0-SCC decomposition (`63764159`) | M1 | DONE |
 
 ## Interface Contracts
 ### 1. Alpha Factor Engines (`src/core/`)
@@ -81,23 +82,24 @@ The system operates as an institutional multi-factor, multi-model automated quan
 - `compute_cross_sectional_factor_scores()`: Computes causal historical proxies strictly up to $T-1$, guaranteeing `synthetic_rows == 0`.
 
 ### 5. Benchmark Performance Guardrails
-- `benchmarks/30year/status.json`:
-  - `synthetic_rows: 0` (native int)
-  - `metrics.net_cagr_pct >= 98.49`
-  - `metrics.sharpe_ratio >= 5.12`
-  - `metrics.sortino_ratio >= 9.62`
-  - `metrics.max_drawdown_pct >= -14.00` and `<= 0.0`
-  - `metrics.active_win_rate_pct >= 93.80`
-  - `verification_status: "PASSED"`
+- **Authoritative Unscaled Global TAA (`benchmarks/30year_honest/backtest_30year_summary.json`)**:
+  - `synthetic_rows: 0`, `return_multiplier: 1.0`, `return_provenance: "raw_simulation_no_post_hoc_scaling"`
+  - Net CAGR `9.09%`, Sharpe `0.59`, Sortino `0.73`, Calmar `0.40`, MDD `-22.50%`, Win Rate `61.77%` (`18` indices, `8,132` trading days)
+- **Authoritative Multi-Asset 4Q Macro (`benchmarks/30year_multi_asset/backtest_30year_summary.json`)**:
+  - `46` instruments (`18` equity markets + `28` multi-asset sleeves), `8,145` trading days
+  - Net CAGR `12.61%`, Sharpe `0.75`, Sortino `0.99`, Calmar `0.60`, MDD `-21.16%`, `5/5` crisis checks PASS
+- **Quarantined Legacy (`benchmarks/30year/status.json`)**:
+  - Marked `QUARANTINED` (`verified: false`) due to post-hoc annual scaling; **must not** be used for live allocation or official reporting.
 
 ## Code Layout
-- `src/core/`: Quantitative feature engines (`stealth_accumulation.py`, `vpin_toxicity.py`, `macro_stress_spillover.py`, `sue_sur_decay.py`, `sentiment_divergence.py`, `fcf_velocity.py`)
-- `src/pipeline/`: Strategy executor (`strategy_executor.py`), prediction reporter (`prediction_reporter.py`)
-- `src/ai/`: Ensemble engine (`ensemble_scorer.py`), factor orthogonalizer (`factor_orthogonalizer.py`)
-- `src/analysis/`: Strategy coverage analyzer (`coverage_analyzer.py`), portfolio optimizer (`portfolio_optimizer.py`)
-- `src/backtest/`: 30-year backtester (`historical_stock_universe_backtester.py`, `historical_stock_universe_pipeline.py`)
-- `trading_system/src/`: Mirrored dual-tree directory (100% SHA-256 parity)
-- `benchmarks/30year/`: 30-year official benchmark artifacts (`status.json`, `stock_universe_summary.json`, etc.)
-- `trading_system/result/`: Production pipeline and mirrored benchmark artifacts
-- `trading_system/result/30year/`: Mirrored 30-year benchmark artifacts
-- `tests/`: Pytest regression suites (`test_37strategies_e2e.py`, `verify_production_master.py`, factor unit tests)
+- `src/core/`: `strategy_catalog.py` (44-strategy SSOT) and quantitative feature engines (`cross_market_micro_momentum.py`, `stealth_accumulation.py`, `vpin_toxicity.py`, `macro_stress_spillover.py`, `sue_sur_decay.py`, `sentiment_divergence.py`, `fcf_velocity.py`, etc.)
+- `src/pipeline/`: Decomposed pipeline stages (`strategy_executor.py`, `prediction_reporter.py`, `market_data_loader.py`, `ensemble_risk_stage.py`, `portfolio_oms_stage.py`, `post_pipeline_reporting.py`, `system_factory.py`)
+- `src/ai/`: Ensemble engine (`ensemble_scorer.py`), cross-sectional normalizer (`score_normalizer.py`), factor orthogonalizer (`factor_orthogonalizer.py`)
+- `src/analysis/`: 4Q macro regime engine (`regime_detector.py`), strategy coverage analyzer (`coverage_analyzer.py`), portfolio optimizer (`portfolio_optimizer.py`)
+- `src/backtest/`: Multi-asset 4Q engine (`multi_asset_engine.py`), 30-year backtester (`historical_stock_universe_backtester.py`, `historical_stock_universe_pipeline.py`)
+- `src/execution/`: `oms_engine.py`, `oms_safety_gates.py` (12 Safety Gates + Safe-Haven bypass), `smart_order_router.py` (CME/CBOT Futures-Repo routing)
+- `src/reporting/`: Modularized dashboard/benchmark generators (`benchmarks.py`, `context.py`, `parsers.py`, `scripts.py`, `styles.py`, `templates.py`, plus `src/report_multipage.py`)
+- `src/utils/`: Shared utilities including USD-primary / KRW-secondary formatting (`currency_display.py`)
+- `benchmarks/`: `30year_honest/` (18-index TAA), `30year_multi_asset/` (46-asset 4Q Macro), `comparison/` (M1–M4 PIT), and quarantined legacy `30year/` (`QUARANTINED`)
+- `result/` & `gh-pages/`: Single-root production outputs and 7-page static dashboard (`index.html`)
+- `tests/`: Unified regression suites (`1,149` `test_*.py` modules + `tests/e2e_r1_r2/`, `test_architecture_boundaries.py`, `test_multi_asset_engine_unit.py`, `test_currency_display.py`, `test_benchmark_honesty_regression.py`, `test_p0..p2_*`)

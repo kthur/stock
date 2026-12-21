@@ -57,4 +57,4 @@ flowchart LR
 | **BEAR_HIGH_VOL** | 0.03 | 패닉 동시호가 투매 후 반등 갭 공략 |
 | **BEAR_LOW_VOL** | 0.02 | 유동성 부족 환경 영향 최소화 |
 
-- **관련 소스 파일**: [`src/core/microstructure.py`](file:///d:/Finance/code/stock/trading_system/src/core/microstructure.py), [`src/data_layer/overnight_gap_shifter.py`](file:///d:/Finance/code/stock/trading_system/src/data_layer/overnight_gap_shifter.py)
+- **관련 소스 파일**: [`src/core/hft_engine.py`](file:///d:/Finance/code/stock/src/core/hft_engine.py), [`src/data_layer/overnight_gap_shifter.py`](file:///d:/Finance/code/stock/src/data_layer/overnight_gap_shifter.py)

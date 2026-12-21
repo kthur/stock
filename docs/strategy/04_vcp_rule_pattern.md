@@ -67,4 +67,4 @@ flowchart TD
 | **BEAR_LOW_VOL** | 0.02 | 하락장 내 돌파 실패율 증가로 축소 |
 | **BEAR_HIGH_VOL** | 0.01 | 하락 변동장에서는 돌파 매매 극도 제한 |
 
-- **관련 소스 파일**: [`src/ai/vcp_detector.py`](file:///d:/Finance/code/stock/trading_system/src/ai/vcp_detector.py), [`src/ai/ml_strategy_adapters.py`](file:///d:/Finance/code/stock/trading_system/src/ai/ml_strategy_adapters.py)
+- **관련 소스 파일**: [`src/ai/vcp_detector.py`](file:///d:/Finance/code/stock/src/ai/vcp_detector.py), [`src/ai/ml_strategy_adapters.py`](file:///d:/Finance/code/stock/src/ai/ml_strategy_adapters.py)

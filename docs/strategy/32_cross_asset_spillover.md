@@ -61,4 +61,4 @@ flowchart LR
 | **BEAR_LOW_VOL** | 0.02 | 금리/환율 역풍 취약 업종 회피 및 방어 섹터 선별 |
 | **BEAR_HIGH_VOL** | 0.01 | 유동성 위기 국면 비중 축소 |
 
-- **관련 소스 파일**: [`src/core/cross_asset_spillover.py`](file:///d:/Finance/code/stock/trading_system/src/core/cross_asset_spillover.py)
+- **관련 소스 파일**: [`src/core/cross_asset_spillover.py`](file:///d:/Finance/code/stock/src/core/cross_asset_spillover.py)

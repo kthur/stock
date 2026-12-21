@@ -64,4 +64,4 @@ flowchart TD
 | **BEAR_LOW_VOL** | 0.03 | 선별적 단기 반등 베팅 |
 | **BEAR_HIGH_VOL** | 0.02 | 투매장 오탐 리스크 방지를 위한 최저 비중 |
 
-- **관련 소스 파일**: [`src/ai/prediction_model.py`](file:///d:/Finance/code/stock/trading_system/src/ai/prediction_model.py)
+- **관련 소스 파일**: [`src/ai/prediction_model.py`](file:///d:/Finance/code/stock/src/ai/prediction_model.py)

@@ -63,4 +63,4 @@ flowchart LR
 | **BEAR_LOW_VOL** | 0.03 | 경기방어주 및 고배당 섹터 압축 |
 | **BEAR_HIGH_VOL** | 0.02 | 전 섹터 동반 하락 시 영향력 제한 |
 
-- **관련 소스 파일**: [`src/core/sector_rotation.py`](file:///d:/Finance/code/stock/trading_system/src/core/sector_rotation.py)
+- **관련 소스 파일**: [`src/core/sector_rotation.py`](file:///d:/Finance/code/stock/src/core/sector_rotation.py)

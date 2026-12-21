@@ -1,31 +1,31 @@
-# 🧠 37대 다변화 전략 및 퀀트 알고리즘 완전 명세서
+# 🧠 44대 등록 전략 및 퀀트 알고리즘 완전 명세서
 
 > **Version**: 9.0 (Institutional Production Standard)  
-> **Last Updated**: 2026-09-03 (KST)  
-> **Source Modules**: `trading_system/src/core/*.py`, `src/ai/`, `src/risk/`, `src/execution/`, `src/broker/`  
-> **Target Universe**: 한국(KOSPI, KOSDAQ) 및 미국(S&P 500, NASDAQ, RUSSELL 2000) 5대 시장
+> **Last Updated**: 2026-12-21 (KST)  
+> **Source Modules**: `src/core/*.py`, `src/ai/`, `src/analysis/`, `src/risk/`, `src/execution/`, `src/pipeline/`, `src/reporting/`, `src/broker/`  
+> **Target Universe**: 한국(KOSPI, KOSDAQ) 및 미국(S&P 500, NASDAQ, RUSSELL 2000) 5대 핵심 시장 + Top 20 글로벌 주식 시장 매트릭스 + 46개 글로벌/멀티에셋(`18` 주식 시장 + `28` 멀티에셋)
 
 ---
 
 ## 📑 목차
 
-1. [37대 다변화 전략 종합 일람](#1-37대-다변화-전략-종합-일람)
+1. [44대 등록 전략 종합 일람](#1-44대-등록-전략-종합-일람)
 2. [머신러닝 & 시계열 딥러닝 엔진 (전략 1~6)](#2-머신러닝--시계열-딥러닝-엔진-전략-16)
 3. [차익거래 & 펀더멘탈 가치평가 엔진 (전략 7~10)](#3-차익거래--펀더멘탈-가치평가-엔진-전략-710)
 4. [모멘텀 & 퀀트 팩터 엔진 (전략 11~18)](#4-모멘텀--퀀트-팩터-엔진-전략-1118)
 5. [공급망, 감성 & 대체 데이터 엔진 (전략 19~23)](#5-공급망-감성--대체-데이터-엔진-전략-1923)
 6. [회계 품질 & 특수 촉매 엔진 (전략 24~31)](#6-회계-품질--특수-촉매-엔진-전략-2431)
-7. [거시 파급, 네트워크 & 구조적 수급 엔진 (전략 32~37)](#7-거시-파급-네트워크--구조적-수급-엔진-전략-3237)
+7. [거시 파급, 네트워크, 구조적 수급 & 확장 알파 엔진 (전략 32~44)](#7-거시-파급-네트워크-구조적-수급--확장-알파-엔진-전략-3244)
 8. [횡단면 점수 정규화 및 통계적 위생 (Cross-Sectional Hygiene)](#8-횡단면-점수-정규화-및-통계적-위생-cross-sectional-hygiene)
 9. [2D 시장 레짐 & 동적 앙상블 가중치](#9-2d-시장-레짐--동적-앙상블-가중치)
 10. [기관급 포트폴리오 최적화 & EVT-CVaR 꼬리위험 예산](#10-기관급-포트폴리오-최적화--evt-cvar-꼬리위험-예산)
 11. [실전 미시구조 거래비용 및 슬리피지 피드백](#11-실전-미시구조-거래비용-및-슬리피지-피드백)
-12. [Execution OMS 8대 주문 안전 게이트 & Almgren-Chriss](#12-execution-oms-8대-주문-안전-게이트--almgren-chriss)
+12. [Execution OMS 12대 주문 안전 게이트, Safe-Haven 우회 & Almgren-Chriss](#12-execution-oms-12대-주문-안전-게이트-safe-haven-우회--almgren-chriss)
 13. [기관급 초저지연 실행 엔진 및 고도화 퀀트 알고리즘](#13-기관급-초저지연-실행-엔진-및-고도화-퀀트-알고리즘)
 
 ---
 
-## 1. 37대 다변화 전략 종합 일람
+## 1. 44대 등록 전략 종합 일람 (`src/core/strategy_catalog.py` SSOT)
 
 | # | 전략명 | 분류 | 핵심 수식 / 메커니즘 | 주요 입력 데이터 | 출력 파일 |
 |---|--------|------|----------------------|------------------|-----------|
@@ -66,6 +66,13 @@
 | **35** | **Dual Correction** | 기술적 눌림목 | 피보나치(38.2%/50%/61.8%) + AVWAP + VDI 거래량 고갈 | 150d OHLCV, 앵커드 VWAP | `dual_correction_predictions.txt` |
 | **36** | **Index Rebalance** | 구조적 패시브 | 40조 패시브 ETF 정기변경 15~30일 선반영 ($N_{\text{DTC}}$) | 시가총액 순위, 유동비율, ADV | `index_rebalance_predictions.txt` |
 | **37** | **Overnight Gap Reversal**| 갭 평균회귀 | ATR 정규화 갭 $\frac{\text{Open}_t - \text{Close}_{t-1}}{\text{ATR}_{14}}$ 통계적 갭필 | 장시작 시가, 전일 종가, 14d ATR | `overnight_gap_predictions.txt` |
+| **38** | **Cross-Market Micro Momentum** | 시차·OFI 갭 알파 | 미국 종가–KRX 개장 14.5h 시차 델타 + Level-2 OFI 속도·방향 일관성 | 미국 선행 티커/지표, KRX OHLCV / L2 호가 | `cross_market_micro_mom_score` (`F681`) |
+| **39** | **Stealth Accumulation** | 스마트머니 매집 | 투신·연기금 CESD 지수감쇠 또는 CLV×거래량 서지 Z-score ($\Phi(Z)$) | 기관 수급 또는 일봉 OHLCV | `stealth_accumulation_score` (`SM-01`) |
+| **40** | **VPIN Toxicity** | 미시구조 독성 필터 | Garman-Klass 변동성 + BVC $\Phi(\ln(C/O)/\sigma_{GK})$ 기반 VPIN 감쇠 | OHLCV | `vpin_toxicity_score` (`MF-01`) |
+| **41** | **Macro Stress Spillover** | 거시 스트레스 방화벽 | CDS·FX 베이시스·TED / VIX·USDKRW 스트레스 $\beta_{\text{stress}}$ 급성 차단 | 매크로 스트레스 지표, 일간 수익률 | `macro_stress_spillover_score` (`AD-04`) |
+| **42** | **SUE/SUR Decay** | 다분기 서프라이즈 | 최근 4분기 EPS/매출 서프라이즈 지수감쇠($e^{-\lambda k}$, $\lambda=\ln 2/2$) PEAD | 분기 EPS/매출, ROE/OPM 폴백 | `sue_sur_decay_score` (`FM-01`) |
+| **43** | **Sentiment Divergence** | 수급 센티먼트 괴리 | 기관 vs 개인 순수급 스프레드 $Z \cdot (1 + |\text{RSI}_{14}-50|/50)$ 역발상 | 기관/개인 수급 또는 OHLCV, RSI14 | `sentiment_divergence_score` (`SM-05`) |
+| **44** | **FCF Velocity** | 현금흐름 가속도 | 하한 기업가치($\text{EV} \ge 0.20\cdot\text{MCap}$) FCF 수익률 속도($0.65$)·가속도($0.35$) | 시총, 순부채, FCF / OCF-CapEx | `fcf_velocity_score` (`FM-02`) |
 
 ---
 
@@ -125,7 +132,7 @@
 
 ---
 
-## 7. 거시 파급, 네트워크 & 구조적 수급 엔진 (전략 32~37)
+## 7. 거시 파급, 네트워크, 구조적 수급 & 확장 알파 엔진 (전략 32~44)
 
 ### 7.1 전략 32: 크로스에셋 거시 파급 모멘텀 (Cross-Asset Spillover Momentum)
 - **알고리즘 및 수식**:
@@ -177,12 +184,41 @@
      - 과도한 하락 갭($\text{GapRatio} < -0.5$): 공포 매도 소진 후 평균회귀 반등 고득점 부여.
      - 과도한 상승 갭($\text{GapRatio} > +0.5$): 피로감에 따른 소진성 갭 페이드 감점 부여.
 
+### 7.7 전략 38: 크로스마켓 마이크로 모멘텀 (Cross-Market Micro Momentum, `F681`)
+- **모듈**: `src/core/cross_market_micro_momentum.py` (`CrossMarketMicroMomentumEngine`)
+- **수식**: 미국 종가–KRX 개장 14.5h 시차 선행 수익률 $\Delta_{\text{overnight}}$과 Level-2 OFI 속도($v_{\text{OFI}}$, 미제공 시 OHLCV 프록시) 및 방향 일관성 보너스($\pm 0.025$) 결합:
+  $$\text{lin\_sig} = 0.35\tanh(12.0\,\Delta_{\text{overnight}}) + 0.25\tanh(0.80\,v_{\text{OFI}}) + \text{coherence}, \quad \text{Score} = \text{clip}\!\left(\frac{1}{1 + e^{-14\cdot\text{lin\_sig}}}, 0.05, 0.95\right)$$
+
+### 7.8 전략 39: 기관 은밀 매집 탐지 (Stealth Accumulation, `SM-01`)
+- **모듈**: `src/core/stealth_accumulation.py` (`StealthAccumulationEngine`)
+- **수식**: 투신·연기금 순매집 비율 또는 인과적 OHLCV 프록시($\text{CLV} \cdot \ln(1 + V/\text{ADV}_{20})$)의 지수감쇠 가중평균(`CESD`) Z-score에 정규분포 CDF($\Phi(Z)$) 및 횡단면 랭크(60:40) 블렌딩 적용.
+
+### 7.9 전략 40: 거래량 동기화 독성 주문 flow (VPIN Toxicity, `MF-01`)
+- **모듈**: `src/core/vpin_toxicity.py` (`VPINToxicityEngine`)
+- **수식**: Garman-Klass 변동성 $\sigma_{\text{GK}}$ 기반 Bulk Volume Classification($\phi_i = \Phi(\ln(C_i/O_i)/\sigma_{\text{GK}, i})$)으로 $V^B, V^S$를 분리하여 20일 이동 $\text{VPIN}$ 산출 후 고독성(`z_vpin > threshold_z`) 구간에서 방향 확신도를 로지스틱 감쇠 및 페널티 부과.
+
+### 7.10 전략 41: 거시금융 스트레스 전이 방화벽 (Macro-Financial Stress Spillover, `AD-04`)
+- **모듈**: `src/core/macro_stress_spillover.py` (`MacroStressSpilloverEngine`)
+- **수식**: CDS 스프레드·FX 베이시스·TED 스프레드(폴백: VIX·USDKRW 임펄스 / 주식 내재 변동성)로부터 거시 스트레스 `curr_stress` 및 $\Delta S_t$를 추출하고 개별 $\beta_{\text{stress}} = \text{Cov}(r_i, \Delta S)/\text{Var}(\Delta S)$ 추정. 급성 스트레스(`curr_stress > 0.70` 및 취약 신호) 시 점수를 하방(0.05 방향)으로 방화벽 차단.
+
+### 7.11 전략 42: 다분기 실적·매출 서프라이즈 기억감쇠 (SUE/SUR Decay, `FM-01`)
+- **모듈**: `src/core/sue_sur_decay.py` (`SUESURDecayEngine`)
+- **수식**: 최근 4분기 EPS·매출 서프라이즈를 $w_k = \exp(-\lambda k)$ ($\lambda = \ln(2)/2$)로 가중 합산한 뒤 횡단면 백분위 랭크 결합($0.55\,\text{rank}_{\text{SUE}} + 0.45\,\text{rank}_{\text{SUR}}$).
+
+### 7.12 전략 43: 기관·개인 수급 센티먼트 괴리 (Sentiment Divergence, `SM-05`)
+- **모듈**: `src/core/sentiment_divergence.py` (`SentimentDivergenceEngine`)
+- **수식**: 기관–개인 순수급 스프레드 $Z_{\text{spread}} \in [-3, 3]$에 $\text{RSI}_{14}$ 극단 이격 가중치 $(1 + |\text{RSI}_{14}-50|/50)$를 곱해 로지스틱 사영 및 랭크 블렌딩(65:35).
+
+### 7.13 전략 44: 잉여현금흐름 수익률 속도 및 가속도 (FCF Velocity, `FM-02`)
+- **모듈**: `src/core/fcf_velocity.py` (`FCFVelocityEngine`)
+- **수식**: 엄격 하한 기업가치($\text{EV} = \max(\text{MCap} + \text{Debt} - \text{Cash}, 0.20\cdot\text{MCap})$) 기준 FCF 수익률의 1차 속도($v$, 0.65) 및 2차 가속도($a$, 0.35) 횡단면 Z-score를 $\Phi(0.65 z_v + 0.35 z_a)$로 변환.
+
 ---
 
 ## 8. 횡단면 점수 정규화 및 통계적 위생 (Cross-Sectional Hygiene)
 
 ### 8.1 `CrossSectionalScoreNormalizer`
-- 37개 전략의 상이한 출력 점수 분포로 인한 앙상블 왜곡을 방지하기 위해 시장별 횡단면 정규화 적용:
+- 44대 등록 전략(`src/core/strategy_catalog.py`)의 상이한 출력 점수 분포로 인한 앙상블 왜곡을 방지하기 위해 시장별 횡단면 정규화 적용:
   $$S_{\text{norm}, i, k} = \frac{\operatorname{Rank}(s_{i, k}) - 0.5}{N_{\text{valid}}}$$
 - 또는 Winsorized Gaussian CDF 변환:
   $$Z_{i, k} = \operatorname{clip}\left(\frac{s_{i, k} - \mu_k}{\sigma_k}, -3.0, 3.0\right), \quad S_{\text{norm}, i, k} = \Phi(Z_{i, k})$$
@@ -215,7 +251,8 @@
 ## 10. 기관급 포트폴리오 최적화 & EVT-CVaR 꼬리위험 예산
 
 ### 10.1 UnifiedPortfolioAllocator 4대 최적화 블렌딩
-- **Black-Litterman (BL)**: 시장 균형 포트폴리오에 37대 알파 신호를 합성.
+- **Black-Litterman (BL)**: 시장 균형 포트폴리오에 44대 등록 알파 신호를 합성.
+- **4사분면 매크로 & 46자산 리스크 패리티 (`FourQuadrantMacroEngine` / `src/backtest/multi_asset_engine.py`)**: `Q1_GOLDILOCKS`, `Q2_REFLATION`, `Q3_STAGFLATION`, `Q4_DEFLATION_BUST` 상태에 따라 7개 자산 슬리브(`EQUITY`, `RATES`, `GOLD_METALS`, `COMMODITY`, `FX`, `SECTOR`, `CREDIT`)와 46개 글로벌/멀티에셋(`18` 주식시장 + `28` 멀티에셋) 비중을 동적 배분.
 - **Hierarchical Equal Risk Contribution (HERC)**: 머신러닝 클러스터 트리 기반 다계층 위험 배분.
 - **Risk Parity (RP)**: 개별 자산의 위험 기여도 균등 배분.
 - **EVT-CVaR Tail Risk Optimizer**: Extreme Value Theory POT-GPD 기반 95% CVaR 최소화.
@@ -243,9 +280,12 @@ $$\min_w \; -\mu^T w + \frac{\lambda}{2} w^T \Sigma w + \gamma_{\text{impact}} \
 
 ---
 
-## 12. Execution OMS 8대 주문 안전 게이트 & Almgren-Chriss
+## 12. Execution OMS 12대 주문 안전 게이트, Safe-Haven 우회 & Almgren-Chriss
 
-### 12.1 8대 안전 게이트 체계
+### 12.1 12대 안전 게이트 체계 (`src/execution/oms_safety_gates.py`)
+
+> **최신 아키텍처 기준 12대 게이트 요약**: Gate 1 슬라이스 상한(`<=20M KRW`), Gate 2 가격 이상치/비양수 차단, Gate 3 단일 종목 상한(`<=5.00%`), Gate 4 서킷브레이커(`>=29.5%`), Gate 5 섹터 한도(`<=25.00%`), Gate 6 ADV 유동성(`<=1.50%`), Gate 7 현금/마진 보전(+ 7.1~7.8 마이크로 게이트), Gate 8 합성 인버스 헤지(+ 8.1 스퀴즈/대차 차단 및 Safe-Haven 위기 우회 최대 25% 캡), Gate 9 물리적 자본 보존(`Net Equity <= Gross Equity`), Gate 10 역풍 충격(`<=45.0 bps`) 및 호가 지연(`<=500.0 ms`), Gate 11 L3 Hawkes/VPIN(`<=0.82`) & IRR(`>=0.70`), Gate 12 결제/담보 정합성 및 팩터 크라우딩(`Z>=3.0`).
+> 아래는 기존 핵심 OMS 게이트 설명입니다:
 1. **Gate 1 (거시 위기 게이트)**: `CrisisLevel.SEVERE` 판정 시 신규 매수 주문 100% 차단.
 2. **Gate 2 (하드웨어 킬 스위치)**: `KILL_SWITCH` 파일 또는 환경변수 감지 시 모든 신규 주문 즉시 차단.
 3. **Gate 3 (심볼 정규식 검증)**: 유효하지 않은 문자열(JSON dict 문자열, 공백 등) 차단.
@@ -282,7 +322,9 @@ $$\min_w \; -\mu^T w + \frac{\lambda}{2} w^T \Sigma w + \gamma_{\text{impact}} \
   $$R_t = -(\text{ExecutedPrice} - \text{ArrivalPrice}) \cdot q_t - \gamma \cdot \operatorname{Var}(\text{ExecutionRisk})$$
   - 시장충격과 기회비용을 실시간 학습하여 동적으로 최적 집행.
 
-### 13.3 글로벌 스마트 오더 라우터 (SOR) & FIX 4.4 DMA (`smart_order_router.py`, `fix_protocol_engine.py`)
+### 13.3 글로벌 스마트 오더 라우터 (SOR), CME/CBOT Futures-Repo 차량 선택 & FIX 4.4 DMA (`smart_order_router.py`, `fix_protocol_engine.py`)
+
+- **Futures-Repo 실행 차량 자동 선택 (`select_optimal_execution_vehicle`)**: 포트폴리오 규모, 마찰비용 및 헤지 효율에 따라 현물 vs CME/CBOT 선물·레포(Futures-Repo) 실행 차량을 동적으로 선택.
 - **다중 거래소 자동 라우팅**: 국내 KOSPI/KOSDAQ(`.KS`, `.KQ` 접미사 자동 파싱) 및 미국(US), 일본(JP), 홍콩(HK), 유럽(EU), 캐나다(CA) 거래소 자동 분기.
 - **기관 직결 FIX 4.4 클라이언트**: 표준 태그(`35=D`, `54=Side`, `38=OrderQty`, `44=Price` 등) 기반 DMA 주문 전송 및 하트비트 세션 관리.
 - **Interactive Brokers (IBKR) 연동**: TWS/Gateway 소켓 통신을 통한 전 세계 주식 복합 주문 지원.

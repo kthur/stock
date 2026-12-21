@@ -1,125 +1,100 @@
-# 🧪 테스트 가이드 (Testing Guide)
+# 🧪 테스트 및 검증 가이드 (Test & Verification Guide)
 
-> **Last Updated**: 2026-12-06 (KST)  
-> **Test Framework**: pytest (**19,789 passed, 45 skipped, 1 xpassed across 1,124 non-E2E modules + 52/52 `tests/e2e_r1_r2/` PASS, `0 failed, 0 errors`**)  
-> **Test Suite Root**: `tests/` (including `tests/e2e_r1_r2/`)
-
----
-
-## 1. 통합 테스트 디렉토리 구조 & 4-Tier 체계
-
-모든 테스트 스위트는 프로젝트 루트의 `tests/` 디렉토리 아래로 단일 통합 관리되며, 4단계(Tier 1 Happy, Tier 2 Boundary, Tier 3 Pairwise, Tier 4 Workload) 계층 구조와 정밀 적대적(Adversarial) 스트레스 테스트를 포괄합니다:
-
-```
-tests/
-├── test_fast_lob_engine.py                         # Fast LOB 제로카피 링버퍼, L3 호가 매칭, Hawkes 강도 검증
-├── test_fix_and_ibkr_broker.py                     # FIX 4.4 DMA 프로토콜 세션 및 Interactive Brokers 커넥터 검증
-├── test_rl_execution_agent.py                     # 강화학습(RL) 기반 동적 최적 주문 슬라이싱 에이전트 검증
-├── test_system_architecture_fixes.py               # KOSDAQ STT 0.15%, .bfill 룩어헤드 제거, OMS 알파 반감기 라우팅 등 검증
-├── test_v8_remediation.py                         # V8 시스템 정밀 감사 43개 결함 완결 검증
-├── test_world_class_quant_enhancements.py         # 연속 켈리, 팩터 중립화, 호가단위 그리드, 회전율 MVO
-├── test_world_class_trader_return_enhancements.py # 미드포인트 페그, 장중 ATR 트레일링 스탑 래칫, Top-K 압축
-├── test_v7_returns_maximization.py                # 수익률 극대화 24개 항목 직교 검증
-├── test_v6_improvements.py                        # 4-Tier 통합 V6 회귀 테스트 (35개 항목 직교 검증)
-├── test_v6_adversarial_stress.py                  # 적대적 극단값/단일종목 N=1/FX 폭등 스트레스 테스트
-├── test_score_normalizer.py                       # 37대 전략 횡단면 정규화(Percentile/CDF) 검증
-├── test_network_hardening.py                      # 소켓 타임아웃 락 제거 및 지터 백오프 재시도 검증
-├── test_fast_cointegration.py                     # Stat-Arb 고속 공적분 및 순수 유의 페어 선별 검증
-├── test_e2e_consolidated.py                       # 37대 전략 엔드투엔드 파이프라인 통합
-├── test_ensemble_lgb_cat.py                       # LightGBM + CatBoost + XGBoost 앙상블
-├── test_factor_orthogonalization.py               # PCA-ZCA Whitening & Gram-Schmidt 직교화
-├── test_factor_suppression.py                     # VIF 및 2D 레짐 팩터 억제 엔진
-├── test_feature_normalization.py                  # 시계열 피처 정규화 및 결측치 방어
-├── test_fundamental_prediction_adversarial.py     # 시장별 동적 Filing Lag (KRX 45d, US 40d) 검증
-├── test_hpo_and_2d_ensemble.py                    # 2D 레짐 및 Optuna 전방수익률 최적화
-├── test_hrp_optimizer.py                          # HRP, Ledoit-Wolf 공분산 축소 & Black-Litterman
-├── test_portfolio_allocator.py                    # EVT-CVaR & Leland 버퍼 밴드 (진입/청산 바이패스)
-├── test_portfolio_optimizer_and_oms.py            # 8대 주문 안전 게이트 & Almgren-Chriss 트랜치
-├── test_risk_manager.py                           # CrisisDetector VIX 속도/기간구조 완충 제어
-├── test_slippage_feedback.py                      # 실체결 슬리피지 피드백 루프 (`trade_logs.db`)
-├── test_strategy_correlation_monitor.py           # 37대 전략 간 상관계수 모니터링
-├── test_dart_corp_mapper.py                       # DART 고유번호 매핑 및 공시 추출
-├── test_database_concurrency.py                   # 동시성 다중 쓰기/읽기 뮤텍스 락 검증
-├── test_merge_generic_strategies.py               # 37대 전략 다중 시장 파일 병합 검증
-├── test_verify_gha_artifacts.py                   # GHA 산출물 검증 및 37대 정규 전략 순서 검증
-└── test_pipeline_integration.py                   # 전체 5개 시장 파이프라인 통합 무결성
-```
+> **Last Updated**: 2026-12-21  
+> **Architecture**: Single-Root `src/` (`451` Python modules, `0` SCCs / `0` upward layer violations)  
+> **Test Inventory**: `1,149` `tests/test_*.py` modules + `tests/e2e_r1_r2/` (`52/52` PASS)
 
 ---
 
-## 2. 테스트 실행 가이드
+## 1. 테스트 및 정적 분석 아키텍처
 
-### 2.1 전체 테스트 스위트 실행
+프로젝트는 과거 `trading_system/` 이중 트리 구조를 `25bc22f9`에서 완전히 통합하고, `.github/workflows/dual_tree_parity.yml`을 폐기했습니다. 현재 모든 코드와 테스트는 단일 루트 `src/` 및 `tests/` 아래에서 실행되며, `.github/workflows/ci.yml`과 AST 기반 레이어 경계 테스트가 무결성을 보증합니다.
+
+| 계층 | 대상 / 도구 | 목적 |
+|------|-------------|------|
+| **1. 레이어 DAG & 인터페이스** | `tests/test_architecture_boundaries.py`, `tests/test_full_architecture_interfaces.py` | `utils` → `config` → `persistence`/`data_layer` → `core` → `ai`/`analysis`/`risk` → `execution` → `pipeline`/`reporting` 단방향 DAG 강제 (**0 SCCs**, 역방향 import 0건) |
+| **2. 44대 전략 & 레포트** | `tests/test_canonical_31_strategies.py`, `tests/test_multi_asset_engine_unit.py` | `src/core/strategy_catalog.py` SSOT, `src/reporting/`, 4Q 매크로 & 46자산 리스크 패리티 검증 |
+| **3. 통화/글로벌/벤치마크 무결성** | `tests/test_currency_display.py`, `tests/test_global_universe_and_fx.py`, `tests/test_benchmark_honesty_regression.py` | USD 우선+KRW 보조 포맷, 18개 주식시장+글로벌 FX, 비스케일 30년 벤치마크 및 사후 스케일링 격리 회귀 감시 |
+| **4. P0/P1/P2 보안·런타임 회귀** | `tests/test_p0_runtime_regression.py`, `tests/test_p1_architecture_regression.py`, `tests/test_p2_security_ci_regression.py` | OMS 안전 게이트, SQLite WAL 동시성, CI 보안/품질 경계 회귀 검증 |
+| **5. E2E 통합 파이프라인** | `tests/e2e_r1_r2/` | 모의 시장 데이터 기반 종단간 파이프라인 실행 및 산출물 정합성 |
+| **6. CI 정적·보안 게이트** | `.github/workflows/ci.yml` (`ruff`, `mypy`, `bandit`, `pip-audit`) | 린트, 정적 타입 체크, 보안 취약점 스캔, 의존성 CVE 감사 |
+
+---
+
+## 2. 핵심 검증 명령어 (Single-Root `src/`)
+
+### 2.1 아키텍처 경계 및 핵심 회귀 스위트 (빠른 필수 점검)
 
 ```powershell
-# 가상환경 활성화 후 전체 테스트 실행 (2,182개 테스트)
-.venv\Scripts\python -m pytest tests/ -v --tb=short
-
-# 빠른 요약 실행
-.venv\Scripts\python -m pytest tests/ -q
+# 아키텍처 경계(0 SCC), 전체 인터페이스, 멀티에셋, 통화표기, 글로벌 유니버스, P0~P2 회귀
+.venv\Scripts\python -m pytest `
+  tests/test_architecture_boundaries.py `
+  tests/test_full_architecture_interfaces.py `
+  tests/test_multi_asset_engine_unit.py `
+  tests/test_currency_display.py `
+  tests/test_global_universe_and_fx.py `
+  tests/test_p0_runtime_regression.py `
+  tests/test_p1_architecture_regression.py `
+  tests/test_p2_security_ci_regression.py -v
 ```
 
-### 2.2 특정 영역별 단독 실행
+### 2.2 E2E R1/R2 및 전략/문서 계약 테스트
 
 ```powershell
-# 초저지연 실행 엔진 & 브로커 연동 테스트
-.venv\Scripts\python -m pytest tests/test_fast_lob_engine.py tests/test_fix_and_ibkr_broker.py tests/test_rl_execution_agent.py -v
-
-# 엔터프라이즈 아키텍처 결함 해결 검증
-.venv\Scripts\python -m pytest tests/test_system_architecture_fixes.py -v
-
-# V8 시스템 결함 완결 검증 (43개 결함)
-.venv\Scripts\python -m pytest tests/test_v8_remediation.py -v
-
-# 월드클래스 퀀트 & 트레이더 수익률 향상 테스트
-.venv\Scripts\python -m pytest tests/test_world_class_quant_enhancements.py tests/test_world_class_trader_return_enhancements.py -v
-
-# V6 고도화 4-Tier 핵심 테스트 (45개 항목)
-.venv\Scripts\python -m pytest tests/test_v6_improvements.py -v
-
-# 적대적 스트레스 및 경계조건 테스트
-.venv\Scripts\python -m pytest tests/test_v6_adversarial_stress.py tests/test_feature_normalization_stress.py -v
-
-# 횡단면 점수 정규화 및 앙상블 스코어러
-.venv\Scripts\python -m pytest tests/test_score_normalizer.py tests/test_regime_ensemble.py -v
-
-# 포트폴리오 최적화 (UnifiedPortfolioAllocator, HRP, Black-Litterman, EVT-CVaR, Leland Bands)
-.venv\Scripts\python -m pytest tests/test_hrp_optimizer.py tests/test_portfolio_allocator.py tests/test_turnover_optimizer.py -v
-
-# 8대 주문 안전 게이트 (Gate 8 합성 인버스 헤지 포함)
-.venv\Scripts\python -m pytest tests/test_portfolio_optimizer_and_oms.py -v
-
-# 37대 전략 산출물 정합성 검증
-.venv\Scripts\python -m pytest tests/test_verify_gha_artifacts.py tests/test_merge_generic_strategies.py -v
-```
-
-### 2.3 M4 E2E, 듀얼 트리 패리티 및 프로덕션 마스터 검증
-
-```powershell
-# M4 E2E R1/R2 장기수익률 및 인과성 수용 테스트 (52/52 PASS)
-$env:STOCK_PRICE_FRESHNESS_DAYS='none'; $env:HISTORICAL_OFFLINE='1'; $env:R1_REQUIRE_AFTER_METRICS='1'
+# E2E 종단간 파이프라인 스위트
 .venv\Scripts\python -m pytest tests/e2e_r1_r2/ -v
 
-# 듀얼 트리 388+ 모듈 SHA-256 패리티 검증
-.venv\Scripts\python scripts/verify_dual_tree_parity.py --check --strict --min-files 388
-
-# Release R186 프로덕션 마스터 39/39 검증 (3개 미러 디렉터리)
-.venv\Scripts\python tests/verify_production_master.py
+# 전략 보고/문서/OMS 계약 검증
+.venv\Scripts\python -m pytest `
+  tests/test_canonical_31_strategies.py `
+  tests/test_adversarial_challenger_m2.py `
+  tests/test_phase45_adversarial_oms_benchmark.py `
+  tests/test_phase46_adversarial_oms_benchmark.py -v
 ```
 
-### 2.4 커버리지 리포트 생성
+### 2.3 코드 커버리지 및 전체 스위트
 
 ```powershell
-.venv\Scripts\python -m pytest tests/ --cov=trading_system/src --cov-report=html
+# 단일 루트 src/ 커버리지 측정 (구 --cov=trading_system/src 대체)
+.venv\Scripts\python -m pytest tests/ --cov=src --cov-report=term-missing
+
+# CI 정적 분석 / 보안 스캔 (.github/workflows/ci.yml 준거)
+.venv\Scripts\python -m ruff check src/
+.venv\Scripts\python -m mypy src/
+.venv\Scripts\python -m bandit -r src/
 ```
 
 ---
 
-## 3. 핵심 테스트 검증 기준 (SLA Gates)
+## 3. 30년 벤치마크 및 GHA 아티팩트 무결성 검증
 
-1. **Pass Rate**: 전체 `1,128`개 테스트 모듈 (`19,789 passed, 45 skipped, 1 xpassed` across non-E2E `tests/` + `52/52` `tests/e2e_r1_r2/`) **0 failures, 0 errors**.
-2. **Lookahead Bias 원천 차단**: 재무 데이터는 시장별 법정 시차(KRX 45일, US 40일) 및 실공시일(`filing_date`)이 우선 적용되며, 포트폴리오 수익률 시계열에 `.bfill()` 역방향 참조가 원천 배제됨.
-3. **횡단면 정규화 보장**: 37개 전략 신호가 `CrossSectionalScoreNormalizer`를 통해 균일한 분산의 $[0.0, 1.0]$ 범위로 변환되며 결측 시 가중치 0 자동 재정규화.
-4. **직교화 SLA Gate**: 순수 알파 팩터와 Fama-French 5-Factor 간 최대 상관계수 $\|\rho\| < 0.15$ 통과.
-5. **동시성 무결성**: 멀티스레드 동시 읽기/쓰기 중 SQLite `database is locked` 예외 발생 0건.
-6. **8대 주문 안전 게이트**: `CrisisLevel.SEVERE`, `KILL_SWITCH` 활성, 비정상 가격/수량, 순알파 음수 시 신규 매수 차단 및 Gate 8 인버스 헤지 정상 연동.
+> ⚠️ **주의**: 레거시 `benchmarks/30year/status.json`(104.49% CAGR)은 사후 연간 스케일링이 적용된 **`QUARANTINED` (`verified=false`)** 스냅샷입니다. 공식 성과 검증에는 반드시 아래 비스케일 산출물을 사용하십시오.
+
+```powershell
+# 비스케일 30년 글로벌 TAA 백테스트 검증 (benchmarks/30year_honest/backtest_30year_summary.json)
+.venv\Scripts\python scripts/verify_30year_backtest.py
+
+# 106-종목 PIT M1~M4 백테스트 검증
+.venv\Scripts\python scripts/verify_30year_stock_universe_backtest.py
+
+# GitHub Actions 배치 산출물 및 GitHub Pages 검증 (strict 모드)
+.venv\Scripts\python scripts/verify_gha_artifacts.py --result-dir result --gh-pages-dir gh-pages --strict
+
+# 벤치마크 무결성(사후 스케일링 차단/격리) 회귀 테스트
+.venv\Scripts\python -m pytest tests/test_benchmark_honesty_regression.py -v
+```
+
+| 공식 검증 기준 (Unscaled / Honest) | 산출물 경로 | 핵심 검증 지표 |
+|---|---|---|
+| **30-Year Global TAA (18지표, 8,132일)** | `benchmarks/30year_honest/backtest_30year_summary.json` | Net CAGR **9.09%**, Sharpe **0.59**, MDD **-22.50%**, `return_multiplier=1.0`, `synthetic_rows=0` |
+| **30-Year Multi-Asset 4Q Macro (46자산, 8,145일)** | `benchmarks/30year_multi_asset/backtest_30year_summary.json` | Net CAGR **12.61%**, Sharpe **0.75**, Sortino **0.99**, MDD **-21.16%**, 5/5 위기 PASS |
+| **M1–M4 PIT Stock Universe (106종목, 8,000일)** | `benchmarks/comparison/after_metrics.json` | Net CAGR `9.85% -> 12.67%`, Sharpe `0.88 -> 1.16`, MDD `-13.94% -> -13.35%` |
+
+---
+
+## 4. 트러블슈팅 및 작성 원칙
+
+1. **Import 경로**: 모든 테스트는 프로젝트 루트에서 `from src...` 단일 경로만 임포트해야 합니다. 레거시 `trading_system/` 경로 참조는 금지됩니다.
+2. **외부 네트워크 격리**: 단위 테스트는 `tmp_path`, `monkeypatch`, 로컬 픽스처 DB를 사용하여 외부 API 장애에 독립적으로 동작하도록 유지합니다.
+3. **사전 확인된 기존 이슈**: `tests/test_benchmark_honesty_regression.py::test_no_free_liquidation`은 현재 코드베이스에서 별도 소스 코드 점검이 필요한 미해결 실패 항목으로 관찰된 바 있으며, 문서 작업만으로는 수정하지 않습니다.
+4. **패키지 경계 준수**: 새 모듈 작성 후 반드시 `tests/test_architecture_boundaries.py`를 통과해 `0 SCCs`를 유지해야 합니다.

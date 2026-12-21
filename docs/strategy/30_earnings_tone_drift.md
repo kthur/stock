@@ -56,4 +56,4 @@ flowchart LR
 | **BEAR_LOW_VOL** | 0.03 | 방어적/불확실성 어조 종목 사전 차단 |
 | **BEAR_HIGH_VOL** | 0.02 | 거시 변수 우선 국면 시 비중 축소 |
 
-- **관련 소스 파일**: [`src/core/earnings_tone_drift.py`](file:///d:/Finance/code/stock/trading_system/src/core/earnings_tone_drift.py)
+- **관련 소스 파일**: [`src/core/earnings_tone_drift.py`](file:///d:/Finance/code/stock/src/core/earnings_tone_drift.py)

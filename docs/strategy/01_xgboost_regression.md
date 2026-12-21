@@ -66,4 +66,4 @@ flowchart LR
 | **BEAR_LOW_VOL** | 0.04 | 하락 추세 시 보수적 감축 |
 | **BEAR_HIGH_VOL** | 0.03 | 고변동 하락장 노이즈 억제 |
 
-- **관련 소스 파일**: [`src/ai/prediction_model.py`](file:///d:/Finance/code/stock/trading_system/src/ai/prediction_model.py), [`src/ai/feature_engineering.py`](file:///d:/Finance/code/stock/trading_system/src/ai/feature_engineering.py)
+- **관련 소스 파일**: [`src/ai/prediction_model.py`](file:///d:/Finance/code/stock/src/ai/prediction_model.py), [`src/ai/feature_engineering.py`](file:///d:/Finance/code/stock/src/ai/feature_engineering.py)

@@ -1,6 +1,6 @@
 # 운영 런북 (Operations Runbook)
 
-실거래 및 37대 전략 예측 파이프라인 운영 시 반드시 지켜야 할 절차와 장애 대응 가이드입니다. **코드보다 운영 절차가 먼저다.**
+실거래 및 44대 등록 전략 예측 파이프라인 운영 시 반드시 지켜야 할 절차와 장애 대응 가이드입니다. **코드보다 운영 절차가 먼저다.**
 
 ---
 
@@ -13,7 +13,7 @@
 | 주문 금액 상한 | `REALTIME_MAX_ORDER_VALUE_KRW` (기본 5,000만 원/건) |
 | 위기 게이트 | CrisisLevel.SEVERE → 신규 주문 계획 전체 차단 |
 | 킬 스위치 | `KILL_SWITCH` 파일 또는 `KILL_SWITCH=1` env |
-| 8대 안전 게이트 | SEVERE 위기 차단, 킬 스위치, 티커 정규식, 가격 이상치, 10주 라운딩, 포지션 캡, 순알파 허들, **Gate 8 합성 인버스 헤지 오버레이** |
+| 12대 안전 게이트 | `oms_safety_gates.py` (Gate 1~12): 슬라이스(2,000만원), 가격, 종목 상한(5%), 서킷브레이커(29.5%), 섹터(25%), ADV(1.5%), 현금/마진(+7.1~7.8), Gate 8 인버스 헤지(+8.1, Safe-Haven 위기 우회 최대 25%), Gate 9 자본 보존(`Net <= Gross`), Gate 10 역풍 충격(<=45 bps / 500 ms), Gate 11 Hawkes-VPIN(<=0.82)/IRR(>=0.70), Gate 12 결제·크라우딩(Z>=3.0) |
 
 실매매를 켜기 전에 아래 **체크리스트**를 통과해야 한다.
 
@@ -22,23 +22,24 @@
 ## 2. 파이프라인 실행
 
 ```bash
-# 정기 배치 (37대 전략 학습 + 추론 + 횡단면 정규화 + 2D 앙상블 + UnifiedPortfolioAllocator + 리포트 생성)
-.venv/Scripts/python.exe trading_system/run_pipeline.py
+# 정기 배치 (44대 등록 전략 학습 + 추론 + 횡단면 정규화 + 2D 앙상블 + UnifiedPortfolioAllocator + 리포트 생성)
+.venv/Scripts/python.exe -m src.run_pipeline
 
 # 훈련 스킵 (기존 모델 재사용 — 빠른 재추론)
-.venv/Scripts/python.exe trading_system/run_pipeline.py --skip-training
+.venv/Scripts/python.exe -m src.run_pipeline --skip-training
 
-# 특정 시장만
-.venv/Scripts/python.exe trading_system/run_pipeline.py --target KOSPI
-.venv/Scripts/python.exe trading_system/run_pipeline.py --target SP500
-.venv/Scripts/python.exe trading_system/run_pipeline.py --target KRX
+# 특정 시장 및 Top 20 글로벌 마켓 매트릭스 실행
+.venv/Scripts/python.exe -m src.run_pipeline --target KOSPI
+.venv/Scripts/python.exe -m src.run_pipeline --target SP500
+.venv/Scripts/python.exe -m src.run_pipeline --target KRX
+.venv/Scripts/python.exe -m src.run_pipeline --target TOP_20 --prediction-limit 50
 ```
 
 **반드시 성공해야 하는 검증 (실패 시 파이프라인 자체가 raise):**
 
 | 검증 | 조건 |
 |------|------|
-| 핵심 출력 파일 | `pipeline_result.txt`, `surge_predictions.txt`, `ensemble_predictions.txt`, `strategy_data_coverage_report.txt` 등 37대 전략 출력 존재 + 비어있지 않음 |
+| 핵심 출력 파일 | `pipeline_result.txt`, `surge_predictions.txt`, `ensemble_predictions.txt`, `strategy_data_coverage_report.txt` 및 전략별 예측 파일 + 7페이지 정적 대시보드(`gh-pages/index.html`, USD-Primary/KRW-Secondary) 존재 + 비어있지 않음 |
 | 빈 추론 | `predict_all` 결과가 비면 런타임 오류 → 날짜 릴리즈 없음 |
 | 전 종목 수익률 0.0 | 모든 expected return이 0.0이면 실패 (모델 고장 시그니처) |
 | 심볼 손상 | order_plans에 `{`(dict 문자열) 심볼 또는 target_price<10 이면 실패 |
@@ -55,14 +56,14 @@
 
 ```bash
 # 1) 파일 방식 (가장 확실)
-#     trading_system/ 디렉토리에 빈 파일 생성
-New-Item -ItemType File trading_system\KILL_SWITCH
+#     프로젝트 저장소 루트(`.`) 디렉토리에 빈 파일 생성
+New-Item -ItemType File .\KILL_SWITCH
 
 # 2) 환경변수 방식 (프로세스 재시작 시 유지됨)
 $env:KILL_SWITCH = "1"
 
 # 3) 코드 내 호출
-python -c "import sys; sys.path.insert(0,'trading_system'); from src.execution.kill_switch import engage; engage('사유')"
+.venv\Scripts\python -c "from src.execution.kill_switch import engage; engage('사유')"
 ```
 
 ### 3.2 킬 스위치가 하는 일
@@ -74,14 +75,14 @@ python -c "import sys; sys.path.insert(0,'trading_system'); from src.execution.k
 ### 3.3 상태 확인
 
 ```bash
-Get-Content trading_system\kill_switch_state.json   # engaged/disengaged + 사유 + 시각
-Test-Path trading_system\KILL_SWITCH                 # 파일 존재 확인
+Get-Content .\kill_switch_state.json   # engaged/disengaged + 사유 + 시각
+Test-Path .\KILL_SWITCH                # 파일 존재 확인
 ```
 
 ### 3.4 해제
 
 ```bash
-Remove-Item trading_system\KILL_SWITCH
+Remove-Item .\KILL_SWITCH
 # 또는 코드: disengage()
 ```
 
@@ -101,13 +102,14 @@ Remove-Item trading_system\KILL_SWITCH
 - [ ] `REALTIME_MAX_ORDER_VALUE_KRW` 상한 확인
 - [ ] `KILL_SWITCH` 파일이 없어야 실거래 가능 (있으면 계획 생성 자체가 차단)
 - [ ] VIX/USDKRW 지표가 최근(7일 이내)인가 — 크라이시스 게이트 입력이므로
-- [ ] 통화 변환 분모(FX Denominator) 검증: US 주식 주문 시 USD 환산 단가 정상 여부
+- [ ] 통화 변환 및 표기(`src/utils/currency_display.py`): USD 우선 + KRW 보조 표기 및 해외 주식 주문 시 USD 환산 단가 정상 여부
 - [ ] 주문수량: KRX 10주 단위 반올림, US 1주 단위. `quantity<=0`이면 계획 자체를 생성하지 않음
-- [ ] Gate 8 합성 인버스 헤지 상태 확인: 하락/위기 국면 진입 시 인버스 ETF 헤지 비중 적정 여부 확인
+- [ ] Gate 8 합성 인버스 헤지 및 Safe-Haven 위기 우회(최대 25% 캡) 상태 확인: 하락/위기 국면 진입 시 인버스/안전자산 헤지 비중 적정 여부 확인
+- [ ] 12대 OMS 게이트(Gate 9 `Net Equity <= Gross Equity`, Gate 10 `<=45 bps / 500 ms`, Gate 11 Hawkes/VPIN·IRR, Gate 12 결제·크라우딩) 통과 여부 점검
 - [ ] FIX 4.4 세션 점검: Heartbeat(30s) 정상 수신 및 TargetCompID/SenderCompID 일치 여부 확인
 - [ ] IBKR Gateway/TWS 상태 점검: API Port(7497/4002) 리스닝 및 클라이언트 ID 충돌 여부 확인
 - [ ] Fast LOB Ring Buffer 점검: 65,536 고정 버퍼 포인터 랩어라운드 및 Hawkes 점 과정 모니터링
-- [ ] SmartOrderRouter 페일오버 확인: 1차 브로커 타임아웃 시 2차 브로커 자동 라우팅 활성화 여부
+- [ ] SmartOrderRouter 페일오버 및 CME/CBOT Futures-Repo 차량 선택(`select_optimal_execution_vehicle`) 점검: 1차 베뉴 타임아웃 시 페일오버 및 대규모 주문 선물/레포 실행 라우팅 정상 여부
 
 ---
 
@@ -142,13 +144,14 @@ Remove-Item trading_system\KILL_SWITCH
 
 ---
 
-## 7. 상태 파일 / DB 위치
+## 7. 상태 파일 / DB 위치 (단일 루트 또는 `DB_DIR` / `DATA_DIR` 지정 경로)
 
-| 항목 | 경로 |
-|------|------|
-| 킬 스위치 파일 | `trading_system/KILL_SWITCH` |
-| 킬 스위치 상태 | `trading_system/kill_switch_state.json` |
-| 거래 로그 | `trading_system/trade_logs.db` (`order_plans`, `execution_logs`) |
-| 지표 DB | `trading_system/market_indicators.db` |
-| 주가 DB | `trading_system/stock_prices.db` |
-| 파이프라인 로그 | `trading_system/logs/pipeline.log*` |
+| 항목 | 경로 (`DB_DIR`/`DATA_DIR` 미지정 기본값) |
+|------|--------------------------------------|
+| 킬 스위치 파일 | `./KILL_SWITCH` |
+| 킬 스위치 상태 | `./kill_switch_state.json` |
+| 거래 로그 | `./trade_logs.db` (`TRADE_LOGS_DB_PATH` 오버라이드 가능, `order_plans`, `execution_logs`) |
+| 지표 DB | `./market_indicators.db` (`DB_PATH`) |
+| 주가 DB | `./stock_prices.db` (`STOCK_PRICE_DB_PATH`) |
+| 파이프라인 로그 | `./logs/pipeline.log*` |
+| GitHub Actions 워크플로우 | `.github/workflows/daily_pipeline.yml`, `training.yml`, `preseed.yml`, `weekly_hpo.yml`, `realtime_monitor.yml`, `ci.yml` |

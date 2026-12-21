@@ -57,4 +57,4 @@ flowchart LR
 | **BULL_LOW_VOL** | 0.03 | 강세장 안정적 비중 배분 |
 | **BULL_HIGH_VOL** | 0.02 | 공격적 랠리 시 모멘텀에 우선순위 양보 |
 
-- **관련 소스 파일**: [`src/core/vol_target.py`](file:///d:/Finance/code/stock/trading_system/src/core/vol_target.py)
+- **관련 소스 파일**: [`src/core/vol_target.py`](file:///d:/Finance/code/stock/src/core/vol_target.py)

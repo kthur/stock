@@ -72,4 +72,4 @@ flowchart LR
 | **BEAR_LOW_VOL** | 0.03 | 과매도 지지선 매수 기회 |
 | **BEAR_HIGH_VOL** | 0.02 | 위기 국면 비중 축소 |
 
-- **관련 소스 파일**: [`src/core/dual_correction.py`](file:///d:/Finance/code/stock/trading_system/src/core/dual_correction.py)
+- **관련 소스 파일**: [`src/core/dual_correction.py`](file:///d:/Finance/code/stock/src/core/dual_correction.py)

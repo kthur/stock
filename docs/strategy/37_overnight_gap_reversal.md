@@ -66,4 +66,4 @@ flowchart TD
 | **BEAR_LOW_VOL** | 0.03 | 하락장 속 시초가 투매 반등 포착 |
 | **BEAR_HIGH_VOL** | 0.04 | 패닉장 일중 극단적 투매 반등 리바운드 공략 |
 
-- **관련 소스 파일**: [`src/core/overnight_gap_reversal.py`](file:///d:/Finance/code/stock/trading_system/src/core/overnight_gap_reversal.py)
+- **관련 소스 파일**: [`src/core/overnight_gap_reversal.py`](file:///d:/Finance/code/stock/src/core/overnight_gap_reversal.py)

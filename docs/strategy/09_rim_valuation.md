@@ -65,4 +65,4 @@ flowchart LR
 | **BULL_LOW_VOL** | 0.03 | 강세장에서는 모멘텀 대비 보조 지표로 기능 |
 | **BULL_HIGH_VOL** | 0.02 | 유동성 과열장에서는 가치 지표 비중 축소 |
 
-- **관련 소스 파일**: [`src/core/rim_valuation.py`](file:///d:/Finance/code/stock/trading_system/src/core/rim_valuation.py)
+- **관련 소스 파일**: [`src/core/rim_valuation.py`](file:///d:/Finance/code/stock/src/core/rim_valuation.py)

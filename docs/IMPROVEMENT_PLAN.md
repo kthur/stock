@@ -1,5 +1,7 @@
 # 🚀 시스템 아키텍처 및 성능 개선 계획 (IMPROVEMENT PLAN)
 
+> **기준일**: 2026-12-21 (Single-Root `src/`, 44대 등록 전략 SSOT, Top 20 글로벌 마켓, 4Q 매크로 + 46자산, 비스케일 30년 벤치마크)
+
 > **작성일**: 2026-06-21  
 > **최종 갱신**: 2026-09-03 (KST) — 37대 전략 다변화, 초저지연 L3 LOB / FIX 4.4 / IBKR / 글로벌 SOR / RL 주문 슬라이싱 에이전트, `UnifiedPortfolioAllocator`(4-Model Blending, EWMA Cov), 3대 메가 카드 대시보드 및 2,182+ 전수 테스트 완료
 
@@ -29,12 +31,12 @@
 
 ### 2.1 통합 단일 테스트 스위트 (`tests/`)
 - **개선 완료**:
-  - 중복 실행되던 `trading_system/tests/`를 루트 `tests/`로 단일 통합.
+  - 과거 이중 트리(`trading_system/`)를 단일 루트(`src/`, `tests/`)로 완전 통합 (`25bc22f9`), `dual_tree_parity.yml` 폐기 및 `tests/` (`1,149`개 `test_*.py` 모듈) 단일 스위트로 검증.
   - 37대 전략 엔진, `UnifiedPortfolioAllocator`, 앙상블 스코어러, 횡단면 정규화, DART 매퍼, 실체결 슬리피지 피드백, 적대적 스트레스 테스트 등 **2,182개 이상의 테스트**가 구성되어 100% 통과 검증 완료.
 
 ### 2.2 CI/CD 파이프라인 도입 및 5-Matrix 최적화
 - **개선 완료**:
-  - GitHub Actions 워크플로우를 주말 학습(`training.yml`)과 주중 분할 추론(`pipeline.yml` 5-Matrix)으로 분리하여 실행 시간 단축 및 OOM 방지.
+  - GitHub Actions 워크플로우를 학습/사전시드/HPO(`training.yml`, `preseed.yml`, `weekly_hpo.yml`)와 일일 Top 20 글로벌 마켓 추론(`daily_pipeline.yml`), 장중 실시간 감시(`realtime_monitor.yml`), 품질/AST 경계 게이트(`ci.yml`: `ruff`/`mypy`/`bandit`/`pip-audit`/`test_architecture_boundaries.py`)로 분리 운영.
   - `pytest.yml` CI에서 `tests/` 루트를 정확히 타겟팅하여 자동화된 회귀 검증 유지.
 
 ---
@@ -48,12 +50,12 @@
 
 ---
 
-## 4. 수익률 극대화 및 알파 창출 (37대 전략 확장) - **완료**
+## 4. 수익률 극대화 및 알파 창출 (44대 등록 전략 확장) - **완료**
 
 ### 4.1 횡단면 점수 정규화 & 결측 가중치 재정규화
 - **CrossSectionalScoreNormalizer**: 37개 전략의 출력 점수를 Percentile Rank / Winsorized Gaussian CDF로 $[0.0, 1.0]$ 스케일에 균일 분산 매핑.
 - **Missing Strategy Zero-Weighting**: 미산출 전략에 0.50 기본값을 채우지 않고 해당 종목 가중치를 0으로 제외한 뒤 활성 전략 가중치를 정확히 재정규화($\sum \tilde{w} = 1.0$).
-- **1D/2D 레짐 가중치 행렬 전수 정규화**: 6대 시장 국면별 37대 전략 가중치 합 strictly = 1.0000 유지.
+- **1D/2D 레짐 가중치 행렬 전수 정규화**: 시장 국면별 **44대 등록 전략** (`src/core/strategy_catalog.py` SSOT) 가중치 합 strictly = 1.0000 유지.
 
 ### 4.2 포트폴리오 최적화 및 자금 관리 고도화
 - **UnifiedPortfolioAllocator (4-Model Regime Blending)**: Black-Litterman, HERC, Risk Parity, EVT-CVaR 4대 최적화 모델의 레짐 적응형 결합.
@@ -61,7 +63,7 @@
 - **EVT-CVaR 극단값 꼬리위험 예산**: POT-GPD 3단계 계층 구조로 95% CVaR를 엄밀하게 산출하여 테일 리스크 방어.
 - **Leland 동적 No-Trade 버퍼 밴드**: 종목별 거래비용과 변동성을 고려한 버퍼 밴드($\delta_i \in [0.5\%, 5.0\%]$)를 적용하여 턴오버 마찰 비용 60% 이상 절감.
 
-### 4.3 37대 전략 다변화 및 직교화
+### 4.3 44대 전략 다변화, 직교화 및 멀티에셋 확장
 - **37대 전략 완비**: 기존 31개 전략 + 전략 32~37(Cross-Asset Spillover, Supply Chain GNN, Range Expansion Breakout, Dual Correction, Index Rebalance, Overnight Gap Reversal) 완결.
 - **PCA-ZCA 대칭 화이트닝 & Gram-Schmidt 직교화**를 적용하여 팩터 간 상관관계 제거 및 순수 알파 추출.
 
@@ -70,7 +72,9 @@
 ## 5. 자율 주식 거래 에이전트 & Execution OMS - **완료**
 
 - `TradeJournal`(`trade_logs.db`) 실시간 체결 기록 및 통계 산출.
-- **8대 주문 안전 게이트** 완비:
+- **12대 주문 안전 게이트 (`src/execution/oms_safety_gates.py`)** 완비:
+  - 기존 Gate 1~8 (슬라이스 상한, 가격 이상치, 5% 종목 상한, 29.5% 서킷 브레이커, 25% 섹터 상한, 1.5% ADV 상한, 현금/마진 보전, Gate 8 합성 인버스 헤지 오버레이 및 Safe-Haven 위기 우회 최대 25% 캡) + Gate 9(물리적 자본 보존 `Net Equity <= Gross Equity`), Gate 10(역풍 시장충격 <= 45 bps / 호가 지연 <= 500 ms), Gate 11(L3 Hawkes/VPIN <= 0.82 & IRR >= 0.70), Gate 12(결제/담보 정합성 & 팩터 크라우딩 Z >= 3.0) 및 CME/CBOT Futures-Repo 실행 차량 선택(`SmartOrderRouter.select_optimal_execution_vehicle`) 통합.
+  - [과거 Gate 1~8 세부 목록]:
   - Gate 1: Severe 위기 차단
   - Gate 2: 하드웨어 킬 스위치
   - Gate 3: 심볼 정규식 검증
@@ -107,7 +111,17 @@
 - `rl_execution_agent.py`: Q-learning 기반 동적 최적 주문 분할 에이전트.
 
 ### 7.4 Master Plan Phase 1-3 퀀트 시스템
-- **30일 롤링 RankIC 동적 가중치**: 실현 예측력 기반 37대 알파 가중치 스케일링.
+- **30일 롤링 RankIC 동적 가중치**: 실현 예측력 기반 44대 알파 가중치 스케일링.
+
+---
+
+## 8. 2026년 12월 아키텍처 통합, 멀티에셋 확장 & 벤치마크 무결성 완결 (`25bc22f9` ~ `63764159`) - **완료**
+
+1. **Single-Root `src/` 통합 (`25bc22f9`)**: `trading_system/` 이중 트리 및 `dual_tree_parity.yml` 은퇴, 루트 `.env.example` 및 `src/merge_predictions.py` 단일화.
+2. **통화 이중 표기 (`fd0e32b9`)**: `src/utils/currency_display.py` 기반 USD 우선 + KRW 보조 표기 표준화.
+3. **벤치마크 정직성 회복 및 격리 (`81699552`)**: 사후 스케일링 레거시 `benchmarks/30year/status.json`(104.49% CAGR)을 `QUARANTINED` (`verified=false`) 격리하고, 무보정 `benchmarks/30year_honest/` (Net CAGR **9.09%**, Sharpe **0.59**, 18개 지수) 및 PIT M1–M4 (`stock_universe` **12.67%**, `historical_30yr` **8.90%**) 확립.
+4. **4Q 매크로 + 46자산 멀티에셋 & 글로벌 Top 20 (`450a07be`, `e9cefe1a`)**: `FourQuadrantMacroEngine` (`Q1~Q4`, 7개 슬리브, Net CAGR **12.61%**, Sharpe **0.75**, MDD **-21.16%**), CME/CBOT Futures-Repo 라우팅, Top 20 글로벌 마켓 매트릭스 및 7페이지 정적 리포트(`src/report_multipage.py`).
+5. **단방향 DAG (0 SCCs) 및 모놀리스 분해 (`63764159`)**: 12개 순환참조 전면 제거(`tests/test_architecture_boundaries.py`), 44대 전략 SSOT (`src/core/strategy_catalog.py`), `src/pipeline/` 및 `src/reporting/` 책임 분리.
 - **패닉 역발상 알파 부스트**: 위기 시 과매도 평균회귀 팩터 가중치 일시 증폭.
 - **EWMA 공분산 행렬**: RiskMetrics 표준 $\lambda=0.94$ 지수이동평균 추정.
 - **연속 비례 Leland 버퍼 밴드**: 거래비용 및 변동성에 비례하는 동적 밴드.

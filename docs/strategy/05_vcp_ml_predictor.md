@@ -65,4 +65,4 @@ flowchart TD
 | **BEAR_LOW_VOL** | 0.02 | 하락장 내 가짜 돌파(Bull Trap) 회피 |
 | **BEAR_HIGH_VOL** | 0.01 | 변동성 급증 시 VCP 신뢰도 저하 반영 |
 
-- **관련 소스 파일**: [`src/ai/vcp_ml_predictor.py`](file:///d:/Finance/code/stock/trading_system/src/ai/vcp_ml_predictor.py), [`src/ai/feature_engineering.py`](file:///d:/Finance/code/stock/trading_system/src/ai/feature_engineering.py)
+- **관련 소스 파일**: [`src/ai/vcp_ml_predictor.py`](file:///d:/Finance/code/stock/src/ai/vcp_ml_predictor.py), [`src/ai/feature_engineering.py`](file:///d:/Finance/code/stock/src/ai/feature_engineering.py)

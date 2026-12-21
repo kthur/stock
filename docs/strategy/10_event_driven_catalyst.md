@@ -69,4 +69,4 @@ flowchart LR
 | **BEAR_LOW_VOL** | 0.03 | 약세장 속 자사주 소각 등 주주환원 방어주 선별 |
 | **BEAR_HIGH_VOL** | 0.02 | 거시적 패닉 시 개별 호재 무력화 반영 |
 
-- **관련 소스 파일**: [`src/core/event_driven.py`](file:///d:/Finance/code/stock/trading_system/src/core/event_driven.py)
+- **관련 소스 파일**: [`src/core/event_driven.py`](file:///d:/Finance/code/stock/src/core/event_driven.py)

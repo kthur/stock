@@ -57,4 +57,4 @@ flowchart LR
 | **BEAR_HIGH_VOL** | 0.02 | 약세장에서는 공매도 압력 지속으로 주의 |
 | **BEAR_LOW_VOL** | 0.01 | 하락 추세 시 신호 신뢰도 축소 |
 
-- **관련 소스 파일**: [`src/core/short_interest_squeeze.py`](file:///d:/Finance/code/stock/trading_system/src/core/short_interest_squeeze.py)
+- **관련 소스 파일**: [`src/core/short_interest_squeeze.py`](file:///d:/Finance/code/stock/src/core/short_interest_squeeze.py)

@@ -65,4 +65,4 @@ flowchart TD
 | **BEAR_LOW_VOL** | 0.02 | 하락장 속 전방 앵커 수주 잔고 우량주 방어 |
 | **BEAR_HIGH_VOL** | 0.01 | 위기 국면 비중 축소 |
 
-- **관련 소스 파일**: [`src/core/supply_chain_gnn.py`](file:///d:/Finance/code/stock/trading_system/src/core/supply_chain_gnn.py)
+- **관련 소스 파일**: [`src/core/supply_chain_gnn.py`](file:///d:/Finance/code/stock/src/core/supply_chain_gnn.py)

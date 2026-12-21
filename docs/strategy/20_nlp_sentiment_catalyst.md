@@ -58,4 +58,4 @@ flowchart LR
 | **BEAR_LOW_VOL** | 0.03 | 악재성 공시 종목 사전 배제 효과 |
 | **BEAR_HIGH_VOL** | 0.02 | 거시적 패닉 시 텍스트 감성 지표 신뢰도 저하 반영 |
 
-- **관련 소스 파일**: [`src/core/llm_sentiment_engine.py`](file:///d:/Finance/code/stock/trading_system/src/core/llm_sentiment_engine.py), [`src/ai/ml_strategy_adapters.py`](file:///d:/Finance/code/stock/trading_system/src/ai/ml_strategy_adapters.py)
+- **관련 소스 파일**: [`src/core/llm_sentiment_engine.py`](file:///d:/Finance/code/stock/src/core/llm_sentiment_engine.py), [`src/ai/ml_strategy_adapters.py`](file:///d:/Finance/code/stock/src/ai/ml_strategy_adapters.py)

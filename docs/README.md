@@ -1,0 +1,42 @@
+# 📚 문서 디렉토리 안내 (Documentation Index)
+
+> **기준일**: 2026-12-21 (Single-Root `src/` 아키텍처, 44대 등록 전략 SSOT, 비스케일 30년 & 멀티에셋 4Q 벤치마크 기준)
+
+---
+
+## 1. 현행 살아있는 문서 (Living Documentation)
+
+시스템 구조, 전략, 환경설정, 운영 및 테스트 절차의 공식 단일 기준 문서입니다.
+
+| 문서 | 설명 |
+|---|---|
+| [README.md](file:///d:/Finance/code/stock/README.md) | 프로젝트 개요, 공식 30년 비스케일/멀티에셋 벤치마크 및 빠른 시작 |
+| [PROJECT.md](file:///d:/Finance/code/stock/PROJECT.md) | 프로젝트 목표, 아키텍처 계약 및 단일 루트·무결성 달성 현황 |
+| [AGENTS.md](file:///d:/Finance/code/stock/AGENTS.md) | 44대 전략 일람, 파이프라인 흐름, 핵심 모듈 및 Phase 이력 레퍼런스 |
+| [SYSTEM_ARCHITECTURE.md](file:///d:/Finance/code/stock/docs/SYSTEM_ARCHITECTURE.md) | 7계층 시스템 아키텍처, 44대 전략, 4Q 매크로·46자산, 12대 OMS 게이트, 0-SCC 경계 |
+| [ALGORITHMS_AND_STRATEGY.md](file:///d:/Finance/code/stock/docs/ALGORITHMS_AND_STRATEGY.md) | 44대 전략 수식, 4Q 매크로 엔진, 포트폴리오 최적화 및 OMS 알고리즘 명세 |
+| [strategy/README.md](file:///d:/Finance/code/stock/docs/strategy/README.md) | 44대 개별 전략 세부 명세 인덱스 ([01](file:///d:/Finance/code/stock/docs/strategy/01_xgboost_regression.md) ~ [44](file:///d:/Finance/code/stock/docs/strategy/44_fcf_velocity.md)) |
+| [CONFIGURATION_REFERENCE.md](file:///d:/Finance/code/stock/docs/CONFIGURATION_REFERENCE.md) | `TradingConfig` (`.env`), `MARKET_COST_REGISTRY`(18) + `MULTI_ASSET_COST_REGISTRY`(28), 퀀트 상수 참조 |
+| [OPERATIONS_RUNBOOK.md](file:///d:/Finance/code/stock/docs/OPERATIONS_RUNBOOK.md) | 일일/실매매 운영 절차, Kill Switch, 12대 안전 게이트, 장애 대응 및 DB/GHA 런북 |
+| [KNOWN_ISSUES.md](file:///d:/Finance/code/stock/docs/KNOWN_ISSUES.md) | 해결 내역, 단일 루트 통합/0-SCC/벤치마크 격리 현황 및 운영 유지보수 수칙 |
+| [TEST_GUIDE.md](file:///d:/Finance/code/stock/docs/TEST_GUIDE.md) | 통합 `tests/` 스위트, `ci.yml` 게이트(`ruff`/`mypy`/`bandit`/`pip-audit`) 및 AST 경계 검증 가이드 |
+| [TEST_INFRA.md](file:///d:/Finance/code/stock/TEST_INFRA.md) / [TEST_READY.md](file:///d:/Finance/code/stock/TEST_READY.md) | 단일 루트 테스트 인프라 및 시스템 검증 준비 상태 요약 |
+| [IMPROVEMENT_PLAN.md](file:///d:/Finance/code/stock/docs/IMPROVEMENT_PLAN.md) | 아키텍처, 알파 다변화, 초저지연 OMS 및 단일 루트·멀티에셋 고도화 완료 기록 |
+
+---
+
+## 2. 벤치마크 산출물 (Verified Benchmarks vs Quarantined Legacy)
+
+- **공식 Global TAA 30년 (비스케일, 18개 지수, 8,132일)**: [benchmarks/30year_honest/backtest_30year_summary.json](file:///d:/Finance/code/stock/benchmarks/30year_honest/backtest_30year_summary.json) — Net CAGR **9.09%**, Sharpe **0.59**, MDD **-22.50%**, `return_multiplier=1.0`, `synthetic_rows=0`.
+- **공식 Multi-Asset 4Q 매크로 30년 (46개 자산, 8,145일)**: [benchmarks/30year_multi_asset/backtest_30year_summary.json](file:///d:/Finance/code/stock/benchmarks/30year_multi_asset/backtest_30year_summary.json) / [리포트](file:///d:/Finance/code/stock/benchmarks/30year_multi_asset/quant_benchmark_30year_backtest_report.md) — Net CAGR **12.61%**, Sharpe **0.75**, Sortino **0.99**, MDD **-21.16%**, 5/5 위기 PASS.
+- **M1–M4 PIT 무보정 전후 비교**: [benchmarks/comparison/before_vs_after_30yr_comparison.md](file:///d:/Finance/code/stock/benchmarks/comparison/before_vs_after_30yr_comparison.md) — `stock_universe`(106종목) Net CAGR **9.85% → 12.67%**, `historical_30yr`(5대 시장 TAA) **7.90% → 8.90%**.
+- ⚠️ **격리된 레거시 (사용 금지)**: [benchmarks/30year/status.json](file:///d:/Finance/code/stock/benchmarks/30year/status.json) — 과거 R185/R186 사후 연간 스케일링 스냅샷 (`104.49%` CAGR 등)은 **`QUARANTINED` (`verified: false`)** 상태로 의사결정·실전 기준 인용이 금지됩니다.
+
+---
+
+## 3. 시점 보존 역사적 아카이브 (Point-in-Time Historical Archives)
+
+아래 문서들은 각 시점의 감사(Audit), 리서치, 로드맵 및 마일스톤 기록으로 **당시 맥락 보존을 위해 원문을 유지**합니다. 최신 시스템 사양은 반드시 위 §1 Living Documentation을 우선 참조하십시오.
+
+- **루트 시점 보고서/계획서**: `ACCURACY_IMPROVEMENT_PLAN.md`, `IMPROVEMENT_ROADMAP.md`, `OPTIMIZATION_REPORT.md`, `ORIGINAL_REQUEST.md`, `SYSTEM_IMPROVEMENT_REPORT.md`, `system_improvement_plan_v8.md`, `system_improvement_report_v5.md`, `system_improvement_report_v6.md`, `comprehensive_return_maximization_master_report.md`
+- **Phase 벤치마크 및 감사 아카이브**: `docs/benchmark_phase*.md`, `docs/reports/*`, `docs/research/*`, `docs/improvement_report.md`, `docs/expert_review_report.md`, `docs/ux_review_report.md`, `docs/PORTFOLIO_SYSTEM_IMPROVEMENT_REPORT.md`, `docs/MULTI_FACTOR_ARCHITECTURAL_FEASIBILITY_REPORT.md`, `docs/QUANT_RETURN_ENHANCEMENT_ROADMAP_35_40.md`

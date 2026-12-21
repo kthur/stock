@@ -57,4 +57,4 @@ flowchart LR
 | **BEAR_LOW_VOL** | 0.03 | 실적 없는 단순 테마주 배제 효과 |
 | **BEAR_HIGH_VOL** | 0.02 | 고변동 하락장 노이즈 억제 |
 
-- **관련 소스 파일**: [`src/core/mq_factor.py`](file:///d:/Finance/code/stock/trading_system/src/core/mq_factor.py)
+- **관련 소스 파일**: [`src/core/mq_factor.py`](file:///d:/Finance/code/stock/src/core/mq_factor.py)

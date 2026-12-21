@@ -57,4 +57,4 @@ flowchart LR
 | **BEAR_LOW_VOL** | 0.03 | 하락장 내 기관 저가 블록 매수 지지 포착 |
 | **BEAR_HIGH_VOL** | 0.02 | 유동성 위기 국면 비중 축소 |
 
-- **관련 소스 파일**: [`src/core/hft_engine.py`](file:///d:/Finance/code/stock/trading_system/src/core/hft_engine.py)
+- **관련 소스 파일**: [`src/core/hft_engine.py`](file:///d:/Finance/code/stock/src/core/hft_engine.py)

@@ -66,4 +66,4 @@ flowchart TD
 | **BEAR_LOW_VOL** | 0.02 | 하락장 속 패시브 매수 유입 방어주 공략 |
 | **BEAR_HIGH_VOL** | 0.01 | 위기 국면 비중 축소 |
 
-- **관련 소스 파일**: [`src/core/index_rebalance.py`](file:///d:/Finance/code/stock/trading_system/src/core/index_rebalance.py)
+- **관련 소스 파일**: [`src/core/index_rebalance.py`](file:///d:/Finance/code/stock/src/core/index_rebalance.py)

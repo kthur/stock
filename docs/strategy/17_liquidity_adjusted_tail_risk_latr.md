@@ -61,4 +61,4 @@ flowchart LR
 | **BULL_HIGH_VOL** | 0.03 | 단기 급조정 종목 반등 공략 |
 | **BULL_LOW_VOL** | 0.03 | 상승장에서는 완만한 눌림목으로 작용 |
 
-- **관련 소스 파일**: [`src/core/latr_factor.py`](file:///d:/Finance/code/stock/trading_system/src/core/latr_factor.py)
+- **관련 소스 파일**: [`src/core/latr_factor.py`](file:///d:/Finance/code/stock/src/core/latr_factor.py)

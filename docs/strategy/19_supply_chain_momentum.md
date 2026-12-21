@@ -60,4 +60,4 @@ flowchart LR
 | **BEAR_LOW_VOL** | 0.02 | 전방 수요 둔화 우려 시 비중 축소 |
 | **BEAR_HIGH_VOL** | 0.01 | 거시적 하락 시 개별 공급망 효과 둔화 |
 
-- **관련 소스 파일**: [`src/core/supply_chain.py`](file:///d:/Finance/code/stock/trading_system/src/core/supply_chain.py)
+- **관련 소스 파일**: [`src/core/supply_chain.py`](file:///d:/Finance/code/stock/src/core/supply_chain.py)

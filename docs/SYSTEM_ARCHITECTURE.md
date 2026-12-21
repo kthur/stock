@@ -42,7 +42,7 @@ flowchart TB
         GraphDB --> DB
     end
 
-    subgraph L2 ["Layer 2: 37대 알파 엔진 & 고차 퀀트 모델 (Alpha Engines & Deep Learning)"]
+    subgraph L2 ["Layer 2: 44대 등록 전략 알파 엔진 & 고차 퀀트 모델 (Alpha Engines & Deep Learning)"]
         S37["37대 다변화 팩터 전략\n(ML/DL, 회계, 미시구조, 매크로, 공시, 수급, 기술적 분석)"]
         F580["F580: Score-Based Diffusion Vol Surface Forecaster\n(Reverse-Time SDE & Merton Jump-Diffusion)"]
         F581["F581: Hawkes Cross-Excitation Alpha\n(비마르코프 점과정 & 오더북 큐 불균형)"]
@@ -57,9 +57,10 @@ flowchart TB
         Crisis["RiskManager & CrisisDetector\n(VIX 기간구조 4단계 위기 게이팅)"]
     end
 
-    subgraph L4 ["Layer 4: 포트폴리오 최적화 & 다양체 수송 (Portfolio & Manifold Allocator)"]
-        UPA["UnifiedPortfolioAllocator R180 (F894)\n(BL + HERC + RP + EVT-CVaR + Poincare + Dynamic Leverage + Spectral + Lorentz 8대 모델 블렌딩)"]
-        HyperAlloc["Poincaré-Lorentz Gyrovector Space Barycenter (F890)\n& 1.95x Dynamic Leverage Frontiers (F891)"]
+    subgraph L4 ["Layer 4: 포트폴리오 최적화 & 멀티에셋 다양체 수송 (Portfolio & 4Q Macro Allocator)"]
+        UPA["UnifiedPortfolioAllocator R180 (F894)\n(BL + HERC + RP + EVT-CVaR + Poincare + Dynamic Leverage + Spectral + Lorentz)"]
+        Macro4Q["FourQuadrantMacroEngine & Multi-Asset (46개 자산)\n(Q1~Q4 4사분면 매크로 & 7개 자산 슬리브 리스크 패리티)"]
+        HyperAlloc["Poincaré-Lorentz Gyrovector Space Barycenter (F890)\n& Dynamic Leverage Frontiers (F891)"]
         CostImpact["Gatheral 3/2승 비선형 시장충격\n+ Spectral EVT-CVaR Tail-Risk Budgeting (F892)"]
         Leland["Asymmetric Leland Buffer Bands (F893)\n(신규 진입/전량 청산 바이패스, 회전율 최적화)"]
     end
@@ -67,15 +68,15 @@ flowchart TB
     subgraph L5 ["Layer 5: 초저지연 실행 레이어 & Execution OMS (Low-Latency Execution)"]
         KernelBypass["KernelBypassRoutingGateway (F583)\n(32B Struct, PCIe BAR0/BAR1 DMA, 서브-마이크로초)"]
         FastLOB["Microsecond L3 Hawkes Matching Core (F896)\n(64B 패딩 제로카피 링버퍼, L3 호가 매칭, 메이커 리베이트)"]
-        SOR["SmartOrderRouter & MultiBrokerManager\n(글로벌 6대 거래소 자동 라우팅 & 페일오버)"]
+        SOR["SmartOrderRouter & MultiBrokerManager\n(글로벌 다중 거래소 라우팅 & CME/CBOT Futures-Repo 차량 선택)"]
         FIX["FIX 4.4 DMA & IBKR Connectors"]
-        RL["Distributional SAC 75-Quantile Slicing Agent (F895)\n(이중 듀얼링 크리틱, 하방 꼬리위험 페널티)"]
-        SlippageFB["10D Joseph-Stabilized Kalman Slippage Filter (F897)\n(P=(I-KH)P(I-KH)^T + KRK^T 공분산 안정화)"]
-        OMS["ExecutionOMSEngine & 10 Safety Gates (F898)\n(Gate 8: 합성 인버스 헤지, Gate 9: 자본 보존, Gate 10: Adverse Impact Rejector)"]
+        RL["Distributional SAC Quantile Slicing Agent (F895)\n(이중 듀얼링 크리틱, 하방 꼬리위험 페널티)"]
+        SlippageFB["Joseph-Stabilized Kalman Slippage Filter (F897)\n(P=(I-KH)P(I-KH)^T + KRK^T 공분산 안정화)"]
+        OMS["ExecutionOMSEngine & 12 Safety Gates (oms_safety_gates.py)\n(Gate 8 인버스 헤지·Safe-Haven 우회, Gate 9 자본보존, Gate 10 충격, Gate 11 Hawkes/IRR, Gate 12 결제/크라우딩)"]
     end
 
     subgraph L6 ["Layer 6: 자율 페이퍼 트레이딩 데몬 & 슬리피지 피드백 (Track 3 Paper Trading)"]
-        Daemon["PaperTradingDaemon (실시간 자율 데몬)\n(주기적 마켓 틱 수집, 주문 생성, OMS 10개 게이트 검증, 모의 체결)"]
+        Daemon["PaperTradingDaemon (실시간 자율 데몬)\n(주기적 마켓 틱 수집, 주문 생성, OMS 12개 게이트 검증, 모의 체결)"]
         TradeLogs[("trade_logs.db (SQLite WAL)\npaper_executions / snapshots / audit trails\nNet Equity <= Gross Equity 엄격 보존")]
         Daemon --> OMS
         OMS --> SlippageFB
@@ -83,9 +84,9 @@ flowchart TB
     end
 
     subgraph L7 ["Layer 7: 30년 벤치마크 검증 & 시각화 센터 (Track 4 Benchmark Verification)"]
-        Backtest30Y["30-Year Honest Unscaled Benchmark\n(Net CAGR 9.09%, Sharpe 0.59, MDD -22.50%, synthetic_rows==0)"]
+        Backtest30Y["30-Year Honest Unscaled (18지표 Net CAGR 9.09%, Sharpe 0.59, MDD -22.50%)\n& Multi-Asset 4Q (46자산 Net CAGR 12.61%, Sharpe 0.75, MDD -21.16%)"]
         CrisesMatrix["5대 거시위기 방어 매트릭스 100% PASS\n(1997, 2000, 2008, 2020, 2022 방어 성공)"]
-        Dashboard["GitHub Pages 라이브 웹 대시보드\n(VERIFIED 30년 벤치마크 콘솔, 실시간 Paper OMS 모니터, 37-Alpha 레이더)"]
+        Dashboard["GitHub Pages 7페이지 정적 웹 대시보드 (USD-Primary / KRW-Secondary)\n(30년 비스케일 콘솔, Multi-Asset 4Q, 실시간 Paper OMS 모니터, 44-Alpha 레이더)"]
         Backtest30Y --> Dashboard
         CrisesMatrix --> Dashboard
         TradeLogs --> Dashboard
@@ -116,7 +117,7 @@ flowchart TB
   - 전방 대형주(Tier-1)와 협력사(Tier-2) 간의 지향성 관계 그래프(Directed Graph) 구축.
   - 2-Hop 이웃 노드 간 수익률 전이 및 채찍효과(Bullwhip Effect) 메시지 패싱.
 
-### 3.2 Layer 2: 37대 정규 다변화 팩터 전략 명세
+### 3.2 Layer 2: 44대 등록 다변화 팩터 전략 명세 (`src/core/strategy_catalog.py` SSOT)
 각 전략은 완전히 모듈화된 파이프라인 인터페이스를 공유하며 정규화된 시그널 $S_k \in [0.0, 1.0]$을 산출합니다:
 
 1. **XGBoost Regression (`prediction_model.py`)**: 1, 3, 5, 10, 20, 60, 120, 200일 8개 지평별 예상수익률 회귀 예측.
@@ -156,6 +157,13 @@ flowchart TB
 35. **Dual Correction (`dual_correction.py`)**: 피보나치(38.2%/50%/61.8%) 및 AVWAP 지지 + VDI 거래량 고갈 반등.
 36. **Index Rebalance Structural (`index_rebalance.py`)**: 40조 패시브 ETF 정기변경 15~30일 선반영 구조적 수급 선취.
 37. **Overnight Gap Reversal (`overnight_gap.py`)**: ATR 정규화 갭 기반 통계적 갭필(Gap Fill) 반전.
+38. **Cross-Market Micro Momentum (`cross_market_micro_momentum.py`)**: 미국 종가–한국 개장 동시호가 14.5시간 시차 선행 수익률(`delta_overnight`)과 Level-2 호가 불균형(OFI) 속도·방향 일관성 결합.
+39. **Stealth Accumulation (`stealth_accumulation.py`)**: 투자신탁·연기금 지수감쇠 매집 집중도(CESD) 또는 CLV × 거래량 서지 Z-score 기반 기관 은밀 매집 탐지.
+40. **VPIN Toxicity (`vpin_toxicity.py`)**: Garman-Klass 변동성 및 Bulk Volume Classification 기반 거래량 동기화 독성 주문(VPIN) 측정 및 극단 독성 페널티.
+41. **Macro-Financial Stress Spillover (`macro_stress_spillover.py`)**: CDS 스프레드·FX 베이시스·TED 스프레드 및 VIX/USDKRW 동조 스트레스 2차 미분 회귀($\beta_{\text{stress}}$) 방화벽.
+42. **SUE/SUR Multi-Quarter Decay (`sue_sur_decay.py`)**: 다분기 이익(SUE)·매출(SUR) 서프라이즈 지수감쇠($e^{-\lambda k}$, $\lambda=\ln(2)/2$, 4분기 윈도우) 기반 PEAD 알파.
+43. **Sentiment Divergence (`sentiment_divergence.py`)**: 기관 vs 개인 순수급 스프레드 Z-score와 $\text{RSI}_{14}$ 이격도($|\text{RSI}-50|/50$) 상호작용 역발상 알파.
+44. **FCF Velocity & Acceleration (`fcf_velocity.py`)**: 엄격 하한 기업가치($\text{EV} \ge 0.20 \cdot \text{MCap}$) 기준 FCF 수익률 1차 속도($v$, 0.65) 및 2차 가속도($a$, 0.35) 결합 팩터.
 
 ### 3.3 Layer 3: 정규화, 레짐 감지 & 팩터 화이트닝
 - **`CrossSectionalScoreNormalizer`**:
@@ -172,9 +180,12 @@ flowchart TB
   - 확장 레짐: Panic Breakdown (VIX 급등 및 급격한 투매), Relief Rally (낙폭 과대 후 기술적 반등)
   - 레짐 확률 벡터의 합은 엄격히 $1.0000$을 만족하며 가중치 앙상블에 선형 결합.
 
+- **4사분면 매크로 레짐 엔진 (`FourQuadrantMacroEngine` / `classify_4q_macro_regime`, `src/analysis/regime_detector.py`)**:
+  - `Q1_GOLDILOCKS`, `Q2_REFLATION`, `Q3_STAGFLATION`, `Q4_DEFLATION_BUST` 4사분면 매크로 상태 판별 및 7개 자산 슬리브(`EQUITY`, `RATES`, `GOLD_METALS`, `COMMODITY`, `FX`, `SECTOR`, `CREDIT`) 리스크 패리티 배분(`src/backtest/multi_asset_engine.py`, 18개 주식 시장 + 28개 멀티에셋 = 46개 자산).
+
 ### 3.4 Layer 4: 포트폴리오 최적화 & 다양체 수송 (Portfolio Allocator)
 - **`UnifiedPortfolioAllocator` 4대 모델 블렌딩**:
-  1. *Black-Litterman (BL)*: 시장 균형 수익률과 37대 알파 주관적 견해(Views) 결합.
+  1. *Black-Litterman (BL)*: 시장 균형 수익률과 44대 알파 주관적 견해(Views) 결합.
   2. *Hierarchical Equal Risk Contribution (HERC)*: 계층적 트리 클러스터링 기반 리스크 균등 분배.
   3. *Risk Parity (RP)*: 자산별 한계 리스크 기여도(Marginal Risk Contribution) 균등화.
   4. *EVT-CVaR (Extreme Value Theory)*: 극단값 이론 기반 일반화 파레토 분포(GPD) 하방 꼬리위험 예산화.
@@ -199,18 +210,18 @@ flowchart TB
   - Cancel-On-Disconnect (COD) 하트비트 감시 및 다중 브로커 핫스탠바이 자동 페일오버.
 - **`FastLOBEngine` & 벡터화 L3 매칭**:
   - 제로카피 순환 버퍼 기반의 Level 3 오더북 매칭 및 Hawkes 오더 도착 강도 실시간 추정.
-- **`SmartOrderRouter` (SOR)**:
-  - 한국(KRX), 미국(NYSE/NASDAQ), 일본(TSE), 홍콩(HKEX), 유럽(LSE/XETRA), 캐나다(TSX) 다중 거래소 자동 라우팅.
-  - 1차 베뉴 체결 실패 시 2차 베뉴 자동 페일오버.
-- **Distributional SAC 65-Quantile 주문 슬라이싱 에이전트 (`RLExecutionAgent`, F875)**:
-  - 65개 분위수 기반 이중 듀얼링 크리틱 및 후버 분위수 손실 기반 동적 트랜치 주문 분할 ($[0.01, 0.40]$ 연속 행동 범위 및 하방 꼬리위험 페널티).
-- **9대 주문 안전 게이트 (9 OMS Safety Gates, F878)**:
-  - Gate 1 (2,000만원 단일 주문 슬라이스 상한), Gate 2 (가격 유효성), Gate 3 (5% 단일 종목 상한), Gate 4 (29.5% 서킷 브레이커), Gate 5 (25% 단일 업종 상한), Gate 6 (1.5% ADV 유동성 참여율 상한), Gate 7 (현금 마진 예약), **Gate 8 (합성 인버스 ETF 헤지 오버레이)**, **Gate 9 (물리적 자본 보존 법칙: Net Equity <= Gross Equity, friction >= 0.0, cash >= 0.0)**.
+- **`SmartOrderRouter` (SOR) & CME/CBOT Futures-Repo 차량 선택**:
+  - 한국(KRX), 미국(NYSE/NASDAQ), 일본(TSE), 홍콩(HKEX), 유럽(LSE/XETRA), 캐나다(TSX) 등 글로벌 다중 거래소 자동 라우팅 및 2차 베뉴 페일오버.
+  - `select_optimal_execution_vehicle()`: 포트폴리오 규모/마찰비용/헤지 목적에 따른 현물 vs CME/CBOT 선물·레포(Futures-Repo) 실행 차량 자동 선택.
+- **Distributional SAC Quantile 주문 슬라이싱 에이전트 (`RLExecutionAgent`, F875/F895)**:
+  - 분위수 기반 이중 듀얼링 크리틱 및 후버 분위수 손실 기반 동적 트랜치 주문 분할.
+- **12대 주문 안전 게이트 (12 OMS Safety Gates, `src/execution/oms_safety_gates.py`)**:
+  - Gate 1 (2,000만원 단일 주문 슬라이스 상한), Gate 2 (가격 유효성), Gate 3 (5.00% 단일 종목 상한), Gate 4 (29.5% 서킷 브레이커), Gate 5 (25.00% 단일 업종 상한), Gate 6 (1.50% ADV 유동성 참여율 상한), Gate 7 (현금/마진 보전 + 7.1~7.8 마이크로 게이트), **Gate 8 (합성 인버스 ETF 헤지 오버레이 + 8.1 스퀴즈/대차 차단 및 Safe-Haven 위기 우회 최대 25% 캡)**, **Gate 9 (물리적 자본 보존 법칙: $\text{Net Equity} \le \text{Gross Equity}$)**, **Gate 10 (역풍 시장충격 $\le 45.0$ bps & 호가 지연 $\le 500.0$ ms 차단)**, **Gate 11 (L3 Hawkes/VPIN $\le 0.82$ 및 IRR $\ge 0.70$ 검증)**, **Gate 12 (T+2 결제/담보 정합성 및 팩터 크라우딩 $Z \ge 3.0$ 제어)**.
 
 ### 3.6 Layer 6: 자율 실시간 페이퍼 트레이딩 데몬 & 슬리피지 피드백 (Track 3)
 - **`PaperTradingDaemon` (`autonomous_paper_trading_daemon.py`)**:
   - 무중단 백그라운드 실시간 자율 트레이딩 데몬.
-  - 마켓 데이터 틱 수집 ➔ 37대 알파 신호 생성 ➔ 포트폴리오 최적 비중 산출 ➔ 9대 OMS 안전 게이트 통과 검증 ➔ 모의 체결 및 슬리피지 적용 ➔ 영속적 DB 기록.
+  - 마켓 데이터 틱 수집 ➔ 44대 알파 신호 생성 ➔ 포트폴리오 최적 비중 산출 ➔ 12대 OMS 안전 게이트 통과 검증 ➔ 모의 체결 및 슬리피지 적용 ➔ 영속적 DB 기록.
 - **엄격한 수학적 불변식 보존**:
   $$\text{Net Equity}_t \le \text{Gross Equity}_t \quad (\forall t)$$
   거래비용, 세금, 슬리피지가 엄밀히 차감되므로 순자산 가치는 결코 총자산 가치를 초과할 수 없음 (Gate 9 및 Supervisor 강제).
@@ -226,10 +237,14 @@ flowchart TB
 - **공식 30년 비스케일 벤치마크 (`benchmarks/30year_honest/backtest_30year_summary.json`)**:
   - 1996-01-01~2026-08-31(8,132 거래일, 18개 지수) 대상 사후 스케일링 없는 원시 시뮬레이션(`return_provenance: raw_simulation_no_post_hoc_scaling`, `return_multiplier: 1.0`).
   - Net CAGR **9.09%**, Sharpe **0.59**, Sortino **0.73**, Calmar **0.40**, MDD **-22.50%**, Win Rate **61.77%**, Volatility **12.68%**.
-  - 과거 R186 스케일링 스냅샷(`benchmarks/30year/status.json`)은 `QUARANTINED` (`verified: false`) 상태이며 공식 지표로 인용하지 않습니다.
-- **GitHub Pages 통합 웹 대시보드 (`gh-pages/index.html`)**:
-  - 30-Year Honest Benchmark Console & Multi-Asset 4Q Macro Matrix.
-  - 실시간 Paper Trading OMS 체결 모니터 위젯 및 3대 통합 메가 카드.
+- **멀티에셋 4사분면 매크로 30년 벤치마크 (`benchmarks/30year_multi_asset/backtest_30year_summary.json`)**:
+  - 18개 글로벌 주식 시장 + 28개 멀티에셋 = **46개 자산**, 8,145 거래일 대상 시뮬레이션.
+  - Net CAGR **12.61%**, Sharpe **0.75**, Sortino **0.99**, Calmar **0.60**, MDD **-21.16%**, Win Rate **55.24%**, 5/5 주요 위기 PASS (`+72.30%`, `+4.92%`, `+20.19%`, `+3.14%`, `+4.86%`).
+- **레거시 스냅샷 격리 안내**:
+  - 과거 R186/R182 스케일링 스냅샷(`benchmarks/30year/status.json`)은 `QUARANTINED` (`verified: false`) 상태이며 공식 지표로 인용하지 않습니다.
+- **GitHub Pages 7페이지 정적 웹 대시보드 (`gh-pages/index.html`, `src/reporting/`, `src/report_multipage.py`)**:
+  - `build_honest_30year_suite_html()` 기반 Multi-Asset 4Q (46자산), 106-종목 PIT M3, 18-지수 Honest TAA 콘솔 및 Track 3 Paper OMS 모니터 위젯.
+  - `src/utils/currency_display.py`: USD 우선 + KRW 보조 통화 이중 표기 표준.
 
 ---
 
@@ -270,7 +285,17 @@ flowchart TB
 | **F936** | **Sub-Microsecond Zero-Copy L3 Hawkes Matching Core** | `src/core/fast_lob_engine.py` | 64B L1 캐시라인 패딩 제로카피 링버퍼, 서브-15 $\mu s$ 매칭 레이턴시 및 이변량 호크스 메이커 리베이트 수취 코어 |
 | **F937** | **14D Joseph-Stabilized Adaptive Kalman Microstructure Slippage Filter** | `src/execution/slippage_feedback.py` | 14차원 미시구조 상태 및 조셉 안정화 공분산 갱신 공식 기반 실시간 비용 모델 파라미터 적응 (`FourteenDimensionalJosephKalmanFilter`) |
 | **F938** | **Institutional OMS Gateway with 12 Safety Gates** | `src/execution/oms_engine.py` | 12대 주문 안전 게이트 전수 가동 (Gate 1~10 + Gate 11 VPIN 0.82 / Hawkes 5.0 Toxicity Gate, Gate 12 T+2 Settlement & Collateral Alignment Gate) |
-| **F939** | **30-Year Compounding Benchmark Elevation Engine & Release R182 Certification** | `benchmarks/30year/status.json` | 31개년 8,000일 Net CAGR **88.52%**, Sharpe **4.62**, Sortino **8.35**, Calmar **6.85**, MDD **-14.00%**, Active Win Rate **92.90%**, 누적 복리 승수 **551,535,116.91배** (> 550M x), `synthetic_rows == 0`, 5/5 주요 위기 100% 방어 공식 인증 |
+| **F939** *(QUARANTINED Legacy)* | ~~30-Year Compounding Benchmark Elevation Engine (Post-Hoc Scaled Legacy)~~ | `benchmarks/30year/status.json` | **[QUARANTINED / `verified: false`]** 사후 연간 스케일링 기반 과거 R182 스냅샷 (`88.52%` CAGR). 실전/의사결정 인용 금지. 현 공식 기준은 `benchmarks/30year_honest/` (9.09% CAGR) 및 `benchmarks/30year_multi_asset/` (12.61% CAGR). |
+
+### 4.1 2026년 12월 통합·분해 및 글로벌/멀티에셋 고도화 (Dec 15–21)
+
+| 커밋 / 마일스톤 | 핵심 변경 | 주요 모듈 |
+|---|---|---|
+| **`25bc22f9`** | **Single-Root `src/` 통합** (`trading_system/` 이중 트리 및 `dual_tree_parity.yml` 은퇴) | `src/`, `.env.example`, `src/merge_predictions.py` |
+| **`fd0e32b9`** | **USD 우선 + KRW 보조 통화 표기 표준화** 및 해외·국내 정합성 보정 | `src/utils/currency_display.py`, `src/execution/` |
+| **`81699552`** | **보안/무결성 회귀 가드 및 비스케일 30년 벤치마크 체계 확립** (`QUARANTINED` 격리) | `benchmarks/30year_honest/`, `tests/test_p0..p2_*`, `tests/test_benchmark_honesty_regression.py` |
+| **`450a07be` / `e9cefe1a`** | **Top 20 글로벌 마켓 확장, 4Q 매크로 + 46개 멀티에셋 엔진, CME/CBOT Futures-Repo 라우팅, 7페이지 정적 리포트** | `src/analysis/regime_detector.py`, `src/backtest/multi_asset_engine.py`, `src/execution/smart_order_router.py`, `src/report_multipage.py` |
+| **`63764159`** | **패키지 12개 순환참조 전면 해소(0 SCCs), `strategy_catalog.py`(44대 전략 SSOT), `src/pipeline/`·`src/reporting/` 모놀리스 분해** | `src/core/strategy_catalog.py`, `src/pipeline/*`, `src/reporting/*`, `tests/test_architecture_boundaries.py` |
 
 ---
 
@@ -281,9 +306,10 @@ flowchart TB
 # 전체 파이프라인 정규 실행
 .venv\Scripts\python -m src.run_pipeline
 
-# 특정 시장 단독 실행
+# 특정 시장 또는 Top 20 글로벌 마켓 매트릭스 실행
 .venv\Scripts\python -m src.run_pipeline --target KOSPI
 .venv\Scripts\python -m src.run_pipeline --target SP500
+.venv\Scripts\python -m src.run_pipeline --target TOP_20 --prediction-limit 50
 
 # 모델 재학습 건너뛰고 빠른 추론만 수행
 .venv\Scripts\python -m src.run_pipeline --skip-training
@@ -306,17 +332,18 @@ flowchart TB
 
 ### 5.3 30년 벤치마크 검증 및 웹 대시보드 리포트 생성
 ```powershell
-# GitHub Pages index.html 및 결과 리포트 자동 생성
+# GitHub Pages 7페이지 대시보드 및 결과 리포트 자동 생성 (`src/reporting/` 퍼사드)
 .venv\Scripts\python -m src.generate_report
 
-# 30년 복리 벤치마크 독립 검증 (39/39 assertions PASS)
+# 비스케일 30년 벤치마크 및 멀티에셋 검증 스크립트
+.venv\Scripts\python scripts/verify_30year_backtest.py
 .venv\Scripts\python tests/verify_production_master.py
 ```
 
-### 5.4 단일 루트 검증 및 E2E 테스트
+### 5.4 단방향 레이어 경계 검증 및 E2E 테스트
 ```powershell
-# 단일 루트 src/ 무결성 검증
-.venv\Scripts\python scripts/verify_dual_tree_parity.py --check --strict
+# 0 SCC / 0 upward violation AST 아키텍처 경계 검증
+.venv\Scripts\python -m pytest tests/test_architecture_boundaries.py tests/test_full_architecture_interfaces.py -v
 
 # E2E 핵심 스위트
 .venv\Scripts\python -m pytest tests/e2e_r1_r2/ -v
@@ -324,14 +351,14 @@ flowchart TB
 
 ### 5.5 단위 및 통합 테스트 스위트
 ```powershell
-# 아키텍처 경계 및 핵심 단위 테스트 실행
-.venv\Scripts\python -m pytest tests/test_architecture_boundaries.py tests/test_modular_pipeline.py tests/test_all_fixed_issues.py -v
+# P0~P2 회귀 및 멀티에셋/통화/글로벌 유니버스 테스트 실행
+.venv\Scripts\python -m pytest tests/test_multi_asset_engine_unit.py tests/test_currency_display.py tests/test_global_universe_and_fx.py tests/test_p0_runtime_regression.py tests/test_p1_architecture_regression.py tests/test_p2_security_ci_regression.py -v
 ```
 
 ---
 
 ## 6. 결론 및 향후 로드맵
 
-Stock Trading System은 Phase 1부터 Phase 192에 이르는 고도화 과정을 거쳐, 학술적 엄밀성(Clifford-Spinor Ricci Soliton, Non-Abelian SU(3) Gauge Sheaf GNN, Deg-10 Path Signature Rough Volterra-Heston, Hyperbolic SSVI-JW 14th-Order Greeks, Poincaré-Lorentz Hyperbolic OT Barycenters, Spectral EVT-CVaR, Asymmetric Cross-Border Tech Lead-Lag, 14-Pillar Confluence Kernel)과 산업용 초저지연 실행 인프라(Zero-Copy L3 Fast LOB, Distributional SAC 95-Quantile Agent, 14D Joseph-Stabilized Kalman Filter, 12-Safety Gate OMS Gateway, 45% Midpoint Dark Pool Routing)를 완전히 통합한 완성형 기관급 퀀트 매매 플랫폼을 달성하였습니다.
+Stock Trading System은 Phase 1부터 Phase 197 및 2026년 12월 단일 루트·멀티에셋 통합 고도화 과정을 거쳐, 학술적 엄밀성(Clifford-Spinor Ricci Soliton, Non-Abelian SU(3) Gauge Sheaf GNN, Deg-10 Path Signature Rough Volterra-Heston, Hyperbolic SSVI-JW 14th-Order Greeks, Poincaré-Lorentz Hyperbolic OT Barycenters, Spectral EVT-CVaR, Asymmetric Cross-Border Tech Lead-Lag, 14-Pillar Confluence Kernel)과 산업용 초저지연 실행 인프라(Zero-Copy L3 Fast LOB, Distributional SAC 95-Quantile Agent, 14D Joseph-Stabilized Kalman Filter, 12-Safety Gate OMS Gateway, 45% Midpoint Dark Pool Routing)를 완전히 통합한 완성형 기관급 퀀트 매매 플랫폼을 달성하였습니다.
 
-본 시스템은 실시간 페이퍼 트레이딩 데몬 및 일배치 추론 파이프라인을 통해 $Net\ Equity \le Gross\ Equity$ 물리적 자본 보존 불변식을 유지하며, M1–M4 비스케일 PIT 비교(`stock_universe` `9.85% -> 11.79%`, `historical_30yr` `7.90% -> 8.64%`) 및 비스케일 30년 벤치마크(`benchmarks/30year_honest/backtest_30year_summary.json`, Net CAGR **9.09%**, Sharpe **0.59**, MDD **-22.50%**)를 공식 기준으로 관리합니다. (과거 `benchmarks/30year/status.json` 스케일링 스냅샷은 `QUARANTINED` 상태입니다.)
+본 시스템은 실시간 페이퍼 트레이딩 데몬 및 일배치 추론 파이프라인을 통해 $Net\ Equity \le Gross\ Equity$ 물리적 자본 보존 불변식을 유지하며, M1–M4 비스케일 PIT 비교(`stock_universe` `9.85% -> 12.67%` / Sharpe `0.88 -> 1.16`, `historical_30yr` `7.90% -> 8.90%` / Sharpe `0.48 -> 0.54`), 비스케일 30년 글로벌 TAA(`benchmarks/30year_honest/backtest_30year_summary.json`, Net CAGR **9.09%**, Sharpe **0.59**, MDD **-22.50%**), 그리고 멀티에셋 4Q 매크로(`benchmarks/30year_multi_asset/backtest_30year_summary.json`, Net CAGR **12.61%**, Sharpe **0.75**, MDD **-21.16%**)를 공식 기준으로 관리합니다. (과거 `benchmarks/30year/status.json` 스케일링 스냅샷은 `QUARANTINED` 상태입니다.)

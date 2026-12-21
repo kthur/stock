@@ -72,4 +72,4 @@ flowchart TD
 | **BEAR_LOW_VOL** | 0.01 | 하락장 내 돌파 신호 빈도 감소 |
 | **BEAR_HIGH_VOL** | 0.01 | 위기 국면 비중 축소 |
 
-- **관련 소스 파일**: [`src/core/range_expansion_breakout.py`](file:///d:/Finance/code/stock/trading_system/src/core/range_expansion_breakout.py)
+- **관련 소스 파일**: [`src/core/range_expansion_breakout.py`](file:///d:/Finance/code/stock/src/core/range_expansion_breakout.py)
