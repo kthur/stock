@@ -94,15 +94,6 @@ except ImportError:
         disengage = lambda: None
         get_kill_switch_state = lambda: {}
 
-try:
-    from src.realtime.trade_executor import TradeExecutor, ExecResult
-except ImportError:
-    try:
-        from src.realtime.trade_executor import TradeExecutor, ExecResult
-    except ImportError:
-        TradeExecutor = None
-        ExecResult = None
-
 # Live Trading Daemon (Phase 112 / Feature F531)
 from .live_trading_daemon import (
     LiveTradingDaemon,
@@ -318,8 +309,6 @@ __all__ = [
     "HawkesVPINEngine",
     "SlippageFeedbackEngine",
     "TurnoverOptimizer",
-    "TradeExecutor",
-    "ExecResult",
     "is_kill_switch_active",
     "engage",
     "disengage",

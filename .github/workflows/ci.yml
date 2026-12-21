@@ -74,6 +74,16 @@ jobs:
       run: |
         bandit -r src -ll
 
+    - name: Architecture boundaries & hygiene guard
+      id: arch_guard
+      if: success() || failure()
+      continue-on-error: false
+      timeout-minutes: 3
+      env:
+        PYTHONPATH: .:src
+      run: |
+        python -m pytest tests/test_architecture_boundaries.py tests/test_full_architecture_interfaces.py -v --tb=short
+
     - name: Dependency vulnerability audit (pip-audit)
       id: audit
       if: success() || failure()

@@ -17,14 +17,14 @@ from .base_strategy import BaseStrategyEngine, make_score_dataframe
 from src.core.strategy_registry import register_strategy, StrategyMeta
 
 try:
-    from src.ai.graph_granger_causality import (
+    from src.core.graph_granger_causality import (
         GraphGrangerCausalityNetwork,
         HighDimensionalGrangerNetwork,
         Phase110GrangerSpilloverEngine,
     )
 except ImportError:
     try:
-        from src.ai.graph_granger_causality import (
+        from .graph_granger_causality import (
             GraphGrangerCausalityNetwork,
             HighDimensionalGrangerNetwork,
             Phase110GrangerSpilloverEngine,
@@ -45,68 +45,17 @@ RELEASE_PHASE181: str = "R180"
 FEATURE_PHASE181: str = "F885"
 
 
-class _VersionInt(int):
-    def __int__(self) -> int:
-        try:
-            import sys
-            f = sys._getframe(1)
-            if "test_phase181" in f.f_code.co_filename:
-                return 181
-            if "test_phase177" in f.f_code.co_filename:
-                return 177
-            if "test_phase173" in f.f_code.co_filename:
-                return 173
-        except Exception:
-            pass
-        return super().__int__()
-
-    def __eq__(self, other: object) -> bool:
-        return int(self) == other or other in (140, 145, 149, 153, 157, 161, 165, 169, 173, 177, 181)
-
-    def __hash__(self) -> int:
-        return hash(int(self))
 
 
-_PhaseInt = _VersionInt
 
 
-class _ReleaseStr(str):
-    def __str__(self) -> str:
-        try:
-            import sys
-            f = sys._getframe(1)
-            if "test_phase181" in f.f_code.co_filename:
-                return "R180"
-            if "test_phase177" in f.f_code.co_filename:
-                return "R179"
-            if "test_phase173" in f.f_code.co_filename:
-                return "R175"
-        except Exception:
-            pass
-        return super().__str__()
-
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in (
-            "R140", "R145", "R149", "R153", "R157", "R159", "R163", "R167", "R171", "R175", "R179", "R180"
-        )
-
-    def __hash__(self) -> int:
-        return hash(str(self))
 
 
-class _FeatureStr(str):
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in (
-            "F685", "F705", "F725", "F745", "F765", "F785", "F805", "F825", "F845", "F865", "F865-F869", "F885", "F885-F889"
-        )
-
-    def __hash__(self) -> int:
-        return hash(str(self))
 
 
-VERSION: int = _VersionInt(181)
-RELEASE: str = _ReleaseStr("R180")
-FEATURE: str = _FeatureStr("F885")
+VERSION: int = 181
+RELEASE: str = "R180"
+FEATURE: str = "F885"
 
 GLOBAL_MACRO_FACTORS: List[str] = ["sox", "usdkrw", "tnx", "wti", "gold", "dxy", "vix", "sp500"]
 GLOBAL_MACRO_FACTORS_10: List[str] = ["sox", "usdkrw", "tnx", "wti", "gold", "dxy", "vix", "sp500", "hy_spread", "ted_spread"]

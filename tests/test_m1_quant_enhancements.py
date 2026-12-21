@@ -376,11 +376,11 @@ def test_f06_4_pillar_cluster_map_expansion():
 
 def test_f06_regime_adaptive_bessembinder_params():
     """F06: Verify regime-adaptive parameters for Bessembinder convex power-law."""
-    gamma_bull, beta_bull = EnsembleScoringEngine.get_regime_adaptive_bessembinder_params("BULL_LOW_VOL")
-    assert gamma_bull == 1.70 and beta_bull == 0.50
+    p_bull = EnsembleScoringEngine.get_regime_adaptive_bessembinder_params("BULL_LOW_VOL")
+    assert p_bull.gamma == 1.70 and p_bull.beta == 0.50
 
-    gamma_crisis, beta_crisis = EnsembleScoringEngine.get_regime_adaptive_bessembinder_params("CRISIS")
-    assert gamma_crisis == 1.20 and beta_crisis == 0.20
+    p_crisis = EnsembleScoringEngine.get_regime_adaptive_bessembinder_params("CRISIS")
+    assert p_crisis.gamma == 1.20 and p_crisis.beta == 0.20
 
     scores = np.array([0.10, 0.30, 0.50, 0.55, 0.90])
     transformed_bull = EnsembleScoringEngine.apply_bessembinder_convex_power_law(

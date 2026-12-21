@@ -10,10 +10,7 @@ from __future__ import annotations
 import sys
 from typing import Any, Dict, Optional
 
-from src.execution.leland_buffer_bands import (
-    _FeatureStr,
-    _ReleaseStr,
-    _VersionInt,
+from src.risk.leland_buffer_bands import (
     LelandBufferConfig,
     LelandExecutionOutput,
     AsymmetricLelandTurnoverOptimizer,
@@ -27,14 +24,14 @@ from src.execution.leland_buffer_bands import (
     is_zero_bypass_eligible as _base_is_zero_bypass_eligible,
 )
 
-from src.execution.turnover_optimizer import (
+from src.risk.turnover_optimizer import (
     TurnoverOptimizer,
     LelandTurnoverOptimizer,
 )
 
-VERSION: int = _VersionInt(182)
-RELEASE: str = _ReleaseStr("R180")
-FEATURE: str = _FeatureStr("F893")
+VERSION: int = 182
+RELEASE: str = "R180"
+FEATURE: str = "F893"
 
 VERSION_PHASE182: int = 182
 RELEASE_PHASE182: str = "R180"
@@ -104,13 +101,6 @@ AsymmetricLelandBandsEnginePhase182 = AsymmetricLelandTurnoverOptimizer
 LelandNoTradeBandsEngine = AsymmetricLelandTurnoverOptimizer
 
 # sys.modules registration
-sys.modules[f"{__name__}.AsymmetricLelandTurnoverOptimizer"] = AsymmetricLelandTurnoverOptimizer
-sys.modules[f"{__name__}.AsymmetricLelandTurnoverOptimizerPhase182"] = AsymmetricLelandTurnoverOptimizer
-sys.modules[f"{__name__}.Phase182AsymmetricLelandOptimizer"] = AsymmetricLelandTurnoverOptimizer
-sys.modules[f"{__name__}.F893AsymmetricLelandOptimizer"] = AsymmetricLelandTurnoverOptimizer
-sys.modules[f"{__name__}.TurnoverOptimizerPhase182"] = AsymmetricLelandTurnoverOptimizer
-sys.modules[f"{__name__}.AsymmetricLelandBandsEngine"] = AsymmetricLelandTurnoverOptimizer
-sys.modules[f"{__name__}.LelandNoTradeBandsEngine"] = AsymmetricLelandTurnoverOptimizer
 
 __all__ = [
     "VERSION",

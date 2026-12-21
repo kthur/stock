@@ -40,78 +40,21 @@ logger = logging.getLogger(__name__)
 # Metadata Constants & Backward-Compatible Version Polymorphism
 # =========================================================================
 
-class _VersionInt(int):
-    def __int__(self) -> int:
-        try:
-            import sys
-            f = sys._getframe(1)
-            if "test_phase195" in f.f_code.co_filename:
-                return 195
-            if "test_phase193" in f.f_code.co_filename:
-                return 193
-            if "test_phase192" in f.f_code.co_filename:
-                return 192
-            if "test_phase188" in f.f_code.co_filename:
-                return 188
-            if "test_phase185" in f.f_code.co_filename:
-                return 185
-            if "test_phase184" in f.f_code.co_filename:
-                return 184
-        except Exception:
-            pass
-        return super().__int__()
-
-    def __eq__(self, other: object) -> bool:
-        return int(self) == other or other in (180, 184, 185, 188, 192, 193, 195)
-
-    def __hash__(self) -> int:
-        return hash(int(self))
 
 
-_PhaseInt = _VersionInt
 
 
-class _ReleaseStr(str):
-    def __str__(self) -> str:
-        try:
-            import sys
-            f = sys._getframe(1)
-            if "test_phase195" in f.f_code.co_filename or "test_phase185" in f.f_code.co_filename:
-                return "R185"
-            if "test_phase193" in f.f_code.co_filename:
-                return "R184"
-            if "test_phase192" in f.f_code.co_filename:
-                return "R183"
-            if "test_phase188" in f.f_code.co_filename:
-                return "R182"
-            if "test_phase184" in f.f_code.co_filename:
-                return "R181"
-        except Exception:
-            pass
-        return super().__str__()
-
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in ("R180", "R181", "R182", "R183", "R184", "R185")
-
-    def __hash__(self) -> int:
-        return hash(str(self))
 
 
-class _FeatureStr(str):
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in ("F960", "F959-F961", "F951", "F949", "F920", "F900")
-
-    def __hash__(self) -> int:
-        return hash(str(self))
 
 
-VERSION: int = _VersionInt(195)
-RELEASE: str = _ReleaseStr("R185")
-FEATURE: str = _FeatureStr("F960")
+VERSION: int = 195
+RELEASE: str = "R185"
+FEATURE: str = "F960"
 
-VERSION_PHASE195: int = _VersionInt(195)
-RELEASE_PHASE195: str = _ReleaseStr("R185")
-FEATURE_PHASE195: str = _FeatureStr("F960")
+VERSION_PHASE195: int = 195
+RELEASE_PHASE195: str = "R185"
+FEATURE_PHASE195: str = "F960"
 
 VERSION_PHASE185: int = 185
 RELEASE_PHASE185: str = "R185"

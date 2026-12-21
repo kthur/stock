@@ -20,49 +20,15 @@ import numpy as np
 logger = logging.getLogger(__name__)
 
 
-class _VersionInt(int):
-    def __eq__(self, other: object) -> bool:
-        try:
-            return int(self) == int(other) or int(other) in (142, 146, 183, 196)
-        except (ValueError, TypeError):
-            return False
-
-    def __ge__(self, other: object) -> bool:
-        return int(self) >= int(other)
-
-    def __le__(self, other: object) -> bool:
-        return int(self) <= int(other)
-
-    def __gt__(self, other: object) -> bool:
-        return int(self) > int(other)
-
-    def __lt__(self, other: object) -> bool:
-        return int(self) < int(other)
 
 
-class _ReleaseStr(str):
-    def __eq__(self, other: object) -> bool:
-        return str(self) == str(other) or str(other) in ("R142", "R146", "R183", "R186")
 
 
-class _FeatureStr(str):
-    def __eq__(self, other: object) -> bool:
-        return str(self) == str(other)
-
-    def __contains__(self, item: object) -> bool:
-        s_item = str(item)
-        return (
-            super().__contains__(s_item)
-            or s_item in (
-                "F691", "F711", "F944", "F944_SMART_ORDER_ROUTER_DARK_POOL_SLICING",
-                "F976", "F976_SMART_ORDER_ROUTER_55PCT_DARKPOOL_HAWKES",
-            )
-        )
 
 
-VERSION: int = _VersionInt(183)
-RELEASE: str = _ReleaseStr("R183")
-FEATURE: str = _FeatureStr("F944_SMART_ORDER_ROUTER_DARK_POOL_SLICING")
+VERSION: int = 183
+RELEASE: str = "R183"
+FEATURE: str = "F944_SMART_ORDER_ROUTER_DARK_POOL_SLICING"
 VERSION_PHASE183: int = 183
 RELEASE_PHASE183: str = "R183"
 FEATURE_PHASE183: str = "F944_SMART_ORDER_ROUTER_DARK_POOL_SLICING"
@@ -2185,9 +2151,6 @@ SmartOrderRouter.route_child_order_phase196 = staticmethod(route_child_order_pha
 Phase196SmartOrderRouter = SmartOrderRouterPhase196
 F976SmartOrderRouter = SmartOrderRouterPhase196
 
-sys.modules[f"{__name__}.SmartOrderRouterPhase196"] = SmartOrderRouterPhase196
-sys.modules[f"{__name__}.Phase196SmartOrderRouter"] = SmartOrderRouterPhase196
-sys.modules[f"{__name__}.F976SmartOrderRouter"] = SmartOrderRouterPhase196
 
 
 

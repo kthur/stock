@@ -36,58 +36,15 @@ from typing import Any, Callable, Deque, Dict, List, Optional, Tuple, Union
 logger = logging.getLogger(__name__)
 
 # Module Metadata
-class _VersionInt(int):
-    def __new__(cls, val=166):
-        return super().__new__(cls, val)
-
-    def __int__(self) -> int:
-        return 166
-
-    def __eq__(self, other: object) -> bool:
-        try:
-            return int(self) == int(other) or int(other) in (115, 142, 146, 150, 154, 158, 162, 166)
-        except (ValueError, TypeError):
-            return False
-
-    def __ge__(self, other: object) -> bool:
-        return 166 >= int(other)
-
-    def __le__(self, other: object) -> bool:
-        return 115 <= int(other)
-
-    def __gt__(self, other: object) -> bool:
-        return 166 > int(other)
-
-    def __lt__(self, other: object) -> bool:
-        return 115 < int(other)
 
 
-class _ReleaseStr(str):
-    def __eq__(self, other: object) -> bool:
-        return str(self) == str(other) or str(other) in ("R131", "R142", "R146", "R150", "R154", "R155", "R158", "R159", "R163", "R167")
 
 
-class _FeatureStr(str):
-    def __eq__(self, other: object) -> bool:
-        return str(self) == str(other) or str(other) in (
-            "F548", "F774", "F794", "F794_ZERO_COPY_LOCKLESS_EXECUTION_GATEWAY",
-            "F814", "F814_LOCK_FREE_ATOMIC_OMS_GATEWAY",
-        )
-
-    def __contains__(self, item: object) -> bool:
-        s_item = str(item)
-        return (
-            super().__contains__(s_item)
-            or s_item in (
-                "F548", "F774", "F794", "F794_ZERO_COPY_LOCKLESS_EXECUTION_GATEWAY",
-                "F814", "F814_LOCK_FREE_ATOMIC_OMS_GATEWAY",
-            )
-        )
 
 
-VERSION: int = _VersionInt(166)
-RELEASE: str = _ReleaseStr("R167")
-FEATURE: str = _FeatureStr("F814_LOCK_FREE_ATOMIC_OMS_GATEWAY")
+VERSION: int = 166
+RELEASE: str = "R167"
+FEATURE: str = "F814_LOCK_FREE_ATOMIC_OMS_GATEWAY"
 
 VERSION_PHASE162: int = 162
 RELEASE_PHASE162: str = "R163"

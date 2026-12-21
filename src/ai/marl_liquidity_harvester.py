@@ -1254,8 +1254,3 @@ HarvesterResult = HarvesterQuoteResult
 NettingResult = InternalNettingResult
 LiquidityHarvestingResult = HarvesterQuoteResult
 
-_curr_mod = sys.modules[__name__]
-if "src.ai.marl_liquidity_harvester" not in sys.modules:
-    sys.modules["src.ai.marl_liquidity_harvester"] = _curr_mod
-if "src.ai.marl_liquidity_harvester" not in sys.modules:
-    sys.modules["src.ai.marl_liquidity_harvester"] = _curr_mod

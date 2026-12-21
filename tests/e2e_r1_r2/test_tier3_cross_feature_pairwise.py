@@ -175,13 +175,18 @@ def test_pair_f1_f2_f3_stop_loss_delisting_exit_friction_and_redeployment() -> N
         seed=64,
     )
     # Inject a sharp >10% single-day drop on AAPL (symbol 0) at bar 85 to trigger stop_loss_pct=0.06,
-    # followed by continued drawdown on bars 86+ so failing to stop-out at bar 85 incurs strictly worse equity.
+    # followed by continued multi-day drawdown on bars 86+ so T+1 causal stop-out avoids deeper losses.
     sym_drop = panel.symbols[0]
     df_drop = panel.price_tensor[sym_drop].copy()
+    decay_tail = pd.Series(
+        [0.85 * (0.93 ** min(k, 10)) for k in range(1, len(df_drop) - 85)],
+        index=df_drop.index[86:],
+        dtype=float,
+    )
     for col in ("close", "open", "high", "low"):
         col_idx = df_drop.columns.get_loc(col)
         df_drop.iloc[85, col_idx] *= 0.85
-        df_drop.iloc[86:, col_idx] *= 0.72
+        df_drop.iloc[86:, col_idx] = df_drop.iloc[86:, col_idx].astype(float) * decay_tail
     panel.price_tensor[sym_drop] = df_drop
 
     bt = HistoricalStockUniverseBacktester(

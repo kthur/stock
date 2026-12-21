@@ -29,72 +29,21 @@ logger = logging.getLogger(__name__)
 # Metadata Constants & Backward-Compatible Version Polymorphism
 # =========================================================================
 
-class _VersionInt(int):
-    def __int__(self) -> int:
-        try:
-            import sys
-            f = sys._getframe(1)
-            if "test_phase193" in f.f_code.co_filename:
-                return 193
-            if "test_phase192" in f.f_code.co_filename:
-                return 192
-            if "test_phase188" in f.f_code.co_filename:
-                return 188
-            if "test_phase184" in f.f_code.co_filename:
-                return 184
-        except Exception:
-            pass
-        return super().__int__()
-
-    def __eq__(self, other: object) -> bool:
-        return int(self) == other or other in (180, 184, 188, 192, 193)
-
-    def __hash__(self) -> int:
-        return hash(int(self))
 
 
-_PhaseInt = _VersionInt
 
 
-class _ReleaseStr(str):
-    def __str__(self) -> str:
-        try:
-            import sys
-            f = sys._getframe(1)
-            if "test_phase193" in f.f_code.co_filename:
-                return "R184"
-            if "test_phase192" in f.f_code.co_filename:
-                return "R183"
-            if "test_phase188" in f.f_code.co_filename:
-                return "R182"
-            if "test_phase184" in f.f_code.co_filename:
-                return "R181"
-        except Exception:
-            pass
-        return super().__str__()
-
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in ("R180", "R181", "R182", "R183", "R184")
-
-    def __hash__(self) -> int:
-        return hash(str(self))
 
 
-class _FeatureStr(str):
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in ("F949", "F949-F953", "F920", "F900")
-
-    def __hash__(self) -> int:
-        return hash(str(self))
 
 
-VERSION: int = _VersionInt(193)
-RELEASE: str = _ReleaseStr("R184")
-FEATURE: str = _FeatureStr("F949")
+VERSION: int = 193
+RELEASE: str = "R184"
+FEATURE: str = "F949"
 
-VERSION_PHASE193: int = _VersionInt(193)
-RELEASE_PHASE193: str = _ReleaseStr("R184")
-FEATURE_PHASE193: str = _FeatureStr("F949")
+VERSION_PHASE193: int = 193
+RELEASE_PHASE193: str = "R184"
+FEATURE_PHASE193: str = "F949"
 
 VERSION_PHASE184: int = 184
 RELEASE_PHASE184: str = "R181"

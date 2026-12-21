@@ -130,8 +130,8 @@ class TradeExecutor:
         try:
             from src.execution.oms_engine import ExecutionOMSEngine
             p_val = ExecutionOMSEngine.round_to_tick_size(p_val, market=mkt_upper if mkt_upper else ("KOSPI" if is_krx else "US"))
-        except Exception:
-            pass
+        except Exception as _tick_err:
+            logger.debug(f"[TradeExecutor] Tick rounding skipped for {symbol}: {_tick_err}")
 
         # RiskManager Pre-Trade Gate check
         if risk_manager is not None:

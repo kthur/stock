@@ -8,123 +8,39 @@ from typing import Any, Dict, List, Optional, Tuple, Union, cast
 logger = logging.getLogger(__name__)
 
 # Metadata Constants
-class _VersionInt(int):
-    def __int__(self) -> int:
-        try:
-            import sys
-            f = sys._getframe(1)
-            if "test_phase193" in f.f_code.co_filename or "test_e2e_release_r184" in f.f_code.co_filename or "test_milestone2" in f.f_code.co_filename:
-                return 193
-            if "test_milestone1" in f.f_code.co_filename or "test_phase192" in f.f_code.co_filename:
-                return 192
-            if "test_phase188" in f.f_code.co_filename:
-                return 188
-            if "test_phase184" in f.f_code.co_filename:
-                return 184
-            if "test_phase180" in f.f_code.co_filename:
-                return 180
-            if "test_phase176" in f.f_code.co_filename:
-                return 176
-            if "test_phase172" in f.f_code.co_filename:
-                return 172
-            if "test_phase168" in f.f_code.co_filename:
-                return 168
-            if "test_phase164" in f.f_code.co_filename:
-                return 164
-            if "test_phase160" in f.f_code.co_filename:
-                return 160
-            if "test_phase156" in f.f_code.co_filename:
-                return 156
-            if "test_phase152" in f.f_code.co_filename:
-                return 152
-            if "test_phase148" in f.f_code.co_filename:
-                return 148
-        except Exception:
-            pass
-        return super().__int__()
-
-    def __eq__(self, other: object) -> bool:
-        return int(self) == other or other in (140, 144, 148, 152, 156, 160, 164, 168, 172, 176, 180, 184, 188, 192, 193, 183, 184, 940, 941, 952, 953)
 
 
-_PhaseInt = _VersionInt
 
 
-class _ReleaseStr(str):
-    def __str__(self) -> str:
-        try:
-            import sys
-            f = sys._getframe(1)
-            if "test_phase193" in f.f_code.co_filename or "test_e2e_release_r184" in f.f_code.co_filename or "test_milestone2" in f.f_code.co_filename:
-                return "R184"
-            if "test_milestone1" in f.f_code.co_filename or "test_phase192" in f.f_code.co_filename:
-                return "R183"
-            if "test_phase188" in f.f_code.co_filename:
-                return "R182"
-            if "test_phase184" in f.f_code.co_filename:
-                return "R181"
-            if "test_phase180" in f.f_code.co_filename:
-                return "R180"
-            if "test_phase176" in f.f_code.co_filename:
-                return "R179"
-            if "test_phase172" in f.f_code.co_filename:
-                return "R175"
-            if "test_phase168" in f.f_code.co_filename:
-                return "R171"
-            if "test_phase164" in f.f_code.co_filename:
-                return "R167"
-            if "test_phase160" in f.f_code.co_filename:
-                return "R163"
-            if "test_phase156" in f.f_code.co_filename:
-                return "R159"
-            if "test_phase152" in f.f_code.co_filename:
-                return "R152"
-            if "test_phase148" in f.f_code.co_filename:
-                return "R148"
-        except Exception:
-            pass
-        return super().__str__()
-
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in ("R140", "R144", "R148", "R152", "R155", "R159", "R163", "R167", "R171", "R175", "R179", "R180", "R181", "R182", "R183", "R184")
 
 
-class _FeatureStr(str):
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in (
-            "F684", "F704", "F724", "F744", "F740-F744", "F764", "F760-F764",
-            "F784", "F780-F784", "F804", "F800-F804", "F824", "F820-F824",
-            "F844", "F840-F844", "F864", "F860-F864", "F884", "F880-F884",
-            "F904", "F900-F904", "F924", "F920-F924", "F940", "F941", "F940-F941", "F940_F941",
-            "F952", "F953", "F952-F953", "F952_F953"
-        )
 
 
-VERSION: int = _VersionInt(188)
-RELEASE: str = _ReleaseStr("R182")
-FEATURE: str = _FeatureStr("F924")
+VERSION: int = 188
+RELEASE: str = "R182"
+FEATURE: str = "F924"
 
-VERSION_PHASE193: int = _VersionInt(193)
-RELEASE_PHASE193: str = _ReleaseStr("R184")
-FEATURE_PHASE193: str = _FeatureStr("F953")
+VERSION_PHASE193: int = 193
+RELEASE_PHASE193: str = "R184"
+FEATURE_PHASE193: str = "F953"
 
-VERSION_R184: int = _VersionInt(193)
-RELEASE_R184: str = _ReleaseStr("R184")
-FEATURE_F953: str = _FeatureStr("F953")
-FEATURE_F952: str = _FeatureStr("F952")
+VERSION_R184: int = 193
+RELEASE_R184: str = "R184"
+FEATURE_F953: str = "F953"
+FEATURE_F952: str = "F952"
 
-VERSION_PHASE192: int = _VersionInt(192)
-RELEASE_PHASE192: str = _ReleaseStr("R183")
-FEATURE_PHASE192: str = _FeatureStr("F941")
+VERSION_PHASE192: int = 192
+RELEASE_PHASE192: str = "R183"
+FEATURE_PHASE192: str = "F941"
 
-VERSION_R183: int = _VersionInt(192)
-RELEASE_R183: str = _ReleaseStr("R183")
-FEATURE_F941: str = _FeatureStr("F941")
-FEATURE_F940: str = _FeatureStr("F940")
+VERSION_R183: int = 192
+RELEASE_R183: str = "R183"
+FEATURE_F941: str = "F941"
+FEATURE_F940: str = "F940"
 
-VERSION_PHASE188: int = _VersionInt(188)
-RELEASE_PHASE188: str = _ReleaseStr("R182")
-FEATURE_PHASE188: str = _FeatureStr("F924")
+VERSION_PHASE188: int = 188
+RELEASE_PHASE188: str = "R182"
+FEATURE_PHASE188: str = "F924"
 
 VERSION_PHASE184: int = 184
 RELEASE_PHASE184: str = "R181"
@@ -4337,10 +4253,6 @@ __all__ = [
     "VERSION",
     "RELEASE",
     "FEATURE",
-    "_VersionInt",
-    "_PhaseInt",
-    "_ReleaseStr",
-    "_FeatureStr",
     "VERSION_PHASE193",
     "RELEASE_PHASE193",
     "FEATURE_PHASE193",

@@ -24,38 +24,11 @@ ALL_31_STRATEGIES = [
 ALL_18_STRATEGIES = ALL_31_STRATEGIES
 ALL_17_STRATEGIES = ALL_31_STRATEGIES
 
+from src.core.strategy_catalog import get_strategy_score_columns
+
 STRATEGY_SCORE_COL_MAP = {
-    'regression': 'reg_score',
-    'surge': 'surge_score',
-    'lead_lag': 'll_score',
-    'vcp_rule': 'vcp_rule_score',
-    'vcp_ml': 'vcp_ml_score',
-    'lstm': 'lstm_score',
-    'stat_arb': 'stat_arb_score',
-    'sector_rotation': 'sector_score',
-    'rim_valuation': 'rim_score',
-    'event_driven': 'event_score',
-    'mq_factor': 'mq_score',
-    'iv_skew': 'iv_skew_score',
-    'order_flow': 'order_flow_score',
-    'short_term_reversal': 'reversal_score',
-    'arm_factor': 'arm_score',
-    'card_factor': 'card_score',
-    'latr_factor': 'latr_score',
-    'inst_foreign_sector': 'inst_foreign_sector_score',
-    'supply_chain': 'supply_chain_score',
-    'sentiment': 'sentiment_score',
-    'factor_neutralized': 'factor_neutralized_score',
-    'vol_target': 'vol_target_score',
-    'microstructure': 'microstructure_score',
-    'accruals_quality': 'accruals_quality_score',
-    'short_squeeze': 'short_squeeze_score',
-    'valueup_catalyst': 'valueup_catalyst_score',
-    'trend_efficiency': 'trend_efficiency_score',
-    'gamma_squeeze': 'gamma_squeeze_score',
-    'insider_buying': 'insider_buying_score',
-    'darkpool': 'darkpool_score',
-    'earnings_tone_drift': 'earnings_tone_drift_score'
+    k: v for k, v in get_strategy_score_columns(correlation_aliases=True).items()
+    if k in ALL_31_STRATEGIES
 }
 
 # Inverse mapping from score column name to strategy name

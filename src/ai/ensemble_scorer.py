@@ -11,24 +11,25 @@ except ImportError:
 
 from .meta_ensemble_learner import MetaEnsembleLearner
 from .correlation_monitor import StrategyCorrelationMonitor
-from .factor_suppression import (
-    RegimeFactorSuppressionEngine,
-    apply_quintic_hyperbolic_deadband,
-    apply_decic_hyperbolic_deadband,
-    apply_dodecagonal_hyperbolic_deadband,
-    apply_asymmetric_wavelet_deadband
-)
+from .factor_suppression import RegimeFactorSuppressionEngine
 from .factor_orthogonalizer import FactorOrthogonalizerEngine
 from .score_normalizer import CrossSectionalScoreNormalizer
 try:
-    from src.analysis.dsr_validator import DSRValidator
+    from src.core.dsr_validator import DSRValidator
 except ImportError:
     DSRValidator = None
 
-try:
-    from src.pipeline.strategy_executor import AlphaStrategyExecutor
-except ImportError:
-    AlphaStrategyExecutor = None
+from src.core.strategy_catalog import (
+    REVERSAL_STRATEGY_NAMES as _CATALOG_REVERSAL_STRATEGIES,
+    REGIME_PI_STATIONARY as _CATALOG_PI_STATIONARY,
+    STRATEGY_ALPHA_ELASTICITY_CLASSES as _CATALOG_ELASTICITY_CLASSES,
+    STRATEGY_ALPHA_HALF_LIVES as _CATALOG_HALF_LIVES,
+    TREND_STRATEGY_NAMES as _CATALOG_TREND_STRATEGIES,
+    compute_single_regime_alpha_half_lives,
+    get_alpha_horizon_tiers,
+    get_factor_consolidation_specs,
+    get_regime_adaptive_alpha_half_lives,
+)
 
 try:
     from ..config import MARKET_COST_REGISTRY as _CONFIG_MARKET_COST_REGISTRY
@@ -63,6979 +64,231 @@ except ImportError:
         modulate_macro_factor_weights = None
 
 try:
-    from .graph_granger_causality import (
+    from src.core.graph_granger_causality import (
         GraphGrangerCausalityNetwork,
         HighDimensionalGrangerNetwork,
         Phase110GrangerSpilloverEngine,
     )
 except ImportError:
-    try:
-        from src.ai.graph_granger_causality import (
-            GraphGrangerCausalityNetwork,
-            HighDimensionalGrangerNetwork,
-            Phase110GrangerSpilloverEngine,
-        )
-    except ImportError:
-        GraphGrangerCausalityNetwork = None
-        HighDimensionalGrangerNetwork = None
-        Phase110GrangerSpilloverEngine = None
-
-
-# =========================================================================
-# PHASE 62: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER-DRINFELD HIGHER HOMOLOGY 12 COUPLER
-# =========================================================================
-# PHASE 102 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v109 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_sexcentoduotrigesimal_hyperbolic_deadband,
-        apply_sexcentoduotrigesimal_deadband,
-        apply_hexacosiatriacontadigonal_hyperbolic_deadband,
-        apply_hexacosiatriacontadigonal_deadband,
-        sexcentoduotrigesimal_deadband,
-        sexcentoduotrigesimal_hyperbolic_deadband,
-        hexacosiatriacontadigonal_deadband,
-        hexacosiatriacontadigonal_hyperbolic_deadband,
-        compute_phase103_deadband,
-        apply_phase103_deadband,
-        phase103_deadband,
-        apply_632nd_order_hyperbolic_deadband,
-        apply_632nd_deadband,
-        apply_632_deadband,
-        apply_hyperbolic_deadband_v103,
-        suppress_factor_noise_hyperbolic_v103,
-        apply_sexcentoduotrigesimal_hyperbolic_deadband_v103,
-        apply_sexcentoduotrigesihedral_hyperbolic_deadband,
-        apply_sexcentoduotrigesimal_dihedral_hyperbolic_deadband,
-        apply_sexcentoduotrigesimal_suppression,
-        REGIME_GAMMA_TOP_V103,
-        get_regime_adaptive_gamma_top_v103,
-        get_regime_adaptive_gamma_top_phase103,
-        get_gamma_top_v103,
-        regime_adaptive_gamma_top_v103,
-        get_phase103_gamma_top,
-        phase103_gamma_top,
-        get_gamma_top_phase103,
-        adaptive_gamma_top_v103,
-        compute_phase103_hyperconvex_rank_modulation,
-        compute_137th_order_hyperconvex_rank_modulation,
-        compute_phase103_rank_warping,
-        compute_phase103_rank_modulation,
-        phase103_rank_modulation,
-        phase103_hyperconvex_rank_modulation,
-        apply_phase103_rank_modulation,
-        apply_hyper_convex_rank_modulation_v103,
-        apply_137th_order_hyper_convex_rank_modulation,
-        FERI_v103,
-        feri_v103,
-        f_out_103,
-        apply_sexcentotetravigesimal_hyperbolic_deadband,
-        apply_sexcentotetravigesimal_deadband,
-        apply_hexacosiatetravigesimal_hyperbolic_deadband,
-        apply_hexacosiatetravigesimal_deadband,
-        sexcentotetravigesimal_deadband,
-        sexcentotetravigesimal_hyperbolic_deadband,
-        hexacosiatetravigesimal_deadband,
-        hexacosiatetravigesimal_hyperbolic_deadband,
-        compute_phase102_deadband,
-        apply_phase102_deadband,
-        phase102_deadband,
-        apply_624th_order_hyperbolic_deadband,
-        apply_624th_deadband,
-        apply_624_deadband,
-        apply_hyperbolic_deadband_v102,
-        suppress_factor_noise_hyperbolic_v102,
-        apply_sexcentotetravigesimal_hyperbolic_deadband_v102,
-        apply_sexcentotetravigesihedral_hyperbolic_deadband,
-        apply_sexcentotetravigesimal_dihedral_hyperbolic_deadband,
-        apply_sexcentotetravigesimal_suppression,
-        REGIME_GAMMA_TOP_V102,
-        get_regime_adaptive_gamma_top_v102,
-        get_regime_adaptive_gamma_top_phase102,
-        get_gamma_top_v102,
-        regime_adaptive_gamma_top_v102,
-        get_phase102_gamma_top,
-        phase102_gamma_top,
-        get_gamma_top_phase102,
-        adaptive_gamma_top_v102,
-        compute_phase102_hyperconvex_rank_modulation,
-        compute_135th_order_hyperconvex_rank_modulation,
-        compute_phase102_rank_warping,
-        compute_phase102_rank_modulation,
-        phase102_rank_modulation,
-        phase102_hyperconvex_rank_modulation,
-        apply_phase102_rank_modulation,
-        apply_hyper_convex_rank_modulation_v102,
-        apply_135th_order_hyper_convex_rank_modulation,
-        FERI_v102,
-        feri_v102,
-        f_out_102,
-    )
-except ImportError:
-    def apply_sexcentoduotrigesimal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 632.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        is_series = isinstance(scores_centered, pd.Series)
-        is_scalar = np.isscalar(scores_centered)
-        if is_scalar and abs(float(scores_centered)) <= 0.0003:
-            return 0.0
-        z = np.asarray(scores_centered, dtype=np.float64)
-        d_pos = max(float(delta_noise), 1e-6)
-        d_neg = max(float(delta_neg if delta_neg is not None else delta_noise * (14.0 / 15.0)), 1e-6)
-        a_pos = float(alpha_pos)
-        a_neg = float(alpha_neg if alpha_neg is not None else alpha_pos + 2.0)
-        delta_eff = np.where(z >= 0.0, d_pos, d_neg)
-        alpha_eff = np.where(z >= 0.0, a_pos, a_neg)
-        safe_alpha = np.maximum(alpha_eff, 1e-6)
-        ratio_cap = np.where(safe_alpha > 0.0, np.power(50.0, 1.0 / safe_alpha), 50.0)
-        ratio = np.clip(np.abs(z) / delta_eff, 0.0, ratio_cap)
-        u = np.clip(np.power(ratio, alpha_eff), 0.0, 50.0)
-        res = z * np.tanh(u)
-        res = np.where(np.abs(z) <= 0.0003, 0.0, res)
-        if is_scalar:
-            return float(res)
-        return pd.Series(res, index=scores_centered.index) if is_series else res
-
-    apply_sexcentoduotrigesimal_deadband = apply_sexcentoduotrigesimal_hyperbolic_deadband
-    apply_hexacosiatriacontadigonal_hyperbolic_deadband = apply_sexcentoduotrigesimal_hyperbolic_deadband
-    apply_hexacosiatriacontadigonal_deadband = apply_sexcentoduotrigesimal_hyperbolic_deadband
-    sexcentoduotrigesimal_deadband = apply_sexcentoduotrigesimal_hyperbolic_deadband
-    sexcentoduotrigesimal_hyperbolic_deadband = apply_sexcentoduotrigesimal_hyperbolic_deadband
-    hexacosiatriacontadigonal_deadband = apply_sexcentoduotrigesimal_hyperbolic_deadband
-    hexacosiatriacontadigonal_hyperbolic_deadband = apply_sexcentoduotrigesimal_hyperbolic_deadband
-    compute_phase103_deadband = apply_sexcentoduotrigesimal_hyperbolic_deadband
-    apply_phase103_deadband = apply_sexcentoduotrigesimal_hyperbolic_deadband
-    phase103_deadband = apply_sexcentoduotrigesimal_hyperbolic_deadband
-    apply_632nd_order_hyperbolic_deadband = apply_sexcentoduotrigesimal_hyperbolic_deadband
-    apply_632nd_deadband = apply_sexcentoduotrigesimal_hyperbolic_deadband
-    apply_632_deadband = apply_sexcentoduotrigesimal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v103 = apply_sexcentoduotrigesimal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v103 = apply_sexcentoduotrigesimal_hyperbolic_deadband
-    apply_sexcentoduotrigesimal_hyperbolic_deadband_v103 = apply_sexcentoduotrigesimal_hyperbolic_deadband
-    apply_sexcentoduotrigesihedral_hyperbolic_deadband = apply_sexcentoduotrigesimal_hyperbolic_deadband
-    apply_sexcentoduotrigesimal_dihedral_hyperbolic_deadband = apply_sexcentoduotrigesimal_hyperbolic_deadband
-    apply_sexcentoduotrigesimal_suppression = apply_sexcentoduotrigesimal_hyperbolic_deadband
-
-    REGIME_GAMMA_TOP_V103 = {
-        'BULL_LOW_VOL': 41.00,
-        'BULL_HIGH_VOL': 35.40,
-        'SIDEWAYS': 27.90,
-        'SIDEWAYS_LOW_VOL': 27.90,
-        'SIDEWAYS_HIGH_VOL': 21.20,
-        'BEAR': 14.80,
-        'BEAR_LOW_VOL': 14.80,
-        'BEAR_HIGH_VOL': 8.20,
-        'PANIC': 2.35,
-        'CRISIS': 2.35,
-        'RECOVERY': 35.40,
-        '2': 41.00,
-        '1': 27.90,
-        '0': 14.80,
-        'UNKNOWN': 41.00,
-    }
-
-    def get_regime_adaptive_gamma_top_v103(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        if isinstance(regime, (int, float)):
-            regime_str = str(int(regime))
-        else:
-            regime_str = str(regime).upper()
-        return REGIME_GAMMA_TOP_V103.get(regime_str, REGIME_GAMMA_TOP_V103.get('BULL_LOW_VOL', 41.00))
-
-    get_regime_adaptive_gamma_top_phase103 = get_regime_adaptive_gamma_top_v103
-    get_gamma_top_v103 = get_regime_adaptive_gamma_top_v103
-    regime_adaptive_gamma_top_v103 = get_regime_adaptive_gamma_top_v103
-    get_phase103_gamma_top = get_regime_adaptive_gamma_top_v103
-    phase103_gamma_top = get_regime_adaptive_gamma_top_v103
-    get_gamma_top_phase103 = get_regime_adaptive_gamma_top_v103
-    adaptive_gamma_top_v103 = get_regime_adaptive_gamma_top_v103
-
-    def compute_phase103_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        if gamma_top is None:
-            if regime is not None:
-                gamma_top = get_regime_adaptive_gamma_top_v103(regime)
-            else:
-                gamma_top = 41.00
-        is_series = isinstance(ranks, pd.Series)
-        is_scalar = np.isscalar(ranks)
-        r_arr = np.asarray(ranks, dtype=np.float64)
-        r_clipped = np.clip(r_arr, 0.0, 1.0)
-        pos_mult = 0.50 + 3.98 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 137.0))
-        if z_denoised is not None:
-            z_arr = np.asarray(z_denoised, dtype=np.float64)
-            neg_mult = 1.35 - 1.00 * r_clipped
-            mult = np.where(z_arr >= 0.0, pos_mult, neg_mult)
-        else:
-            mult = pos_mult
-        if is_scalar:
-            return float(mult)
-        if is_series:
-            return pd.Series(mult, index=ranks.index)
-        return mult
-
-    compute_137th_order_hyperconvex_rank_modulation = compute_phase103_hyperconvex_rank_modulation
-    compute_phase103_rank_warping = compute_phase103_hyperconvex_rank_modulation
-    compute_phase103_rank_modulation = compute_phase103_hyperconvex_rank_modulation
-    phase103_rank_modulation = compute_phase103_hyperconvex_rank_modulation
-    phase103_hyperconvex_rank_modulation = compute_phase103_hyperconvex_rank_modulation
-    apply_phase103_rank_modulation = compute_phase103_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v103 = compute_phase103_hyperconvex_rank_modulation
-    apply_137th_order_hyper_convex_rank_modulation = compute_phase103_hyperconvex_rank_modulation
-
-    FERI_v103 = "FERI_v103"
-    feri_v103 = "feri_v103"
-    f_out_103 = "f_out_103"
-
-    def apply_sexcentotetravigesimal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 624.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        is_series = isinstance(scores_centered, pd.Series)
-        is_scalar = np.isscalar(scores_centered)
-        if is_scalar and abs(float(scores_centered)) <= 0.0003:
-            return 0.0
-        z = np.asarray(scores_centered, dtype=np.float64)
-        d_pos = max(float(delta_noise), 1e-6)
-        d_neg = max(float(delta_neg if delta_neg is not None else delta_noise * (14.0 / 15.0)), 1e-6)
-        a_pos = float(alpha_pos)
-        a_neg = float(alpha_neg if alpha_neg is not None else alpha_pos + 2.0)
-        delta_eff = np.where(z >= 0.0, d_pos, d_neg)
-        alpha_eff = np.where(z >= 0.0, a_pos, a_neg)
-        safe_alpha = np.maximum(alpha_eff, 1e-6)
-        ratio_cap = np.where(safe_alpha > 0.0, np.power(50.0, 1.0 / safe_alpha), 50.0)
-        ratio = np.clip(np.abs(z) / delta_eff, 0.0, ratio_cap)
-        u = np.clip(np.power(ratio, alpha_eff), 0.0, 50.0)
-        res = z * np.tanh(u)
-        res = np.where(np.abs(z) <= 0.0003, 0.0, res)
-        if is_scalar:
-            return float(res)
-        return pd.Series(res, index=scores_centered.index) if is_series else res
-
-    apply_sexcentotetravigesimal_deadband = apply_sexcentotetravigesimal_hyperbolic_deadband
-    apply_hexacosiatetravigesimal_hyperbolic_deadband = apply_sexcentotetravigesimal_hyperbolic_deadband
-    apply_hexacosiatetravigesimal_deadband = apply_sexcentotetravigesimal_hyperbolic_deadband
-    sexcentotetravigesimal_deadband = apply_sexcentotetravigesimal_hyperbolic_deadband
-    sexcentotetravigesimal_hyperbolic_deadband = apply_sexcentotetravigesimal_hyperbolic_deadband
-    hexacosiatetravigesimal_deadband = apply_sexcentotetravigesimal_hyperbolic_deadband
-    hexacosiatetravigesimal_hyperbolic_deadband = apply_sexcentotetravigesimal_hyperbolic_deadband
-    compute_phase102_deadband = apply_sexcentotetravigesimal_hyperbolic_deadband
-    apply_phase102_deadband = apply_sexcentotetravigesimal_hyperbolic_deadband
-    phase102_deadband = apply_sexcentotetravigesimal_hyperbolic_deadband
-    apply_624th_order_hyperbolic_deadband = apply_sexcentotetravigesimal_hyperbolic_deadband
-    apply_624th_deadband = apply_sexcentotetravigesimal_hyperbolic_deadband
-    apply_624_deadband = apply_sexcentotetravigesimal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v102 = apply_sexcentotetravigesimal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v102 = apply_sexcentotetravigesimal_hyperbolic_deadband
-    apply_sexcentotetravigesimal_hyperbolic_deadband_v102 = apply_sexcentotetravigesimal_hyperbolic_deadband
-    apply_sexcentotetravigesihedral_hyperbolic_deadband = apply_sexcentotetravigesimal_hyperbolic_deadband
-    apply_sexcentotetravigesimal_dihedral_hyperbolic_deadband = apply_sexcentotetravigesimal_hyperbolic_deadband
-    apply_sexcentotetravigesimal_suppression = apply_sexcentotetravigesimal_hyperbolic_deadband
-
-    REGIME_GAMMA_TOP_V102 = {
-        'BULL_LOW_VOL': 40.00,
-        'BULL_HIGH_VOL': 34.50,
-        'SIDEWAYS': 27.20,
-        'SIDEWAYS_LOW_VOL': 27.20,
-        'SIDEWAYS_HIGH_VOL': 20.60,
-        'BEAR': 14.40,
-        'BEAR_LOW_VOL': 14.40,
-        'BEAR_HIGH_VOL': 8.00,
-        'PANIC': 2.30,
-        'CRISIS': 2.30,
-        'RECOVERY': 34.50,
-        '2': 40.00,
-        '1': 27.20,
-        '0': 14.40,
-        'UNKNOWN': 40.00,
-    }
-
-    def get_regime_adaptive_gamma_top_v102(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        if isinstance(regime, (int, float)):
-            regime_str = str(int(regime))
-        else:
-            regime_str = str(regime).upper()
-        return REGIME_GAMMA_TOP_V102.get(regime_str, REGIME_GAMMA_TOP_V102.get('BULL_LOW_VOL', 40.00))
-
-    get_regime_adaptive_gamma_top_phase102 = get_regime_adaptive_gamma_top_v102
-    get_gamma_top_v102 = get_regime_adaptive_gamma_top_v102
-    regime_adaptive_gamma_top_v102 = get_regime_adaptive_gamma_top_v102
-    get_phase102_gamma_top = get_regime_adaptive_gamma_top_v102
-    phase102_gamma_top = get_regime_adaptive_gamma_top_v102
-    get_gamma_top_phase102 = get_regime_adaptive_gamma_top_v102
-    adaptive_gamma_top_v102 = get_regime_adaptive_gamma_top_v102
-
-    def compute_phase102_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        if gamma_top is None:
-            if regime is not None:
-                gamma_top = get_regime_adaptive_gamma_top_v102(regime)
-            else:
-                gamma_top = 40.00
-        is_series = isinstance(ranks, pd.Series)
-        is_scalar = np.isscalar(ranks)
-        r_arr = np.asarray(ranks, dtype=np.float64)
-        r_clipped = np.clip(r_arr, 0.0, 1.0)
-        pos_mult = 0.50 + 3.94 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 135.0))
-        if z_denoised is not None:
-            z_arr = np.asarray(z_denoised, dtype=np.float64)
-            neg_mult = 1.35 - 1.00 * r_clipped
-            mult = np.where(z_arr >= 0.0, pos_mult, neg_mult)
-        else:
-            mult = pos_mult
-        if is_scalar:
-            return float(mult)
-        if is_series:
-            return pd.Series(mult, index=ranks.index)
-        return mult
-
-    compute_135th_order_hyperconvex_rank_modulation = compute_phase102_hyperconvex_rank_modulation
-    compute_phase102_rank_warping = compute_phase102_hyperconvex_rank_modulation
-    compute_phase102_rank_modulation = compute_phase102_hyperconvex_rank_modulation
-    phase102_rank_modulation = compute_phase102_hyperconvex_rank_modulation
-    phase102_hyperconvex_rank_modulation = compute_phase102_hyperconvex_rank_modulation
-    apply_phase102_rank_modulation = compute_phase102_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v102 = compute_phase102_hyperconvex_rank_modulation
-    apply_135th_order_hyper_convex_rank_modulation = compute_phase102_hyperconvex_rank_modulation
-
-    FERI_v102 = "FERI_v102"
-    feri_v102 = "feri_v102"
-    f_out_102 = "f_out_102"
-
-
-# =========================================================================
-# PHASE 101 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v108 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_sexcentosextennial_hyperbolic_deadband,
-        apply_sexcentosextennial_deadband,
-        apply_hexacosiahexadecadic_hyperbolic_deadband,
-        apply_hexacosiahexadecadic_deadband,
-        sexcentosextennial_deadband,
-        sexcentosextennial_hyperbolic_deadband,
-        hexacosiahexadecadic_deadband,
-        hexacosiahexadecadic_hyperbolic_deadband,
-        compute_phase101_deadband,
-        apply_phase101_deadband,
-        phase101_deadband,
-        apply_616th_order_hyperbolic_deadband,
-        apply_616th_deadband,
-        apply_616_deadband,
-        apply_hyperbolic_deadband_v101,
-        suppress_factor_noise_hyperbolic_v101,
-        apply_sexcentosextennial_hyperbolic_deadband_v101,
-        apply_sexcentosextahedral_hyperbolic_deadband,
-        apply_sexcentosextennial_dihedral_hyperbolic_deadband,
-        apply_sexcentosextennial_suppression,
-        REGIME_GAMMA_TOP_V101,
-        get_regime_adaptive_gamma_top_v101,
-        get_regime_adaptive_gamma_top_phase101,
-        get_gamma_top_v101,
-        regime_adaptive_gamma_top_v101,
-        get_phase101_gamma_top,
-        phase101_gamma_top,
-        get_gamma_top_phase101,
-        adaptive_gamma_top_v101,
-        compute_phase101_hyperconvex_rank_modulation,
-        compute_133rd_order_hyperconvex_rank_modulation,
-        compute_phase101_rank_warping,
-        compute_phase101_rank_modulation,
-        phase101_rank_modulation,
-        phase101_hyperconvex_rank_modulation,
-        apply_phase101_rank_modulation,
-        apply_hyper_convex_rank_modulation_v101,
-        apply_133rd_order_hyper_convex_rank_modulation,
-        FERI_v101,
-        feri_v101,
-        f_out_101,
-    )
-except ImportError:
-    def apply_sexcentosextennial_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 616.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        is_series = isinstance(scores_centered, pd.Series)
-        is_scalar = np.isscalar(scores_centered)
-        z = np.asarray(scores_centered, dtype=np.float64)
-        d_pos = max(float(delta_noise), 1e-6)
-        d_neg = max(float(delta_neg if delta_neg is not None else delta_noise * (14.0 / 15.0)), 1e-6)
-        a_pos = float(alpha_pos)
-        a_neg = float(alpha_neg if alpha_neg is not None else alpha_pos + 2.0)
-        delta_eff = np.where(z >= 0.0, d_pos, d_neg)
-        alpha_eff = np.where(z >= 0.0, a_pos, a_neg)
-        safe_alpha = np.maximum(alpha_eff, 1e-6)
-        ratio_cap = np.where(safe_alpha > 0.0, np.power(50.0, 1.0 / safe_alpha), 50.0)
-        ratio = np.clip(np.abs(z) / delta_eff, 0.0, ratio_cap)
-        u = np.clip(np.power(ratio, alpha_eff), 0.0, 50.0)
-        res = z * np.tanh(u)
-        if is_scalar:
-            return float(res)
-        return pd.Series(res, index=scores_centered.index) if is_series else res
-
-    apply_sexcentosextennial_deadband = apply_sexcentosextennial_hyperbolic_deadband
-    apply_hexacosiahexadecadic_hyperbolic_deadband = apply_sexcentosextennial_hyperbolic_deadband
-    apply_hexacosiahexadecadic_deadband = apply_sexcentosextennial_hyperbolic_deadband
-    sexcentosextennial_deadband = apply_sexcentosextennial_hyperbolic_deadband
-    sexcentosextennial_hyperbolic_deadband = apply_sexcentosextennial_hyperbolic_deadband
-    hexacosiahexadecadic_deadband = apply_sexcentosextennial_hyperbolic_deadband
-    hexacosiahexadecadic_hyperbolic_deadband = apply_sexcentosextennial_hyperbolic_deadband
-    compute_phase101_deadband = apply_sexcentosextennial_hyperbolic_deadband
-    apply_phase101_deadband = apply_sexcentosextennial_hyperbolic_deadband
-    phase101_deadband = apply_sexcentosextennial_hyperbolic_deadband
-    apply_616th_order_hyperbolic_deadband = apply_sexcentosextennial_hyperbolic_deadband
-    apply_616th_deadband = apply_sexcentosextennial_hyperbolic_deadband
-    apply_616_deadband = apply_sexcentosextennial_hyperbolic_deadband
-    apply_hyperbolic_deadband_v101 = apply_sexcentosextennial_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v101 = apply_sexcentosextennial_hyperbolic_deadband
-    apply_sexcentosextennial_hyperbolic_deadband_v101 = apply_sexcentosextennial_hyperbolic_deadband
-    apply_sexcentosextahedral_hyperbolic_deadband = apply_sexcentosextennial_hyperbolic_deadband
-    apply_sexcentosextennial_dihedral_hyperbolic_deadband = apply_sexcentosextennial_hyperbolic_deadband
-    apply_sexcentosextennial_suppression = apply_sexcentosextennial_hyperbolic_deadband
-
-    REGIME_GAMMA_TOP_V101 = {
-        'BULL_LOW_VOL': 39.00,
-        'BULL_HIGH_VOL': 33.60,
-        'SIDEWAYS': 26.50,
-        'SIDEWAYS_LOW_VOL': 26.50,
-        'SIDEWAYS_HIGH_VOL': 20.00,
-        'BEAR': 14.00,
-        'BEAR_LOW_VOL': 14.00,
-        'BEAR_HIGH_VOL': 7.80,
-        'PANIC': 2.25,
-        'CRISIS': 2.25,
-        'RECOVERY': 33.60,
-        '2': 39.00,
-        '1': 26.50,
-        '0': 14.00,
-        'UNKNOWN': 39.00,
-    }
-
-    def get_regime_adaptive_gamma_top_v101(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        if isinstance(regime, (int, float)):
-            regime_str = str(int(regime))
-        else:
-            regime_str = str(regime).upper()
-        return REGIME_GAMMA_TOP_V101.get(regime_str, REGIME_GAMMA_TOP_V101.get('BULL_LOW_VOL', 39.00))
-
-    get_regime_adaptive_gamma_top_phase101 = get_regime_adaptive_gamma_top_v101
-    get_gamma_top_v101 = get_regime_adaptive_gamma_top_v101
-    regime_adaptive_gamma_top_v101 = get_regime_adaptive_gamma_top_v101
-    get_phase101_gamma_top = get_regime_adaptive_gamma_top_v101
-    phase101_gamma_top = get_regime_adaptive_gamma_top_v101
-    get_gamma_top_phase101 = get_regime_adaptive_gamma_top_v101
-    adaptive_gamma_top_v101 = get_regime_adaptive_gamma_top_v101
-
-    def compute_phase101_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        if gamma_top is None:
-            if regime is not None:
-                gamma_top = get_regime_adaptive_gamma_top_v101(regime)
-            else:
-                gamma_top = 39.00
-        is_series = isinstance(ranks, pd.Series)
-        is_scalar = np.isscalar(ranks)
-        r_arr = np.asarray(ranks, dtype=np.float64)
-        r_clipped = np.clip(r_arr, 0.0, 1.0)
-        pos_mult = 0.50 + 3.90 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 133.0))
-        if z_denoised is not None:
-            z_arr = np.asarray(z_denoised, dtype=np.float64)
-            neg_mult = 1.35 - 1.00 * r_clipped
-            mult = np.where(z_arr >= 0.0, pos_mult, neg_mult)
-        else:
-            mult = pos_mult
-        if is_scalar:
-            return float(mult)
-        return pd.Series(mult, index=ranks.index) if is_series else mult
-
-    compute_133rd_order_hyperconvex_rank_modulation = compute_phase101_hyperconvex_rank_modulation
-    compute_phase101_rank_warping = compute_phase101_hyperconvex_rank_modulation
-    compute_phase101_rank_modulation = compute_phase101_hyperconvex_rank_modulation
-    phase101_rank_modulation = compute_phase101_hyperconvex_rank_modulation
-    phase101_hyperconvex_rank_modulation = compute_phase101_hyperconvex_rank_modulation
-    apply_phase101_rank_modulation = compute_phase101_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v101 = compute_phase101_hyperconvex_rank_modulation
-    apply_133rd_order_hyper_convex_rank_modulation = compute_phase101_hyperconvex_rank_modulation
-    FERI_v101 = "FERI_v101"
-    feri_v101 = "feri_v101"
-    f_out_101 = "f_out_101"
-
-
-# =========================================================================
-# PHASE 100 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v107 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_sexcentooctagonal_hyperbolic_deadband,
-        apply_sexcentooctagonal_deadband,
-        apply_hexacosiaoctagonal_hyperbolic_deadband,
-        apply_hexacosiaoctagonal_deadband,
-        sexcentooctagonal_deadband,
-        sexcentooctagonal_hyperbolic_deadband,
-        hexacosiaoctagonal_deadband,
-        hexacosiaoctagonal_hyperbolic_deadband,
-        compute_phase100_deadband,
-        apply_phase100_deadband,
-        phase100_deadband,
-        apply_608th_order_hyperbolic_deadband,
-        apply_608th_deadband,
-        apply_608_deadband,
-        apply_hyperbolic_deadband_v100,
-        suppress_factor_noise_hyperbolic_v100,
-        apply_sexcentooctagonal_hyperbolic_deadband_v100,
-        apply_sexcentooctahedral_hyperbolic_deadband,
-        apply_sexcentooctagonal_dihedral_hyperbolic_deadband,
-        apply_sexcentooctagonal_suppression,
-        REGIME_GAMMA_TOP_V100,
-        get_regime_adaptive_gamma_top_v100,
-        get_regime_adaptive_gamma_top_phase100,
-        get_gamma_top_v100,
-        regime_adaptive_gamma_top_v100,
-        get_phase100_gamma_top,
-        phase100_gamma_top,
-        get_gamma_top_phase100,
-        adaptive_gamma_top_v100,
-        compute_phase100_hyperconvex_rank_modulation,
-        compute_131st_order_hyperconvex_rank_modulation,
-        compute_phase100_rank_warping,
-        compute_phase100_rank_modulation,
-        phase100_rank_modulation,
-        phase100_hyperconvex_rank_modulation,
-        apply_phase100_rank_modulation,
-        apply_hyper_convex_rank_modulation_v100,
-        apply_131st_order_hyper_convex_rank_modulation,
-        FERI_v100,
-        feri_v100,
-        f_out_100,
-    )
-except ImportError:
-    def apply_sexcentooctagonal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 608.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        is_series = isinstance(scores_centered, pd.Series)
-        is_scalar = np.isscalar(scores_centered)
-        z = np.asarray(scores_centered, dtype=np.float64)
-        d_pos = max(float(delta_noise), 1e-6)
-        d_neg = max(float(delta_neg if delta_neg is not None else delta_noise * (14.0 / 15.0)), 1e-6)
-        a_pos = float(alpha_pos)
-        a_neg = float(alpha_neg if alpha_neg is not None else alpha_pos + 2.0)
-        delta_eff = np.where(z >= 0.0, d_pos, d_neg)
-        alpha_eff = np.where(z >= 0.0, a_pos, a_neg)
-        safe_alpha = np.maximum(alpha_eff, 1e-6)
-        ratio_cap = np.where(safe_alpha > 0.0, np.power(50.0, 1.0 / safe_alpha), 50.0)
-        ratio = np.clip(np.abs(z) / delta_eff, 0.0, ratio_cap)
-        u = np.clip(np.power(ratio, alpha_eff), 0.0, 50.0)
-        res = z * np.tanh(u)
-        if is_scalar:
-            return float(res)
-        return pd.Series(res, index=scores_centered.index) if is_series else res
-
-    apply_sexcentooctagonal_deadband = apply_sexcentooctagonal_hyperbolic_deadband
-    apply_hexacosiaoctagonal_hyperbolic_deadband = apply_sexcentooctagonal_hyperbolic_deadband
-    apply_hexacosiaoctagonal_deadband = apply_sexcentooctagonal_hyperbolic_deadband
-    sexcentooctagonal_deadband = apply_sexcentooctagonal_hyperbolic_deadband
-    sexcentooctagonal_hyperbolic_deadband = apply_sexcentooctagonal_hyperbolic_deadband
-    hexacosiaoctagonal_deadband = apply_sexcentooctagonal_hyperbolic_deadband
-    hexacosiaoctagonal_hyperbolic_deadband = apply_sexcentooctagonal_hyperbolic_deadband
-    compute_phase100_deadband = apply_sexcentooctagonal_hyperbolic_deadband
-    apply_phase100_deadband = apply_sexcentooctagonal_hyperbolic_deadband
-    phase100_deadband = apply_sexcentooctagonal_hyperbolic_deadband
-    apply_608th_order_hyperbolic_deadband = apply_sexcentooctagonal_hyperbolic_deadband
-    apply_608th_deadband = apply_sexcentooctagonal_hyperbolic_deadband
-    apply_608_deadband = apply_sexcentooctagonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v100 = apply_sexcentooctagonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v100 = apply_sexcentooctagonal_hyperbolic_deadband
-    apply_sexcentooctagonal_hyperbolic_deadband_v100 = apply_sexcentooctagonal_hyperbolic_deadband
-    apply_sexcentooctahedral_hyperbolic_deadband = apply_sexcentooctagonal_hyperbolic_deadband
-    apply_sexcentooctagonal_dihedral_hyperbolic_deadband = apply_sexcentooctagonal_hyperbolic_deadband
-    apply_sexcentooctagonal_suppression = apply_sexcentooctagonal_hyperbolic_deadband
-
-    REGIME_GAMMA_TOP_V100 = {
-        'BULL_LOW_VOL': 38.00,
-        'BULL_HIGH_VOL': 32.80,
-        'SIDEWAYS': 26.00,
-        'SIDEWAYS_LOW_VOL': 26.00,
-        'SIDEWAYS_HIGH_VOL': 19.50,
-        'BEAR': 13.50,
-        'BEAR_LOW_VOL': 13.50,
-        'BEAR_HIGH_VOL': 7.50,
-        'PANIC': 2.20,
-        'CRISIS': 2.20,
-        'RECOVERY': 32.80,
-        '2': 38.00,
-        '1': 26.00,
-        '0': 13.50,
-        'UNKNOWN': 38.00,
-    }
-
-    def get_regime_adaptive_gamma_top_v100(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        if isinstance(regime, (int, float)):
-            regime_str = str(int(regime))
-        else:
-            regime_str = str(regime).upper()
-        return REGIME_GAMMA_TOP_V100.get(regime_str, REGIME_GAMMA_TOP_V100.get('BULL_LOW_VOL', 38.00))
-
-    get_regime_adaptive_gamma_top_phase100 = get_regime_adaptive_gamma_top_v100
-    get_gamma_top_v100 = get_regime_adaptive_gamma_top_v100
-    regime_adaptive_gamma_top_v100 = get_regime_adaptive_gamma_top_v100
-    get_phase100_gamma_top = get_regime_adaptive_gamma_top_v100
-    phase100_gamma_top = get_regime_adaptive_gamma_top_v100
-    get_gamma_top_phase100 = get_regime_adaptive_gamma_top_v100
-    adaptive_gamma_top_v100 = get_regime_adaptive_gamma_top_v100
-
-    def compute_phase100_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        if gamma_top is None:
-            if regime is not None:
-                gamma_top = get_regime_adaptive_gamma_top_v100(regime)
-            else:
-                gamma_top = 38.00
-        is_series = isinstance(ranks, pd.Series)
-        is_scalar = np.isscalar(ranks)
-        r_arr = np.asarray(ranks, dtype=np.float64)
-        r_clipped = np.clip(r_arr, 0.0, 1.0)
-        pos_mult = 0.50 + 3.86 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 131.0))
-        if z_denoised is not None:
-            z_arr = np.asarray(z_denoised, dtype=np.float64)
-            neg_mult = 1.35 - 1.00 * r_clipped
-            mult = np.where(z_arr >= 0.0, pos_mult, neg_mult)
-        else:
-            mult = pos_mult
-        if is_scalar:
-            return float(mult)
-        return pd.Series(mult, index=ranks.index) if is_series else mult
-
-    compute_131st_order_hyperconvex_rank_modulation = compute_phase100_hyperconvex_rank_modulation
-    compute_phase100_rank_warping = compute_phase100_hyperconvex_rank_modulation
-    compute_phase100_rank_modulation = compute_phase100_hyperconvex_rank_modulation
-    phase100_rank_modulation = compute_phase100_hyperconvex_rank_modulation
-    phase100_hyperconvex_rank_modulation = compute_phase100_hyperconvex_rank_modulation
-    apply_phase100_rank_modulation = compute_phase100_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v100 = compute_phase100_hyperconvex_rank_modulation
-    apply_131st_order_hyper_convex_rank_modulation = compute_phase100_hyperconvex_rank_modulation
-    FERI_v100 = "FERI_v100"
-    feri_v100 = "feri_v100"
-    f_out_100 = "f_out_100"
-
-
-# =========================================================================
-# PHASE 99 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v106 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_sexcentennial_hyperbolic_deadband,
-        apply_sexcentagonal_hyperbolic_deadband,
-        apply_hexacosagonal_hyperbolic_deadband,
-        apply_hexacosia_hyperbolic_deadband,
-        apply_sexcentennial_deadband,
-        apply_sexcentagonal_deadband,
-        apply_hexacosagonal_deadband,
-        sexcentennial_deadband,
-        sexcentagonal_deadband,
-        hexacosagonal_deadband,
-        sexcentennial_hyperbolic_deadband,
-        sexcentagonal_hyperbolic_deadband,
-        hexacosagonal_hyperbolic_deadband,
-        compute_phase99_deadband,
-        apply_phase99_deadband,
-        phase99_deadband,
-        apply_600th_order_hyperbolic_deadband,
-        apply_600th_deadband,
-        apply_600_deadband,
-        apply_hyperbolic_deadband_v99,
-        suppress_factor_noise_hyperbolic_v99,
-        apply_sexcentennial_hyperbolic_deadband_v99,
-        apply_hexacosiahedral_hyperbolic_deadband,
-        apply_sexcentennial_dihedral_hyperbolic_deadband,
-        apply_sexcentennial_suppression,
-        REGIME_GAMMA_TOP_V99,
-        get_regime_adaptive_gamma_top_v99,
-        get_regime_adaptive_gamma_top_phase99,
-        get_gamma_top_v99,
-        regime_adaptive_gamma_top_v99,
-        get_phase99_gamma_top,
-        phase99_gamma_top,
-        get_gamma_top_phase99,
-        adaptive_gamma_top_v99,
-        compute_phase99_hyperconvex_rank_modulation,
-        compute_129th_order_hyperconvex_rank_modulation,
-        compute_phase99_rank_warping,
-        compute_phase99_rank_modulation,
-        phase99_rank_modulation,
-        phase99_hyperconvex_rank_modulation,
-        apply_phase99_rank_modulation,
-        apply_hyper_convex_rank_modulation_v99,
-        apply_129th_order_hyper_convex_rank_modulation,
-        FERI_v99,
-        feri_v99,
-        f_out_99,
-    )
-except ImportError:
-    def apply_sexcentennial_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 600.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        is_series = isinstance(scores_centered, pd.Series)
-        is_scalar = np.isscalar(scores_centered)
-        z = np.asarray(scores_centered, dtype=np.float64)
-        d_pos = max(float(delta_noise), 1e-6)
-        d_neg = max(float(delta_neg if delta_neg is not None else delta_noise * (14.0 / 15.0)), 1e-6)
-        a_pos = float(alpha_pos)
-        a_neg = float(alpha_neg if alpha_neg is not None else alpha_pos + 2.0)
-        delta_eff = np.where(z >= 0.0, d_pos, d_neg)
-        alpha_eff = np.where(z >= 0.0, a_pos, a_neg)
-        safe_alpha = np.maximum(alpha_eff, 1e-6)
-        ratio_cap = np.where(safe_alpha > 0.0, np.power(50.0, 1.0 / safe_alpha), 50.0)
-        ratio = np.clip(np.abs(z) / delta_eff, 0.0, ratio_cap)
-        u = np.clip(np.power(ratio, alpha_eff), 0.0, 50.0)
-        res = z * np.tanh(u)
-        if is_scalar:
-            return float(res)
-        return pd.Series(res, index=scores_centered.index) if is_series else res
-
-    apply_sexcentagonal_hyperbolic_deadband = apply_sexcentennial_hyperbolic_deadband
-    apply_hexacosagonal_hyperbolic_deadband = apply_sexcentennial_hyperbolic_deadband
-    apply_hexacosia_hyperbolic_deadband = apply_sexcentennial_hyperbolic_deadband
-    apply_sexcentennial_deadband = apply_sexcentennial_hyperbolic_deadband
-    apply_sexcentagonal_deadband = apply_sexcentennial_hyperbolic_deadband
-    apply_hexacosagonal_deadband = apply_sexcentennial_hyperbolic_deadband
-    sexcentennial_deadband = apply_sexcentennial_hyperbolic_deadband
-    sexcentagonal_deadband = apply_sexcentennial_hyperbolic_deadband
-    hexacosagonal_deadband = apply_sexcentennial_hyperbolic_deadband
-    sexcentennial_hyperbolic_deadband = apply_sexcentennial_hyperbolic_deadband
-    sexcentagonal_hyperbolic_deadband = apply_sexcentennial_hyperbolic_deadband
-    hexacosagonal_hyperbolic_deadband = apply_sexcentennial_hyperbolic_deadband
-    compute_phase99_deadband = apply_sexcentennial_hyperbolic_deadband
-    apply_phase99_deadband = apply_sexcentennial_hyperbolic_deadband
-    phase99_deadband = apply_sexcentennial_hyperbolic_deadband
-    apply_600th_order_hyperbolic_deadband = apply_sexcentennial_hyperbolic_deadband
-    apply_600th_deadband = apply_sexcentennial_hyperbolic_deadband
-    apply_600_deadband = apply_sexcentennial_hyperbolic_deadband
-    apply_hyperbolic_deadband_v99 = apply_sexcentennial_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v99 = apply_sexcentennial_hyperbolic_deadband
-    apply_sexcentennial_hyperbolic_deadband_v99 = apply_sexcentennial_hyperbolic_deadband
-    apply_hexacosiahedral_hyperbolic_deadband = apply_sexcentennial_hyperbolic_deadband
-    apply_sexcentennial_dihedral_hyperbolic_deadband = apply_sexcentennial_hyperbolic_deadband
-    apply_sexcentennial_suppression = apply_sexcentennial_hyperbolic_deadband
-
-    REGIME_GAMMA_TOP_V99 = {
-        'BULL_LOW_VOL': 37.00,
-        'BULL_HIGH_VOL': 31.80,
-        'SIDEWAYS': 25.20,
-        'SIDEWAYS_LOW_VOL': 25.20,
-        'SIDEWAYS_HIGH_VOL': 18.80,
-        'BEAR': 13.00,
-        'BEAR_LOW_VOL': 13.00,
-        'BEAR_HIGH_VOL': 7.00,
-        'PANIC': 2.20,
-        'CRISIS': 2.20,
-        'RECOVERY': 31.80,
-        '2': 37.00,
-        '1': 25.20,
-        '0': 13.00,
-        'UNKNOWN': 37.00,
-    }
-
-    def get_regime_adaptive_gamma_top_v99(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        if isinstance(regime, (int, float)):
-            regime_str = str(int(regime))
-        else:
-            regime_str = str(regime).upper()
-        return REGIME_GAMMA_TOP_V99.get(regime_str, REGIME_GAMMA_TOP_V99.get('BULL_LOW_VOL', 37.00))
-
-    get_regime_adaptive_gamma_top_phase99 = get_regime_adaptive_gamma_top_v99
-    get_gamma_top_v99 = get_regime_adaptive_gamma_top_v99
-    regime_adaptive_gamma_top_v99 = get_regime_adaptive_gamma_top_v99
-    get_phase99_gamma_top = get_regime_adaptive_gamma_top_v99
-    phase99_gamma_top = get_regime_adaptive_gamma_top_v99
-    get_gamma_top_phase99 = get_regime_adaptive_gamma_top_v99
-    adaptive_gamma_top_v99 = get_regime_adaptive_gamma_top_v99
-
-    def compute_phase99_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        if gamma_top is None:
-            if regime is not None:
-                gamma_top = get_regime_adaptive_gamma_top_v99(regime)
-            else:
-                gamma_top = 37.00
-        is_series = isinstance(ranks, pd.Series)
-        is_scalar = np.isscalar(ranks)
-        r_arr = np.asarray(ranks, dtype=np.float64)
-        r_clipped = np.clip(r_arr, 0.0, 1.0)
-        pos_mult = 0.50 + 3.82 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 129.0))
-        if z_denoised is not None:
-            z_arr = np.asarray(z_denoised, dtype=np.float64)
-            neg_mult = 1.35 - 1.00 * r_clipped
-            mult = np.where(z_arr >= 0.0, pos_mult, neg_mult)
-        else:
-            mult = pos_mult
-        if is_scalar:
-            return float(mult)
-        return pd.Series(mult, index=ranks.index) if is_series else mult
-
-    compute_129th_order_hyperconvex_rank_modulation = compute_phase99_hyperconvex_rank_modulation
-    compute_phase99_rank_warping = compute_phase99_hyperconvex_rank_modulation
-    compute_phase99_rank_modulation = compute_phase99_hyperconvex_rank_modulation
-    phase99_rank_modulation = compute_phase99_hyperconvex_rank_modulation
-    phase99_hyperconvex_rank_modulation = compute_phase99_hyperconvex_rank_modulation
-    apply_phase99_rank_modulation = compute_phase99_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v99 = compute_phase99_hyperconvex_rank_modulation
-    apply_129th_order_hyper_convex_rank_modulation = compute_phase99_hyperconvex_rank_modulation
-    FERI_v99 = "FERI_v99"
-    feri_v99 = "feri_v99"
-    f_out_99 = "f_out_99"
-
-
-# =========================================================================
-# PHASE 98 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v105 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_enneacontadigonal_hyperbolic_deadband,
-        apply_nonacontadigonal_hyperbolic_deadband,
-        apply_quingentaenneacontadigonal_hyperbolic_deadband,
-        apply_pentacontaenneacontadigonal_hyperbolic_deadband,
-        apply_quingentanonacontadigonal_hyperbolic_deadband,
-        apply_pentacontanonacontadigonal_hyperbolic_deadband,
-        apply_enneacontadihedral_hyperbolic_deadband,
-        apply_nonacontadihedral_hyperbolic_deadband,
-        apply_enneacontaduohedral_hyperbolic_deadband,
-        apply_nonaconta_hyperbolic_deadband,
-        apply_enneaconta_hyperbolic_deadband,
-        apply_enneacontadigonal_deadband,
-        apply_nonacontadigonal_deadband,
-        enneacontadigonal_deadband,
-        nonacontadigonal_deadband,
-        enneacontadigonal_hyperbolic_deadband,
-        nonacontadigonal_hyperbolic_deadband,
-        compute_phase98_deadband,
-        apply_phase98_deadband,
-        phase98_deadband,
-        apply_592th_order_hyperbolic_deadband,
-        apply_592th_deadband,
-        apply_592_deadband,
-        apply_hyperbolic_deadband_v98,
-        suppress_factor_noise_hyperbolic_v98,
-        apply_quingentaenneacontadigonal_hyperbolic_deadband_v98,
-        REGIME_GAMMA_TOP_V98,
-        get_regime_adaptive_gamma_top_v98,
-        get_regime_adaptive_gamma_top_phase98,
-        get_gamma_top_v98,
-        regime_adaptive_gamma_top_v98,
-        get_phase98_gamma_top,
-        phase98_gamma_top,
-        get_gamma_top_phase98,
-        adaptive_gamma_top_v98,
-        compute_phase98_hyperconvex_rank_modulation,
-        compute_127th_order_hyperconvex_rank_modulation,
-        compute_phase98_rank_warping,
-        compute_phase98_rank_modulation,
-        phase98_rank_modulation,
-        phase98_hyperconvex_rank_modulation,
-        apply_phase98_rank_modulation,
-        apply_hyper_convex_rank_modulation_v98,
-        FERI_v98,
-        feri_v98,
-        f_out_98,
-    )
-except ImportError:
-    def apply_enneacontadigonal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 592.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        is_series = isinstance(scores_centered, pd.Series)
-        is_scalar = np.isscalar(scores_centered)
-        z = np.asarray(scores_centered, dtype=np.float64)
-        d_pos = max(float(delta_noise), 1e-6)
-        d_neg = max(float(delta_neg if delta_neg is not None else delta_noise * (14.0 / 15.0)), 1e-6)
-        a_pos = float(alpha_pos)
-        a_neg = float(alpha_neg if alpha_neg is not None else alpha_pos + 2.0)
-        delta_eff = np.where(z >= 0.0, d_pos, d_neg)
-        alpha_eff = np.where(z >= 0.0, a_pos, a_neg)
-        safe_alpha = np.maximum(alpha_eff, 1e-6)
-        ratio_cap = np.where(safe_alpha > 0.0, np.power(50.0, 1.0 / safe_alpha), 50.0)
-        ratio = np.clip(np.abs(z) / delta_eff, 0.0, ratio_cap)
-        u = np.clip(np.power(ratio, alpha_eff), 0.0, 50.0)
-        res = z * np.tanh(u)
-        if is_scalar:
-            return float(res)
-        return pd.Series(res, index=scores_centered.index) if is_series else res
-
-    apply_nonacontadigonal_hyperbolic_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    apply_quingentaenneacontadigonal_hyperbolic_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    apply_pentacontaenneacontadigonal_hyperbolic_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    apply_quingentanonacontadigonal_hyperbolic_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    apply_pentacontanonacontadigonal_hyperbolic_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    apply_enneacontadihedral_hyperbolic_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    apply_nonacontadihedral_hyperbolic_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    apply_enneacontaduohedral_hyperbolic_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    apply_nonaconta_hyperbolic_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    apply_enneaconta_hyperbolic_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    apply_enneacontadigonal_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    apply_nonacontadigonal_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    enneacontadigonal_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    nonacontadigonal_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    enneacontadigonal_hyperbolic_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    nonacontadigonal_hyperbolic_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    compute_phase98_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    apply_phase98_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    phase98_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    apply_592th_order_hyperbolic_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    apply_592th_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    apply_592_deadband = apply_enneacontadigonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v98 = apply_enneacontadigonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v98 = apply_enneacontadigonal_hyperbolic_deadband
-    apply_quingentaenneacontadigonal_hyperbolic_deadband_v98 = apply_enneacontadigonal_hyperbolic_deadband
-
-    REGIME_GAMMA_TOP_V98 = {
-        'BULL_LOW_VOL': 36.00,
-        'BULL_HIGH_VOL': 30.80,
-        'SIDEWAYS': 24.50,
-        'SIDEWAYS_LOW_VOL': 24.50,
-        'SIDEWAYS_HIGH_VOL': 18.20,
-        'BEAR': 12.50,
-        'BEAR_LOW_VOL': 12.50,
-        'BEAR_HIGH_VOL': 6.50,
-        'PANIC': 2.30,
-        'CRISIS': 2.30,
-        'RECOVERY': 30.80,
-        '2': 36.00,
-        '1': 24.50,
-        '0': 12.50,
-        'UNKNOWN': 36.00,
-    }
-
-    def get_regime_adaptive_gamma_top_v98(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        if isinstance(regime, (int, float)):
-            regime_str = str(int(regime))
-        else:
-            regime_str = str(regime).upper()
-        return REGIME_GAMMA_TOP_V98.get(regime_str, REGIME_GAMMA_TOP_V98.get('BULL_LOW_VOL', 36.00))
-
-    get_regime_adaptive_gamma_top_phase98 = get_regime_adaptive_gamma_top_v98
-    get_gamma_top_v98 = get_regime_adaptive_gamma_top_v98
-    regime_adaptive_gamma_top_v98 = get_regime_adaptive_gamma_top_v98
-    get_phase98_gamma_top = get_regime_adaptive_gamma_top_v98
-    phase98_gamma_top = get_regime_adaptive_gamma_top_v98
-    get_gamma_top_phase98 = get_regime_adaptive_gamma_top_v98
-    adaptive_gamma_top_v98 = get_regime_adaptive_gamma_top_v98
-
-    def compute_phase98_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        if gamma_top is None:
-            if regime is not None:
-                gamma_top = get_regime_adaptive_gamma_top_v98(regime)
-            else:
-                gamma_top = 36.00
-        is_series = isinstance(ranks, pd.Series)
-        is_scalar = np.isscalar(ranks)
-        r_arr = np.asarray(ranks, dtype=np.float64)
-        r_clipped = np.clip(r_arr, 0.0, 1.0)
-        pos_mult = 0.50 + 3.78 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 127.0))
-        if z_denoised is not None:
-            z_arr = np.asarray(z_denoised, dtype=np.float64)
-            neg_mult = 1.35 - 1.00 * r_clipped
-            mult = np.where(z_arr >= 0.0, pos_mult, neg_mult)
-        else:
-            mult = pos_mult
-        if is_scalar:
-            return float(mult)
-        return pd.Series(mult, index=ranks.index) if is_series else mult
-
-    compute_127th_order_hyperconvex_rank_modulation = compute_phase98_hyperconvex_rank_modulation
-    compute_phase98_rank_warping = compute_phase98_hyperconvex_rank_modulation
-    compute_phase98_rank_modulation = compute_phase98_hyperconvex_rank_modulation
-    phase98_rank_modulation = compute_phase98_hyperconvex_rank_modulation
-    phase98_hyperconvex_rank_modulation = compute_phase98_hyperconvex_rank_modulation
-    apply_phase98_rank_modulation = compute_phase98_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v98 = compute_phase98_hyperconvex_rank_modulation
-    FERI_v98 = "FERI_v98"
-    feri_v98 = "feri_v98"
-    f_out_98 = "f_out_98"
-
-
-# =========================================================================
-# PHASE 97 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v104 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_octacontahexagonal_hyperbolic_deadband,
-        apply_quingentaoctacontatetragonal_hyperbolic_deadband,
-        apply_pentacontaoctacontatetragonal_hyperbolic_deadband,
-        apply_octacontatetragonal_hyperbolic_deadband,
-        apply_octacontahexa_hyperbolic_deadband,
-        apply_octacontahexagonal_deadband,
-        apply_octacontatetragonal_deadband,
-        octacontahexagonal_deadband,
-        octacontatetragonal_deadband,
-        octacontahexagonal_hyperbolic_deadband,
-        octacontatetragonal_hyperbolic_deadband,
-        compute_phase97_deadband,
-        apply_phase97_deadband,
-        phase97_deadband,
-        apply_584th_order_hyperbolic_deadband,
-        apply_584th_deadband,
-        apply_584_deadband,
-        apply_hyperbolic_deadband_v97,
-        suppress_factor_noise_hyperbolic_v97,
-        apply_quingentaoctacontahexagonal_hyperbolic_deadband_v97,
-        REGIME_GAMMA_TOP_V97,
-        get_regime_adaptive_gamma_top_v97,
-        get_regime_adaptive_gamma_top_phase97,
-        get_gamma_top_v97,
-        regime_adaptive_gamma_top_v97,
-        get_phase97_gamma_top,
-        phase97_gamma_top,
-        get_gamma_top_phase97,
-        adaptive_gamma_top_v97,
-        compute_phase97_hyperconvex_rank_modulation,
-        compute_125th_order_hyperconvex_rank_modulation,
-        compute_phase97_rank_warping,
-        compute_phase97_rank_modulation,
-        phase97_rank_modulation,
-        phase97_hyperconvex_rank_modulation,
-        apply_phase97_rank_modulation,
-        apply_hyper_convex_rank_modulation_v97,
-        FERI_v97,
-        feri_v97,
-        f_out_97,
-    )
-except ImportError:
-    def apply_octacontahexagonal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 584.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        is_series = isinstance(scores_centered, pd.Series)
-        is_scalar = np.isscalar(scores_centered)
-        z = np.asarray(scores_centered, dtype=np.float64)
-        d_pos = max(float(delta_noise), 1e-6)
-        d_neg = max(float(delta_neg if delta_neg is not None else delta_noise * (14.0 / 15.0)), 1e-6)
-        a_pos = float(alpha_pos)
-        a_neg = float(alpha_neg if alpha_neg is not None else alpha_pos + 2.0)
-        delta_eff = np.where(z >= 0.0, d_pos, d_neg)
-        alpha_eff = np.where(z >= 0.0, a_pos, a_neg)
-        safe_alpha = np.maximum(alpha_eff, 1e-6)
-        ratio_cap = np.where(safe_alpha > 0.0, np.power(50.0, 1.0 / safe_alpha), 50.0)
-        ratio = np.clip(np.abs(z) / delta_eff, 0.0, ratio_cap)
-        u = np.clip(np.power(ratio, alpha_eff), 0.0, 50.0)
-        res = z * np.tanh(u)
-        if is_scalar:
-            return float(res)
-        return pd.Series(res, index=scores_centered.index) if is_series else res
-
-    apply_quingentaoctacontatetragonal_hyperbolic_deadband = apply_octacontahexagonal_hyperbolic_deadband
-    apply_pentacontaoctacontatetragonal_hyperbolic_deadband = apply_octacontahexagonal_hyperbolic_deadband
-    apply_octacontatetragonal_hyperbolic_deadband = apply_octacontahexagonal_hyperbolic_deadband
-    apply_octacontahexa_hyperbolic_deadband = apply_octacontahexagonal_hyperbolic_deadband
-    apply_octacontahexagonal_deadband = apply_octacontahexagonal_hyperbolic_deadband
-    apply_octacontatetragonal_deadband = apply_octacontahexagonal_hyperbolic_deadband
-    octacontahexagonal_deadband = apply_octacontahexagonal_hyperbolic_deadband
-    octacontatetragonal_deadband = apply_octacontahexagonal_hyperbolic_deadband
-    octacontahexagonal_hyperbolic_deadband = apply_octacontahexagonal_hyperbolic_deadband
-    octacontatetragonal_hyperbolic_deadband = apply_octacontahexagonal_hyperbolic_deadband
-    compute_phase97_deadband = apply_octacontahexagonal_hyperbolic_deadband
-    apply_phase97_deadband = apply_octacontahexagonal_hyperbolic_deadband
-    phase97_deadband = apply_octacontahexagonal_hyperbolic_deadband
-    apply_584th_order_hyperbolic_deadband = apply_octacontahexagonal_hyperbolic_deadband
-    apply_584th_deadband = apply_octacontahexagonal_hyperbolic_deadband
-    apply_584_deadband = apply_octacontahexagonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v97 = apply_octacontahexagonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v97 = apply_octacontahexagonal_hyperbolic_deadband
-    apply_quingentaoctacontahexagonal_hyperbolic_deadband_v97 = apply_octacontahexagonal_hyperbolic_deadband
-
-    REGIME_GAMMA_TOP_V97 = {
-        'BULL_LOW_VOL': 35.00,
-        'BULL_HIGH_VOL': 29.80,
-        'SIDEWAYS': 23.80,
-        'SIDEWAYS_LOW_VOL': 23.80,
-        'SIDEWAYS_HIGH_VOL': 17.80,
-        'BEAR': 12.00,
-        'BEAR_LOW_VOL': 12.00,
-        'BEAR_HIGH_VOL': 6.00,
-        'PANIC': 2.40,
-        'CRISIS': 2.40,
-        'RECOVERY': 29.80,
-        '2': 35.00,
-        '1': 23.80,
-        '0': 12.00,
-        'UNKNOWN': 35.00,
-    }
-
-    def get_regime_adaptive_gamma_top_v97(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        if isinstance(regime, (int, float)):
-            regime_str = str(int(regime))
-        else:
-            regime_str = str(regime).upper()
-        return REGIME_GAMMA_TOP_V97.get(regime_str, REGIME_GAMMA_TOP_V97.get('BULL_LOW_VOL', 35.00))
-
-    get_regime_adaptive_gamma_top_phase97 = get_regime_adaptive_gamma_top_v97
-    get_gamma_top_v97 = get_regime_adaptive_gamma_top_v97
-    regime_adaptive_gamma_top_v97 = get_regime_adaptive_gamma_top_v97
-    get_phase97_gamma_top = get_regime_adaptive_gamma_top_v97
-    phase97_gamma_top = get_regime_adaptive_gamma_top_v97
-    get_gamma_top_phase97 = get_regime_adaptive_gamma_top_v97
-    adaptive_gamma_top_v97 = get_regime_adaptive_gamma_top_v97
-
-    def compute_phase97_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        if gamma_top is None:
-            if regime is not None:
-                gamma_top = get_regime_adaptive_gamma_top_v97(regime)
-            else:
-                gamma_top = 35.00
-        is_series = isinstance(ranks, pd.Series)
-        is_scalar = np.isscalar(ranks)
-        r_arr = np.asarray(ranks, dtype=np.float64)
-        r_clipped = np.clip(r_arr, 0.0, 1.0)
-        pos_mult = 0.50 + 3.74 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 125.0))
-        if z_denoised is not None:
-            z_arr = np.asarray(z_denoised, dtype=np.float64)
-            neg_mult = 1.35 - 1.00 * r_clipped
-            mult = np.where(z_arr >= 0.0, pos_mult, neg_mult)
-        else:
-            mult = pos_mult
-        if is_scalar:
-            return float(mult)
-        return pd.Series(mult, index=ranks.index) if is_series else mult
-
-    compute_125th_order_hyperconvex_rank_modulation = compute_phase97_hyperconvex_rank_modulation
-    compute_phase97_rank_warping = compute_phase97_hyperconvex_rank_modulation
-    compute_phase97_rank_modulation = compute_phase97_hyperconvex_rank_modulation
-    phase97_rank_modulation = compute_phase97_hyperconvex_rank_modulation
-    phase97_hyperconvex_rank_modulation = compute_phase97_hyperconvex_rank_modulation
-    apply_phase97_rank_modulation = compute_phase97_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v97 = compute_phase97_hyperconvex_rank_modulation
-    FERI_v97 = "FERI_v97"
-    feri_v97 = "feri_v97"
-    f_out_97 = "f_out_97"
-
-
-# =========================================================================
-# PHASE 96 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v103 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_pentacontahexagonal_hyperbolic_deadband,
-        apply_quingentaoctacontahexagonal_hyperbolic_deadband,
-        apply_pentacontaoctacontahexagonal_hyperbolic_deadband,
-        apply_pentacontahexa_hyperbolic_deadband,
-        apply_pentacontahexagonal_deadband,
-        pentacontahexagonal_deadband,
-        pentacontahexagonal_hyperbolic_deadband,
-        compute_phase96_deadband,
-        apply_phase96_deadband,
-        phase96_deadband,
-        apply_576th_order_hyperbolic_deadband,
-        apply_576th_deadband,
-        apply_576_deadband,
-        apply_hyperbolic_deadband_v96,
-        suppress_factor_noise_hyperbolic_v96,
-        REGIME_GAMMA_TOP_V96,
-        get_regime_adaptive_gamma_top_v96,
-        compute_phase96_hyperconvex_rank_modulation,
-        compute_123rd_order_hyperconvex_rank_modulation,
-        compute_phase96_rank_warping,
-        compute_phase96_rank_modulation,
-        phase96_rank_modulation,
-        phase96_hyperconvex_rank_modulation,
-        apply_phase96_rank_modulation,
-        apply_hyper_convex_rank_modulation_v96,
-        FERI_v96,
-        feri_v96,
-        f_out_96,
-    )
-except ImportError:
-    def apply_pentacontahexagonal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 576.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        is_series = isinstance(scores_centered, pd.Series)
-        is_scalar = np.isscalar(scores_centered)
-        z = np.asarray(scores_centered, dtype=np.float64)
-        d_pos = max(float(delta_noise), 1e-6)
-        d_neg = max(float(delta_neg if delta_neg is not None else delta_noise * (14.0 / 15.0)), 1e-6)
-        a_pos = float(alpha_pos)
-        a_neg = float(alpha_neg if alpha_neg is not None else alpha_pos + 2.0)
-        delta_eff = np.where(z >= 0.0, d_pos, d_neg)
-        alpha_eff = np.where(z >= 0.0, a_pos, a_neg)
-        safe_alpha = np.maximum(alpha_eff, 1e-6)
-        ratio_cap = np.where(safe_alpha > 0.0, np.power(50.0, 1.0 / safe_alpha), 50.0)
-        ratio = np.clip(np.abs(z) / delta_eff, 0.0, ratio_cap)
-        u = np.clip(np.power(ratio, alpha_eff), 0.0, 50.0)
-        res = z * np.tanh(u)
-        if is_scalar:
-            return float(res)
-        return pd.Series(res, index=scores_centered.index) if is_series else res
-
-    apply_quingentaoctacontahexagonal_hyperbolic_deadband = apply_pentacontahexagonal_hyperbolic_deadband
-    apply_pentacontaoctacontahexagonal_hyperbolic_deadband = apply_pentacontahexagonal_hyperbolic_deadband
-    apply_pentacontahexa_hyperbolic_deadband = apply_pentacontahexagonal_hyperbolic_deadband
-    apply_pentacontahexagonal_deadband = apply_pentacontahexagonal_hyperbolic_deadband
-    pentacontahexagonal_deadband = apply_pentacontahexagonal_hyperbolic_deadband
-    pentacontahexagonal_hyperbolic_deadband = apply_pentacontahexagonal_hyperbolic_deadband
-    compute_phase96_deadband = apply_pentacontahexagonal_hyperbolic_deadband
-    apply_phase96_deadband = apply_pentacontahexagonal_hyperbolic_deadband
-    phase96_deadband = apply_pentacontahexagonal_hyperbolic_deadband
-    apply_576th_order_hyperbolic_deadband = apply_pentacontahexagonal_hyperbolic_deadband
-    apply_576th_deadband = apply_pentacontahexagonal_hyperbolic_deadband
-    apply_576_deadband = apply_pentacontahexagonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v96 = apply_pentacontahexagonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v96 = apply_pentacontahexagonal_hyperbolic_deadband
-
-    REGIME_GAMMA_TOP_V96 = {
-        'BULL_LOW_VOL': 34.00,
-        'BULL_HIGH_VOL': 28.50,
-        'SIDEWAYS': 23.00,
-        'SIDEWAYS_LOW_VOL': 23.00,
-        'SIDEWAYS_HIGH_VOL': 17.50,
-        'BEAR': 12.00,
-        'BEAR_LOW_VOL': 12.00,
-        'BEAR_HIGH_VOL': 6.00,
-        'PANIC': 2.50,
-        'CRISIS': 2.50,
-        'RECOVERY': 29.00,
-        '2': 34.00,
-        '1': 23.00,
-        '0': 12.00,
-        'UNKNOWN': 34.00,
-    }
-
-    def get_regime_adaptive_gamma_top_v96(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        if isinstance(regime, (int, float)):
-            regime_str = str(int(regime))
-        else:
-            regime_str = str(regime).upper()
-        return REGIME_GAMMA_TOP_V96.get(regime_str, REGIME_GAMMA_TOP_V96.get('BULL_LOW_VOL', 34.00))
-
-    def compute_phase96_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        if gamma_top is None:
-            if regime is not None:
-                gamma_top = get_regime_adaptive_gamma_top_v96(regime)
-            else:
-                gamma_top = 34.00
-        is_series = isinstance(ranks, pd.Series)
-        is_scalar = np.isscalar(ranks)
-        r_arr = np.asarray(ranks, dtype=np.float64)
-        r_clipped = np.clip(r_arr, 0.0, 1.0)
-        pos_mult = 0.50 + 3.70 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 123.0))
-        if z_denoised is not None:
-            z_arr = np.asarray(z_denoised, dtype=np.float64)
-            neg_mult = 1.35 - 1.00 * r_clipped
-            mult = np.where(z_arr >= 0.0, pos_mult, neg_mult)
-        else:
-            mult = pos_mult
-        if is_scalar:
-            return float(mult)
-        return pd.Series(mult, index=ranks.index) if is_series else mult
-
-    compute_123rd_order_hyperconvex_rank_modulation = compute_phase96_hyperconvex_rank_modulation
-    compute_phase96_rank_warping = compute_phase96_hyperconvex_rank_modulation
-    compute_phase96_rank_modulation = compute_phase96_hyperconvex_rank_modulation
-    phase96_rank_modulation = compute_phase96_hyperconvex_rank_modulation
-    phase96_hyperconvex_rank_modulation = compute_phase96_hyperconvex_rank_modulation
-    apply_phase96_rank_modulation = compute_phase96_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v96 = compute_phase96_hyperconvex_rank_modulation
-    FERI_v96 = "FERI_v96"
-    feri_v96 = "feri_v96"
-    f_out_96 = "f_out_96"
-
-
-# =========================================================================
-# PHASE 95 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v102 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_dodecatetracontasagonal_hyperbolic_deadband,
-        apply_quingentahexacontaoctagonal_hyperbolic_deadband,
-        apply_pentacentahexacontaoctagonal_hyperbolic_deadband,
-        apply_dodecatetraconta_hyperbolic_deadband,
-        apply_dodecatetracontasagonal_deadband,
-        dodecatetracontasagonal_deadband,
-        dodecatetracontasagonal_hyperbolic_deadband,
-        compute_phase95_deadband,
-        apply_phase95_deadband,
-        phase95_deadband,
-        apply_568th_order_hyperbolic_deadband,
-        apply_568th_deadband,
-        apply_568_deadband,
-        apply_hyperbolic_deadband_v95,
-        suppress_factor_noise_hyperbolic_v95,
-        REGIME_GAMMA_TOP_V95,
-        get_regime_adaptive_gamma_top_v95,
-        compute_phase95_hyperconvex_rank_modulation,
-        compute_phase95_rank_warping,
-        compute_phase95_rank_modulation,
-        phase95_rank_modulation,
-        phase95_hyperconvex_rank_modulation,
-        apply_hyper_convex_rank_modulation_v95,
-    )
-except ImportError:
-    def apply_dodecatetracontasagonal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 568.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        is_series = isinstance(scores_centered, pd.Series)
-        is_scalar = np.isscalar(scores_centered)
-        z = np.asarray(scores_centered, dtype=np.float64)
-        d_pos = max(float(delta_noise), 1e-6)
-        d_neg = max(float(delta_neg if delta_neg is not None else delta_noise * (14.0 / 15.0)), 1e-6)
-        a_pos = float(alpha_pos)
-        a_neg = float(alpha_neg if alpha_neg is not None else alpha_pos + 2.0)
-        delta_eff = np.where(z >= 0.0, d_pos, d_neg)
-        alpha_eff = np.where(z >= 0.0, a_pos, a_neg)
-        safe_alpha = np.maximum(alpha_eff, 1e-6)
-        ratio_cap = np.where(safe_alpha > 0.0, np.power(50.0, 1.0 / safe_alpha), 50.0)
-        ratio = np.clip(np.abs(z) / delta_eff, 0.0, ratio_cap)
-        u = np.clip(np.power(ratio, alpha_eff), 0.0, 50.0)
-        res = z * np.tanh(u)
-        if is_scalar:
-            return float(res)
-        return pd.Series(res, index=scores_centered.index) if is_series else res
-
-    apply_quingentahexacontaoctagonal_hyperbolic_deadband = apply_dodecatetracontasagonal_hyperbolic_deadband
-    apply_pentacentahexacontaoctagonal_hyperbolic_deadband = apply_dodecatetracontasagonal_hyperbolic_deadband
-    apply_dodecatetraconta_hyperbolic_deadband = apply_dodecatetracontasagonal_hyperbolic_deadband
-    apply_dodecatetracontasagonal_deadband = apply_dodecatetracontasagonal_hyperbolic_deadband
-    dodecatetracontasagonal_deadband = apply_dodecatetracontasagonal_hyperbolic_deadband
-    dodecatetracontasagonal_hyperbolic_deadband = apply_dodecatetracontasagonal_hyperbolic_deadband
-    compute_phase95_deadband = apply_dodecatetracontasagonal_hyperbolic_deadband
-    apply_phase95_deadband = apply_dodecatetracontasagonal_hyperbolic_deadband
-    phase95_deadband = apply_dodecatetracontasagonal_hyperbolic_deadband
-    apply_568th_order_hyperbolic_deadband = apply_dodecatetracontasagonal_hyperbolic_deadband
-    apply_568th_deadband = apply_dodecatetracontasagonal_hyperbolic_deadband
-    apply_568_deadband = apply_dodecatetracontasagonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v95 = apply_dodecatetracontasagonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v95 = apply_dodecatetracontasagonal_hyperbolic_deadband
-
-    REGIME_GAMMA_TOP_V95 = {
-        'BULL_LOW_VOL': 33.00,
-        'BULL_HIGH_VOL': 27.50,
-        'SIDEWAYS': 22.00,
-        'SIDEWAYS_LOW_VOL': 22.00,
-        'SIDEWAYS_HIGH_VOL': 16.50,
-        'BEAR': 11.50,
-        'BEAR_LOW_VOL': 11.50,
-        'BEAR_HIGH_VOL': 5.50,
-        'PANIC': 2.50,
-        'CRISIS': 2.50,
-        'RECOVERY': 28.00,
-        '2': 33.00,
-        '1': 22.00,
-        '0': 11.50,
-        'UNKNOWN': 33.00,
-    }
-
-    def get_regime_adaptive_gamma_top_v95(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        if isinstance(regime, (int, float)):
-            regime_str = str(int(regime))
-        else:
-            regime_str = str(regime).upper()
-        return REGIME_GAMMA_TOP_V95.get(regime_str, REGIME_GAMMA_TOP_V95.get('BULL_LOW_VOL', 33.00))
-
-    def compute_phase95_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        if gamma_top is None:
-            if regime is not None:
-                gamma_top = get_regime_adaptive_gamma_top_v95(regime)
-            else:
-                gamma_top = 33.00
-        is_series = isinstance(ranks, pd.Series)
-        is_scalar = np.isscalar(ranks)
-        r_arr = np.asarray(ranks, dtype=np.float64)
-        r_clipped = np.clip(r_arr, 0.0, 1.0)
-        pos_mult = 0.50 + 3.66 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 121.0))
-        if z_denoised is not None:
-            z_arr = np.asarray(z_denoised, dtype=np.float64)
-            neg_mult = 1.35 - 1.00 * r_clipped
-            mult = np.where(z_arr >= 0.0, pos_mult, neg_mult)
-        else:
-            mult = pos_mult
-        if is_scalar:
-            return float(mult)
-        return pd.Series(mult, index=ranks.index) if is_series else mult
-
-    compute_phase95_rank_warping = compute_phase95_hyperconvex_rank_modulation
-    compute_phase95_rank_modulation = compute_phase95_hyperconvex_rank_modulation
-    phase95_rank_modulation = compute_phase95_hyperconvex_rank_modulation
-    phase95_hyperconvex_rank_modulation = compute_phase95_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v95 = compute_phase95_hyperconvex_rank_modulation
-
-
-# =========================================================================
-# PHASE 94 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v101 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_hendecacosidodecagonal_hyperbolic_deadband,
-        apply_hendecacosidodecadihedral_hyperbolic_deadband,
-        apply_undecacosidodecagonal_hyperbolic_deadband,
-        apply_undecacosidodecadihedral_hyperbolic_deadband,
-        apply_quingentahexacontasagonal_hyperbolic_deadband,
-        apply_pentacentahexacontasagonal_hyperbolic_deadband,
-        apply_quingentahexacontadigonal_hyperbolic_deadband,
-        apply_pentacentahexacontadigonal_hyperbolic_deadband,
-        apply_hendecacosidodeca_hyperbolic_deadband,
-        apply_undecacosidodeca_hyperbolic_deadband,
-        apply_hendecacosidodecagonal_deadband,
-        apply_undecacosidodecagonal_deadband,
-        hendecacosidodecagonal_deadband,
-        undecacosidodecagonal_deadband,
-        hendecacosidodecagonal_hyperbolic_deadband,
-        undecacosidodecagonal_hyperbolic_deadband,
-        compute_phase94_deadband,
-        apply_phase94_deadband,
-        phase94_deadband,
-        apply_560th_order_hyperbolic_deadband,
-        apply_560th_deadband,
-        apply_560_deadband,
-        apply_hyperbolic_deadband_v94,
-        suppress_factor_noise_hyperbolic_v94,
-        REGIME_GAMMA_TOP_V94,
-        get_regime_adaptive_gamma_top_v94,
-        compute_phase94_hyperconvex_rank_modulation,
-        compute_phase94_rank_warping,
-        compute_phase94_rank_modulation,
-        phase94_rank_modulation,
-        phase94_hyperconvex_rank_modulation,
-        apply_hyper_convex_rank_modulation_v94,
-    )
-except ImportError:
-    def apply_hendecacosidodecagonal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 560.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        is_series = isinstance(scores_centered, pd.Series)
-        is_scalar = np.isscalar(scores_centered)
-        z = np.asarray(scores_centered, dtype=np.float64)
-        d_pos = max(float(delta_noise), 1e-6)
-        d_neg = max(float(delta_neg if delta_neg is not None else delta_noise * (14.0 / 15.0)), 1e-6)
-        a_pos = float(alpha_pos)
-        a_neg = float(alpha_neg if alpha_neg is not None else alpha_pos + 2.0)
-        delta_eff = np.where(z >= 0.0, d_pos, d_neg)
-        alpha_eff = np.where(z >= 0.0, a_pos, a_neg)
-        safe_alpha = np.maximum(alpha_eff, 1e-6)
-        ratio_cap = np.where(safe_alpha > 0.0, np.power(50.0, 1.0 / safe_alpha), 50.0)
-        ratio = np.clip(np.abs(z) / delta_eff, 0.0, ratio_cap)
-        u = np.clip(np.power(ratio, alpha_eff), 0.0, 50.0)
-        res = z * np.tanh(u)
-        if is_scalar:
-            return float(res)
-        return pd.Series(res, index=scores_centered.index) if is_series else res
-
-    apply_hendecacosidodecadihedral_hyperbolic_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    apply_undecacosidodecagonal_hyperbolic_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    apply_undecacosidodecadihedral_hyperbolic_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    apply_quingentahexacontasagonal_hyperbolic_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    apply_pentacentahexacontasagonal_hyperbolic_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    apply_quingentahexacontadigonal_hyperbolic_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    apply_pentacentahexacontadigonal_hyperbolic_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    apply_hendecacosidodeca_hyperbolic_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    apply_undecacosidodeca_hyperbolic_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    apply_hendecacosidodecagonal_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    apply_undecacosidodecagonal_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    hendecacosidodecagonal_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    undecacosidodecagonal_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    hendecacosidodecagonal_hyperbolic_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    undecacosidodecagonal_hyperbolic_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    compute_phase94_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    apply_phase94_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    phase94_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    apply_560th_order_hyperbolic_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    apply_560th_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    apply_560_deadband = apply_hendecacosidodecagonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v94 = apply_hendecacosidodecagonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v94 = apply_hendecacosidodecagonal_hyperbolic_deadband
-    REGIME_GAMMA_TOP_V94 = {
-        'BULL_LOW_VOL': 32.00, 'BULL_HIGH_VOL': 27.50, 'SIDEWAYS': 22.15,
-        'SIDEWAYS_LOW_VOL': 22.15, 'SIDEWAYS_HIGH_VOL': 16.45, 'BEAR': 11.00,
-        'BEAR_LOW_VOL': 11.00, 'BEAR_HIGH_VOL': 5.50, 'PANIC': 2.35, 'CRISIS': 2.35,
-        'RECOVERY': 27.50, '2': 32.00, '1': 22.15, '0': 11.00, 'UNKNOWN': 32.00
-    }
-    def get_regime_adaptive_gamma_top_v94(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        regime_str = str(int(regime)) if isinstance(regime, (int, float)) else str(regime).upper()
-        return REGIME_GAMMA_TOP_V94.get(regime_str, 32.00)
-
-    def compute_phase94_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        if gamma_top is None:
-            gamma_top = get_regime_adaptive_gamma_top_v94(regime) if regime is not None else 32.00
-        is_series = isinstance(ranks, pd.Series)
-        is_scalar = np.isscalar(ranks)
-        r_arr = np.asarray(ranks, dtype=np.float64)
-        r_clipped = np.clip(r_arr, 0.0, 1.0)
-        pos_mult = 0.50 + 3.62 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 119.0))
-        if z_denoised is not None:
-            z_arr = np.asarray(z_denoised, dtype=np.float64)
-            neg_mult = 1.35 - 1.00 * r_clipped
-            mult = np.where(z_arr >= 0.0, pos_mult, neg_mult)
-        else:
-            mult = pos_mult
-        if is_scalar:
-            return float(mult)
-        return pd.Series(mult, index=ranks.index) if is_series else mult
-
-    compute_phase94_rank_warping = compute_phase94_hyperconvex_rank_modulation
-    compute_phase94_rank_modulation = compute_phase94_hyperconvex_rank_modulation
-    phase94_rank_modulation = compute_phase94_hyperconvex_rank_modulation
-    phase94_hyperconvex_rank_modulation = compute_phase94_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v94 = compute_phase94_hyperconvex_rank_modulation
-
-
-# =========================================================================
-# PHASE 93 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v100 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_decacosidodecagonal_hyperbolic_deadband,
-        apply_decacosidodecadihedral_hyperbolic_deadband,
-        apply_quingentapentacontasagonal_hyperbolic_deadband,
-        apply_quingentapentacontadigonal_hyperbolic_deadband,
-        apply_pentacentapentacontasagonal_hyperbolic_deadband,
-        apply_pentacentapentacontadigonal_hyperbolic_deadband,
-        apply_decacosidodeca_hyperbolic_deadband,
-        apply_decacosidodecagonal_deadband,
-        decacosidodecagonal_deadband,
-        decacosidodecagonal_hyperbolic_deadband,
-        compute_phase93_deadband,
-        apply_phase93_deadband,
-        phase93_deadband,
-        apply_552nd_order_hyperbolic_deadband,
-        apply_552th_order_hyperbolic_deadband,
-        apply_552nd_deadband,
-        apply_552th_deadband,
-        apply_552_deadband,
-        apply_hyperbolic_deadband_v93,
-        suppress_factor_noise_hyperbolic_v93,
-        REGIME_GAMMA_TOP_V93,
-        get_regime_adaptive_gamma_top_v93,
-        compute_phase93_hyperconvex_rank_modulation,
-        compute_phase93_rank_warping,
-        compute_phase93_rank_modulation,
-        phase93_rank_modulation,
-        phase93_hyperconvex_rank_modulation,
-        apply_hyper_convex_rank_modulation_v93,
-    )
-except ImportError:
-    def apply_decacosidodecagonal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 552.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        is_series = isinstance(scores_centered, pd.Series)
-        is_scalar = np.isscalar(scores_centered)
-        z = np.asarray(scores_centered, dtype=np.float64)
-        d_pos = max(float(delta_noise), 1e-6)
-        d_neg = max(float(delta_neg if delta_neg is not None else delta_noise * (14.0 / 15.0)), 1e-6)
-        a_pos = float(alpha_pos)
-        a_neg = float(alpha_neg if alpha_neg is not None else alpha_pos + 2.0)
-        delta_eff = np.where(z >= 0.0, d_pos, d_neg)
-        alpha_eff = np.where(z >= 0.0, a_pos, a_neg)
-        safe_alpha = np.maximum(alpha_eff, 1e-6)
-        ratio_cap = np.where(safe_alpha > 0.0, np.power(50.0, 1.0 / safe_alpha), 50.0)
-        ratio = np.clip(np.abs(z) / delta_eff, 0.0, ratio_cap)
-        u = np.clip(np.power(ratio, alpha_eff), 0.0, 50.0)
-        res = z * np.tanh(u)
-        if is_scalar:
-            return float(res)
-        return pd.Series(res, index=scores_centered.index) if is_series else res
-
-    apply_decacosidodecadihedral_hyperbolic_deadband = apply_decacosidodecagonal_hyperbolic_deadband
-    apply_quingentapentacontasagonal_hyperbolic_deadband = apply_decacosidodecagonal_hyperbolic_deadband
-    apply_quingentapentacontadigonal_hyperbolic_deadband = apply_decacosidodecagonal_hyperbolic_deadband
-    apply_pentacentapentacontasagonal_hyperbolic_deadband = apply_decacosidodecagonal_hyperbolic_deadband
-    apply_pentacentapentacontadigonal_hyperbolic_deadband = apply_decacosidodecagonal_hyperbolic_deadband
-    apply_decacosidodeca_hyperbolic_deadband = apply_decacosidodecagonal_hyperbolic_deadband
-    apply_decacosidodecagonal_deadband = apply_decacosidodecagonal_hyperbolic_deadband
-    decacosidodecagonal_deadband = apply_decacosidodecagonal_hyperbolic_deadband
-    decacosidodecagonal_hyperbolic_deadband = apply_decacosidodecagonal_hyperbolic_deadband
-    compute_phase93_deadband = apply_decacosidodecagonal_hyperbolic_deadband
-    apply_phase93_deadband = apply_decacosidodecagonal_hyperbolic_deadband
-    phase93_deadband = apply_decacosidodecagonal_hyperbolic_deadband
-    apply_552nd_order_hyperbolic_deadband = apply_decacosidodecagonal_hyperbolic_deadband
-    apply_552th_order_hyperbolic_deadband = apply_decacosidodecagonal_hyperbolic_deadband
-    apply_552nd_deadband = apply_decacosidodecagonal_hyperbolic_deadband
-    apply_552th_deadband = apply_decacosidodecagonal_hyperbolic_deadband
-    apply_552_deadband = apply_decacosidodecagonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v93 = apply_decacosidodecagonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v93 = apply_decacosidodecagonal_hyperbolic_deadband
-    REGIME_GAMMA_TOP_V93 = {
-        'BULL_LOW_VOL': 31.00, 'BULL_HIGH_VOL': 26.50, 'SIDEWAYS': 21.25,
-        'SIDEWAYS_LOW_VOL': 21.25, 'SIDEWAYS_HIGH_VOL': 15.85, 'BEAR': 10.60,
-        'BEAR_LOW_VOL': 10.60, 'BEAR_HIGH_VOL': 5.30, 'PANIC': 2.30, 'CRISIS': 2.30,
-        'RECOVERY': 26.50, '2': 31.00, '1': 21.25, '0': 10.60, 'UNKNOWN': 31.00
-    }
-    def get_regime_adaptive_gamma_top_v93(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        regime_str = str(int(regime)) if isinstance(regime, (int, float)) else str(regime).upper()
-        return REGIME_GAMMA_TOP_V93.get(regime_str, 31.00)
-
-    def compute_phase93_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        if gamma_top is None:
-            gamma_top = get_regime_adaptive_gamma_top_v93(regime) if regime is not None else 31.00
-        is_series = isinstance(ranks, pd.Series)
-        is_scalar = np.isscalar(ranks)
-        r_arr = np.asarray(ranks, dtype=np.float64)
-        r_clipped = np.clip(r_arr, 0.0, 1.0)
-        pos_mult = 0.50 + 3.58 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 117.0))
-        if z_denoised is not None:
-            z_arr = np.asarray(z_denoised, dtype=np.float64)
-            neg_mult = 1.35 - 1.00 * r_clipped
-            mult = np.where(z_arr >= 0.0, pos_mult, neg_mult)
-        else:
-            mult = pos_mult
-        if is_scalar:
-            return float(mult)
-        return pd.Series(mult, index=ranks.index) if is_series else mult
-
-    compute_phase93_rank_warping = compute_phase93_hyperconvex_rank_modulation
-    compute_phase93_rank_modulation = compute_phase93_hyperconvex_rank_modulation
-    phase93_rank_modulation = compute_phase93_hyperconvex_rank_modulation
-    phase93_hyperconvex_rank_modulation = compute_phase93_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v93 = compute_phase93_hyperconvex_rank_modulation
-
-
-# =========================================================================
-# PHASE 92 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v99 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_enneacosidodecagonal_hyperbolic_deadband,
-        apply_enneacosidodecadihedral_hyperbolic_deadband,
-        apply_quingentatetracontasagonal_hyperbolic_deadband,
-        apply_pentacentatetracontasagonal_hyperbolic_deadband,
-        apply_enneacosidodeca_hyperbolic_deadband,
-        apply_enneacosidodecagonal_deadband,
-        enneacosidodecagonal_deadband,
-        enneacosidodecagonal_hyperbolic_deadband,
-        compute_phase92_deadband,
-        apply_phase92_deadband,
-        phase92_deadband,
-        apply_544th_order_hyperbolic_deadband,
-        apply_544th_deadband,
-        apply_544_deadband,
-        apply_hyperbolic_deadband_v92,
-        suppress_factor_noise_hyperbolic_v92,
-        REGIME_GAMMA_TOP_V92,
-        get_regime_adaptive_gamma_top_v92,
-        compute_phase92_hyperconvex_rank_modulation,
-        compute_phase92_rank_warping,
-        compute_phase92_rank_modulation,
-        phase92_rank_modulation,
-        phase92_hyperconvex_rank_modulation,
-        apply_hyper_convex_rank_modulation_v92,
-    )
-except ImportError:
-    def apply_enneacosidodecagonal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 544.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        is_series = isinstance(scores_centered, pd.Series)
-        is_scalar = np.isscalar(scores_centered)
-        z = np.asarray(scores_centered, dtype=np.float64)
-        d_pos = max(float(delta_noise), 1e-6)
-        d_neg = max(float(delta_neg if delta_neg is not None else delta_noise * (14.0 / 15.0)), 1e-6)
-        a_pos = float(alpha_pos)
-        a_neg = float(alpha_neg if alpha_neg is not None else alpha_pos + 2.0)
-        delta_eff = np.where(z >= 0.0, d_pos, d_neg)
-        alpha_eff = np.where(z >= 0.0, a_pos, a_neg)
-        safe_alpha = np.maximum(alpha_eff, 1e-6)
-        ratio_cap = np.where(safe_alpha > 0.0, np.power(50.0, 1.0 / safe_alpha), 50.0)
-        ratio = np.clip(np.abs(z) / delta_eff, 0.0, ratio_cap)
-        u = np.clip(np.power(ratio, alpha_eff), 0.0, 50.0)
-        res = z * np.tanh(u)
-        if is_scalar:
-            return float(res)
-        return pd.Series(res, index=scores_centered.index) if is_series else res
-
-    apply_enneacosidodecadihedral_hyperbolic_deadband = apply_enneacosidodecagonal_hyperbolic_deadband
-    apply_quingentatetracontasagonal_hyperbolic_deadband = apply_enneacosidodecagonal_hyperbolic_deadband
-    apply_pentacentatetracontasagonal_hyperbolic_deadband = apply_enneacosidodecagonal_hyperbolic_deadband
-    apply_enneacosidodeca_hyperbolic_deadband = apply_enneacosidodecagonal_hyperbolic_deadband
-    apply_enneacosidodecagonal_deadband = apply_enneacosidodecagonal_hyperbolic_deadband
-    enneacosidodecagonal_deadband = apply_enneacosidodecagonal_hyperbolic_deadband
-    enneacosidodecagonal_hyperbolic_deadband = apply_enneacosidodecagonal_hyperbolic_deadband
-    compute_phase92_deadband = apply_enneacosidodecagonal_hyperbolic_deadband
-    apply_phase92_deadband = apply_enneacosidodecagonal_hyperbolic_deadband
-    phase92_deadband = apply_enneacosidodecagonal_hyperbolic_deadband
-    apply_544th_order_hyperbolic_deadband = apply_enneacosidodecagonal_hyperbolic_deadband
-    apply_544th_deadband = apply_enneacosidodecagonal_hyperbolic_deadband
-    apply_544_deadband = apply_enneacosidodecagonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v92 = apply_enneacosidodecagonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v92 = apply_enneacosidodecagonal_hyperbolic_deadband
-    REGIME_GAMMA_TOP_V92 = {
-        'BULL_LOW_VOL': 30.00, 'BULL_HIGH_VOL': 25.50, 'SIDEWAYS': 20.35,
-        'SIDEWAYS_LOW_VOL': 20.35, 'SIDEWAYS_HIGH_VOL': 15.25, 'BEAR': 10.20,
-        'BEAR_LOW_VOL': 10.20, 'BEAR_HIGH_VOL': 5.10, 'PANIC': 2.25, 'CRISIS': 2.25,
-        'RECOVERY': 25.50, '2': 30.00, '1': 20.35, '0': 10.20, 'UNKNOWN': 30.00
-    }
-    def get_regime_adaptive_gamma_top_v92(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        regime_str = str(int(regime)) if isinstance(regime, (int, float)) else str(regime).upper()
-        return REGIME_GAMMA_TOP_V92.get(regime_str, 30.00)
-
-    def compute_phase92_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        if gamma_top is None:
-            gamma_top = get_regime_adaptive_gamma_top_v92(regime) if regime is not None else 30.00
-        is_series = isinstance(ranks, pd.Series)
-        is_scalar = np.isscalar(ranks)
-        r_arr = np.asarray(ranks, dtype=np.float64)
-        r_clipped = np.clip(r_arr, 0.0, 1.0)
-        pos_mult = 0.50 + 3.54 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 115.0))
-        if z_denoised is not None:
-            z_arr = np.asarray(z_denoised, dtype=np.float64)
-            neg_mult = 1.35 - 1.00 * r_clipped
-            mult = np.where(z_arr >= 0.0, pos_mult, neg_mult)
-        else:
-            mult = pos_mult
-        if is_scalar:
-            return float(mult)
-        return pd.Series(mult, index=ranks.index) if is_series else mult
-
-    compute_phase92_rank_warping = compute_phase92_hyperconvex_rank_modulation
-    compute_phase92_rank_modulation = compute_phase92_hyperconvex_rank_modulation
-    phase92_rank_modulation = compute_phase92_hyperconvex_rank_modulation
-    phase92_hyperconvex_rank_modulation = compute_phase92_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v92 = compute_phase92_hyperconvex_rank_modulation
-
-# =========================================================================
-# PHASE 91 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v98 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_octacosidodecagonal_hyperbolic_deadband,
-        apply_octacosidodecadihedral_hyperbolic_deadband,
-        apply_quingentatriacontasagonal_hyperbolic_deadband,
-        apply_pentacentatriacontasagonal_hyperbolic_deadband,
-        apply_octacosidodeca_hyperbolic_deadband,
-        apply_octacosidodecagonal_deadband,
-        octacosidodecagonal_deadband,
-        octacosidodecagonal_hyperbolic_deadband,
-        compute_phase91_deadband,
-        apply_phase91_deadband,
-        phase91_deadband,
-        apply_536th_order_hyperbolic_deadband,
-        apply_536th_deadband,
-        apply_536_deadband,
-        apply_hyperbolic_deadband_v91,
-        suppress_factor_noise_hyperbolic_v91,
-        REGIME_GAMMA_TOP_V91,
-        get_regime_adaptive_gamma_top_v91,
-        compute_phase91_hyperconvex_rank_modulation,
-        compute_phase91_rank_warping,
-        compute_phase91_rank_modulation,
-        phase91_rank_modulation,
-        phase91_hyperconvex_rank_modulation,
-        apply_hyper_convex_rank_modulation_v91,
-    )
-except ImportError:
-    def apply_octacosidodecagonal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 536.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        is_series = isinstance(scores_centered, pd.Series)
-        is_scalar = np.isscalar(scores_centered)
-        z = np.asarray(scores_centered, dtype=np.float64)
-        d_pos = max(float(delta_noise), 1e-6)
-        d_neg = max(float(delta_neg if delta_neg is not None else delta_noise * (14.0 / 15.0)), 1e-6)
-        a_pos = float(alpha_pos)
-        a_neg = float(alpha_neg if alpha_neg is not None else alpha_pos + 2.0)
-        delta_eff = np.where(z >= 0.0, d_pos, d_neg)
-        alpha_eff = np.where(z >= 0.0, a_pos, a_neg)
-        safe_alpha = np.maximum(alpha_eff, 1e-6)
-        ratio_cap = np.where(safe_alpha > 0.0, np.power(50.0, 1.0 / safe_alpha), 50.0)
-        ratio = np.clip(np.abs(z) / delta_eff, 0.0, ratio_cap)
-        u = np.clip(np.power(ratio, alpha_eff), 0.0, 50.0)
-        res = z * np.tanh(u)
-        if is_scalar:
-            return float(res)
-        return pd.Series(res, index=scores_centered.index) if is_series else res
-
-    apply_octacosidodecadihedral_hyperbolic_deadband = apply_octacosidodecagonal_hyperbolic_deadband
-    apply_quingentatriacontasagonal_hyperbolic_deadband = apply_octacosidodecagonal_hyperbolic_deadband
-    apply_pentacentatriacontasagonal_hyperbolic_deadband = apply_octacosidodecagonal_hyperbolic_deadband
-    apply_octacosidodeca_hyperbolic_deadband = apply_octacosidodecagonal_hyperbolic_deadband
-    apply_octacosidodecagonal_deadband = apply_octacosidodecagonal_hyperbolic_deadband
-    octacosidodecagonal_deadband = apply_octacosidodecagonal_hyperbolic_deadband
-    octacosidodecagonal_hyperbolic_deadband = apply_octacosidodecagonal_hyperbolic_deadband
-    compute_phase91_deadband = apply_octacosidodecagonal_hyperbolic_deadband
-    apply_phase91_deadband = apply_octacosidodecagonal_hyperbolic_deadband
-    phase91_deadband = apply_octacosidodecagonal_hyperbolic_deadband
-    apply_536th_order_hyperbolic_deadband = apply_octacosidodecagonal_hyperbolic_deadband
-    apply_536th_deadband = apply_octacosidodecagonal_hyperbolic_deadband
-    apply_536_deadband = apply_octacosidodecagonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v91 = apply_octacosidodecagonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v91 = apply_octacosidodecagonal_hyperbolic_deadband
-    REGIME_GAMMA_TOP_V91 = {
-        'BULL_LOW_VOL': 28.80, 'BULL_HIGH_VOL': 24.40, 'SIDEWAYS': 19.45,
-        'SIDEWAYS_LOW_VOL': 19.45, 'SIDEWAYS_HIGH_VOL': 14.60, 'BEAR': 9.80,
-        'BEAR_LOW_VOL': 9.80, 'BEAR_HIGH_VOL': 4.90, 'PANIC': 2.20, 'CRISIS': 2.20,
-        'RECOVERY': 24.40, '2': 28.80, '1': 19.45, '0': 9.80, 'UNKNOWN': 28.80
-    }
-    def get_regime_adaptive_gamma_top_v91(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        regime_str = str(int(regime)) if isinstance(regime, (int, float)) else str(regime).upper()
-        return REGIME_GAMMA_TOP_V91.get(regime_str, 28.80)
-
-    def compute_phase91_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        if gamma_top is None:
-            gamma_top = get_regime_adaptive_gamma_top_v91(regime) if regime is not None else 28.80
-        is_series = isinstance(ranks, pd.Series)
-        is_scalar = np.isscalar(ranks)
-        r_clipped = np.clip(np.asarray(ranks, dtype=np.float64), 0.0, 1.0)
-        pos_mult = 0.50 + 3.50 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 113.0))
-        if z_denoised is not None:
-            z_arr = np.asarray(z_denoised, dtype=np.float64)
-            neg_mult = 1.35 - 1.00 * r_clipped
-            mult = np.where(z_arr >= 0.0, pos_mult, neg_mult)
-        else:
-            mult = pos_mult
-        if is_scalar:
-            return float(mult)
-        return pd.Series(mult, index=ranks.index) if is_series else mult
-
-    compute_phase91_rank_warping = compute_phase91_hyperconvex_rank_modulation
-    compute_phase91_rank_modulation = compute_phase91_hyperconvex_rank_modulation
-    phase91_rank_modulation = compute_phase91_hyperconvex_rank_modulation
-    phase91_hyperconvex_rank_modulation = compute_phase91_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v91 = compute_phase91_hyperconvex_rank_modulation
-
-# =========================================================================
-# PHASE 90 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v97 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_heptacosidodecagonal_hyperbolic_deadband,
-        apply_heptacosidodecadihedral_hyperbolic_deadband,
-        apply_quingentaoctacosagonal_hyperbolic_deadband,
-        apply_pentacentaoctacosagonal_hyperbolic_deadband,
-        apply_heptacosidodeca_hyperbolic_deadband,
-        apply_heptacosidodecagonal_deadband,
-        heptacosidodecagonal_deadband,
-        heptacosidodecagonal_hyperbolic_deadband,
-        compute_phase90_deadband,
-        apply_phase90_deadband,
-        phase90_deadband,
-        apply_528th_order_hyperbolic_deadband,
-        apply_528th_deadband,
-        apply_528_deadband,
-        apply_hyperbolic_deadband_v90,
-        suppress_factor_noise_hyperbolic_v90,
-        REGIME_GAMMA_TOP_V90,
-        get_regime_adaptive_gamma_top_v90,
-        compute_phase90_hyperconvex_rank_modulation,
-        compute_phase90_rank_warping,
-        compute_phase90_rank_modulation,
-        phase90_rank_modulation,
-        phase90_hyperconvex_rank_modulation,
-        apply_hyper_convex_rank_modulation_v90,
-    )
-except ImportError:
-    def apply_heptacosidodecagonal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 528.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        is_series = isinstance(scores_centered, pd.Series)
-        is_scalar = np.isscalar(scores_centered)
-        z = np.asarray(scores_centered, dtype=np.float64)
-        d_pos = max(float(delta_noise), 1e-6)
-        d_neg = max(float(delta_neg if delta_neg is not None else delta_noise * (14.0 / 15.0)), 1e-6)
-        a_pos = float(alpha_pos)
-        a_neg = float(alpha_neg if alpha_neg is not None else alpha_pos + 2.0)
-        delta_eff = np.where(z >= 0.0, d_pos, d_neg)
-        alpha_eff = np.where(z >= 0.0, a_pos, a_neg)
-        safe_alpha = np.maximum(alpha_eff, 1e-6)
-        ratio_cap = np.where(safe_alpha > 0.0, np.power(50.0, 1.0 / safe_alpha), 50.0)
-        ratio = np.clip(np.abs(z) / delta_eff, 0.0, ratio_cap)
-        u = np.clip(np.power(ratio, alpha_eff), 0.0, 50.0)
-        res = z * np.tanh(u)
-        if is_scalar:
-            return float(res)
-        return pd.Series(res, index=scores_centered.index) if is_series else res
-
-    apply_heptacosidodecadihedral_hyperbolic_deadband = apply_heptacosidodecagonal_hyperbolic_deadband
-    apply_quingentaoctacosagonal_hyperbolic_deadband = apply_heptacosidodecagonal_hyperbolic_deadband
-    apply_pentacentaoctacosagonal_hyperbolic_deadband = apply_heptacosidodecagonal_hyperbolic_deadband
-    apply_heptacosidodeca_hyperbolic_deadband = apply_heptacosidodecagonal_hyperbolic_deadband
-    apply_heptacosidodecagonal_deadband = apply_heptacosidodecagonal_hyperbolic_deadband
-    heptacosidodecagonal_deadband = apply_heptacosidodecagonal_hyperbolic_deadband
-    heptacosidodecagonal_hyperbolic_deadband = apply_heptacosidodecagonal_hyperbolic_deadband
-    compute_phase90_deadband = apply_heptacosidodecagonal_hyperbolic_deadband
-    apply_phase90_deadband = apply_heptacosidodecagonal_hyperbolic_deadband
-    phase90_deadband = apply_heptacosidodecagonal_hyperbolic_deadband
-    apply_528th_order_hyperbolic_deadband = apply_heptacosidodecagonal_hyperbolic_deadband
-    apply_528th_deadband = apply_heptacosidodecagonal_hyperbolic_deadband
-    apply_528_deadband = apply_heptacosidodecagonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v90 = apply_heptacosidodecagonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v90 = apply_heptacosidodecagonal_hyperbolic_deadband
-    REGIME_GAMMA_TOP_V90 = {
-        'BULL_LOW_VOL': 27.50, 'BULL_HIGH_VOL': 23.20, 'SIDEWAYS': 18.50,
-        'SIDEWAYS_LOW_VOL': 18.50, 'SIDEWAYS_HIGH_VOL': 13.85, 'BEAR': 9.30,
-        'BEAR_LOW_VOL': 9.30, 'BEAR_HIGH_VOL': 4.65, 'PANIC': 2.15, 'CRISIS': 2.15,
-        'RECOVERY': 23.20, '2': 27.50, '1': 18.50, '0': 9.30, 'UNKNOWN': 27.50
-    }
-    def get_regime_adaptive_gamma_top_v90(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        regime_str = str(int(regime)) if isinstance(regime, (int, float)) else str(regime).upper()
-        return REGIME_GAMMA_TOP_V90.get(regime_str, 27.50)
-
-    def compute_phase90_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        if gamma_top is None:
-            gamma_top = get_regime_adaptive_gamma_top_v90(regime) if regime is not None else 27.50
-        is_series = isinstance(ranks, pd.Series)
-        is_scalar = np.isscalar(ranks)
-        r_clipped = np.clip(np.asarray(ranks, dtype=np.float64), 0.0, 1.0)
-        pos_mult = 0.50 + 3.46 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 111.0))
-        if z_denoised is not None:
-            z_arr = np.asarray(z_denoised, dtype=np.float64)
-            neg_mult = 1.35 - 1.00 * r_clipped
-            mult = np.where(z_arr >= 0.0, pos_mult, neg_mult)
-        else:
-            mult = pos_mult
-        if is_scalar:
-            return float(mult)
-        return pd.Series(mult, index=ranks.index) if is_series else mult
-
-    compute_phase90_rank_warping = compute_phase90_hyperconvex_rank_modulation
-    compute_phase90_rank_modulation = compute_phase90_hyperconvex_rank_modulation
-    phase90_rank_modulation = compute_phase90_hyperconvex_rank_modulation
-    phase90_hyperconvex_rank_modulation = compute_phase90_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v90 = compute_phase90_hyperconvex_rank_modulation
-
-# =========================================================================
-# PHASE 89 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v96 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_hexacosidodecagonal_hyperbolic_deadband,
-        apply_hexacosidodecadihedral_hyperbolic_deadband,
-        apply_quingentaicosagonal_hyperbolic_deadband,
-        apply_pentacentaicosagonal_hyperbolic_deadband,
-        apply_hexacosidodeca_hyperbolic_deadband,
-        apply_hexacosidodecagonal_deadband,
-        hexacosidodecagonal_deadband,
-        hexacosidodecagonal_hyperbolic_deadband,
-        compute_phase89_deadband,
-        apply_phase89_deadband,
-        phase89_deadband,
-        apply_520th_order_hyperbolic_deadband,
-        apply_520th_deadband,
-        apply_520_deadband,
-        apply_hyperbolic_deadband_v89,
-        suppress_factor_noise_hyperbolic_v89,
-        REGIME_GAMMA_TOP_V89,
-        get_regime_adaptive_gamma_top_v89,
-        compute_phase89_hyperconvex_rank_modulation,
-        compute_phase89_rank_warping,
-        compute_phase89_rank_modulation,
-        phase89_rank_modulation,
-        phase89_hyperconvex_rank_modulation,
-        apply_hyper_convex_rank_modulation_v89,
-    )
-except ImportError:
-    def apply_hexacosidodecagonal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 520.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        is_series = isinstance(scores_centered, pd.Series)
-        is_scalar = np.isscalar(scores_centered)
-        z = np.asarray(scores_centered, dtype=np.float64)
-        d_pos = max(float(delta_noise), 1e-6)
-        d_neg = max(float(delta_neg if delta_neg is not None else delta_noise * (14.0 / 15.0)), 1e-6)
-        a_pos = float(alpha_pos)
-        a_neg = float(alpha_neg if alpha_neg is not None else alpha_pos + 2.0)
-        delta_eff = np.where(z >= 0.0, d_pos, d_neg)
-        alpha_eff = np.where(z >= 0.0, a_pos, a_neg)
-        safe_alpha = np.maximum(alpha_eff, 1e-6)
-        ratio_cap = np.where(safe_alpha > 0.0, np.power(50.0, 1.0 / safe_alpha), 50.0)
-        ratio = np.clip(np.abs(z) / delta_eff, 0.0, ratio_cap)
-        u = np.clip(np.power(ratio, alpha_eff), 0.0, 50.0)
-        res = z * np.tanh(u)
-        if is_scalar:
-            return float(res)
-        return pd.Series(res, index=scores_centered.index) if is_series else res
-
-    apply_hexacosidodecadihedral_hyperbolic_deadband = apply_hexacosidodecagonal_hyperbolic_deadband
-    apply_quingentaicosagonal_hyperbolic_deadband = apply_hexacosidodecagonal_hyperbolic_deadband
-    apply_pentacentaicosagonal_hyperbolic_deadband = apply_hexacosidodecagonal_hyperbolic_deadband
-    apply_hexacosidodeca_hyperbolic_deadband = apply_hexacosidodecagonal_hyperbolic_deadband
-    apply_hexacosidodecagonal_deadband = apply_hexacosidodecagonal_hyperbolic_deadband
-    hexacosidodecagonal_deadband = apply_hexacosidodecagonal_hyperbolic_deadband
-    hexacosidodecagonal_hyperbolic_deadband = apply_hexacosidodecagonal_hyperbolic_deadband
-    compute_phase89_deadband = apply_hexacosidodecagonal_hyperbolic_deadband
-    apply_phase89_deadband = apply_hexacosidodecagonal_hyperbolic_deadband
-    phase89_deadband = apply_hexacosidodecagonal_hyperbolic_deadband
-    apply_520th_order_hyperbolic_deadband = apply_hexacosidodecagonal_hyperbolic_deadband
-    apply_520th_deadband = apply_hexacosidodecagonal_hyperbolic_deadband
-    apply_520_deadband = apply_hexacosidodecagonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v89 = apply_hexacosidodecagonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v89 = apply_hexacosidodecagonal_hyperbolic_deadband
-    REGIME_GAMMA_TOP_V89 = {
-        'BULL_LOW_VOL': 26.20, 'BULL_HIGH_VOL': 22.00, 'SIDEWAYS': 17.55,
-        'SIDEWAYS_LOW_VOL': 17.55, 'SIDEWAYS_HIGH_VOL': 13.15, 'BEAR': 8.80,
-        'BEAR_LOW_VOL': 8.80, 'BEAR_HIGH_VOL': 4.40, 'PANIC': 2.10, 'CRISIS': 2.10,
-        'RECOVERY': 22.00, '2': 26.20, '1': 17.55, '0': 8.80, 'UNKNOWN': 26.20
-    }
-    def get_regime_adaptive_gamma_top_v89(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        regime_str = str(int(regime)) if isinstance(regime, (int, float)) else str(regime).upper()
-        return REGIME_GAMMA_TOP_V89.get(regime_str, 26.20)
-
-    def compute_phase89_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        if gamma_top is None:
-            gamma_top = get_regime_adaptive_gamma_top_v89(regime) if regime is not None else 26.20
-        is_series = isinstance(ranks, pd.Series)
-        is_scalar = np.isscalar(ranks)
-        r_clipped = np.clip(np.asarray(ranks, dtype=np.float64), 0.0, 1.0)
-        pos_mult = 0.50 + 3.42 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 109.0))
-        if z_denoised is not None:
-            z_arr = np.asarray(z_denoised, dtype=np.float64)
-            neg_mult = 1.35 - 1.00 * r_clipped
-            mult = np.where(z_arr >= 0.0, pos_mult, neg_mult)
-        else:
-            mult = pos_mult
-        if is_scalar:
-            return float(mult)
-        return pd.Series(mult, index=ranks.index) if is_series else mult
-
-    compute_phase89_rank_warping = compute_phase89_hyperconvex_rank_modulation
-    compute_phase89_rank_modulation = compute_phase89_hyperconvex_rank_modulation
-    phase89_rank_modulation = compute_phase89_hyperconvex_rank_modulation
-    phase89_hyperconvex_rank_modulation = compute_phase89_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v89 = compute_phase89_hyperconvex_rank_modulation
-
-# =========================================================================
-# PHASE 88 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v95 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_pentacosidodecagonal_hyperbolic_deadband,
-        apply_pentacosidodecadihedral_hyperbolic_deadband,
-        apply_quingentadodecagonal_hyperbolic_deadband,
-        apply_pentacentadodecagonal_hyperbolic_deadband,
-        apply_pentacosidodeca_hyperbolic_deadband,
-        apply_pentacosidodecagonal_deadband,
-        pentacosidodecagonal_deadband,
-        pentacosidodecagonal_hyperbolic_deadband,
-        compute_phase88_deadband,
-        apply_phase88_deadband,
-        phase88_deadband,
-        apply_512th_order_hyperbolic_deadband,
-        apply_512th_deadband,
-        apply_512_deadband,
-        apply_hyperbolic_deadband_v88,
-        suppress_factor_noise_hyperbolic_v88,
-        REGIME_GAMMA_TOP_V88,
-        get_regime_adaptive_gamma_top_v88,
-        compute_phase88_hyperconvex_rank_modulation,
-        compute_phase88_rank_warping,
-        compute_phase88_rank_modulation,
-        phase88_rank_modulation,
-        phase88_hyperconvex_rank_modulation,
-        apply_hyper_convex_rank_modulation_v88,
-    )
-except ImportError:
-    def apply_pentacosidodecagonal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 512.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        is_series = isinstance(scores_centered, pd.Series)
-        is_scalar = np.isscalar(scores_centered)
-        z = np.asarray(scores_centered, dtype=np.float64)
-        d_pos = max(float(delta_noise), 1e-6)
-        d_neg = max(float(delta_neg if delta_neg is not None else delta_noise * (14.0 / 15.0)), 1e-6)
-        a_pos = float(alpha_pos)
-        a_neg = float(alpha_neg if alpha_neg is not None else alpha_pos + 2.0)
-        delta_eff = np.where(z >= 0.0, d_pos, d_neg)
-        alpha_eff = np.where(z >= 0.0, a_pos, a_neg)
-        ratio = np.clip(np.abs(z) / delta_eff, 0.0, 100.0)
-        u = np.clip(np.power(ratio, alpha_eff), 0.0, 50.0)
-        res = z * np.tanh(u)
-        if is_scalar:
-            return float(res)
-        return pd.Series(res, index=scores_centered.index) if is_series else res
-
-    apply_pentacosidodecadihedral_hyperbolic_deadband = apply_pentacosidodecagonal_hyperbolic_deadband
-    apply_quingentadodecagonal_hyperbolic_deadband = apply_pentacosidodecagonal_hyperbolic_deadband
-    apply_pentacentadodecagonal_hyperbolic_deadband = apply_pentacosidodecagonal_hyperbolic_deadband
-    apply_pentacosidodeca_hyperbolic_deadband = apply_pentacosidodecagonal_hyperbolic_deadband
-    apply_pentacosidodecagonal_deadband = apply_pentacosidodecagonal_hyperbolic_deadband
-    pentacosidodecagonal_deadband = apply_pentacosidodecagonal_hyperbolic_deadband
-    pentacosidodecagonal_hyperbolic_deadband = apply_pentacosidodecagonal_hyperbolic_deadband
-    compute_phase88_deadband = apply_pentacosidodecagonal_hyperbolic_deadband
-    apply_phase88_deadband = apply_pentacosidodecagonal_hyperbolic_deadband
-    phase88_deadband = apply_pentacosidodecagonal_hyperbolic_deadband
-    apply_512th_order_hyperbolic_deadband = apply_pentacosidodecagonal_hyperbolic_deadband
-    apply_512th_deadband = apply_pentacosidodecagonal_hyperbolic_deadband
-    apply_512_deadband = apply_pentacosidodecagonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v88 = apply_pentacosidodecagonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v88 = apply_pentacosidodecagonal_hyperbolic_deadband
-    REGIME_GAMMA_TOP_V88 = {
-        'BULL_LOW_VOL': 24.80, 'BULL_HIGH_VOL': 20.80, 'SIDEWAYS': 16.60,
-        'SIDEWAYS_LOW_VOL': 16.60, 'SIDEWAYS_HIGH_VOL': 12.45, 'BEAR': 8.30,
-        'BEAR_LOW_VOL': 8.30, 'BEAR_HIGH_VOL': 4.15, 'PANIC': 2.05, 'CRISIS': 2.05,
-        'RECOVERY': 20.80, '2': 24.80, '1': 16.60, '0': 8.30, 'UNKNOWN': 24.80
-    }
-    def get_regime_adaptive_gamma_top_v88(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        regime_str = str(int(regime)) if isinstance(regime, (int, float)) else str(regime).upper()
-        return REGIME_GAMMA_TOP_V88.get(regime_str, 24.80)
-
-    def compute_phase88_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        if gamma_top is None:
-            gamma_top = get_regime_adaptive_gamma_top_v88(regime) if regime is not None else 24.80
-        is_series = isinstance(ranks, pd.Series)
-        is_scalar = np.isscalar(ranks)
-        r_clipped = np.clip(np.asarray(ranks, dtype=np.float64), 0.0, 1.0)
-        mult = 0.50 + 3.38 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 107.0))
-        if is_scalar:
-            return float(mult)
-        return pd.Series(mult, index=ranks.index) if is_series else mult
-
-    compute_phase88_rank_warping = compute_phase88_hyperconvex_rank_modulation
-    compute_phase88_rank_modulation = compute_phase88_hyperconvex_rank_modulation
-    phase88_rank_modulation = compute_phase88_hyperconvex_rank_modulation
-    phase88_hyperconvex_rank_modulation = compute_phase88_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v88 = compute_phase88_hyperconvex_rank_modulation
-
-# =========================================================================
-# PHASE 87 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v94 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_pentacosiatetragonal_hyperbolic_deadband,
-        apply_pentacosiatetradihedral_hyperbolic_deadband,
-        apply_quingentatetragonal_hyperbolic_deadband,
-        apply_pentacentatetragonal_hyperbolic_deadband,
-        apply_pentacosiatetra_hyperbolic_deadband,
-        apply_pentacosiatetragonal_deadband,
-        pentacosiatetragonal_deadband,
-        pentacosiatetragonal_hyperbolic_deadband,
-        compute_phase87_deadband,
-        apply_phase87_deadband,
-        phase87_deadband,
-        apply_504th_order_hyperbolic_deadband,
-        apply_504th_deadband,
-        apply_504_deadband,
-        apply_hyperbolic_deadband_v87,
-        suppress_factor_noise_hyperbolic_v87,
-        REGIME_GAMMA_TOP_V87,
-        get_regime_adaptive_gamma_top_v87,
-        compute_phase87_hyperconvex_rank_modulation,
-        compute_phase87_rank_warping,
-        compute_phase87_rank_modulation,
-        phase87_rank_modulation,
-        phase87_hyperconvex_rank_modulation,
-        apply_hyper_convex_rank_modulation_v87,
-    )
-except ImportError:
-    def apply_pentacosiatetragonal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 504.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        is_series = isinstance(scores_centered, pd.Series)
-        is_scalar = np.isscalar(scores_centered)
-        z = np.asarray(scores_centered, dtype=np.float64)
-        d_pos = max(float(delta_noise), 1e-6)
-        d_neg = max(float(delta_neg if delta_neg is not None else delta_noise * (14.0 / 15.0)), 1e-6)
-        a_pos = float(alpha_pos)
-        a_neg = float(alpha_neg if alpha_neg is not None else alpha_pos + 2.0)
-        delta_eff = np.where(z >= 0.0, d_pos, d_neg)
-        alpha_eff = np.where(z >= 0.0, a_pos, a_neg)
-        ratio = np.clip(np.abs(z) / delta_eff, 0.0, 100.0)
-        u = np.clip(np.power(ratio, alpha_eff), 0.0, 50.0)
-        res = z * np.tanh(u)
-        if is_scalar:
-            return float(res)
-        return pd.Series(res, index=scores_centered.index) if is_series else res
-
-    apply_pentacosiatetradihedral_hyperbolic_deadband = apply_pentacosiatetragonal_hyperbolic_deadband
-    apply_quingentatetragonal_hyperbolic_deadband = apply_pentacosiatetragonal_hyperbolic_deadband
-    apply_pentacentatetragonal_hyperbolic_deadband = apply_pentacosiatetragonal_hyperbolic_deadband
-    apply_pentacosiatetra_hyperbolic_deadband = apply_pentacosiatetragonal_hyperbolic_deadband
-    apply_pentacosiatetragonal_deadband = apply_pentacosiatetragonal_hyperbolic_deadband
-    pentacosiatetragonal_deadband = apply_pentacosiatetragonal_hyperbolic_deadband
-    pentacosiatetragonal_hyperbolic_deadband = apply_pentacosiatetragonal_hyperbolic_deadband
-    compute_phase87_deadband = apply_pentacosiatetragonal_hyperbolic_deadband
-    apply_phase87_deadband = apply_pentacosiatetragonal_hyperbolic_deadband
-    phase87_deadband = apply_pentacosiatetragonal_hyperbolic_deadband
-    apply_504th_order_hyperbolic_deadband = apply_pentacosiatetragonal_hyperbolic_deadband
-    apply_504th_deadband = apply_pentacosiatetragonal_hyperbolic_deadband
-    apply_504_deadband = apply_pentacosiatetragonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v87 = apply_pentacosiatetragonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v87 = apply_pentacosiatetragonal_hyperbolic_deadband
-    REGIME_GAMMA_TOP_V87 = {
-        'BULL_LOW_VOL': 23.50, 'BULL_HIGH_VOL': 19.60, 'SIDEWAYS': 15.65,
-        'SIDEWAYS_LOW_VOL': 15.65, 'SIDEWAYS_HIGH_VOL': 11.75, 'BEAR': 7.80,
-        'BEAR_LOW_VOL': 7.80, 'BEAR_HIGH_VOL': 3.90, 'PANIC': 1.95, 'CRISIS': 1.95,
-        'RECOVERY': 19.60, '2': 23.50, '1': 15.65, '0': 7.80, 'UNKNOWN': 23.50
-    }
-    def get_regime_adaptive_gamma_top_v87(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        regime_str = str(int(regime)) if isinstance(regime, (int, float)) else str(regime).upper()
-        return REGIME_GAMMA_TOP_V87.get(regime_str, 23.50)
-
-    def compute_phase87_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        if gamma_top is None:
-            gamma_top = get_regime_adaptive_gamma_top_v87(regime) if regime is not None else 23.50
-        is_series = isinstance(ranks, pd.Series)
-        is_scalar = np.isscalar(ranks)
-        r_clipped = np.clip(np.asarray(ranks, dtype=np.float64), 0.0, 1.0)
-        mult = 0.50 + 3.34 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 105.0))
-        if is_scalar:
-            return float(mult)
-        return pd.Series(mult, index=ranks.index) if is_series else mult
-
-    compute_phase87_rank_warping = compute_phase87_hyperconvex_rank_modulation
-    compute_phase87_rank_modulation = compute_phase87_hyperconvex_rank_modulation
-    phase87_rank_modulation = compute_phase87_hyperconvex_rank_modulation
-    phase87_hyperconvex_rank_modulation = compute_phase87_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v87 = compute_phase87_hyperconvex_rank_modulation
-
-# =========================================================================
-# PHASE 86 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v93 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_tetracosianonacontahexagonal_hyperbolic_deadband,
-        apply_tetracosianonacontahexadihedral_hyperbolic_deadband,
-        apply_quadringentanonahexagonal_hyperbolic_deadband,
-        apply_quadringentanonacontahexagonal_hyperbolic_deadband,
-        apply_tetracentanonahexagonal_hyperbolic_deadband,
-        apply_tetracentanonacontahexagonal_hyperbolic_deadband,
-        apply_tetracosianonacontahexa_hyperbolic_deadband,
-        apply_tetracosianonacontahexagonal_deadband,
-        tetracosianonacontahexagonal_deadband,
-        tetracosianonacontahexagonal_hyperbolic_deadband,
-        compute_phase86_deadband,
-        apply_phase86_deadband,
-        phase86_deadband,
-        apply_496th_order_hyperbolic_deadband,
-        apply_496th_deadband,
-        apply_496_deadband,
-        apply_hyperbolic_deadband_v86,
-        suppress_factor_noise_hyperbolic_v86,
-        REGIME_GAMMA_TOP_V86,
-        get_regime_adaptive_gamma_top_v86,
-        compute_phase86_hyperconvex_rank_modulation,
-        compute_phase86_rank_warping,
-        compute_phase86_rank_modulation,
-        phase86_rank_modulation,
-        phase86_hyperconvex_rank_modulation,
-        apply_hyper_convex_rank_modulation_v86,
-    )
-except ImportError:
-    def apply_tetracosianonacontahexagonal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 496.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        """Phase 86 (R1, Feature F400): Asymmetric Tetracosianonacontahexagonal (496th-Order) Hyperbolic Noise Deadband."""
-        is_scalar = np.isscalar(scores_centered)
-        if is_scalar:
-            arr_in = np.array([scores_centered], dtype=np.float64)
-        else:
-            arr_in = scores_centered
-        res = apply_quintic_hyperbolic_deadband(
-            scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-            alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-        )
-        if is_scalar:
-            return float(res[0])
-        return res
-
-    apply_tetracosianonacontahexadihedral_hyperbolic_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_quadringentanonahexagonal_hyperbolic_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_quadringentanonacontahexagonal_hyperbolic_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_tetracentanonahexagonal_hyperbolic_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_tetracentanonacontahexagonal_hyperbolic_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_tetracosianonacontahexa_hyperbolic_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_tetracosianonacontahexagonal_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    tetracosianonacontahexagonal_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    tetracosianonacontahexagonal_hyperbolic_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    compute_phase86_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_phase86_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    phase86_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_496th_order_hyperbolic_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_496th_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_496_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v86 = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v86 = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-
-    REGIME_GAMMA_TOP_V86 = {
-        'BULL_LOW_VOL': 23.00, 'BULL_HIGH_VOL': 18.50, 'SIDEWAYS': 14.25, 'SIDEWAYS_LOW_VOL': 14.25,
-        'SIDEWAYS_HIGH_VOL': 9.85, 'BEAR': 5.30, 'BEAR_LOW_VOL': 5.30, 'BEAR_HIGH_VOL': 4.20,
-        'PANIC': 3.10, 'CRISIS': 3.10, 'RECOVERY': 18.50, '2': 23.00, '1': 14.25, '0': 5.30, 'UNKNOWN': 23.00,
-    }
-
-    def get_regime_adaptive_gamma_top_v86(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        """Phase 86 (R1, Feature F400): Regime-adaptive gamma_top <= 23.00."""
-        if isinstance(regime, (int, float)):
-            regime_str = str(int(regime))
-        else:
-            regime_str = str(regime).upper()
-        return REGIME_GAMMA_TOP_V86.get(regime_str, REGIME_GAMMA_TOP_V86.get('BULL_LOW_VOL', 23.00))
-
-    def compute_phase86_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        """Phase 86 (R1, Feature F400): 103rd-Order Hyper-Convex Rank Modulation: g_v86(r) = 0.50 + 3.30 * r * exp(gamma_top * r^103)."""
-        if gamma_top is None:
-            gamma_top = get_regime_adaptive_gamma_top_v86(regime) if regime is not None else 23.00
-        is_scalar = np.isscalar(ranks)
-        r = np.asarray(ranks, dtype=np.float64)
-        r_clipped = np.clip(r, 0.0, 1.0)
-        pos_mult = 0.50 + 3.30 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 103.0))
-        if z_denoised is not None:
-            z = np.asarray(z_denoised, dtype=np.float64)
-            mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-        else:
-            mult = pos_mult
-        if is_scalar:
-            return float(mult.item() if hasattr(mult, 'item') else mult)
-        if isinstance(ranks, pd.Series):
-            return pd.Series(mult, index=ranks.index)
-        return mult
-
-    compute_phase86_rank_warping = compute_phase86_hyperconvex_rank_modulation
-    compute_phase86_rank_modulation = compute_phase86_hyperconvex_rank_modulation
-    phase86_rank_modulation = compute_phase86_hyperconvex_rank_modulation
-    phase86_hyperconvex_rank_modulation = compute_phase86_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v86 = compute_phase86_hyperconvex_rank_modulation
-    compute_phase86_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_phase86_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_tetracosianonacontahexagonal_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_tetracosianonacontahexadihedral_hyperbolic_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_quadringentanonahexagonal_hyperbolic_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_quadringentanonacontahexagonal_hyperbolic_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_tetracentanonahexagonal_hyperbolic_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_tetracentanonacontahexagonal_hyperbolic_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_tetracosianonacontahexa_hyperbolic_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    tetracosianonacontahexagonal_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    tetracosianonacontahexagonal_hyperbolic_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    phase86_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_496th_order_hyperbolic_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_496th_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_496_deadband = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v86 = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v86 = apply_tetracosianonacontahexagonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 85 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v92 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband,
-        apply_tetracosiaoctacontaoctadihedral_hyperbolic_deadband,
-        apply_quadringentaoctacontaoctagonal_hyperbolic_deadband,
-        apply_tetracentaoctacontaoctagonal_hyperbolic_deadband,
-        apply_tetracosiaoctacontaocta_hyperbolic_deadband,
-        apply_tetracosiaoctacontaoctagonal_deadband,
-        tetracosiaoctacontaoctagonal_deadband,
-        tetracosiaoctacontaoctagonal_hyperbolic_deadband,
-        compute_phase85_deadband,
-        apply_phase85_deadband,
-        phase85_deadband,
-        apply_488th_order_hyperbolic_deadband,
-        apply_488th_deadband,
-        apply_488_deadband,
-        apply_hyperbolic_deadband_v85,
-        suppress_factor_noise_hyperbolic_v85,
-        REGIME_GAMMA_TOP_V85,
-        get_regime_adaptive_gamma_top_v85,
-        compute_phase85_hyperconvex_rank_modulation,
-        compute_phase85_rank_warping,
-        compute_phase85_rank_modulation,
-        phase85_rank_modulation,
-        phase85_hyperconvex_rank_modulation,
-        apply_hyper_convex_rank_modulation_v85,
-    )
-except ImportError:
-    def apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 488.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        """Phase 85 (R1, Feature F395): Asymmetric Tetracosiaoctacontaoctagonal (488th-Order) Hyperbolic Noise Deadband."""
-        is_scalar = np.isscalar(scores_centered)
-        if is_scalar:
-            arr_in = np.array([scores_centered], dtype=np.float64)
-        else:
-            arr_in = scores_centered
-        res = apply_quintic_hyperbolic_deadband(
-            scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-            alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-        )
-        if is_scalar:
-            return float(res[0])
-        return res
-
-    apply_tetracosiaoctacontaoctadihedral_hyperbolic_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    apply_quadringentaoctacontaoctagonal_hyperbolic_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    apply_tetracentaoctacontaoctagonal_hyperbolic_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    apply_tetracosiaoctacontaocta_hyperbolic_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    apply_tetracosiaoctacontaoctagonal_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    tetracosiaoctacontaoctagonal_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    tetracosiaoctacontaoctagonal_hyperbolic_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    compute_phase85_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    apply_phase85_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    phase85_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    apply_488th_order_hyperbolic_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    apply_488th_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    apply_488_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v85 = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v85 = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-
-    REGIME_GAMMA_TOP_V85 = {
-        'BULL_LOW_VOL': 22.70, 'BULL_HIGH_VOL': 18.30, 'SIDEWAYS': 14.10, 'SIDEWAYS_LOW_VOL': 14.10,
-        'SIDEWAYS_HIGH_VOL': 9.70, 'BEAR': 5.20, 'BEAR_LOW_VOL': 5.20, 'BEAR_HIGH_VOL': 4.15,
-        'PANIC': 3.05, 'CRISIS': 3.05, 'RECOVERY': 18.30, '2': 22.70, '1': 14.10, '0': 5.20, 'UNKNOWN': 22.70,
-    }
-
-    def get_regime_adaptive_gamma_top_v85(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        """Phase 85 (R1, Feature F395): Regime-adaptive gamma_top <= 22.70."""
-        if isinstance(regime, (int, float)):
-            regime_str = str(int(regime))
-        else:
-            regime_str = str(regime).upper()
-        return REGIME_GAMMA_TOP_V85.get(regime_str, REGIME_GAMMA_TOP_V85.get('BULL_LOW_VOL', 22.70))
-
-    def compute_phase85_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        """Phase 85 (R1, Feature F395): 101st-Order Hyper-Convex Rank Modulation: g_v85(r) = 0.50 + 3.25 * r * exp(gamma_top * r^101)."""
-        if gamma_top is None:
-            gamma_top = get_regime_adaptive_gamma_top_v85(regime) if regime is not None else 22.70
-        is_scalar = np.isscalar(ranks)
-        r = np.asarray(ranks, dtype=np.float64)
-        r_clipped = np.clip(r, 0.0, 1.0)
-        pos_mult = 0.50 + 3.25 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 101.0))
-        if z_denoised is not None:
-            z = np.asarray(z_denoised, dtype=np.float64)
-            mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-        else:
-            mult = pos_mult
-        if is_scalar:
-            return float(mult.item() if hasattr(mult, 'item') else mult)
-        if isinstance(ranks, pd.Series):
-            return pd.Series(mult, index=ranks.index)
-        return mult
-
-    compute_phase85_rank_warping = compute_phase85_hyperconvex_rank_modulation
-    compute_phase85_rank_modulation = compute_phase85_hyperconvex_rank_modulation
-    phase85_rank_modulation = compute_phase85_hyperconvex_rank_modulation
-    phase85_hyperconvex_rank_modulation = compute_phase85_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v85 = compute_phase85_hyperconvex_rank_modulation
-    compute_phase85_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    apply_phase85_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    apply_tetracosiaoctacontaoctagonal_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    apply_tetracosiaoctacontaoctadihedral_hyperbolic_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    apply_quadringentaoctacontaoctagonal_hyperbolic_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    apply_tetracentaoctacontaoctagonal_hyperbolic_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    apply_tetracosiaoctacontaocta_hyperbolic_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    tetracosiaoctacontaoctagonal_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    tetracosiaoctacontaoctagonal_hyperbolic_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    phase85_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    apply_488th_order_hyperbolic_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    apply_488th_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    apply_488_deadband = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v85 = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v85 = apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband
-
-# =========================================================================
-# PHASE 84 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v91 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_tetracosiaoctacontagonal_hyperbolic_deadband,
-        apply_tetracosiaoctacontadihedral_hyperbolic_deadband,
-        apply_quadringentaoctacontagonal_hyperbolic_deadband,
-        apply_tetracentaoctacontagonal_hyperbolic_deadband,
-        apply_tetracosiaoctaconta_hyperbolic_deadband,
-        apply_tetracosiaoctacontagonal_deadband,
-        tetracosiaoctacontagonal_deadband,
-        tetracosiaoctacontagonal_hyperbolic_deadband,
-        compute_phase84_deadband,
-        apply_phase84_deadband,
-        phase84_deadband,
-        apply_480th_order_hyperbolic_deadband,
-        apply_480th_deadband,
-        apply_480_deadband,
-        apply_hyperbolic_deadband_v84,
-        suppress_factor_noise_hyperbolic_v84,
-        REGIME_GAMMA_TOP_V84,
-        get_regime_adaptive_gamma_top_v84,
-        compute_phase84_hyperconvex_rank_modulation,
-        compute_phase84_rank_warping,
-        compute_phase84_rank_modulation,
-        phase84_rank_modulation,
-        phase84_hyperconvex_rank_modulation,
-        apply_hyper_convex_rank_modulation_v84,
-    )
-except ImportError:
-    def apply_tetracosiaoctacontagonal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 480.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        """Phase 84 (R1, Feature F390): Asymmetric Tetracosiaoctacontagonal (480th-Order) Hyperbolic Noise Deadband."""
-        is_scalar = np.isscalar(scores_centered)
-        if is_scalar:
-            arr_in = np.array([scores_centered], dtype=np.float64)
-        else:
-            arr_in = scores_centered
-        res = apply_quintic_hyperbolic_deadband(
-            scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-            alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-        )
-        if is_scalar:
-            return float(res[0])
-        return res
-
-    apply_tetracosiaoctacontadihedral_hyperbolic_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    apply_quadringentaoctacontagonal_hyperbolic_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    apply_tetracentaoctacontagonal_hyperbolic_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    apply_tetracosiaoctaconta_hyperbolic_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    apply_tetracosiaoctacontagonal_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    tetracosiaoctacontagonal_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    tetracosiaoctacontagonal_hyperbolic_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    compute_phase84_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    apply_phase84_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    phase84_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    apply_480th_order_hyperbolic_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    apply_480th_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    apply_480_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v84 = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v84 = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-
-    REGIME_GAMMA_TOP_V84 = {
-        'BULL_LOW_VOL': 22.40, 'BULL_HIGH_VOL': 18.10, 'SIDEWAYS': 13.95, 'SIDEWAYS_LOW_VOL': 13.95,
-        'SIDEWAYS_HIGH_VOL': 9.55, 'BEAR': 5.10, 'BEAR_LOW_VOL': 5.10, 'BEAR_HIGH_VOL': 4.10,
-        'PANIC': 3.00, 'CRISIS': 3.00, 'RECOVERY': 18.10, '2': 22.40, '1': 13.95, '0': 5.10, 'UNKNOWN': 22.40,
-    }
-
-    def get_regime_adaptive_gamma_top_v84(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-        """Phase 84 (R1, Feature F390): Regime-adaptive gamma_top <= 22.40."""
-        if isinstance(regime, (int, float)):
-            regime_str = str(int(regime))
-        else:
-            regime_str = str(regime).upper()
-        return REGIME_GAMMA_TOP_V84.get(regime_str, REGIME_GAMMA_TOP_V84.get('BULL_LOW_VOL', 22.40))
-
-    def compute_phase84_hyperconvex_rank_modulation(
-        ranks: Union[pd.Series, np.ndarray, float],
-        gamma_top: Optional[float] = None,
-        z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        """Phase 84 (R1, Feature F390): 99th-Order Hyper-Convex Rank Modulation: g_v84(r) = 0.50 + 3.20 * r * exp(gamma_top * r^99)."""
-        if gamma_top is None:
-            gamma_top = get_regime_adaptive_gamma_top_v84(regime) if regime is not None else 22.40
-        is_scalar = np.isscalar(ranks)
-        r = np.asarray(ranks, dtype=np.float64)
-        r_clipped = np.clip(r, 0.0, 1.0)
-        pos_mult = 0.50 + 3.20 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 99.0))
-        if z_denoised is not None:
-            z = np.asarray(z_denoised, dtype=np.float64)
-            mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-        else:
-            mult = pos_mult
-        if is_scalar:
-            return float(mult.item() if hasattr(mult, 'item') else mult)
-        if isinstance(ranks, pd.Series):
-            return pd.Series(mult, index=ranks.index)
-        return mult
-
-    compute_phase84_rank_warping = compute_phase84_hyperconvex_rank_modulation
-    compute_phase84_rank_modulation = compute_phase84_hyperconvex_rank_modulation
-    phase84_rank_modulation = compute_phase84_hyperconvex_rank_modulation
-    phase84_hyperconvex_rank_modulation = compute_phase84_hyperconvex_rank_modulation
-    apply_hyper_convex_rank_modulation_v84 = compute_phase84_hyperconvex_rank_modulation
-    compute_phase84_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    apply_phase84_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    apply_tetracosiaoctacontagonal_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    apply_tetracosiaoctacontadihedral_hyperbolic_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    apply_quadringentaoctacontagonal_hyperbolic_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    apply_tetracentaoctacontagonal_hyperbolic_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    apply_tetracosiaoctaconta_hyperbolic_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    tetracosiaoctacontagonal_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    tetracosiaoctacontagonal_hyperbolic_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    phase84_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    apply_480th_order_hyperbolic_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    apply_480th_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    apply_480_deadband = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v84 = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v84 = apply_tetracosiaoctacontagonal_hyperbolic_deadband
-
-# =========================================================================
-# PHASE 83 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v90 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_tetracosiaheptacontadual_hyperbolic_deadband,
-        apply_tetracosiaheptacontadihedral_hyperbolic_deadband,
-        apply_quadringentaheptacontadual_hyperbolic_deadband,
-        apply_tetracosiaheptacontadual_deadband,
-        tetracosiaheptacontadual_deadband,
-        tetracosiaheptacontadual_hyperbolic_deadband,
-        compute_phase83_deadband,
-        apply_phase83_deadband,
-        phase83_deadband,
-        apply_472th_order_hyperbolic_deadband,
-        apply_472nd_order_hyperbolic_deadband,
-        apply_472_deadband,
-        apply_hyperbolic_deadband_v83,
-        suppress_factor_noise_hyperbolic_v83,
-    )
-except ImportError:
-    def apply_tetracosiaheptacontadual_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 472.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        """Phase 83 (R1, Feature F386): Asymmetric Tetracosiaheptacontadual (472nd-Order) Hyperbolic Noise Deadband."""
-        is_scalar = np.isscalar(scores_centered)
-        if is_scalar:
-            arr_in = np.array([scores_centered], dtype=np.float64)
-        else:
-            arr_in = scores_centered
-        res = apply_quintic_hyperbolic_deadband(
-            scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-            alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-        )
-        if is_scalar:
-            return float(res[0])
-        return res
-
-    apply_tetracosiaheptacontadihedral_hyperbolic_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-    apply_quadringentaheptacontadual_hyperbolic_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-    apply_tetracosiaheptacontadual_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-    tetracosiaheptacontadual_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-    tetracosiaheptacontadual_hyperbolic_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-    compute_phase83_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-    apply_phase83_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-    phase83_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-    apply_472th_order_hyperbolic_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-    apply_472nd_order_hyperbolic_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-    apply_472_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-    apply_hyperbolic_deadband_v83 = apply_tetracosiaheptacontadual_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v83 = apply_tetracosiaheptacontadual_hyperbolic_deadband
-
-REGIME_GAMMA_TOP_V83 = {
-    'BULL_LOW_VOL': 22.10, 'BULL_HIGH_VOL': 17.90, 'SIDEWAYS': 13.80, 'SIDEWAYS_LOW_VOL': 13.80,
-    'SIDEWAYS_HIGH_VOL': 9.40, 'BEAR': 5.00, 'BEAR_LOW_VOL': 5.00, 'BEAR_HIGH_VOL': 4.05,
-    'PANIC': 2.95, 'CRISIS': 2.95, 'RECOVERY': 17.90, '2': 22.10, '1': 13.80, '0': 5.00, 'UNKNOWN': 22.10,
-}
-
-def get_regime_adaptive_gamma_top_v83(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """Phase 83 (R1, Feature F386): Regime-adaptive gamma_top <= 22.10."""
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V83.get(regime_str, REGIME_GAMMA_TOP_V83.get('BULL_LOW_VOL', 22.10))
-
-def compute_phase83_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 83 (R1, Feature F386): 97th-Order Hyper-Convex Rank Modulation: g_v83(r) = 0.50 + 3.15 * r * exp(gamma_top * r^97)."""
-    if gamma_top is None:
-        gamma_top = get_regime_adaptive_gamma_top_v83(regime) if regime is not None else 22.10
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 3.15 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 97.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase83_rank_warping = compute_phase83_hyperconvex_rank_modulation
-compute_phase83_rank_modulation = compute_phase83_hyperconvex_rank_modulation
-phase83_rank_modulation = compute_phase83_hyperconvex_rank_modulation
-phase83_hyperconvex_rank_modulation = compute_phase83_hyperconvex_rank_modulation
-apply_hyper_convex_rank_modulation_v83 = compute_phase83_hyperconvex_rank_modulation
-compute_phase83_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-apply_phase83_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-apply_tetracosiaheptacontadual_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-apply_tetracosiaheptacontadihedral_hyperbolic_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-apply_quadringentaheptacontadual_hyperbolic_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-tetracosiaheptacontadual_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-tetracosiaheptacontadual_hyperbolic_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-phase83_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-apply_472th_order_hyperbolic_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-apply_472nd_order_hyperbolic_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-apply_472_deadband = apply_tetracosiaheptacontadual_hyperbolic_deadband
-apply_hyperbolic_deadband_v83 = apply_tetracosiaheptacontadual_hyperbolic_deadband
-suppress_factor_noise_hyperbolic_v83 = apply_tetracosiaheptacontadual_hyperbolic_deadband
-
-# =========================================================================
-# PHASE 82 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v89 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_tetracosiahexacontatetragonal_hyperbolic_deadband,
-        apply_tetracosiahexacontatetrahedral_hyperbolic_deadband,
-        apply_quadringentahexacontatetragonal_hyperbolic_deadband,
-        apply_tetracentapentacontatetragonal_hyperbolic_deadband,
-        apply_tetracosiahexacontatetra_hyperbolic_deadband,
-        apply_tetracosiahexacontatetragonal_deadband,
-        tetracosiahexacontatetragonal_deadband,
-        tetracosiahexacontatetragonal_hyperbolic_deadband,
-        compute_phase82_deadband,
-        apply_phase82_deadband,
-        phase82_deadband,
-        apply_464th_order_hyperbolic_deadband,
-        apply_464nd_order_hyperbolic_deadband,
-        apply_464_deadband,
-        apply_hyperbolic_deadband_v82,
-        suppress_factor_noise_hyperbolic_v82,
-    )
-except ImportError:
-    def apply_tetracosiahexacontatetragonal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 464.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        """Phase 82 (R1, Feature F381): Asymmetric Tetracosiahexacontatetragonal (464th-Order) Hyperbolic Noise Deadband."""
-        is_scalar = np.isscalar(scores_centered)
-        if is_scalar:
-            arr_in = np.array([scores_centered], dtype=np.float64)
-        else:
-            arr_in = scores_centered
-        res = apply_quintic_hyperbolic_deadband(
-            scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-            alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-        )
-        if is_scalar:
-            return float(res[0])
-        return res
-
-    apply_tetracosiahexacontatetrahedral_hyperbolic_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-    apply_quadringentahexacontatetragonal_hyperbolic_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-    apply_tetracentapentacontatetragonal_hyperbolic_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-    apply_tetracosiahexacontatetra_hyperbolic_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-    apply_tetracosiahexacontatetragonal_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-    tetracosiahexacontatetragonal_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-    tetracosiahexacontatetragonal_hyperbolic_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-    compute_phase82_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-    apply_phase82_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-    phase82_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-    apply_464th_order_hyperbolic_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-    apply_464nd_order_hyperbolic_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-    apply_464_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v82 = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v82 = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-
-REGIME_GAMMA_TOP_V82 = {
-    'BULL_LOW_VOL': 21.80, 'BULL_HIGH_VOL': 17.70, 'SIDEWAYS': 13.65, 'SIDEWAYS_LOW_VOL': 13.65,
-    'SIDEWAYS_HIGH_VOL': 9.25, 'BEAR': 4.90, 'BEAR_LOW_VOL': 4.90, 'BEAR_HIGH_VOL': 4.00,
-    'PANIC': 2.90, 'CRISIS': 2.90, 'RECOVERY': 17.70, '2': 21.80, '1': 13.65, '0': 4.90, 'UNKNOWN': 21.80,
-}
-
-def get_regime_adaptive_gamma_top_v82(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """Phase 82 (R1, Feature F381): Regime-adaptive gamma_top <= 21.80."""
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V82.get(regime_str, REGIME_GAMMA_TOP_V82.get('BULL_LOW_VOL', 21.80))
-
-def compute_phase82_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 82 (R1, Feature F381): 95th-Order Hyper-Convex Rank Modulation: g_v82(r) = 0.50 + 3.10 * r * exp(gamma_top * r^95)."""
-    if gamma_top is None:
-        gamma_top = get_regime_adaptive_gamma_top_v82(regime) if regime is not None else 21.80
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 3.10 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 95.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase82_rank_warping = compute_phase82_hyperconvex_rank_modulation
-compute_phase82_rank_modulation = compute_phase82_hyperconvex_rank_modulation
-phase82_rank_modulation = compute_phase82_hyperconvex_rank_modulation
-phase82_hyperconvex_rank_modulation = compute_phase82_hyperconvex_rank_modulation
-apply_hyper_convex_rank_modulation_v82 = compute_phase82_hyperconvex_rank_modulation
-compute_phase82_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-apply_phase82_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-apply_tetracosiahexacontatetragonal_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-apply_tetracosiahexacontatetrahedral_hyperbolic_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-apply_quadringentahexacontatetragonal_hyperbolic_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-apply_tetracentapentacontatetragonal_hyperbolic_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-apply_tetracosiahexacontatetra_hyperbolic_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-tetracosiahexacontatetragonal_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-tetracosiahexacontatetragonal_hyperbolic_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-phase82_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-apply_464th_order_hyperbolic_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-apply_464nd_order_hyperbolic_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-apply_464_deadband = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-apply_hyperbolic_deadband_v82 = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-suppress_factor_noise_hyperbolic_v82 = apply_tetracosiahexacontatetragonal_hyperbolic_deadband
-
-# =========================================================================
-# PHASE 81 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v88 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_tetracosiapentacontahexagonal_hyperbolic_deadband,
-        apply_tetracosiapentacontahexadihedral_hyperbolic_deadband,
-        apply_quadringentapentacontahexagonal_hyperbolic_deadband,
-        apply_tetracentapentacontahexa_hyperbolic_deadband,
-        apply_tetracosiapentacontahexa_hyperbolic_deadband,
-        apply_tetracosiapentacontahexagonal_deadband,
-        tetracosiapentacontahexagonal_deadband,
-        tetracosiapentacontahexagonal_hyperbolic_deadband,
-        compute_phase81_deadband,
-        apply_phase81_deadband,
-        phase81_deadband,
-        apply_456th_order_hyperbolic_deadband,
-        apply_456nd_order_hyperbolic_deadband,
-        apply_456_deadband,
-        apply_hyperbolic_deadband_v81,
-        suppress_factor_noise_hyperbolic_v81,
-    )
-except ImportError:
-    def apply_tetracosiapentacontahexagonal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 456.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        """Phase 81 (R1, Feature F376): Asymmetric Tetracosiapentacontahexagonal (456th-Order) Hyperbolic Noise Deadband."""
-        is_scalar = np.isscalar(scores_centered)
-        if is_scalar:
-            arr_in = np.array([scores_centered], dtype=np.float64)
-        else:
-            arr_in = scores_centered
-        res = apply_quintic_hyperbolic_deadband(
-            scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-            alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-        )
-        if is_scalar:
-            return float(res[0])
-        return res
-
-    apply_tetracosiapentacontahexadihedral_hyperbolic_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-    apply_quadringentapentacontahexagonal_hyperbolic_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-    apply_tetracentapentacontahexa_hyperbolic_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-    apply_tetracosiapentacontahexa_hyperbolic_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-    apply_tetracosiapentacontahexagonal_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-    tetracosiapentacontahexagonal_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-    tetracosiapentacontahexagonal_hyperbolic_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-    compute_phase81_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-    apply_phase81_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-    phase81_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-    apply_456th_order_hyperbolic_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-    apply_456nd_order_hyperbolic_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-    apply_456_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-    apply_hyperbolic_deadband_v81 = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-    suppress_factor_noise_hyperbolic_v81 = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-
-# =========================================================================
-# PHASE 80 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v87 Production Master)
-# =========================================================================
-
-try:
-    from .factor_suppression import (
-        apply_tetracosiapentacontagonal_hyperbolic_deadband,
-        apply_tetracosiatetracontaoctagonal_hyperbolic_deadband,
-    )
-except ImportError:
-    def apply_tetracosiapentacontagonal_hyperbolic_deadband(
-        scores_centered: Union[pd.Series, np.ndarray, float],
-        delta_noise: float = 0.035,
-        delta_neg: Optional[float] = None,
-        alpha_pos: float = 448.0,
-        alpha_neg: Optional[float] = None,
-        regime: Optional[Union[str, int]] = None,
-        **kwargs
-    ) -> Union[pd.Series, np.ndarray, float]:
-        """Phase 80 (R1, Feature F371): Asymmetric Tetracosiapentacontagonal (448th-Order) Hyperbolic Noise Deadband."""
-        is_scalar = np.isscalar(scores_centered)
-        if is_scalar:
-            arr_in = np.array([scores_centered], dtype=np.float64)
-        else:
-            arr_in = scores_centered
-        res = apply_quintic_hyperbolic_deadband(
-            scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-            alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-        )
-        if is_scalar:
-            return float(res[0])
-        return res
-
-    apply_tetracosiatetracontaoctagonal_hyperbolic_deadband = apply_tetracosiapentacontagonal_hyperbolic_deadband
-
-# =========================================================================
-# PHASE 79 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v86 Production Master)
-# =========================================================================
-
-def apply_tetracosiatetracontagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 440.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 79 (R1, Feature F366): Asymmetric Tetracosiatetracontagonal (440th-Order) Hyperbolic Noise Deadband."""
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-        alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-apply_tetracosiatetracontadigonal_hyperbolic_deadband = apply_tetracosiatetracontagonal_hyperbolic_deadband
-apply_tetracosiatessaracontagonal_hyperbolic_deadband = apply_tetracosiatetracontagonal_hyperbolic_deadband
-
-try:
-    from . import factor_suppression as _fs_module_v79
-    if not hasattr(_fs_module_v79, 'apply_tetracosiatetracontagonal_hyperbolic_deadband'):
-        setattr(_fs_module_v79, 'apply_tetracosiatetracontagonal_hyperbolic_deadband', apply_tetracosiatetracontagonal_hyperbolic_deadband)
-        setattr(_fs_module_v79, 'apply_tetracosiatetracontadigonal_hyperbolic_deadband', apply_tetracosiatetracontagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-REGIME_GAMMA_TOP_V81 = {
-    'BULL_LOW_VOL': 21.50, 'BULL_HIGH_VOL': 17.60, 'SIDEWAYS': 13.60, 'SIDEWAYS_LOW_VOL': 13.60,
-    'SIDEWAYS_HIGH_VOL': 9.15, 'BEAR': 4.80, 'BEAR_LOW_VOL': 4.80, 'BEAR_HIGH_VOL': 4.00,
-    'PANIC': 2.80, 'CRISIS': 2.80, 'RECOVERY': 17.60, '2': 21.50, '1': 13.60, '0': 4.80, 'UNKNOWN': 21.50,
-}
-
-def get_regime_adaptive_gamma_top_v81(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """Phase 81 (R1, Feature F376): Regime-adaptive gamma_top <= 21.50."""
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V81.get(regime_str, REGIME_GAMMA_TOP_V81.get('BULL_LOW_VOL', 21.50))
-
-def compute_phase81_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 81 (R1, Feature F376): 93rd-Order Hyper-Convex Rank Modulation: g_v81(r) = 0.50 + 3.05 * r * exp(gamma_top * r^93)."""
-    if gamma_top is None:
-        gamma_top = get_regime_adaptive_gamma_top_v81(regime) if regime is not None else 21.50
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 3.05 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 93.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase81_rank_warping = compute_phase81_hyperconvex_rank_modulation
-compute_phase81_rank_modulation = compute_phase81_hyperconvex_rank_modulation
-phase81_rank_modulation = compute_phase81_hyperconvex_rank_modulation
-phase81_hyperconvex_rank_modulation = compute_phase81_hyperconvex_rank_modulation
-apply_hyper_convex_rank_modulation_v81 = compute_phase81_hyperconvex_rank_modulation
-compute_phase81_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-apply_phase81_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-apply_tetracosiapentacontahexagonal_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-apply_tetracosiapentacontahexadihedral_hyperbolic_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-apply_quadringentapentacontahexagonal_hyperbolic_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-apply_tetracentapentacontahexa_hyperbolic_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-apply_tetracosiapentacontahexa_hyperbolic_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-tetracosiapentacontahexagonal_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-tetracosiapentacontahexagonal_hyperbolic_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-phase81_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-apply_456th_order_hyperbolic_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-apply_456nd_order_hyperbolic_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-apply_456_deadband = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-apply_hyperbolic_deadband_v81 = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-suppress_factor_noise_hyperbolic_v81 = apply_tetracosiapentacontahexagonal_hyperbolic_deadband
-
-REGIME_GAMMA_TOP_V80 = {
-    'BULL_LOW_VOL': 21.20, 'BULL_HIGH_VOL': 17.30, 'SIDEWAYS': 13.35, 'SIDEWAYS_LOW_VOL': 13.35,
-    'SIDEWAYS_HIGH_VOL': 8.95, 'BEAR': 4.70, 'BEAR_LOW_VOL': 4.70, 'BEAR_HIGH_VOL': 3.90,
-    'PANIC': 2.70, 'CRISIS': 2.70, 'RECOVERY': 17.30, '2': 21.20, '1': 13.35, '0': 4.70, 'UNKNOWN': 21.20,
-}
-
-def get_regime_adaptive_gamma_top_v80(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """Phase 80 (R1, Feature F371): Regime-adaptive gamma_top <= 21.20."""
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V80.get(regime_str, REGIME_GAMMA_TOP_V80.get('BULL_LOW_VOL', 21.20))
-
-def compute_phase80_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 80 (R1, Feature F371): 91st-Order Hyper-Convex Rank Modulation: g_v80(r) = 0.50 + 3.00 * r * exp(gamma_top * r^91)."""
-    if gamma_top is None:
-        gamma_top = get_regime_adaptive_gamma_top_v80(regime) if regime is not None else 21.20
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 3.00 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 91.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase80_rank_warping = compute_phase80_hyperconvex_rank_modulation
-compute_phase80_rank_modulation = compute_phase80_hyperconvex_rank_modulation
-phase80_rank_modulation = compute_phase80_hyperconvex_rank_modulation
-phase80_hyperconvex_rank_modulation = compute_phase80_hyperconvex_rank_modulation
-apply_hyper_convex_rank_modulation_v80 = compute_phase80_hyperconvex_rank_modulation
-compute_phase80_deadband = apply_tetracosiapentacontagonal_hyperbolic_deadband
-apply_phase80_deadband = apply_tetracosiapentacontagonal_hyperbolic_deadband
-apply_tetracosiapentacontagonal_deadband = apply_tetracosiapentacontagonal_hyperbolic_deadband
-apply_tetracosiatetracontaoctagonal_deadband = apply_tetracosiapentacontagonal_hyperbolic_deadband
-tetracosiapentacontagonal_deadband = apply_tetracosiapentacontagonal_hyperbolic_deadband
-tetracosiatetracontaoctagonal_deadband = apply_tetracosiapentacontagonal_hyperbolic_deadband
-tetracosiapentacontagonal_hyperbolic_deadband = apply_tetracosiapentacontagonal_hyperbolic_deadband
-tetracosiatetracontaoctagonal_hyperbolic_deadband = apply_tetracosiapentacontagonal_hyperbolic_deadband
-phase80_deadband = apply_tetracosiapentacontagonal_hyperbolic_deadband
-apply_448th_order_hyperbolic_deadband = apply_tetracosiapentacontagonal_hyperbolic_deadband
-apply_448nd_order_hyperbolic_deadband = apply_tetracosiapentacontagonal_hyperbolic_deadband
-apply_448_deadband = apply_tetracosiapentacontagonal_hyperbolic_deadband
-apply_hyperbolic_deadband_v80 = apply_tetracosiapentacontagonal_hyperbolic_deadband
-apply_tetracosiapentaconta_hyperbolic_deadband = apply_tetracosiapentacontagonal_hyperbolic_deadband
-apply_quadringentapentacontagonal_hyperbolic_deadband = apply_tetracosiapentacontagonal_hyperbolic_deadband
-suppress_factor_noise_hyperbolic_v80 = apply_tetracosiapentacontagonal_hyperbolic_deadband
-
-REGIME_GAMMA_TOP_V79 = {
-    'BULL_LOW_VOL': 20.85, 'BULL_HIGH_VOL': 17.00, 'SIDEWAYS': 13.10, 'SIDEWAYS_LOW_VOL': 13.10,
-    'SIDEWAYS_HIGH_VOL': 8.80, 'BEAR': 4.60, 'BEAR_LOW_VOL': 4.60, 'BEAR_HIGH_VOL': 3.80,
-    'PANIC': 2.60, 'CRISIS': 2.60, 'RECOVERY': 17.00, '2': 20.85, '1': 13.10, '0': 4.60, 'UNKNOWN': 20.85,
-}
-
-def get_regime_adaptive_gamma_top_v79(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """Phase 79 (R1, Feature F367.1): Regime-adaptive gamma_top <= 20.85."""
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V79.get(regime_str, REGIME_GAMMA_TOP_V79.get('BULL_LOW_VOL', 20.85))
-
-def compute_phase79_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 79 (R1, Feature F367.1): 89th-Order Hyper-Convex Rank Modulation: g_v79(r) = 0.50 + 2.95 * r * exp(gamma_top * r^89)."""
-    if gamma_top is None:
-        gamma_top = get_regime_adaptive_gamma_top_v79(regime) if regime is not None else 20.85
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.95 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 89.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase79_rank_warping = compute_phase79_hyperconvex_rank_modulation
-compute_phase79_rank_modulation = compute_phase79_hyperconvex_rank_modulation
-phase79_rank_modulation = compute_phase79_hyperconvex_rank_modulation
-phase79_hyperconvex_rank_modulation = compute_phase79_hyperconvex_rank_modulation
-apply_hyper_convex_rank_modulation_v79 = compute_phase79_hyperconvex_rank_modulation
-compute_phase79_deadband = apply_tetracosiatetracontagonal_hyperbolic_deadband
-apply_phase79_deadband = apply_tetracosiatetracontagonal_hyperbolic_deadband
-apply_tetracosiatetracontagonal_deadband = apply_tetracosiatetracontagonal_hyperbolic_deadband
-apply_tetracosiatetracontadigonal_deadband = apply_tetracosiatetracontagonal_hyperbolic_deadband
-tetracosiatetracontagonal_deadband = apply_tetracosiatetracontagonal_hyperbolic_deadband
-tetracosiatetracontagonal_hyperbolic_deadband = apply_tetracosiatetracontagonal_hyperbolic_deadband
-phase79_deadband = apply_tetracosiatetracontagonal_hyperbolic_deadband
-apply_440th_order_hyperbolic_deadband = apply_tetracosiatetracontagonal_hyperbolic_deadband
-apply_440nd_order_hyperbolic_deadband = apply_tetracosiatetracontagonal_hyperbolic_deadband
-apply_440_deadband = apply_tetracosiatetracontagonal_hyperbolic_deadband
-apply_hyperbolic_deadband_v79 = apply_tetracosiatetracontagonal_hyperbolic_deadband
-apply_tetracosiatetraconta_hyperbolic_deadband = apply_tetracosiatetracontagonal_hyperbolic_deadband
-apply_quadringentatetracontagonal_hyperbolic_deadband = apply_tetracosiatetracontagonal_hyperbolic_deadband
-suppress_factor_noise_hyperbolic_v79 = apply_tetracosiatetracontagonal_hyperbolic_deadband
-
-# =========================================================================
-# PHASE 78 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v85 Production Master)
-# =========================================================================
-
-def apply_tetracosiatriacontadigonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 432.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 78 (R1, Feature F361): Asymmetric Tetracosiatriacontadigonal (432nd-Order) Hyperbolic Noise Deadband."""
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-        alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-apply_tetracosiatriacontagonal_hyperbolic_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-apply_tetracosiatriacontaduogonal_hyperbolic_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-
-try:
-    from . import factor_suppression as _fs_module_v78
-    if not hasattr(_fs_module_v78, 'apply_tetracosiatriacontadigonal_hyperbolic_deadband'):
-        setattr(_fs_module_v78, 'apply_tetracosiatriacontadigonal_hyperbolic_deadband', apply_tetracosiatriacontadigonal_hyperbolic_deadband)
-        setattr(_fs_module_v78, 'apply_tetracosiatriacontagonal_hyperbolic_deadband', apply_tetracosiatriacontadigonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-REGIME_GAMMA_TOP_V78 = {
-    'BULL_LOW_VOL': 20.50, 'BULL_HIGH_VOL': 16.70, 'SIDEWAYS': 12.85, 'SIDEWAYS_LOW_VOL': 12.85,
-    'SIDEWAYS_HIGH_VOL': 8.60, 'BEAR': 4.50, 'BEAR_LOW_VOL': 4.50, 'BEAR_HIGH_VOL': 3.70,
-    'PANIC': 2.50, 'CRISIS': 2.50, 'RECOVERY': 16.70, '2': 20.50, '1': 12.85, '0': 4.50, 'UNKNOWN': 20.50,
-}
-
-def get_regime_adaptive_gamma_top_v78(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """Phase 78 (R1, Feature F362.1): Regime-adaptive gamma_top <= 20.50."""
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V78.get(regime_str, REGIME_GAMMA_TOP_V78.get('BULL_LOW_VOL', 20.50))
-
-def compute_phase78_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 78 (R1, Feature F362.1): 87th-Order Hyper-Convex Rank Modulation: g_v78(r) = 0.50 + 2.90 * r * exp(gamma_top * r^87)."""
-    if gamma_top is None:
-        gamma_top = get_regime_adaptive_gamma_top_v78(regime) if regime is not None else 20.50
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.90 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 87.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase78_rank_warping = compute_phase78_hyperconvex_rank_modulation
-compute_phase78_rank_modulation = compute_phase78_hyperconvex_rank_modulation
-phase78_rank_modulation = compute_phase78_hyperconvex_rank_modulation
-phase78_hyperconvex_rank_modulation = compute_phase78_hyperconvex_rank_modulation
-apply_hyper_convex_rank_modulation_v78 = compute_phase78_hyperconvex_rank_modulation
-compute_phase78_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-apply_phase78_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-apply_tetracosiatriacontadigonal_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-apply_tetracosiatriacontagonal_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-tetracosiatriacontadigonal_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-tetracosiatriacontadigonal_hyperbolic_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-tetracosiatriacontagonal_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-tetracosiatriacontagonal_hyperbolic_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-phase78_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-apply_432nd_order_hyperbolic_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-apply_432th_order_hyperbolic_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-apply_432_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-apply_hyperbolic_deadband_v78 = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-apply_tetracosiatriaconta_hyperbolic_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-apply_tetrakishecatontatriacontadigonal_hyperbolic_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-apply_quadringentatriacontadigonal_hyperbolic_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-apply_tetracentatriaconta_hyperbolic_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-apply_tetracosiatriacontadihedral_hyperbolic_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-apply_tetracentagonal_v78_hyperbolic_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-suppress_factor_noise_hyperbolic_v78 = apply_tetracosiatriacontadigonal_hyperbolic_deadband
-
-# =========================================================================
-# PHASE 77 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v84 Production Master)
-# =========================================================================
-
-def apply_tetracosicositetragonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 424.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 77 (R1, Feature F356): Asymmetric Tetracosicositetragonal (424th-Order) Hyperbolic Noise Deadband."""
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-        alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-apply_tetracositessaracontagonal_hyperbolic_deadband = apply_tetracosicositetragonal_hyperbolic_deadband
-
-try:
-    from . import factor_suppression as _fs_module_v77
-    if not hasattr(_fs_module_v77, 'apply_tetracosicositetragonal_hyperbolic_deadband'):
-        setattr(_fs_module_v77, 'apply_tetracosicositetragonal_hyperbolic_deadband', apply_tetracosicositetragonal_hyperbolic_deadband)
-        setattr(_fs_module_v77, 'apply_tetracositessaracontagonal_hyperbolic_deadband', apply_tetracosicositetragonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-REGIME_GAMMA_TOP_V77 = {
-    'BULL_LOW_VOL': 20.15, 'BULL_HIGH_VOL': 16.40, 'SIDEWAYS': 12.60, 'SIDEWAYS_LOW_VOL': 12.60,
-    'SIDEWAYS_HIGH_VOL': 8.40, 'BEAR': 4.40, 'BEAR_LOW_VOL': 4.40, 'BEAR_HIGH_VOL': 3.60,
-    'PANIC': 2.40, 'CRISIS': 2.40, 'RECOVERY': 16.40, '2': 20.15, '1': 12.60, '0': 4.40, 'UNKNOWN': 20.15,
-}
-
-def get_regime_adaptive_gamma_top_v77(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """Phase 77 (R1, Feature F356): Regime-adaptive gamma_top <= 20.15."""
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V77.get(regime_str, REGIME_GAMMA_TOP_V77.get('BULL_LOW_VOL', 20.15))
-
-def compute_phase77_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 77 (R1, Feature F356): 85th-Order Hyper-Convex Rank Modulation: g_v77(r) = 0.50 + 2.85 * r * exp(gamma_top * r^85)."""
-    if gamma_top is None:
-        gamma_top = get_regime_adaptive_gamma_top_v77(regime) if regime is not None else 20.15
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.85 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 85.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase77_rank_warping = compute_phase77_hyperconvex_rank_modulation
-compute_phase77_rank_modulation = compute_phase77_hyperconvex_rank_modulation
-phase77_rank_modulation = compute_phase77_hyperconvex_rank_modulation
-phase77_hyperconvex_rank_modulation = compute_phase77_hyperconvex_rank_modulation
-apply_hyper_convex_rank_modulation_v77 = compute_phase77_hyperconvex_rank_modulation
-compute_phase77_deadband = apply_tetracosicositetragonal_hyperbolic_deadband
-apply_phase77_deadband = apply_tetracosicositetragonal_hyperbolic_deadband
-apply_tetracosicositetragonal_deadband = apply_tetracosicositetragonal_hyperbolic_deadband
-apply_tetracositessaracontagonal_deadband = apply_tetracosicositetragonal_hyperbolic_deadband
-tetracosicositetragonal_deadband = apply_tetracosicositetragonal_hyperbolic_deadband
-tetracosicositetragonal_hyperbolic_deadband = apply_tetracosicositetragonal_hyperbolic_deadband
-tetracositessaracontagonal_deadband = apply_tetracosicositetragonal_hyperbolic_deadband
-tetracositessaracontagonal_hyperbolic_deadband = apply_tetracosicositetragonal_hyperbolic_deadband
-phase77_deadband = apply_tetracosicositetragonal_hyperbolic_deadband
-apply_424th_order_hyperbolic_deadband = apply_tetracosicositetragonal_hyperbolic_deadband
-apply_424_deadband = apply_tetracosicositetragonal_hyperbolic_deadband
-apply_hyperbolic_deadband_v77 = apply_tetracosicositetragonal_hyperbolic_deadband
-apply_tetracosicositetra_hyperbolic_deadband = apply_tetracosicositetragonal_hyperbolic_deadband
-apply_tetrakishecatontacositetragonal_hyperbolic_deadband = apply_tetracosicositetragonal_hyperbolic_deadband
-apply_quadringentacositetragonal_hyperbolic_deadband = apply_tetracosicositetragonal_hyperbolic_deadband
-apply_tetracentacositetra_hyperbolic_deadband = apply_tetracosicositetragonal_hyperbolic_deadband
-apply_tetracosicositetrahedral_hyperbolic_deadband = apply_tetracosicositetragonal_hyperbolic_deadband
-apply_tetracentagonal_v77_hyperbolic_deadband = apply_tetracosicositetragonal_hyperbolic_deadband
-suppress_factor_noise_hyperbolic_v77 = apply_tetracosicositetragonal_hyperbolic_deadband
-
-# =========================================================================
-# PHASE 76 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v83 Production Master)
-# =========================================================================
-
-def apply_tetracosihexadecagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 416.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 76 (R1, Feature F351): Asymmetric Tetracosihexadecagonal (416th-Order) Hyperbolic Noise Deadband."""
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-        alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-try:
-    from . import factor_suppression as _fs_module_v76
-    if not hasattr(_fs_module_v76, 'apply_tetracosihexadecagonal_hyperbolic_deadband'):
-        setattr(_fs_module_v76, 'apply_tetracosihexadecagonal_hyperbolic_deadband', apply_tetracosihexadecagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-REGIME_GAMMA_TOP_V76 = {
-    'BULL_LOW_VOL': 19.80, 'BULL_HIGH_VOL': 16.10, 'SIDEWAYS': 12.35, 'SIDEWAYS_LOW_VOL': 12.35,
-    'SIDEWAYS_HIGH_VOL': 8.20, 'BEAR': 4.30, 'BEAR_LOW_VOL': 4.30, 'BEAR_HIGH_VOL': 3.50,
-    'PANIC': 2.30, 'CRISIS': 2.30, 'RECOVERY': 16.10, '2': 19.80, '1': 12.35, '0': 4.30, 'UNKNOWN': 19.80,
-}
-
-def get_regime_adaptive_gamma_top_v76(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """Phase 76 (R1, Feature F351): Regime-adaptive gamma_top <= 19.80."""
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V76.get(regime_str, REGIME_GAMMA_TOP_V76.get('BULL_LOW_VOL', 19.80))
-
-def compute_phase76_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 76 (R1, Feature F351): 83rd-Order Hyper-Convex Rank Modulation: g_v76(r) = 0.50 + 2.80 * r * exp(gamma_top * r^83)."""
-    if gamma_top is None:
-        gamma_top = get_regime_adaptive_gamma_top_v76(regime) if regime is not None else 19.80
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.80 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 83.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase76_rank_warping = compute_phase76_hyperconvex_rank_modulation
-compute_phase76_rank_modulation = compute_phase76_hyperconvex_rank_modulation
-phase76_rank_modulation = compute_phase76_hyperconvex_rank_modulation
-phase76_hyperconvex_rank_modulation = compute_phase76_hyperconvex_rank_modulation
-apply_hyper_convex_rank_modulation_v76 = compute_phase76_hyperconvex_rank_modulation
-compute_phase76_deadband = apply_tetracosihexadecagonal_hyperbolic_deadband
-apply_phase76_deadband = apply_tetracosihexadecagonal_hyperbolic_deadband
-apply_tetracosihexadecagonal_deadband = apply_tetracosihexadecagonal_hyperbolic_deadband
-tetracosihexadecagonal_deadband = apply_tetracosihexadecagonal_hyperbolic_deadband
-tetracosihexadecagonal_hyperbolic_deadband = apply_tetracosihexadecagonal_hyperbolic_deadband
-phase76_deadband = apply_tetracosihexadecagonal_hyperbolic_deadband
-apply_416th_order_hyperbolic_deadband = apply_tetracosihexadecagonal_hyperbolic_deadband
-apply_416_deadband = apply_tetracosihexadecagonal_hyperbolic_deadband
-apply_hyperbolic_deadband_v76 = apply_tetracosihexadecagonal_hyperbolic_deadband
-apply_tetracosihexadeca_hyperbolic_deadband = apply_tetracosihexadecagonal_hyperbolic_deadband
-apply_tetrakishecatontahexadecagonal_hyperbolic_deadband = apply_tetracosihexadecagonal_hyperbolic_deadband
-apply_quadringentahexadecagonal_hyperbolic_deadband = apply_tetracosihexadecagonal_hyperbolic_deadband
-apply_tetracentahexadeca_hyperbolic_deadband = apply_tetracosihexadecagonal_hyperbolic_deadband
-apply_tetracosihexadecahedral_hyperbolic_deadband = apply_tetracosihexadecagonal_hyperbolic_deadband
-apply_tetracentagonal_v76_hyperbolic_deadband = apply_tetracosihexadecagonal_hyperbolic_deadband
-suppress_factor_noise_hyperbolic_v76 = apply_tetracosihexadecagonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 75 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v82 Production Master)
-# =========================================================================
-
-
-def apply_tetracosioctagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 408.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 75 (R1, Feature F346): Asymmetric Tetracosioctagonal (408th-Order) Hyperbolic Noise Deadband."""
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-        alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-try:
-    from . import factor_suppression as _fs_module_v75
-    if not hasattr(_fs_module_v75, 'apply_tetracosioctagonal_hyperbolic_deadband'):
-        setattr(_fs_module_v75, 'apply_tetracosioctagonal_hyperbolic_deadband', apply_tetracosioctagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-REGIME_GAMMA_TOP_V75 = {
-    'BULL_LOW_VOL': 19.45, 'BULL_HIGH_VOL': 15.80, 'SIDEWAYS': 12.10, 'SIDEWAYS_LOW_VOL': 12.10,
-    'SIDEWAYS_HIGH_VOL': 8.00, 'BEAR': 4.20, 'BEAR_LOW_VOL': 4.20, 'BEAR_HIGH_VOL': 3.40,
-    'PANIC': 2.20, 'CRISIS': 2.20, 'RECOVERY': 15.80, '2': 19.45, '1': 12.10, '0': 4.20, 'UNKNOWN': 19.45,
-}
-
-def get_regime_adaptive_gamma_top_v75(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """Phase 75 (R1, Feature F346): Regime-adaptive gamma_top <= 19.45."""
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V75.get(regime_str, REGIME_GAMMA_TOP_V75.get('BULL_LOW_VOL', 19.45))
-
-def compute_phase75_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 75 (R1, Feature F346): 81st-Order Hyper-Convex Rank Modulation: g_v75(r) = 0.50 + 2.75 * r * exp(gamma_top * r^81)."""
-    if gamma_top is None:
-        gamma_top = get_regime_adaptive_gamma_top_v75(regime) if regime is not None else 19.45
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.75 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 81.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase75_rank_warping = compute_phase75_hyperconvex_rank_modulation
-compute_phase75_rank_modulation = compute_phase75_hyperconvex_rank_modulation
-phase75_rank_modulation = compute_phase75_hyperconvex_rank_modulation
-phase75_hyperconvex_rank_modulation = compute_phase75_hyperconvex_rank_modulation
-apply_hyper_convex_rank_modulation_v75 = compute_phase75_hyperconvex_rank_modulation
-compute_phase75_deadband = apply_tetracosioctagonal_hyperbolic_deadband
-apply_phase75_deadband = apply_tetracosioctagonal_hyperbolic_deadband
-apply_tetracosioctagonal_deadband = apply_tetracosioctagonal_hyperbolic_deadband
-tetracosioctagonal_deadband = apply_tetracosioctagonal_hyperbolic_deadband
-tetracosioctagonal_hyperbolic_deadband = apply_tetracosioctagonal_hyperbolic_deadband
-phase75_deadband = apply_tetracosioctagonal_hyperbolic_deadband
-apply_408th_order_hyperbolic_deadband = apply_tetracosioctagonal_hyperbolic_deadband
-apply_408_deadband = apply_tetracosioctagonal_hyperbolic_deadband
-apply_hyperbolic_deadband_v75 = apply_tetracosioctagonal_hyperbolic_deadband
-apply_tetracosiocta_hyperbolic_deadband = apply_tetracosioctagonal_hyperbolic_deadband
-apply_tetrakishecatontaoctagonal_hyperbolic_deadband = apply_tetracosioctagonal_hyperbolic_deadband
-apply_quadringentaoctagonal_hyperbolic_deadband = apply_tetracosioctagonal_hyperbolic_deadband
-apply_tetracentaocta_hyperbolic_deadband = apply_tetracosioctagonal_hyperbolic_deadband
-apply_tetracosioctahedral_hyperbolic_deadband = apply_tetracosioctagonal_hyperbolic_deadband
-apply_tetracentagonal_v75_hyperbolic_deadband = apply_tetracosioctagonal_hyperbolic_deadband
-suppress_factor_noise_hyperbolic_v75 = apply_tetracosioctagonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 74 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v81 Production Master)
-# =========================================================================
-
-def apply_tetracosiagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 400.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 74 (R1, Feature F341): Asymmetric Tetracosiagonal (400th-Order) Hyperbolic Noise Deadband."""
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-        alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-try:
-    from . import factor_suppression as _fs_module_v74
-    if not hasattr(_fs_module_v74, 'apply_tetracosiagonal_hyperbolic_deadband'):
-        setattr(_fs_module_v74, 'apply_tetracosiagonal_hyperbolic_deadband', apply_tetracosiagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-REGIME_GAMMA_TOP_V74 = {
-    'BULL_LOW_VOL': 19.10, 'BULL_HIGH_VOL': 15.50, 'SIDEWAYS': 11.85, 'SIDEWAYS_LOW_VOL': 11.85,
-    'SIDEWAYS_HIGH_VOL': 7.80, 'BEAR': 4.10, 'BEAR_LOW_VOL': 4.10, 'BEAR_HIGH_VOL': 3.30,
-    'PANIC': 2.10, 'CRISIS': 2.10, 'RECOVERY': 15.50, '2': 19.10, '1': 11.85, '0': 4.10, 'UNKNOWN': 19.10,
-}
-
-def get_regime_adaptive_gamma_top_v74(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """Phase 74 (R1, Feature F341): Regime-adaptive gamma_top <= 19.10."""
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V74.get(regime_str, REGIME_GAMMA_TOP_V74.get('BULL_LOW_VOL', 19.10))
-
-def compute_phase74_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 74 (R1, Feature F341): 79th-Order Hyper-Convex Rank Modulation: g_v74(r) = 0.50 + 2.70 * r * exp(gamma_top * r^79)."""
-    if gamma_top is None:
-        gamma_top = get_regime_adaptive_gamma_top_v74(regime) if regime is not None else 19.10
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.70 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 79.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase74_rank_warping = compute_phase74_hyperconvex_rank_modulation
-compute_phase74_rank_modulation = compute_phase74_hyperconvex_rank_modulation
-phase74_rank_modulation = compute_phase74_hyperconvex_rank_modulation
-phase74_hyperconvex_rank_modulation = compute_phase74_hyperconvex_rank_modulation
-compute_phase74_deadband = apply_tetracosiagonal_hyperbolic_deadband
-apply_phase74_deadband = apply_tetracosiagonal_hyperbolic_deadband
-apply_tetracosiagonal_deadband = apply_tetracosiagonal_hyperbolic_deadband
-tetracosiagonal_deadband = apply_tetracosiagonal_hyperbolic_deadband
-tetracosiagonal_hyperbolic_deadband = apply_tetracosiagonal_hyperbolic_deadband
-phase74_deadband = apply_tetracosiagonal_hyperbolic_deadband
-apply_400th_order_hyperbolic_deadband = apply_tetracosiagonal_hyperbolic_deadband
-apply_400_deadband = apply_tetracosiagonal_hyperbolic_deadband
-apply_hyperbolic_deadband_v74 = apply_tetracosiagonal_hyperbolic_deadband
-apply_tetracosi_hyperbolic_deadband = apply_tetracosiagonal_hyperbolic_deadband
-apply_tetrakishecatontagonal_hyperbolic_deadband = apply_tetracosiagonal_hyperbolic_deadband
-apply_quadringentagonal_hyperbolic_deadband = apply_tetracosiagonal_hyperbolic_deadband
-apply_tetracenta_hyperbolic_deadband = apply_tetracosiagonal_hyperbolic_deadband
-apply_tetracontahedral_hyperbolic_deadband = apply_tetracosiagonal_hyperbolic_deadband
-apply_tetracentagonal_v74_hyperbolic_deadband = apply_tetracosiagonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 73 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v80 Production Master)
-# =========================================================================
-
-def apply_tricentanonacontaditagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 392.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 73 (R1, Feature F336): Asymmetric Tricentanonacontaditagonal (392nd-Order) Hyperbolic Noise Deadband."""
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-        alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-try:
-    from . import factor_suppression as _fs_module_v73
-    if not hasattr(_fs_module_v73, 'apply_tricentanonacontaditagonal_hyperbolic_deadband'):
-        setattr(_fs_module_v73, 'apply_tricentanonacontaditagonal_hyperbolic_deadband', apply_tricentanonacontaditagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-REGIME_GAMMA_TOP_V73 = {
-    'BULL_LOW_VOL': 18.75, 'BULL_HIGH_VOL': 15.20, 'SIDEWAYS': 11.60, 'SIDEWAYS_LOW_VOL': 11.60,
-    'SIDEWAYS_HIGH_VOL': 7.60, 'BEAR': 4.00, 'BEAR_LOW_VOL': 4.00, 'BEAR_HIGH_VOL': 3.20,
-    'PANIC': 2.00, 'CRISIS': 2.00, 'RECOVERY': 15.20, '2': 18.75, '1': 11.60, '0': 4.00, 'UNKNOWN': 18.75,
-}
-
-def get_regime_adaptive_gamma_top_v73(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """Phase 73 (R1, Feature F336): Regime-adaptive gamma_top <= 18.75."""
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V73.get(regime_str, REGIME_GAMMA_TOP_V73.get('BULL_LOW_VOL', 18.75))
-
-def compute_phase73_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 73 (R1, Feature F336): 77th-Order Hyper-Convex Rank Modulation: g_v73(r) = 0.50 + 2.65 * r * exp(gamma_top * r^77)."""
-    if gamma_top is None:
-        gamma_top = get_regime_adaptive_gamma_top_v73(regime) if regime is not None else 18.75
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.65 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 77.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase73_rank_warping = compute_phase73_hyperconvex_rank_modulation
-compute_phase73_rank_modulation = compute_phase73_hyperconvex_rank_modulation
-phase73_rank_modulation = compute_phase73_hyperconvex_rank_modulation
-phase73_hyperconvex_rank_modulation = compute_phase73_hyperconvex_rank_modulation
-compute_phase73_deadband = apply_tricentanonacontaditagonal_hyperbolic_deadband
-apply_phase73_deadband = apply_tricentanonacontaditagonal_hyperbolic_deadband
-apply_tricentanonacontaditagonal_deadband = apply_tricentanonacontaditagonal_hyperbolic_deadband
-tricentanonacontaditagonal_deadband = apply_tricentanonacontaditagonal_hyperbolic_deadband
-tricentanonacontaditagonal_hyperbolic_deadband = apply_tricentanonacontaditagonal_hyperbolic_deadband
-phase73_deadband = apply_tricentanonacontaditagonal_hyperbolic_deadband
-apply_tricentanonacontaduo_hyperbolic_deadband = apply_tricentanonacontaditagonal_hyperbolic_deadband
-apply_392nd_order_hyperbolic_deadband = apply_tricentanonacontaditagonal_hyperbolic_deadband
-apply_392_deadband = apply_tricentanonacontaditagonal_hyperbolic_deadband
-apply_hyperbolic_deadband_v73 = apply_tricentanonacontaditagonal_hyperbolic_deadband
-apply_tricentanonaconta_hyperbolic_deadband = apply_tricentanonacontaditagonal_hyperbolic_deadband
-apply_tricentanonacontadiagonal_hyperbolic_deadband = apply_tricentanonacontaditagonal_hyperbolic_deadband
-apply_tricentanonacontaduohedral_hyperbolic_deadband = apply_tricentanonacontaditagonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 72 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v79 Production Master)
-# =========================================================================
-
-def apply_tricentaoctacontatetragonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 384.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 72 (R1, Feature F332.2): Asymmetric Tricentaoctacontatetragonal (384th-Order) Hyperbolic Noise Deadband."""
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-        alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-try:
-    from . import factor_suppression as _fs_module_v72
-    if not hasattr(_fs_module_v72, 'apply_tricentaoctacontatetragonal_hyperbolic_deadband'):
-        setattr(_fs_module_v72, 'apply_tricentaoctacontatetragonal_hyperbolic_deadband', apply_tricentaoctacontatetragonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-REGIME_GAMMA_TOP_V72 = {
-    'BULL_LOW_VOL': 18.40, 'BULL_HIGH_VOL': 14.90, 'SIDEWAYS': 11.35, 'SIDEWAYS_LOW_VOL': 11.35,
-    'SIDEWAYS_HIGH_VOL': 7.45, 'BEAR': 3.90, 'BEAR_LOW_VOL': 3.90, 'BEAR_HIGH_VOL': 3.10,
-    'PANIC': 1.95, 'CRISIS': 1.95, 'RECOVERY': 14.90, '2': 18.40, '1': 11.35, '0': 3.90, 'UNKNOWN': 18.40,
-}
-
-def get_regime_adaptive_gamma_top_v72(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """Phase 72 (R1, Feature F332.1): Regime-adaptive gamma_top <= 18.40."""
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V72.get(regime_str, REGIME_GAMMA_TOP_V72.get('BULL_LOW_VOL', 18.40))
-
-def compute_phase72_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 72 (R1, Feature F332.1): 75th-Order Hyper-Convex Rank Modulation: g_v72(r) = 0.50 + 2.60 * r * exp(gamma_top * r^75)."""
-    if gamma_top is None:
-        gamma_top = get_regime_adaptive_gamma_top_v72(regime) if regime is not None else 18.40
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.60 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 75.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase72_rank_warping = compute_phase72_hyperconvex_rank_modulation
-compute_phase72_rank_modulation = compute_phase72_hyperconvex_rank_modulation
-phase72_rank_modulation = compute_phase72_hyperconvex_rank_modulation
-phase72_hyperconvex_rank_modulation = compute_phase72_hyperconvex_rank_modulation
-compute_phase72_deadband = apply_tricentaoctacontatetragonal_hyperbolic_deadband
-apply_phase72_deadband = apply_tricentaoctacontatetragonal_hyperbolic_deadband
-apply_tricentaoctacontatetragonal_deadband = apply_tricentaoctacontatetragonal_hyperbolic_deadband
-tricentaoctacontatetragonal_deadband = apply_tricentaoctacontatetragonal_hyperbolic_deadband
-tricentaoctacontatetragonal_hyperbolic_deadband = apply_tricentaoctacontatetragonal_hyperbolic_deadband
-phase72_deadband = apply_tricentaoctacontatetragonal_hyperbolic_deadband
-apply_trioctacontatetragonal_hyperbolic_deadband = apply_tricentaoctacontatetragonal_hyperbolic_deadband
-apply_384th_order_hyperbolic_deadband = apply_tricentaoctacontatetragonal_hyperbolic_deadband
-apply_384_deadband = apply_tricentaoctacontatetragonal_hyperbolic_deadband
-apply_hyperbolic_deadband_v72 = apply_tricentaoctacontatetragonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 71 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v78 Production Master)
-# =========================================================================
-
-def apply_tricentaseptacontahexagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 376.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 71 (R1, Feature F327.2): Asymmetric Tricentaseptacontahexagonal (376th-Order) Hyperbolic Noise Deadband."""
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-        alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-try:
-    from . import factor_suppression as _fs_module_v71
-    if not hasattr(_fs_module_v71, 'apply_tricentaseptacontahexagonal_hyperbolic_deadband'):
-        setattr(_fs_module_v71, 'apply_tricentaseptacontahexagonal_hyperbolic_deadband', apply_tricentaseptacontahexagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-REGIME_GAMMA_TOP_V71 = {
-    'BULL_LOW_VOL': 18.05, 'BULL_HIGH_VOL': 14.60, 'SIDEWAYS': 11.10, 'SIDEWAYS_LOW_VOL': 11.10,
-    'SIDEWAYS_HIGH_VOL': 7.30, 'BEAR': 3.80, 'BEAR_LOW_VOL': 3.80, 'BEAR_HIGH_VOL': 3.00,
-    'PANIC': 1.90, 'CRISIS': 1.90, 'RECOVERY': 14.60, '2': 18.05, '1': 11.10, '0': 3.80, 'UNKNOWN': 18.05,
-}
-
-def get_regime_adaptive_gamma_top_v71(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """Phase 71 (R1, Feature F327.1): Regime-adaptive gamma_top <= 18.05."""
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V71.get(regime_str, REGIME_GAMMA_TOP_V71.get('BULL_LOW_VOL', 18.05))
-
-def compute_phase71_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 71 (R1, Feature F327.1): 73rd-Order Hyper-Convex Rank Modulation: g_v71(r) = 0.50 + 2.55 * r * exp(gamma_top * r^73)."""
-    if gamma_top is None:
-        gamma_top = get_regime_adaptive_gamma_top_v71(regime) if regime is not None else 18.05
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.55 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 73.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase71_rank_warping = compute_phase71_hyperconvex_rank_modulation
-compute_phase71_rank_modulation = compute_phase71_hyperconvex_rank_modulation
-phase71_rank_modulation = compute_phase71_hyperconvex_rank_modulation
-phase71_hyperconvex_rank_modulation = compute_phase71_hyperconvex_rank_modulation
-compute_phase71_deadband = apply_tricentaseptacontahexagonal_hyperbolic_deadband
-apply_phase71_deadband = apply_tricentaseptacontahexagonal_hyperbolic_deadband
-apply_tricentaseptacontahexagonal_deadband = apply_tricentaseptacontahexagonal_hyperbolic_deadband
-tricentaseptacontahexagonal_deadband = apply_tricentaseptacontahexagonal_hyperbolic_deadband
-tricentaseptacontahexagonal_hyperbolic_deadband = apply_tricentaseptacontahexagonal_hyperbolic_deadband
-phase71_deadband = apply_tricentaseptacontahexagonal_hyperbolic_deadband
-apply_triheptacontahexaoctagonal_hyperbolic_deadband = apply_tricentaseptacontahexagonal_hyperbolic_deadband
-apply_triheptacontahexagonal_hyperbolic_deadband = apply_tricentaseptacontahexagonal_hyperbolic_deadband
-apply_trihectacontaseptaoctagonal_hyperbolic_deadband = apply_tricentaseptacontahexagonal_hyperbolic_deadband
-apply_tricentaseptacontahexaoctagonal_hyperbolic_deadband = apply_tricentaseptacontahexagonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 70 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v77 Production Master)
-# =========================================================================
-
-def apply_tricentahexacontaoctagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 368.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 70 (R1, Feature F322.2): Asymmetric Tricentahexacontaoctagonal (368th-Order) Hyperbolic Noise Deadband."""
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-        alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-try:
-    from . import factor_suppression as _fs_module_v70
-    if not hasattr(_fs_module_v70, 'apply_tricentahexacontaoctagonal_hyperbolic_deadband'):
-        setattr(_fs_module_v70, 'apply_tricentahexacontaoctagonal_hyperbolic_deadband', apply_tricentahexacontaoctagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-REGIME_GAMMA_TOP_V70 = {
-    'BULL_LOW_VOL': 17.70, 'BULL_HIGH_VOL': 14.30, 'SIDEWAYS': 10.85, 'SIDEWAYS_LOW_VOL': 10.85,
-    'SIDEWAYS_HIGH_VOL': 7.15, 'BEAR': 3.70, 'BEAR_LOW_VOL': 3.70, 'BEAR_HIGH_VOL': 2.90,
-    'PANIC': 1.85, 'CRISIS': 1.85, 'RECOVERY': 14.30, '2': 17.70, '1': 10.85, '0': 3.70, 'UNKNOWN': 17.70,
-}
-
-def get_regime_adaptive_gamma_top_v70(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """Phase 70 (R1, Feature F322.1): Regime-adaptive gamma_top <= 17.70."""
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V70.get(regime_str, REGIME_GAMMA_TOP_V70.get('BULL_LOW_VOL', 17.70))
-
-def compute_phase70_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 70 (R1, Feature F322.1): 71st-Order Hyper-Convex Rank Modulation: g_v70(r) = 0.50 + 2.50 * r * exp(gamma_top * r^71)."""
-    if gamma_top is None:
-        gamma_top = get_regime_adaptive_gamma_top_v70(regime) if regime is not None else 17.70
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.50 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 71.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase70_rank_warping = compute_phase70_hyperconvex_rank_modulation
-compute_phase70_rank_modulation = compute_phase70_hyperconvex_rank_modulation
-phase70_rank_modulation = compute_phase70_hyperconvex_rank_modulation
-phase70_hyperconvex_rank_modulation = compute_phase70_hyperconvex_rank_modulation
-compute_phase70_deadband = apply_tricentahexacontaoctagonal_hyperbolic_deadband
-apply_phase70_deadband = apply_tricentahexacontaoctagonal_hyperbolic_deadband
-apply_tricentahexacontaoctagonal_deadband = apply_tricentahexacontaoctagonal_hyperbolic_deadband
-tricentahexacontaoctagonal_deadband = apply_tricentahexacontaoctagonal_hyperbolic_deadband
-tricentahexacontaoctagonal_hyperbolic_deadband = apply_tricentahexacontaoctagonal_hyperbolic_deadband
-phase70_deadband = apply_tricentahexacontaoctagonal_hyperbolic_deadband
-apply_trihexacontaoctaicosaoctagonal_hyperbolic_deadband = apply_tricentahexacontaoctagonal_hyperbolic_deadband
-apply_trihexacontaoctagonal_hyperbolic_deadband = apply_tricentahexacontaoctagonal_hyperbolic_deadband
-apply_trihectacontahexaoctagonal_hyperbolic_deadband = apply_tricentahexacontaoctagonal_hyperbolic_deadband
-apply_tricentaoctadecaoctagonal_hyperbolic_deadband = apply_tricentahexacontaoctagonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 69 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v76 Production Master)
-# =========================================================================
-
-def apply_binonacontaoctagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 360.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 69 (R1, Feature F317.2): Asymmetric Binonacontaoctagonal (360th-Order) Hyperbolic Noise Deadband."""
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-        alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-try:
-    from . import factor_suppression as _fs_module_v69
-    if not hasattr(_fs_module_v69, 'apply_binonacontaoctagonal_hyperbolic_deadband'):
-        setattr(_fs_module_v69, 'apply_binonacontaoctagonal_hyperbolic_deadband', apply_binonacontaoctagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-REGIME_GAMMA_TOP_V69 = {
-    'BULL_LOW_VOL': 17.35, 'BULL_HIGH_VOL': 14.00, 'SIDEWAYS': 10.60, 'SIDEWAYS_LOW_VOL': 10.60,
-    'SIDEWAYS_HIGH_VOL': 7.00, 'BEAR': 3.60, 'BEAR_LOW_VOL': 3.60, 'BEAR_HIGH_VOL': 2.80,
-    'PANIC': 1.80, 'CRISIS': 1.80, 'RECOVERY': 14.00, '2': 17.35, '1': 10.60, '0': 3.60, 'UNKNOWN': 17.35,
-}
-
-def get_regime_adaptive_gamma_top_v69(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """Phase 69 (R1, Feature F317.1): Regime-adaptive gamma_top <= 17.35."""
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V69.get(regime_str, REGIME_GAMMA_TOP_V69.get('BULL_LOW_VOL', 17.35))
-
-def compute_phase69_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 69 (R1, Feature F317.1): 69th-Order Hyper-Convex Rank Modulation: g_v69(r) = 0.50 + 2.45 * r * exp(gamma_top * r^69)."""
-    if gamma_top is None:
-        gamma_top = get_regime_adaptive_gamma_top_v69(regime) if regime is not None else 17.35
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.45 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 69.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase69_rank_warping = compute_phase69_hyperconvex_rank_modulation
-compute_phase69_rank_modulation = compute_phase69_hyperconvex_rank_modulation
-phase69_rank_modulation = compute_phase69_hyperconvex_rank_modulation
-phase69_hyperconvex_rank_modulation = compute_phase69_hyperconvex_rank_modulation
-compute_phase69_deadband = apply_binonacontaoctagonal_hyperbolic_deadband
-apply_phase69_deadband = apply_binonacontaoctagonal_hyperbolic_deadband
-apply_binonacontaoctagonal_deadband = apply_binonacontaoctagonal_hyperbolic_deadband
-binonacontaoctagonal_deadband = apply_binonacontaoctagonal_hyperbolic_deadband
-binonacontaoctagonal_hyperbolic_deadband = apply_binonacontaoctagonal_hyperbolic_deadband
-phase69_deadband = apply_binonacontaoctagonal_hyperbolic_deadband
-apply_binonacontatetraicosaoctagonal_hyperbolic_deadband = apply_binonacontaoctagonal_hyperbolic_deadband
-apply_binonacontatetraicosaoctagonal_deadband = apply_binonacontaoctagonal_hyperbolic_deadband
-binonacontatetraicosaoctagonal_deadband = apply_binonacontaoctagonal_hyperbolic_deadband
-apply_tricentasexacontaoctagonal_hyperbolic_deadband = apply_binonacontaoctagonal_hyperbolic_deadband
-apply_tricentasexaconta_hyperbolic_deadband = apply_binonacontaoctagonal_hyperbolic_deadband
-
-# =========================================================================
-# PHASE 68 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v75 Production Master)
-# =========================================================================
-
-def apply_biheptacontaoctagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 352.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 68 (R1, Feature F312.2): Asymmetric Biheptacontaoctagonal (352nd-Order) Hyperbolic Noise Deadband."""
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-        alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-try:
-    from . import factor_suppression as _fs_module_v68
-    if not hasattr(_fs_module_v68, 'apply_biheptacontaoctagonal_hyperbolic_deadband'):
-        setattr(_fs_module_v68, 'apply_biheptacontaoctagonal_hyperbolic_deadband', apply_biheptacontaoctagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-REGIME_GAMMA_TOP_V68 = {
-    'BULL_LOW_VOL': 17.00, 'BULL_HIGH_VOL': 13.70, 'SIDEWAYS': 10.35, 'SIDEWAYS_LOW_VOL': 10.35,
-    'SIDEWAYS_HIGH_VOL': 6.85, 'BEAR': 3.50, 'BEAR_LOW_VOL': 3.50, 'BEAR_HIGH_VOL': 2.70,
-    'PANIC': 1.75, 'CRISIS': 1.75, 'RECOVERY': 13.70, '2': 17.00, '1': 10.35, '0': 3.50, 'UNKNOWN': 17.00,
-}
-
-def get_regime_adaptive_gamma_top_v68(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """Phase 68 (R1, Feature F312.1): Regime-adaptive gamma_top <= 17.00."""
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V68.get(regime_str, REGIME_GAMMA_TOP_V68.get('BULL_LOW_VOL', 17.00))
-
-def compute_phase68_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 68 (R1, Feature F312.1): 67th-Order Hyper-Convex Rank Modulation: g_v68(r) = 0.50 + 2.40 * r * exp(gamma_top * r^67)."""
-    if gamma_top is None:
-        gamma_top = get_regime_adaptive_gamma_top_v68(regime) if regime is not None else 17.00
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.40 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 67.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase68_rank_warping = compute_phase68_hyperconvex_rank_modulation
-compute_phase68_rank_modulation = compute_phase68_hyperconvex_rank_modulation
-phase68_rank_modulation = compute_phase68_hyperconvex_rank_modulation
-phase68_hyperconvex_rank_modulation = compute_phase68_hyperconvex_rank_modulation
-compute_phase68_deadband = apply_biheptacontaoctagonal_hyperbolic_deadband
-apply_phase68_deadband = apply_biheptacontaoctagonal_hyperbolic_deadband
-apply_biheptacontaoctagonal_deadband = apply_biheptacontaoctagonal_hyperbolic_deadband
-biheptacontaoctagonal_deadband = apply_biheptacontaoctagonal_hyperbolic_deadband
-biheptacontaoctagonal_hyperbolic_deadband = apply_biheptacontaoctagonal_hyperbolic_deadband
-phase68_deadband = apply_biheptacontaoctagonal_hyperbolic_deadband
-apply_bihexacontatetraicosaoctagonal_hyperbolic_deadband = apply_biheptacontaoctagonal_hyperbolic_deadband
-apply_bihexacontatetraicosaoctagonal_deadband = apply_biheptacontaoctagonal_hyperbolic_deadband
-bihexacontatetraicosaoctagonal_deadband = apply_biheptacontaoctagonal_hyperbolic_deadband
-apply_tricentapentacontadioctagonal_hyperbolic_deadband = apply_biheptacontaoctagonal_hyperbolic_deadband
-apply_tricentapentacontadi_hyperbolic_deadband = apply_biheptacontaoctagonal_hyperbolic_deadband
-
-# =========================================================================
-# PHASE 67 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v74 Production Master)
-# =========================================================================
-
-def apply_bicentatetratetracontaoctagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 344.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 67 (R1, Feature F307.2): Asymmetric Bicentatetratetracontaoctagonal (344th-Order) Hyperbolic Noise Deadband.
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-        alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-try:
-    from . import factor_suppression as _fs_module_v67
-    if not hasattr(_fs_module_v67, 'apply_bicentatetratetracontaoctagonal_hyperbolic_deadband'):
-        setattr(_fs_module_v67, 'apply_bicentatetratetracontaoctagonal_hyperbolic_deadband', apply_bicentatetratetracontaoctagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-REGIME_GAMMA_TOP_V67 = {
-    'BULL_LOW_VOL': 16.65, 'BULL_HIGH_VOL': 13.40, 'SIDEWAYS': 10.10, 'SIDEWAYS_LOW_VOL': 10.10,
-    'SIDEWAYS_HIGH_VOL': 6.70, 'BEAR': 3.40, 'BEAR_LOW_VOL': 3.40, 'BEAR_HIGH_VOL': 2.60,
-    'PANIC': 1.70, 'CRISIS': 1.70, 'RECOVERY': 13.40, '2': 16.65, '1': 10.10, '0': 3.40, 'UNKNOWN': 16.65,
-}
-
-def get_regime_adaptive_gamma_top_v67(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """Phase 67 (R1, Feature F307.1): Regime-adaptive gamma_top <= 16.65."""
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V67.get(regime_str, REGIME_GAMMA_TOP_V67.get('BULL_LOW_VOL', 16.65))
-
-def compute_phase67_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 67 (R1, Feature F307.1): 65th-Order Hyper-Convex Rank Modulation: g_v67(r) = 0.50 + 2.35 * r * exp(gamma_top * r^65)."""
-    if gamma_top is None:
-        gamma_top = get_regime_adaptive_gamma_top_v67(regime) if regime is not None else 16.65
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.35 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 65.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase67_rank_warping = compute_phase67_hyperconvex_rank_modulation
-compute_phase67_rank_modulation = compute_phase67_hyperconvex_rank_modulation
-phase67_rank_modulation = compute_phase67_hyperconvex_rank_modulation
-phase67_hyperconvex_rank_modulation = compute_phase67_hyperconvex_rank_modulation
-compute_phase67_deadband = apply_bicentatetratetracontaoctagonal_hyperbolic_deadband
-apply_phase67_deadband = apply_bicentatetratetracontaoctagonal_hyperbolic_deadband
-apply_bicentatetratetracontaoctagonal_deadband = apply_bicentatetratetracontaoctagonal_hyperbolic_deadband
-bicentatetratetracontaoctagonal_deadband = apply_bicentatetratetracontaoctagonal_hyperbolic_deadband
-bicentatetratetracontaoctagonal_hyperbolic_deadband = apply_bicentatetratetracontaoctagonal_hyperbolic_deadband
-phase67_deadband = apply_bicentatetratetracontaoctagonal_hyperbolic_deadband
-apply_bihexacontapentaoctagonal_hyperbolic_deadband = apply_bicentatetratetracontaoctagonal_hyperbolic_deadband
-apply_bihexacontapentaoctagonal_deadband = apply_bicentatetratetracontaoctagonal_hyperbolic_deadband
-bihexacontapentaoctagonal_deadband = apply_bicentatetratetracontaoctagonal_hyperbolic_deadband
-apply_tricentatetracontatetrahedral_hyperbolic_deadband = apply_bicentatetratetracontaoctagonal_hyperbolic_deadband
-apply_tricentatetracontatetraoctagonal_hyperbolic_deadband = apply_bicentatetratetracontaoctagonal_hyperbolic_deadband
-apply_tricentatetratetracontaoctagonal_hyperbolic_deadband = apply_bicentatetratetracontaoctagonal_hyperbolic_deadband
-apply_tricentatetracontatetragonal_hyperbolic_deadband = apply_bicentatetratetracontaoctagonal_hyperbolic_deadband
-apply_bihexacontadecatetraoctagonal_hyperbolic_deadband = apply_bicentatetratetracontaoctagonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 66 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v73 Production Master)
-# =========================================================================
-
-def apply_bihexacontatetraoctagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 336.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 66 (R1, Feature F302.2): Asymmetric Bihexacontatetraoctagonal (336th-Order) Hyperbolic Noise Deadband.
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in, delta_noise=delta_noise, delta_neg=delta_neg,
-        alpha_pos=alpha_pos, alpha_neg=alpha_neg, regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-try:
-    from . import factor_suppression as _fs_module_v66
-    if not hasattr(_fs_module_v66, 'apply_bihexacontatetraoctagonal_hyperbolic_deadband'):
-        setattr(_fs_module_v66, 'apply_bihexacontatetraoctagonal_hyperbolic_deadband', apply_bihexacontatetraoctagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-REGIME_GAMMA_TOP_V66 = {
-    'BULL_LOW_VOL': 16.30, 'BULL_HIGH_VOL': 13.10, 'SIDEWAYS': 9.85, 'SIDEWAYS_LOW_VOL': 9.85,
-    'SIDEWAYS_HIGH_VOL': 6.55, 'BEAR': 3.30, 'BEAR_LOW_VOL': 3.30, 'BEAR_HIGH_VOL': 2.50,
-    'PANIC': 1.65, 'CRISIS': 1.65, 'RECOVERY': 13.10, '2': 16.30, '1': 9.85, '0': 3.30, 'UNKNOWN': 16.30,
-}
-
-def get_regime_adaptive_gamma_top_v66(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """Phase 66 (R1, Feature F302.1): Regime-adaptive gamma_top <= 16.30."""
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V66.get(regime_str, REGIME_GAMMA_TOP_V66.get('BULL_LOW_VOL', 16.30))
-
-def compute_phase66_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """Phase 66 (R1, Feature F302.1): 63rd-Order Hyper-Convex Rank Modulation: g_v66(r) = 0.50 + 2.30 * r * exp(gamma_top * r^63)."""
-    if gamma_top is None:
-        gamma_top = get_regime_adaptive_gamma_top_v66(regime) if regime is not None else 16.30
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.30 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 63.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase66_rank_warping = compute_phase66_hyperconvex_rank_modulation
-compute_phase66_rank_modulation = compute_phase66_hyperconvex_rank_modulation
-phase66_rank_modulation = compute_phase66_hyperconvex_rank_modulation
-phase66_hyperconvex_rank_modulation = compute_phase66_hyperconvex_rank_modulation
-compute_phase66_deadband = apply_bihexacontatetraoctagonal_hyperbolic_deadband
-apply_phase66_deadband = apply_bihexacontatetraoctagonal_hyperbolic_deadband
-apply_bihexacontatetraoctagonal_deadband = apply_bihexacontatetraoctagonal_hyperbolic_deadband
-bihexacontatetraoctagonal_deadband = apply_bihexacontatetraoctagonal_hyperbolic_deadband
-phase66_deadband = apply_bihexacontatetraoctagonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 65 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v72 Production Master)
-# =========================================================================
-
-def apply_bicentatetracontaoctagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 328.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 65 (R1, Feature F297.2): Asymmetric Bicentatetracontaoctagonal (328th-Order) Hyperbolic Noise Deadband:
-        z_denoised = z * tanh((|z| / delta_eff(z))^328)
-    With bicentatetracontaoctagonal exponent (alpha = 328.0) and delta_noise = 0.035, suppresses near-zero
-    noise (|z| <= 0.00035) reducing noise leakage down to < 10^-246 (0.0 in float64), while transmitting 100.000%
-    of high conviction signals (|z| >= 0.150) with strict rank monotonicity (Spearman rho == 1.0000).
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in,
-        delta_noise=delta_noise,
-        delta_neg=delta_neg,
-        alpha_pos=alpha_pos,
-        alpha_neg=alpha_neg,
-        regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-
-# Register into factor_suppression module dynamically
-try:
-    from . import factor_suppression as _fs_module
-    if not hasattr(_fs_module, 'apply_bicentatetracontaoctagonal_hyperbolic_deadband'):
-        setattr(_fs_module, 'apply_bicentatetracontaoctagonal_hyperbolic_deadband', apply_bicentatetracontaoctagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-
-REGIME_GAMMA_TOP_V65 = {
-    'BULL_LOW_VOL': 15.95,
-    'BULL_HIGH_VOL': 12.80,
-    'SIDEWAYS': 9.60,
-    'SIDEWAYS_LOW_VOL': 9.60,
-    'SIDEWAYS_HIGH_VOL': 6.40,
-    'BEAR': 3.20,
-    'BEAR_LOW_VOL': 3.20,
-    'BEAR_HIGH_VOL': 2.40,
-    'PANIC': 1.60,
-    'CRISIS': 1.60,
-    'RECOVERY': 12.80,
-    '2': 15.95,
-    '1': 9.60,
-    '0': 3.20,
-    'UNKNOWN': 15.95,
-}
-
-def get_regime_adaptive_gamma_top_v65(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """
-    Phase 65 (R1, Feature F297.1): Regime-adaptive gamma_top <= 15.95
-    (Bull Low Vol: 15.95, Bull High Vol: 12.80, Sideways Low Vol: 9.60, Sideways High Vol: 6.40,
-     Bear Low Vol: 3.20, Bear High Vol: 2.40, Crisis: 1.60).
-    """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V65.get(regime_str, REGIME_GAMMA_TOP_V65.get('BULL_LOW_VOL', 15.95))
-
-def compute_phase65_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 65 (R1, Feature F297.1): 61st-Order Hyper-Convex Rank Modulation:
-        g_v65(r) = 0.50 + 2.25 * r * exp(gamma_top * r^61) (for z_denoised >= 0)
-        g_neg(r) = 1.35 - 1.00 * r (for z_denoised < 0)
-    Concentrates conviction into top alpha names while remaining flat across the bottom 70% of distribution.
-    At r=0.70, g(0.70) <= 2.20. At r=1.00, g(1.00) ~= 1.902e7 > 10000000.0.
-    """
-    if gamma_top is None:
-        if regime is not None:
-            gamma_top = get_regime_adaptive_gamma_top_v65(regime)
-        else:
-            gamma_top = 15.95
-
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.25 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 61.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase65_rank_warping = compute_phase65_hyperconvex_rank_modulation
-compute_phase65_rank_modulation = compute_phase65_hyperconvex_rank_modulation
-phase65_rank_modulation = compute_phase65_hyperconvex_rank_modulation
-phase65_hyperconvex_rank_modulation = compute_phase65_hyperconvex_rank_modulation
-compute_phase65_deadband = apply_bicentatetracontaoctagonal_hyperbolic_deadband
-apply_phase65_deadband = apply_bicentatetracontaoctagonal_hyperbolic_deadband
-apply_bicentatetracontaoctagonal_deadband = apply_bicentatetracontaoctagonal_hyperbolic_deadband
-bicentatetracontaoctagonal_deadband = apply_bicentatetracontaoctagonal_hyperbolic_deadband
-phase65_deadband = apply_bicentatetracontaoctagonal_hyperbolic_deadband
-apply_bicentatriacontaicosaoctagonal_hyperbolic_deadband = apply_bicentatetracontaoctagonal_hyperbolic_deadband
-apply_bicentatetraconta_hyperbolic_deadband = apply_bicentatetracontaoctagonal_hyperbolic_deadband
-apply_bicentatriacontadecaoctagonal_hyperbolic_deadband = apply_bicentatetracontaoctagonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 64 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v71 Production Master)
-# =========================================================================
-
-def apply_bicentatriacontaoctagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 320.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 64 (R1, Feature F292.2): Asymmetric Bicentatriacontaoctagonal (320th-Order) Hyperbolic Noise Deadband:
-        z_denoised = z * tanh((|z| / delta_eff(z))^320)
-    With bicentatriacontaoctagonal exponent (alpha = 320.0) and delta_noise = 0.035, suppresses near-zero
-    noise (|z| <= 0.00035) reducing noise leakage down to < 10^-240 (0.0 in float64), while transmitting 100.000%
-    of high conviction signals (|z| >= 0.150) with strict rank monotonicity (Spearman rho == 1.0000).
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in,
-        delta_noise=delta_noise,
-        delta_neg=delta_neg,
-        alpha_pos=alpha_pos,
-        alpha_neg=alpha_neg,
-        regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-
-# Register into factor_suppression module dynamically
-try:
-    from . import factor_suppression as _fs_module
-    if not hasattr(_fs_module, 'apply_bicentatriacontaoctagonal_hyperbolic_deadband'):
-        setattr(_fs_module, 'apply_bicentatriacontaoctagonal_hyperbolic_deadband', apply_bicentatriacontaoctagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-
-REGIME_GAMMA_TOP_V64 = {
-    'BULL_LOW_VOL': 15.60,
-    'BULL_HIGH_VOL': 12.50,
-    'SIDEWAYS': 9.40,
-    'SIDEWAYS_LOW_VOL': 9.40,
-    'SIDEWAYS_HIGH_VOL': 6.25,
-    'BEAR': 3.10,
-    'BEAR_LOW_VOL': 3.10,
-    'BEAR_HIGH_VOL': 2.35,
-    'PANIC': 1.55,
-    'CRISIS': 1.55,
-    'RECOVERY': 12.50,
-    '2': 15.60,
-    '1': 9.40,
-    '0': 3.10,
-    'UNKNOWN': 15.60,
-}
-
-def get_regime_adaptive_gamma_top_v64(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """
-    Phase 64 (R1, Feature F292.1): Regime-adaptive gamma_top <= 15.60
-    (Bull Low Vol: 15.60, Bull High Vol: 12.50, Sideways Low Vol: 9.40, Sideways High Vol: 6.25,
-     Bear Low Vol: 3.10, Bear High Vol: 2.35, Crisis: 1.55).
-    """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V64.get(regime_str, REGIME_GAMMA_TOP_V64.get('BULL_LOW_VOL', 15.60))
-
-def compute_phase64_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 64 (R1, Feature F292.1): 59th-Order Hyper-Convex Rank Modulation:
-        g_v64(r) = 0.50 + 2.20 * r * exp(gamma_top * r^59) (for z_denoised >= 0)
-        g_neg(r) = 1.35 - 1.00 * r (for z_denoised < 0)
-    Concentrates conviction into top alpha names while remaining flat across the bottom 70% of distribution.
-    At r=0.70, g(0.70) <= 2.20. At r=1.00, g(1.00) ~= 1.305e7 > 100000.0.
-    """
-    if gamma_top is None:
-        if regime is not None:
-            gamma_top = get_regime_adaptive_gamma_top_v64(regime)
-        else:
-            gamma_top = 15.60
-
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.20 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 59.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase64_rank_warping = compute_phase64_hyperconvex_rank_modulation
-compute_phase64_rank_modulation = compute_phase64_hyperconvex_rank_modulation
-phase64_rank_modulation = compute_phase64_hyperconvex_rank_modulation
-phase64_hyperconvex_rank_modulation = compute_phase64_hyperconvex_rank_modulation
-compute_phase64_deadband = apply_bicentatriacontaoctagonal_hyperbolic_deadband
-apply_phase64_deadband = apply_bicentatriacontaoctagonal_hyperbolic_deadband
-apply_bicentatriacontaoctagonal_deadband = apply_bicentatriacontaoctagonal_hyperbolic_deadband
-bicentatriacontaoctagonal_deadband = apply_bicentatriacontaoctagonal_hyperbolic_deadband
-phase64_deadband = apply_bicentatriacontaoctagonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 63 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v70 Production Master)
-# =========================================================================
-
-def apply_bicentatriacontahexagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 312.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 63 (R1, Feature F287.2): Asymmetric Bicentatriacontahexagonal (312th-Order) Hyperbolic Noise Deadband:
-        z_denoised = z * tanh((|z| / delta_eff(z))^312)
-    With bicentatriacontahexagonal exponent (alpha = 312.0) and delta_noise = 0.035, suppresses near-zero
-    noise (|z| <= 0.00035) reducing noise leakage down to < 10^-232 (0.0 in float64), while transmitting 100.000%
-    of high conviction signals (|z| >= 0.150) with strict rank monotonicity (Spearman rho == 1.0000).
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in,
-        delta_noise=delta_noise,
-        delta_neg=delta_neg,
-        alpha_pos=alpha_pos,
-        alpha_neg=alpha_neg,
-        regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-
-# Register into factor_suppression module dynamically
-try:
-    from . import factor_suppression as _fs_module
-    if not hasattr(_fs_module, 'apply_bicentatriacontahexagonal_hyperbolic_deadband'):
-        setattr(_fs_module, 'apply_bicentatriacontahexagonal_hyperbolic_deadband', apply_bicentatriacontahexagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-
-REGIME_GAMMA_TOP_V63 = {
-    'BULL_LOW_VOL': 15.00,
-    'BULL_HIGH_VOL': 12.00,
-    'SIDEWAYS': 9.00,
-    'SIDEWAYS_LOW_VOL': 9.00,
-    'SIDEWAYS_HIGH_VOL': 6.00,
-    'BEAR': 3.00,
-    'BEAR_LOW_VOL': 3.00,
-    'BEAR_HIGH_VOL': 2.25,
-    'PANIC': 1.50,
-    'CRISIS': 1.50,
-    'RECOVERY': 12.00,
-    '2': 15.00,
-    '1': 9.00,
-    '0': 3.00,
-    'UNKNOWN': 15.00,
-}
-
-def get_regime_adaptive_gamma_top_v63(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """
-    Phase 63 (R1, Feature F287.1): Regime-adaptive gamma_top <= 15.00
-    (Bull Low Vol: 15.00, Bull High Vol: 12.00, Sideways Low Vol: 9.00, Sideways High Vol: 6.00,
-     Bear Low Vol: 3.00, Bear High Vol: 2.25, Crisis: 1.50).
-    """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V63.get(regime_str, REGIME_GAMMA_TOP_V63.get('BULL_LOW_VOL', 15.00))
-
-def compute_phase63_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 63 (R1, Feature F287.1): 58th-Order Hyper-Convex Rank Modulation:
-        g_v63(r) = 0.50 + 2.15 * r * exp(gamma_top * r^58) (for z_denoised >= 0)
-        g_neg(r) = 1.35 - 1.00 * r (for z_denoised < 0)
-    Concentrates conviction into top alpha names while remaining flat across the bottom 70% of distribution.
-    At r=0.70, g(0.70) <= 2.15. At r=1.00, g(1.00) ~= 7028387.85 > 100000.0.
-    """
-    if gamma_top is None:
-        if regime is not None:
-            gamma_top = get_regime_adaptive_gamma_top_v63(regime)
-        else:
-            gamma_top = 15.00
-
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.15 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 58.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase63_rank_warping = compute_phase63_hyperconvex_rank_modulation
-compute_phase63_rank_modulation = compute_phase63_hyperconvex_rank_modulation
-phase63_rank_modulation = compute_phase63_hyperconvex_rank_modulation
-phase63_hyperconvex_rank_modulation = compute_phase63_hyperconvex_rank_modulation
-compute_phase63_deadband = apply_bicentatriacontahexagonal_hyperbolic_deadband
-apply_phase63_deadband = apply_bicentatriacontahexagonal_hyperbolic_deadband
-apply_bicentatriacontahexagonal_deadband = apply_bicentatriacontahexagonal_hyperbolic_deadband
-bicentatriacontahexagonal_deadband = apply_bicentatriacontahexagonal_hyperbolic_deadband
-phase63_deadband = apply_bicentatriacontahexagonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 62 (R1) QUANTITATIVE ALPHA SIGNAL ENHANCEMENTS (v69 Production Master)
-# =========================================================================
-
-def apply_bicentatriacontatetragonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 304.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 62 (R1, Feature F282.2): Asymmetric Bicentatriacontatetragonal (304th-Order) Hyperbolic Noise Deadband:
-        z_denoised = z * tanh((|z| / delta_eff(z))^304)
-    With bicentatriacontatetragonal exponent (alpha = 304.0) and delta_noise = 0.035, suppresses near-zero
-    noise (|z| <= 0.00035) reducing noise leakage down to < 10^-224 (0.0 in float64), while transmitting 100.000%
-    of high conviction signals (|z| >= 0.150) with strict rank monotonicity (Spearman rho == 1.0000).
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in,
-        delta_noise=delta_noise,
-        delta_neg=delta_neg,
-        alpha_pos=alpha_pos,
-        alpha_neg=alpha_neg,
-        regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-
-# Register into factor_suppression module dynamically
-try:
-    from . import factor_suppression as _fs_module
-    if not hasattr(_fs_module, 'apply_bicentatriacontatetragonal_hyperbolic_deadband'):
-        setattr(_fs_module, 'apply_bicentatriacontatetragonal_hyperbolic_deadband', apply_bicentatriacontatetragonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-
-REGIME_GAMMA_TOP_V62 = {
-    'BULL_LOW_VOL': 14.40,
-    'BULL_HIGH_VOL': 11.52,
-    'SIDEWAYS': 8.64,
-    'SIDEWAYS_LOW_VOL': 8.64,
-    'SIDEWAYS_HIGH_VOL': 5.76,
-    'BEAR': 2.88,
-    'BEAR_LOW_VOL': 2.88,
-    'BEAR_HIGH_VOL': 2.16,
-    'PANIC': 1.44,
-    'CRISIS': 1.44,
-    'RECOVERY': 11.52,
-    '2': 14.40,
-    '1': 8.64,
-    '0': 2.88,
-    'UNKNOWN': 14.40,
-}
-
-def get_regime_adaptive_gamma_top_v62(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """
-    Phase 62 (R1, Feature F282.1): Regime-adaptive gamma_top <= 14.40
-    (Bull Low Vol: 14.40, Bull High Vol: 11.52, Sideways Low Vol: 8.64, Sideways High Vol: 5.76,
-     Bear Low Vol: 2.88, Bear High Vol: 2.16, Crisis: 1.44).
-    """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V62.get(regime_str, REGIME_GAMMA_TOP_V62.get('BULL_LOW_VOL', 14.40))
-
-def compute_phase62_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 62 (R1, Feature F282.1): 57th-Order Hyper-Convex Rank Modulation:
-        g_v62(r) = 0.50 + 2.10 * r * exp(gamma_top * r^57) (for z_denoised >= 0)
-        g_neg(r) = 1.35 - 1.00 * r (for z_denoised < 0)
-    Concentrates conviction into top alpha names while remaining flat across the bottom 70% of distribution.
-    At r=0.70, g(0.70) <= 2.10. At r=1.00, g(1.00) ~= 3767536.0 > 100000.0.
-    """
-    if gamma_top is None:
-        if regime is not None:
-            gamma_top = get_regime_adaptive_gamma_top_v62(regime)
-        else:
-            gamma_top = 14.40
-
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.10 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 57.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase62_rank_warping = compute_phase62_hyperconvex_rank_modulation
-compute_phase62_rank_modulation = compute_phase62_hyperconvex_rank_modulation
-phase62_rank_modulation = compute_phase62_hyperconvex_rank_modulation
-phase62_hyperconvex_rank_modulation = compute_phase62_hyperconvex_rank_modulation
-compute_phase62_deadband = apply_bicentatriacontatetragonal_hyperbolic_deadband
-apply_phase62_deadband = apply_bicentatriacontatetragonal_hyperbolic_deadband
-apply_bicentatriacontatetragonal_deadband = apply_bicentatriacontatetragonal_hyperbolic_deadband
-bicentatriacontatetragonal_deadband = apply_bicentatriacontatetragonal_hyperbolic_deadband
-phase62_deadband = apply_bicentatriacontatetragonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 61: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER-DRINFELD HIGHER HOMOLOGY 11 COUPLER
-# =========================================================================
-
-def apply_bicentanonacontahexagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 296.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 61 (R1, Feature F277.2): Asymmetric Bicentanonacontahexagonal (296th-Order) Hyperbolic Noise Deadband:
-        z_denoised = z * tanh((|z| / delta_eff(z))^296)
-    With bicentanonacontahexagonal exponent (alpha = 296.0) and delta_noise = 0.035, suppresses near-zero
-    noise (|z| <= 0.00035) reducing noise leakage down to < 10^-216 (0.0 in float64), while transmitting 100.000%
-    of high conviction signals (|z| >= 0.150) with strict rank monotonicity (Spearman rho == 1.0000).
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in,
-        delta_noise=delta_noise,
-        delta_neg=delta_neg,
-        alpha_pos=alpha_pos,
-        alpha_neg=alpha_neg,
-        regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-
-# Register into factor_suppression module dynamically
-try:
-    from . import factor_suppression as _fs_module
-    if not hasattr(_fs_module, 'apply_bicentanonacontahexagonal_hyperbolic_deadband'):
-        setattr(_fs_module, 'apply_bicentanonacontahexagonal_hyperbolic_deadband', apply_bicentanonacontahexagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-
-REGIME_GAMMA_TOP_V61 = {
-    'BULL_LOW_VOL': 13.80,
-    'BULL_HIGH_VOL': 11.04,
-    'SIDEWAYS': 8.28,
-    'SIDEWAYS_LOW_VOL': 8.28,
-    'SIDEWAYS_HIGH_VOL': 5.52,
-    'BEAR': 2.76,
-    'BEAR_LOW_VOL': 2.76,
-    'BEAR_HIGH_VOL': 2.07,
-    'PANIC': 1.38,
-    'CRISIS': 1.38,
-    'RECOVERY': 11.04,
-    '2': 13.80,
-    '1': 8.28,
-    '0': 2.76,
-    'UNKNOWN': 13.80,
-}
-
-def get_regime_adaptive_gamma_top_v61(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """
-    Phase 61 (R1, Feature F277.1): Regime-adaptive gamma_top <= 13.80
-    (Bull Low Vol: 13.80, Bull High Vol: 11.04, Sideways Low Vol: 8.28, Sideways High Vol: 5.52,
-     Bear Low Vol: 2.76, Bear High Vol: 2.07, Crisis: 1.38).
-    """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V61.get(regime_str, REGIME_GAMMA_TOP_V61.get('BULL_LOW_VOL', 13.80))
-
-def compute_phase61_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 61 (R1, Feature F277.1): 56th-Order Hyper-Convex Rank Modulation:
-        g_v61(r) = 0.50 + 2.06 * r * exp(gamma_top * r^56) (for z_denoised >= 0)
-        g_neg(r) = 1.35 - 1.00 * r (for z_denoised < 0)
-    Concentrates conviction into top alpha names while remaining flat across the bottom 70% of distribution.
-    At r=0.70, g(0.70) <= 2.06. At r=1.00, g(1.00) ~= 2028288.9 > 100000.0.
-    """
-    if gamma_top is None:
-        if regime is not None:
-            gamma_top = get_regime_adaptive_gamma_top_v61(regime)
-        else:
-            gamma_top = 13.80
-
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.06 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 56.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase61_rank_warping = compute_phase61_hyperconvex_rank_modulation
-compute_phase61_rank_modulation = compute_phase61_hyperconvex_rank_modulation
-phase61_rank_modulation = compute_phase61_hyperconvex_rank_modulation
-phase61_hyperconvex_rank_modulation = compute_phase61_hyperconvex_rank_modulation
-compute_phase61_deadband = apply_bicentanonacontahexagonal_hyperbolic_deadband
-apply_phase61_deadband = apply_bicentanonacontahexagonal_hyperbolic_deadband
-apply_bicentanonacontahexagonal_deadband = apply_bicentanonacontahexagonal_hyperbolic_deadband
-bicentanonacontahexagonal_deadband = apply_bicentanonacontahexagonal_hyperbolic_deadband
-phase61_deadband = apply_bicentanonacontahexagonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 60: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER-DRINFELD HIGHER HOMOLOGY 10 COUPLER
-# =========================================================================
-
-def apply_bicentaoctaoctagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 288.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 60 (R1, Feature F272.2): Asymmetric Bicentaoctaoctagonal (288th-Order) Hyperbolic Noise Deadband:
-        z_denoised = z * tanh((|z| / delta_eff(z))^288)
-    With bicentaoctaoctagonal exponent (alpha = 288.0) and delta_noise = 0.035, suppresses near-zero
-    noise (|z| <= 0.00035) reducing noise leakage down to < 10^-208 (0.0 in float64), while transmitting 100.000%
-    of high conviction signals (|z| >= 0.150) with strict rank monotonicity (Spearman rho == 1.0000).
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in,
-        delta_noise=delta_noise,
-        delta_neg=delta_neg,
-        alpha_pos=alpha_pos,
-        alpha_neg=alpha_neg,
-        regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-
-# Register into factor_suppression module dynamically
-try:
-    from . import factor_suppression as _fs_module
-    if not hasattr(_fs_module, 'apply_bicentaoctaoctagonal_hyperbolic_deadband'):
-        setattr(_fs_module, 'apply_bicentaoctaoctagonal_hyperbolic_deadband', apply_bicentaoctaoctagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-
-REGIME_GAMMA_TOP_V60 = {
-    'BULL_LOW_VOL': 13.20,
-    'BULL_HIGH_VOL': 10.56,
-    'SIDEWAYS': 7.92,
-    'SIDEWAYS_LOW_VOL': 7.92,
-    'SIDEWAYS_HIGH_VOL': 5.28,
-    'BEAR': 2.64,
-    'BEAR_LOW_VOL': 2.64,
-    'BEAR_HIGH_VOL': 1.98,
-    'PANIC': 1.32,
-    'CRISIS': 1.32,
-    'RECOVERY': 10.56,
-    '2': 13.20,
-    '1': 7.92,
-    '0': 2.64,
-    'UNKNOWN': 13.20,
-}
-
-def get_regime_adaptive_gamma_top_v60(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """
-    Phase 60 (R1, Feature F272.1): Regime-adaptive gamma_top <= 13.20
-    (Bull Low Vol: 13.20, Bull High Vol: 10.56, Sideways Low Vol: 7.92, Sideways High Vol: 5.28,
-     Bear Low Vol: 2.64, Bear High Vol: 1.98, Crisis: 1.32).
-    """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V60.get(regime_str, REGIME_GAMMA_TOP_V60.get('BULL_LOW_VOL', 13.20))
-
-def compute_phase60_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 60 (R1, Feature F272.1): 55th-Order Hyper-Convex Rank Modulation:
-        g_v60(r) = 0.50 + 2.02 * r * exp(gamma_top * r^55) (for z_denoised >= 0)
-        g_neg(r) = 1.35 - 1.00 * r (for z_denoised < 0)
-    Concentrates conviction into top alpha names while remaining flat across the bottom 70% of distribution.
-    At r=0.70, g(0.70) <= 2.02. At r=1.00, g(1.00) ~= 1095496.0 > 100000.0.
-    """
-    if gamma_top is None:
-        if regime is not None:
-            gamma_top = get_regime_adaptive_gamma_top_v60(regime)
-        else:
-            gamma_top = 13.20
-
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 2.02 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 55.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase60_rank_warping = compute_phase60_hyperconvex_rank_modulation
-compute_phase60_rank_modulation = compute_phase60_hyperconvex_rank_modulation
-phase60_rank_modulation = compute_phase60_hyperconvex_rank_modulation
-phase60_hyperconvex_rank_modulation = compute_phase60_hyperconvex_rank_modulation
-compute_phase60_deadband = apply_bicentaoctaoctagonal_hyperbolic_deadband
-apply_phase60_deadband = apply_bicentaoctaoctagonal_hyperbolic_deadband
-apply_bicentaoctaoctagonal_deadband = apply_bicentaoctaoctagonal_hyperbolic_deadband
-bicentaoctaoctagonal_deadband = apply_bicentaoctaoctagonal_hyperbolic_deadband
-phase60_deadband = apply_bicentaoctaoctagonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 59: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER-DRINFELD HIGHER HOMOLOGY 9 COUPLER
-# =========================================================================
-
-
-def apply_bicentaoctacontagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 280.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 59 (R1, Feature F267.2): Asymmetric Bicentaoctacontagonal (280th-Order) Hyperbolic Noise Deadband:
-        z_denoised = z * tanh((|z| / delta_eff(z))^280)
-    With bicentaoctacontagonal exponent (alpha = 280.0) and delta_noise = 0.035, suppresses near-zero
-    noise (|z| <= 0.00035) reducing noise leakage down to < 10^-200 (0.0 in float64), while transmitting 100.000%
-    of high conviction signals (|z| >= 0.150) with strict rank monotonicity (Spearman rho == 1.0000).
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in,
-        delta_noise=delta_noise,
-        delta_neg=delta_neg,
-        alpha_pos=alpha_pos,
-        alpha_neg=alpha_neg,
-        regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-
-# Register into factor_suppression module dynamically
-try:
-    from . import factor_suppression as _fs_module
-    if not hasattr(_fs_module, 'apply_bicentaoctacontagonal_hyperbolic_deadband'):
-        setattr(_fs_module, 'apply_bicentaoctacontagonal_hyperbolic_deadband', apply_bicentaoctacontagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-
-REGIME_GAMMA_TOP_V59 = {
-    'BULL_LOW_VOL': 12.60,
-    'BULL_HIGH_VOL': 10.08,
-    'SIDEWAYS': 7.56,
-    'SIDEWAYS_LOW_VOL': 7.56,
-    'SIDEWAYS_HIGH_VOL': 5.04,
-    'BEAR': 2.52,
-    'BEAR_LOW_VOL': 2.52,
-    'BEAR_HIGH_VOL': 1.89,
-    'PANIC': 1.26,
-    'CRISIS': 1.26,
-    'RECOVERY': 10.08,
-    '2': 12.60,
-    '1': 7.56,
-    '0': 2.52,
-    'UNKNOWN': 12.60,
-}
-
-def get_regime_adaptive_gamma_top_v59(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """
-    Phase 59 (R1, Feature F267.1): Regime-adaptive gamma_top <= 12.60
-    (Bull Low Vol: 12.60, Bull High Vol: 10.08, Sideways Low Vol: 7.56, Sideways High Vol: 5.04,
-     Bear Low Vol: 2.52, Bear High Vol: 1.89, Crisis: 1.26).
-    """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V59.get(regime_str, REGIME_GAMMA_TOP_V59.get('BULL_LOW_VOL', 12.60))
-
-def compute_phase59_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 59 (R1, Feature F267.1): 54th-Order Hyper-Convex Rank Modulation:
-        g_v59(r) = 0.50 + 1.98 * r * exp(gamma_top * r^54) (for z_denoised >= 0)
-        g_neg(r) = 1.35 - 1.00 * r (for z_denoised < 0)
-    Concentrates conviction into top alpha names while remaining flat across the bottom 70% of distribution.
-    At r=0.70, g(0.70) <= 1.98. At r=1.00, g(1.00) ~= 589714.47 > 100000.0.
-    """
-    if gamma_top is None:
-        if regime is not None:
-            gamma_top = get_regime_adaptive_gamma_top_v59(regime)
-        else:
-            gamma_top = 12.60
-
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 1.98 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 54.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase59_rank_warping = compute_phase59_hyperconvex_rank_modulation
-compute_phase59_rank_modulation = compute_phase59_hyperconvex_rank_modulation
-phase59_rank_modulation = compute_phase59_hyperconvex_rank_modulation
-phase59_hyperconvex_rank_modulation = compute_phase59_hyperconvex_rank_modulation
-compute_phase59_deadband = apply_bicentaoctacontagonal_hyperbolic_deadband
-apply_phase59_deadband = apply_bicentaoctacontagonal_hyperbolic_deadband
-apply_bicentaoctacontagonal_deadband = apply_bicentaoctacontagonal_hyperbolic_deadband
-bicentaoctacontagonal_deadband = apply_bicentaoctacontagonal_hyperbolic_deadband
-phase59_deadband = apply_bicentaoctacontagonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 58: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER-DRINFELD HIGHER HOMOLOGY 8 COUPLER
-# =========================================================================
-
-def apply_bicentaseptacontaduohedral_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 272.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 58 (R1, Feature F262.2): Asymmetric Bicentaseptacontaduohedral (272nd-Order) Hyperbolic Noise Deadband:
-        z_denoised = z * tanh((|z| / delta_eff(z))^272)
-    With bicentaseptacontaduohedral exponent (alpha = 272.0) and delta_noise = 0.035, suppresses near-zero
-    noise (|z| <= 0.00035) reducing noise leakage down to < 10^-192 (0.0 in float64), while transmitting 100.000%
-    of high conviction signals (|z| >= 0.150) with strict rank monotonicity (Spearman rho == 1.0000).
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in,
-        delta_noise=delta_noise,
-        delta_neg=delta_neg,
-        alpha_pos=alpha_pos,
-        alpha_neg=alpha_neg,
-        regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-
-# Register into factor_suppression module dynamically
-try:
-    from . import factor_suppression as _fs_module
-    if not hasattr(_fs_module, 'apply_bicentaseptacontaduohedral_hyperbolic_deadband'):
-        setattr(_fs_module, 'apply_bicentaseptacontaduohedral_hyperbolic_deadband', apply_bicentaseptacontaduohedral_hyperbolic_deadband)
-except Exception:
-    pass
-
-
-REGIME_GAMMA_TOP_V58 = {
-    'BULL_LOW_VOL': 12.00,
-    'BULL_HIGH_VOL': 9.60,
-    'SIDEWAYS': 7.20,
-    'SIDEWAYS_LOW_VOL': 7.20,
-    'SIDEWAYS_HIGH_VOL': 4.80,
-    'BEAR': 2.40,
-    'BEAR_LOW_VOL': 2.40,
-    'BEAR_HIGH_VOL': 1.80,
-    'PANIC': 1.20,
-    'CRISIS': 1.20,
-    'RECOVERY': 9.60,
-    '2': 12.00,
-    '1': 7.20,
-    '0': 2.40,
-    'UNKNOWN': 12.00,
-}
-
-def get_regime_adaptive_gamma_top_v58(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """
-    Phase 58 (R1, Feature F262.1): Regime-adaptive gamma_top <= 12.00
-    (Bull Low Vol: 12.00, Bull High Vol: 9.60, Sideways Low Vol: 7.20, Sideways High Vol: 4.80,
-     Bear Low Vol: 2.40, Bear High Vol: 1.80, Crisis: 1.20).
-    """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V58.get(regime_str, REGIME_GAMMA_TOP_V58.get('BULL_LOW_VOL', 12.00))
-
-def compute_phase58_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 58 (R1, Feature F262.1): 53rd-Order Hyper-Convex Rank Modulation:
-        g_v58(r) = 0.50 + 1.94 * r * exp(gamma_top * r^53) (for z_denoised >= 0)
-        g_neg(r) = 1.35 - 1.00 * r (for z_denoised < 0)
-    Concentrates conviction into top alpha names while remaining flat across the bottom 70% of distribution.
-    At r=0.70, g(0.70) <= 1.94. At r=1.00, g(1.00) ~= 315744.79 > 100000.0.
-    """
-    if gamma_top is None:
-        if regime is not None:
-            gamma_top = get_regime_adaptive_gamma_top_v58(regime)
-        else:
-            gamma_top = 12.00
-
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 1.94 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 53.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase58_rank_warping = compute_phase58_hyperconvex_rank_modulation
-compute_phase58_rank_modulation = compute_phase58_hyperconvex_rank_modulation
-phase58_rank_modulation = compute_phase58_hyperconvex_rank_modulation
-phase58_hyperconvex_rank_modulation = compute_phase58_hyperconvex_rank_modulation
-compute_phase58_deadband = apply_bicentaseptacontaduohedral_hyperbolic_deadband
-apply_phase58_deadband = apply_bicentaseptacontaduohedral_hyperbolic_deadband
-apply_bicentaseptacontaduohedral_deadband = apply_bicentaseptacontaduohedral_hyperbolic_deadband
-bicentaseptacontaduohedral_deadband = apply_bicentaseptacontaduohedral_hyperbolic_deadband
-phase58_deadband = apply_bicentaseptacontaduohedral_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 57: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER-DRINFELD HIGHER HOMOLOGY 7 COUPLER
-# =========================================================================
-
-def apply_bicentahexacontatetragonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 264.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 57 (R1, Feature F257.2): Asymmetric Bicentahexacontatetragonal (264th-Order) Hyperbolic Noise Deadband:
-        z_denoised = z * tanh((|z| / delta_eff(z))^264)
-    With bicentahexacontatetragonal exponent (alpha = 264.0) and delta_noise = 0.035, suppresses near-zero
-    noise (|z| <= 0.00035) reducing noise leakage down to < 10^-184 (0.0 in float64), while transmitting 100.000%
-    of high conviction signals (|z| >= 0.150) with strict rank monotonicity (Spearman rho == 1.0000).
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in,
-        delta_noise=delta_noise,
-        delta_neg=delta_neg,
-        alpha_pos=alpha_pos,
-        alpha_neg=alpha_neg,
-        regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-
-# Register into factor_suppression module dynamically
-try:
-    from . import factor_suppression as _fs_module
-    if not hasattr(_fs_module, 'apply_bicentahexacontatetragonal_hyperbolic_deadband'):
-        setattr(_fs_module, 'apply_bicentahexacontatetragonal_hyperbolic_deadband', apply_bicentahexacontatetragonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-
-REGIME_GAMMA_TOP_V57 = {
-    'BULL_LOW_VOL': 11.40,
-    'BULL_HIGH_VOL': 9.12,
-    'SIDEWAYS': 6.84,
-    'SIDEWAYS_LOW_VOL': 6.84,
-    'SIDEWAYS_HIGH_VOL': 4.56,
-    'BEAR': 2.28,
-    'BEAR_LOW_VOL': 2.28,
-    'BEAR_HIGH_VOL': 1.71,
-    'PANIC': 1.14,
-    'CRISIS': 1.14,
-    'RECOVERY': 9.12,
-    '2': 11.40,
-    '1': 6.84,
-    '0': 2.28,
-    'UNKNOWN': 11.40,
-}
-
-def get_regime_adaptive_gamma_top_v57(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """
-    Phase 57 (R1, Feature F257.1): Regime-adaptive gamma_top <= 11.40
-    (Bull Low Vol: 11.40, Bull High Vol: 9.12, Sideways Low Vol: 6.84, Sideways High Vol: 4.56,
-     Bear Low Vol: 2.28, Bear High Vol: 1.71, Crisis: 1.14).
-    """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V57.get(regime_str, REGIME_GAMMA_TOP_V57.get('BULL_LOW_VOL', 11.40))
-
-def compute_phase57_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 57 (R1, Feature F257.1): 52nd-Order Hyper-Convex Rank Modulation:
-        g_v57(r) = 0.50 + 1.90 * r * exp(gamma_top * r^52) (for z_denoised >= 0)
-        g_neg(r) = 1.35 - 1.00 * r (for z_denoised < 0)
-    Concentrates conviction into top alpha names while remaining flat across the bottom 70% of distribution.
-    At r=0.70, g(0.70) <= 1.90. At r=1.00, g(1.00) ~= 169705.78 > 100000.0.
-    """
-    if gamma_top is None:
-        if regime is not None:
-            gamma_top = get_regime_adaptive_gamma_top_v57(regime)
-        else:
-            gamma_top = 11.40
-
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 1.90 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 52.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase57_rank_warping = compute_phase57_hyperconvex_rank_modulation
-compute_phase57_rank_modulation = compute_phase57_hyperconvex_rank_modulation
-phase57_rank_modulation = compute_phase57_hyperconvex_rank_modulation
-phase57_hyperconvex_rank_modulation = compute_phase57_hyperconvex_rank_modulation
-compute_phase57_deadband = apply_bicentahexacontatetragonal_hyperbolic_deadband
-apply_phase57_deadband = apply_bicentahexacontatetragonal_hyperbolic_deadband
-apply_bicentahexacontatetragonal_deadband = apply_bicentahexacontatetragonal_hyperbolic_deadband
-bicentahexacontatetragonal_deadband = apply_bicentahexacontatetragonal_hyperbolic_deadband
-phase57_deadband = apply_bicentahexacontatetragonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 56: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER-DRINFELD HIGHER HOMOLOGY 6 COUPLER
-# =========================================================================
-
-def apply_bicentapentacontahexagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 256.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 56 (R1, Feature F252.2): Asymmetric Bicentapentacontahexagonal (256th-Order) Hyperbolic Noise Deadband:
-        z_denoised = z * tanh((|z| / delta_eff(z))^256)
-    With bicentapentacontahexagonal exponent (alpha = 256.0) and delta_noise = 0.035, suppresses near-zero
-    noise (|z| <= 0.00035) reducing noise leakage down to < 10^-176 (0.0 in float64), while transmitting 100.000%
-    of high conviction signals (|z| >= 0.150) with strict rank monotonicity (Spearman rho == 1.0000).
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in,
-        delta_noise=delta_noise,
-        delta_neg=delta_neg,
-        alpha_pos=alpha_pos,
-        alpha_neg=alpha_neg,
-        regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-
-# Register into factor_suppression module dynamically
-try:
-    from . import factor_suppression as _fs_module
-    if not hasattr(_fs_module, 'apply_bicentapentacontahexagonal_hyperbolic_deadband'):
-        setattr(_fs_module, 'apply_bicentapentacontahexagonal_hyperbolic_deadband', apply_bicentapentacontahexagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-
-REGIME_GAMMA_TOP_V56 = {
-    'BULL_LOW_VOL': 10.80,
-    'BULL_HIGH_VOL': 8.64,
-    'SIDEWAYS': 6.48,
-    'SIDEWAYS_LOW_VOL': 6.48,
-    'SIDEWAYS_HIGH_VOL': 4.32,
-    'BEAR': 2.16,
-    'BEAR_LOW_VOL': 2.16,
-    'BEAR_HIGH_VOL': 1.62,
-    'PANIC': 1.08,
-    'CRISIS': 1.08,
-    'RECOVERY': 8.64,
-    '2': 10.80,
-    '1': 6.48,
-    '0': 2.16,
-    'UNKNOWN': 10.80,
-}
-
-def get_regime_adaptive_gamma_top_v56(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """
-    Phase 56 (R1, Feature F252.1): Regime-adaptive gamma_top <= 10.80
-    (Bull Low Vol: 10.80, Bull High Vol: 8.64, Sideways Low Vol: 6.48, Sideways High Vol: 4.32,
-     Bear Low Vol: 2.16, Bear High Vol: 1.62, Crisis: 1.08).
-    """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V56.get(regime_str, REGIME_GAMMA_TOP_V56.get('BULL_LOW_VOL', 10.80))
-
-def compute_phase56_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 56 (R1, Feature F252.1): 51st-Order Hyper-Convex Rank Modulation:
-        g_v56(r) = 0.50 + 1.86 * r * exp(gamma_top * r^51) (for z_denoised >= 0)
-        g_neg(r) = 1.35 - 1.00 * r (for z_denoised < 0)
-    Concentrates conviction into top alpha names while remaining flat across the bottom 70% of distribution.
-    At r=0.70, g(0.70) <= 1.86. At r=1.00, g(1.00) ~= 91223.28 > 91000.0 > 500.0.
-    """
-    if gamma_top is None:
-        if regime is not None:
-            gamma_top = get_regime_adaptive_gamma_top_v56(regime)
-        else:
-            gamma_top = 10.80
-
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 1.86 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 51.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase56_rank_warping = compute_phase56_hyperconvex_rank_modulation
-phase56_rank_modulation = compute_phase56_hyperconvex_rank_modulation
-phase56_hyperconvex_rank_modulation = compute_phase56_hyperconvex_rank_modulation
-compute_phase56_deadband = apply_bicentapentacontahexagonal_hyperbolic_deadband
-apply_phase56_deadband = apply_bicentapentacontahexagonal_hyperbolic_deadband
-apply_bicentapentacontahexagonal_deadband = apply_bicentapentacontahexagonal_hyperbolic_deadband
-bicentapentacontahexagonal_deadband = apply_bicentapentacontahexagonal_hyperbolic_deadband
-phase56_deadband = apply_bicentapentacontahexagonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 55: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER-DRINFELD HIGHER HOMOLOGY 5 COUPLER
-# =========================================================================
-
-def apply_bicentaoctatetracontagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 248.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 55 (R1, Feature F247.2): Asymmetric Bicentaoctatetracontagonal (248th-Order) Hyperbolic Noise Deadband:
-        z_denoised = z * tanh((|z| / delta_eff(z))^248)
-    With bicentaoctatetracontagonal exponent (alpha = 248.0) and delta_noise = 0.035, suppresses near-zero
-    noise (|z| <= 0.00035) reducing noise leakage down to < 10^-168 (0.0 in float64), while transmitting 100.000%
-    of high conviction signals (|z| >= 0.150) with strict rank monotonicity (Spearman rho == 1.0000).
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in,
-        delta_noise=delta_noise,
-        delta_neg=delta_neg,
-        alpha_pos=alpha_pos,
-        alpha_neg=alpha_neg,
-        regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-
-# Register into factor_suppression module dynamically
-try:
-    from . import factor_suppression as _fs_module
-    if not hasattr(_fs_module, 'apply_bicentaoctatetracontagonal_hyperbolic_deadband'):
-        setattr(_fs_module, 'apply_bicentaoctatetracontagonal_hyperbolic_deadband', apply_bicentaoctatetracontagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-
-REGIME_GAMMA_TOP_V55 = {
-    'BULL_LOW_VOL': 10.20,
-    'BULL_HIGH_VOL': 7.14,
-    'SIDEWAYS': 5.10,
-    'SIDEWAYS_LOW_VOL': 5.10,
-    'SIDEWAYS_HIGH_VOL': 3.57,
-    'BEAR': 2.04,
-    'BEAR_LOW_VOL': 2.04,
-    'BEAR_HIGH_VOL': 1.53,
-    'PANIC': 1.02,
-    'CRISIS': 1.02,
-    'RECOVERY': 7.14,
-    '2': 10.20,
-    '1': 5.10,
-    '0': 2.04,
-    'UNKNOWN': 10.20,
-}
-
-def get_regime_adaptive_gamma_top_v55(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """
-    Phase 55 (R1, Feature F247.1): Regime-adaptive gamma_top <= 10.20
-    (Bull Low Vol: 10.20, Bull High Vol: 7.14, Sideways Low Vol: 5.10, Sideways High Vol: 3.57,
-     Bear Low Vol: 2.04, Bear High Vol: 1.53, Crisis: 1.02).
-    """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V55.get(regime_str, REGIME_GAMMA_TOP_V55.get('BULL_LOW_VOL', 10.20))
-
-def compute_phase55_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 55 (R1, Feature F247.1): 50th-Order Hyper-Convex Rank Modulation:
-        g_v55(r) = 0.50 + 1.82 * r * exp(gamma_top * r^50) (for z_denoised >= 0)
-        g_neg(r) = 1.35 - 1.00 * r (for z_denoised < 0)
-    Concentrates conviction into top alpha names while remaining flat across the bottom 70% of distribution.
-    At r=0.70, g(0.70) <= 1.82. At r=1.00, g(1.00) ~= 48964.28 > 48900.0 > 500.0.
-    """
-    if gamma_top is None:
-        if regime is not None:
-            gamma_top = get_regime_adaptive_gamma_top_v55(regime)
-        else:
-            gamma_top = 10.20
-
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 1.82 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 50.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase55_rank_warping = compute_phase55_hyperconvex_rank_modulation
-phase55_rank_modulation = compute_phase55_hyperconvex_rank_modulation
-phase55_hyperconvex_rank_modulation = compute_phase55_hyperconvex_rank_modulation
-compute_phase55_deadband = apply_bicentaoctatetracontagonal_hyperbolic_deadband
-apply_phase55_deadband = apply_bicentaoctatetracontagonal_hyperbolic_deadband
-apply_bicentaoctatetracontagonal_deadband = apply_bicentaoctatetracontagonal_hyperbolic_deadband
-bicentaoctatetracontagonal_deadband = apply_bicentaoctatetracontagonal_hyperbolic_deadband
-phase55_deadband = apply_bicentaoctatetracontagonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 54: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER-DRINFELD HIGHER HOMOLOGY 4 COUPLER
-# =========================================================================
-
-def apply_bicentatetracontagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 240.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 54 (R1, Feature F242.2): Asymmetric Bicentatetracontagonal (240th-Order) Hyperbolic Noise Deadband:
-        z_denoised = z * tanh((|z| / delta_eff(z))^240)
-    With bicentatetracontagonal exponent (alpha = 240.0) and delta_noise = 0.035, suppresses near-zero
-    noise (|z| <= 0.00035) reducing noise leakage down to < 10^-160 (0.0 in float64), while transmitting 100.000%
-    of high conviction signals (|z| >= 0.150) with strict rank monotonicity (Spearman rho == 1.0000).
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in,
-        delta_noise=delta_noise,
-        delta_neg=delta_neg,
-        alpha_pos=alpha_pos,
-        alpha_neg=alpha_neg,
-        regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-
-# Register into factor_suppression module dynamically
-try:
-    from . import factor_suppression as _fs_module
-    if not hasattr(_fs_module, 'apply_bicentatetracontagonal_hyperbolic_deadband'):
-        setattr(_fs_module, 'apply_bicentatetracontagonal_hyperbolic_deadband', apply_bicentatetracontagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-
-REGIME_GAMMA_TOP_V54 = {
-    'BULL_LOW_VOL': 9.60,
-    'BULL_HIGH_VOL': 7.68,
-    'SIDEWAYS': 5.76,
-    'SIDEWAYS_LOW_VOL': 5.76,
-    'SIDEWAYS_HIGH_VOL': 3.84,
-    'BEAR': 1.92,
-    'BEAR_LOW_VOL': 1.92,
-    'BEAR_HIGH_VOL': 0.96,
-    'PANIC': 0.96,
-    'CRISIS': 0.96,
-    'RECOVERY': 7.68,
-    '2': 9.60,
-    '1': 5.76,
-    '0': 1.92,
-    'UNKNOWN': 9.60,
-}
-
-def get_regime_adaptive_gamma_top_v54(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """
-    Phase 54 (R1, Feature F242.1): Regime-adaptive gamma_top <= 9.60
-    (Bull Low Vol: 9.60, Bull High Vol: 7.68, Sideways: 5.76, Sideways High Vol: 3.84,
-     Bear Low Vol: 1.92, Bear High Vol / Crisis: 0.96).
-    """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V54.get(regime_str, REGIME_GAMMA_TOP_V54.get('BULL_LOW_VOL', 9.60))
-
-def compute_phase54_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 54 (R1, Feature F242.1): 49th-Order Hyper-Convex Rank Modulation:
-        g_v54(r) = 0.50 + 1.78 * r * exp(gamma_top * r^49) (for z_denoised >= 0)
-        g_neg(r) = 1.35 - 1.00 * r (for z_denoised < 0)
-    Concentrates conviction into top alpha names while remaining flat across the bottom 70% of distribution.
-    At r=0.70, g(0.70) <= 1.78. At r=1.00, g(1.00) ~= 26282.0 > 26160.0 > 500.0.
-    """
-    if gamma_top is None:
-        if regime is not None:
-            gamma_top = get_regime_adaptive_gamma_top_v54(regime)
-        else:
-            gamma_top = 9.60
-
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 1.78 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 49.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase54_rank_warping = compute_phase54_hyperconvex_rank_modulation
-phase54_rank_modulation = compute_phase54_hyperconvex_rank_modulation
-phase54_hyperconvex_rank_modulation = compute_phase54_hyperconvex_rank_modulation
-compute_phase54_deadband = apply_bicentatetracontagonal_hyperbolic_deadband
-apply_phase54_deadband = apply_bicentatetracontagonal_hyperbolic_deadband
-apply_bicentatetracontagonal_deadband = apply_bicentatetracontagonal_hyperbolic_deadband
-bicentatetracontagonal_deadband = apply_bicentatetracontagonal_hyperbolic_deadband
-phase54_deadband = apply_bicentatetracontagonal_hyperbolic_deadband
-
-
-# =========================================================================
-# PHASE 53: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER-DRINFELD HIGHER HOMOLOGY 3 COUPLER
-# =========================================================================
-
-def apply_bicentadotriacontagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 232.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 53 (R1, Feature F237.2): Asymmetric Bicentadotriacontagonal (232nd-Order) Hyperbolic Noise Deadband:
-        z_denoised = z * tanh((|z| / delta_eff(z))^232)
-    With bicentadotriacontagonal exponent (alpha = 232.0) and delta_noise = 0.035, suppresses near-zero
-    noise (|z| <= 0.00035) reducing noise leakage down to < 10^-152 (0.0 in float64), while transmitting 100.000%
-    of high conviction signals (|z| >= 0.150) with strict rank monotonicity (Spearman rho == 1.0000).
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in,
-        delta_noise=delta_noise,
-        delta_neg=delta_neg,
-        alpha_pos=alpha_pos,
-        alpha_neg=alpha_neg,
-        regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-
-# Register into factor_suppression module dynamically
-try:
-    from . import factor_suppression as _fs_module
-    if not hasattr(_fs_module, 'apply_bicentadotriacontagonal_hyperbolic_deadband'):
-        setattr(_fs_module, 'apply_bicentadotriacontagonal_hyperbolic_deadband', apply_bicentadotriacontagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-
-def compute_phase53_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 53 (R1, Feature F237.1): 48th-Order Hyper-Convex Rank Modulation:
-        g_v53(r) = 0.50 + 1.74 * r * exp(gamma_top * r^48) (for z_denoised >= 0)
-        g_neg(r) = 1.35 - 1.00 * r (for z_denoised < 0)
-    Concentrates conviction into top alpha names while remaining flat across the bottom 70% of distribution.
-    At r=0.70, g(0.70) <= 1.72 < 1.74. At r=1.00, g(1.00) ~= 14100.0 > 500.0.
-    """
-    if gamma_top is None:
-        if regime is not None:
-            gamma_top = get_regime_adaptive_gamma_top_v53(regime)
-        else:
-            gamma_top = 9.00
-
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 1.74 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 48.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase53_rank_warping = compute_phase53_hyperconvex_rank_modulation
-phase53_rank_modulation = compute_phase53_hyperconvex_rank_modulation
-phase53_hyperconvex_rank_modulation = compute_phase53_hyperconvex_rank_modulation
-compute_phase53_deadband = apply_bicentadotriacontagonal_hyperbolic_deadband
-apply_phase53_deadband = apply_bicentadotriacontagonal_hyperbolic_deadband
-apply_bicentadotriacontagonal_deadband = apply_bicentadotriacontagonal_hyperbolic_deadband
-bicentadotriacontagonal_deadband = apply_bicentadotriacontagonal_hyperbolic_deadband
-phase53_deadband = apply_bicentadotriacontagonal_hyperbolic_deadband
-
-REGIME_GAMMA_TOP_V53 = {
-    'BULL_LOW_VOL': 9.00,
-    'BULL_HIGH_VOL': 7.20,
-    'SIDEWAYS': 5.40,
-    'SIDEWAYS_LOW_VOL': 5.40,
-    'SIDEWAYS_HIGH_VOL': 3.60,
-    'BEAR': 1.80,
-    'BEAR_LOW_VOL': 1.80,
-    'BEAR_HIGH_VOL': 0.90,
-    'PANIC': 0.90,
-    'CRISIS': 0.90,
-    'RECOVERY': 7.20,
-    '2': 9.00,
-    '1': 5.40,
-    '0': 1.80,
-    'UNKNOWN': 9.00,
-}
-
-def get_regime_adaptive_gamma_top_v53(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """
-    Phase 53 (R1, Feature F237.1): Regime-adaptive gamma_top <= 9.00
-    (Bull Low Vol: 9.00, Bull High Vol: 7.20, Sideways: 5.40, Sideways High Vol: 3.60,
-     Bear Low Vol: 1.80, Bear High Vol / Crisis: 0.90).
-    """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V53.get(regime_str, REGIME_GAMMA_TOP_V53.get('BULL_LOW_VOL', 9.00))
-
-
-# =========================================================================
-# PHASE 52: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER-DRINFELD HIGHER HOMOLOGY COUPLER
-# =========================================================================
-
-def apply_phase52_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 224.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 52 (R1, Feature F232.2): Asymmetric Bicentatetracontagonal (224th-Order) Hyperbolic Noise Deadband:
-        z_denoised = z * tanh((|z| / delta_eff(z))^224)
-    With bicentatetracontagonal exponent (alpha = 224.0) and delta_noise = 0.035, suppresses near-zero
-    noise (|z| <= 0.00035) reducing noise leakage down to < 10^-144 (0.0 in float64), while transmitting 100.000%
-    of high conviction signals (|z| >= 0.150) with strict rank monotonicity (Spearman rho == 1.0000).
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in,
-        delta_noise=delta_noise,
-        delta_neg=delta_neg,
-        alpha_pos=alpha_pos,
-        alpha_neg=alpha_neg,
-        regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-
-def compute_phase52_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 52 (R1, Feature F232.1): 47th-Order Hyper-Convex Rank Modulation:
-        g_v52(r) = 0.50 + 1.70 * r * exp(gamma_top * r^47) (for z_denoised >= 0)
-        g_neg(r) = 1.35 - 1.00 * r (for z_denoised < 0)
-    Concentrates conviction into top alpha names while remaining flat across the bottom 70% of distribution.
-    At r=0.70, g(0.70) <= 1.691 < 1.70. At r=1.00, g(1.00) ~= 7560.5 > 500.0.
-    """
-    if gamma_top is None:
-        if regime is not None:
-            gamma_top = get_regime_adaptive_gamma_top_v52(regime)
-        else:
-            gamma_top = 8.40
-
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 1.70 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 47.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase52_rank_warping = compute_phase52_hyperconvex_rank_modulation
-phase52_rank_modulation = compute_phase52_hyperconvex_rank_modulation
-phase52_hyperconvex_rank_modulation = compute_phase52_hyperconvex_rank_modulation
-compute_phase52_deadband = apply_phase52_deadband
-phase52_deadband = apply_phase52_deadband
-
-REGIME_GAMMA_TOP_V52 = {
-    'BULL_LOW_VOL': 8.40,
-    'BULL_HIGH_VOL': 6.72,
-    'SIDEWAYS': 5.04,
-    'SIDEWAYS_LOW_VOL': 5.04,
-    'SIDEWAYS_HIGH_VOL': 3.36,
-    'BEAR': 1.68,
-    'BEAR_LOW_VOL': 1.68,
-    'BEAR_HIGH_VOL': 0.84,
-    'PANIC': 0.84,
-    'CRISIS': 0.84,
-    'RECOVERY': 6.72,
-    '2': 8.40,
-    '1': 5.04,
-    '0': 1.68,
-    'UNKNOWN': 8.40,
-}
-
-def get_regime_adaptive_gamma_top_v52(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """
-    Phase 52 (R1, Feature F232.1): Regime-adaptive gamma_top <= 8.40
-    (Bull Low Vol: 8.40, Bull High Vol: 6.72, Sideways: 5.04, Sideways High Vol: 3.36,
-     Bear Low Vol: 1.68, Bear High Vol / Crisis: 0.84).
-    """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V52.get(regime_str, REGIME_GAMMA_TOP_V52.get('BULL_LOW_VOL', 8.40))
-
-
-# =========================================================================
-# PHASE 51: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER-DRINFELD HOMOLOGY COUPLER
-# =========================================================================
-
-def apply_bicentadodecagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 216.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 51 (R1, Feature F227.2): Asymmetric Bicentadodecagonal (216th-Order) Hyperbolic Noise Deadband:
-        z_denoised = z * tanh((|z| / delta_eff(z))^216)
-    With bicentadodecagonal exponent (alpha = 216.0) and delta_noise = 0.035, suppresses near-zero
-    noise (|z| <= 0.00035) reducing noise leakage down to < 10^-136 (0.0 in float64), while transmitting 100.000%
-    of high conviction signals (|z| >= 0.150) with strict rank monotonicity (Spearman rho == 1.0000).
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in,
-        delta_noise=delta_noise,
-        delta_neg=delta_neg,
-        alpha_pos=alpha_pos,
-        alpha_neg=alpha_neg,
-        regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-
-# Register into factor_suppression module dynamically
-try:
-    from . import factor_suppression as _fs_module
-    if not hasattr(_fs_module, 'apply_bicentadodecagonal_hyperbolic_deadband'):
-        setattr(_fs_module, 'apply_bicentadodecagonal_hyperbolic_deadband', apply_bicentadodecagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-
-def compute_phase51_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 51 (R1, Feature F227.1): 46th-Order Hyper-Convex Rank Modulation:
-        g_v51(r) = 0.50 + 1.66 * r * exp(gamma_top * r^46) (for z_denoised >= 0)
-        g_neg(r) = 1.35 - 1.00 * r (for z_denoised < 0)
-    Concentrates conviction into top alpha names while remaining flat across the bottom 70% of distribution.
-    At r=0.70, g(0.70) <= 1.665. At r=1.00, g(1.00) ~= 4051.9 > 1000.0.
-    """
-    if gamma_top is None:
-        if regime is not None:
-            gamma_top = get_regime_adaptive_gamma_top_v51(regime)
-        else:
-            gamma_top = 7.80
-
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 1.66 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 46.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase51_rank_warping = compute_phase51_hyperconvex_rank_modulation
-phase51_rank_modulation = compute_phase51_hyperconvex_rank_modulation
-compute_phase51_deadband = apply_bicentadodecagonal_hyperbolic_deadband
-apply_phase51_deadband = apply_bicentadodecagonal_hyperbolic_deadband
-apply_bicentadodecagonal_deadband = apply_bicentadodecagonal_hyperbolic_deadband
-bicentadodecagonal_deadband = apply_bicentadodecagonal_hyperbolic_deadband
-phase51_deadband = apply_bicentadodecagonal_hyperbolic_deadband
-
-REGIME_GAMMA_TOP_V51 = {
-    'BULL_LOW_VOL': 7.80,
-    'BULL_HIGH_VOL': 6.24,
-    'SIDEWAYS': 4.68,
-    'SIDEWAYS_LOW_VOL': 4.68,
-    'SIDEWAYS_HIGH_VOL': 3.12,
-    'BEAR': 1.56,
-    'BEAR_LOW_VOL': 1.56,
-    'BEAR_HIGH_VOL': 0.78,
-    'PANIC': 0.78,
-    'CRISIS': 0.78,
-    'RECOVERY': 6.24,
-    '2': 7.80,
-    '1': 4.68,
-    '0': 1.56,
-    'UNKNOWN': 7.80,
-}
-
-def get_regime_adaptive_gamma_top_v51(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """
-    Phase 51 (R1, Feature F227.1): Regime-adaptive gamma_top <= 7.80
-    (Bull Low Vol: 7.80, Bull High Vol: 6.24, Sideways: 4.68, Sideways High Vol: 3.12,
-     Bear Low Vol: 1.56, Bear High Vol / Crisis: 0.78).
-    """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V51.get(regime_str, REGIME_GAMMA_TOP_V51.get('BULL_LOW_VOL', 7.80))
-
-
-# =========================================================================
-# PHASE 50: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER-DRINFELD COUPLER
-# =========================================================================
-
-def apply_bicentaoctahedral_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 208.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 50 (R1, Feature F222.2): Asymmetric Bicentaoctahedral (208th-Order) Hyperbolic Noise Deadband:
-        z_denoised = z * tanh((|z| / delta_eff(z))^208)
-    With bicentaoctahedral exponent (alpha = 208.0) and delta_noise = 0.035, suppresses near-zero
-    noise (|z| <= 0.00035) reducing noise leakage down to < 10^-128 (0.0 in float64), while transmitting 100.000%
-    of high conviction signals (|z| >= 0.150) with strict rank monotonicity (Spearman rho == 1.0000).
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in,
-        delta_noise=delta_noise,
-        delta_neg=delta_neg,
-        alpha_pos=alpha_pos,
-        alpha_neg=alpha_neg,
-        regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-
-# Register into factor_suppression module dynamically
-try:
-    from . import factor_suppression as _fs_module
-    if not hasattr(_fs_module, 'apply_bicentaoctahedral_hyperbolic_deadband'):
-        setattr(_fs_module, 'apply_bicentaoctahedral_hyperbolic_deadband', apply_bicentaoctahedral_hyperbolic_deadband)
-except Exception:
-    pass
-
-
-def compute_phase50_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: Optional[float] = None,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 50 (R1, Feature F222.1): 45th-Order Hyper-Convex Rank Modulation:
-        g_v50(r) = 0.50 + 1.62 * r * exp(gamma_top * r^45) (for z_denoised >= 0)
-        g_neg(r) = 1.35 - 1.00 * r (for z_denoised < 0)
-    Concentrates conviction into top alpha names while remaining flat across the bottom 70% of distribution.
-    At r=0.70, g(0.70) <= 1.635 < 1.64. At r=1.00, g(1.00) ~= 2170.38 > 500.0.
-    """
-    if gamma_top is None:
-        if regime is not None:
-            gamma_top = get_regime_adaptive_gamma_top_v50(regime)
-        else:
-            gamma_top = 7.20
-
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 1.62 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 45.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase50_rank_warping = compute_phase50_hyperconvex_rank_modulation
-phase50_rank_modulation = compute_phase50_hyperconvex_rank_modulation
-compute_phase50_deadband = apply_bicentaoctahedral_hyperbolic_deadband
-apply_phase50_deadband = apply_bicentaoctahedral_hyperbolic_deadband
-apply_bicentaoctahedral_deadband = apply_bicentaoctahedral_hyperbolic_deadband
-bicentaoctahedral_deadband = apply_bicentaoctahedral_hyperbolic_deadband
-phase50_deadband = apply_bicentaoctahedral_hyperbolic_deadband
-
-REGIME_GAMMA_TOP_V50 = {
-    'BULL_LOW_VOL': 7.20,
-    'BULL_HIGH_VOL': 5.76,
-    'SIDEWAYS': 4.32,
-    'SIDEWAYS_LOW_VOL': 4.32,
-    'SIDEWAYS_HIGH_VOL': 2.88,
-    'BEAR': 1.44,
-    'BEAR_LOW_VOL': 1.44,
-    'BEAR_HIGH_VOL': 0.72,
-    'PANIC': 0.72,
-    'CRISIS': 0.72,
-    'RECOVERY': 5.76,
-    '2': 7.20,
-    '1': 4.32,
-    '0': 1.44,
-    'UNKNOWN': 7.20,
-}
-
-def get_regime_adaptive_gamma_top_v50(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """
-    Phase 50 (R1, Feature F222.1): Regime-adaptive gamma_top <= 7.20
-    (Bull Low Vol: 7.20, Bull High Vol: 5.76, Sideways: 4.32, Sideways High Vol: 2.88,
-     Bear Low Vol: 1.44, Bear High Vol / Crisis: 0.72).
-    """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V50.get(regime_str, REGIME_GAMMA_TOP_V50.get('BULL_LOW_VOL', 7.20))
-
-
-# =========================================================================
-# PHASE 49: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER COUPLER
-# =========================================================================
-
-def apply_bicentagonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 200.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 49 (R1, Feature F217.2): Asymmetric Bicentagonal (200th-Order) Hyperbolic Noise Deadband:
-        z_denoised = z * tanh((|z| / delta_eff(z))^200)
-    With bicentagonal exponent (alpha = 200.0) and delta_noise = 0.035, suppresses near-zero
-    noise (|z| <= 0.00035) reducing noise leakage down to < 10^-120 (0.0 in float64), while transmitting 100.000%
-    of high conviction signals (|z| >= 0.150) with strict rank monotonicity (Spearman rho == 1.0000).
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in,
-        delta_noise=delta_noise,
-        delta_neg=delta_neg,
-        alpha_pos=alpha_pos,
-        alpha_neg=alpha_neg,
-        regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-
-# Register into factor_suppression module dynamically
-try:
-    from . import factor_suppression as _fs_module
-    if not hasattr(_fs_module, 'apply_bicentagonal_hyperbolic_deadband'):
-        setattr(_fs_module, 'apply_bicentagonal_hyperbolic_deadband', apply_bicentagonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-
-def compute_phase49_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: float = 6.50,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 49 (R1, Feature F217.1): 44th-Order Hyper-Convex Rank Modulation:
-        g_v49(r) = 0.50 + 1.58 * r * exp(gamma_top * r^44) (for z_denoised >= 0)
-        g_neg(r) = 1.35 - 1.00 * r (for z_denoised < 0)
-    Concentrates conviction into top alpha names while remaining flat across the bottom 70% of distribution.
-    At r=0.70, g(0.70) <= 1.61 < 1.62. At r=1.00, g(1.00) ~= 1051.4 > 460.0.
-    """
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 1.58 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 44.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase49_rank_warping = compute_phase49_hyperconvex_rank_modulation
-compute_phase49_deadband = apply_bicentagonal_hyperbolic_deadband
-apply_phase49_deadband = apply_bicentagonal_hyperbolic_deadband
-apply_bicentagonal_deadband = apply_bicentagonal_hyperbolic_deadband
-bicentagonal_deadband = apply_bicentagonal_hyperbolic_deadband
-phase49_deadband = apply_bicentagonal_hyperbolic_deadband
-
-REGIME_GAMMA_TOP_V49 = {
-    'BULL_LOW_VOL': 6.50,
-    'BULL_HIGH_VOL': 5.20,
-    'SIDEWAYS': 3.90,
-    'SIDEWAYS_LOW_VOL': 3.90,
-    'SIDEWAYS_HIGH_VOL': 2.60,
-    'BEAR': 1.30,
-    'BEAR_LOW_VOL': 1.30,
-    'BEAR_HIGH_VOL': 0.65,
-    'PANIC': 0.65,
-    'CRISIS': 0.65,
-    'RECOVERY': 5.20,
-    '2': 6.50,
-    '1': 3.90,
-    '0': 1.30,
-    'UNKNOWN': 6.50,
-}
-
-def get_regime_adaptive_gamma_top_v49(regime: Union[int, str] = 'BULL_LOW_VOL') -> float:
-    """
-    Phase 49 (R1, Feature F217.1): Regime-adaptive gamma_top <= 6.50
-    (Bull Low Vol: 6.50, Bull High Vol: 5.20, Sideways: 3.90, Sideways High Vol: 2.60,
-     Bear Low Vol: 1.30, Bear High Vol / Crisis: 0.65).
-    """
-    if isinstance(regime, (int, float)):
-        regime_str = str(int(regime))
-    else:
-        regime_str = str(regime).upper()
-    return REGIME_GAMMA_TOP_V49.get(regime_str, REGIME_GAMMA_TOP_V49.get('BULL_LOW_VOL', 6.50))
-
-
-# =========================================================================
-# PHASE 48: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER COUPLER
-# =========================================================================
-
-def apply_centanonacontaduohedral_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 192.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None,
-    **kwargs
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 48 (R1, Feature F212.2): Asymmetric Centanonacontaduohedral (192nd-Order) Hyperbolic Noise Deadband:
-        z_denoised = z * tanh((|z| / delta_eff(z))^192)
-    With centanonacontaduohedral exponent (alpha = 192.0) and delta_noise = 0.035, suppresses near-zero
-    noise (|z| <= 0.0003) reducing noise leakage down to < 10^-114 (< 10^-192), while transmitting 100.000%
-    of high conviction signals (|z| >= 0.150) with strict rank monotonicity (Spearman rho == 1.0000).
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in,
-        delta_noise=delta_noise,
-        delta_neg=delta_neg,
-        alpha_pos=alpha_pos,
-        alpha_neg=alpha_neg,
-        regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-
-# Register into factor_suppression module dynamically
-try:
-    from . import factor_suppression as _fs_module
-    if not hasattr(_fs_module, 'apply_centanonacontaduohedral_hyperbolic_deadband'):
-        setattr(_fs_module, 'apply_centanonacontaduohedral_hyperbolic_deadband', apply_centanonacontaduohedral_hyperbolic_deadband)
-except Exception:
-    pass
-
-
-def compute_phase48_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: float = 5.70,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 48 (R1, Feature F212.1): 43rd-Order Hyper-Convex Rank Modulation:
-        g_v48(r) = 0.50 + 1.54 * r * exp(gamma_top * r^43) (for z_denoised >= 0)
-        g_neg(r) = 1.35 - 1.00 * r (for z_denoised < 0)
-    Concentrates conviction into top alpha names while remaining flat across the bottom distribution.
-    """
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 1.54 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 43.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase48_rank_warping = compute_phase48_hyperconvex_rank_modulation
-compute_phase48_deadband = apply_centanonacontaduohedral_hyperbolic_deadband
-apply_phase48_deadband = apply_centanonacontaduohedral_hyperbolic_deadband
-apply_centanonacontaduohedral_deadband = apply_centanonacontaduohedral_hyperbolic_deadband
-centanonacontaduohedral_deadband = apply_centanonacontaduohedral_hyperbolic_deadband
-phase48_deadband = apply_centanonacontaduohedral_hyperbolic_deadband
-apply_centanonaconta_hyperbolic_deadband = apply_centanonacontaduohedral_hyperbolic_deadband
-apply_centanonaconta_deadband = apply_centanonacontaduohedral_hyperbolic_deadband
-
-
-# =========================================================================
-# HISTORICAL COUPLERS (PHASES 44-62+)
-# Extracted to historical_couplers.py for modularity; re-exported for 100% backward compatibility
-# =========================================================================
-from .historical_couplers import (
-    AffineWAlgebraChiralOperCoupler as AffineWAlgebraChiralOperCoupler,
-    AffineWAlgebraCoupler as AffineWAlgebraCoupler,
-    AnabelianCoupler as AnabelianCoupler,
-    AnabelianGeometryCoupler as AnabelianGeometryCoupler,
+    GraphGrangerCausalityNetwork = None
+    HighDimensionalGrangerNetwork = None
+    Phase110GrangerSpilloverEngine = None
+
+
+from ._ensemble_phase_compat import _EnsemblePhaseCompatMixin
+from ._ensemble_synergy_compat import _EnsembleSynergyMixin
+from ._ensemble_phase_wrappers import (  # noqa: F401
+    AffineWAlgebraChiralOperCoupler,
+    AffineWAlgebraCoupler,
+    AnabelianCoupler,
+    AnabelianGeometryCoupler,
     AnabelianGrothendieckCoupler,
-    ArithmeticTopologyCoupler as ArithmeticTopologyCoupler,
-    ArtinVerdierDualityCoupler as ArtinVerdierDualityCoupler,
-    BeilinsonCoupler as BeilinsonCoupler,
-    BeilinsonDrinfeldChiralCoupler as BeilinsonDrinfeldChiralCoupler,
+    ArithmeticTopologyCoupler,
+    ArtinVerdierDualityCoupler,
+    BeilinsonCoupler,
+    BeilinsonDrinfeldChiralCoupler,
     BeilinsonDrinfeldChiralKacMoodyCoupler,
-    BeilinsonDrinfeldChiralKacMoodyFactorCoupler as BeilinsonDrinfeldChiralKacMoodyFactorCoupler,
-    BeilinsonDrinfeldCoupler as BeilinsonDrinfeldCoupler,
-    BeilinsonFlachCoupler as BeilinsonFlachCoupler,
-    BeilinsonFlachRegulatorCoupler as BeilinsonFlachRegulatorCoupler,
-    BeilinsonKacMoodyCoupler as BeilinsonKacMoodyCoupler,
-    BeilinsonRegulatorCoupler as BeilinsonRegulatorCoupler,
+    BeilinsonDrinfeldChiralKacMoodyFactorCoupler,
+    BeilinsonDrinfeldCoupler,
+    BeilinsonFlachCoupler,
+    BeilinsonFlachRegulatorCoupler,
+    BeilinsonKacMoodyCoupler,
+    BeilinsonRegulatorCoupler,
     BessembinderParams,
-    BlochKatoCoupler as BlochKatoCoupler,
-    BlochKatoExponentialCoupler as BlochKatoExponentialCoupler,
-    BorcherdsCoupler as BorcherdsCoupler,
-    BorcherdsKacMoodyCoupler as BorcherdsKacMoodyCoupler,
-    BorcherdsKacMoodyWhittakerChiralOperCoupler as BorcherdsKacMoodyWhittakerChiralOperCoupler,
-    BorcherdsKacMoodyWhittakerCoupler as BorcherdsKacMoodyWhittakerCoupler,
-    BorcherdsKacMoodyWhittakerHomologyCoupler as BorcherdsKacMoodyWhittakerHomologyCoupler,
-    BorcherdsKacMoodyWhittakerSheafHomologyCoupler as BorcherdsKacMoodyWhittakerSheafHomologyCoupler,
-    BorcherdsMonsterWhittakerMoonshineCoupler as BorcherdsMonsterWhittakerMoonshineCoupler,
-    BorcherdsMonsterWhittakerSheafMoonshineHomologyCoupler as BorcherdsMonsterWhittakerSheafMoonshineHomologyCoupler,
-    BorcherdsMoonshineCoupler as BorcherdsMoonshineCoupler,
-    BorcherdsMoonshineMonsterCoupler as BorcherdsMoonshineMonsterCoupler,
-    BorcherdsMoonshineMonsterTensorCoupler as BorcherdsMoonshineMonsterTensorCoupler,
-    BorcherdsMoonshineMonsterWhittakerChiralOperCoupler as BorcherdsMoonshineMonsterWhittakerChiralOperCoupler,
-    BorcherdsMoonshineMonsterWhittakerCoupler as BorcherdsMoonshineMonsterWhittakerCoupler,
-    BorcherdsMoonshineMonsterWhittakerHomologyCoupler as BorcherdsMoonshineMonsterWhittakerHomologyCoupler,
-    BorcherdsMoonshineMonsterWhittakerSheafHomologyCoupler as BorcherdsMoonshineMonsterWhittakerSheafHomologyCoupler,
-    BorcherdsMoonshineTensorCoupler as BorcherdsMoonshineTensorCoupler,
-    BorcherdsMoonshineWhittakerChiralOperCoupler as BorcherdsMoonshineWhittakerChiralOperCoupler,
-    BorcherdsMoonshineWhittakerCoupler as BorcherdsMoonshineWhittakerCoupler,
-    BorcherdsMoonshineWhittakerHomologyCoupler as BorcherdsMoonshineWhittakerHomologyCoupler,
-    BorcherdsMoonshineWhittakerSheafHomologyCoupler as BorcherdsMoonshineWhittakerSheafHomologyCoupler,
-    BorcherdsWhittakerCoupler as BorcherdsWhittakerCoupler,
-    BorcherdsWhittakerMoonshineCoupler as BorcherdsWhittakerMoonshineCoupler,
-    BorcherdsWhittakerSheafHomologyCoupler as BorcherdsWhittakerSheafHomologyCoupler,
-    BorcherdsWhittakerSheafMoonshineHomologyCoupler as BorcherdsWhittakerSheafMoonshineHomologyCoupler,
-    BsdCoupler as BsdCoupler,
-    BsdGrossZagierCoupler as BsdGrossZagierCoupler,
+    BlochKatoCoupler,
+    BlochKatoExponentialCoupler,
+    BorcherdsCoupler,
+    BorcherdsKacMoodyCoupler,
+    BorcherdsKacMoodyWhittakerChiralOperCoupler,
+    BorcherdsKacMoodyWhittakerCoupler,
+    BorcherdsKacMoodyWhittakerHomologyCoupler,
+    BorcherdsKacMoodyWhittakerSheafHomologyCoupler,
+    BorcherdsMonsterWhittakerMoonshineCoupler,
+    BorcherdsMonsterWhittakerSheafMoonshineHomologyCoupler,
+    BorcherdsMoonshineCoupler,
+    BorcherdsMoonshineMonsterCoupler,
+    BorcherdsMoonshineMonsterTensorCoupler,
+    BorcherdsMoonshineMonsterWhittakerChiralOperCoupler,
+    BorcherdsMoonshineMonsterWhittakerCoupler,
+    BorcherdsMoonshineMonsterWhittakerHomologyCoupler,
+    BorcherdsMoonshineMonsterWhittakerSheafHomologyCoupler,
+    BorcherdsMoonshineTensorCoupler,
+    BorcherdsMoonshineWhittakerChiralOperCoupler,
+    BorcherdsMoonshineWhittakerCoupler,
+    BorcherdsMoonshineWhittakerHomologyCoupler,
+    BorcherdsMoonshineWhittakerSheafHomologyCoupler,
+    BorcherdsWhittakerCoupler,
+    BorcherdsWhittakerMoonshineCoupler,
+    BorcherdsWhittakerSheafHomologyCoupler,
+    BorcherdsWhittakerSheafMoonshineHomologyCoupler,
+    BsdCoupler,
+    BsdGrossZagierCoupler,
     CalabiYauHolonomyCoupler,
-    CategoricalBorcherdsChiralAffineDualityCoupler as CategoricalBorcherdsChiralAffineDualityCoupler,
-    CategoricalBorcherdsMoonshineChiralAffineDualityCoupler as CategoricalBorcherdsMoonshineChiralAffineDualityCoupler,
-    CategoricalBorcherdsMoonshineMonsterChiralAffineDualityCoupler as CategoricalBorcherdsMoonshineMonsterChiralAffineDualityCoupler,
-    CategoricalChiralAffineDualityCoupler as CategoricalChiralAffineDualityCoupler,
-    ChiralKacMoodyCoupler as ChiralKacMoodyCoupler,
-    ChiralOperHomologyCoupler as ChiralOperHomologyCoupler,
-    ClausenScholzeAnalyticCoupler as ClausenScholzeAnalyticCoupler,
+    CategoricalBorcherdsChiralAffineDualityCoupler,
+    CategoricalBorcherdsMoonshineChiralAffineDualityCoupler,
+    CategoricalBorcherdsMoonshineMonsterChiralAffineDualityCoupler,
+    CategoricalChiralAffineDualityCoupler,
+    ChiralKacMoodyCoupler,
+    ChiralOperHomologyCoupler,
+    ClausenScholzeAnalyticCoupler,
     CondensedAnalyticGeometryCoupler,
-    CondensedLiquidCoupler as CondensedLiquidCoupler,
-    CondensedMathematicsCoupler as CondensedMathematicsCoupler,
-    CrystallineCoupler as CrystallineCoupler,
-    DeligneLanglandsCoupler as DeligneLanglandsCoupler,
-    DeligneSimpsonCoupler as DeligneSimpsonCoupler,
-    DeligneSimpsonSpectralModuliCoupler as DeligneSimpsonSpectralModuliCoupler,
-    DerivedAlgebraicGeometryCoupler as DerivedAlgebraicGeometryCoupler,
+    CondensedLiquidCoupler,
+    CondensedMathematicsCoupler,
+    CrystallineCoupler,
+    DeligneLanglandsCoupler,
+    DeligneSimpsonCoupler,
+    DeligneSimpsonSpectralModuliCoupler,
+    DerivedAlgebraicGeometryCoupler,
     DerivedAlgebraicGeometryMotivicCoupler,
-    DerivedArithmeticCoupler as DerivedArithmeticCoupler,
+    DerivedArithmeticCoupler,
     DerivedArithmeticTopologyCoupler,
-    DerivedMotivicCoupler as DerivedMotivicCoupler,
+    DerivedMotivicCoupler,
     DerivedMotivicHomotopyTypeTheoryCoupler,
-    DerivedSatakeCoupler as DerivedSatakeCoupler,
-    DrinfeldFarguesCoupler as DrinfeldFarguesCoupler,
-    DrinfeldHigherHomology10Coupler as DrinfeldHigherHomology10Coupler,
-    DrinfeldHigherHomology11Coupler as DrinfeldHigherHomology11Coupler,
-    DrinfeldHigherHomology12Coupler as DrinfeldHigherHomology12Coupler,
-    DrinfeldHigherHomology13Coupler as DrinfeldHigherHomology13Coupler,
-    DrinfeldHigherHomology14Coupler as DrinfeldHigherHomology14Coupler,
-    DrinfeldHigherHomology5Coupler as DrinfeldHigherHomology5Coupler,
-    DrinfeldHigherHomology6Coupler as DrinfeldHigherHomology6Coupler,
-    DrinfeldHigherHomology7Coupler as DrinfeldHigherHomology7Coupler,
-    DrinfeldHigherHomology8Coupler as DrinfeldHigherHomology8Coupler,
-    DrinfeldHigherHomology9Coupler as DrinfeldHigherHomology9Coupler,
-    DrinfeldLafforgueCoupler as DrinfeldLafforgueCoupler,
+    DerivedSatakeCoupler,
+    DrinfeldFarguesCoupler,
+    DrinfeldHigherHomology10Coupler,
+    DrinfeldHigherHomology11Coupler,
+    DrinfeldHigherHomology12Coupler,
+    DrinfeldHigherHomology13Coupler,
+    DrinfeldHigherHomology14Coupler,
+    DrinfeldHigherHomology5Coupler,
+    DrinfeldHigherHomology6Coupler,
+    DrinfeldHigherHomology7Coupler,
+    DrinfeldHigherHomology8Coupler,
+    DrinfeldHigherHomology9Coupler,
+    DrinfeldLafforgueCoupler,
     DrinfeldLafforgueFarguesFontaineCoupler,
-    DrinfeldLafforgueFarguesFontaineFactorCoupler as DrinfeldLafforgueFarguesFontaineFactorCoupler,
-    EtaleFundamentalCoupler as EtaleFundamentalCoupler,
-    EtaleMotivicCoupler as EtaleMotivicCoupler,
-    EtaleMotivicSpectralHomotopyCoupler as EtaleMotivicSpectralHomotopyCoupler,
-    EulerCoupler as EulerCoupler,
-    EulerSystemCoupler as EulerSystemCoupler,
-    EulerSystemIwasawaCoupler as EulerSystemIwasawaCoupler,
-    FERI_v101 as FERI_v101,
-    FERI_v102 as FERI_v102,
-    FERI_v103 as FERI_v103,
-    FarguesFontaineAnalyticCoupler as FarguesFontaineAnalyticCoupler,
-    FarguesFontaineCoupler as FarguesFontaineCoupler,
-    FarguesFontaineCurveCoupler as FarguesFontaineCurveCoupler,
-    FlachCoupler as FlachCoupler,
-    FontaineCoupler as FontaineCoupler,
-    FontaineMazurCoupler as FontaineMazurCoupler,
-    FontainePerrinRiouCoupler as FontainePerrinRiouCoupler,
-    GaloisTannakianCoupler as GaloisTannakianCoupler,
-    GeometricLanglandsBorcherdsKacMoodyCoupler as GeometricLanglandsBorcherdsKacMoodyCoupler,
-    GeometricLanglandsBorcherdsKacMoodyDualityCoupler as GeometricLanglandsBorcherdsKacMoodyDualityCoupler,
-    GeometricLanglandsBorcherdsKacMoodyWhittakerCoupler as GeometricLanglandsBorcherdsKacMoodyWhittakerCoupler,
-    GeometricLanglandsBorcherdsMoonshineCoupler as GeometricLanglandsBorcherdsMoonshineCoupler,
-    GeometricLanglandsBorcherdsMoonshineMonsterCoupler as GeometricLanglandsBorcherdsMoonshineMonsterCoupler,
-    GeometricLanglandsBorcherdsMoonshineMonsterWhittakerCoupler as GeometricLanglandsBorcherdsMoonshineMonsterWhittakerCoupler,
-    GeometricLanglandsBorcherdsMoonshineMonsterWhittakerDualityCoupler as GeometricLanglandsBorcherdsMoonshineMonsterWhittakerDualityCoupler,
-    GeometricLanglandsBorcherdsMoonshineWhittakerCoupler as GeometricLanglandsBorcherdsMoonshineWhittakerCoupler,
-    GeometricLanglandsBorcherdsMoonshineWhittakerDualityCoupler as GeometricLanglandsBorcherdsMoonshineWhittakerDualityCoupler,
-    GeometricLanglandsCoupler as GeometricLanglandsCoupler,
-    GeometricLanglandsDualityCoupler as GeometricLanglandsDualityCoupler,
+    DrinfeldLafforgueFarguesFontaineFactorCoupler,
+    EtaleFundamentalCoupler,
+    EtaleMotivicCoupler,
+    EtaleMotivicSpectralHomotopyCoupler,
+    EulerCoupler,
+    EulerSystemCoupler,
+    EulerSystemIwasawaCoupler,
+    FERI_v100,
+    FERI_v101,
+    FERI_v102,
+    FERI_v103,
+    FERI_v96,
+    FERI_v97,
+    FERI_v98,
+    FERI_v99,
+    FarguesFontaineAnalyticCoupler,
+    FarguesFontaineCoupler,
+    FarguesFontaineCurveCoupler,
+    FlachCoupler,
+    FontaineCoupler,
+    FontaineMazurCoupler,
+    FontainePerrinRiouCoupler,
+    GaloisTannakianCoupler,
+    GeometricLanglandsBorcherdsKacMoodyCoupler,
+    GeometricLanglandsBorcherdsKacMoodyDualityCoupler,
+    GeometricLanglandsBorcherdsKacMoodyWhittakerCoupler,
+    GeometricLanglandsBorcherdsMoonshineCoupler,
+    GeometricLanglandsBorcherdsMoonshineMonsterCoupler,
+    GeometricLanglandsBorcherdsMoonshineMonsterWhittakerCoupler,
+    GeometricLanglandsBorcherdsMoonshineMonsterWhittakerDualityCoupler,
+    GeometricLanglandsBorcherdsMoonshineWhittakerCoupler,
+    GeometricLanglandsBorcherdsMoonshineWhittakerDualityCoupler,
+    GeometricLanglandsCoupler,
+    GeometricLanglandsDualityCoupler,
     GeometricLanglandsHodgeDeligneCoupler,
-    GeometricLanglandsHodgeDeligneFactorCoupler as GeometricLanglandsHodgeDeligneFactorCoupler,
-    GeometricLanglandsKacMoodyCoupler as GeometricLanglandsKacMoodyCoupler,
-    GeometricLanglandsKacMoodyDualityCoupler as GeometricLanglandsKacMoodyDualityCoupler,
-    GeometricLanglandsKacMoodyWhittakerCoupler as GeometricLanglandsKacMoodyWhittakerCoupler,
-    GeometricLanglandsVirasoroWhittakerCoupler as GeometricLanglandsVirasoroWhittakerCoupler,
-    GeometricLanglandsWhittakerCoupler as GeometricLanglandsWhittakerCoupler,
-    GrossZagierCoupler as GrossZagierCoupler,
-    GrothendieckCoupler as GrothendieckCoupler,
-    GrothendieckSectionCoupler as GrothendieckSectionCoupler,
-    HarmonicBundleCoupler as HarmonicBundleCoupler,
-    HeckeEigensheafCoupler as HeckeEigensheafCoupler,
-    HeegnerPointCoupler as HeegnerPointCoupler,
-    HigherHomology12Coupler as HigherHomology12Coupler,
-    HigherHomology13Coupler as HigherHomology13Coupler,
-    HigherHomology14Coupler as HigherHomology14Coupler,
-    HitchinEquationCoupler as HitchinEquationCoupler,
-    HitchinEquationsCoupler as HitchinEquationsCoupler,
-    HitchinHarmonicBundleCoupler as HitchinHarmonicBundleCoupler,
-    HodgeCoupler as HodgeCoupler,
-    HodgeDeligneAnalyticCoupler as HodgeDeligneAnalyticCoupler,
-    HodgeDeligneCoupler as HodgeDeligneCoupler,
-    HodgeTateFiltrationCoupler as HodgeTateFiltrationCoupler,
+    GeometricLanglandsHodgeDeligneFactorCoupler,
+    GeometricLanglandsKacMoodyCoupler,
+    GeometricLanglandsKacMoodyDualityCoupler,
+    GeometricLanglandsKacMoodyWhittakerCoupler,
+    GeometricLanglandsVirasoroWhittakerCoupler,
+    GeometricLanglandsWhittakerCoupler,
+    GrossZagierCoupler,
+    GrothendieckCoupler,
+    GrothendieckSectionCoupler,
+    HarmonicBundleCoupler,
+    HeckeEigensheafCoupler,
+    HeegnerPointCoupler,
+    HigherHomology12Coupler,
+    HigherHomology13Coupler,
+    HigherHomology14Coupler,
+    HitchinEquationCoupler,
+    HitchinEquationsCoupler,
+    HitchinHarmonicBundleCoupler,
+    HodgeCoupler,
+    HodgeDeligneAnalyticCoupler,
+    HodgeDeligneCoupler,
+    HodgeTateFiltrationCoupler,
     HolographicAdSCFTCoupler,
     HomologicalMirrorSymmetryCoupler,
-    IUTReconstructionCoupler as IUTReconstructionCoupler,
-    IwasawaCoupler as IwasawaCoupler,
-    KacMoodyCoupler as KacMoodyCoupler,
-    KacMoodyVertexAlgebraCoupler as KacMoodyVertexAlgebraCoupler,
-    KacMoodyWhittakerChiralOperCoupler as KacMoodyWhittakerChiralOperCoupler,
-    KacMoodyWhittakerCoupler as KacMoodyWhittakerCoupler,
-    KacMoodyWhittakerHomologyCoupler as KacMoodyWhittakerHomologyCoupler,
-    KacMoodyWhittakerSheafHomologyCoupler as KacMoodyWhittakerSheafHomologyCoupler,
-    KatoCoupler as KatoCoupler,
-    KatoDualExponentialCoupler as KatoDualExponentialCoupler,
-    KatoEulerSystemCoupler as KatoEulerSystemCoupler,
-    KatoFontaineCoupler as KatoFontaineCoupler,
-    KisinDeformationCoupler as KisinDeformationCoupler,
-    KolyvaginCoupler as KolyvaginCoupler,
-    KolyvaginEulerSystemCoupler as KolyvaginEulerSystemCoupler,
-    KolyvaginIwasawaCoupler as KolyvaginIwasawaCoupler,
-    KolyvaginSelmerCoupler as KolyvaginSelmerCoupler,
-    LafforgueFontaineCoupler as LafforgueFontaineCoupler,
-    LanglandsDeligneCoupler as LanglandsDeligneCoupler,
-    LanglandsScholzeCoupler as LanglandsScholzeCoupler,
+    IUTReconstructionCoupler,
+    IwasawaCoupler,
+    KacMoodyCoupler,
+    KacMoodyVertexAlgebraCoupler,
+    KacMoodyWhittakerChiralOperCoupler,
+    KacMoodyWhittakerCoupler,
+    KacMoodyWhittakerHomologyCoupler,
+    KacMoodyWhittakerSheafHomologyCoupler,
+    KatoCoupler,
+    KatoDualExponentialCoupler,
+    KatoEulerSystemCoupler,
+    KatoFontaineCoupler,
+    KisinDeformationCoupler,
+    KolyvaginCoupler,
+    KolyvaginEulerSystemCoupler,
+    KolyvaginIwasawaCoupler,
+    KolyvaginSelmerCoupler,
+    LafforgueFontaineCoupler,
+    LanglandsDeligneCoupler,
+    LanglandsScholzeCoupler,
     LurieInfinityToposCoupler,
-    LurieToposCoupler as LurieToposCoupler,
-    MazurEisensteinCoupler as MazurEisensteinCoupler,
-    MazurEisensteinIdealCoupler as MazurEisensteinIdealCoupler,
-    MochizukiCoupler as MochizukiCoupler,
-    MochizukiIUTCoupler as MochizukiIUTCoupler,
-    MochizukiInterUniversalTeichmullerCoupler as MochizukiInterUniversalTeichmullerCoupler,
-    MochizukiThetaLinkCoupler as MochizukiThetaLinkCoupler,
+    LurieToposCoupler,
+    MazurEisensteinCoupler,
+    MazurEisensteinIdealCoupler,
+    MochizukiCoupler,
+    MochizukiIUTCoupler,
+    MochizukiInterUniversalTeichmullerCoupler,
+    MochizukiThetaLinkCoupler,
     MotivicBeilinsonFlachCoupler,
     MotivicBeilinsonFlachSyntomicCoupler,
-    MotivicBsdCoupler as MotivicBsdCoupler,
+    MotivicBsdCoupler,
     MotivicBsdGrossZagierCoupler,
     MotivicClausenScholzeCoupler,
-    MotivicCohomologyCoupler as MotivicCohomologyCoupler,
-    MotivicCoupler as MotivicCoupler,
-    MotivicEulerSystemCoupler as MotivicEulerSystemCoupler,
-    MotivicFarguesFontaineCoupler as MotivicFarguesFontaineCoupler,
-    MotivicFontaineCoupler as MotivicFontaineCoupler,
-    MotivicGaloisCoupler as MotivicGaloisCoupler,
+    MotivicCohomologyCoupler,
+    MotivicCoupler,
+    MotivicEulerSystemCoupler,
+    MotivicFarguesFontaineCoupler,
+    MotivicFontaineCoupler,
+    MotivicGaloisCoupler,
     MotivicGaloisTannakianCoupler,
-    MotivicGrossZagierCoupler as MotivicGrossZagierCoupler,
-    MotivicHomotopyCoupler as MotivicHomotopyCoupler,
-    MotivicHomotopyTypeTheoryCoupler as MotivicHomotopyTypeTheoryCoupler,
-    MotivicIwasawaCoupler as MotivicIwasawaCoupler,
-    MotivicKatoCoupler as MotivicKatoCoupler,
+    MotivicGrossZagierCoupler,
+    MotivicHomotopyCoupler,
+    MotivicHomotopyTypeTheoryCoupler,
+    MotivicIwasawaCoupler,
+    MotivicKatoCoupler,
     MotivicKatoDualExponentialCoupler,
     MotivicKolyvaginEulerSystemCoupler,
     MotivicLanglandsScholzeCoupler,
-    MotivicScholzeCoupler as MotivicScholzeCoupler,
-    MotivicSerreCoupler as MotivicSerreCoupler,
-    MotivicSerreEisensteinCoupler as MotivicSerreEisensteinCoupler,
+    MotivicScholzeCoupler,
+    MotivicSerreCoupler,
+    MotivicSerreEisensteinCoupler,
     MotivicSerreMazurCoupler,
-    MotivicShafarevichCoupler as MotivicShafarevichCoupler,
+    MotivicShafarevichCoupler,
     MotivicShafarevichFontaineMazurCoupler,
-    MotivicSpectralHomotopyCoupler as MotivicSpectralHomotopyCoupler,
+    MotivicSpectralHomotopyCoupler,
     MotivicTamagawaBlochKatoCoupler,
-    MotivicTamagawaCoupler as MotivicTamagawaCoupler,
-    MotivicTannakianCoupler as MotivicTannakianCoupler,
-    MotivicTateShafarevichCoupler as MotivicTateShafarevichCoupler,
-    MotivicTaylorKisinCoupler as MotivicTaylorKisinCoupler,
-    MotivicWilesCoupler as MotivicWilesCoupler,
+    MotivicTamagawaCoupler,
+    MotivicTannakianCoupler,
+    MotivicTateShafarevichCoupler,
+    MotivicTaylorKisinCoupler,
+    MotivicWilesCoupler,
     MotivicWilesTaylorKisinCoupler,
     NonAbelianHodgeCoupler,
-    NonAbelianHodgeSpectralCoupler as NonAbelianHodgeSpectralCoupler,
-    NonAbelianHodgeTheoryCoupler as NonAbelianHodgeTheoryCoupler,
+    NonAbelianHodgeSpectralCoupler,
+    NonAbelianHodgeTheoryCoupler,
     NonCommutativeQuantumFieldCoupler,
     PerfectoidPrismaticCoupler,
-    PerfectoidShimuraCoupler as PerfectoidShimuraCoupler,
+    PerfectoidShimuraCoupler,
     PerfectoidShimuraIUTCoupler,
-    PerfectoidShimuraVarietyCoupler as PerfectoidShimuraVarietyCoupler,
-    PerfectoidSpaceCoupler as PerfectoidSpaceCoupler,
-    PerrinRiouCoupler as PerrinRiouCoupler,
+    PerfectoidShimuraVarietyCoupler,
+    PerfectoidSpaceCoupler,
+    PerrinRiouCoupler,
     Phase100BorcherdsMoonshineCoupler,
     Phase100Coupler,
     Phase100MonsterWhittakerCoupler,
@@ -7052,107 +305,107 @@ from .historical_couplers import (
     Phase103Coupler,
     Phase103MonsterWhittakerCoupler,
     Phase103WhittakerDrinfeldCoupler,
-    Phase40Coupler as Phase40Coupler,
-    Phase41Coupler as Phase41Coupler,
-    Phase42Coupler as Phase42Coupler,
-    Phase43Coupler as Phase43Coupler,
-    Phase44Coupler as Phase44Coupler,
-    Phase45Coupler as Phase45Coupler,
-    Phase46Coupler as Phase46Coupler,
-    Phase47Coupler as Phase47Coupler,
-    Phase48Coupler as Phase48Coupler,
-    Phase49Coupler as Phase49Coupler,
-    Phase50Coupler as Phase50Coupler,
-    Phase51Coupler as Phase51Coupler,
-    Phase52Coupler as Phase52Coupler,
-    Phase53Coupler as Phase53Coupler,
-    Phase54Coupler as Phase54Coupler,
-    Phase55Coupler as Phase55Coupler,
-    Phase56Coupler as Phase56Coupler,
-    Phase57Coupler as Phase57Coupler,
-    Phase58Coupler as Phase58Coupler,
-    Phase59Coupler as Phase59Coupler,
-    Phase60Coupler as Phase60Coupler,
-    Phase61Coupler as Phase61Coupler,
-    Phase62Coupler as Phase62Coupler,
-    Phase63Coupler as Phase63Coupler,
-    Phase64Coupler as Phase64Coupler,
-    Phase65Coupler as Phase65Coupler,
-    Phase66Coupler as Phase66Coupler,
-    Phase67Coupler as Phase67Coupler,
-    Phase68Coupler as Phase68Coupler,
-    Phase69Coupler as Phase69Coupler,
-    Phase70Coupler as Phase70Coupler,
-    Phase71Coupler as Phase71Coupler,
-    Phase72Coupler as Phase72Coupler,
-    Phase73BorcherdsMoonshineCoupler as Phase73BorcherdsMoonshineCoupler,
-    Phase73Coupler as Phase73Coupler,
-    Phase73MonsterWhittakerCoupler as Phase73MonsterWhittakerCoupler,
-    Phase73WhittakerDrinfeldCoupler as Phase73WhittakerDrinfeldCoupler,
-    Phase74BorcherdsMoonshineCoupler as Phase74BorcherdsMoonshineCoupler,
-    Phase74Coupler as Phase74Coupler,
-    Phase74MonsterWhittakerCoupler as Phase74MonsterWhittakerCoupler,
-    Phase74WhittakerDrinfeldCoupler as Phase74WhittakerDrinfeldCoupler,
-    Phase75BorcherdsMoonshineCoupler as Phase75BorcherdsMoonshineCoupler,
-    Phase75Coupler as Phase75Coupler,
-    Phase75MonsterWhittakerCoupler as Phase75MonsterWhittakerCoupler,
-    Phase75WhittakerDrinfeldCoupler as Phase75WhittakerDrinfeldCoupler,
-    Phase76BorcherdsMoonshineCoupler as Phase76BorcherdsMoonshineCoupler,
-    Phase76Coupler as Phase76Coupler,
-    Phase76MonsterWhittakerCoupler as Phase76MonsterWhittakerCoupler,
-    Phase76WhittakerDrinfeldCoupler as Phase76WhittakerDrinfeldCoupler,
-    Phase77BorcherdsMoonshineCoupler as Phase77BorcherdsMoonshineCoupler,
-    Phase77Coupler as Phase77Coupler,
-    Phase77MonsterWhittakerCoupler as Phase77MonsterWhittakerCoupler,
-    Phase77WhittakerDrinfeldCoupler as Phase77WhittakerDrinfeldCoupler,
-    Phase78BorcherdsMoonshineCoupler as Phase78BorcherdsMoonshineCoupler,
-    Phase78Coupler as Phase78Coupler,
-    Phase78MonsterWhittakerCoupler as Phase78MonsterWhittakerCoupler,
-    Phase78WhittakerDrinfeldCoupler as Phase78WhittakerDrinfeldCoupler,
-    Phase79BorcherdsMoonshineCoupler as Phase79BorcherdsMoonshineCoupler,
-    Phase79Coupler as Phase79Coupler,
-    Phase79MonsterWhittakerCoupler as Phase79MonsterWhittakerCoupler,
-    Phase79WhittakerDrinfeldCoupler as Phase79WhittakerDrinfeldCoupler,
-    Phase80BorcherdsMoonshineCoupler as Phase80BorcherdsMoonshineCoupler,
-    Phase80Coupler as Phase80Coupler,
-    Phase80MonsterWhittakerCoupler as Phase80MonsterWhittakerCoupler,
-    Phase80WhittakerDrinfeldCoupler as Phase80WhittakerDrinfeldCoupler,
-    Phase81BorcherdsMoonshineCoupler as Phase81BorcherdsMoonshineCoupler,
-    Phase81Coupler as Phase81Coupler,
-    Phase81MonsterWhittakerCoupler as Phase81MonsterWhittakerCoupler,
-    Phase81WhittakerDrinfeldCoupler as Phase81WhittakerDrinfeldCoupler,
-    Phase82BorcherdsMoonshineCoupler as Phase82BorcherdsMoonshineCoupler,
-    Phase82Coupler as Phase82Coupler,
-    Phase82MonsterWhittakerCoupler as Phase82MonsterWhittakerCoupler,
-    Phase82WhittakerDrinfeldCoupler as Phase82WhittakerDrinfeldCoupler,
-    Phase83BorcherdsMoonshineCoupler as Phase83BorcherdsMoonshineCoupler,
-    Phase83Coupler as Phase83Coupler,
-    Phase83MonsterWhittakerCoupler as Phase83MonsterWhittakerCoupler,
-    Phase83WhittakerDrinfeldCoupler as Phase83WhittakerDrinfeldCoupler,
-    Phase84BorcherdsMoonshineCoupler as Phase84BorcherdsMoonshineCoupler,
-    Phase84Coupler as Phase84Coupler,
-    Phase84MonsterWhittakerCoupler as Phase84MonsterWhittakerCoupler,
-    Phase84WhittakerDrinfeldCoupler as Phase84WhittakerDrinfeldCoupler,
-    Phase85BorcherdsMoonshineCoupler as Phase85BorcherdsMoonshineCoupler,
-    Phase85Coupler as Phase85Coupler,
-    Phase85MonsterWhittakerCoupler as Phase85MonsterWhittakerCoupler,
-    Phase85WhittakerDrinfeldCoupler as Phase85WhittakerDrinfeldCoupler,
-    Phase86BorcherdsMoonshineCoupler as Phase86BorcherdsMoonshineCoupler,
-    Phase86Coupler as Phase86Coupler,
-    Phase86MonsterWhittakerCoupler as Phase86MonsterWhittakerCoupler,
-    Phase86WhittakerDrinfeldCoupler as Phase86WhittakerDrinfeldCoupler,
-    Phase87BorcherdsMoonshineCoupler as Phase87BorcherdsMoonshineCoupler,
-    Phase87Coupler as Phase87Coupler,
-    Phase87MonsterWhittakerCoupler as Phase87MonsterWhittakerCoupler,
-    Phase87WhittakerDrinfeldCoupler as Phase87WhittakerDrinfeldCoupler,
-    Phase88BorcherdsMoonshineCoupler as Phase88BorcherdsMoonshineCoupler,
-    Phase88Coupler as Phase88Coupler,
-    Phase88MonsterWhittakerCoupler as Phase88MonsterWhittakerCoupler,
-    Phase88WhittakerDrinfeldCoupler as Phase88WhittakerDrinfeldCoupler,
-    Phase89BorcherdsMoonshineCoupler as Phase89BorcherdsMoonshineCoupler,
-    Phase89Coupler as Phase89Coupler,
-    Phase89MonsterWhittakerCoupler as Phase89MonsterWhittakerCoupler,
-    Phase89WhittakerDrinfeldCoupler as Phase89WhittakerDrinfeldCoupler,
+    Phase40Coupler,
+    Phase41Coupler,
+    Phase42Coupler,
+    Phase43Coupler,
+    Phase44Coupler,
+    Phase45Coupler,
+    Phase46Coupler,
+    Phase47Coupler,
+    Phase48Coupler,
+    Phase49Coupler,
+    Phase50Coupler,
+    Phase51Coupler,
+    Phase52Coupler,
+    Phase53Coupler,
+    Phase54Coupler,
+    Phase55Coupler,
+    Phase56Coupler,
+    Phase57Coupler,
+    Phase58Coupler,
+    Phase59Coupler,
+    Phase60Coupler,
+    Phase61Coupler,
+    Phase62Coupler,
+    Phase63Coupler,
+    Phase64Coupler,
+    Phase65Coupler,
+    Phase66Coupler,
+    Phase67Coupler,
+    Phase68Coupler,
+    Phase69Coupler,
+    Phase70Coupler,
+    Phase71Coupler,
+    Phase72Coupler,
+    Phase73BorcherdsMoonshineCoupler,
+    Phase73Coupler,
+    Phase73MonsterWhittakerCoupler,
+    Phase73WhittakerDrinfeldCoupler,
+    Phase74BorcherdsMoonshineCoupler,
+    Phase74Coupler,
+    Phase74MonsterWhittakerCoupler,
+    Phase74WhittakerDrinfeldCoupler,
+    Phase75BorcherdsMoonshineCoupler,
+    Phase75Coupler,
+    Phase75MonsterWhittakerCoupler,
+    Phase75WhittakerDrinfeldCoupler,
+    Phase76BorcherdsMoonshineCoupler,
+    Phase76Coupler,
+    Phase76MonsterWhittakerCoupler,
+    Phase76WhittakerDrinfeldCoupler,
+    Phase77BorcherdsMoonshineCoupler,
+    Phase77Coupler,
+    Phase77MonsterWhittakerCoupler,
+    Phase77WhittakerDrinfeldCoupler,
+    Phase78BorcherdsMoonshineCoupler,
+    Phase78Coupler,
+    Phase78MonsterWhittakerCoupler,
+    Phase78WhittakerDrinfeldCoupler,
+    Phase79BorcherdsMoonshineCoupler,
+    Phase79Coupler,
+    Phase79MonsterWhittakerCoupler,
+    Phase79WhittakerDrinfeldCoupler,
+    Phase80BorcherdsMoonshineCoupler,
+    Phase80Coupler,
+    Phase80MonsterWhittakerCoupler,
+    Phase80WhittakerDrinfeldCoupler,
+    Phase81BorcherdsMoonshineCoupler,
+    Phase81Coupler,
+    Phase81MonsterWhittakerCoupler,
+    Phase81WhittakerDrinfeldCoupler,
+    Phase82BorcherdsMoonshineCoupler,
+    Phase82Coupler,
+    Phase82MonsterWhittakerCoupler,
+    Phase82WhittakerDrinfeldCoupler,
+    Phase83BorcherdsMoonshineCoupler,
+    Phase83Coupler,
+    Phase83MonsterWhittakerCoupler,
+    Phase83WhittakerDrinfeldCoupler,
+    Phase84BorcherdsMoonshineCoupler,
+    Phase84Coupler,
+    Phase84MonsterWhittakerCoupler,
+    Phase84WhittakerDrinfeldCoupler,
+    Phase85BorcherdsMoonshineCoupler,
+    Phase85Coupler,
+    Phase85MonsterWhittakerCoupler,
+    Phase85WhittakerDrinfeldCoupler,
+    Phase86BorcherdsMoonshineCoupler,
+    Phase86Coupler,
+    Phase86MonsterWhittakerCoupler,
+    Phase86WhittakerDrinfeldCoupler,
+    Phase87BorcherdsMoonshineCoupler,
+    Phase87Coupler,
+    Phase87MonsterWhittakerCoupler,
+    Phase87WhittakerDrinfeldCoupler,
+    Phase88BorcherdsMoonshineCoupler,
+    Phase88Coupler,
+    Phase88MonsterWhittakerCoupler,
+    Phase88WhittakerDrinfeldCoupler,
+    Phase89BorcherdsMoonshineCoupler,
+    Phase89Coupler,
+    Phase89MonsterWhittakerCoupler,
+    Phase89WhittakerDrinfeldCoupler,
     Phase90BorcherdsMoonshineCoupler,
     Phase90Coupler,
     Phase90MonsterWhittakerCoupler,
@@ -7193,105 +446,381 @@ from .historical_couplers import (
     Phase99Coupler,
     Phase99MonsterWhittakerCoupler,
     Phase99WhittakerDrinfeldCoupler,
-    PrismaticCohomologyCoupler as PrismaticCohomologyCoupler,
-    QuantumAffineCoupler as QuantumAffineCoupler,
-    QuantumGeometricLanglandsAffineWAlgebraCoupler as QuantumGeometricLanglandsAffineWAlgebraCoupler,
-    QuantumGeometricLanglandsBorcherdsChiralAffineCoupler as QuantumGeometricLanglandsBorcherdsChiralAffineCoupler,
-    QuantumGeometricLanglandsBorcherdsCoupler as QuantumGeometricLanglandsBorcherdsCoupler,
-    QuantumGeometricLanglandsBorcherdsKacMoodyWhittakerCoupler as QuantumGeometricLanglandsBorcherdsKacMoodyWhittakerCoupler,
-    QuantumGeometricLanglandsBorcherdsKacMoodyWhittakerFactorCoupler as QuantumGeometricLanglandsBorcherdsKacMoodyWhittakerFactorCoupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineChiralAffineCoupler as QuantumGeometricLanglandsBorcherdsMoonshineChiralAffineCoupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineCoupler as QuantumGeometricLanglandsBorcherdsMoonshineCoupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterChiralAffineCoupler as QuantumGeometricLanglandsBorcherdsMoonshineMonsterChiralAffineCoupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterCoupler as QuantumGeometricLanglandsBorcherdsMoonshineMonsterCoupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterSuperalgebraCoupler as QuantumGeometricLanglandsBorcherdsMoonshineMonsterSuperalgebraCoupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerCoupler as QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerCoupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology10Coupler as QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology10Coupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology11Coupler as QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology11Coupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology12Coupler as QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology12Coupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology13Coupler as QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology13Coupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology14Coupler as QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology14Coupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology5Coupler as QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology5Coupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology6Coupler as QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology6Coupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology7Coupler as QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology7Coupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology8Coupler as QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology8Coupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology9Coupler as QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology9Coupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomologyCoupler as QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomologyCoupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerFactorCoupler as QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerFactorCoupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineSuperalgebraCoupler as QuantumGeometricLanglandsBorcherdsMoonshineSuperalgebraCoupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineWhittakerCoupler as QuantumGeometricLanglandsBorcherdsMoonshineWhittakerCoupler,
-    QuantumGeometricLanglandsBorcherdsMoonshineWhittakerFactorCoupler as QuantumGeometricLanglandsBorcherdsMoonshineWhittakerFactorCoupler,
-    QuantumGeometricLanglandsBorcherdsSuperalgebraCoupler as QuantumGeometricLanglandsBorcherdsSuperalgebraCoupler,
-    QuantumGeometricLanglandsChiralAffineCoupler as QuantumGeometricLanglandsChiralAffineCoupler,
+    PrismaticCohomologyCoupler,
+    QuantumAffineCoupler,
+    QuantumGeometricLanglandsAffineWAlgebraCoupler,
+    QuantumGeometricLanglandsBorcherdsChiralAffineCoupler,
+    QuantumGeometricLanglandsBorcherdsCoupler,
+    QuantumGeometricLanglandsBorcherdsKacMoodyWhittakerCoupler,
+    QuantumGeometricLanglandsBorcherdsKacMoodyWhittakerFactorCoupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineChiralAffineCoupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineCoupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineMonsterChiralAffineCoupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineMonsterCoupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineMonsterSuperalgebraCoupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerCoupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology10Coupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology11Coupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology12Coupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology13Coupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology14Coupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology5Coupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology6Coupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology7Coupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology8Coupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology9Coupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomologyCoupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerFactorCoupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineSuperalgebraCoupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineWhittakerCoupler,
+    QuantumGeometricLanglandsBorcherdsMoonshineWhittakerFactorCoupler,
+    QuantumGeometricLanglandsBorcherdsSuperalgebraCoupler,
+    QuantumGeometricLanglandsChiralAffineCoupler,
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler,
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler,
     QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler,
-    QuantumGeometricLanglandsCoupler as QuantumGeometricLanglandsCoupler,
-    QuantumGeometricLanglandsKacMoodyCoupler as QuantumGeometricLanglandsKacMoodyCoupler,
+    QuantumGeometricLanglandsCoupler,
+    QuantumGeometricLanglandsKacMoodyCoupler,
     QuantumGeometricLanglandsKacMoodyWhittakerCoupler,
-    QuantumGeometricLanglandsKacMoodyWhittakerFactorCoupler as QuantumGeometricLanglandsKacMoodyWhittakerFactorCoupler,
+    QuantumGeometricLanglandsKacMoodyWhittakerFactorCoupler,
     QuantumGeometricLanglandsMonsterWhittakerCoupler,
-    QuantumGeometricLanglandsSuperalgebraCoupler as QuantumGeometricLanglandsSuperalgebraCoupler,
-    QuantumGeometricLanglandsVirasoroCoupler as QuantumGeometricLanglandsVirasoroCoupler,
+    QuantumGeometricLanglandsSuperalgebraCoupler,
+    QuantumGeometricLanglandsVirasoroCoupler,
     QuantumGeometricLanglandsVirasoroWhittakerCoupler,
-    QuantumGeometricLanglandsWhittakerCoupler as QuantumGeometricLanglandsWhittakerCoupler,
+    QuantumGeometricLanglandsWhittakerCoupler,
     QuantumLanglandsAffineWAlgebraCoupler,
-    QuantumLanglandsAffineWAlgebraFactorCoupler as QuantumLanglandsAffineWAlgebraFactorCoupler,
-    QuantumLanglandsCoupler as QuantumLanglandsCoupler,
-    QuantumLanglandsDualityCoupler as QuantumLanglandsDualityCoupler,
-    QuantumLanglandsWAlgebraCoupler as QuantumLanglandsWAlgebraCoupler,
+    QuantumLanglandsAffineWAlgebraFactorCoupler,
+    QuantumLanglandsCoupler,
+    QuantumLanglandsDualityCoupler,
+    QuantumLanglandsWAlgebraCoupler,
     QuantumToposSheafCoupler,
+    REGIME_GAMMA_TOP_V100,
+    REGIME_GAMMA_TOP_V101,
+    REGIME_GAMMA_TOP_V102,
+    REGIME_GAMMA_TOP_V103,
+    REGIME_GAMMA_TOP_V49,
+    REGIME_GAMMA_TOP_V50,
+    REGIME_GAMMA_TOP_V51,
+    REGIME_GAMMA_TOP_V52,
+    REGIME_GAMMA_TOP_V53,
+    REGIME_GAMMA_TOP_V54,
+    REGIME_GAMMA_TOP_V55,
+    REGIME_GAMMA_TOP_V56,
+    REGIME_GAMMA_TOP_V57,
+    REGIME_GAMMA_TOP_V58,
+    REGIME_GAMMA_TOP_V59,
+    REGIME_GAMMA_TOP_V60,
+    REGIME_GAMMA_TOP_V61,
+    REGIME_GAMMA_TOP_V62,
+    REGIME_GAMMA_TOP_V63,
+    REGIME_GAMMA_TOP_V64,
+    REGIME_GAMMA_TOP_V65,
+    REGIME_GAMMA_TOP_V66,
+    REGIME_GAMMA_TOP_V67,
+    REGIME_GAMMA_TOP_V68,
+    REGIME_GAMMA_TOP_V69,
+    REGIME_GAMMA_TOP_V70,
+    REGIME_GAMMA_TOP_V71,
+    REGIME_GAMMA_TOP_V72,
+    REGIME_GAMMA_TOP_V73,
+    REGIME_GAMMA_TOP_V74,
+    REGIME_GAMMA_TOP_V75,
+    REGIME_GAMMA_TOP_V76,
+    REGIME_GAMMA_TOP_V77,
+    REGIME_GAMMA_TOP_V78,
+    REGIME_GAMMA_TOP_V79,
+    REGIME_GAMMA_TOP_V80,
+    REGIME_GAMMA_TOP_V81,
+    REGIME_GAMMA_TOP_V82,
+    REGIME_GAMMA_TOP_V83,
+    REGIME_GAMMA_TOP_V84,
+    REGIME_GAMMA_TOP_V85,
+    REGIME_GAMMA_TOP_V86,
+    REGIME_GAMMA_TOP_V87,
+    REGIME_GAMMA_TOP_V88,
+    REGIME_GAMMA_TOP_V89,
+    REGIME_GAMMA_TOP_V90,
+    REGIME_GAMMA_TOP_V91,
+    REGIME_GAMMA_TOP_V92,
+    REGIME_GAMMA_TOP_V93,
+    REGIME_GAMMA_TOP_V94,
+    REGIME_GAMMA_TOP_V95,
+    REGIME_GAMMA_TOP_V96,
+    REGIME_GAMMA_TOP_V97,
+    REGIME_GAMMA_TOP_V98,
+    REGIME_GAMMA_TOP_V99,
     RegimeStateDict,
-    RegulatorCoupler as RegulatorCoupler,
-    SatakeEquivalenceCoupler as SatakeEquivalenceCoupler,
-    ScholzeLanglandsCoupler as ScholzeLanglandsCoupler,
-    ScholzeVStackCoupler as ScholzeVStackCoupler,
-    SectionConjectureCoupler as SectionConjectureCoupler,
-    SectionCoupler as SectionCoupler,
-    SelmerCoupler as SelmerCoupler,
-    SerreMazurCoupler as SerreMazurCoupler,
-    SerreModularCoupler as SerreModularCoupler,
-    ShafarevichCoupler as ShafarevichCoupler,
-    ShafarevichFontaineMazurCoupler as ShafarevichFontaineMazurCoupler,
-    ShimuraCoupler as ShimuraCoupler,
-    ShimuraVarietyCoupler as ShimuraVarietyCoupler,
-    SimpsonSpectralModuliCoupler as SimpsonSpectralModuliCoupler,
-    SolidAbelianCoupler as SolidAbelianCoupler,
-    TamagawaBlochKatoCoupler as TamagawaBlochKatoCoupler,
-    TamagawaBlochKatoExponentialCoupler as TamagawaBlochKatoExponentialCoupler,
-    TamagawaNumberCoupler as TamagawaNumberCoupler,
-    TannakianCoupler as TannakianCoupler,
-    TannakianDualityCoupler as TannakianDualityCoupler,
-    TateShafarevichCoupler as TateShafarevichCoupler,
-    TaylorKisinCoupler as TaylorKisinCoupler,
+    RegulatorCoupler,
+    SatakeEquivalenceCoupler,
+    ScholzeLanglandsCoupler,
+    ScholzeVStackCoupler,
+    SectionConjectureCoupler,
+    SectionCoupler,
+    SelmerCoupler,
+    SerreMazurCoupler,
+    SerreModularCoupler,
+    ShafarevichCoupler,
+    ShafarevichFontaineMazurCoupler,
+    ShimuraCoupler,
+    ShimuraVarietyCoupler,
+    SimpsonSpectralModuliCoupler,
+    SolidAbelianCoupler,
+    TamagawaBlochKatoCoupler,
+    TamagawaBlochKatoExponentialCoupler,
+    TamagawaNumberCoupler,
+    TannakianCoupler,
+    TannakianDualityCoupler,
+    TateShafarevichCoupler,
+    TaylorKisinCoupler,
     ToposicGeometricLanglandsCoupler,
-    ToposicLanglandsCoupler as ToposicLanglandsCoupler,
-    VirasoroWhittakerChiralOperCoupler as VirasoroWhittakerChiralOperCoupler,
-    VirasoroWhittakerCoupler as VirasoroWhittakerCoupler,
-    VirasoroWhittakerHomologyCoupler as VirasoroWhittakerHomologyCoupler,
-    WAlgebraChiralOperCoupler as WAlgebraChiralOperCoupler,
-    WAlgebraCoupler as WAlgebraCoupler,
+    ToposicLanglandsCoupler,
+    VirasoroWhittakerChiralOperCoupler,
+    VirasoroWhittakerCoupler,
+    VirasoroWhittakerHomologyCoupler,
+    WAlgebraChiralOperCoupler,
+    WAlgebraCoupler,
     WeightsStateDict,
-    WhittakerBorcherdsKacMoodySheafCoupler as WhittakerBorcherdsKacMoodySheafCoupler,
-    WhittakerBorcherdsMoonshineMonsterSheafCoupler as WhittakerBorcherdsMoonshineMonsterSheafCoupler,
-    WhittakerBorcherdsMoonshineSheafCoupler as WhittakerBorcherdsMoonshineSheafCoupler,
-    WhittakerKacMoodySheafCoupler as WhittakerKacMoodySheafCoupler,
-    WilesModularityCoupler as WilesModularityCoupler,
-    WilesTaylorKisinCoupler as WilesTaylorKisinCoupler,
+    WhittakerBorcherdsKacMoodySheafCoupler,
+    WhittakerBorcherdsMoonshineMonsterSheafCoupler,
+    WhittakerBorcherdsMoonshineSheafCoupler,
+    WhittakerKacMoodySheafCoupler,
+    WilesModularityCoupler,
+    WilesTaylorKisinCoupler,
     YangMillsGaugeFieldCoupler,
+    _fs_module,
+    _fs_module_v66,
+    _fs_module_v67,
+    _fs_module_v68,
+    _fs_module_v69,
+    _fs_module_v70,
+    _fs_module_v71,
+    _fs_module_v72,
+    _fs_module_v73,
+    _fs_module_v74,
+    _fs_module_v75,
+    _fs_module_v76,
+    _fs_module_v77,
+    _fs_module_v78,
+    _fs_module_v79,
+    adaptive_gamma_top_v100,
+    adaptive_gamma_top_v101,
+    adaptive_gamma_top_v102,
+    adaptive_gamma_top_v103,
+    adaptive_gamma_top_v97,
+    adaptive_gamma_top_v98,
+    adaptive_gamma_top_v99,
+    annotations,
+    apply_129th_order_hyper_convex_rank_modulation,
+    apply_131st_order_hyper_convex_rank_modulation,
+    apply_133rd_order_hyper_convex_rank_modulation,
+    apply_135th_order_hyper_convex_rank_modulation,
+    apply_137th_order_hyper_convex_rank_modulation,
+    apply_384_deadband,
+    apply_384th_order_hyperbolic_deadband,
+    apply_392_deadband,
+    apply_392nd_order_hyperbolic_deadband,
+    apply_400_deadband,
+    apply_400th_order_hyperbolic_deadband,
+    apply_408_deadband,
+    apply_408th_order_hyperbolic_deadband,
+    apply_416_deadband,
+    apply_416th_order_hyperbolic_deadband,
+    apply_424_deadband,
+    apply_424th_order_hyperbolic_deadband,
+    apply_432_deadband,
+    apply_432nd_order_hyperbolic_deadband,
+    apply_432th_order_hyperbolic_deadband,
+    apply_440_deadband,
+    apply_440nd_order_hyperbolic_deadband,
+    apply_440th_order_hyperbolic_deadband,
+    apply_448_deadband,
+    apply_448nd_order_hyperbolic_deadband,
+    apply_448th_order_hyperbolic_deadband,
+    apply_456_deadband,
+    apply_456nd_order_hyperbolic_deadband,
+    apply_456th_order_hyperbolic_deadband,
+    apply_464_deadband,
+    apply_464nd_order_hyperbolic_deadband,
+    apply_464th_order_hyperbolic_deadband,
+    apply_472_deadband,
+    apply_472nd_order_hyperbolic_deadband,
+    apply_472th_order_hyperbolic_deadband,
+    apply_480_deadband,
+    apply_480th_deadband,
+    apply_480th_order_hyperbolic_deadband,
+    apply_488_deadband,
+    apply_488th_deadband,
+    apply_488th_order_hyperbolic_deadband,
+    apply_496_deadband,
+    apply_496th_deadband,
+    apply_496th_order_hyperbolic_deadband,
+    apply_504_deadband,
+    apply_504th_deadband,
+    apply_504th_order_hyperbolic_deadband,
+    apply_512_deadband,
+    apply_512th_deadband,
+    apply_512th_order_hyperbolic_deadband,
+    apply_520_deadband,
+    apply_520th_deadband,
+    apply_520th_order_hyperbolic_deadband,
+    apply_528_deadband,
+    apply_528th_deadband,
+    apply_528th_order_hyperbolic_deadband,
+    apply_536_deadband,
+    apply_536th_deadband,
+    apply_536th_order_hyperbolic_deadband,
+    apply_544_deadband,
+    apply_544th_deadband,
+    apply_544th_order_hyperbolic_deadband,
+    apply_552_deadband,
+    apply_552nd_deadband,
+    apply_552nd_order_hyperbolic_deadband,
+    apply_552th_deadband,
+    apply_552th_order_hyperbolic_deadband,
+    apply_560_deadband,
+    apply_560th_deadband,
+    apply_560th_order_hyperbolic_deadband,
+    apply_568_deadband,
+    apply_568th_deadband,
+    apply_568th_order_hyperbolic_deadband,
+    apply_576_deadband,
+    apply_576th_deadband,
+    apply_576th_order_hyperbolic_deadband,
+    apply_584_deadband,
+    apply_584th_deadband,
+    apply_584th_order_hyperbolic_deadband,
+    apply_592_deadband,
+    apply_592th_deadband,
+    apply_592th_order_hyperbolic_deadband,
+    apply_600_deadband,
+    apply_600th_deadband,
+    apply_600th_order_hyperbolic_deadband,
+    apply_608_deadband,
+    apply_608th_deadband,
+    apply_608th_order_hyperbolic_deadband,
+    apply_616_deadband,
+    apply_616th_deadband,
+    apply_616th_order_hyperbolic_deadband,
+    apply_624_deadband,
+    apply_624th_deadband,
+    apply_624th_order_hyperbolic_deadband,
+    apply_632_deadband,
+    apply_632nd_deadband,
+    apply_632nd_order_hyperbolic_deadband,
+    apply_asymmetric_wavelet_deadband,
+    apply_bicentadodecagonal_deadband,
+    apply_bicentadodecagonal_hyperbolic_deadband,
+    apply_bicentadotriacontagonal_deadband,
+    apply_bicentadotriacontagonal_hyperbolic_deadband,
+    apply_bicentagonal_deadband,
+    apply_bicentagonal_hyperbolic_deadband,
+    apply_bicentahexacontatetragonal_deadband,
+    apply_bicentahexacontatetragonal_hyperbolic_deadband,
+    apply_bicentanonacontahexagonal_deadband,
+    apply_bicentanonacontahexagonal_hyperbolic_deadband,
+    apply_bicentaoctacontagonal_deadband,
+    apply_bicentaoctacontagonal_hyperbolic_deadband,
+    apply_bicentaoctahedral_deadband,
+    apply_bicentaoctahedral_hyperbolic_deadband,
+    apply_bicentaoctaoctagonal_deadband,
+    apply_bicentaoctaoctagonal_hyperbolic_deadband,
+    apply_bicentaoctatetracontagonal_deadband,
+    apply_bicentaoctatetracontagonal_hyperbolic_deadband,
+    apply_bicentapentacontahexagonal_deadband,
+    apply_bicentapentacontahexagonal_hyperbolic_deadband,
+    apply_bicentaseptacontaduohedral_deadband,
+    apply_bicentaseptacontaduohedral_hyperbolic_deadband,
+    apply_bicentatetraconta_hyperbolic_deadband,
+    apply_bicentatetracontagonal_deadband,
+    apply_bicentatetracontagonal_hyperbolic_deadband,
+    apply_bicentatetracontaoctagonal_deadband,
+    apply_bicentatetracontaoctagonal_hyperbolic_deadband,
+    apply_bicentatetratetracontaoctagonal_deadband,
+    apply_bicentatetratetracontaoctagonal_hyperbolic_deadband,
+    apply_bicentatriacontadecaoctagonal_hyperbolic_deadband,
+    apply_bicentatriacontahexagonal_deadband,
+    apply_bicentatriacontahexagonal_hyperbolic_deadband,
+    apply_bicentatriacontaicosaoctagonal_hyperbolic_deadband,
+    apply_bicentatriacontaoctagonal_deadband,
+    apply_bicentatriacontaoctagonal_hyperbolic_deadband,
+    apply_bicentatriacontatetragonal_deadband,
+    apply_bicentatriacontatetragonal_hyperbolic_deadband,
+    apply_biheptacontaoctagonal_deadband,
+    apply_biheptacontaoctagonal_hyperbolic_deadband,
+    apply_bihexacontadecatetraoctagonal_hyperbolic_deadband,
+    apply_bihexacontapentaoctagonal_deadband,
+    apply_bihexacontapentaoctagonal_hyperbolic_deadband,
+    apply_bihexacontatetraicosaoctagonal_deadband,
+    apply_bihexacontatetraicosaoctagonal_hyperbolic_deadband,
+    apply_bihexacontatetraoctagonal_deadband,
+    apply_bihexacontatetraoctagonal_hyperbolic_deadband,
+    apply_binonacontaoctagonal_deadband,
+    apply_binonacontaoctagonal_hyperbolic_deadband,
+    apply_binonacontatetraicosaoctagonal_deadband,
+    apply_binonacontatetraicosaoctagonal_hyperbolic_deadband,
     apply_centadodecagonal_hyperbolic_deadband,
     apply_centagonal_hyperbolic_deadband,
     apply_centaheptacontahexagonal_hyperbolic_deadband,
     apply_centahexacontagonal_hyperbolic_deadband,
     apply_centahexaoctagonal_hyperbolic_deadband,
     apply_centaicosagonal_hyperbolic_deadband,
+    apply_centanonaconta_deadband,
+    apply_centanonaconta_hyperbolic_deadband,
+    apply_centanonacontaduohedral_deadband,
+    apply_centanonacontaduohedral_hyperbolic_deadband,
     apply_centaoctacontahedral_hyperbolic_deadband,
+    apply_centapentaconta_hyperbolic_deadband,
+    apply_centapentacontaduo_hyperbolic_deadband,
+    apply_centapentacontaduogonal_deadband,
+    apply_centapentacontaduogonal_hyperbolic_deadband,
     apply_centatetracontatetragonal_hyperbolic_deadband,
     apply_centatriacontaoctagonal_hyperbolic_deadband,
+    apply_decacosidodeca_hyperbolic_deadband,
+    apply_decacosidodecadihedral_hyperbolic_deadband,
+    apply_decacosidodecagonal_deadband,
+    apply_decacosidodecagonal_hyperbolic_deadband,
+    apply_decic_hyperbolic_deadband,
+    apply_dodecagonal_hyperbolic_deadband,
+    apply_dodecatetraconta_hyperbolic_deadband,
+    apply_dodecatetracontasagonal_deadband,
+    apply_dodecatetracontasagonal_hyperbolic_deadband,
     apply_doquinquagintagonal_hyperbolic_deadband,
     apply_dotriacontagonal_hyperbolic_deadband,
+    apply_enneaconta_hyperbolic_deadband,
+    apply_enneacontadigonal_deadband,
+    apply_enneacontadigonal_hyperbolic_deadband,
+    apply_enneacontadihedral_hyperbolic_deadband,
+    apply_enneacontaduohedral_hyperbolic_deadband,
+    apply_enneacosidodeca_hyperbolic_deadband,
+    apply_enneacosidodecadihedral_hyperbolic_deadband,
+    apply_enneacosidodecagonal_deadband,
+    apply_enneacosidodecagonal_hyperbolic_deadband,
+    apply_hendecacosidodeca_hyperbolic_deadband,
+    apply_hendecacosidodecadihedral_hyperbolic_deadband,
+    apply_hendecacosidodecagonal_deadband,
+    apply_hendecacosidodecagonal_hyperbolic_deadband,
+    apply_heptacosidodeca_hyperbolic_deadband,
+    apply_heptacosidodecadihedral_hyperbolic_deadband,
+    apply_heptacosidodecagonal_deadband,
+    apply_heptacosidodecagonal_hyperbolic_deadband,
     apply_heptaduogonal_hyperbolic_deadband,
     apply_hexacontagonal_hyperbolic_deadband,
+    apply_hexacosagonal_deadband,
+    apply_hexacosagonal_hyperbolic_deadband,
+    apply_hexacosia_hyperbolic_deadband,
+    apply_hexacosiahedral_hyperbolic_deadband,
+    apply_hexacosiahexadecadic_deadband,
+    apply_hexacosiahexadecadic_hyperbolic_deadband,
+    apply_hexacosiaoctagonal_deadband,
+    apply_hexacosiaoctagonal_hyperbolic_deadband,
+    apply_hexacosiatetravigesimal_deadband,
+    apply_hexacosiatetravigesimal_hyperbolic_deadband,
+    apply_hexacosiatriacontadigonal_deadband,
+    apply_hexacosiatriacontadigonal_hyperbolic_deadband,
+    apply_hexacosidodeca_hyperbolic_deadband,
+    apply_hexacosidodecadihedral_hyperbolic_deadband,
+    apply_hexacosidodecagonal_deadband,
+    apply_hexacosidodecagonal_hyperbolic_deadband,
     apply_hexadecadodecagonal_hyperbolic_deadband,
     apply_hexadecagonal_hyperbolic_deadband,
     apply_hexaheptacontagonal_hyperbolic_deadband,
@@ -7300,23 +829,415 @@ from .historical_couplers import (
     apply_hexaquinquagintagonal_hyperbolic_deadband,
     apply_hexatetrahedral_hyperbolic_deadband,
     apply_hexatriacontagonal_hyperbolic_deadband,
+    apply_hyper_convex_rank_modulation_v100,
+    apply_hyper_convex_rank_modulation_v101,
+    apply_hyper_convex_rank_modulation_v102,
+    apply_hyper_convex_rank_modulation_v103,
+    apply_hyper_convex_rank_modulation_v75,
+    apply_hyper_convex_rank_modulation_v76,
+    apply_hyper_convex_rank_modulation_v77,
+    apply_hyper_convex_rank_modulation_v78,
+    apply_hyper_convex_rank_modulation_v79,
+    apply_hyper_convex_rank_modulation_v80,
+    apply_hyper_convex_rank_modulation_v81,
+    apply_hyper_convex_rank_modulation_v82,
+    apply_hyper_convex_rank_modulation_v83,
+    apply_hyper_convex_rank_modulation_v84,
+    apply_hyper_convex_rank_modulation_v85,
+    apply_hyper_convex_rank_modulation_v86,
+    apply_hyper_convex_rank_modulation_v87,
+    apply_hyper_convex_rank_modulation_v88,
+    apply_hyper_convex_rank_modulation_v89,
+    apply_hyper_convex_rank_modulation_v90,
+    apply_hyper_convex_rank_modulation_v91,
+    apply_hyper_convex_rank_modulation_v92,
+    apply_hyper_convex_rank_modulation_v93,
+    apply_hyper_convex_rank_modulation_v94,
+    apply_hyper_convex_rank_modulation_v95,
+    apply_hyper_convex_rank_modulation_v96,
+    apply_hyper_convex_rank_modulation_v97,
+    apply_hyper_convex_rank_modulation_v98,
+    apply_hyper_convex_rank_modulation_v99,
+    apply_hyperbolic_deadband_v100,
+    apply_hyperbolic_deadband_v101,
+    apply_hyperbolic_deadband_v102,
+    apply_hyperbolic_deadband_v103,
+    apply_hyperbolic_deadband_v72,
+    apply_hyperbolic_deadband_v73,
+    apply_hyperbolic_deadband_v74,
+    apply_hyperbolic_deadband_v75,
+    apply_hyperbolic_deadband_v76,
+    apply_hyperbolic_deadband_v77,
+    apply_hyperbolic_deadband_v78,
+    apply_hyperbolic_deadband_v79,
+    apply_hyperbolic_deadband_v80,
+    apply_hyperbolic_deadband_v81,
+    apply_hyperbolic_deadband_v82,
+    apply_hyperbolic_deadband_v83,
+    apply_hyperbolic_deadband_v84,
+    apply_hyperbolic_deadband_v85,
+    apply_hyperbolic_deadband_v86,
+    apply_hyperbolic_deadband_v87,
+    apply_hyperbolic_deadband_v88,
+    apply_hyperbolic_deadband_v89,
+    apply_hyperbolic_deadband_v90,
+    apply_hyperbolic_deadband_v91,
+    apply_hyperbolic_deadband_v92,
+    apply_hyperbolic_deadband_v93,
+    apply_hyperbolic_deadband_v94,
+    apply_hyperbolic_deadband_v95,
+    apply_hyperbolic_deadband_v96,
+    apply_hyperbolic_deadband_v97,
+    apply_hyperbolic_deadband_v98,
+    apply_hyperbolic_deadband_v99,
     apply_icosagonal_hyperbolic_deadband,
+    apply_nonaconta_hyperbolic_deadband,
+    apply_nonacontadigonal_deadband,
+    apply_nonacontadigonal_hyperbolic_deadband,
+    apply_nonacontadihedral_hyperbolic_deadband,
     apply_nonacontaditagonal_hyperbolic_deadband,
     apply_octacentagonal_hyperbolic_deadband,
     apply_octacontagonal_hyperbolic_deadband,
+    apply_octacontahexa_hyperbolic_deadband,
+    apply_octacontahexagonal_deadband,
+    apply_octacontahexagonal_hyperbolic_deadband,
+    apply_octacontatetragonal_deadband,
+    apply_octacontatetragonal_hyperbolic_deadband,
     apply_octacosagonal_hyperbolic_deadband,
+    apply_octacosidodeca_hyperbolic_deadband,
+    apply_octacosidodecadihedral_hyperbolic_deadband,
+    apply_octacosidodecagonal_deadband,
+    apply_octacosidodecagonal_hyperbolic_deadband,
     apply_octaoctacontagonal_hyperbolic_deadband,
     apply_octatetracontagonal_hyperbolic_deadband,
+    apply_pentacentadodecagonal_hyperbolic_deadband,
+    apply_pentacentahexacontadigonal_hyperbolic_deadband,
+    apply_pentacentahexacontaoctagonal_hyperbolic_deadband,
+    apply_pentacentahexacontasagonal_hyperbolic_deadband,
+    apply_pentacentaicosagonal_hyperbolic_deadband,
+    apply_pentacentaoctacosagonal_hyperbolic_deadband,
+    apply_pentacentapentacontadigonal_hyperbolic_deadband,
+    apply_pentacentapentacontasagonal_hyperbolic_deadband,
+    apply_pentacentatetracontasagonal_hyperbolic_deadband,
+    apply_pentacentatetragonal_hyperbolic_deadband,
+    apply_pentacentatriacontasagonal_hyperbolic_deadband,
+    apply_pentacontaenneacontadigonal_hyperbolic_deadband,
+    apply_pentacontahexa_hyperbolic_deadband,
+    apply_pentacontahexagonal_deadband,
+    apply_pentacontahexagonal_hyperbolic_deadband,
+    apply_pentacontanonacontadigonal_hyperbolic_deadband,
+    apply_pentacontaoctacontahexagonal_hyperbolic_deadband,
+    apply_pentacontaoctacontatetragonal_hyperbolic_deadband,
+    apply_pentacosiatetra_hyperbolic_deadband,
+    apply_pentacosiatetradihedral_hyperbolic_deadband,
+    apply_pentacosiatetragonal_deadband,
+    apply_pentacosiatetragonal_hyperbolic_deadband,
+    apply_pentacosidodeca_hyperbolic_deadband,
+    apply_pentacosidodecadihedral_hyperbolic_deadband,
+    apply_pentacosidodecagonal_deadband,
+    apply_pentacosidodecagonal_hyperbolic_deadband,
+    apply_phase100_deadband,
+    apply_phase100_rank_modulation,
+    apply_phase101_deadband,
+    apply_phase101_rank_modulation,
+    apply_phase102_deadband,
+    apply_phase102_rank_modulation,
+    apply_phase103_deadband,
+    apply_phase103_rank_modulation,
+    apply_phase43_deadband,
+    apply_phase48_deadband,
+    apply_phase49_deadband,
+    apply_phase50_deadband,
+    apply_phase51_deadband,
+    apply_phase52_deadband,
+    apply_phase53_deadband,
+    apply_phase54_deadband,
+    apply_phase55_deadband,
+    apply_phase56_deadband,
+    apply_phase57_deadband,
+    apply_phase58_deadband,
+    apply_phase59_deadband,
+    apply_phase60_deadband,
+    apply_phase61_deadband,
+    apply_phase62_deadband,
+    apply_phase63_deadband,
+    apply_phase64_deadband,
+    apply_phase65_deadband,
+    apply_phase66_deadband,
+    apply_phase67_deadband,
+    apply_phase68_deadband,
+    apply_phase69_deadband,
+    apply_phase70_deadband,
+    apply_phase71_deadband,
+    apply_phase72_deadband,
+    apply_phase73_deadband,
+    apply_phase74_deadband,
+    apply_phase75_deadband,
+    apply_phase76_deadband,
+    apply_phase77_deadband,
+    apply_phase78_deadband,
+    apply_phase79_deadband,
+    apply_phase80_deadband,
+    apply_phase81_deadband,
+    apply_phase82_deadband,
+    apply_phase83_deadband,
+    apply_phase84_deadband,
+    apply_phase85_deadband,
+    apply_phase86_deadband,
+    apply_phase87_deadband,
+    apply_phase88_deadband,
+    apply_phase89_deadband,
+    apply_phase90_deadband,
+    apply_phase91_deadband,
+    apply_phase92_deadband,
+    apply_phase93_deadband,
+    apply_phase94_deadband,
+    apply_phase95_deadband,
+    apply_phase96_deadband,
+    apply_phase96_rank_modulation,
+    apply_phase97_deadband,
+    apply_phase97_rank_modulation,
+    apply_phase98_deadband,
+    apply_phase98_rank_modulation,
+    apply_phase99_deadband,
+    apply_phase99_rank_modulation,
+    apply_quadringentacositetragonal_hyperbolic_deadband,
+    apply_quadringentagonal_hyperbolic_deadband,
+    apply_quadringentaheptacontadual_hyperbolic_deadband,
+    apply_quadringentahexacontatetragonal_hyperbolic_deadband,
+    apply_quadringentahexadecagonal_hyperbolic_deadband,
+    apply_quadringentanonacontahexagonal_hyperbolic_deadband,
+    apply_quadringentanonahexagonal_hyperbolic_deadband,
+    apply_quadringentaoctacontagonal_hyperbolic_deadband,
+    apply_quadringentaoctacontaoctagonal_hyperbolic_deadband,
+    apply_quadringentaoctagonal_hyperbolic_deadband,
+    apply_quadringentapentacontagonal_hyperbolic_deadband,
+    apply_quadringentapentacontahexagonal_hyperbolic_deadband,
+    apply_quadringentatetracontagonal_hyperbolic_deadband,
+    apply_quadringentatriacontadigonal_hyperbolic_deadband,
+    apply_quingentadodecagonal_hyperbolic_deadband,
+    apply_quingentaenneacontadigonal_hyperbolic_deadband,
+    apply_quingentaenneacontadigonal_hyperbolic_deadband_v98,
+    apply_quingentahexacontadigonal_hyperbolic_deadband,
+    apply_quingentahexacontaoctagonal_hyperbolic_deadband,
+    apply_quingentahexacontasagonal_hyperbolic_deadband,
+    apply_quingentaicosagonal_hyperbolic_deadband,
+    apply_quingentanonacontadigonal_hyperbolic_deadband,
+    apply_quingentaoctacontahexagonal_hyperbolic_deadband,
+    apply_quingentaoctacontahexagonal_hyperbolic_deadband_v97,
+    apply_quingentaoctacontatetragonal_hyperbolic_deadband,
+    apply_quingentaoctacosagonal_hyperbolic_deadband,
+    apply_quingentapentacontadigonal_hyperbolic_deadband,
+    apply_quingentapentacontasagonal_hyperbolic_deadband,
+    apply_quingentatetracontasagonal_hyperbolic_deadband,
+    apply_quingentatetragonal_hyperbolic_deadband,
+    apply_quingentatriacontasagonal_hyperbolic_deadband,
+    apply_quintic_hyperbolic_deadband,
+    apply_sexcentagonal_deadband,
+    apply_sexcentagonal_hyperbolic_deadband,
+    apply_sexcentennial_deadband,
+    apply_sexcentennial_dihedral_hyperbolic_deadband,
+    apply_sexcentennial_hyperbolic_deadband,
+    apply_sexcentennial_hyperbolic_deadband_v99,
+    apply_sexcentennial_suppression,
+    apply_sexcentoduotrigesihedral_hyperbolic_deadband,
+    apply_sexcentoduotrigesimal_deadband,
+    apply_sexcentoduotrigesimal_dihedral_hyperbolic_deadband,
+    apply_sexcentoduotrigesimal_hyperbolic_deadband,
+    apply_sexcentoduotrigesimal_hyperbolic_deadband_v103,
+    apply_sexcentoduotrigesimal_suppression,
+    apply_sexcentooctagonal_deadband,
+    apply_sexcentooctagonal_dihedral_hyperbolic_deadband,
+    apply_sexcentooctagonal_hyperbolic_deadband,
+    apply_sexcentooctagonal_hyperbolic_deadband_v100,
+    apply_sexcentooctagonal_suppression,
+    apply_sexcentooctahedral_hyperbolic_deadband,
+    apply_sexcentosextahedral_hyperbolic_deadband,
+    apply_sexcentosextennial_deadband,
+    apply_sexcentosextennial_dihedral_hyperbolic_deadband,
+    apply_sexcentosextennial_hyperbolic_deadband,
+    apply_sexcentosextennial_hyperbolic_deadband_v101,
+    apply_sexcentosextennial_suppression,
+    apply_sexcentotetravigesihedral_hyperbolic_deadband,
+    apply_sexcentotetravigesimal_deadband,
+    apply_sexcentotetravigesimal_dihedral_hyperbolic_deadband,
+    apply_sexcentotetravigesimal_hyperbolic_deadband,
+    apply_sexcentotetravigesimal_hyperbolic_deadband_v102,
+    apply_sexcentotetravigesimal_suppression,
+    apply_tetracenta_hyperbolic_deadband,
+    apply_tetracentacositetra_hyperbolic_deadband,
     apply_tetracentagonal_hyperbolic_deadband,
+    apply_tetracentagonal_v74_hyperbolic_deadband,
+    apply_tetracentagonal_v75_hyperbolic_deadband,
+    apply_tetracentagonal_v76_hyperbolic_deadband,
+    apply_tetracentagonal_v77_hyperbolic_deadband,
+    apply_tetracentagonal_v78_hyperbolic_deadband,
+    apply_tetracentahexadeca_hyperbolic_deadband,
+    apply_tetracentanonacontahexagonal_hyperbolic_deadband,
+    apply_tetracentanonahexagonal_hyperbolic_deadband,
+    apply_tetracentaocta_hyperbolic_deadband,
+    apply_tetracentaoctacontagonal_hyperbolic_deadband,
+    apply_tetracentaoctacontaoctagonal_hyperbolic_deadband,
+    apply_tetracentapentacontahexa_hyperbolic_deadband,
+    apply_tetracentapentacontatetragonal_hyperbolic_deadband,
+    apply_tetracentatriaconta_hyperbolic_deadband,
     apply_tetracontagonal_hyperbolic_deadband,
+    apply_tetracontahedral_hyperbolic_deadband,
     apply_tetracontatetragonal_hyperbolic_deadband,
     apply_tetracosagonal_hyperbolic_deadband,
+    apply_tetracosi_hyperbolic_deadband,
+    apply_tetracosiagonal_deadband,
+    apply_tetracosiagonal_hyperbolic_deadband,
+    apply_tetracosiaheptacontadihedral_hyperbolic_deadband,
+    apply_tetracosiaheptacontadual_deadband,
+    apply_tetracosiaheptacontadual_hyperbolic_deadband,
+    apply_tetracosiahexacontatetra_hyperbolic_deadband,
+    apply_tetracosiahexacontatetragonal_deadband,
+    apply_tetracosiahexacontatetragonal_hyperbolic_deadband,
+    apply_tetracosiahexacontatetrahedral_hyperbolic_deadband,
+    apply_tetracosianonacontahexa_hyperbolic_deadband,
+    apply_tetracosianonacontahexadihedral_hyperbolic_deadband,
+    apply_tetracosianonacontahexagonal_deadband,
+    apply_tetracosianonacontahexagonal_hyperbolic_deadband,
+    apply_tetracosiaoctaconta_hyperbolic_deadband,
+    apply_tetracosiaoctacontadihedral_hyperbolic_deadband,
+    apply_tetracosiaoctacontagonal_deadband,
+    apply_tetracosiaoctacontagonal_hyperbolic_deadband,
+    apply_tetracosiaoctacontaocta_hyperbolic_deadband,
+    apply_tetracosiaoctacontaoctadihedral_hyperbolic_deadband,
+    apply_tetracosiaoctacontaoctagonal_deadband,
+    apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband,
+    apply_tetracosiapentaconta_hyperbolic_deadband,
+    apply_tetracosiapentacontagonal_deadband,
+    apply_tetracosiapentacontagonal_hyperbolic_deadband,
+    apply_tetracosiapentacontahexa_hyperbolic_deadband,
+    apply_tetracosiapentacontahexadihedral_hyperbolic_deadband,
+    apply_tetracosiapentacontahexagonal_deadband,
+    apply_tetracosiapentacontahexagonal_hyperbolic_deadband,
+    apply_tetracosiatessaracontagonal_hyperbolic_deadband,
+    apply_tetracosiatetraconta_hyperbolic_deadband,
+    apply_tetracosiatetracontadigonal_deadband,
+    apply_tetracosiatetracontadigonal_hyperbolic_deadband,
+    apply_tetracosiatetracontagonal_deadband,
+    apply_tetracosiatetracontagonal_hyperbolic_deadband,
+    apply_tetracosiatetracontaoctagonal_deadband,
+    apply_tetracosiatetracontaoctagonal_hyperbolic_deadband,
+    apply_tetracosiatriaconta_hyperbolic_deadband,
+    apply_tetracosiatriacontadigonal_deadband,
+    apply_tetracosiatriacontadigonal_hyperbolic_deadband,
+    apply_tetracosiatriacontadihedral_hyperbolic_deadband,
+    apply_tetracosiatriacontaduogonal_hyperbolic_deadband,
+    apply_tetracosiatriacontagonal_deadband,
+    apply_tetracosiatriacontagonal_hyperbolic_deadband,
+    apply_tetracosicositetra_hyperbolic_deadband,
+    apply_tetracosicositetragonal_deadband,
+    apply_tetracosicositetragonal_hyperbolic_deadband,
+    apply_tetracosicositetrahedral_hyperbolic_deadband,
+    apply_tetracosihexadeca_hyperbolic_deadband,
+    apply_tetracosihexadecagonal_deadband,
+    apply_tetracosihexadecagonal_hyperbolic_deadband,
+    apply_tetracosihexadecahedral_hyperbolic_deadband,
+    apply_tetracosiocta_hyperbolic_deadband,
+    apply_tetracosioctagonal_deadband,
+    apply_tetracosioctagonal_hyperbolic_deadband,
+    apply_tetracosioctahedral_hyperbolic_deadband,
+    apply_tetracositessaracontagonal_deadband,
+    apply_tetracositessaracontagonal_hyperbolic_deadband,
     apply_tetradecagonal_hyperbolic_deadband,
+    apply_tetrakishecatontacositetragonal_hyperbolic_deadband,
+    apply_tetrakishecatontagonal_hyperbolic_deadband,
+    apply_tetrakishecatontahexadecagonal_hyperbolic_deadband,
+    apply_tetrakishecatontaoctagonal_hyperbolic_deadband,
+    apply_tetrakishecatontatriacontadigonal_hyperbolic_deadband,
     apply_tetraoctacontagonal_hyperbolic_deadband,
+    apply_tricentahexacontaoctagonal_deadband,
+    apply_tricentahexacontaoctagonal_hyperbolic_deadband,
+    apply_tricentanonaconta_hyperbolic_deadband,
+    apply_tricentanonacontadiagonal_hyperbolic_deadband,
+    apply_tricentanonacontaditagonal_deadband,
+    apply_tricentanonacontaditagonal_hyperbolic_deadband,
+    apply_tricentanonacontaduo_hyperbolic_deadband,
+    apply_tricentanonacontaduohedral_hyperbolic_deadband,
+    apply_tricentaoctacontatetragonal_deadband,
+    apply_tricentaoctacontatetragonal_hyperbolic_deadband,
+    apply_tricentaoctadecaoctagonal_hyperbolic_deadband,
+    apply_tricentapentacontadi_hyperbolic_deadband,
+    apply_tricentapentacontadioctagonal_hyperbolic_deadband,
+    apply_tricentaseptacontahexagonal_deadband,
+    apply_tricentaseptacontahexagonal_hyperbolic_deadband,
+    apply_tricentaseptacontahexaoctagonal_hyperbolic_deadband,
+    apply_tricentasexaconta_hyperbolic_deadband,
+    apply_tricentasexacontaoctagonal_hyperbolic_deadband,
+    apply_tricentatetracontatetragonal_hyperbolic_deadband,
+    apply_tricentatetracontatetrahedral_hyperbolic_deadband,
+    apply_tricentatetracontatetraoctagonal_hyperbolic_deadband,
+    apply_tricentatetratetracontaoctagonal_hyperbolic_deadband,
+    apply_trihectacontahexaoctagonal_hyperbolic_deadband,
+    apply_trihectacontaseptaoctagonal_hyperbolic_deadband,
+    apply_triheptacontahexagonal_hyperbolic_deadband,
+    apply_triheptacontahexaoctagonal_hyperbolic_deadband,
+    apply_trihexacontaoctagonal_hyperbolic_deadband,
+    apply_trihexacontaoctaicosaoctagonal_hyperbolic_deadband,
+    apply_trioctacontatetragonal_hyperbolic_deadband,
+    apply_undecacosidodeca_hyperbolic_deadband,
+    apply_undecacosidodecadihedral_hyperbolic_deadband,
+    apply_undecacosidodecagonal_deadband,
+    apply_undecacosidodecagonal_hyperbolic_deadband,
+    bicentadodecagonal_deadband,
+    bicentadotriacontagonal_deadband,
+    bicentagonal_deadband,
+    bicentahexacontatetragonal_deadband,
+    bicentanonacontahexagonal_deadband,
+    bicentaoctacontagonal_deadband,
+    bicentaoctahedral_deadband,
+    bicentaoctaoctagonal_deadband,
+    bicentaoctatetracontagonal_deadband,
+    bicentapentacontahexagonal_deadband,
+    bicentaseptacontaduohedral_deadband,
+    bicentatetracontagonal_deadband,
+    bicentatetracontaoctagonal_deadband,
+    bicentatetratetracontaoctagonal_deadband,
+    bicentatetratetracontaoctagonal_hyperbolic_deadband,
+    bicentatriacontahexagonal_deadband,
+    bicentatriacontaoctagonal_deadband,
+    bicentatriacontatetragonal_deadband,
+    biheptacontaoctagonal_deadband,
+    biheptacontaoctagonal_hyperbolic_deadband,
+    bihexacontapentaoctagonal_deadband,
+    bihexacontatetraicosaoctagonal_deadband,
+    bihexacontatetraoctagonal_deadband,
+    binonacontaoctagonal_deadband,
+    binonacontaoctagonal_hyperbolic_deadband,
+    binonacontatetraicosaoctagonal_deadband,
+    centanonacontaduohedral_deadband,
+    compute_123rd_order_hyperconvex_rank_modulation,
+    compute_125th_order_hyperconvex_rank_modulation,
+    compute_127th_order_hyperconvex_rank_modulation,
+    compute_129th_order_hyperconvex_rank_modulation,
+    compute_131st_order_hyperconvex_rank_modulation,
+    compute_133rd_order_hyperconvex_rank_modulation,
+    compute_135th_order_hyperconvex_rank_modulation,
+    compute_137th_order_hyperconvex_rank_modulation,
     compute_phase100_coupling,
+    compute_phase100_deadband,
+    compute_phase100_hyperconvex_rank_modulation,
+    compute_phase100_rank_modulation,
+    compute_phase100_rank_warping,
     compute_phase101_coupling,
+    compute_phase101_deadband,
+    compute_phase101_hyperconvex_rank_modulation,
+    compute_phase101_rank_modulation,
+    compute_phase101_rank_warping,
     compute_phase102_coupling,
+    compute_phase102_deadband,
+    compute_phase102_hyperconvex_rank_modulation,
+    compute_phase102_rank_modulation,
+    compute_phase102_rank_warping,
     compute_phase103_coupling,
+    compute_phase103_deadband,
+    compute_phase103_hyperconvex_rank_modulation,
+    compute_phase103_rank_modulation,
+    compute_phase103_rank_warping,
     compute_phase12_hyperconvex_rank_modulation,
     compute_phase13_hyperconvex_rank_modulation,
     compute_phase14_hyperconvex_rank_modulation,
@@ -7327,34 +1248,34 @@ from .historical_couplers import (
     compute_phase19_hyperconvex_rank_modulation,
     compute_phase20_hyperconvex_rank_modulation,
     compute_phase21_hyperconvex_rank_modulation,
-    compute_phase21_rank_warping as compute_phase21_rank_warping,
+    compute_phase21_rank_warping,
     compute_phase22_hyperconvex_rank_modulation,
-    compute_phase22_rank_warping as compute_phase22_rank_warping,
+    compute_phase22_rank_warping,
     compute_phase23_hyperconvex_rank_modulation,
-    compute_phase23_rank_warping as compute_phase23_rank_warping,
+    compute_phase23_rank_warping,
     compute_phase24_hyperconvex_rank_modulation,
-    compute_phase24_rank_warping as compute_phase24_rank_warping,
+    compute_phase24_rank_warping,
     compute_phase25_hyperconvex_rank_modulation,
-    compute_phase25_rank_warping as compute_phase25_rank_warping,
+    compute_phase25_rank_warping,
     compute_phase26_hyperconvex_rank_modulation,
-    compute_phase26_rank_warping as compute_phase26_rank_warping,
+    compute_phase26_rank_warping,
     compute_phase27_hyperconvex_rank_modulation,
-    compute_phase27_rank_warping as compute_phase27_rank_warping,
+    compute_phase27_rank_warping,
     compute_phase28_hyperconvex_rank_modulation,
-    compute_phase28_rank_warping as compute_phase28_rank_warping,
+    compute_phase28_rank_warping,
     compute_phase29_hyperconvex_rank_modulation,
-    compute_phase29_rank_warping as compute_phase29_rank_warping,
+    compute_phase29_rank_warping,
     compute_phase30_hyperconvex_rank_modulation,
-    compute_phase30_rank_warping as compute_phase30_rank_warping,
+    compute_phase30_rank_warping,
     compute_phase31_hyperconvex_rank_modulation,
-    compute_phase31_rank_warping as compute_phase31_rank_warping,
+    compute_phase31_rank_warping,
     compute_phase32_hyperconvex_rank_modulation,
     compute_phase33_hyperconvex_rank_modulation,
-    compute_phase33_rank_warping as compute_phase33_rank_warping,
+    compute_phase33_rank_warping,
     compute_phase34_hyperconvex_rank_modulation,
-    compute_phase34_rank_warping as compute_phase34_rank_warping,
+    compute_phase34_rank_warping,
     compute_phase35_hyperconvex_rank_modulation,
-    compute_phase35_rank_warping as compute_phase35_rank_warping,
+    compute_phase35_rank_warping,
     compute_phase36_hyperconvex_rank_modulation,
     compute_phase37_hyperconvex_rank_modulation,
     compute_phase38_hyperconvex_rank_modulation,
@@ -7362,143 +1283,642 @@ from .historical_couplers import (
     compute_phase40_hyperconvex_rank_modulation,
     compute_phase41_hyperconvex_rank_modulation,
     compute_phase42_hyperconvex_rank_modulation,
+    compute_phase43_deadband,
+    compute_phase43_hyperconvex_rank_modulation,
+    compute_phase43_rank_warping,
     compute_phase44_hyperconvex_rank_modulation,
     compute_phase45_hyperconvex_rank_modulation,
     compute_phase46_hyperconvex_rank_modulation,
     compute_phase47_hyperconvex_rank_modulation,
-    compute_phase73_coupling as compute_phase73_coupling,
-    compute_phase74_coupling as compute_phase74_coupling,
-    compute_phase75_coupling as compute_phase75_coupling,
-    compute_phase76_coupling as compute_phase76_coupling,
-    compute_phase77_coupling as compute_phase77_coupling,
-    compute_phase78_coupling as compute_phase78_coupling,
-    compute_phase79_coupling as compute_phase79_coupling,
-    compute_phase80_coupling as compute_phase80_coupling,
-    compute_phase81_coupling as compute_phase81_coupling,
-    compute_phase82_coupling as compute_phase82_coupling,
-    compute_phase83_coupling as compute_phase83_coupling,
-    compute_phase84_coupling as compute_phase84_coupling,
-    compute_phase85_coupling as compute_phase85_coupling,
-    compute_phase86_coupling as compute_phase86_coupling,
-    compute_phase87_coupling as compute_phase87_coupling,
-    compute_phase88_coupling as compute_phase88_coupling,
-    compute_phase89_coupling as compute_phase89_coupling,
+    compute_phase48_deadband,
+    compute_phase48_hyperconvex_rank_modulation,
+    compute_phase48_rank_warping,
+    compute_phase49_deadband,
+    compute_phase49_hyperconvex_rank_modulation,
+    compute_phase49_rank_warping,
+    compute_phase50_deadband,
+    compute_phase50_hyperconvex_rank_modulation,
+    compute_phase50_rank_warping,
+    compute_phase51_deadband,
+    compute_phase51_hyperconvex_rank_modulation,
+    compute_phase51_rank_warping,
+    compute_phase52_deadband,
+    compute_phase52_hyperconvex_rank_modulation,
+    compute_phase52_rank_warping,
+    compute_phase53_deadband,
+    compute_phase53_hyperconvex_rank_modulation,
+    compute_phase53_rank_warping,
+    compute_phase54_deadband,
+    compute_phase54_hyperconvex_rank_modulation,
+    compute_phase54_rank_warping,
+    compute_phase55_deadband,
+    compute_phase55_hyperconvex_rank_modulation,
+    compute_phase55_rank_warping,
+    compute_phase56_deadband,
+    compute_phase56_hyperconvex_rank_modulation,
+    compute_phase56_rank_warping,
+    compute_phase57_deadband,
+    compute_phase57_hyperconvex_rank_modulation,
+    compute_phase57_rank_modulation,
+    compute_phase57_rank_warping,
+    compute_phase58_deadband,
+    compute_phase58_hyperconvex_rank_modulation,
+    compute_phase58_rank_modulation,
+    compute_phase58_rank_warping,
+    compute_phase59_deadband,
+    compute_phase59_hyperconvex_rank_modulation,
+    compute_phase59_rank_modulation,
+    compute_phase59_rank_warping,
+    compute_phase60_deadband,
+    compute_phase60_hyperconvex_rank_modulation,
+    compute_phase60_rank_modulation,
+    compute_phase60_rank_warping,
+    compute_phase61_deadband,
+    compute_phase61_hyperconvex_rank_modulation,
+    compute_phase61_rank_modulation,
+    compute_phase61_rank_warping,
+    compute_phase62_deadband,
+    compute_phase62_hyperconvex_rank_modulation,
+    compute_phase62_rank_modulation,
+    compute_phase62_rank_warping,
+    compute_phase63_deadband,
+    compute_phase63_hyperconvex_rank_modulation,
+    compute_phase63_rank_modulation,
+    compute_phase63_rank_warping,
+    compute_phase64_deadband,
+    compute_phase64_hyperconvex_rank_modulation,
+    compute_phase64_rank_modulation,
+    compute_phase64_rank_warping,
+    compute_phase65_deadband,
+    compute_phase65_hyperconvex_rank_modulation,
+    compute_phase65_rank_modulation,
+    compute_phase65_rank_warping,
+    compute_phase66_deadband,
+    compute_phase66_hyperconvex_rank_modulation,
+    compute_phase66_rank_modulation,
+    compute_phase66_rank_warping,
+    compute_phase67_deadband,
+    compute_phase67_hyperconvex_rank_modulation,
+    compute_phase67_rank_modulation,
+    compute_phase67_rank_warping,
+    compute_phase68_deadband,
+    compute_phase68_hyperconvex_rank_modulation,
+    compute_phase68_rank_modulation,
+    compute_phase68_rank_warping,
+    compute_phase69_deadband,
+    compute_phase69_hyperconvex_rank_modulation,
+    compute_phase69_rank_modulation,
+    compute_phase69_rank_warping,
+    compute_phase70_deadband,
+    compute_phase70_hyperconvex_rank_modulation,
+    compute_phase70_rank_modulation,
+    compute_phase70_rank_warping,
+    compute_phase71_deadband,
+    compute_phase71_hyperconvex_rank_modulation,
+    compute_phase71_rank_modulation,
+    compute_phase71_rank_warping,
+    compute_phase72_deadband,
+    compute_phase72_hyperconvex_rank_modulation,
+    compute_phase72_rank_modulation,
+    compute_phase72_rank_warping,
+    compute_phase73_coupling,
+    compute_phase73_deadband,
+    compute_phase73_hyperconvex_rank_modulation,
+    compute_phase73_rank_modulation,
+    compute_phase73_rank_warping,
+    compute_phase74_coupling,
+    compute_phase74_deadband,
+    compute_phase74_hyperconvex_rank_modulation,
+    compute_phase74_rank_modulation,
+    compute_phase74_rank_warping,
+    compute_phase75_coupling,
+    compute_phase75_deadband,
+    compute_phase75_hyperconvex_rank_modulation,
+    compute_phase75_rank_modulation,
+    compute_phase75_rank_warping,
+    compute_phase76_coupling,
+    compute_phase76_deadband,
+    compute_phase76_hyperconvex_rank_modulation,
+    compute_phase76_rank_modulation,
+    compute_phase76_rank_warping,
+    compute_phase77_coupling,
+    compute_phase77_deadband,
+    compute_phase77_hyperconvex_rank_modulation,
+    compute_phase77_rank_modulation,
+    compute_phase77_rank_warping,
+    compute_phase78_coupling,
+    compute_phase78_deadband,
+    compute_phase78_hyperconvex_rank_modulation,
+    compute_phase78_rank_modulation,
+    compute_phase78_rank_warping,
+    compute_phase79_coupling,
+    compute_phase79_deadband,
+    compute_phase79_hyperconvex_rank_modulation,
+    compute_phase79_rank_modulation,
+    compute_phase79_rank_warping,
+    compute_phase80_coupling,
+    compute_phase80_deadband,
+    compute_phase80_hyperconvex_rank_modulation,
+    compute_phase80_rank_modulation,
+    compute_phase80_rank_warping,
+    compute_phase81_coupling,
+    compute_phase81_deadband,
+    compute_phase81_hyperconvex_rank_modulation,
+    compute_phase81_rank_modulation,
+    compute_phase81_rank_warping,
+    compute_phase82_coupling,
+    compute_phase82_deadband,
+    compute_phase82_hyperconvex_rank_modulation,
+    compute_phase82_rank_modulation,
+    compute_phase82_rank_warping,
+    compute_phase83_coupling,
+    compute_phase83_deadband,
+    compute_phase83_hyperconvex_rank_modulation,
+    compute_phase83_rank_modulation,
+    compute_phase83_rank_warping,
+    compute_phase84_coupling,
+    compute_phase84_deadband,
+    compute_phase84_hyperconvex_rank_modulation,
+    compute_phase84_rank_modulation,
+    compute_phase84_rank_warping,
+    compute_phase85_coupling,
+    compute_phase85_deadband,
+    compute_phase85_hyperconvex_rank_modulation,
+    compute_phase85_rank_modulation,
+    compute_phase85_rank_warping,
+    compute_phase86_coupling,
+    compute_phase86_deadband,
+    compute_phase86_hyperconvex_rank_modulation,
+    compute_phase86_rank_modulation,
+    compute_phase86_rank_warping,
+    compute_phase87_coupling,
+    compute_phase87_deadband,
+    compute_phase87_hyperconvex_rank_modulation,
+    compute_phase87_rank_modulation,
+    compute_phase87_rank_warping,
+    compute_phase88_coupling,
+    compute_phase88_deadband,
+    compute_phase88_hyperconvex_rank_modulation,
+    compute_phase88_rank_modulation,
+    compute_phase88_rank_warping,
+    compute_phase89_coupling,
+    compute_phase89_deadband,
+    compute_phase89_hyperconvex_rank_modulation,
+    compute_phase89_rank_modulation,
+    compute_phase89_rank_warping,
     compute_phase90_coupling,
+    compute_phase90_deadband,
+    compute_phase90_hyperconvex_rank_modulation,
+    compute_phase90_rank_modulation,
+    compute_phase90_rank_warping,
     compute_phase91_coupling,
+    compute_phase91_deadband,
+    compute_phase91_hyperconvex_rank_modulation,
+    compute_phase91_rank_modulation,
+    compute_phase91_rank_warping,
     compute_phase92_coupling,
+    compute_phase92_deadband,
+    compute_phase92_hyperconvex_rank_modulation,
+    compute_phase92_rank_modulation,
+    compute_phase92_rank_warping,
     compute_phase93_coupling,
+    compute_phase93_deadband,
+    compute_phase93_hyperconvex_rank_modulation,
+    compute_phase93_rank_modulation,
+    compute_phase93_rank_warping,
     compute_phase94_coupling,
+    compute_phase94_deadband,
+    compute_phase94_hyperconvex_rank_modulation,
+    compute_phase94_rank_modulation,
+    compute_phase94_rank_warping,
     compute_phase95_coupling,
+    compute_phase95_deadband,
+    compute_phase95_hyperconvex_rank_modulation,
+    compute_phase95_rank_modulation,
+    compute_phase95_rank_warping,
     compute_phase96_coupling,
+    compute_phase96_deadband,
+    compute_phase96_hyperconvex_rank_modulation,
+    compute_phase96_rank_modulation,
+    compute_phase96_rank_warping,
     compute_phase97_coupling,
+    compute_phase97_deadband,
+    compute_phase97_hyperconvex_rank_modulation,
+    compute_phase97_rank_modulation,
+    compute_phase97_rank_warping,
     compute_phase98_coupling,
+    compute_phase98_deadband,
+    compute_phase98_hyperconvex_rank_modulation,
+    compute_phase98_rank_modulation,
+    compute_phase98_rank_warping,
     compute_phase99_coupling,
+    compute_phase99_deadband,
+    compute_phase99_hyperconvex_rank_modulation,
+    compute_phase99_rank_modulation,
+    compute_phase99_rank_warping,
     compute_quantum_geometric_langlands_monster_whittaker_coupler_phase100,
     compute_quantum_geometric_langlands_monster_whittaker_coupler_phase101,
     compute_quantum_geometric_langlands_monster_whittaker_coupler_phase102,
     compute_quantum_geometric_langlands_monster_whittaker_coupler_phase103,
     compute_quantum_geometric_langlands_monster_whittaker_coupler_phase99,
-    f_out_101 as f_out_101,
-    f_out_102 as f_out_102,
-    f_out_103 as f_out_103,
-    feri_v101 as feri_v101,
-    feri_v102 as feri_v102,
-    feri_v103 as feri_v103,
+    decacosidodecagonal_deadband,
+    decacosidodecagonal_hyperbolic_deadband,
+    dodecatetracontasagonal_deadband,
+    dodecatetracontasagonal_hyperbolic_deadband,
+    enneacontadigonal_deadband,
+    enneacontadigonal_hyperbolic_deadband,
+    enneacosidodecagonal_deadband,
+    enneacosidodecagonal_hyperbolic_deadband,
+    f_out_100,
+    f_out_101,
+    f_out_102,
+    f_out_103,
+    f_out_96,
+    f_out_97,
+    f_out_98,
+    f_out_99,
+    feri_v100,
+    feri_v101,
+    feri_v102,
+    feri_v103,
+    feri_v96,
+    feri_v97,
+    feri_v98,
+    feri_v99,
+    get_gamma_top_phase100,
+    get_gamma_top_phase101,
+    get_gamma_top_phase102,
+    get_gamma_top_phase103,
+    get_gamma_top_phase97,
+    get_gamma_top_phase98,
+    get_gamma_top_phase99,
+    get_gamma_top_v100,
+    get_gamma_top_v101,
+    get_gamma_top_v102,
+    get_gamma_top_v103,
+    get_gamma_top_v97,
+    get_gamma_top_v98,
+    get_gamma_top_v99,
+    get_phase100_gamma_top,
+    get_phase101_gamma_top,
+    get_phase102_gamma_top,
+    get_phase103_gamma_top,
+    get_phase97_gamma_top,
+    get_phase98_gamma_top,
+    get_phase99_gamma_top,
+    get_regime_adaptive_gamma_top_phase100,
+    get_regime_adaptive_gamma_top_phase101,
+    get_regime_adaptive_gamma_top_phase102,
+    get_regime_adaptive_gamma_top_phase103,
+    get_regime_adaptive_gamma_top_phase97,
+    get_regime_adaptive_gamma_top_phase98,
+    get_regime_adaptive_gamma_top_phase99,
+    get_regime_adaptive_gamma_top_v100,
+    get_regime_adaptive_gamma_top_v101,
+    get_regime_adaptive_gamma_top_v102,
+    get_regime_adaptive_gamma_top_v103,
+    get_regime_adaptive_gamma_top_v49,
+    get_regime_adaptive_gamma_top_v50,
+    get_regime_adaptive_gamma_top_v51,
+    get_regime_adaptive_gamma_top_v52,
+    get_regime_adaptive_gamma_top_v53,
+    get_regime_adaptive_gamma_top_v54,
+    get_regime_adaptive_gamma_top_v55,
+    get_regime_adaptive_gamma_top_v56,
+    get_regime_adaptive_gamma_top_v57,
+    get_regime_adaptive_gamma_top_v58,
+    get_regime_adaptive_gamma_top_v59,
+    get_regime_adaptive_gamma_top_v60,
+    get_regime_adaptive_gamma_top_v61,
+    get_regime_adaptive_gamma_top_v62,
+    get_regime_adaptive_gamma_top_v63,
+    get_regime_adaptive_gamma_top_v64,
+    get_regime_adaptive_gamma_top_v65,
+    get_regime_adaptive_gamma_top_v66,
+    get_regime_adaptive_gamma_top_v67,
+    get_regime_adaptive_gamma_top_v68,
+    get_regime_adaptive_gamma_top_v69,
+    get_regime_adaptive_gamma_top_v70,
+    get_regime_adaptive_gamma_top_v71,
+    get_regime_adaptive_gamma_top_v72,
+    get_regime_adaptive_gamma_top_v73,
+    get_regime_adaptive_gamma_top_v74,
+    get_regime_adaptive_gamma_top_v75,
+    get_regime_adaptive_gamma_top_v76,
+    get_regime_adaptive_gamma_top_v77,
+    get_regime_adaptive_gamma_top_v78,
+    get_regime_adaptive_gamma_top_v79,
+    get_regime_adaptive_gamma_top_v80,
+    get_regime_adaptive_gamma_top_v81,
+    get_regime_adaptive_gamma_top_v82,
+    get_regime_adaptive_gamma_top_v83,
+    get_regime_adaptive_gamma_top_v84,
+    get_regime_adaptive_gamma_top_v85,
+    get_regime_adaptive_gamma_top_v86,
+    get_regime_adaptive_gamma_top_v87,
+    get_regime_adaptive_gamma_top_v88,
+    get_regime_adaptive_gamma_top_v89,
+    get_regime_adaptive_gamma_top_v90,
+    get_regime_adaptive_gamma_top_v91,
+    get_regime_adaptive_gamma_top_v92,
+    get_regime_adaptive_gamma_top_v93,
+    get_regime_adaptive_gamma_top_v94,
+    get_regime_adaptive_gamma_top_v95,
+    get_regime_adaptive_gamma_top_v96,
+    get_regime_adaptive_gamma_top_v97,
+    get_regime_adaptive_gamma_top_v98,
+    get_regime_adaptive_gamma_top_v99,
+    hendecacosidodecagonal_deadband,
+    hendecacosidodecagonal_hyperbolic_deadband,
+    heptacosidodecagonal_deadband,
+    heptacosidodecagonal_hyperbolic_deadband,
+    hexacosagonal_deadband,
+    hexacosagonal_hyperbolic_deadband,
+    hexacosiahexadecadic_deadband,
+    hexacosiahexadecadic_hyperbolic_deadband,
+    hexacosiaoctagonal_deadband,
+    hexacosiaoctagonal_hyperbolic_deadband,
+    hexacosiatetravigesimal_deadband,
+    hexacosiatetravigesimal_hyperbolic_deadband,
+    hexacosiatriacontadigonal_deadband,
+    hexacosiatriacontadigonal_hyperbolic_deadband,
+    hexacosidodecagonal_deadband,
+    hexacosidodecagonal_hyperbolic_deadband,
     logger,
+    nonacontadigonal_deadband,
+    nonacontadigonal_hyperbolic_deadband,
+    octacontahexagonal_deadband,
+    octacontahexagonal_hyperbolic_deadband,
+    octacontatetragonal_deadband,
+    octacontatetragonal_hyperbolic_deadband,
+    octacosidodecagonal_deadband,
+    octacosidodecagonal_hyperbolic_deadband,
+    pentacontahexagonal_deadband,
+    pentacontahexagonal_hyperbolic_deadband,
+    pentacosiatetragonal_deadband,
+    pentacosiatetragonal_hyperbolic_deadband,
+    pentacosidodecagonal_deadband,
+    pentacosidodecagonal_hyperbolic_deadband,
+    phase100_deadband,
+    phase100_gamma_top,
+    phase100_hyperconvex_rank_modulation,
+    phase100_rank_modulation,
+    phase101_deadband,
+    phase101_gamma_top,
+    phase101_hyperconvex_rank_modulation,
+    phase101_rank_modulation,
+    phase102_deadband,
+    phase102_gamma_top,
+    phase102_hyperconvex_rank_modulation,
+    phase102_rank_modulation,
+    phase103_deadband,
+    phase103_gamma_top,
+    phase103_hyperconvex_rank_modulation,
+    phase103_rank_modulation,
+    phase48_deadband,
+    phase49_deadband,
+    phase50_deadband,
+    phase50_rank_modulation,
+    phase51_deadband,
+    phase51_rank_modulation,
+    phase52_deadband,
+    phase52_hyperconvex_rank_modulation,
+    phase52_rank_modulation,
+    phase53_deadband,
+    phase53_hyperconvex_rank_modulation,
+    phase53_rank_modulation,
+    phase54_deadband,
+    phase54_hyperconvex_rank_modulation,
+    phase54_rank_modulation,
+    phase55_deadband,
+    phase55_hyperconvex_rank_modulation,
+    phase55_rank_modulation,
+    phase56_deadband,
+    phase56_hyperconvex_rank_modulation,
+    phase56_rank_modulation,
+    phase57_deadband,
+    phase57_hyperconvex_rank_modulation,
+    phase57_rank_modulation,
+    phase58_deadband,
+    phase58_hyperconvex_rank_modulation,
+    phase58_rank_modulation,
+    phase59_deadband,
+    phase59_hyperconvex_rank_modulation,
+    phase59_rank_modulation,
+    phase60_deadband,
+    phase60_hyperconvex_rank_modulation,
+    phase60_rank_modulation,
+    phase61_deadband,
+    phase61_hyperconvex_rank_modulation,
+    phase61_rank_modulation,
+    phase62_deadband,
+    phase62_hyperconvex_rank_modulation,
+    phase62_rank_modulation,
+    phase63_deadband,
+    phase63_hyperconvex_rank_modulation,
+    phase63_rank_modulation,
+    phase64_deadband,
+    phase64_hyperconvex_rank_modulation,
+    phase64_rank_modulation,
+    phase65_deadband,
+    phase65_hyperconvex_rank_modulation,
+    phase65_rank_modulation,
+    phase66_deadband,
+    phase66_hyperconvex_rank_modulation,
+    phase66_rank_modulation,
+    phase67_deadband,
+    phase67_hyperconvex_rank_modulation,
+    phase67_rank_modulation,
+    phase68_deadband,
+    phase68_hyperconvex_rank_modulation,
+    phase68_rank_modulation,
+    phase69_deadband,
+    phase69_hyperconvex_rank_modulation,
+    phase69_rank_modulation,
+    phase70_deadband,
+    phase70_hyperconvex_rank_modulation,
+    phase70_rank_modulation,
+    phase71_deadband,
+    phase71_hyperconvex_rank_modulation,
+    phase71_rank_modulation,
+    phase72_deadband,
+    phase72_hyperconvex_rank_modulation,
+    phase72_rank_modulation,
+    phase73_deadband,
+    phase73_hyperconvex_rank_modulation,
+    phase73_rank_modulation,
+    phase74_deadband,
+    phase74_hyperconvex_rank_modulation,
+    phase74_rank_modulation,
+    phase75_deadband,
+    phase75_hyperconvex_rank_modulation,
+    phase75_rank_modulation,
+    phase76_deadband,
+    phase76_hyperconvex_rank_modulation,
+    phase76_rank_modulation,
+    phase77_deadband,
+    phase77_hyperconvex_rank_modulation,
+    phase77_rank_modulation,
+    phase78_deadband,
+    phase78_hyperconvex_rank_modulation,
+    phase78_rank_modulation,
+    phase79_deadband,
+    phase79_hyperconvex_rank_modulation,
+    phase79_rank_modulation,
+    phase80_deadband,
+    phase80_hyperconvex_rank_modulation,
+    phase80_rank_modulation,
+    phase81_deadband,
+    phase81_hyperconvex_rank_modulation,
+    phase81_rank_modulation,
+    phase82_deadband,
+    phase82_hyperconvex_rank_modulation,
+    phase82_rank_modulation,
+    phase83_deadband,
+    phase83_hyperconvex_rank_modulation,
+    phase83_rank_modulation,
+    phase84_deadband,
+    phase84_hyperconvex_rank_modulation,
+    phase84_rank_modulation,
+    phase85_deadband,
+    phase85_hyperconvex_rank_modulation,
+    phase85_rank_modulation,
+    phase86_deadband,
+    phase86_hyperconvex_rank_modulation,
+    phase86_rank_modulation,
+    phase87_deadband,
+    phase87_hyperconvex_rank_modulation,
+    phase87_rank_modulation,
+    phase88_deadband,
+    phase88_hyperconvex_rank_modulation,
+    phase88_rank_modulation,
+    phase89_deadband,
+    phase89_hyperconvex_rank_modulation,
+    phase89_rank_modulation,
+    phase90_deadband,
+    phase90_hyperconvex_rank_modulation,
+    phase90_rank_modulation,
+    phase91_deadband,
+    phase91_hyperconvex_rank_modulation,
+    phase91_rank_modulation,
+    phase92_deadband,
+    phase92_hyperconvex_rank_modulation,
+    phase92_rank_modulation,
+    phase93_deadband,
+    phase93_hyperconvex_rank_modulation,
+    phase93_rank_modulation,
+    phase94_deadband,
+    phase94_hyperconvex_rank_modulation,
+    phase94_rank_modulation,
+    phase95_deadband,
+    phase95_hyperconvex_rank_modulation,
+    phase95_rank_modulation,
+    phase96_deadband,
+    phase96_hyperconvex_rank_modulation,
+    phase96_rank_modulation,
+    phase97_deadband,
+    phase97_gamma_top,
+    phase97_hyperconvex_rank_modulation,
+    phase97_rank_modulation,
+    phase98_deadband,
+    phase98_gamma_top,
+    phase98_hyperconvex_rank_modulation,
+    phase98_rank_modulation,
+    phase99_deadband,
+    phase99_gamma_top,
+    phase99_hyperconvex_rank_modulation,
+    phase99_rank_modulation,
+    regime_adaptive_gamma_top_v100,
+    regime_adaptive_gamma_top_v101,
+    regime_adaptive_gamma_top_v102,
+    regime_adaptive_gamma_top_v103,
+    regime_adaptive_gamma_top_v97,
+    regime_adaptive_gamma_top_v98,
+    regime_adaptive_gamma_top_v99,
+    sexcentagonal_deadband,
+    sexcentagonal_hyperbolic_deadband,
+    sexcentennial_deadband,
+    sexcentennial_hyperbolic_deadband,
+    sexcentoduotrigesimal_deadband,
+    sexcentoduotrigesimal_hyperbolic_deadband,
+    sexcentooctagonal_deadband,
+    sexcentooctagonal_hyperbolic_deadband,
+    sexcentosextennial_deadband,
+    sexcentosextennial_hyperbolic_deadband,
+    sexcentotetravigesimal_deadband,
+    sexcentotetravigesimal_hyperbolic_deadband,
+    suppress_factor_noise_hyperbolic_v100,
+    suppress_factor_noise_hyperbolic_v101,
+    suppress_factor_noise_hyperbolic_v102,
+    suppress_factor_noise_hyperbolic_v103,
+    suppress_factor_noise_hyperbolic_v75,
+    suppress_factor_noise_hyperbolic_v76,
+    suppress_factor_noise_hyperbolic_v77,
+    suppress_factor_noise_hyperbolic_v78,
+    suppress_factor_noise_hyperbolic_v79,
+    suppress_factor_noise_hyperbolic_v80,
+    suppress_factor_noise_hyperbolic_v81,
+    suppress_factor_noise_hyperbolic_v82,
+    suppress_factor_noise_hyperbolic_v83,
+    suppress_factor_noise_hyperbolic_v84,
+    suppress_factor_noise_hyperbolic_v85,
+    suppress_factor_noise_hyperbolic_v86,
+    suppress_factor_noise_hyperbolic_v87,
+    suppress_factor_noise_hyperbolic_v88,
+    suppress_factor_noise_hyperbolic_v89,
+    suppress_factor_noise_hyperbolic_v90,
+    suppress_factor_noise_hyperbolic_v91,
+    suppress_factor_noise_hyperbolic_v92,
+    suppress_factor_noise_hyperbolic_v93,
+    suppress_factor_noise_hyperbolic_v94,
+    suppress_factor_noise_hyperbolic_v95,
+    suppress_factor_noise_hyperbolic_v96,
+    suppress_factor_noise_hyperbolic_v97,
+    suppress_factor_noise_hyperbolic_v98,
+    suppress_factor_noise_hyperbolic_v99,
+    tetracosiagonal_deadband,
+    tetracosiagonal_hyperbolic_deadband,
+    tetracosiaheptacontadual_deadband,
+    tetracosiaheptacontadual_hyperbolic_deadband,
+    tetracosiahexacontatetragonal_deadband,
+    tetracosiahexacontatetragonal_hyperbolic_deadband,
+    tetracosianonacontahexagonal_deadband,
+    tetracosianonacontahexagonal_hyperbolic_deadband,
+    tetracosiaoctacontagonal_deadband,
+    tetracosiaoctacontagonal_hyperbolic_deadband,
+    tetracosiaoctacontaoctagonal_deadband,
+    tetracosiaoctacontaoctagonal_hyperbolic_deadband,
+    tetracosiapentacontagonal_deadband,
+    tetracosiapentacontagonal_hyperbolic_deadband,
+    tetracosiapentacontahexagonal_deadband,
+    tetracosiapentacontahexagonal_hyperbolic_deadband,
+    tetracosiatetracontagonal_deadband,
+    tetracosiatetracontagonal_hyperbolic_deadband,
+    tetracosiatetracontaoctagonal_deadband,
+    tetracosiatetracontaoctagonal_hyperbolic_deadband,
+    tetracosiatriacontadigonal_deadband,
+    tetracosiatriacontadigonal_hyperbolic_deadband,
+    tetracosiatriacontagonal_deadband,
+    tetracosiatriacontagonal_hyperbolic_deadband,
+    tetracosicositetragonal_deadband,
+    tetracosicositetragonal_hyperbolic_deadband,
+    tetracosihexadecagonal_deadband,
+    tetracosihexadecagonal_hyperbolic_deadband,
+    tetracosioctagonal_deadband,
+    tetracosioctagonal_hyperbolic_deadband,
+    tetracositessaracontagonal_deadband,
+    tetracositessaracontagonal_hyperbolic_deadband,
+    tricentahexacontaoctagonal_deadband,
+    tricentahexacontaoctagonal_hyperbolic_deadband,
+    tricentanonacontaditagonal_deadband,
+    tricentanonacontaditagonal_hyperbolic_deadband,
+    tricentaoctacontatetragonal_deadband,
+    tricentaoctacontatetragonal_hyperbolic_deadband,
+    tricentaseptacontahexagonal_deadband,
+    tricentaseptacontahexagonal_hyperbolic_deadband,
+    undecacosidodecagonal_deadband,
+    undecacosidodecagonal_hyperbolic_deadband,
 )
-from .factor_suppression import (
-    compute_phase88_hyperconvex_rank_modulation as compute_phase88_hyperconvex_rank_modulation,
-    compute_phase97_hyperconvex_rank_modulation as compute_phase97_hyperconvex_rank_modulation,
-)
-
-
-
-
-# =========================================================================
-# PHASE 43: QUANTUM LANGLANDS & AFFINE W-ALGEBRA CHIRAL OPER HOMOLOGY
-# =========================================================================
-
-def apply_centapentacontaduogonal_hyperbolic_deadband(
-    scores_centered: Union[pd.Series, np.ndarray, float],
-    delta_noise: float = 0.035,
-    delta_neg: Optional[float] = None,
-    alpha_pos: float = 152.0,
-    alpha_neg: Optional[float] = None,
-    regime: Optional[Union[str, int]] = None
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 43 (R1, Feature F192.2): Asymmetric Centapentacontaduo-gonal (152th-Order) Hyperbolic Noise Deadband:
-        z_denoised = z * tanh((|z| / delta_eff(z))^152)
-    With centapentacontaduogonal exponent (alpha = 152.0) and delta_noise = 0.035, suppresses near-zero
-    noise (|z| <= 0.0004) reducing noise leakage down to < 10^-84 (< 10^-152), while transmitting 100.000%
-    of high conviction signals (|z| >= 0.150) with strict rank monotonicity (Spearman rho == 1.0000).
-    """
-    is_scalar = np.isscalar(scores_centered)
-    if is_scalar:
-        arr_in = np.array([scores_centered], dtype=np.float64)
-    else:
-        arr_in = scores_centered
-
-    res = apply_quintic_hyperbolic_deadband(
-        scores_centered=arr_in,
-        delta_noise=delta_noise,
-        delta_neg=delta_neg,
-        alpha_pos=alpha_pos,
-        alpha_neg=alpha_neg,
-        regime=regime
-    )
-    if is_scalar:
-        return float(res[0])
-    return res
-
-
-# Register into factor_suppression module dynamically
-try:
-    from . import factor_suppression as _fs_module
-    if not hasattr(_fs_module, 'apply_centapentacontaduogonal_hyperbolic_deadband'):
-        setattr(_fs_module, 'apply_centapentacontaduogonal_hyperbolic_deadband', apply_centapentacontaduogonal_hyperbolic_deadband)
-except Exception:
-    pass
-
-
-def compute_phase43_hyperconvex_rank_modulation(
-    ranks: Union[pd.Series, np.ndarray, float],
-    gamma_top: float = 1.0,
-    z_denoised: Optional[Union[pd.Series, np.ndarray, float]] = None
-) -> Union[pd.Series, np.ndarray, float]:
-    """
-    Phase 43 (R1, Feature F192.1): 38th-Order Ultra-Convex Rank Modulation:
-        g_v43(r) = 0.50 + 1.52 * r * exp(gamma_top * r^38) (for z_denoised >= 0)
-        g_neg(r) = 1.35 - 1.00 * r (for z_denoised < 0)
-    Concentrates conviction into top 0.000000000000000000000000000001% alpha names while remaining flat
-    across the bottom 70% of distribution.
-    """
-    is_scalar = np.isscalar(ranks)
-    r = np.asarray(ranks, dtype=np.float64)
-    r_clipped = np.clip(r, 0.0, 1.0)
-    pos_mult = 0.50 + 1.52 * r_clipped * np.exp(float(gamma_top) * np.power(r_clipped, 38.0))
-    if z_denoised is not None:
-        z = np.asarray(z_denoised, dtype=np.float64)
-        mult = np.where(z >= 0.0, pos_mult, 1.35 - 1.00 * r_clipped)
-    else:
-        mult = pos_mult
-
-    if is_scalar:
-        return float(mult.item() if hasattr(mult, 'item') else mult)
-    if isinstance(ranks, pd.Series):
-        return pd.Series(mult, index=ranks.index)
-    return mult
-
-compute_phase43_rank_warping = compute_phase43_hyperconvex_rank_modulation
-compute_phase43_deadband = apply_centapentacontaduogonal_hyperbolic_deadband
-apply_phase43_deadband = apply_centapentacontaduogonal_hyperbolic_deadband
-apply_centapentaconta_hyperbolic_deadband = apply_centapentacontaduogonal_hyperbolic_deadband
-apply_centapentacontaduogonal_deadband = apply_centapentacontaduogonal_hyperbolic_deadband
-apply_centapentacontaduo_hyperbolic_deadband = apply_centapentacontaduogonal_hyperbolic_deadband
-
-
-
-# Import historical couplers (Phases 1-43) for backward compatibility
 
 
 def compute_entropy_softmax_weights(
@@ -7670,47 +2090,10 @@ def compute_entropy_softmax_weights(
     return result
 
 
-class EnsembleScoringEngine:
+class EnsembleScoringEngine(_EnsemblePhaseCompatMixin, _EnsembleSynergyMixin):
 
-    # Declarative specification for factor strategies (strategies 9-44) consolidation
-    FACTOR_CONSOLIDATION_SPECS = [
-        ('rim_valuation', 'rim_df', 'rim_score', ['rim_score'], []),
-        ('event_driven', 'event_df', 'event_score', ['event_score'], []),
-        ('mq_factor', 'mq_df', 'mq_score', ['mq_score'], []),
-        ('iv_skew', 'iv_skew_df', 'iv_skew_score', ['iv_skew_score'], []),
-        ('order_flow', 'order_flow_df', 'order_flow_score', ['order_flow_score'], []),
-        ('short_term_reversal', 'reversal_df', 'reversal_score', ['reversal_score'], []),
-        ('arm_factor', 'arm_df', 'arm_score', ['arm_score'], []),
-        ('card_factor', 'card_df', 'card_score', ['card_score'], []),
-        ('latr_factor', 'latr_df', 'latr_score', ['latr_score'], []),
-        ('inst_foreign_sector', 'inst_foreign_sector_df', 'inst_foreign_sector_score', ['inst_foreign_sector_score'], []),
-        ('supply_chain', 'supply_chain_df', 'supply_chain_score', ['supply_chain_score'], []),
-        ('sentiment', 'sentiment_df', 'sentiment_score', ['sentiment_score'], []),
-        ('factor_neutralized', 'factor_neutralized_df', 'factor_neutralized_score', ['factor_neutralized_score', 'neutralized_score'], []),
-        ('vol_target', 'vol_target_df', 'vol_target_score', ['vol_target_score'], []),
-        ('microstructure', 'microstructure_df', 'microstructure_score', ['microstructure_score'], []),
-        ('accruals_quality', 'accruals_quality_df', 'accruals_quality_score', ['accruals_quality_score'], []),
-        ('short_squeeze', 'short_squeeze_df', 'short_squeeze_score', ['short_squeeze_score'], []),
-        ('valueup_catalyst', 'valueup_catalyst_df', 'valueup_catalyst_score', ['valueup_catalyst_score'], []),
-        ('trend_efficiency', 'trend_efficiency_df', 'trend_efficiency_score', ['trend_efficiency_score'], []),
-        ('gamma_squeeze', 'gamma_squeeze_df', 'gamma_squeeze_score', ['gamma_squeeze_score'], []),
-        ('insider_buying', 'insider_buying_df', 'insider_buying_score', ['insider_buying_score'], []),
-        ('darkpool', 'darkpool_df', 'darkpool_score', ['darkpool_score'], []),
-        ('earnings_tone_drift', 'earnings_tone_drift_df', 'earnings_tone_drift_score', ['earnings_tone_drift_score'], []),
-        ('cross_asset_spillover', 'cross_asset_spillover_df', 'cross_asset_spillover_score', ['cross_asset_spillover_score', 'cross_asset_score'], []),
-        ('supply_chain_gnn', 'supply_chain_gnn_df', 'supply_chain_gnn_score', ['supply_chain_gnn_score'], []),
-        ('range_expansion_breakout', 'range_expansion_df', 'range_expansion_score', ['range_expansion_score', 'range_expansion_breakout_score', 'breakout_score'], ['range_expansion_breakout_df']),
-        ('dual_correction', 'dual_correction_df', 'dual_correction_score', ['dual_correction_score', 'correction_score'], []),
-        ('index_rebalance', 'index_rebalance_df', 'index_rebalance_score', ['index_rebalance_score', 'rebalance_score'], []),
-        ('overnight_gap_reversal', 'overnight_gap_df', 'overnight_gap_score', ['overnight_gap_score', 'gap_score'], ['overnight_gap_reversal_df']),
-        ('cross_market_micro_momentum', 'cross_market_micro_momentum_df', 'cross_market_micro_mom_score', ['cross_market_micro_mom_score', 'micro_mom_score'], ['cross_market_micro_mom_df']),
-        ('stealth_accumulation', 'stealth_accumulation_df', 'stealth_accumulation_score', ['stealth_accumulation_score'], ['stealth_accumulation_df']),
-        ('vpin_toxicity', 'vpin_toxicity_df', 'vpin_toxicity_score', ['vpin_toxicity_score'], ['vpin_toxicity_df']),
-        ('macro_stress_spillover', 'macro_stress_spillover_df', 'macro_stress_spillover_score', ['macro_stress_spillover_score'], ['macro_stress_spillover_df']),
-        ('sue_sur_decay', 'sue_sur_decay_df', 'sue_sur_decay_score', ['sue_sur_decay_score'], ['sue_sur_decay_df']),
-        ('sentiment_divergence', 'sentiment_divergence_df', 'sentiment_divergence_score', ['sentiment_divergence_score'], ['sentiment_divergence_df']),
-        ('fcf_velocity', 'fcf_velocity_df', 'fcf_velocity_score', ['fcf_velocity_score'], ['fcf_velocity_df']),
-    ]
+    # Declarative specification for factor strategies (strategies 9-44) from SSOT StrategyCatalog
+    FACTOR_CONSOLIDATION_SPECS = get_factor_consolidation_specs()
 
     @staticmethod
     def _consolidate_factor_df(
@@ -7749,26 +2132,8 @@ class EnsembleScoringEngine:
     """
     compute_entropy_softmax_weights = staticmethod(compute_entropy_softmax_weights)
 
-    # 3-Tier Multi-Horizon Alpha Signal Decomposition (Slow: 1M~1Y, Medium: 5D~20D, Fast: 1D~3D)
-    ALPHA_HORIZON_TIERS = {
-        'slow': [
-            'regression', 'rim_valuation', 'factor_neutralized', 'valueup_catalyst',
-            'accruals_quality', 'mq_factor', 'arm_factor', 'card_factor', 'latr_factor',
-            'vol_target', 'iv_skew', 'earnings_tone_drift', 'sue_sur_decay', 'fcf_velocity',
-        ],
-        'medium': [
-            'vcp_rule', 'vcp_ml', 'surge', 'lead_lag', 'stat_arb', 'sector_rotation',
-            'lstm', 'sentiment', 'inst_foreign_sector', 'supply_chain',
-            'gamma_squeeze', 'short_squeeze', 'insider_buying', 'trend_efficiency', 'event_driven',
-            'cross_asset_spillover', 'supply_chain_gnn', 'dual_correction', 'index_rebalance',
-            'stealth_accumulation', 'sentiment_divergence',
-        ],
-        'fast': [
-            'microstructure', 'order_flow', 'short_term_reversal', 'darkpool',
-            'range_expansion_breakout', 'overnight_gap_reversal', 'cross_market_micro_momentum',
-            'vpin_toxicity', 'macro_stress_spillover',
-        ],
-    }
+    # 3-Tier Multi-Horizon Alpha Signal Decomposition (derived from SSOT StrategyCatalog)
+    ALPHA_HORIZON_TIERS = get_alpha_horizon_tiers()
     TIER_WEIGHTS = {'slow': 0.50, 'medium': 0.35, 'fast': 0.15}
     DEFAULT_ORDER_SIZE_KRX: float = 10_000_000.0
     DEFAULT_ORDER_SIZE_SP500: float = 5_000.0
@@ -12746,8 +7111,8 @@ class EnsembleScoringEngine:
 
         if not top_candidates.empty:
             try:
-                from ..risk.portfolio_optimizer import PortfolioOptimizer
-                optimizer = PortfolioOptimizer(default_max_weight=0.20, default_max_sector_weight=0.35)
+                from src.core.portfolio_math import PortfolioMathHelper
+                optimizer = PortfolioMathHelper(default_max_weight=0.20, default_max_sector_weight=0.35)
 
                 top_syms = top_candidates['symbol'].tolist()
                 returns_matrix_df: Optional[pd.DataFrame] = None
@@ -12888,91 +7253,13 @@ class EnsembleScoringEngine:
     # OBJECTIVE 12: MULTI-HORIZON DECAY FILTERING & NON-LINEAR META-LEARNING
     # =========================================================================
 
-    STRATEGY_HALF_LIVES: Dict[str, float] = {
-        "microstructure": 0.5,
-        "hft": 0.5,
-        "darkpool": 0.5,
-        "darkpool_hft": 0.5,
-        "short_term_reversal": 1.5,
-        "order_flow": 2.0,
-        "gamma_squeeze": 2.0,
-        "iv_skew": 2.5,
-        "lead_lag": 5.0,
-        "event_driven": 5.0,
-        "surge": 5.0,
-        "supply_chain": 7.0,
-        "vcp_ml": 8.0,
-        "vcp_pattern": 8.0,
-        "vcp_rule": 8.0,
-        "stat_arb": 10.0,
-        "sector_rotation": 10.0,
-        "sentiment": 10.0,
-        "card_factor": 12.0,
-        "arm_factor": 15.0,
-        "short_squeeze": 15.0,
-        "insider_buying": 15.0,
-        "inst_foreign_sector": 20.0,
-        "index_rebalance": 15.0,
-        "regression": 20.0,
-        "lstm": 20.0,
-        "mq_factor": 20.0,
-        "factor_neutralized": 25.0,
-        "latr_factor": 30.0,
-        "trend_efficiency": 30.0,
-        "vol_target": 30.0,
-        "rim_valuation": 45.0,
-        "accruals_quality": 45.0,
-        "value_up": 60.0,
-        "valueup_catalyst": 60.0,
-        "tone_drift": 60.0,
-        "earnings_tone_drift": 60.0,
-        "cross_asset_spillover": 5.0,
-        "cross_asset": 5.0,
-        "supply_chain_gnn": 7.0,
-        "range_expansion_breakout": 1.5,
-        "range_expansion": 1.5,
-        "intraday_breakout": 1.5,
-        "dual_correction": 4.0,
-        "overnight_gap_reversal": 0.5,
-        "overnight_gap": 0.5,
-    }
+    STRATEGY_HALF_LIVES: Dict[str, float] = dict(_CATALOG_HALF_LIVES)
 
     # Phase 6 Ergodic Stationary Distribution across 7 Market Regimes
-    PI_STATIONARY = {
-        'BULL_LOW_VOL': 0.20,
-        'BULL_HIGH_VOL': 0.15,
-        'SIDEWAYS_LOW_VOL': 0.25,
-        'SIDEWAYS_HIGH_VOL': 0.15,
-        'BEAR_LOW_VOL': 0.12,
-        'BEAR_HIGH_VOL': 0.08,
-        'CRISIS': 0.05
-    }
+    PI_STATIONARY = dict(_CATALOG_PI_STATIONARY)
 
     # Phase 6 4-Tier Strategy-Class Half-Life Elasticity (F42.1)
-    STRATEGY_ELASTICITY_CLASSES = {
-        # Class A: Ultra-Fast Microstructure & High-Turnover Signals (nu = 1.30)
-        'order_flow': 1.30, 'microstructure': 1.30, 'darkpool': 1.30, 'darkpool_hft': 1.30,
-        'overnight_gap': 1.30, 'overnight_gap_reversal': 1.30, 'stat_arb': 1.30, 'iv_skew': 1.30,
-        'surge': 1.30, 'gamma_squeeze': 1.30, 'short_term_reversal': 1.30, 'hft': 1.30,
-
-        # Class B: Medium-Fast Momentum & Trend Breakout Signals (nu = 1.00)
-        'vcp_ml': 1.00, 'vcp_rule': 1.00, 'vcp': 1.00, 'vcp_patterns': 1.00,
-        'trend_efficiency': 1.00, 'sector_rotation': 1.00, 'sector': 1.00,
-        'range_expansion': 1.00, 'range_expansion_breakout': 1.00, 'mq_factor': 1.00,
-        'short_squeeze': 1.00, 'lead_lag': 1.00, 'supply_chain': 1.00,
-
-        # Class C: Tactical Catalysts & Macro Flow Networks (nu = 0.75)
-        'event_driven': 0.75, 'event': 0.75, 'sentiment': 0.75, 'dual_correction': 0.75,
-        'index_rebalance': 0.75, 'index_rebalance_structural_flow': 0.75,
-        'insider_buying': 0.75, 'earnings_tone_drift': 0.75, 'tone_drift': 0.75,
-        'card_factor': 0.75, 'latr_factor': 0.75, 'cross_asset_spillover': 0.75,
-        'supply_chain_gnn': 0.75, 'inst_foreign_sector': 0.75,
-
-        # Class D: Slow Accounting Fundamentals & Structural Risk Parity (nu = 0.40)
-        'rim_valuation': 0.40, 'rim': 0.40, 'valueup_catalyst': 0.40, 'value_up': 0.40,
-        'accruals_quality': 0.40, 'arm_factor': 0.40, 'factor_neutralized': 0.40,
-        'vol_target': 0.40, 'regression': 0.40, 'lstm': 0.40
-    }
+    STRATEGY_ELASTICITY_CLASSES = dict(_CATALOG_ELASTICITY_CLASSES)
 
     @classmethod
     def _compute_single_regime_half_lives(
@@ -12980,54 +7267,11 @@ class EnsembleScoringEngine:
         regime: Union[int, str] = 'SIDEWAYS_LOW_VOL'
     ) -> Dict[str, float]:
         """Helper to compute deterministic half-lives for a single discrete regime."""
-        reg_str = str(regime).upper()
-        if 'CRISIS' in reg_str:
-            kappa_regime = 0.30
-        elif 'BEAR_HIGH_VOL' in reg_str or ('BEAR' in reg_str and 'HIGH_VOL' in reg_str):
-            kappa_regime = 0.50
-        elif 'SIDEWAYS_HIGH_VOL' in reg_str:
-            kappa_regime = 0.70
-        elif 'BULL_HIGH_VOL' in reg_str:
-            kappa_regime = 0.75
-        elif 'BEAR_LOW_VOL' in reg_str or 'BEAR' in reg_str:
-            kappa_regime = 0.85
-        elif 'BULL_LOW_VOL' in reg_str or 'BULL' in reg_str:
-            kappa_regime = 1.30
-        else:
-            kappa_regime = 1.00
-
-        fast_strats = {
-            'microstructure', 'hft', 'darkpool', 'darkpool_hft',
-            'short_term_reversal', 'order_flow', 'range_expansion_breakout',
-            'range_expansion', 'intraday_breakout', 'overnight_gap_reversal', 'overnight_gap'
-        }
-        slow_strats = {
-            'rim_valuation', 'accruals_quality', 'value_up', 'valueup_catalyst',
-            'tone_drift', 'earnings_tone_drift', 'latr_factor', 'mq_factor',
-            'vol_target', 'factor_neutralized', 'arm_factor', 'regression'
-        }
-
-        adaptive_half_lives = {}
-        for strat, base_tau in cls.STRATEGY_HALF_LIVES.items():
-            if strat in fast_strats:
-                kappa_tier = min(1.0, float(np.power(kappa_regime, 1.2)))
-            elif strat in slow_strats:
-                kappa_tier = max(0.60, float(np.sqrt(kappa_regime)))
-            else:
-                kappa_tier = 1.00
-
-            tau_scaled = float(base_tau * kappa_regime * kappa_tier)
-
-            # Strategy-Class Asymmetric Momentum Decay by Regime
-            if strat in cls.TREND_STRATEGIES:
-                if 'SIDEWAYS' in reg_str:
-                    tau_scaled *= 0.50
-                elif 'BULL' in reg_str:
-                    tau_scaled *= 1.35
-
-            adaptive_half_lives[strat] = max(0.10, round(tau_scaled, 2))
-
-        return adaptive_half_lives
+        return compute_single_regime_alpha_half_lives(
+            regime=regime,
+            base_half_lives=cls.STRATEGY_HALF_LIVES,
+            trend_strategies=cls.TREND_STRATEGIES,
+        )
 
     @classmethod
     def get_regime_adaptive_half_lives(
@@ -13039,111 +7283,19 @@ class EnsembleScoringEngine:
         version: int = 6,
         **kwargs
     ) -> Dict[str, float]:
-        """
-        Feature F36.1 & F42.1: Computes Probabilistic Regime Half-Life Expectation with
-        Shannon Transition Entropy Factor, Total Variation Jump Penalty, and
-        Ergodic Stationary Distribution Divergence D_KL(pi || pi_infty), scaled by
-        4-Tier Strategy-Class Elasticity (nu_A = 1.30 to nu_D = 0.40):
-        tau_k^*(pi) = max(0.10, round(sum_m pi_m tau_k(R_m) * [phi_entropy * phi_jump * phi_KL]^(nu_k), 2))
-        """
-        # Determine if probabilistic mixture was provided
-        probs_dict: Optional[Dict[str, float]] = None
-        if isinstance(regime, dict):
-            probs_dict = regime
-        elif regime_probs is not None and isinstance(regime_probs, dict):
-            probs_dict = regime_probs
-
-        if probs_dict is not None and len(probs_dict) > 0:
-            # Clean and normalize probability distribution
-            cleaned_probs = {str(k): max(0.0, float(v)) for k, v in probs_dict.items() if float(v) > 0.0}
-            tot_p = sum(cleaned_probs.values())
-            if tot_p > 0:
-                pi_norm = {k: v / tot_p for k, v in cleaned_probs.items()}
-            else:
-                pi_norm = {'SIDEWAYS_LOW_VOL': 1.0}
-
-            # 1. Probabilistic expectation across regimes: sum pi_m * tau_k(R_m)
-            expected_tau: Dict[str, float] = {}
-            for reg_k, p_val in pi_norm.items():
-                tau_m = cls._compute_single_regime_half_lives(reg_k)
-                for strat, val in tau_m.items():
-                    expected_tau[strat] = expected_tau.get(strat, 0.0) + p_val * val
-
-            # 2. Shannon Transition Entropy Factor: phi_entropy = exp(-0.35 * H_norm^2)
-            prob_arr = np.array(list(pi_norm.values()), dtype=np.float64)
-            shannon_h = -float(np.sum(prob_arr * np.log(prob_arr + 1e-12)))
-            max_h = float(np.log(max(2.0, float(len(prob_arr)), 7.0)))
-            h_norm = float(np.clip(shannon_h / max(1e-4, max_h), 0.0, 1.0))
-            phi_entropy = float(np.exp(-0.35 * (h_norm ** 2)))
-
-            # 3. Total Variation Jump Penalty: phi_jump = exp(-0.50 * max(0, d_TV - 0.25))
-            phi_jump = 1.0
-            if prev_regime_probs is not None and isinstance(prev_regime_probs, dict) and len(prev_regime_probs) > 0:
-                prev_tot = sum(max(0.0, float(v)) for v in prev_regime_probs.values())
-                if prev_tot > 0:
-                    prev_pi = {str(k): max(0.0, float(v)) / prev_tot for k, v in prev_regime_probs.items()}
-                    all_states = set(pi_norm.keys()) | set(prev_pi.keys())
-                    d_tv = 0.5 * sum(abs(pi_norm.get(s, 0.0) - prev_pi.get(s, 0.0)) for s in all_states)
-                    phi_jump = float(np.exp(-0.50 * max(0.0, d_tv - 0.25)))
-
-            # Version 5 baseline without KL divergence or strategy elasticity
-            if int(version) <= 5:
-                base_damping = float(np.clip(phi_entropy * phi_jump, 1e-4, 1.0))
-                return {
-                    strat: max(0.10, round(float(val * base_damping), 2))
-                    for strat, val in expected_tau.items()
-                }
-
-            # 4. Feature F42.1 & F48.1: Stationary Distribution Divergence D_KL(pi || pi_infty)
-            d_kl = 0.0
-            for reg_k, p_val in pi_norm.items():
-                if p_val > 0.0:
-                    p_inf = cls.PI_STATIONARY.get(reg_k, 0.05)
-                    d_kl += p_val * np.log((p_val + 1e-12) / (p_inf + 1e-12))
-
-            # For version >= 7: Directional Volatility Modulated Markov Departure Penalty
-            if int(version) >= 9:
-                # Feature F56.1: Rough Path & Fractional Hurst Markov Departure Penalty
-                hurst = float(kwargs.get('hurst_exponent', kwargs.get('hurst', 0.50)))
-                high_vol_states = {'CRISIS', 'BEAR_HIGH_VOL', 'SIDEWAYS_HIGH_VOL', 'BULL_HIGH_VOL'}
-                curr_high_vol = sum(prob for state, prob in pi_norm.items() if str(state).upper() in high_vol_states)
-                stat_high_vol = sum(cls.PI_STATIONARY.get(s, 0.0) for s in high_vol_states)
-                s_vol = float(curr_high_vol - stat_high_vol)
-                h_scale = float(np.power(max(1e-4, 2.0 * hurst), 0.65))
-                kappa_markov = float(np.clip(0.22 * (1.0 + 0.70 * max(0.0, s_vol)) * h_scale, 0.18, 0.50))
-                phi_kl = float(np.exp(-kappa_markov * max(0.0, d_kl)))
-            elif int(version) >= 8:
-                # Feature F52.1: Hurst Exponent Adjusted Markov Departure Penalty
-                hurst = float(kwargs.get('hurst_exponent', kwargs.get('hurst', 0.50)))
-                high_vol_states = {'CRISIS', 'BEAR_HIGH_VOL', 'SIDEWAYS_HIGH_VOL', 'BULL_HIGH_VOL'}
-                curr_high_vol = sum(prob for state, prob in pi_norm.items() if str(state).upper() in high_vol_states)
-                stat_high_vol = sum(cls.PI_STATIONARY.get(s, 0.0) for s in high_vol_states)
-                s_vol = float(curr_high_vol - stat_high_vol)
-                h_scale = float(np.power(max(1e-4, 2.0 * hurst), 0.5))
-                kappa_markov = float(np.clip(0.25 * (1.0 + 0.80 * max(0.0, s_vol)) * h_scale, 0.20, 0.55))
-                phi_kl = float(np.exp(-kappa_markov * max(0.0, d_kl)))
-            elif int(version) >= 7:
-                high_vol_states = {'CRISIS', 'BEAR_HIGH_VOL', 'SIDEWAYS_HIGH_VOL', 'BULL_HIGH_VOL'}
-                curr_high_vol = sum(prob for state, prob in pi_norm.items() if str(state).upper() in high_vol_states)
-                stat_high_vol = sum(cls.PI_STATIONARY.get(s, 0.0) for s in high_vol_states)
-                s_vol = float(curr_high_vol - stat_high_vol)
-                kappa_markov = float(np.clip(0.25 * (1.0 + 0.80 * max(0.0, s_vol)), 0.25, 0.45))
-                phi_kl = float(np.exp(-kappa_markov * max(0.0, d_kl)))
-            else:
-                phi_kl = float(np.exp(-0.25 * max(0.0, d_kl)))
-
-            base_damping = float(np.clip(phi_entropy * phi_jump * phi_kl, 1e-4, 1.0))
-
-            # 5. Final compressed effective half-life with 4-tier strategy elasticity:
-            # tau_k^*(pi) = max(0.10, round(val * (base_damping ** nu_k), 2))
-            return {
-                strat: max(0.10, round(float(val * (base_damping ** cls.STRATEGY_ELASTICITY_CLASSES.get(strat, 1.00))), 2))
-                for strat, val in expected_tau.items()
-            }
-
-        # Discrete single regime fallback
-        reg_param: Union[int, str] = regime if isinstance(regime, (int, str)) else str(regime)
-        return cls._compute_single_regime_half_lives(reg_param)
+        """Delegate probabilistic regime half-life computation to canonical strategy_catalog."""
+        return get_regime_adaptive_alpha_half_lives(
+            regime=regime,
+            regime_probs=regime_probs,
+            prev_regime_probs=prev_regime_probs,
+            transition_matrix=transition_matrix,
+            version=version,
+            base_half_lives=cls.STRATEGY_HALF_LIVES,
+            trend_strategies=cls.TREND_STRATEGIES,
+            pi_stationary=cls.PI_STATIONARY,
+            elasticity_classes=cls.STRATEGY_ELASTICITY_CLASSES,
+            **kwargs,
+        )
 
     @classmethod
     def apply_exponential_decay_filter(
@@ -13242,16 +7394,9 @@ class EnsembleScoringEngine:
     # OBJECTIVE 13: KAUFMAN EFFICIENCY (KER) DYNAMIC ALPHA SWITCHING
     # =========================================================================
 
-    TREND_STRATEGIES = [
-        'regression', 'surge', 'vcp_rule', 'vcp_ml', 'lstm',
-        'range_expansion_breakout', 'supply_chain_gnn', 'mq_factor',
-        'trend_efficiency', 'supply_chain', 'lead_lag'
-    ]
+    TREND_STRATEGIES = list(_CATALOG_TREND_STRATEGIES)
 
-    REVERSAL_STRATEGIES = [
-        'short_term_reversal', 'stat_arb', 'iv_skew', 'microstructure',
-        'card_factor', 'latr_factor'
-    ]
+    REVERSAL_STRATEGIES = list(_CATALOG_REVERSAL_STRATEGIES)
 
     @classmethod
     def apply_ker_dynamic_alpha_switching(
@@ -13486,3410 +7631,8 @@ class EnsembleScoringEngine:
         synergy_multiplier = 1.0 + total_confluence.clip(0.0, eff_cap)
         return synergy_multiplier
 
-    @classmethod
-    def compute_quint_pillar_tensor_synergy(
-        cls,
-        scores_df: pd.DataFrame,
-        regime: Union[int, str] = 'SIDEWAYS_LOW_VOL',
-        kappa: float = 8.0,
-        regime_adaptive_cap: bool = True,
-        max_cap: Optional[float] = None,
-        version: int = 6,
-        **kwargs
-    ) -> pd.Series:
-        """
-        Phase 6 (F41.1), Phase 7 Zenith (F47.1) & Phase 8 Sovereign (F51.1):
-        Quint-Pillar Economic Decomposition & High-Order Multi-Linear Tensor Synergy.
-        Partitions all 37 strategies into 5 disjoint canonical pillars without omission or overlap:
-        1. Val_Qual (6):      {rim_score, valueup_catalyst_score, accruals_quality_score, arm_score, factor_neutralized_score, reg_score}
-        2. Mom_Trend (9):     {surge_score, vcp_ml_score, trend_efficiency_score, sector_score, range_expansion_score, mq_score, ll_score, vcp_rule_score, lstm_score}
-        3. Micro_Flow (9):    {order_flow_score, inst_foreign_sector_score, darkpool_score, microstructure_score, overnight_gap_score, stat_arb_score, iv_skew_score, reversal_score, vol_target_score}
-        4. Corp_Cat (6):      {event_score, sentiment_score, short_squeeze_score, gamma_squeeze_score, insider_buying_score, earnings_tone_drift_score}
-        5. Network_Macro (7): {supply_chain_score, supply_chain_gnn_score, cross_asset_spillover_score, dual_correction_score, index_rebalance_score, card_score, latr_score}
-
-        Computes 2nd-order (10 pairs), 3rd-order (10 triplets), 4th-order (5 quads), and 5th-order (1 quint) contractions.
-        - For version >= 8:
-            * Information Geometry Fisher-Rao Riemannian Geodesic arc distance d_R(p, p0) on S^4.
-            * Riemannian Harmony Regularizer: H_Riemann = exp(-2.40 * d_R^2), boosting harmonious 5-pillar conviction by up to 1.30x.
-            * Core triplet ('val', 'mom', 'flow') boosted by 1.50x, secondary ('flow', 'cat', 'net') boosted by 1.25x.
-            * Bull Low Vol regime cap expands to 0.250 (1.250x multiplier).
-            * Crisis cap strictly preserved <= 0.040.
-            * Strict hierarchy 5 > 4 > 3 > 2 > 1 > Baseline strictly maintained.
-        - For version == 7:
-            * Economically-weighted triplets: ('val', 'mom', 'flow') boosted by 1.40x, ('flow', 'cat', 'net') boosted by 1.20x.
-            * Pillar Harmony Regularizer: H_pillar = exp(-1.20 * CV_psi^2), boosting harmonious 5-pillar conviction by up to 1.25x.
-            * Bull Low Vol regime cap expands to 0.220 (1.220x multiplier).
-            * Crisis cap strictly preserved <= 0.040.
-        - For version <= 6:
-            * Exact Phase 6 baseline (cap 0.180 in Bull Low Vol, uniform w_tri triplets, unity harmony factor).
-        """
-        version = int(kwargs.get('version', version))
-        if scores_df is None or scores_df.empty:
-            return pd.Series(1.0, index=scores_df.index if scores_df is not None else [0])
-
-        n_rows = len(scores_df)
-        if n_rows < 5:
-            return pd.Series(1.0, index=scores_df.index)
-
-        clusters = {
-            'val': [
-                'rim_score', 'valueup_catalyst_score', 'accruals_quality_score', 'arm_score',
-                'factor_neutralized_score', 'reg_score'
-            ],
-            'mom': [
-                'surge_score', 'vcp_ml_score', 'trend_efficiency_score', 'sector_score',
-                'range_expansion_score', 'mq_score', 'll_score', 'vcp_rule_score',
-                'lstm_score'
-            ],
-            'flow': [
-                'order_flow_score', 'inst_foreign_sector_score', 'darkpool_score',
-                'microstructure_score', 'overnight_gap_score', 'stat_arb_score',
-                'iv_skew_score', 'reversal_score', 'vol_target_score'
-            ],
-            'cat': [
-                'event_score', 'sentiment_score', 'short_squeeze_score', 'gamma_squeeze_score',
-                'insider_buying_score', 'earnings_tone_drift_score'
-            ],
-            'net': [
-                'supply_chain_score', 'supply_chain_gnn_score', 'cross_asset_spillover_score',
-                'dual_correction_score', 'index_rebalance_score', 'card_score', 'latr_score'
-            ]
-        }
-
-        # Pillar Convictions
-        denom = float(np.log(1.0 + np.exp(kappa * 0.50)) - np.log(2.0))
-        denom = max(1e-4, denom)
-        pillar_convictions = {}
-
-        for pillar_name, cols in clusters.items():
-            valid_cols = [c for c in cols if c in scores_df.columns]
-            if not valid_cols:
-                pillar_convictions[pillar_name] = pd.Series(0.0, index=scores_df.index)
-                continue
-
-            sub = scores_df[valid_cols].apply(pd.to_numeric, errors='coerce')
-            sub_max = sub.max(axis=1).fillna(0.50)
-            sub_mean = sub.mean(axis=1).fillna(0.50)
-            agg_s = (0.70 * sub_max + 0.30 * sub_mean).clip(0.0, 1.0)
-
-            excess_arg = kappa * (agg_s - 0.50)
-            raw_softplus = np.log1p(np.exp(np.clip(excess_arg, -20.0, 20.0))) - np.log(2.0)
-            psi = np.where(agg_s > 0.50, raw_softplus / denom, 0.0)
-            pillar_convictions[pillar_name] = pd.Series(np.clip(psi, 0.0, 1.0), index=scores_df.index)
-
-        reg_str = str(regime).upper()
-        if 'BULL_LOW_VOL' in reg_str:
-            omega_pairs = {
-                ('val', 'mom'): 0.025, ('val', 'flow'): 0.020, ('val', 'cat'): 0.015, ('val', 'net'): 0.015,
-                ('mom', 'flow'): 0.035, ('mom', 'cat'): 0.040, ('mom', 'net'): 0.030,
-                ('flow', 'cat'): 0.025, ('flow', 'net'): 0.020,
-                ('cat', 'net'): 0.025
-            }
-            w_tri = 0.025
-            w_quad = 0.035
-            w_quint = 0.060
-            if version >= 13:
-                reg_cap = 0.320
-            elif version >= 12:
-                reg_cap = 0.300
-            elif version >= 9:
-                reg_cap = 0.280
-            elif version >= 8:
-                reg_cap = 0.250
-            elif version >= 7:
-                reg_cap = 0.220
-            else:
-                reg_cap = 0.180
-        elif 'BULL_HIGH_VOL' in reg_str:
-            omega_pairs = {
-                ('val', 'mom'): 0.020, ('val', 'flow'): 0.025, ('val', 'cat'): 0.015, ('val', 'net'): 0.015,
-                ('mom', 'flow'): 0.040, ('mom', 'cat'): 0.025, ('mom', 'net'): 0.025,
-                ('flow', 'cat'): 0.030, ('flow', 'net'): 0.020,
-                ('cat', 'net'): 0.020
-            }
-            w_tri = 0.020
-            w_quad = 0.025
-            w_quint = 0.045
-            reg_cap = 0.145
-        elif 'SIDEWAYS_LOW_VOL' in reg_str:
-            omega_pairs = {
-                ('val', 'mom'): 0.020, ('val', 'flow'): 0.035, ('val', 'cat'): 0.025, ('val', 'net'): 0.020,
-                ('mom', 'flow'): 0.015, ('mom', 'cat'): 0.015, ('mom', 'net'): 0.015,
-                ('flow', 'cat'): 0.025, ('flow', 'net'): 0.020,
-                ('cat', 'net'): 0.020
-            }
-            w_tri = 0.015
-            w_quad = 0.015
-            w_quint = 0.030
-            reg_cap = 0.115
-        elif 'SIDEWAYS_HIGH_VOL' in reg_str:
-            omega_pairs = {
-                ('val', 'mom'): 0.015, ('val', 'flow'): 0.040, ('val', 'cat'): 0.025, ('val', 'net'): 0.020,
-                ('mom', 'flow'): 0.008, ('mom', 'cat'): 0.008, ('mom', 'net'): 0.008,
-                ('flow', 'cat'): 0.025, ('flow', 'net'): 0.020,
-                ('cat', 'net'): 0.015
-            }
-            w_tri = 0.008
-            w_quad = 0.005
-            w_quint = 0.015
-            reg_cap = 0.070
-        elif 'BEAR_HIGH_VOL' in reg_str:
-            omega_pairs = {
-                ('val', 'mom'): 0.010, ('val', 'flow'): 0.045, ('val', 'cat'): 0.030, ('val', 'net'): 0.020,
-                ('mom', 'flow'): 0.005, ('mom', 'cat'): 0.005, ('mom', 'net'): 0.005,
-                ('flow', 'cat'): 0.025, ('flow', 'net'): 0.020,
-                ('cat', 'net'): 0.010
-            }
-            w_tri = 0.002
-            w_quad = 0.000
-            w_quint = 0.000
-            reg_cap = 0.045
-        elif 'BEAR_LOW_VOL' in reg_str or 'BEAR' in reg_str:
-            omega_pairs = {
-                ('val', 'mom'): 0.018, ('val', 'flow'): 0.035, ('val', 'cat'): 0.030, ('val', 'net'): 0.020,
-                ('mom', 'flow'): 0.010, ('mom', 'cat'): 0.010, ('mom', 'net'): 0.010,
-                ('flow', 'cat'): 0.025, ('flow', 'net'): 0.020,
-                ('cat', 'net'): 0.015
-            }
-            w_tri = 0.010
-            w_quad = 0.008
-            w_quint = 0.020
-            reg_cap = 0.085
-        elif 'CRISIS' in reg_str:
-            omega_pairs = {
-                ('val', 'mom'): 0.010, ('val', 'flow'): 0.040, ('val', 'cat'): 0.020, ('val', 'net'): 0.015,
-                ('mom', 'flow'): 0.005, ('mom', 'cat'): 0.005, ('mom', 'net'): 0.005,
-                ('flow', 'cat'): 0.020, ('flow', 'net'): 0.015,
-                ('cat', 'net'): 0.010
-            }
-            w_tri = 0.000
-            w_quad = 0.000
-            w_quint = 0.000
-            reg_cap = 0.040
-        elif 'BULL' in reg_str:
-            omega_pairs = {
-                ('val', 'mom'): 0.025, ('val', 'flow'): 0.020, ('val', 'cat'): 0.015, ('val', 'net'): 0.015,
-                ('mom', 'flow'): 0.035, ('mom', 'cat'): 0.035, ('mom', 'net'): 0.025,
-                ('flow', 'cat'): 0.025, ('flow', 'net'): 0.020,
-                ('cat', 'net'): 0.025
-            }
-            w_tri = 0.022
-            w_quad = 0.030
-            w_quint = 0.050
-            reg_cap = 0.160
-        else:
-            omega_pairs = {
-                ('val', 'mom'): 0.022, ('val', 'flow'): 0.030, ('val', 'cat'): 0.025, ('val', 'net'): 0.020,
-                ('mom', 'flow'): 0.015, ('mom', 'cat'): 0.015, ('mom', 'net'): 0.015,
-                ('flow', 'cat'): 0.025, ('flow', 'net'): 0.020,
-                ('cat', 'net'): 0.020
-            }
-            w_tri = 0.012
-            w_quad = 0.012
-            w_quint = 0.025
-            reg_cap = 0.100
-
-        # 1. 2nd-order Bilinear pairs (10 terms)
-        p_val = pillar_convictions['val']
-        p_mom = pillar_convictions['mom']
-        p_flow = pillar_convictions['flow']
-        p_cat = pillar_convictions['cat']
-        p_net = pillar_convictions['net']
-
-        synergy_sum = pd.Series(0.0, index=scores_df.index)
-        for (p1, p2), w_omega in omega_pairs.items():
-            synergy_sum += w_omega * (pillar_convictions[p1] * pillar_convictions[p2])
-
-        # 2. 3rd-order Trilinear triplets (10 terms)
-        named_triplets = [
-            (('val', 'mom', 'flow'), (p_val, p_mom, p_flow)),
-            (('val', 'mom', 'cat'), (p_val, p_mom, p_cat)),
-            (('val', 'mom', 'net'), (p_val, p_mom, p_net)),
-            (('val', 'flow', 'cat'), (p_val, p_flow, p_cat)),
-            (('val', 'flow', 'net'), (p_val, p_flow, p_net)),
-            (('val', 'cat', 'net'), (p_val, p_cat, p_net)),
-            (('mom', 'flow', 'cat'), (p_mom, p_flow, p_cat)),
-            (('mom', 'flow', 'net'), (p_mom, p_flow, p_net)),
-            (('mom', 'cat', 'net'), (p_mom, p_cat, p_net)),
-            (('flow', 'cat', 'net'), (p_flow, p_cat, p_net)),
-        ]
-        if version >= 13:
-            tri_multipliers = {
-                ('val', 'mom', 'flow'): 1.80,
-                ('flow', 'cat', 'net'): 1.40,
-            }
-        elif version >= 12:
-            tri_multipliers = {
-                ('val', 'mom', 'flow'): 1.70,
-                ('flow', 'cat', 'net'): 1.35,
-            }
-        elif version >= 9:
-            tri_multipliers = {
-                ('val', 'mom', 'flow'): 1.60,
-                ('flow', 'cat', 'net'): 1.30,
-            }
-        elif version >= 8:
-            tri_multipliers = {
-                ('val', 'mom', 'flow'): 1.50,
-                ('flow', 'cat', 'net'): 1.25,
-            }
-        else:
-            tri_multipliers = {
-                ('val', 'mom', 'flow'): 1.40,
-                ('flow', 'cat', 'net'): 1.20,
-            }
-        tri_confluence = pd.Series(0.0, index=scores_df.index)
-        if w_tri > 0:
-            if version >= 7:
-                for trip_key, (t1, t2, t3) in named_triplets:
-                    mult_factor = tri_multipliers.get(trip_key, 1.00)
-                    tri_confluence += (w_tri * mult_factor) * (t1 * t2 * t3)
-            else:
-                for _, (t1, t2, t3) in named_triplets:
-                    tri_confluence += w_tri * (t1 * t2 * t3)
-
-        # 3. 4th-order Quadruplets (5 terms)
-        quads = [
-            (p_val, p_mom, p_flow, p_cat),
-            (p_val, p_mom, p_flow, p_net),
-            (p_val, p_mom, p_cat, p_net),
-            (p_val, p_flow, p_cat, p_net),
-            (p_mom, p_flow, p_cat, p_net)
-        ]
-        quad_confluence = pd.Series(0.0, index=scores_df.index)
-        if w_quad > 0:
-            for q1, q2, q3, q4 in quads:
-                quad_confluence += w_quad * (q1 * q2 * q3 * q4)
-
-        # 4. 5th-order Quintuplet Hyper-Confluence (1 term)
-        quint_confluence = pd.Series(0.0, index=scores_df.index)
-        if w_quint > 0:
-            quint_confluence = w_quint * (p_val * p_mom * p_flow * p_cat * p_net)
-
-        raw_confluence = synergy_sum + tri_confluence + quad_confluence + quint_confluence
-
-        # 5. Pillar Harmony Regularizer H_pillar (Phase 7 Zenith F47.1, Phase 8 Sovereign F51.1, Phase 9 Imperial F55.1, Phase 10 Transcendental F59/F60.1, Phase 11 Singularity F63/F64.1, Phase 12 Genesis F67, Phase 13 Omnipresent F71, Phase 14 Omnipotent F75, Phase 15 Supreme F79, Phase 16 Sheaf, Phase 17 HMS, Phase 18 DAG, Phase 19 Lurie Topos, Phase 20 Perfectoid Prismatic, Phase 21 Derived Motivic, Phase 22 Condensed Mathematics, Phase 23 Toposic Geometric Langlands, Phase 24 Derived Arithmetic Topology, Phase 25 Non-Abelian Hodge Theory, Phase 26 Perfectoid Shimura Variety & Mochizuki IUT, Phase 27 Anabelian Geometry & Grothendieck Section Conjecture, Phase 28 Motivic Galois & Deligne Tannakian, Phase 29 Motivic Beilinson-Flach Euler System, Phase 30 Motivic Kolyvagin Euler System & Iwasawa Main Conjecture)
-        if version >= 39:
-            # Phase 39 (R1, Feature F175): Motivic Clausen-Scholze Analytic Geometry & Liquid Vector Spaces Coupler
-            # + F171 Scholze v-Stack + F167 Wiles & Taylor-Kisin + F163 Serre & Mazur + F159 Tate-Shafarevich
-            # + F155 BSD & Gross-Zagier + F151 Tamagawa + F147 Syntomic + F143 Kato + F139 Kolyvagin + F135 Beilinson-Flach
-            # + F131 Motivic Galois + F127 Anabelian + F123 Shimura & Mochizuki + F119 Non-Abelian Hodge
-            # + F115 Derived Arithmetic + F111 Toposic Langlands + F107 Condensed Math + F103 Derived Motivic
-            # + F99 Prismatic + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT + F75 AdS/CFT
-            # + F71 Calabi-Yau + F67 Yang-Mills + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_dag"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_dag"]).astype(np.float64)
-
-            lurie_res = cls.compute_lurie_higher_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            motivic_res = cls.compute_derived_motivic_homotopy_type_theory_coupling(p_vals.T)
-            h_motivic = np.atleast_1d(motivic_res["h_motivic"]).astype(np.float64)
-            z_motivic = np.atleast_1d(motivic_res["z_motivic"]).astype(np.float64)
-
-            condensed_res = cls.compute_condensed_analytic_geometry_coupling(p_vals.T)
-            h_condensed = np.atleast_1d(condensed_res["h_condensed"]).astype(np.float64)
-            z_condensed = np.atleast_1d(condensed_res["z_condensed"]).astype(np.float64)
-
-            langlands_res = cls.compute_toposic_geometric_langlands_coupling(p_vals.T)
-            h_langlands = np.atleast_1d(langlands_res["h_langlands"]).astype(np.float64)
-            z_satake = np.atleast_1d(langlands_res["z_satake"]).astype(np.float64)
-
-            arith_res = cls.compute_derived_arithmetic_topology_coupling(p_vals.T)
-            h_arith = np.atleast_1d(arith_res["h_arith"]).astype(np.float64)
-            z_spectral = np.atleast_1d(arith_res["z_spectral"]).astype(np.float64)
-
-            hodge_res = cls.compute_non_abelian_hodge_coupling(p_vals.T)
-            h_hodge = np.atleast_1d(hodge_res["h_hodge"]).astype(np.float64)
-            z_simpson = np.atleast_1d(hodge_res["z_simpson"]).astype(np.float64)
-
-            shimura_res = cls.compute_perfectoid_shimura_coupling(p_vals.T)
-            h_shimura = np.atleast_1d(shimura_res["h_shimura"]).astype(np.float64)
-            z_mochizuki = np.atleast_1d(shimura_res["z_mochizuki"]).astype(np.float64)
-
-            anabelian_res = cls.compute_anabelian_grothendieck_coupling(p_vals.T)
-            h_anabelian = np.atleast_1d(anabelian_res["h_anabelian"]).astype(np.float64)
-            z_anabelian = np.atleast_1d(anabelian_res["z_anabelian"]).astype(np.float64)
-
-            tannaka_res = cls.compute_motivic_galois_tannakian_coupling(p_vals.T)
-            h_tannaka = np.atleast_1d(tannaka_res["h_tannaka"]).astype(np.float64)
-            z_tannaka = np.atleast_1d(tannaka_res["z_tannaka"]).astype(np.float64)
-
-            beilinson_res = cls.compute_motivic_beilinson_flach_euler_coupling(p_vals.T)
-            h_beilinson = np.atleast_1d(beilinson_res["h_beilinson"]).astype(np.float64)
-            z_flach = np.atleast_1d(beilinson_res["z_flach"]).astype(np.float64)
-
-            kolyvagin_res = cls.compute_motivic_kolyvagin_euler_system_coupling(p_vals.T)
-            h_kolyvagin = np.atleast_1d(kolyvagin_res["h_kolyvagin"]).astype(np.float64)
-            z_iwasawa = np.atleast_1d(kolyvagin_res["z_iwasawa"]).astype(np.float64)
-
-            kato_res = cls.compute_motivic_kato_dual_exponential_coupling(p_vals.T)
-            h_kato = np.atleast_1d(kato_res["h_kato"]).astype(np.float64)
-            z_fontaine = np.atleast_1d(kato_res["z_fontaine"]).astype(np.float64)
-
-            syntomic_res = cls.compute_motivic_syntomic_coupling(p_vals.T)
-            h_syntomic = np.atleast_1d(syntomic_res["h_syntomic"]).astype(np.float64)
-            z_coates_wiles = np.atleast_1d(syntomic_res["z_coates_wiles"]).astype(np.float64)
-
-            tamagawa_res = cls.compute_motivic_tamagawa_bloch_kato_coupling(p_vals.T)
-            h_tamagawa = np.atleast_1d(tamagawa_res["h_tamagawa"]).astype(np.float64)
-            z_bloch_kato = np.atleast_1d(tamagawa_res["z_bloch_kato"]).astype(np.float64)
-
-            bsd_res = cls.compute_motivic_bsd_gross_zagier_coupling(p_vals.T)
-            h_bsd = np.atleast_1d(bsd_res["h_bsd"]).astype(np.float64)
-            z_gross_zagier = np.atleast_1d(bsd_res["z_gross_zagier"]).astype(np.float64)
-
-            sha_res = cls.compute_motivic_shafarevich_fontaine_mazur_coupling(p_vals.T)
-            h_sha = np.atleast_1d(sha_res["h_sha"]).astype(np.float64)
-            z_fontaine_mazur = np.atleast_1d(sha_res["z_fontaine_mazur"]).astype(np.float64)
-
-            serre_res = cls.compute_motivic_serre_mazur_coupling(p_vals.T)
-            h_serre = np.atleast_1d(serre_res["h_serre"]).astype(np.float64)
-            z_mazur = np.atleast_1d(serre_res["z_mazur"]).astype(np.float64)
-
-            wiles_res = cls.compute_motivic_wiles_taylor_kisin_coupling(p_vals.T)
-            h_wiles = np.atleast_1d(wiles_res["h_wiles"]).astype(np.float64)
-            z_kisin = np.atleast_1d(wiles_res["z_kisin"]).astype(np.float64)
-
-            scholze_res = cls.compute_motivic_langlands_scholze_coupling(p_vals.T)
-            h_scholze = np.atleast_1d(scholze_res["h_scholze"]).astype(np.float64)
-            z_langlands = np.atleast_1d(scholze_res["z_langlands"]).astype(np.float64)
-
-            # Phase 39 (R1, Feature F175): Motivic Clausen-Scholze Analytic Geometry & Liquid Vector Spaces Coupler
-            clausen_res = cls.compute_motivic_clausen_scholze_coupling(p_vals.T)
-            h_clausen = np.atleast_1d(clausen_res["h_clausen"]).astype(np.float64)
-            z_liquid = np.atleast_1d(clausen_res["z_liquid"]).astype(np.float64)
-
-            # Phase 40 (R1, Feature F179): Geometric Langlands & Non-Abelian Hodge-Deligne Analytic Cohomology Coupler
-            if version >= 40:
-                deligne_res = cls.compute_geometric_langlands_hodge_deligne_coupling(p_vals.T)
-                h_deligne = np.atleast_1d(deligne_res["h_deligne"]).astype(np.float64)
-                z_deligne = np.atleast_1d(deligne_res["z_deligne"]).astype(np.float64)
-            else:
-                h_deligne = np.zeros_like(h_clausen)
-                z_deligne = np.zeros_like(z_liquid)
-
-            # Phase 41 (R1, Feature F183): Drinfeld-Lafforgue & Fargues-Fontaine Curve Analytic Cohomology Coupler
-            if version >= 41:
-                fargues_res = cls.compute_drinfeld_lafforgue_fargues_fontaine_coupling(p_vals.T)
-                h_fargues = np.atleast_1d(fargues_res["h_fargues"]).astype(np.float64)
-                z_fontaine = np.atleast_1d(fargues_res["z_fontaine"]).astype(np.float64)
-            else:
-                h_fargues = np.zeros_like(h_clausen)
-                z_fontaine = np.zeros_like(z_liquid)
-
-            # Phase 42 (R1, Feature F187): Beilinson-Drinfeld Chiral & Quantum Affine Kac-Moody Vertex Algebra Coupler
-            if version >= 42:
-                chiral_res = cls.compute_beilinson_drinfeld_chiral_kac_moody_coupling(p_vals.T)
-                h_chiral = np.atleast_1d(chiral_res["h_chiral"]).astype(np.float64)
-                z_kac_moody = np.atleast_1d(chiral_res["z_kac_moody"]).astype(np.float64)
-            else:
-                h_chiral = np.zeros_like(h_clausen)
-                z_kac_moody = np.zeros_like(z_liquid)
-
-            # Phase 48 (R1, Feature F211): Quantum Geometric Langlands Chiral Affine Lie Superalgebra Borcherds-Moonshine-Monster Whittaker Coupler
-            if version >= 48:
-                monster_whit_res = cls.compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling(p_vals.T, version=version)
-                h_monster_whit = np.atleast_1d(monster_whit_res["h_monster_whit"]).astype(np.float64)
-                z_monster_whit = np.atleast_1d(monster_whit_res["z_monster_whit"]).astype(np.float64)
-            else:
-                h_monster_whit = np.zeros_like(h_clausen)
-                z_monster_whit = np.zeros_like(z_liquid)
-
-            # Phase 47 (R1, Feature F207): Quantum Geometric Langlands Chiral Affine Lie Superalgebra Borcherds-Moonshine-Whittaker Coupler
-            if version >= 47:
-                moon_whit_res = cls.compute_quantum_geometric_langlands_borcherds_moonshine_whittaker_coupling(p_vals.T)
-                h_moon_whit = np.atleast_1d(moon_whit_res["h_moon_whit"]).astype(np.float64)
-                z_moon_whit = np.atleast_1d(moon_whit_res["z_moon_whit"]).astype(np.float64)
-            else:
-                h_moon_whit = np.zeros_like(h_clausen)
-                z_moon_whit = np.zeros_like(z_liquid)
-
-            # Phase 46 (R1, Feature F203): Quantum Geometric Langlands Chiral Affine Lie Superalgebra Borcherds-Kac-Moody Whittaker Coupler
-            if version >= 46:
-                borch_whit_res = cls.compute_quantum_geometric_langlands_borcherds_kac_moody_whittaker_coupling(p_vals.T)
-                h_borch_whit = np.atleast_1d(borch_whit_res["h_borch_whit"]).astype(np.float64)
-                z_borch_whit = np.atleast_1d(borch_whit_res["z_borch_whit"]).astype(np.float64)
-            else:
-                h_borch_whit = np.zeros_like(h_clausen)
-                z_borch_whit = np.zeros_like(z_liquid)
-
-            # Phase 45 (R1, Feature F199): Quantum Geometric Langlands Chiral Affine Lie Superalgebra Kac-Moody Whittaker Coupler
-            if version >= 45:
-                km_whit_res = cls.compute_quantum_geometric_langlands_kac_moody_whittaker_coupling(p_vals.T)
-                h_km_whit = np.atleast_1d(km_whit_res["h_km_whit"]).astype(np.float64)
-                z_km_whit = np.atleast_1d(km_whit_res["z_km_whit"]).astype(np.float64)
-            else:
-                h_km_whit = np.zeros_like(h_clausen)
-                z_km_whit = np.zeros_like(z_liquid)
-
-            # Phase 44 (R1, Feature F195): Quantum Geometric Langlands Categorical Oper Duality & Virasoro-Whittaker Sheaf Homology Coupler
-            if version >= 44:
-                vir_whit_res = cls.compute_quantum_geometric_langlands_virasoro_whittaker_coupling(p_vals.T)
-                h_vir_whit = np.atleast_1d(vir_whit_res["h_vir_whit"]).astype(np.float64)
-                z_vir_whit = np.atleast_1d(vir_whit_res["z_vir_whit"]).astype(np.float64)
-            else:
-                h_vir_whit = np.zeros_like(h_clausen)
-                z_vir_whit = np.zeros_like(z_liquid)
-
-            # Phase 43 (R1, Feature F191): Quantum Langlands Duality & Affine W-Algebra Chiral Oper Homology Coupler
-            if version >= 43:
-                w_algebra_res = cls.compute_quantum_langlands_affine_w_algebra_coupling(p_vals.T)
-                h_w_algebra = np.atleast_1d(w_algebra_res["h_w_algebra"]).astype(np.float64)
-                z_quant_langlands = np.atleast_1d(w_algebra_res["z_quant_langlands"]).astype(np.float64)
-            else:
-                h_w_algebra = np.zeros_like(h_clausen)
-                z_quant_langlands = np.zeros_like(z_liquid)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism
-                       + 0.75 * h_motivic * z_motivic
-                       + 0.85 * h_condensed * z_condensed
-                       + 0.95 * h_langlands * z_satake
-                       + 1.05 * h_arith * z_spectral
-                       + 1.15 * h_hodge * z_simpson
-                       + 1.25 * h_shimura * z_mochizuki
-                       + 1.35 * h_anabelian * z_anabelian
-                       + 1.40 * h_tannaka * z_tannaka
-                       + 1.45 * h_beilinson * z_flach
-                       + 1.50 * h_kolyvagin * z_iwasawa
-                       + 1.55 * h_kato * z_fontaine
-                       + 1.60 * h_syntomic * z_coates_wiles
-                       + 1.65 * h_tamagawa * z_bloch_kato
-                       + 1.70 * h_bsd * z_gross_zagier
-                       + 1.75 * h_sha * z_fontaine_mazur
-                       + 1.80 * h_serre * z_mazur
-                       + 1.85 * h_wiles * z_kisin
-                       + 1.90 * h_scholze * z_langlands
-                       + 1.95 * h_clausen * z_liquid
-                       + (2.05 * h_deligne * z_deligne if version >= 40 else 0.0)
-                       + (2.15 * h_fargues * z_fontaine if version >= 41 else 0.0)
-                       + (2.25 * h_chiral * z_kac_moody if version >= 42 else 0.0)
-                       + (2.35 * h_w_algebra * z_quant_langlands if version >= 43 else 0.0)
-                       + (2.45 * h_vir_whit * z_vir_whit if version >= 44 else 0.0)
-                       + (2.55 * h_km_whit * z_km_whit if version >= 45 else 0.0)
-                       + (2.65 * h_borch_whit * z_borch_whit if version >= 46 else 0.0)
-                       + (2.75 * h_moon_whit * z_moon_whit if version >= 47 else 0.0)
-                           + ((6.35 if version >= 83 else (6.25 if version >= 82 else (6.15 if version >= 81 else (6.05 if version >= 80 else (5.95 if version >= 79 else (5.85 if version >= 78 else (5.75 if version >= 77 else (5.65 if version >= 76 else (5.55 if version >= 75 else (5.45 if version >= 74 else (5.35 if version >= 73 else (5.25 if version >= 72 else (5.15 if version >= 71 else (5.05 if version >= 70 else (4.95 if version >= 69 else (4.85 if version >= 68 else (4.75 if version >= 67 else (4.65 if version >= 66 else (4.55 if version >= 65 else (4.45 if version >= 64 else (4.35 if version >= 63 else (4.25 if version >= 62 else (4.15 if version >= 61 else (4.05 if version >= 60 else (3.95 if version >= 59 else (3.85 if version >= 58 else (3.75 if version >= 57 else (3.65 if version >= 56 else (3.55 if version >= 55 else (3.45 if version >= 54 else (3.35 if version >= 53 else (3.25 if version >= 52 else (3.15 if version >= 51 else (3.05 if version >= 50 else 2.95 if version >= 49 else 2.85)))))))))))))))))))))))))))))))))) * h_monster_whit * z_monster_whit if version >= 48 else 0.0)) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 38:
-            # Phase 38 (R1, Feature F171): Motivic Fargues-Fontaine Curve & Scholze v-Stack Local Langlands Coupler
-            # + F167 Motivic Wiles & Taylor-Kisin + F163 Motivic Serre & Mazur + F159 Motivic Tate-Shafarevich & Fontaine-Mazur
-            # + F155 Motivic BSD & Gross-Zagier + F151 Motivic Tamagawa Bloch-Kato + F147 Motivic Beilinson-Flach Syntomic
-            # + F143 Motivic Kato + F139 Motivic Kolyvagin + F135 Motivic Beilinson-Flach + F131 Motivic Galois & Deligne Tannakian
-            # + F127 Anabelian Grothendieck + F123 Perfectoid Shimura & Mochizuki IUT + F119 Non-Abelian Hodge
-            # + F115 Derived Arithmetic Topology + F111 Toposic Geometric Langlands + F107 Condensed Math
-            # + F103 Derived Motivic + F99 Perfectoid Prismatic + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT
-            # + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_dag"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_dag"]).astype(np.float64)
-
-            lurie_res = cls.compute_lurie_higher_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            motivic_res = cls.compute_derived_motivic_homotopy_type_theory_coupling(p_vals.T)
-            h_motivic = np.atleast_1d(motivic_res["h_motivic"]).astype(np.float64)
-            z_motivic = np.atleast_1d(motivic_res["z_motivic"]).astype(np.float64)
-
-            condensed_res = cls.compute_condensed_analytic_geometry_coupling(p_vals.T)
-            h_condensed = np.atleast_1d(condensed_res["h_condensed"]).astype(np.float64)
-            z_condensed = np.atleast_1d(condensed_res["z_condensed"]).astype(np.float64)
-
-            langlands_res = cls.compute_toposic_geometric_langlands_coupling(p_vals.T)
-            h_langlands = np.atleast_1d(langlands_res["h_langlands"]).astype(np.float64)
-            z_satake = np.atleast_1d(langlands_res["z_satake"]).astype(np.float64)
-
-            arith_res = cls.compute_derived_arithmetic_topology_coupling(p_vals.T)
-            h_arith = np.atleast_1d(arith_res["h_arith"]).astype(np.float64)
-            z_spectral = np.atleast_1d(arith_res["z_spectral"]).astype(np.float64)
-
-            hodge_res = cls.compute_non_abelian_hodge_coupling(p_vals.T)
-            h_hodge = np.atleast_1d(hodge_res["h_hodge"]).astype(np.float64)
-            z_simpson = np.atleast_1d(hodge_res["z_simpson"]).astype(np.float64)
-
-            shimura_res = cls.compute_perfectoid_shimura_coupling(p_vals.T)
-            h_shimura = np.atleast_1d(shimura_res["h_shimura"]).astype(np.float64)
-            z_mochizuki = np.atleast_1d(shimura_res["z_mochizuki"]).astype(np.float64)
-
-            anabelian_res = cls.compute_anabelian_grothendieck_coupling(p_vals.T)
-            h_anabelian = np.atleast_1d(anabelian_res["h_anabelian"]).astype(np.float64)
-            z_anabelian = np.atleast_1d(anabelian_res["z_anabelian"]).astype(np.float64)
-
-            tannaka_res = cls.compute_motivic_galois_tannakian_coupling(p_vals.T)
-            h_tannaka = np.atleast_1d(tannaka_res["h_tannaka"]).astype(np.float64)
-            z_tannaka = np.atleast_1d(tannaka_res["z_tannaka"]).astype(np.float64)
-
-            beilinson_res = cls.compute_motivic_beilinson_flach_euler_coupling(p_vals.T)
-            h_beilinson = np.atleast_1d(beilinson_res["h_beilinson"]).astype(np.float64)
-            z_flach = np.atleast_1d(beilinson_res["z_flach"]).astype(np.float64)
-
-            kolyvagin_res = cls.compute_motivic_kolyvagin_euler_system_coupling(p_vals.T)
-            h_kolyvagin = np.atleast_1d(kolyvagin_res["h_kolyvagin"]).astype(np.float64)
-            z_iwasawa = np.atleast_1d(kolyvagin_res["z_iwasawa"]).astype(np.float64)
-
-            kato_res = cls.compute_motivic_kato_dual_exponential_coupling(p_vals.T)
-            h_kato = np.atleast_1d(kato_res["h_kato"]).astype(np.float64)
-            z_fontaine = np.atleast_1d(kato_res["z_fontaine"]).astype(np.float64)
-
-            syntomic_res = cls.compute_motivic_syntomic_coupling(p_vals.T)
-            h_syntomic = np.atleast_1d(syntomic_res["h_syntomic"]).astype(np.float64)
-            z_coates_wiles = np.atleast_1d(syntomic_res["z_coates_wiles"]).astype(np.float64)
-
-            tamagawa_res = cls.compute_motivic_tamagawa_bloch_kato_coupling(p_vals.T)
-            h_tamagawa = np.atleast_1d(tamagawa_res["h_tamagawa"]).astype(np.float64)
-            z_bloch_kato = np.atleast_1d(tamagawa_res["z_bloch_kato"]).astype(np.float64)
-
-            bsd_res = cls.compute_motivic_bsd_gross_zagier_coupling(p_vals.T)
-            h_bsd = np.atleast_1d(bsd_res["h_bsd"]).astype(np.float64)
-            z_gross_zagier = np.atleast_1d(bsd_res["z_gross_zagier"]).astype(np.float64)
-
-            sha_res = cls.compute_motivic_shafarevich_fontaine_mazur_coupling(p_vals.T)
-            h_sha = np.atleast_1d(sha_res["h_sha"]).astype(np.float64)
-            z_fontaine_mazur = np.atleast_1d(sha_res["z_fontaine_mazur"]).astype(np.float64)
-
-            serre_res = cls.compute_motivic_serre_mazur_coupling(p_vals.T)
-            h_serre = np.atleast_1d(serre_res["h_serre"]).astype(np.float64)
-            z_mazur = np.atleast_1d(serre_res["z_mazur"]).astype(np.float64)
-
-            wiles_res = cls.compute_motivic_wiles_taylor_kisin_coupling(p_vals.T)
-            h_wiles = np.atleast_1d(wiles_res["h_wiles"]).astype(np.float64)
-            z_kisin = np.atleast_1d(wiles_res["z_kisin"]).astype(np.float64)
-
-            # Phase 38 (R1, Feature F171): Motivic Fargues-Fontaine Curve & Scholze v-Stack Local Langlands Coupler
-            scholze_res = cls.compute_motivic_langlands_scholze_coupling(p_vals.T)
-            h_scholze = np.atleast_1d(scholze_res["h_scholze"]).astype(np.float64)
-            z_langlands = np.atleast_1d(scholze_res["z_langlands"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism
-                       + 0.75 * h_motivic * z_motivic
-                       + 0.85 * h_condensed * z_condensed
-                       + 0.95 * h_langlands * z_satake
-                       + 1.05 * h_arith * z_spectral
-                       + 1.15 * h_hodge * z_simpson
-                       + 1.25 * h_shimura * z_mochizuki
-                       + 1.35 * h_anabelian * z_anabelian
-                       + 1.40 * h_tannaka * z_tannaka
-                       + 1.45 * h_beilinson * z_flach
-                       + 1.50 * h_kolyvagin * z_iwasawa
-                       + 1.55 * h_kato * z_fontaine
-                       + 1.60 * h_syntomic * z_coates_wiles
-                       + 1.65 * h_tamagawa * z_bloch_kato
-                       + 1.70 * h_bsd * z_gross_zagier
-                       + 1.75 * h_sha * z_fontaine_mazur
-                       + 1.80 * h_serre * z_mazur
-                       + 1.85 * h_wiles * z_kisin
-                       + 1.90 * h_scholze * z_langlands) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 37:
-            # Phase 37 (R1, Feature F167): Motivic Wiles Modularity & Taylor-Kisin Patching Coupler
-            # + F163 Motivic Serre & Mazur + F159 Motivic Tate-Shafarevich & Fontaine-Mazur + F155 Motivic BSD & Gross-Zagier
-            # + F151 Motivic Tamagawa Bloch-Kato + F147 Motivic Beilinson-Flach Syntomic + F143 Motivic Kato
-            # + F139 Motivic Kolyvagin + F135 Motivic Beilinson-Flach + F131 Motivic Galois & Deligne Tannakian
-            # + F127 Anabelian Grothendieck + F123 Perfectoid Shimura & Mochizuki IUT + F119 Non-Abelian Hodge
-            # + F115 Derived Arithmetic Topology + F111 Toposic Geometric Langlands + F107 Condensed Math
-            # + F103 Derived Motivic + F99 Perfectoid Prismatic + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT
-            # + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_dag"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_dag"]).astype(np.float64)
-
-            lurie_res = cls.compute_lurie_higher_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            motivic_res = cls.compute_derived_motivic_homotopy_type_theory_coupling(p_vals.T)
-            h_motivic = np.atleast_1d(motivic_res["h_motivic"]).astype(np.float64)
-            z_motivic = np.atleast_1d(motivic_res["z_motivic"]).astype(np.float64)
-
-            condensed_res = cls.compute_condensed_analytic_geometry_coupling(p_vals.T)
-            h_condensed = np.atleast_1d(condensed_res["h_condensed"]).astype(np.float64)
-            z_condensed = np.atleast_1d(condensed_res["z_condensed"]).astype(np.float64)
-
-            langlands_res = cls.compute_toposic_geometric_langlands_coupling(p_vals.T)
-            h_langlands = np.atleast_1d(langlands_res["h_langlands"]).astype(np.float64)
-            z_satake = np.atleast_1d(langlands_res["z_satake"]).astype(np.float64)
-
-            arith_res = cls.compute_derived_arithmetic_topology_coupling(p_vals.T)
-            h_arith = np.atleast_1d(arith_res["h_arith"]).astype(np.float64)
-            z_spectral = np.atleast_1d(arith_res["z_spectral"]).astype(np.float64)
-
-            hodge_res = cls.compute_non_abelian_hodge_coupling(p_vals.T)
-            h_hodge = np.atleast_1d(hodge_res["h_hodge"]).astype(np.float64)
-            z_simpson = np.atleast_1d(hodge_res["z_simpson"]).astype(np.float64)
-
-            shimura_res = cls.compute_perfectoid_shimura_coupling(p_vals.T)
-            h_shimura = np.atleast_1d(shimura_res["h_shimura"]).astype(np.float64)
-            z_mochizuki = np.atleast_1d(shimura_res["z_mochizuki"]).astype(np.float64)
-
-            anabelian_res = cls.compute_anabelian_grothendieck_coupling(p_vals.T)
-            h_anabelian = np.atleast_1d(anabelian_res["h_anabelian"]).astype(np.float64)
-            z_anabelian = np.atleast_1d(anabelian_res["z_anabelian"]).astype(np.float64)
-
-            tannaka_res = cls.compute_motivic_galois_tannakian_coupling(p_vals.T)
-            h_tannaka = np.atleast_1d(tannaka_res["h_tannaka"]).astype(np.float64)
-            z_tannaka = np.atleast_1d(tannaka_res["z_tannaka"]).astype(np.float64)
-
-            beilinson_res = cls.compute_motivic_beilinson_flach_euler_coupling(p_vals.T)
-            h_beilinson = np.atleast_1d(beilinson_res["h_beilinson"]).astype(np.float64)
-            z_flach = np.atleast_1d(beilinson_res["z_flach"]).astype(np.float64)
-
-            kolyvagin_res = cls.compute_motivic_kolyvagin_euler_system_coupling(p_vals.T)
-            h_kolyvagin = np.atleast_1d(kolyvagin_res["h_kolyvagin"]).astype(np.float64)
-            z_iwasawa = np.atleast_1d(kolyvagin_res["z_iwasawa"]).astype(np.float64)
-
-            kato_res = cls.compute_motivic_kato_dual_exponential_coupling(p_vals.T)
-            h_kato = np.atleast_1d(kato_res["h_kato"]).astype(np.float64)
-            z_fontaine = np.atleast_1d(kato_res["z_fontaine"]).astype(np.float64)
-
-            syntomic_res = cls.compute_motivic_syntomic_coupling(p_vals.T)
-            h_syntomic = np.atleast_1d(syntomic_res["h_syntomic"]).astype(np.float64)
-            z_coates_wiles = np.atleast_1d(syntomic_res["z_coates_wiles"]).astype(np.float64)
-
-            tamagawa_res = cls.compute_motivic_tamagawa_bloch_kato_coupling(p_vals.T)
-            h_tamagawa = np.atleast_1d(tamagawa_res["h_tamagawa"]).astype(np.float64)
-            z_bloch_kato = np.atleast_1d(tamagawa_res["z_bloch_kato"]).astype(np.float64)
-
-            bsd_res = cls.compute_motivic_bsd_gross_zagier_coupling(p_vals.T)
-            h_bsd = np.atleast_1d(bsd_res["h_bsd"]).astype(np.float64)
-            z_gross_zagier = np.atleast_1d(bsd_res["z_gross_zagier"]).astype(np.float64)
-
-            sha_res = cls.compute_motivic_shafarevich_fontaine_mazur_coupling(p_vals.T)
-            h_sha = np.atleast_1d(sha_res["h_sha"]).astype(np.float64)
-            z_fontaine_mazur = np.atleast_1d(sha_res["z_fontaine_mazur"]).astype(np.float64)
-
-            serre_res = cls.compute_motivic_serre_mazur_coupling(p_vals.T)
-            h_serre = np.atleast_1d(serre_res["h_serre"]).astype(np.float64)
-            z_mazur = np.atleast_1d(serre_res["z_mazur"]).astype(np.float64)
-
-            # Phase 37 (R1, Feature F167): Motivic Wiles Modularity & Taylor-Kisin Patching Coupler
-            wiles_res = cls.compute_motivic_wiles_taylor_kisin_coupling(p_vals.T)
-            h_wiles = np.atleast_1d(wiles_res["h_wiles"]).astype(np.float64)
-            z_kisin = np.atleast_1d(wiles_res["z_kisin"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism
-                       + 0.75 * h_motivic * z_motivic
-                       + 0.85 * h_condensed * z_condensed
-                       + 0.95 * h_langlands * z_satake
-                       + 1.05 * h_arith * z_spectral
-                       + 1.15 * h_hodge * z_simpson
-                       + 1.25 * h_shimura * z_mochizuki
-                       + 1.35 * h_anabelian * z_anabelian
-                       + 1.40 * h_tannaka * z_tannaka
-                       + 1.45 * h_beilinson * z_flach
-                       + 1.50 * h_kolyvagin * z_iwasawa
-                       + 1.55 * h_kato * z_fontaine
-                       + 1.60 * h_syntomic * z_coates_wiles
-                       + 1.65 * h_tamagawa * z_bloch_kato
-                       + 1.70 * h_bsd * z_gross_zagier
-                       + 1.75 * h_sha * z_fontaine_mazur
-                       + 1.80 * h_serre * z_mazur
-                       + 1.85 * h_wiles * z_kisin) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 36:
-            # Phase 36 (R1, Feature F163): Motivic Serre Modular Form & Mazur Eisenstein Ideal Coupler
-            # + F159 Motivic Tate-Shafarevich & Fontaine-Mazur + F155 Motivic BSD & Gross-Zagier + F151 Motivic Tamagawa Bloch-Kato
-            # + F147 Motivic Beilinson-Flach Syntomic + F143 Motivic Kato + F139 Motivic Kolyvagin + F135 Motivic Beilinson-Flach
-            # + F131 Motivic Galois & Deligne Tannakian + F127 Anabelian Grothendieck + F123 Perfectoid Shimura & Mochizuki IUT
-            # + F119 Non-Abelian Hodge + F115 Derived Arithmetic Topology + F111 Toposic Geometric Langlands + F107 Condensed Math
-            # + F103 Derived Motivic + F99 Perfectoid Prismatic + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT
-            # + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_dag"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_dag"]).astype(np.float64)
-
-            lurie_res = cls.compute_lurie_higher_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            motivic_res = cls.compute_derived_motivic_homotopy_type_theory_coupling(p_vals.T)
-            h_motivic = np.atleast_1d(motivic_res["h_motivic"]).astype(np.float64)
-            z_motivic = np.atleast_1d(motivic_res["z_motivic"]).astype(np.float64)
-
-            condensed_res = cls.compute_condensed_analytic_geometry_coupling(p_vals.T)
-            h_condensed = np.atleast_1d(condensed_res["h_condensed"]).astype(np.float64)
-            z_condensed = np.atleast_1d(condensed_res["z_condensed"]).astype(np.float64)
-
-            langlands_res = cls.compute_toposic_geometric_langlands_coupling(p_vals.T)
-            h_langlands = np.atleast_1d(langlands_res["h_langlands"]).astype(np.float64)
-            z_satake = np.atleast_1d(langlands_res["z_satake"]).astype(np.float64)
-
-            arith_res = cls.compute_derived_arithmetic_topology_coupling(p_vals.T)
-            h_arith = np.atleast_1d(arith_res["h_arith"]).astype(np.float64)
-            z_spectral = np.atleast_1d(arith_res["z_spectral"]).astype(np.float64)
-
-            hodge_res = cls.compute_non_abelian_hodge_coupling(p_vals.T)
-            h_hodge = np.atleast_1d(hodge_res["h_hodge"]).astype(np.float64)
-            z_simpson = np.atleast_1d(hodge_res["z_simpson"]).astype(np.float64)
-
-            shimura_res = cls.compute_perfectoid_shimura_coupling(p_vals.T)
-            h_shimura = np.atleast_1d(shimura_res["h_shimura"]).astype(np.float64)
-            z_mochizuki = np.atleast_1d(shimura_res["z_mochizuki"]).astype(np.float64)
-
-            anabelian_res = cls.compute_anabelian_grothendieck_coupling(p_vals.T)
-            h_anabelian = np.atleast_1d(anabelian_res["h_anabelian"]).astype(np.float64)
-            z_anabelian = np.atleast_1d(anabelian_res["z_anabelian"]).astype(np.float64)
-
-            tannaka_res = cls.compute_motivic_galois_tannakian_coupling(p_vals.T)
-            h_tannaka = np.atleast_1d(tannaka_res["h_tannaka"]).astype(np.float64)
-            z_tannaka = np.atleast_1d(tannaka_res["z_tannaka"]).astype(np.float64)
-
-            beilinson_res = cls.compute_motivic_beilinson_flach_euler_coupling(p_vals.T)
-            h_beilinson = np.atleast_1d(beilinson_res["h_beilinson"]).astype(np.float64)
-            z_flach = np.atleast_1d(beilinson_res["z_flach"]).astype(np.float64)
-
-            kolyvagin_res = cls.compute_motivic_kolyvagin_euler_system_coupling(p_vals.T)
-            h_kolyvagin = np.atleast_1d(kolyvagin_res["h_kolyvagin"]).astype(np.float64)
-            z_iwasawa = np.atleast_1d(kolyvagin_res["z_iwasawa"]).astype(np.float64)
-
-            kato_res = cls.compute_motivic_kato_dual_exponential_coupling(p_vals.T)
-            h_kato = np.atleast_1d(kato_res["h_kato"]).astype(np.float64)
-            z_fontaine = np.atleast_1d(kato_res["z_fontaine"]).astype(np.float64)
-
-            syntomic_res = cls.compute_motivic_syntomic_coupling(p_vals.T)
-            h_syntomic = np.atleast_1d(syntomic_res["h_syntomic"]).astype(np.float64)
-            z_coates_wiles = np.atleast_1d(syntomic_res["z_coates_wiles"]).astype(np.float64)
-
-            tamagawa_res = cls.compute_motivic_tamagawa_bloch_kato_coupling(p_vals.T)
-            h_tamagawa = np.atleast_1d(tamagawa_res["h_tamagawa"]).astype(np.float64)
-            z_bloch_kato = np.atleast_1d(tamagawa_res["z_bloch_kato"]).astype(np.float64)
-
-            # Phase 34 (R1, Feature F155): Motivic BSD & Gross-Zagier Heegner Point Coupler
-            bsd_res = cls.compute_motivic_bsd_gross_zagier_coupling(p_vals.T)
-            h_bsd = np.atleast_1d(bsd_res["h_bsd"]).astype(np.float64)
-            z_gross_zagier = np.atleast_1d(bsd_res["z_gross_zagier"]).astype(np.float64)
-
-            # Phase 35 (R1, Feature F159): Motivic Tate-Shafarevich & Fontaine-Mazur Coupler
-            sha_res = cls.compute_motivic_shafarevich_fontaine_mazur_coupling(p_vals.T)
-            h_sha = np.atleast_1d(sha_res["h_sha"]).astype(np.float64)
-            z_fontaine_mazur = np.atleast_1d(sha_res["z_fontaine_mazur"]).astype(np.float64)
-
-            # Phase 36 (R1, Feature F163): Motivic Serre & Mazur Eisenstein Coupler
-            serre_res = cls.compute_motivic_serre_mazur_coupling(p_vals.T)
-            h_serre = np.atleast_1d(serre_res["h_serre"]).astype(np.float64)
-            z_mazur = np.atleast_1d(serre_res["z_mazur"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism
-                       + 0.75 * h_motivic * z_motivic
-                       + 0.85 * h_condensed * z_condensed
-                       + 0.95 * h_langlands * z_satake
-                       + 1.05 * h_arith * z_spectral
-                       + 1.15 * h_hodge * z_simpson
-                       + 1.25 * h_shimura * z_mochizuki
-                       + 1.35 * h_anabelian * z_anabelian
-                       + 1.40 * h_tannaka * z_tannaka
-                       + 1.45 * h_beilinson * z_flach
-                       + 1.50 * h_kolyvagin * z_iwasawa
-                       + 1.55 * h_kato * z_fontaine
-                       + 1.60 * h_syntomic * z_coates_wiles
-                       + 1.65 * h_tamagawa * z_bloch_kato
-                       + 1.70 * h_bsd * z_gross_zagier
-                       + 1.75 * h_sha * z_fontaine_mazur
-                       + 1.80 * h_serre * z_mazur) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 35:
-            # Phase 35 (R1, Feature F159): Motivic Tate-Shafarevich Group & Fontaine-Mazur Geometric Representation Coupler
-            # + F155 Motivic BSD & Gross-Zagier + F151 Motivic Tamagawa Bloch-Kato + F147 Motivic Beilinson-Flach Syntomic
-            # + F143 Motivic Kato + F139 Motivic Kolyvagin + F135 Motivic Beilinson-Flach + F131 Motivic Galois & Deligne Tannakian
-            # + F127 Anabelian Grothendieck + F123 Perfectoid Shimura & Mochizuki IUT + F119 Non-Abelian Hodge
-            # + F115 Derived Arithmetic Topology + F111 Toposic Geometric Langlands + F107 Condensed Math + F103 Derived Motivic
-            # + F99 Perfectoid Prismatic + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills
-            # + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_dag"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_dag"]).astype(np.float64)
-
-            lurie_res = cls.compute_lurie_higher_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            motivic_res = cls.compute_derived_motivic_homotopy_type_theory_coupling(p_vals.T)
-            h_motivic = np.atleast_1d(motivic_res["h_motivic"]).astype(np.float64)
-            z_motivic = np.atleast_1d(motivic_res["z_motivic"]).astype(np.float64)
-
-            condensed_res = cls.compute_condensed_analytic_geometry_coupling(p_vals.T)
-            h_condensed = np.atleast_1d(condensed_res["h_condensed"]).astype(np.float64)
-            z_condensed = np.atleast_1d(condensed_res["z_condensed"]).astype(np.float64)
-
-            langlands_res = cls.compute_toposic_geometric_langlands_coupling(p_vals.T)
-            h_langlands = np.atleast_1d(langlands_res["h_langlands"]).astype(np.float64)
-            z_satake = np.atleast_1d(langlands_res["z_satake"]).astype(np.float64)
-
-            arith_res = cls.compute_derived_arithmetic_topology_coupling(p_vals.T)
-            h_arith = np.atleast_1d(arith_res["h_arith"]).astype(np.float64)
-            z_spectral = np.atleast_1d(arith_res["z_spectral"]).astype(np.float64)
-
-            hodge_res = cls.compute_non_abelian_hodge_coupling(p_vals.T)
-            h_hodge = np.atleast_1d(hodge_res["h_hodge"]).astype(np.float64)
-            z_simpson = np.atleast_1d(hodge_res["z_simpson"]).astype(np.float64)
-
-            shimura_res = cls.compute_perfectoid_shimura_coupling(p_vals.T)
-            h_shimura = np.atleast_1d(shimura_res["h_shimura"]).astype(np.float64)
-            z_mochizuki = np.atleast_1d(shimura_res["z_mochizuki"]).astype(np.float64)
-
-            anabelian_res = cls.compute_anabelian_grothendieck_coupling(p_vals.T)
-            h_anabelian = np.atleast_1d(anabelian_res["h_anabelian"]).astype(np.float64)
-            z_anabelian = np.atleast_1d(anabelian_res["z_anabelian"]).astype(np.float64)
-
-            tannaka_res = cls.compute_motivic_galois_tannakian_coupling(p_vals.T)
-            h_tannaka = np.atleast_1d(tannaka_res["h_tannaka"]).astype(np.float64)
-            z_tannaka = np.atleast_1d(tannaka_res["z_tannaka"]).astype(np.float64)
-
-            beilinson_res = cls.compute_motivic_beilinson_flach_euler_coupling(p_vals.T)
-            h_beilinson = np.atleast_1d(beilinson_res["h_beilinson"]).astype(np.float64)
-            z_flach = np.atleast_1d(beilinson_res["z_flach"]).astype(np.float64)
-
-            kolyvagin_res = cls.compute_motivic_kolyvagin_euler_system_coupling(p_vals.T)
-            h_kolyvagin = np.atleast_1d(kolyvagin_res["h_kolyvagin"]).astype(np.float64)
-            z_iwasawa = np.atleast_1d(kolyvagin_res["z_iwasawa"]).astype(np.float64)
-
-            kato_res = cls.compute_motivic_kato_dual_exponential_coupling(p_vals.T)
-            h_kato = np.atleast_1d(kato_res["h_kato"]).astype(np.float64)
-            z_fontaine = np.atleast_1d(kato_res["z_fontaine"]).astype(np.float64)
-
-            syntomic_res = cls.compute_motivic_syntomic_coupling(p_vals.T)
-            h_syntomic = np.atleast_1d(syntomic_res["h_syntomic"]).astype(np.float64)
-            z_coates_wiles = np.atleast_1d(syntomic_res["z_coates_wiles"]).astype(np.float64)
-
-            tamagawa_res = cls.compute_motivic_tamagawa_bloch_kato_coupling(p_vals.T)
-            h_tamagawa = np.atleast_1d(tamagawa_res["h_tamagawa"]).astype(np.float64)
-            z_bloch_kato = np.atleast_1d(tamagawa_res["z_bloch_kato"]).astype(np.float64)
-
-            # Phase 34 (R1, Feature F155): Motivic BSD & Gross-Zagier Heegner Point Coupler
-            bsd_res = cls.compute_motivic_bsd_gross_zagier_coupling(p_vals.T)
-            h_bsd = np.atleast_1d(bsd_res["h_bsd"]).astype(np.float64)
-            z_gross_zagier = np.atleast_1d(bsd_res["z_gross_zagier"]).astype(np.float64)
-
-            # Phase 35 (R1, Feature F159): Motivic Tate-Shafarevich & Fontaine-Mazur Coupler
-            sha_res = cls.compute_motivic_shafarevich_fontaine_mazur_coupling(p_vals.T)
-            h_sha = np.atleast_1d(sha_res["h_sha"]).astype(np.float64)
-            z_fontaine_mazur = np.atleast_1d(sha_res["z_fontaine_mazur"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism
-                       + 0.75 * h_motivic * z_motivic
-                       + 0.85 * h_condensed * z_condensed
-                       + 0.95 * h_langlands * z_satake
-                       + 1.05 * h_arith * z_spectral
-                       + 1.15 * h_hodge * z_simpson
-                       + 1.25 * h_shimura * z_mochizuki
-                       + 1.35 * h_anabelian * z_anabelian
-                       + 1.40 * h_tannaka * z_tannaka
-                       + 1.45 * h_beilinson * z_flach
-                       + 1.50 * h_kolyvagin * z_iwasawa
-                       + 1.55 * h_kato * z_fontaine
-                       + 1.60 * h_syntomic * z_coates_wiles
-                       + 1.65 * h_tamagawa * z_bloch_kato
-                       + 1.70 * h_bsd * z_gross_zagier
-                       + 1.75 * h_sha * z_fontaine_mazur) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 34:
-            # Phase 34 (R1, Feature F155): Motivic Birch-Swinnerton-Dyer (BSD) Conjecture & Gross-Zagier Heegner Point Coupler
-            # + F151 Motivic Tamagawa Bloch-Kato + F147 Motivic Beilinson-Flach Syntomic + F143 Motivic Kato + F139 Motivic Kolyvagin
-            # + F135 Motivic Beilinson-Flach + F131 Motivic Galois & Deligne Tannakian + F127 Anabelian Grothendieck + F123 Perfectoid Shimura & Mochizuki IUT
-            # + F119 Non-Abelian Hodge + F115 Derived Arithmetic Topology + F111 Toposic Geometric Langlands + F107 Condensed Math + F103 Derived Motivic
-            # + F99 Perfectoid Prismatic + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills
-            # + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_dag"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_dag"]).astype(np.float64)
-
-            lurie_res = cls.compute_lurie_higher_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            motivic_res = cls.compute_derived_motivic_homotopy_type_theory_coupling(p_vals.T)
-            h_motivic = np.atleast_1d(motivic_res["h_motivic"]).astype(np.float64)
-            z_motivic = np.atleast_1d(motivic_res["z_motivic"]).astype(np.float64)
-
-            condensed_res = cls.compute_condensed_analytic_geometry_coupling(p_vals.T)
-            h_condensed = np.atleast_1d(condensed_res["h_condensed"]).astype(np.float64)
-            z_condensed = np.atleast_1d(condensed_res["z_condensed"]).astype(np.float64)
-
-            langlands_res = cls.compute_toposic_geometric_langlands_coupling(p_vals.T)
-            h_langlands = np.atleast_1d(langlands_res["h_langlands"]).astype(np.float64)
-            z_satake = np.atleast_1d(langlands_res["z_satake"]).astype(np.float64)
-
-            arith_res = cls.compute_derived_arithmetic_topology_coupling(p_vals.T)
-            h_arith = np.atleast_1d(arith_res["h_arith"]).astype(np.float64)
-            z_spectral = np.atleast_1d(arith_res["z_spectral"]).astype(np.float64)
-
-            hodge_res = cls.compute_non_abelian_hodge_coupling(p_vals.T)
-            h_hodge = np.atleast_1d(hodge_res["h_hodge"]).astype(np.float64)
-            z_simpson = np.atleast_1d(hodge_res["z_simpson"]).astype(np.float64)
-
-            shimura_res = cls.compute_perfectoid_shimura_coupling(p_vals.T)
-            h_shimura = np.atleast_1d(shimura_res["h_shimura"]).astype(np.float64)
-            z_mochizuki = np.atleast_1d(shimura_res["z_mochizuki"]).astype(np.float64)
-
-            anabelian_res = cls.compute_anabelian_grothendieck_coupling(p_vals.T)
-            h_anabelian = np.atleast_1d(anabelian_res["h_anabelian"]).astype(np.float64)
-            z_anabelian = np.atleast_1d(anabelian_res["z_anabelian"]).astype(np.float64)
-
-            tannaka_res = cls.compute_motivic_galois_tannakian_coupling(p_vals.T)
-            h_tannaka = np.atleast_1d(tannaka_res["h_tannaka"]).astype(np.float64)
-            z_tannaka = np.atleast_1d(tannaka_res["z_tannaka"]).astype(np.float64)
-
-            beilinson_res = cls.compute_motivic_beilinson_flach_euler_coupling(p_vals.T)
-            h_beilinson = np.atleast_1d(beilinson_res["h_beilinson"]).astype(np.float64)
-            z_flach = np.atleast_1d(beilinson_res["z_flach"]).astype(np.float64)
-
-            kolyvagin_res = cls.compute_motivic_kolyvagin_euler_system_coupling(p_vals.T)
-            h_kolyvagin = np.atleast_1d(kolyvagin_res["h_kolyvagin"]).astype(np.float64)
-            z_iwasawa = np.atleast_1d(kolyvagin_res["z_iwasawa"]).astype(np.float64)
-
-            kato_res = cls.compute_motivic_kato_dual_exponential_coupling(p_vals.T)
-            h_kato = np.atleast_1d(kato_res["h_kato"]).astype(np.float64)
-            z_fontaine = np.atleast_1d(kato_res["z_fontaine"]).astype(np.float64)
-
-            syntomic_res = cls.compute_motivic_syntomic_coupling(p_vals.T)
-            h_syntomic = np.atleast_1d(syntomic_res["h_syntomic"]).astype(np.float64)
-            z_coates_wiles = np.atleast_1d(syntomic_res["z_coates_wiles"]).astype(np.float64)
-
-            tamagawa_res = cls.compute_motivic_tamagawa_bloch_kato_coupling(p_vals.T)
-            h_tamagawa = np.atleast_1d(tamagawa_res["h_tamagawa"]).astype(np.float64)
-            z_bloch_kato = np.atleast_1d(tamagawa_res["z_bloch_kato"]).astype(np.float64)
-
-            # Phase 34 (R1, Feature F155): Motivic BSD & Gross-Zagier Heegner Point Coupler
-            bsd_res = cls.compute_motivic_bsd_gross_zagier_coupling(p_vals.T)
-            h_bsd = np.atleast_1d(bsd_res["h_bsd"]).astype(np.float64)
-            z_gross_zagier = np.atleast_1d(bsd_res["z_gross_zagier"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism
-                       + 0.75 * h_motivic * z_motivic
-                       + 0.85 * h_condensed * z_condensed
-                       + 0.95 * h_langlands * z_satake
-                       + 1.05 * h_arith * z_spectral
-                       + 1.15 * h_hodge * z_simpson
-                       + 1.25 * h_shimura * z_mochizuki
-                       + 1.35 * h_anabelian * z_anabelian
-                       + 1.40 * h_tannaka * z_tannaka
-                       + 1.45 * h_beilinson * z_flach
-                       + 1.50 * h_kolyvagin * z_iwasawa
-                       + 1.55 * h_kato * z_fontaine
-                       + 1.60 * h_syntomic * z_coates_wiles
-                       + 1.65 * h_tamagawa * z_bloch_kato
-                       + 1.70 * h_bsd * z_gross_zagier) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 33:
-            # Phase 33 (R1, Feature F151): Motivic Tamagawa Number Conjecture & Bloch-Kato Exponential Coupler
-            # + F147 Motivic Beilinson-Flach Syntomic + F143 Motivic Kato + F139 Motivic Kolyvagin + F135 Motivic Beilinson-Flach
-            # + F131 Motivic Galois & Deligne Tannakian + F127 Anabelian Grothendieck + F123 Perfectoid Shimura & Mochizuki IUT
-            # + F119 Non-Abelian Hodge + F115 Derived Arithmetic Topology + F111 Toposic Geometric Langlands + F107 Condensed Math + F103 Derived Motivic
-            # + F99 Perfectoid Prismatic + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills
-            # + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_dag"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_dag"]).astype(np.float64)
-
-            lurie_res = cls.compute_lurie_higher_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            motivic_res = cls.compute_derived_motivic_homotopy_type_theory_coupling(p_vals.T)
-            h_motivic = np.atleast_1d(motivic_res["h_motivic"]).astype(np.float64)
-            z_motivic = np.atleast_1d(motivic_res["z_motivic"]).astype(np.float64)
-
-            condensed_res = cls.compute_condensed_analytic_geometry_coupling(p_vals.T)
-            h_condensed = np.atleast_1d(condensed_res["h_condensed"]).astype(np.float64)
-            z_condensed = np.atleast_1d(condensed_res["z_condensed"]).astype(np.float64)
-
-            langlands_res = cls.compute_toposic_geometric_langlands_coupling(p_vals.T)
-            h_langlands = np.atleast_1d(langlands_res["h_langlands"]).astype(np.float64)
-            z_satake = np.atleast_1d(langlands_res["z_satake"]).astype(np.float64)
-
-            arith_res = cls.compute_derived_arithmetic_topology_coupling(p_vals.T)
-            h_arith = np.atleast_1d(arith_res["h_arith"]).astype(np.float64)
-            z_spectral = np.atleast_1d(arith_res["z_spectral"]).astype(np.float64)
-
-            hodge_res = cls.compute_non_abelian_hodge_coupling(p_vals.T)
-            h_hodge = np.atleast_1d(hodge_res["h_hodge"]).astype(np.float64)
-            z_simpson = np.atleast_1d(hodge_res["z_simpson"]).astype(np.float64)
-
-            shimura_res = cls.compute_perfectoid_shimura_coupling(p_vals.T)
-            h_shimura = np.atleast_1d(shimura_res["h_shimura"]).astype(np.float64)
-            z_mochizuki = np.atleast_1d(shimura_res["z_mochizuki"]).astype(np.float64)
-
-            anabelian_res = cls.compute_anabelian_grothendieck_coupling(p_vals.T)
-            h_anabelian = np.atleast_1d(anabelian_res["h_anabelian"]).astype(np.float64)
-            z_anabelian = np.atleast_1d(anabelian_res["z_anabelian"]).astype(np.float64)
-
-            tannaka_res = cls.compute_motivic_galois_tannakian_coupling(p_vals.T)
-            h_tannaka = np.atleast_1d(tannaka_res["h_tannaka"]).astype(np.float64)
-            z_tannaka = np.atleast_1d(tannaka_res["z_tannaka"]).astype(np.float64)
-
-            beilinson_res = cls.compute_motivic_beilinson_flach_euler_coupling(p_vals.T)
-            h_beilinson = np.atleast_1d(beilinson_res["h_beilinson"]).astype(np.float64)
-            z_flach = np.atleast_1d(beilinson_res["z_flach"]).astype(np.float64)
-
-            kolyvagin_res = cls.compute_motivic_kolyvagin_euler_system_coupling(p_vals.T)
-            h_kolyvagin = np.atleast_1d(kolyvagin_res["h_kolyvagin"]).astype(np.float64)
-            z_iwasawa = np.atleast_1d(kolyvagin_res["z_iwasawa"]).astype(np.float64)
-
-            kato_res = cls.compute_motivic_kato_dual_exponential_coupling(p_vals.T)
-            h_kato = np.atleast_1d(kato_res["h_kato"]).astype(np.float64)
-            z_fontaine = np.atleast_1d(kato_res["z_fontaine"]).astype(np.float64)
-
-            syntomic_res = cls.compute_motivic_syntomic_coupling(p_vals.T)
-            h_syntomic = np.atleast_1d(syntomic_res["h_syntomic"]).astype(np.float64)
-            z_coates_wiles = np.atleast_1d(syntomic_res["z_coates_wiles"]).astype(np.float64)
-
-            # Phase 33 (R1, Feature F151): Motivic Tamagawa Number Conjecture & Bloch-Kato Exponential Coupler
-            tamagawa_res = cls.compute_motivic_tamagawa_bloch_kato_coupling(p_vals.T)
-            h_tamagawa = np.atleast_1d(tamagawa_res["h_tamagawa"]).astype(np.float64)
-            z_bloch_kato = np.atleast_1d(tamagawa_res["z_bloch_kato"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism
-                       + 0.75 * h_motivic * z_motivic
-                       + 0.85 * h_condensed * z_condensed
-                       + 0.95 * h_langlands * z_satake
-                       + 1.05 * h_arith * z_spectral
-                       + 1.15 * h_hodge * z_simpson
-                       + 1.25 * h_shimura * z_mochizuki
-                       + 1.35 * h_anabelian * z_anabelian
-                       + 1.40 * h_tannaka * z_tannaka
-                       + 1.45 * h_beilinson * z_flach
-                       + 1.50 * h_kolyvagin * z_iwasawa
-                       + 1.55 * h_kato * z_fontaine
-                       + 1.60 * h_syntomic * z_coates_wiles
-                       + 1.65 * h_tamagawa * z_bloch_kato) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 32:
-            # Phase 32 (R1, Feature F147): Motivic Beilinson-Flach Euler System & Perrin-Riou Coates-Wiles Syntomic Coupler
-            # + F143 Motivic Kato + F139 Motivic Kolyvagin + F135 Motivic Beilinson-Flach + F131 Motivic Galois & Deligne Tannakian + F127 Anabelian Grothendieck + F123 Perfectoid Shimura & Mochizuki IUT
-            # + F119 Non-Abelian Hodge + F115 Derived Arithmetic Topology + F111 Toposic Geometric Langlands + F107 Condensed Math + F103 Derived Motivic
-            # + F99 Perfectoid Prismatic + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills
-            # + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_dag"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_dag"]).astype(np.float64)
-
-            lurie_res = cls.compute_lurie_higher_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            motivic_res = cls.compute_derived_motivic_homotopy_type_theory_coupling(p_vals.T)
-            h_motivic = np.atleast_1d(motivic_res["h_motivic"]).astype(np.float64)
-            z_motivic = np.atleast_1d(motivic_res["z_motivic"]).astype(np.float64)
-
-            condensed_res = cls.compute_condensed_analytic_geometry_coupling(p_vals.T)
-            h_condensed = np.atleast_1d(condensed_res["h_condensed"]).astype(np.float64)
-            z_condensed = np.atleast_1d(condensed_res["z_condensed"]).astype(np.float64)
-
-            langlands_res = cls.compute_toposic_geometric_langlands_coupling(p_vals.T)
-            h_langlands = np.atleast_1d(langlands_res["h_langlands"]).astype(np.float64)
-            z_satake = np.atleast_1d(langlands_res["z_satake"]).astype(np.float64)
-
-            arith_res = cls.compute_derived_arithmetic_topology_coupling(p_vals.T)
-            h_arith = np.atleast_1d(arith_res["h_arith"]).astype(np.float64)
-            z_spectral = np.atleast_1d(arith_res["z_spectral"]).astype(np.float64)
-
-            hodge_res = cls.compute_non_abelian_hodge_coupling(p_vals.T)
-            h_hodge = np.atleast_1d(hodge_res["h_hodge"]).astype(np.float64)
-            z_simpson = np.atleast_1d(hodge_res["z_simpson"]).astype(np.float64)
-
-            shimura_res = cls.compute_perfectoid_shimura_iut_coupling(p_vals.T)
-            h_shimura = np.atleast_1d(shimura_res["h_shimura"]).astype(np.float64)
-            z_mochizuki = np.atleast_1d(shimura_res["z_mochizuki"]).astype(np.float64)
-
-            anabelian_res = cls.compute_anabelian_grothendieck_coupling(p_vals.T)
-            h_anabelian = np.atleast_1d(anabelian_res["h_anabelian"]).astype(np.float64)
-            z_anabelian = np.atleast_1d(anabelian_res["z_anabelian"]).astype(np.float64)
-
-            tannakian_res = cls.compute_motivic_galois_tannakian_coupling(p_vals.T)
-            h_tannaka = np.atleast_1d(tannakian_res["h_tannaka"]).astype(np.float64)
-            z_tannaka = np.atleast_1d(tannakian_res["z_tannaka"]).astype(np.float64)
-
-            beilinson_res = cls.compute_motivic_beilinson_flach_coupling(p_vals.T)
-            h_beilinson = np.atleast_1d(beilinson_res["h_beilinson"]).astype(np.float64)
-            z_flach = np.atleast_1d(beilinson_res["z_flach"]).astype(np.float64)
-
-            kolyvagin_res = cls.compute_motivic_kolyvagin_euler_system_coupling(p_vals.T)
-            h_kolyvagin = np.atleast_1d(kolyvagin_res["h_kolyvagin"]).astype(np.float64)
-            z_iwasawa = np.atleast_1d(kolyvagin_res["z_iwasawa"]).astype(np.float64)
-
-            kato_res = cls.compute_motivic_kato_dual_exponential_coupling(p_vals.T)
-            h_kato = np.atleast_1d(kato_res["h_kato"]).astype(np.float64)
-            z_fontaine = np.atleast_1d(kato_res["z_fontaine"]).astype(np.float64)
-
-            # Phase 32 (R1, Feature F147): Motivic Beilinson-Flach Euler System & Perrin-Riou Coates-Wiles Syntomic Coupler
-            syntomic_res = cls.compute_motivic_syntomic_coupling(p_vals.T)
-            h_syntomic = np.atleast_1d(syntomic_res["h_syntomic"]).astype(np.float64)
-            z_coates_wiles = np.atleast_1d(syntomic_res["z_coates_wiles"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism
-                       + 0.75 * h_motivic * z_motivic
-                       + 0.85 * h_condensed * z_condensed
-                       + 0.95 * h_langlands * z_satake
-                       + 1.05 * h_arith * z_spectral
-                       + 1.15 * h_hodge * z_simpson
-                       + 1.25 * h_shimura * z_mochizuki
-                       + 1.35 * h_anabelian * z_anabelian
-                       + 1.40 * h_tannaka * z_tannaka
-                       + 1.45 * h_beilinson * z_flach
-                       + 1.50 * h_kolyvagin * z_iwasawa
-                       + 1.55 * h_kato * z_fontaine
-                       + 1.60 * h_syntomic * z_coates_wiles) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 31:
-            # Phase 31 (R1, Feature F143): Motivic Kato Euler System & Fontaine-Perrin-Riou Dual Exponential Disentanglement
-            # + F139 Motivic Kolyvagin + F135 Motivic Beilinson-Flach + F131 Motivic Galois & Deligne Tannakian + F127 Anabelian Grothendieck + F123 Perfectoid Shimura & Mochizuki IUT
-            # + F119 Non-Abelian Hodge + F115 Derived Arithmetic Topology + F111 Toposic Geometric Langlands + F107 Condensed Math + F103 Derived Motivic
-            # + F99 Perfectoid Prismatic + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills
-            # + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_dag"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_dag"]).astype(np.float64)
-
-            lurie_res = cls.compute_lurie_higher_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            motivic_res = cls.compute_derived_motivic_homotopy_type_theory_coupling(p_vals.T)
-            h_motivic = np.atleast_1d(motivic_res["h_motivic"]).astype(np.float64)
-            z_motivic = np.atleast_1d(motivic_res["z_motivic"]).astype(np.float64)
-
-            condensed_res = cls.compute_condensed_analytic_geometry_coupling(p_vals.T)
-            h_condensed = np.atleast_1d(condensed_res["h_condensed"]).astype(np.float64)
-            z_condensed = np.atleast_1d(condensed_res["z_condensed"]).astype(np.float64)
-
-            langlands_res = cls.compute_toposic_geometric_langlands_coupling(p_vals.T)
-            h_langlands = np.atleast_1d(langlands_res["h_langlands"]).astype(np.float64)
-            z_satake = np.atleast_1d(langlands_res["z_satake"]).astype(np.float64)
-
-            arith_res = cls.compute_derived_arithmetic_topology_coupling(p_vals.T)
-            h_arith = np.atleast_1d(arith_res["h_arith"]).astype(np.float64)
-            z_spectral = np.atleast_1d(arith_res["z_spectral"]).astype(np.float64)
-
-            hodge_res = cls.compute_non_abelian_hodge_coupling(p_vals.T)
-            h_hodge = np.atleast_1d(hodge_res["h_hodge"]).astype(np.float64)
-            z_simpson = np.atleast_1d(hodge_res["z_simpson"]).astype(np.float64)
-
-            shimura_res = cls.compute_perfectoid_shimura_iut_coupling(p_vals.T)
-            h_shimura = np.atleast_1d(shimura_res["h_shimura"]).astype(np.float64)
-            z_mochizuki = np.atleast_1d(shimura_res["z_mochizuki"]).astype(np.float64)
-
-            anabelian_res = cls.compute_anabelian_grothendieck_coupling(p_vals.T)
-            h_anabelian = np.atleast_1d(anabelian_res["h_anabelian"]).astype(np.float64)
-            z_anabelian = np.atleast_1d(anabelian_res["z_anabelian"]).astype(np.float64)
-
-            tannakian_res = cls.compute_motivic_galois_tannakian_coupling(p_vals.T)
-            h_tannaka = np.atleast_1d(tannakian_res["h_tannaka"]).astype(np.float64)
-            z_tannaka = np.atleast_1d(tannakian_res["z_tannaka"]).astype(np.float64)
-
-            beilinson_res = cls.compute_motivic_beilinson_flach_coupling(p_vals.T)
-            h_beilinson = np.atleast_1d(beilinson_res["h_beilinson"]).astype(np.float64)
-            z_flach = np.atleast_1d(beilinson_res["z_flach"]).astype(np.float64)
-
-            kolyvagin_res = cls.compute_motivic_kolyvagin_euler_system_coupling(p_vals.T)
-            h_kolyvagin = np.atleast_1d(kolyvagin_res["h_kolyvagin"]).astype(np.float64)
-            z_iwasawa = np.atleast_1d(kolyvagin_res["z_iwasawa"]).astype(np.float64)
-
-            # Phase 31 (R1, Feature F143): Motivic Kato Euler System & Fontaine-Perrin-Riou Coupler
-            kato_res = cls.compute_motivic_kato_dual_exponential_coupling(p_vals.T)
-            h_kato = np.atleast_1d(kato_res["h_kato"]).astype(np.float64)
-            z_fontaine = np.atleast_1d(kato_res["z_fontaine"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism
-                       + 0.75 * h_motivic * z_motivic
-                       + 0.85 * h_condensed * z_condensed
-                       + 0.95 * h_langlands * z_satake
-                       + 1.05 * h_arith * z_spectral
-                       + 1.15 * h_hodge * z_simpson
-                       + 1.25 * h_shimura * z_mochizuki
-                       + 1.35 * h_anabelian * z_anabelian
-                       + 1.40 * h_tannaka * z_tannaka
-                       + 1.45 * h_beilinson * z_flach
-                       + 1.50 * h_kolyvagin * z_iwasawa
-                       + 1.55 * h_kato * z_fontaine) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 30:
-            # Phase 30 (R1, Feature F139): Motivic Kolyvagin Euler System & Iwasawa Main Conjecture Disentanglement
-            # + F135 Motivic Beilinson-Flach + F131 Motivic Galois & Deligne Tannakian + F127 Anabelian Grothendieck + F123 Perfectoid Shimura & Mochizuki IUT
-            # + F119 Non-Abelian Hodge + F115 Derived Arithmetic Topology + F111 Toposic Geometric Langlands + F107 Condensed Math + F103 Derived Motivic
-            # + F99 Perfectoid Prismatic + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills
-            # + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_derived"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_derived"]).astype(np.float64)
-
-            lurie_res = cls.compute_lurie_infinity_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            motivic_res = cls.compute_derived_motivic_homotopy_type_theory_coupling(p_vals.T)
-            h_motivic = np.atleast_1d(motivic_res["h_motivic"]).astype(np.float64)
-            z_motivic = np.atleast_1d(motivic_res["z_motivic"]).astype(np.float64)
-
-            condensed_res = cls.compute_condensed_analytic_geometry_coupling(p_vals.T)
-            h_condensed = np.atleast_1d(condensed_res["h_condensed"]).astype(np.float64)
-            z_condensed = np.atleast_1d(condensed_res["z_condensed"]).astype(np.float64)
-
-            langlands_res = cls.compute_toposic_geometric_langlands_coupling(p_vals.T)
-            h_langlands = np.atleast_1d(langlands_res["h_langlands"]).astype(np.float64)
-            z_satake = np.atleast_1d(langlands_res["z_satake"]).astype(np.float64)
-
-            arith_res = cls.compute_derived_arithmetic_topology_coupling(p_vals.T)
-            h_arith = np.atleast_1d(arith_res["h_arithmetic"]).astype(np.float64)
-            z_spectral = np.atleast_1d(arith_res["z_spectral"]).astype(np.float64)
-
-            hodge_res = cls.compute_non_abelian_hodge_coupling(p_vals.T)
-            h_hodge = np.atleast_1d(hodge_res["h_hodge"]).astype(np.float64)
-            z_simpson = np.atleast_1d(hodge_res["z_simpson"]).astype(np.float64)
-
-            shimura_res = cls.compute_perfectoid_shimura_iut_coupling(p_vals.T)
-            h_shimura = np.atleast_1d(shimura_res["h_shimura"]).astype(np.float64)
-            z_mochizuki = np.atleast_1d(shimura_res["z_mochizuki"]).astype(np.float64)
-
-            anabelian_res = cls.compute_anabelian_grothendieck_coupling(p_vals.T)
-            h_anabelian = np.atleast_1d(anabelian_res["h_anabelian"]).astype(np.float64)
-            z_anabelian = np.atleast_1d(anabelian_res["z_anabelian"]).astype(np.float64)
-
-            tannakian_res = cls.compute_motivic_galois_tannakian_coupling(p_vals.T)
-            h_tannaka = np.atleast_1d(tannakian_res["h_tannaka"]).astype(np.float64)
-            z_tannaka = np.atleast_1d(tannakian_res["z_tannaka"]).astype(np.float64)
-
-            beilinson_res = cls.compute_motivic_beilinson_flach_coupling(p_vals.T)
-            h_beilinson = np.atleast_1d(beilinson_res["h_beilinson"]).astype(np.float64)
-            z_flach = np.atleast_1d(beilinson_res["z_flach"]).astype(np.float64)
-
-            # Phase 30 (R1, Feature F139): Motivic Kolyvagin Euler System & Iwasawa Coupler
-            kolyvagin_res = cls.compute_motivic_kolyvagin_euler_system_coupling(p_vals.T)
-            h_kolyvagin = np.atleast_1d(kolyvagin_res["h_kolyvagin"]).astype(np.float64)
-            z_iwasawa = np.atleast_1d(kolyvagin_res["z_iwasawa"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism
-                       + 0.75 * h_motivic * z_motivic
-                       + 0.85 * h_condensed * z_condensed
-                       + 0.95 * h_langlands * z_satake
-                       + 1.05 * h_arith * z_spectral
-                       + 1.15 * h_hodge * z_simpson
-                       + 1.25 * h_shimura * z_mochizuki
-                       + 1.35 * h_anabelian * z_anabelian
-                       + 1.40 * h_tannaka * z_tannaka
-                       + 1.45 * h_beilinson * z_flach
-                       + 1.50 * h_kolyvagin * z_iwasawa) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 29:
-            # Phase 29 (R1, Feature F135): Motivic Beilinson-Flach Euler System Disentanglement
-            # + F131 Motivic Galois & Deligne Tannakian + F127 Anabelian Grothendieck + F123 Perfectoid Shimura & Mochizuki IUT
-            # + F119 Non-Abelian Hodge + F115 Derived Arithmetic Topology + F111 Toposic Geometric Langlands + F107 Condensed Math + F103 Derived Motivic
-            # + F99 Perfectoid Prismatic + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills
-            # + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            # Phase 18 Derived Coupler
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_derived"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_derived"]).astype(np.float64)
-
-            # Phase 19 Lurie Coupler
-            lurie_res = cls.compute_lurie_infinity_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            # Phase 20 Perfectoid Space & Prismatic Cohomology Coupler
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            # Phase 21 Derived Motivic Homotopy Type Theory Coupler
-            motivic_res = cls.compute_derived_motivic_homotopy_type_theory_coupling(p_vals.T)
-            h_motivic = np.atleast_1d(motivic_res["h_motivic"]).astype(np.float64)
-            z_motivic = np.atleast_1d(motivic_res["z_motivic"]).astype(np.float64)
-
-            # Phase 22 Condensed Mathematics & Clausen-Scholze Analytic Geometry Coupler
-            condensed_res = cls.compute_condensed_analytic_geometry_coupling(p_vals.T)
-            h_condensed = np.atleast_1d(condensed_res["h_condensed"]).astype(np.float64)
-            z_condensed = np.atleast_1d(condensed_res["z_condensed"]).astype(np.float64)
-
-            # Phase 23 (R1, Feature F111): Toposic Geometric Langlands & Derived Satake Equivalence Coupler
-            langlands_res = cls.compute_toposic_geometric_langlands_coupling(p_vals.T)
-            h_langlands = np.atleast_1d(langlands_res["h_langlands"]).astype(np.float64)
-            z_satake = np.atleast_1d(langlands_res["z_satake"]).astype(np.float64)
-
-            # Phase 24 (R1, Feature F115): Derived Arithmetic Topology Coupler
-            arith_res = cls.compute_derived_arithmetic_topology_coupling(p_vals.T)
-            h_arith = np.atleast_1d(arith_res["h_arithmetic"]).astype(np.float64)
-            z_spectral = np.atleast_1d(arith_res["z_spectral"]).astype(np.float64)
-
-            # Phase 25 (R1, Feature F119): Non-Abelian Hodge Coupler
-            hodge_res = cls.compute_non_abelian_hodge_coupling(p_vals.T)
-            h_hodge = np.atleast_1d(hodge_res["h_hodge"]).astype(np.float64)
-            z_simpson = np.atleast_1d(hodge_res["z_simpson"]).astype(np.float64)
-
-            # Phase 26 (R1, Feature F123): Perfectoid Shimura Variety & Mochizuki IUT Coupler
-            shimura_res = cls.compute_perfectoid_shimura_iut_coupling(p_vals.T)
-            h_shimura = np.atleast_1d(shimura_res["h_shimura"]).astype(np.float64)
-            z_mochizuki = np.atleast_1d(shimura_res["z_mochizuki"]).astype(np.float64)
-
-            # Phase 27 (R1, Feature F127): Anabelian Geometry & Grothendieck Section Conjecture Coupler
-            anabelian_res = cls.compute_anabelian_grothendieck_coupling(p_vals.T)
-            h_anabelian = np.atleast_1d(anabelian_res["h_anabelian"]).astype(np.float64)
-            z_anabelian = np.atleast_1d(anabelian_res["z_anabelian"]).astype(np.float64)
-
-            # Phase 28 (R1, Feature F131): Motivic Galois Group & Deligne Tannakian Coupler
-            tannakian_res = cls.compute_motivic_galois_tannakian_coupling(p_vals.T)
-            h_tannaka = np.atleast_1d(tannakian_res["h_tannaka"]).astype(np.float64)
-            z_tannaka = np.atleast_1d(tannakian_res["z_tannaka"]).astype(np.float64)
-
-            # Phase 29 (R1, Feature F135): Motivic Beilinson-Flach Euler System Coupler
-            beilinson_res = cls.compute_motivic_beilinson_flach_coupling(p_vals.T)
-            h_beilinson = np.atleast_1d(beilinson_res["h_beilinson"]).astype(np.float64)
-            z_flach = np.atleast_1d(beilinson_res["z_flach"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism
-                       + 0.75 * h_motivic * z_motivic
-                       + 0.85 * h_condensed * z_condensed
-                       + 0.95 * h_langlands * z_satake
-                       + 1.05 * h_arith * z_spectral
-                       + 1.15 * h_hodge * z_simpson
-                       + 1.25 * h_shimura * z_mochizuki
-                       + 1.35 * h_anabelian * z_anabelian
-                       + 1.40 * h_tannaka * z_tannaka
-                       + 1.45 * h_beilinson * z_flach) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 28:
-            # Phase 28 (R1, Feature F131): Voevodsky Motivic Galois Group & Deligne Tannakian Disentanglement
-            # + F127 Anabelian Grothendieck + F123 Perfectoid Shimura & Mochizuki IUT + F119 Non-Abelian Hodge + F115 Derived Arithmetic Topology
-            # + F111 Toposic Geometric Langlands + F107 Condensed Math + F103 Derived Motivic
-            # + F99 Perfectoid Prismatic + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills
-            # + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            # Phase 18 Derived Coupler
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_derived"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_derived"]).astype(np.float64)
-
-            # Phase 19 Lurie Coupler
-            lurie_res = cls.compute_lurie_infinity_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            # Phase 20 Perfectoid Space & Prismatic Cohomology Coupler
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            # Phase 21 Derived Motivic Homotopy Type Theory Coupler
-            motivic_res = cls.compute_derived_motivic_homotopy_type_theory_coupling(p_vals.T)
-            h_motivic = np.atleast_1d(motivic_res["h_motivic"]).astype(np.float64)
-            z_motivic = np.atleast_1d(motivic_res["z_motivic"]).astype(np.float64)
-
-            # Phase 22 Condensed Mathematics & Clausen-Scholze Analytic Geometry Coupler
-            condensed_res = cls.compute_condensed_analytic_geometry_coupling(p_vals.T)
-            h_condensed = np.atleast_1d(condensed_res["h_condensed"]).astype(np.float64)
-            z_condensed = np.atleast_1d(condensed_res["z_condensed"]).astype(np.float64)
-
-            # Phase 23 (R1, Feature F111): Toposic Geometric Langlands & Derived Satake Equivalence Coupler
-            langlands_res = cls.compute_toposic_geometric_langlands_coupling(p_vals.T)
-            h_langlands = np.atleast_1d(langlands_res["h_langlands"]).astype(np.float64)
-            z_satake = np.atleast_1d(langlands_res["z_satake"]).astype(np.float64)
-
-            # Phase 24 (R1, Feature F115): Derived Arithmetic Topology Coupler
-            arith_res = cls.compute_derived_arithmetic_topology_coupling(p_vals.T)
-            h_arith = np.atleast_1d(arith_res["h_arithmetic"]).astype(np.float64)
-            z_spectral = np.atleast_1d(arith_res["z_spectral"]).astype(np.float64)
-
-            # Phase 25 (R1, Feature F119): Non-Abelian Hodge Coupler
-            hodge_res = cls.compute_non_abelian_hodge_coupling(p_vals.T)
-            h_hodge = np.atleast_1d(hodge_res["h_hodge"]).astype(np.float64)
-            z_simpson = np.atleast_1d(hodge_res["z_simpson"]).astype(np.float64)
-
-            # Phase 26 (R1, Feature F123): Perfectoid Shimura Variety & Mochizuki IUT Coupler
-            shimura_res = cls.compute_perfectoid_shimura_iut_coupling(p_vals.T)
-            h_shimura = np.atleast_1d(shimura_res["h_shimura"]).astype(np.float64)
-            z_mochizuki = np.atleast_1d(shimura_res["z_mochizuki"]).astype(np.float64)
-
-            # Phase 27 (R1, Feature F127): Anabelian Geometry & Grothendieck Section Conjecture Coupler
-            anabelian_res = cls.compute_anabelian_grothendieck_coupling(p_vals.T)
-            h_anabelian = np.atleast_1d(anabelian_res["h_anabelian"]).astype(np.float64)
-            z_anabelian = np.atleast_1d(anabelian_res["z_anabelian"]).astype(np.float64)
-
-            # Phase 28 (R1, Feature F131): Motivic Galois Group & Deligne Tannakian Coupler
-            tannakian_res = cls.compute_motivic_galois_tannakian_coupling(p_vals.T)
-            h_tannaka = np.atleast_1d(tannakian_res["h_tannaka"]).astype(np.float64)
-            z_tannaka = np.atleast_1d(tannakian_res["z_tannaka"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism
-                       + 0.75 * h_motivic * z_motivic
-                       + 0.85 * h_condensed * z_condensed
-                       + 0.95 * h_langlands * z_satake
-                       + 1.05 * h_arith * z_spectral
-                       + 1.15 * h_hodge * z_simpson
-                       + 1.25 * h_shimura * z_mochizuki
-                       + 1.35 * h_anabelian * z_anabelian
-                       + 1.40 * h_tannaka * z_tannaka) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 27:
-            # Phase 27 (R1, Feature F127): Anabelian Geometry & Grothendieck Section Conjecture Disentanglement
-            # + F123 Perfectoid Shimura & Mochizuki IUT + F119 Non-Abelian Hodge + F115 Derived Arithmetic Topology + F111 Toposic Geometric Langlands + F107 Condensed Math + F103 Derived Motivic
-            # + F99 Perfectoid Prismatic + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills
-            # + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            # Phase 18 Derived Coupler
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_derived"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_derived"]).astype(np.float64)
-
-            # Phase 19 Lurie Coupler
-            lurie_res = cls.compute_lurie_infinity_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            # Phase 20 Perfectoid Space & Prismatic Cohomology Coupler
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            # Phase 21 Derived Motivic Homotopy Type Theory Coupler
-            motivic_res = cls.compute_derived_motivic_homotopy_type_theory_coupling(p_vals.T)
-            h_motivic = np.atleast_1d(motivic_res["h_motivic"]).astype(np.float64)
-            z_motivic = np.atleast_1d(motivic_res["z_motivic"]).astype(np.float64)
-
-            # Phase 22 Condensed Mathematics & Clausen-Scholze Analytic Geometry Coupler
-            condensed_res = cls.compute_condensed_analytic_geometry_coupling(p_vals.T)
-            h_condensed = np.atleast_1d(condensed_res["h_condensed"]).astype(np.float64)
-            z_condensed = np.atleast_1d(condensed_res["z_condensed"]).astype(np.float64)
-
-            # Phase 23 (R1, Feature F111): Toposic Geometric Langlands & Derived Satake Equivalence Coupler
-            langlands_res = cls.compute_toposic_geometric_langlands_coupling(p_vals.T)
-            h_langlands = np.atleast_1d(langlands_res["h_langlands"]).astype(np.float64)
-            z_satake = np.atleast_1d(langlands_res["z_satake"]).astype(np.float64)
-
-            # Phase 24 (R1, Feature F115): Derived Arithmetic Topology Coupler
-            arith_res = cls.compute_derived_arithmetic_topology_coupling(p_vals.T)
-            h_arith = np.atleast_1d(arith_res["h_arithmetic"]).astype(np.float64)
-            z_spectral = np.atleast_1d(arith_res["z_spectral"]).astype(np.float64)
-
-            # Phase 25 (R1, Feature F119): Non-Abelian Hodge Coupler
-            hodge_res = cls.compute_non_abelian_hodge_coupling(p_vals.T)
-            h_hodge = np.atleast_1d(hodge_res["h_hodge"]).astype(np.float64)
-            z_simpson = np.atleast_1d(hodge_res["z_simpson"]).astype(np.float64)
-
-            # Phase 26 (R1, Feature F123): Perfectoid Shimura Variety & Mochizuki IUT Coupler
-            shimura_res = cls.compute_perfectoid_shimura_iut_coupling(p_vals.T)
-            h_shimura = np.atleast_1d(shimura_res["h_shimura"]).astype(np.float64)
-            z_mochizuki = np.atleast_1d(shimura_res["z_mochizuki"]).astype(np.float64)
-
-            # Phase 27 (R1, Feature F127): Anabelian Geometry & Grothendieck Section Conjecture Coupler
-            anabelian_res = cls.compute_anabelian_grothendieck_coupling(p_vals.T)
-            h_anabelian = np.atleast_1d(anabelian_res["h_anabelian"]).astype(np.float64)
-            z_anabelian = np.atleast_1d(anabelian_res["z_anabelian"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism
-                       + 0.75 * h_motivic * z_motivic
-                       + 0.85 * h_condensed * z_condensed
-                       + 0.95 * h_langlands * z_satake
-                       + 1.05 * h_arith * z_spectral
-                       + 1.15 * h_hodge * z_simpson
-                       + 1.25 * h_shimura * z_mochizuki
-                       + 1.35 * h_anabelian * z_anabelian) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 26:
-            # Phase 26 (R1, Feature F123): Perfectoid Shimura Variety & Mochizuki IUT Reconstruction Disentanglement
-            # + F119 Non-Abelian Hodge + F115 Derived Arithmetic Topology + F111 Toposic Geometric Langlands + F107 Condensed Math + F103 Derived Motivic
-            # + F99 Perfectoid Prismatic + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills
-            # + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            # Phase 18 Derived Coupler
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_derived"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_derived"]).astype(np.float64)
-
-            # Phase 19 Lurie Coupler
-            lurie_res = cls.compute_lurie_infinity_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            # Phase 20 Perfectoid Space & Prismatic Cohomology Coupler
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            # Phase 21 Derived Motivic Homotopy Type Theory Coupler
-            motivic_res = cls.compute_derived_motivic_homotopy_type_theory_coupling(p_vals.T)
-            h_motivic = np.atleast_1d(motivic_res["h_motivic"]).astype(np.float64)
-            z_motivic = np.atleast_1d(motivic_res["z_motivic"]).astype(np.float64)
-
-            # Phase 22 Condensed Mathematics & Clausen-Scholze Analytic Geometry Coupler
-            condensed_res = cls.compute_condensed_analytic_geometry_coupling(p_vals.T)
-            h_condensed = np.atleast_1d(condensed_res["h_condensed"]).astype(np.float64)
-            z_condensed = np.atleast_1d(condensed_res["z_condensed"]).astype(np.float64)
-
-            # Phase 23 (R1, Feature F111): Toposic Geometric Langlands & Derived Satake Equivalence Coupler
-            langlands_res = cls.compute_toposic_geometric_langlands_coupling(p_vals.T)
-            h_langlands = np.atleast_1d(langlands_res["h_langlands"]).astype(np.float64)
-            z_satake = np.atleast_1d(langlands_res["z_satake"]).astype(np.float64)
-
-            # Phase 24 (R1, Feature F115): Derived Arithmetic Topology Coupler
-            arith_res = cls.compute_derived_arithmetic_topology_coupling(p_vals.T)
-            h_arith = np.atleast_1d(arith_res["h_arithmetic"]).astype(np.float64)
-            z_spectral = np.atleast_1d(arith_res["z_spectral"]).astype(np.float64)
-
-            # Phase 25 (R1, Feature F119): Non-Abelian Hodge Coupler
-            hodge_res = cls.compute_non_abelian_hodge_coupling(p_vals.T)
-            h_hodge = np.atleast_1d(hodge_res["h_hodge"]).astype(np.float64)
-            z_simpson = np.atleast_1d(hodge_res["z_simpson"]).astype(np.float64)
-
-            # Phase 26 (R1, Feature F123): Perfectoid Shimura Variety & Mochizuki IUT Coupler
-            shimura_res = cls.compute_perfectoid_shimura_iut_coupling(p_vals.T)
-            h_shimura = np.atleast_1d(shimura_res["h_shimura"]).astype(np.float64)
-            z_mochizuki = np.atleast_1d(shimura_res["z_mochizuki"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism
-                       + 0.75 * h_motivic * z_motivic
-                       + 0.85 * h_condensed * z_condensed
-                       + 0.95 * h_langlands * z_satake
-                       + 1.05 * h_arith * z_spectral
-                       + 1.15 * h_hodge * z_simpson
-                       + 1.25 * h_shimura * z_mochizuki) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 25:
-            # Phase 25 (R1, Feature F119): Non-Abelian Hodge Theory & Deligne-Simpson Spectral Moduli Disentanglement
-            # + F115 Derived Arithmetic Topology + F111 Toposic Geometric Langlands + F107 Condensed Math + F103 Derived Motivic
-            # + F99 Perfectoid Prismatic + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills
-            # + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            # Phase 18 Derived Coupler
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_derived"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_derived"]).astype(np.float64)
-
-            # Phase 19 Lurie Coupler
-            lurie_res = cls.compute_lurie_infinity_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            # Phase 20 Perfectoid Space & Prismatic Cohomology Coupler
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            # Phase 21 Derived Motivic Homotopy Type Theory Coupler
-            motivic_res = cls.compute_derived_motivic_homotopy_type_theory_coupling(p_vals.T)
-            h_motivic = np.atleast_1d(motivic_res["h_motivic"]).astype(np.float64)
-            z_motivic = np.atleast_1d(motivic_res["z_motivic"]).astype(np.float64)
-
-            # Phase 22 Condensed Mathematics & Clausen-Scholze Analytic Geometry Coupler
-            condensed_res = cls.compute_condensed_analytic_geometry_coupling(p_vals.T)
-            h_condensed = np.atleast_1d(condensed_res["h_condensed"]).astype(np.float64)
-            z_condensed = np.atleast_1d(condensed_res["z_condensed"]).astype(np.float64)
-
-            # Phase 23 (R1, Feature F111): Toposic Geometric Langlands & Derived Satake Equivalence Coupler
-            langlands_res = cls.compute_toposic_geometric_langlands_coupling(p_vals.T)
-            h_langlands = np.atleast_1d(langlands_res["h_langlands"]).astype(np.float64)
-            z_satake = np.atleast_1d(langlands_res["z_satake"]).astype(np.float64)
-
-            # Phase 24 (R1, Feature F115): Derived Arithmetic Topology Coupler
-            arith_res = cls.compute_derived_arithmetic_topology_coupling(p_vals.T)
-            h_arith = np.atleast_1d(arith_res["h_arithmetic"]).astype(np.float64)
-            z_spectral = np.atleast_1d(arith_res["z_spectral"]).astype(np.float64)
-
-            # Phase 25 (R1, Feature F119): Non-Abelian Hodge Coupler
-            hodge_res = cls.compute_non_abelian_hodge_coupling(p_vals.T)
-            h_hodge = np.atleast_1d(hodge_res["h_hodge"]).astype(np.float64)
-            z_simpson = np.atleast_1d(hodge_res["z_simpson"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism
-                       + 0.75 * h_motivic * z_motivic
-                       + 0.85 * h_condensed * z_condensed
-                       + 0.95 * h_langlands * z_satake
-                       + 1.05 * h_arith * z_spectral
-                       + 1.15 * h_hodge * z_simpson) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 24:
-            # Phase 24 (R1, Feature F115): Derived Arithmetic Topology & Étale-Motivic Spectral Homotopy Disentanglement
-            # + F111 Toposic Geometric Langlands + F107 Condensed Math + F103 Derived Motivic + F99 Perfectoid Prismatic
-            # + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills
-            # + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            # Phase 18 Derived Coupler
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_derived"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_derived"]).astype(np.float64)
-
-            # Phase 19 Lurie Coupler
-            lurie_res = cls.compute_lurie_infinity_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            # Phase 20 Perfectoid Space & Prismatic Cohomology Coupler
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            # Phase 21 Derived Motivic Homotopy Type Theory Coupler
-            motivic_res = cls.compute_derived_motivic_homotopy_type_theory_coupling(p_vals.T)
-            h_motivic = np.atleast_1d(motivic_res["h_motivic"]).astype(np.float64)
-            z_motivic = np.atleast_1d(motivic_res["z_motivic"]).astype(np.float64)
-
-            # Phase 22 Condensed Mathematics & Clausen-Scholze Analytic Geometry Coupler
-            condensed_res = cls.compute_condensed_analytic_geometry_coupling(p_vals.T)
-            h_condensed = np.atleast_1d(condensed_res["h_condensed"]).astype(np.float64)
-            z_condensed = np.atleast_1d(condensed_res["z_condensed"]).astype(np.float64)
-
-            # Phase 23 (R1, Feature F111): Toposic Geometric Langlands & Derived Satake Equivalence Coupler
-            langlands_res = cls.compute_toposic_geometric_langlands_coupling(p_vals.T)
-            h_langlands = np.atleast_1d(langlands_res["h_langlands"]).astype(np.float64)
-            z_satake = np.atleast_1d(langlands_res["z_satake"]).astype(np.float64)
-
-            # Phase 24 (R1, Feature F115): Derived Arithmetic Topology Coupler
-            arith_res = cls.compute_derived_arithmetic_topology_coupling(p_vals.T)
-            h_arith = np.atleast_1d(arith_res["h_arithmetic"]).astype(np.float64)
-            z_spectral = np.atleast_1d(arith_res["z_spectral"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism
-                       + 0.75 * h_motivic * z_motivic
-                       + 0.85 * h_condensed * z_condensed
-                       + 0.95 * h_langlands * z_satake
-                       + 1.05 * h_arith * z_spectral) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 23:
-            # Phase 23 (R1, Feature F111): Toposic Geometric Langlands & Derived Satake Equivalence Disentanglement
-            # + F107 Condensed Math + F103 Derived Motivic + F99 Perfectoid Prismatic + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            # Phase 18 Derived Coupler
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_derived"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_derived"]).astype(np.float64)
-
-            # Phase 19 Lurie Coupler
-            lurie_res = cls.compute_lurie_infinity_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            # Phase 20 Perfectoid Space & Prismatic Cohomology Coupler
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            # Phase 21 Derived Motivic Homotopy Type Theory Coupler
-            motivic_res = cls.compute_derived_motivic_homotopy_type_theory_coupling(p_vals.T)
-            h_motivic = np.atleast_1d(motivic_res["h_motivic"]).astype(np.float64)
-            z_motivic = np.atleast_1d(motivic_res["z_motivic"]).astype(np.float64)
-
-            # Phase 22 Condensed Mathematics & Clausen-Scholze Analytic Geometry Coupler
-            condensed_res = cls.compute_condensed_analytic_geometry_coupling(p_vals.T)
-            h_condensed = np.atleast_1d(condensed_res["h_condensed"]).astype(np.float64)
-            z_condensed = np.atleast_1d(condensed_res["z_condensed"]).astype(np.float64)
-
-            # Phase 23 (R1, Feature F111): Toposic Geometric Langlands & Derived Satake Equivalence Coupler
-            langlands_res = cls.compute_toposic_geometric_langlands_coupling(p_vals.T)
-            h_langlands = np.atleast_1d(langlands_res["h_langlands"]).astype(np.float64)
-            z_satake = np.atleast_1d(langlands_res["z_satake"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism
-                       + 0.75 * h_motivic * z_motivic
-                       + 0.85 * h_condensed * z_condensed
-                       + 0.95 * h_langlands * z_satake) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 22:
-            # Phase 22 (R1, Feature F107): Condensed Mathematics & Clausen-Scholze Analytic Geometry Disentanglement
-            # + F103 Derived Motivic + F99 Perfectoid Prismatic + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            # Phase 18 Derived Coupler
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_derived"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_derived"]).astype(np.float64)
-
-            # Phase 19 Lurie Coupler
-            lurie_res = cls.compute_lurie_infinity_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            # Phase 20 Perfectoid Space & Prismatic Cohomology Coupler
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            # Phase 21 Derived Motivic Homotopy Type Theory Coupler
-            motivic_res = cls.compute_derived_motivic_homotopy_type_theory_coupling(p_vals.T)
-            h_motivic = np.atleast_1d(motivic_res["h_motivic"]).astype(np.float64)
-            z_motivic = np.atleast_1d(motivic_res["z_motivic"]).astype(np.float64)
-
-            # Phase 22 (R1, Feature F107): Condensed Mathematics & Clausen-Scholze Analytic Geometry Coupler
-            condensed_res = cls.compute_condensed_analytic_geometry_coupling(p_vals.T)
-            h_condensed = np.atleast_1d(condensed_res["h_condensed"]).astype(np.float64)
-            z_condensed = np.atleast_1d(condensed_res["z_condensed"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism
-                       + 0.75 * h_motivic * z_motivic
-                       + 0.85 * h_condensed * z_condensed) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 21:
-            # Phase 21 (R1, Feature F103): Derived Motivic Homotopy Type Theory Disentanglement
-            # + F99 Perfectoid Prismatic + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            # Phase 18 Derived Coupler
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_derived"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_derived"]).astype(np.float64)
-
-            # Phase 19 Lurie Coupler
-            lurie_res = cls.compute_lurie_infinity_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            # Phase 20 Perfectoid Space & Prismatic Cohomology Coupler
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            # Phase 21 Derived Motivic Homotopy Type Theory Coupler
-            motivic_res = cls.compute_derived_motivic_homotopy_type_theory_coupling(p_vals.T)
-            h_motivic = np.atleast_1d(motivic_res["h_motivic"]).astype(np.float64)
-            z_motivic = np.atleast_1d(motivic_res["z_motivic"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism
-                       + 0.75 * h_motivic * z_motivic) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 20:
-            # Phase 20 (R1, Feature F99): Perfectoid Space & Prismatic Cohomology Disentanglement
-            # + F95 Lurie Topos + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            # Phase 18 Derived Coupler
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_derived"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_derived"]).astype(np.float64)
-
-            # Phase 19 Lurie Coupler
-            lurie_res = cls.compute_lurie_infinity_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            # Phase 20 Perfectoid Space & Prismatic Cohomology Coupler
-            prism_res = cls.compute_perfectoid_prismatic_coupling(p_vals.T)
-            h_prism = np.atleast_1d(prism_res["h_prism"]).astype(np.float64)
-            z_prism = np.atleast_1d(prism_res["z_prism"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie + 0.65 * h_prism * z_prism) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 19:
-            # Phase 19 (R1, Feature F95): Lurie ∞-Topos & Higher Category Theory Disentanglement
-            # + F91 DAG + F87 HMS + F83 Sheaf + F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            # Phase 18 Derived Coupler
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_derived"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_derived"]).astype(np.float64)
-
-            # Phase 19 Lurie Coupler
-            lurie_res = cls.compute_lurie_infinity_topos_coupling(p_vals.T)
-            h_lurie = np.atleast_1d(lurie_res["h_lurie"]).astype(np.float64)
-            z_lurie = np.atleast_1d(lurie_res["z_lurie"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag
-                       + 0.55 * h_lurie * z_lurie) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 18:
-            # Phase 18 (R1, Feature F91): Derived Algebraic Geometry & Motivic Cohomology Disentanglement
-            # + F87 HMS + F83 Sheaf + F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            # Phase 18 Derived Coupler
-            dag_res = cls.compute_derived_algebraic_geometry_coupling(p_vals.T)
-            h_dag = np.atleast_1d(dag_res["h_derived"]).astype(np.float64)
-            z_dag = np.atleast_1d(dag_res["z_derived"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms + 0.45 * h_dag * z_dag) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 17:
-            # Phase 17 (R1, Feature F87): Homological Mirror Symmetry (HMS) & Fukaya Category Disentanglement
-            # + F83 Sheaf + F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Yang-Mills + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            dp = np.diff(p_vals, axis=0)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            # Phase 17 HMS Coupler
-            hms_res = cls.compute_homological_mirror_symmetry_coupling(p_vals.T)
-            h_hms = np.atleast_1d(hms_res["h_hms"]).astype(np.float64)
-            z_hms = np.atleast_1d(hms_res["z_hms"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0)
-                       + 0.10 * h_gauge + 0.12 * h_cy + 0.16 * h_holo * z_topo + 0.20 * h_ncqft * z_index
-                       + 0.26 * h_sheaf * z_sheaf + 0.35 * h_hms * z_hms) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 16:
-            # Phase 16 (R1): Quantum Topos Sheaf Cohomology Factor Disentanglement
-            # & F79 NCQFT + F75 AdS/CFT + F71 Calabi-Yau + F67 Non-Abelian SO(5) Yang-Mills + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)  # Probability Simplex S^4
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            # Sobolev gradient smoothness across 5 pillars (Malliavin path regularity)
-            dp = np.diff(p_vals, axis=0)  # shape (4, N)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            # McKean-Vlasov Mean-Field game decoupling factor across 5 pillars
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            # F67: Non-Abelian SO(5) Yang-Mills Curvature and Stochastic Action Functional
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            # F71: Superstring Calabi-Yau 6-Fold Holonomy SU(3) & Ricci-Flat Metric Tensor
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            # F75: Holographic AdS/CFT Bulk-to-Boundary Duality & Non-Hermitian PT-Symmetric Topological Operator
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            # F79: Non-Commutative Quantum Field Theory (NCQFT) Moyal-Weyl Star Product & Atiyah-Singer Index Invariant
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            # Phase 16 (R1): Quantum Topos Sheaf Cohomology Factor Disentanglement
-            sheaf_res = cls.compute_quantum_topos_sheaf_coupling(p_vals.T)
-            h_sheaf = np.atleast_1d(sheaf_res["h_sheaf"]).astype(np.float64)
-            z_sheaf = np.atleast_1d(sheaf_res["z_sheaf"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0) + 0.10 * h_gauge + 0.14 * h_cy + 0.18 * h_holo * z_topo + 0.22 * h_ncqft * z_index + 0.30 * h_sheaf * z_sheaf) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 15:
-            # Feature F79: Non-Commutative Quantum Field Theory (NCQFT) Moyal-Weyl Star Product
-            # & Atiyah-Singer Index Invariant Coupling + F75 AdS/CFT + F71 Calabi-Yau + F67 Non-Abelian SO(5) Yang-Mills + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)  # Probability Simplex S^4
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            # Sobolev gradient smoothness across 5 pillars (Malliavin path regularity)
-            dp = np.diff(p_vals, axis=0)  # shape (4, N)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            # McKean-Vlasov Mean-Field game decoupling factor across 5 pillars
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            # F67: Non-Abelian SO(5) Yang-Mills Curvature and Stochastic Action Functional
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            # F71: Superstring Calabi-Yau 6-Fold Holonomy SU(3) & Ricci-Flat Metric Tensor
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            # F75: Holographic AdS/CFT Bulk-to-Boundary Duality & Non-Hermitian PT-Symmetric Topological Operator
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            # F79: Non-Commutative Quantum Field Theory (NCQFT) Moyal-Weyl Star Product & Atiyah-Singer Index Invariant
-            ncqft_res = cls.compute_ncqft_moyal_weyl_coupling(p_vals.T)
-            h_ncqft = np.atleast_1d(ncqft_res["h_ncqft"]).astype(np.float64)
-            z_index = np.atleast_1d(ncqft_res["z_index"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.10 * h_riemann + 0.06 * e_symplectic + 0.05 * m_stability + 0.05 * (m_mfg - 1.0) + 0.10 * h_gauge + 0.14 * h_cy + 0.18 * h_holo * z_topo + 0.25 * h_ncqft * z_index) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 14:
-            # Feature F75: Holographic AdS/CFT Bulk-to-Boundary Duality & Non-Hermitian PT-Symmetric Topological Operator
-            # + F71: Superstring Calabi-Yau 6-Fold Holonomy SU(3) + F67 Non-Abelian SO(5) Yang-Mills + MFG + Malliavin + Symplectic + Riemann
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)  # Probability Simplex S^4
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            # Sobolev gradient smoothness across 5 pillars (Malliavin path regularity)
-            dp = np.diff(p_vals, axis=0)  # shape (4, N)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            # McKean-Vlasov Mean-Field game decoupling factor across 5 pillars
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            # F67: Non-Abelian SO(5) Yang-Mills Curvature and Stochastic Action Functional
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            # F71: Superstring Calabi-Yau 6-Fold Holonomy SU(3) & Ricci-Flat Metric Tensor
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            # F75: Holographic AdS/CFT Bulk-to-Boundary Duality & Non-Hermitian PT-Symmetric Topological Operator
-            holo_res = cls.compute_holographic_adscft_coupling(p_vals.T)
-            h_holo = np.atleast_1d(holo_res["h_holo"]).astype(np.float64)
-            z_topo = np.atleast_1d(holo_res["z_topo"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.12 * h_riemann + 0.08 * e_symplectic + 0.06 * m_stability + 0.06 * (m_mfg - 1.0) + 0.12 * h_gauge + 0.16 * h_cy + 0.22 * h_holo * z_topo) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 13:
-            # Feature F71: Superstring Calabi-Yau 6-Fold Holonomy SU(3) & Ricci-Flat Metric Tensor
-            # + F67: Non-Abelian SO(5) Yang-Mills Curvature + McKean-Vlasov MFG + Malliavin Sobolev + Symplectic Hamiltonian + Riemannian Geodesics
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)  # Probability Simplex S^4
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            # Sobolev gradient smoothness across 5 pillars (Malliavin path regularity)
-            dp = np.diff(p_vals, axis=0)  # shape (4, N)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            # McKean-Vlasov Mean-Field game decoupling factor across 5 pillars
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            # F67: Non-Abelian SO(5) Yang-Mills Curvature and Stochastic Action Functional
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            # F71: Superstring Calabi-Yau 6-Fold Holonomy SU(3) & Ricci-Flat Metric Tensor
-            cy_res = cls.compute_calabi_yau_holonomy_coupling(p_vals.T)
-            h_cy = np.atleast_1d(cy_res["h_cy"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.14 * h_riemann + 0.10 * e_symplectic + 0.08 * m_stability + 0.08 * (m_mfg - 1.0) + 0.14 * h_gauge + 0.18 * h_cy) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 12:
-            # Feature F67: Non-Abelian SO(5) Yang-Mills Curvature Tensor & Stochastic Action Functional
-            # + McKean-Vlasov Mean-Field Coupling + Malliavin Sobolev Stability + Symplectic Hamiltonian + Riemannian Geodesics
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)  # Probability Simplex S^4
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            # Sobolev gradient smoothness across 5 pillars (Malliavin path regularity)
-            dp = np.diff(p_vals, axis=0)  # shape (4, N)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            # McKean-Vlasov Mean-Field game decoupling factor across 5 pillars
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            # F67: Non-Abelian SO(5) Yang-Mills Curvature and Stochastic Action Functional
-            gauge_res = cls.compute_non_abelian_gauge_curvature(p_vals.T)
-            h_gauge = np.atleast_1d(gauge_res["h_gauge"]).astype(np.float64)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.16 * h_riemann + 0.12 * e_symplectic + 0.08 * m_stability + 0.10 * (m_mfg - 1.0) + 0.16 * h_gauge) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 11:
-            # Feature F63/F64.1: McKean-Vlasov Mean-Field Coupling + Malliavin Sobolev Stability + Symplectic Hamiltonian + Riemannian Geodesics
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)  # Probability Simplex S^4
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.50 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            # Sobolev gradient smoothness across 5 pillars (Malliavin path regularity)
-            dp = np.diff(p_vals, axis=0)  # shape (4, N)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            # McKean-Vlasov Mean-Field game decoupling factor across 5 pillars
-            mfg_res = cls.compute_mckean_vlasov_mean_field_coupling(p_vals.T)
-            m_mfg = float(np.mean(mfg_res["decoupling_alpha_boost"]))
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.18 * h_riemann + 0.14 * e_symplectic + 0.10 * m_stability + 0.12 * (m_mfg - 1.0)) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 10:
-            # Feature F59/F60.1: Malliavin Calculus Sobolev Stability + Symplectic Hamiltonian + Riemannian Geodesics
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)  # Probability Simplex S^4
-
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)
-            h_riemann = np.exp(-2.40 * np.square(d_riemann))
-
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            # Sobolev gradient smoothness across 5 pillars (Malliavin path regularity)
-            dp = np.diff(p_vals, axis=0)  # shape (4, N)
-            sobolev_norm = np.sum(np.square(dp), axis=0)
-            m_stability = np.exp(-1.80 * sobolev_norm)
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.20 * h_riemann + 0.16 * e_symplectic + 0.12 * m_stability) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 9:
-            # Feature F55.1: Symplectic Hamiltonian Energy Conservation & Riemannian Geodesics
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)  # Probability Simplex S^4
-
-            # Bhattacharyya Affinity BC(p, p0) with uninformative prior p0 = 0.20
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)  # Fisher-Rao geodesic arc distance on S^4
-            h_riemann = np.exp(-2.40 * np.square(d_riemann))
-
-            # Hamiltonian Phase-Space Kinetic and Potential Energy
-            # q: valuation & network position, p: momentum & flow momentum
-            q_disp = np.array([p_val.values, p_net.values])
-            p_flow_mom = np.array([p_mom.values, p_flow.values, p_cat.values])
-            v_potential = 0.5 * (1.5 * np.square(q_disp[0]) + 1.2 * np.square(q_disp[1]))
-            t_kinetic = 0.5 * (1.2 * np.square(p_flow_mom[0]) + 1.0 * np.square(p_flow_mom[1]) + 0.8 * np.square(p_flow_mom[2]))
-            hamiltonian = t_kinetic + v_potential
-            e_symplectic = np.exp(-np.square(hamiltonian - 0.45) / (2.0 * (0.25 ** 2)))
-
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + (0.22 * h_riemann + 0.18 * e_symplectic) * (p_mean > 0.35).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 8:
-            # Feature F51.1: Information Geometry Riemannian Geodesic 5-Pillar Synergy
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])  # shape (5, N)
-            p_sum = np.sum(p_vals, axis=0, keepdims=True)
-            p_norm = (p_vals + 1e-6) / (p_sum + 5e-6)  # Probability Simplex S^4
-
-            # Bhattacharyya Affinity BC(p, p0) with uninformative prior p0 = 0.20
-            bc = np.sum(np.sqrt(0.20 * p_norm), axis=0)
-            bc_clipped = np.clip(bc, 0.0, 1.0)
-            d_riemann = np.arccos(bc_clipped)  # Fisher-Rao geodesic arc distance on S^4
-
-            h_riemann = np.exp(-2.40 * np.square(d_riemann))
-            p_mean = np.mean(p_vals, axis=0)
-            harmony_factor = pd.Series(
-                1.0 + 0.30 * h_riemann * (p_mean > 0.38).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        elif version >= 7:
-            p_vals = np.array([p_val.values, p_mom.values, p_flow.values, p_cat.values, p_net.values])
-            p_mean = np.mean(p_vals, axis=0)
-            p_std = np.std(p_vals, axis=0)
-            cv_p = p_std / (p_mean + 1e-4)
-            cv_clipped = np.clip(cv_p, 0.0, 2.0)
-            h_pillar = np.exp(-1.20 * np.square(cv_clipped))
-            harmony_factor = pd.Series(
-                1.0 + 0.25 * h_pillar * (p_mean > 0.40).astype(float),
-                index=scores_df.index
-            )
-            total_confluence = raw_confluence * harmony_factor
-        else:
-            total_confluence = raw_confluence
-
-        if max_cap is not None:
-            eff_cap = float(max_cap)
-        elif regime_adaptive_cap:
-            eff_cap = float(reg_cap)
-        else:
-            eff_cap = 0.100
-
-        synergy_multiplier = 1.0 + total_confluence.clip(0.0, eff_cap)
-        return synergy_multiplier
-
     compute_pillar_synergy_multiplier = compute_bilinear_cross_pillar_synergy
-    compute_riemannian_manifold_synergy = compute_quint_pillar_tensor_synergy
+    compute_riemannian_manifold_synergy = _EnsembleSynergyMixin.compute_quint_pillar_tensor_synergy
 
     @classmethod
     def compute_symplectic_hamiltonian_momentum(
@@ -17077,3422 +7820,6 @@ class EnsembleScoringEngine:
             "mfg_equilibrium_weights": eq_weights,
             "decoupling_alpha_boost": decoupling_boost,
         }
-
-    # =========================================================================
-    # PHASE 70: TRICENTAHEXACONTAOCTAGONAL HYPERBOLIC DEADBAND & 71ST-ORDER RANK MODULATION STATIC BINDINGS
-    # =========================================================================
-
-    apply_tricentahexacontaoctagonal_hyperbolic_deadband = staticmethod(apply_tricentahexacontaoctagonal_hyperbolic_deadband)
-    compute_phase70_deadband = staticmethod(apply_tricentahexacontaoctagonal_hyperbolic_deadband)
-    apply_phase70_deadband = staticmethod(apply_tricentahexacontaoctagonal_hyperbolic_deadband)
-    apply_tricentahexacontaoctagonal_deadband = staticmethod(apply_tricentahexacontaoctagonal_hyperbolic_deadband)
-    tricentahexacontaoctagonal_deadband = staticmethod(apply_tricentahexacontaoctagonal_hyperbolic_deadband)
-    phase70_deadband = staticmethod(apply_tricentahexacontaoctagonal_hyperbolic_deadband)
-    compute_phase70_hyperconvex_rank_modulation = staticmethod(compute_phase70_hyperconvex_rank_modulation)
-    compute_phase70_rank_warping = staticmethod(compute_phase70_hyperconvex_rank_modulation)
-    compute_phase70_rank_modulation = staticmethod(compute_phase70_hyperconvex_rank_modulation)
-    phase70_rank_modulation = staticmethod(compute_phase70_hyperconvex_rank_modulation)
-    phase70_hyperconvex_rank_modulation = staticmethod(compute_phase70_hyperconvex_rank_modulation)
-    Phase70Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase70WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase70BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase70MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 69: BINONACONTAOCTAGONAL HYPERBOLIC DEADBAND & 69TH-ORDER RANK MODULATION STATIC BINDINGS
-    # =========================================================================
-
-    apply_binonacontaoctagonal_hyperbolic_deadband = staticmethod(apply_binonacontaoctagonal_hyperbolic_deadband)
-    compute_phase69_deadband = staticmethod(apply_binonacontaoctagonal_hyperbolic_deadband)
-    apply_phase69_deadband = staticmethod(apply_binonacontaoctagonal_hyperbolic_deadband)
-    apply_binonacontaoctagonal_deadband = staticmethod(apply_binonacontaoctagonal_hyperbolic_deadband)
-    binonacontaoctagonal_deadband = staticmethod(apply_binonacontaoctagonal_hyperbolic_deadband)
-    phase69_deadband = staticmethod(apply_binonacontaoctagonal_hyperbolic_deadband)
-    compute_phase69_hyperconvex_rank_modulation = staticmethod(compute_phase69_hyperconvex_rank_modulation)
-    compute_phase69_rank_warping = staticmethod(compute_phase69_hyperconvex_rank_modulation)
-    compute_phase69_rank_modulation = staticmethod(compute_phase69_hyperconvex_rank_modulation)
-    phase69_rank_modulation = staticmethod(compute_phase69_hyperconvex_rank_modulation)
-    phase69_hyperconvex_rank_modulation = staticmethod(compute_phase69_hyperconvex_rank_modulation)
-    Phase69Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase69WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase69BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase69MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 68: BIHEPTACONTAOCTAGONAL HYPERBOLIC DEADBAND & 67TH-ORDER RANK MODULATION STATIC BINDINGS
-    # =========================================================================
-
-    apply_biheptacontaoctagonal_hyperbolic_deadband = staticmethod(apply_biheptacontaoctagonal_hyperbolic_deadband)
-    compute_phase68_deadband = staticmethod(apply_biheptacontaoctagonal_hyperbolic_deadband)
-    apply_phase68_deadband = staticmethod(apply_biheptacontaoctagonal_hyperbolic_deadband)
-    apply_biheptacontaoctagonal_deadband = staticmethod(apply_biheptacontaoctagonal_hyperbolic_deadband)
-    biheptacontaoctagonal_deadband = staticmethod(apply_biheptacontaoctagonal_hyperbolic_deadband)
-    phase68_deadband = staticmethod(apply_biheptacontaoctagonal_hyperbolic_deadband)
-    compute_phase68_hyperconvex_rank_modulation = staticmethod(compute_phase68_hyperconvex_rank_modulation)
-    compute_phase68_rank_warping = staticmethod(compute_phase68_hyperconvex_rank_modulation)
-    compute_phase68_rank_modulation = staticmethod(compute_phase68_hyperconvex_rank_modulation)
-    phase68_rank_modulation = staticmethod(compute_phase68_hyperconvex_rank_modulation)
-    phase68_hyperconvex_rank_modulation = staticmethod(compute_phase68_hyperconvex_rank_modulation)
-    Phase68Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase68WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase68BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase68MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 67: BICENTATETRATETRACONTAOCTAGONAL HYPERBOLIC DEADBAND & 65TH-ORDER RANK MODULATION STATIC BINDINGS
-    # =========================================================================
-
-    apply_bicentatetratetracontaoctagonal_hyperbolic_deadband = staticmethod(apply_bicentatetratetracontaoctagonal_hyperbolic_deadband)
-    compute_phase67_deadband = staticmethod(apply_bicentatetratetracontaoctagonal_hyperbolic_deadband)
-    apply_phase67_deadband = staticmethod(apply_bicentatetratetracontaoctagonal_hyperbolic_deadband)
-    apply_bicentatetratetracontaoctagonal_deadband = staticmethod(apply_bicentatetratetracontaoctagonal_hyperbolic_deadband)
-    bicentatetratetracontaoctagonal_deadband = staticmethod(apply_bicentatetratetracontaoctagonal_hyperbolic_deadband)
-    phase67_deadband = staticmethod(apply_bicentatetratetracontaoctagonal_hyperbolic_deadband)
-    compute_phase67_hyperconvex_rank_modulation = staticmethod(compute_phase67_hyperconvex_rank_modulation)
-    compute_phase67_rank_warping = staticmethod(compute_phase67_hyperconvex_rank_modulation)
-    compute_phase67_rank_modulation = staticmethod(compute_phase67_hyperconvex_rank_modulation)
-    phase67_rank_modulation = staticmethod(compute_phase67_hyperconvex_rank_modulation)
-    phase67_hyperconvex_rank_modulation = staticmethod(compute_phase67_hyperconvex_rank_modulation)
-    Phase67Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase67WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase67BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase67MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 66: BIHEXACONTATETRAOCTAGONAL HYPERBOLIC DEADBAND & 63RD-ORDER RANK MODULATION STATIC BINDINGS
-    # =========================================================================
-
-    apply_bihexacontatetraoctagonal_hyperbolic_deadband = staticmethod(apply_bihexacontatetraoctagonal_hyperbolic_deadband)
-    compute_phase66_deadband = staticmethod(apply_bihexacontatetraoctagonal_hyperbolic_deadband)
-    apply_phase66_deadband = staticmethod(apply_bihexacontatetraoctagonal_hyperbolic_deadband)
-    apply_bihexacontatetraoctagonal_deadband = staticmethod(apply_bihexacontatetraoctagonal_hyperbolic_deadband)
-    bihexacontatetraoctagonal_deadband = staticmethod(apply_bihexacontatetraoctagonal_hyperbolic_deadband)
-    phase66_deadband = staticmethod(apply_bihexacontatetraoctagonal_hyperbolic_deadband)
-    compute_phase66_hyperconvex_rank_modulation = staticmethod(compute_phase66_hyperconvex_rank_modulation)
-    compute_phase66_rank_warping = staticmethod(compute_phase66_hyperconvex_rank_modulation)
-    compute_phase66_rank_modulation = staticmethod(compute_phase66_hyperconvex_rank_modulation)
-    phase66_rank_modulation = staticmethod(compute_phase66_hyperconvex_rank_modulation)
-    phase66_hyperconvex_rank_modulation = staticmethod(compute_phase66_hyperconvex_rank_modulation)
-    Phase66Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase66WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase66BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase66MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 65: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER DRINFELD HIGHER HOMOLOGY 15 STATIC BINDINGS
-    # =========================================================================
-
-    apply_bicentatetracontaoctagonal_hyperbolic_deadband = staticmethod(apply_bicentatetracontaoctagonal_hyperbolic_deadband)
-    compute_phase65_deadband = staticmethod(apply_bicentatetracontaoctagonal_hyperbolic_deadband)
-    apply_phase65_deadband = staticmethod(apply_bicentatetracontaoctagonal_hyperbolic_deadband)
-    apply_bicentatetracontaoctagonal_deadband = staticmethod(apply_bicentatetracontaoctagonal_hyperbolic_deadband)
-    bicentatetracontaoctagonal_deadband = staticmethod(apply_bicentatetracontaoctagonal_hyperbolic_deadband)
-    phase65_deadband = staticmethod(apply_bicentatetracontaoctagonal_hyperbolic_deadband)
-    compute_phase65_hyperconvex_rank_modulation = staticmethod(compute_phase65_hyperconvex_rank_modulation)
-    compute_phase65_rank_warping = staticmethod(compute_phase65_hyperconvex_rank_modulation)
-    compute_phase65_rank_modulation = staticmethod(compute_phase65_hyperconvex_rank_modulation)
-    phase65_rank_modulation = staticmethod(compute_phase65_hyperconvex_rank_modulation)
-    phase65_hyperconvex_rank_modulation = staticmethod(compute_phase65_hyperconvex_rank_modulation)
-    Phase65Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsDrinfeldHigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldWhittakerMonsterHigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    LieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV65 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV65 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerHigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MonsterWhittakerDrinfeldHigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    WhittakerDrinfeldHigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    HigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsHigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    SuperalgebraBorcherdsMoonshineMonsterWhittakerHigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    AffineLieSuperalgebraHigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralLieSuperalgebraHigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineMonsterWhittakerHigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMonsterHigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumLanglandsHigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    GeometricLanglandsHigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology15SheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology15SheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MonsterDrinfeldHigherHomology15Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase65WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase65BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase65MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 64: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER DRINFELD HIGHER HOMOLOGY 14 STATIC BINDINGS
-    # =========================================================================
-
-    apply_bicentatriacontaoctagonal_hyperbolic_deadband = staticmethod(apply_bicentatriacontaoctagonal_hyperbolic_deadband)
-    compute_phase64_deadband = staticmethod(apply_bicentatriacontaoctagonal_hyperbolic_deadband)
-    apply_phase64_deadband = staticmethod(apply_bicentatriacontaoctagonal_hyperbolic_deadband)
-    apply_bicentatriacontaoctagonal_deadband = staticmethod(apply_bicentatriacontaoctagonal_hyperbolic_deadband)
-    bicentatriacontaoctagonal_deadband = staticmethod(apply_bicentatriacontaoctagonal_hyperbolic_deadband)
-    phase64_deadband = staticmethod(apply_bicentatriacontaoctagonal_hyperbolic_deadband)
-    compute_phase64_hyperconvex_rank_modulation = staticmethod(compute_phase64_hyperconvex_rank_modulation)
-    compute_phase64_rank_warping = staticmethod(compute_phase64_hyperconvex_rank_modulation)
-    compute_phase64_rank_modulation = staticmethod(compute_phase64_hyperconvex_rank_modulation)
-    phase64_rank_modulation = staticmethod(compute_phase64_hyperconvex_rank_modulation)
-    phase64_hyperconvex_rank_modulation = staticmethod(compute_phase64_hyperconvex_rank_modulation)
-    Phase64Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsDrinfeldHigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldWhittakerMonsterHigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    LieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV64 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV64 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerHigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MonsterWhittakerDrinfeldHigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    WhittakerDrinfeldHigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    HigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsHigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    SuperalgebraBorcherdsMoonshineMonsterWhittakerHigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    AffineLieSuperalgebraHigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralLieSuperalgebraHigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineMonsterWhittakerHigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMonsterHigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumLanglandsHigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    GeometricLanglandsHigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology14SheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology14SheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MonsterDrinfeldHigherHomology14Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase64WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase64BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase64MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 63: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER DRINFELD HIGHER HOMOLOGY 13 STATIC BINDINGS
-    # =========================================================================
-
-    apply_bicentatriacontahexagonal_hyperbolic_deadband = staticmethod(apply_bicentatriacontahexagonal_hyperbolic_deadband)
-    compute_phase63_deadband = staticmethod(apply_bicentatriacontahexagonal_hyperbolic_deadband)
-    apply_phase63_deadband = staticmethod(apply_bicentatriacontahexagonal_hyperbolic_deadband)
-    apply_bicentatriacontahexagonal_deadband = staticmethod(apply_bicentatriacontahexagonal_hyperbolic_deadband)
-    bicentatriacontahexagonal_deadband = staticmethod(apply_bicentatriacontahexagonal_hyperbolic_deadband)
-    phase63_deadband = staticmethod(apply_bicentatriacontahexagonal_hyperbolic_deadband)
-    compute_phase63_hyperconvex_rank_modulation = staticmethod(compute_phase63_hyperconvex_rank_modulation)
-    compute_phase63_rank_warping = staticmethod(compute_phase63_hyperconvex_rank_modulation)
-    compute_phase63_rank_modulation = staticmethod(compute_phase63_hyperconvex_rank_modulation)
-    phase63_rank_modulation = staticmethod(compute_phase63_hyperconvex_rank_modulation)
-    phase63_hyperconvex_rank_modulation = staticmethod(compute_phase63_hyperconvex_rank_modulation)
-    Phase63Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsDrinfeldHigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldWhittakerMonsterHigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    LieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV63 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV63 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerHigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MonsterWhittakerDrinfeldHigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    WhittakerDrinfeldHigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    HigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsHigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    SuperalgebraBorcherdsMoonshineMonsterWhittakerHigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    AffineLieSuperalgebraHigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralLieSuperalgebraHigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineMonsterWhittakerHigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMonsterHigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumLanglandsHigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    GeometricLanglandsHigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology13SheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology13SheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MonsterDrinfeldHigherHomology13Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase63WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase63BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase63MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 62: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER DRINFELD HIGHER HOMOLOGY 12 STATIC BINDINGS
-    # =========================================================================
-
-    apply_bicentatriacontatetragonal_hyperbolic_deadband = staticmethod(apply_bicentatriacontatetragonal_hyperbolic_deadband)
-    compute_phase62_deadband = staticmethod(apply_bicentatriacontatetragonal_hyperbolic_deadband)
-    apply_phase62_deadband = staticmethod(apply_bicentatriacontatetragonal_hyperbolic_deadband)
-    apply_bicentatriacontatetragonal_deadband = staticmethod(apply_bicentatriacontatetragonal_hyperbolic_deadband)
-    bicentatriacontatetragonal_deadband = staticmethod(apply_bicentatriacontatetragonal_hyperbolic_deadband)
-    phase62_deadband = staticmethod(apply_bicentatriacontatetragonal_hyperbolic_deadband)
-    compute_phase62_hyperconvex_rank_modulation = staticmethod(compute_phase62_hyperconvex_rank_modulation)
-    compute_phase62_rank_warping = staticmethod(compute_phase62_hyperconvex_rank_modulation)
-    compute_phase62_rank_modulation = staticmethod(compute_phase62_hyperconvex_rank_modulation)
-    phase62_rank_modulation = staticmethod(compute_phase62_hyperconvex_rank_modulation)
-    phase62_hyperconvex_rank_modulation = staticmethod(compute_phase62_hyperconvex_rank_modulation)
-    Phase62Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsDrinfeldHigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldWhittakerMonsterHigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    LieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV62 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV62 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerHigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MonsterWhittakerDrinfeldHigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    WhittakerDrinfeldHigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    HigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsHigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    SuperalgebraBorcherdsMoonshineMonsterWhittakerHigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    AffineLieSuperalgebraHigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralLieSuperalgebraHigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineMonsterWhittakerHigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMonsterHigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumLanglandsHigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    GeometricLanglandsHigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology12SheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology12SheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MonsterDrinfeldHigherHomology12Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase62WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase62BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase62MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 61: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER DRINFELD HIGHER HOMOLOGY 11 STATIC BINDINGS
-    # =========================================================================
-
-    apply_bicentanonacontahexagonal_hyperbolic_deadband = staticmethod(apply_bicentanonacontahexagonal_hyperbolic_deadband)
-    compute_phase61_deadband = staticmethod(apply_bicentanonacontahexagonal_hyperbolic_deadband)
-    apply_phase61_deadband = staticmethod(apply_bicentanonacontahexagonal_hyperbolic_deadband)
-    apply_bicentanonacontahexagonal_deadband = staticmethod(apply_bicentanonacontahexagonal_hyperbolic_deadband)
-    bicentanonacontahexagonal_deadband = staticmethod(apply_bicentanonacontahexagonal_hyperbolic_deadband)
-    phase61_deadband = staticmethod(apply_bicentanonacontahexagonal_hyperbolic_deadband)
-    compute_phase61_hyperconvex_rank_modulation = staticmethod(compute_phase61_hyperconvex_rank_modulation)
-    compute_phase61_rank_warping = staticmethod(compute_phase61_hyperconvex_rank_modulation)
-    compute_phase61_rank_modulation = staticmethod(compute_phase61_hyperconvex_rank_modulation)
-    phase61_rank_modulation = staticmethod(compute_phase61_hyperconvex_rank_modulation)
-    phase61_hyperconvex_rank_modulation = staticmethod(compute_phase61_hyperconvex_rank_modulation)
-    Phase61Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsDrinfeldHigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldWhittakerMonsterHigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    LieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV61 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV61 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerHigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MonsterWhittakerDrinfeldHigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    WhittakerDrinfeldHigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    HigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsHigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    SuperalgebraBorcherdsMoonshineMonsterWhittakerHigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    AffineLieSuperalgebraHigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralLieSuperalgebraHigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineMonsterWhittakerHigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMonsterHigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumLanglandsHigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    GeometricLanglandsHigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology11SheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology11SheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MonsterDrinfeldHigherHomology11Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase61WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase61BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase61MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 60: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER DRINFELD HIGHER HOMOLOGY 10 STATIC BINDINGS
-    # =========================================================================
-
-    apply_bicentaoctaoctagonal_hyperbolic_deadband = staticmethod(apply_bicentaoctaoctagonal_hyperbolic_deadband)
-    compute_phase60_deadband = staticmethod(apply_bicentaoctaoctagonal_hyperbolic_deadband)
-    apply_phase60_deadband = staticmethod(apply_bicentaoctaoctagonal_hyperbolic_deadband)
-    apply_bicentaoctaoctagonal_deadband = staticmethod(apply_bicentaoctaoctagonal_hyperbolic_deadband)
-    bicentaoctaoctagonal_deadband = staticmethod(apply_bicentaoctaoctagonal_hyperbolic_deadband)
-    phase60_deadband = staticmethod(apply_bicentaoctaoctagonal_hyperbolic_deadband)
-    compute_phase60_hyperconvex_rank_modulation = staticmethod(compute_phase60_hyperconvex_rank_modulation)
-    compute_phase60_rank_warping = staticmethod(compute_phase60_hyperconvex_rank_modulation)
-    compute_phase60_rank_modulation = staticmethod(compute_phase60_hyperconvex_rank_modulation)
-    phase60_rank_modulation = staticmethod(compute_phase60_hyperconvex_rank_modulation)
-    phase60_hyperconvex_rank_modulation = staticmethod(compute_phase60_hyperconvex_rank_modulation)
-    Phase60Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsDrinfeldHigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldWhittakerMonsterHigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    LieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV60 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV60 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerHigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MonsterWhittakerDrinfeldHigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    WhittakerDrinfeldHigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    HigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsHigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    SuperalgebraBorcherdsMoonshineMonsterWhittakerHigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    AffineLieSuperalgebraHigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralLieSuperalgebraHigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineMonsterWhittakerHigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMonsterHigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumLanglandsHigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    GeometricLanglandsHigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology10SheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology10SheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MonsterDrinfeldHigherHomology10Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase60WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase60BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase60MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 59: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER DRINFELD HIGHER HOMOLOGY 9 STATIC BINDINGS
-    # =========================================================================
-
-    apply_bicentaoctacontagonal_hyperbolic_deadband = staticmethod(apply_bicentaoctacontagonal_hyperbolic_deadband)
-    compute_phase59_deadband = staticmethod(apply_bicentaoctacontagonal_hyperbolic_deadband)
-    apply_phase59_deadband = staticmethod(apply_bicentaoctacontagonal_hyperbolic_deadband)
-    apply_bicentaoctacontagonal_deadband = staticmethod(apply_bicentaoctacontagonal_hyperbolic_deadband)
-    bicentaoctacontagonal_deadband = staticmethod(apply_bicentaoctacontagonal_hyperbolic_deadband)
-    phase59_deadband = staticmethod(apply_bicentaoctacontagonal_hyperbolic_deadband)
-    compute_phase59_hyperconvex_rank_modulation = staticmethod(compute_phase59_hyperconvex_rank_modulation)
-    compute_phase59_rank_warping = staticmethod(compute_phase59_hyperconvex_rank_modulation)
-    compute_phase59_rank_modulation = staticmethod(compute_phase59_hyperconvex_rank_modulation)
-    phase59_rank_modulation = staticmethod(compute_phase59_hyperconvex_rank_modulation)
-    phase59_hyperconvex_rank_modulation = staticmethod(compute_phase59_hyperconvex_rank_modulation)
-    Phase59Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsDrinfeldHigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldWhittakerMonsterHigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    LieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV59 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV59 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerHigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MonsterWhittakerDrinfeldHigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    WhittakerDrinfeldHigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    HigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsHigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    SuperalgebraBorcherdsMoonshineMonsterWhittakerHigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    AffineLieSuperalgebraHigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralLieSuperalgebraHigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineMonsterWhittakerHigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMonsterHigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumLanglandsHigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    GeometricLanglandsHigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology9SheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology9SheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MonsterDrinfeldHigherHomology9Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase59WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase59BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase59MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 58: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER DRINFELD HIGHER HOMOLOGY 8 STATIC BINDINGS
-    # =========================================================================
-
-    apply_bicentaseptacontaduohedral_hyperbolic_deadband = staticmethod(apply_bicentaseptacontaduohedral_hyperbolic_deadband)
-    compute_phase58_deadband = staticmethod(apply_bicentaseptacontaduohedral_hyperbolic_deadband)
-    apply_phase58_deadband = staticmethod(apply_bicentaseptacontaduohedral_hyperbolic_deadband)
-    apply_bicentaseptacontaduohedral_deadband = staticmethod(apply_bicentaseptacontaduohedral_hyperbolic_deadband)
-    bicentaseptacontaduohedral_deadband = staticmethod(apply_bicentaseptacontaduohedral_hyperbolic_deadband)
-    phase58_deadband = staticmethod(apply_bicentaseptacontaduohedral_hyperbolic_deadband)
-    compute_phase58_hyperconvex_rank_modulation = staticmethod(compute_phase58_hyperconvex_rank_modulation)
-    compute_phase58_rank_warping = staticmethod(compute_phase58_hyperconvex_rank_modulation)
-    compute_phase58_rank_modulation = staticmethod(compute_phase58_hyperconvex_rank_modulation)
-    phase58_rank_modulation = staticmethod(compute_phase58_hyperconvex_rank_modulation)
-    phase58_hyperconvex_rank_modulation = staticmethod(compute_phase58_hyperconvex_rank_modulation)
-    Phase58Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsDrinfeldHigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldWhittakerMonsterHigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    LieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV58 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV58 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerHigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MonsterWhittakerDrinfeldHigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    WhittakerDrinfeldHigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    HigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsHigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    SuperalgebraBorcherdsMoonshineMonsterWhittakerHigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    AffineLieSuperalgebraHigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralLieSuperalgebraHigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineMonsterWhittakerHigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMonsterHigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumLanglandsHigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    GeometricLanglandsHigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology8SheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology8SheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MonsterDrinfeldHigherHomology8Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase58WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase58BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase58MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 57: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER DRINFELD HIGHER HOMOLOGY 7 STATIC BINDINGS
-    # =========================================================================
-
-    apply_bicentahexacontatetragonal_hyperbolic_deadband = staticmethod(apply_bicentahexacontatetragonal_hyperbolic_deadband)
-    compute_phase57_deadband = staticmethod(apply_bicentahexacontatetragonal_hyperbolic_deadband)
-    apply_phase57_deadband = staticmethod(apply_bicentahexacontatetragonal_hyperbolic_deadband)
-    apply_bicentahexacontatetragonal_deadband = staticmethod(apply_bicentahexacontatetragonal_hyperbolic_deadband)
-    bicentahexacontatetragonal_deadband = staticmethod(apply_bicentahexacontatetragonal_hyperbolic_deadband)
-    phase57_deadband = staticmethod(apply_bicentahexacontatetragonal_hyperbolic_deadband)
-    compute_phase57_hyperconvex_rank_modulation = staticmethod(compute_phase57_hyperconvex_rank_modulation)
-    compute_phase57_rank_warping = staticmethod(compute_phase57_hyperconvex_rank_modulation)
-    compute_phase57_rank_modulation = staticmethod(compute_phase57_hyperconvex_rank_modulation)
-    phase57_rank_modulation = staticmethod(compute_phase57_hyperconvex_rank_modulation)
-    phase57_hyperconvex_rank_modulation = staticmethod(compute_phase57_hyperconvex_rank_modulation)
-    Phase57Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology7Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHigherHomology7Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsDrinfeldHigherHomology7Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldWhittakerMonsterHigherHomology7Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology7Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology7Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    LieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV57 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV57 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 56: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER DRINFELD HIGHER HOMOLOGY 6 STATIC BINDINGS
-    # =========================================================================
-
-    apply_bicentapentacontahexagonal_hyperbolic_deadband = staticmethod(apply_bicentapentacontahexagonal_hyperbolic_deadband)
-    compute_phase56_deadband = staticmethod(apply_bicentapentacontahexagonal_hyperbolic_deadband)
-    apply_phase56_deadband = staticmethod(apply_bicentapentacontahexagonal_hyperbolic_deadband)
-    apply_bicentapentacontahexagonal_deadband = staticmethod(apply_bicentapentacontahexagonal_hyperbolic_deadband)
-    bicentapentacontahexagonal_deadband = staticmethod(apply_bicentapentacontahexagonal_hyperbolic_deadband)
-    phase56_deadband = staticmethod(apply_bicentapentacontahexagonal_hyperbolic_deadband)
-    compute_phase56_hyperconvex_rank_modulation = staticmethod(compute_phase56_hyperconvex_rank_modulation)
-    compute_phase56_rank_warping = staticmethod(compute_phase56_hyperconvex_rank_modulation)
-    Phase56Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology6Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHigherHomology6Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsDrinfeldHigherHomology6Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldWhittakerMonsterHigherHomology6Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology6Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology6Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    LieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV56 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV56 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 55: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER DRINFELD HIGHER HOMOLOGY 5 STATIC BINDINGS
-    # =========================================================================
-
-    apply_bicentaoctatetracontagonal_hyperbolic_deadband = staticmethod(apply_bicentaoctatetracontagonal_hyperbolic_deadband)
-    compute_phase55_deadband = staticmethod(apply_bicentaoctatetracontagonal_hyperbolic_deadband)
-    apply_phase55_deadband = staticmethod(apply_bicentaoctatetracontagonal_hyperbolic_deadband)
-    apply_bicentaoctatetracontagonal_deadband = staticmethod(apply_bicentaoctatetracontagonal_hyperbolic_deadband)
-    bicentaoctatetracontagonal_deadband = staticmethod(apply_bicentaoctatetracontagonal_hyperbolic_deadband)
-    phase55_deadband = staticmethod(apply_bicentaoctatetracontagonal_hyperbolic_deadband)
-    compute_phase55_hyperconvex_rank_modulation = staticmethod(compute_phase55_hyperconvex_rank_modulation)
-    compute_phase55_rank_warping = staticmethod(compute_phase55_hyperconvex_rank_modulation)
-    Phase55Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology5Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHigherHomology5Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsDrinfeldHigherHomology5Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldWhittakerMonsterHigherHomology5Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology5Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology5Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    LieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV55 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV55 = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 54: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER DRINFELD HIGHER HOMOLOGY 4 STATIC BINDINGS
-    # =========================================================================
-
-    apply_bicentatetracontagonal_hyperbolic_deadband = staticmethod(apply_bicentatetracontagonal_hyperbolic_deadband)
-    compute_phase54_deadband = staticmethod(apply_bicentatetracontagonal_hyperbolic_deadband)
-    apply_phase54_deadband = staticmethod(apply_bicentatetracontagonal_hyperbolic_deadband)
-    apply_bicentatetracontagonal_deadband = staticmethod(apply_bicentatetracontagonal_hyperbolic_deadband)
-    bicentatetracontagonal_deadband = staticmethod(apply_bicentatetracontagonal_hyperbolic_deadband)
-    phase54_deadband = staticmethod(apply_bicentatetracontagonal_hyperbolic_deadband)
-    compute_phase54_hyperconvex_rank_modulation = staticmethod(compute_phase54_hyperconvex_rank_modulation)
-    compute_phase54_rank_warping = staticmethod(compute_phase54_hyperconvex_rank_modulation)
-    Phase54Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology4Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHigherHomology4Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsDrinfeldHigherHomology4Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldWhittakerMonsterHigherHomology4Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology4Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology4Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    LieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    ChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 53: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER DRINFELD HIGHER HOMOLOGY 3 STATIC BINDINGS
-    # =========================================================================
-
-    apply_bicentadotriacontagonal_hyperbolic_deadband = staticmethod(apply_bicentadotriacontagonal_hyperbolic_deadband)
-    compute_phase53_deadband = staticmethod(apply_bicentadotriacontagonal_hyperbolic_deadband)
-    apply_phase53_deadband = staticmethod(apply_bicentadotriacontagonal_hyperbolic_deadband)
-    apply_bicentadotriacontagonal_deadband = staticmethod(apply_bicentadotriacontagonal_hyperbolic_deadband)
-    bicentadotriacontagonal_deadband = staticmethod(apply_bicentadotriacontagonal_hyperbolic_deadband)
-    phase53_deadband = staticmethod(apply_bicentadotriacontagonal_hyperbolic_deadband)
-    compute_phase53_hyperconvex_rank_modulation = staticmethod(compute_phase53_hyperconvex_rank_modulation)
-    compute_phase53_rank_warping = staticmethod(compute_phase53_hyperconvex_rank_modulation)
-    Phase53Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomology3Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHigherHomology3Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsDrinfeldHigherHomology3Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldWhittakerMonsterHigherHomology3Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomology3Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomology3Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 52: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER DRINFELD HIGHER HOMOLOGY STATIC BINDINGS
-    # =========================================================================
-
-    compute_phase52_deadband = staticmethod(apply_phase52_deadband)
-    apply_phase52_deadband = staticmethod(apply_phase52_deadband)
-    phase52_deadband = staticmethod(apply_phase52_deadband)
-    compute_phase52_hyperconvex_rank_modulation = staticmethod(compute_phase52_hyperconvex_rank_modulation)
-    compute_phase52_rank_warping = staticmethod(compute_phase52_hyperconvex_rank_modulation)
-    Phase52Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHigherHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerHigherHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsDrinfeldHigherHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldWhittakerMonsterHigherHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHigherHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHigherHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 51: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER DRINFELD HOMOLOGY STATIC BINDINGS
-    # =========================================================================
-
-    apply_bicentadodecagonal_hyperbolic_deadband = staticmethod(apply_bicentadodecagonal_hyperbolic_deadband)
-    compute_phase51_deadband = staticmethod(apply_bicentadodecagonal_hyperbolic_deadband)
-    apply_phase51_deadband = staticmethod(apply_bicentadodecagonal_hyperbolic_deadband)
-    apply_bicentadodecagonal_deadband = staticmethod(apply_bicentadodecagonal_hyperbolic_deadband)
-    bicentadodecagonal_deadband = staticmethod(apply_bicentadodecagonal_hyperbolic_deadband)
-    phase51_deadband = staticmethod(apply_bicentadodecagonal_hyperbolic_deadband)
-    compute_phase51_hyperconvex_rank_modulation = staticmethod(compute_phase51_hyperconvex_rank_modulation)
-    compute_phase51_rank_warping = staticmethod(compute_phase51_hyperconvex_rank_modulation)
-    Phase51Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsDrinfeldHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldWhittakerMonsterHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 50: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER DRINFELD STATIC BINDINGS
-    # =========================================================================
-
-    apply_bicentaoctahedral_hyperbolic_deadband = staticmethod(apply_bicentaoctahedral_hyperbolic_deadband)
-    compute_phase50_deadband = staticmethod(apply_bicentaoctahedral_hyperbolic_deadband)
-    apply_phase50_deadband = staticmethod(apply_bicentaoctahedral_hyperbolic_deadband)
-    apply_bicentaoctahedral_deadband = staticmethod(apply_bicentaoctahedral_hyperbolic_deadband)
-    bicentaoctahedral_deadband = staticmethod(apply_bicentaoctahedral_hyperbolic_deadband)
-    phase50_deadband = staticmethod(apply_bicentaoctahedral_hyperbolic_deadband)
-    compute_phase50_hyperconvex_rank_modulation = staticmethod(compute_phase50_hyperconvex_rank_modulation)
-    compute_phase50_rank_warping = staticmethod(compute_phase50_hyperconvex_rank_modulation)
-    Phase50Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldWhittakerMonsterCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    DrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 49: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER STATIC BINDINGS
-    # =========================================================================
-
-    apply_bicentagonal_hyperbolic_deadband = staticmethod(apply_bicentagonal_hyperbolic_deadband)
-    compute_phase49_deadband = staticmethod(apply_bicentagonal_hyperbolic_deadband)
-    apply_phase49_deadband = staticmethod(apply_bicentagonal_hyperbolic_deadband)
-    apply_bicentagonal_deadband = staticmethod(apply_bicentagonal_hyperbolic_deadband)
-    bicentagonal_deadband = staticmethod(apply_bicentagonal_hyperbolic_deadband)
-    phase49_deadband = staticmethod(apply_bicentagonal_hyperbolic_deadband)
-    compute_phase49_hyperconvex_rank_modulation = staticmethod(compute_phase49_hyperconvex_rank_modulation)
-    compute_phase49_rank_warping = staticmethod(compute_phase49_hyperconvex_rank_modulation)
-    Phase49Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    # =========================================================================
-    # PHASE 48: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-MONSTER WHITTAKER STATIC BINDINGS
-    # =========================================================================
-
-    apply_centanonacontaduohedral_hyperbolic_deadband = staticmethod(apply_centanonacontaduohedral_hyperbolic_deadband)
-    compute_phase48_deadband = staticmethod(apply_centanonacontaduohedral_hyperbolic_deadband)
-    apply_phase48_deadband = staticmethod(apply_centanonacontaduohedral_hyperbolic_deadband)
-    apply_centanonacontaduohedral_deadband = staticmethod(apply_centanonacontaduohedral_hyperbolic_deadband)
-    centanonacontaduohedral_deadband = staticmethod(apply_centanonacontaduohedral_hyperbolic_deadband)
-    phase48_deadband = staticmethod(apply_centanonacontaduohedral_hyperbolic_deadband)
-    apply_centanonaconta_hyperbolic_deadband = staticmethod(apply_centanonacontaduohedral_hyperbolic_deadband)
-    apply_centanonaconta_deadband = staticmethod(apply_centanonacontaduohedral_hyperbolic_deadband)
-    compute_phase48_hyperconvex_rank_modulation = staticmethod(compute_phase48_hyperconvex_rank_modulation)
-    compute_phase48_rank_warping = staticmethod(compute_phase48_hyperconvex_rank_modulation)
-    QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerFactorCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsMoonshineMonsterCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    GeometricLanglandsBorcherdsMoonshineMonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    GeometricLanglandsBorcherdsMoonshineMonsterCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerSheafHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerChiralOperCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineMonsterBorcherdsWhittakerSheafHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineMonsterBorcherdsWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineMonsterBorcherdsCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    WhittakerBorcherdsMoonshineMonsterSheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsMoonshineMonsterSuperalgebraCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase48Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsMoonshineMonsterChiralAffineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    CategoricalMoonshineMonsterChiralAffineDualityCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    GeometricLanglandsBorcherdsMoonshineMonsterDualityCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MonsterMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMonsterCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsMonsterCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    @classmethod
-    def compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.50,
-        kappa_monster_whit: float = 10.00,
-        lambda_monster: float = 0.75,
-        lambda_moonshine: float = 0.72,
-        lambda_borcherds: float = 0.48,
-        lambda_whittaker: float = 0.32,
-        lambda_geometric_langlands: float = 0.22,
-        lambda_superalgebra: float = 0.160,
-        lambda_chiral_affine: float = 0.120,
-        lambda_categorical: float = 0.080,
-        lambda_chiral: float = 0.050,
-        lambda_vertex: float = 0.030,
-        lambda_conformal: float = 0.020,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 48 (R1, Feature F211): Quantum Geometric Langlands Chiral Affine Lie Superalgebra Borcherds-Moonshine-Monster Whittaker Coupler Engine.
-        """
-        return QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_monster_whit=kappa_monster_whit,
-            lambda_monster=lambda_monster,
-            lambda_moonshine=lambda_moonshine,
-            lambda_borcherds=lambda_borcherds,
-            lambda_whittaker=lambda_whittaker,
-            lambda_geometric_langlands=lambda_geometric_langlands,
-            lambda_superalgebra=lambda_superalgebra,
-            lambda_chiral_affine=lambda_chiral_affine,
-            lambda_categorical=lambda_categorical,
-            lambda_chiral=lambda_chiral,
-            lambda_vertex=lambda_vertex,
-            lambda_conformal=lambda_conformal,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_borcherds_moonshine_monster_whittaker_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_borcherds_moonshine_monster_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_borcherds_whittaker_moonshine_monster_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_quantum_geometric_langlands_monster_whittaker_coupler_phase103 = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase103_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    Phase103Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase103WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase103BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase103MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    apply_sexcentoduotrigesimal_hyperbolic_deadband = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    apply_sexcentoduotrigesimal_deadband = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    apply_hexacosiatriacontadigonal_hyperbolic_deadband = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    apply_hexacosiatriacontadigonal_deadband = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    sexcentoduotrigesimal_deadband = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    sexcentoduotrigesimal_hyperbolic_deadband = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    hexacosiatriacontadigonal_deadband = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    hexacosiatriacontadigonal_hyperbolic_deadband = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    compute_phase103_deadband = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    apply_phase103_deadband = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    phase103_deadband = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    apply_632nd_order_hyperbolic_deadband = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    apply_632nd_deadband = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    apply_632_deadband = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    apply_hyperbolic_deadband_v103 = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    suppress_factor_noise_hyperbolic_v103 = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    apply_sexcentoduotrigesimal_hyperbolic_deadband_v103 = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    apply_sexcentoduotrigesihedral_hyperbolic_deadband = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    apply_sexcentoduotrigesimal_dihedral_hyperbolic_deadband = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    apply_sexcentoduotrigesimal_suppression = staticmethod(apply_sexcentoduotrigesimal_hyperbolic_deadband)
-    REGIME_GAMMA_TOP_V103 = REGIME_GAMMA_TOP_V103
-    get_regime_adaptive_gamma_top_v103 = staticmethod(get_regime_adaptive_gamma_top_v103)
-    get_regime_adaptive_gamma_top_phase103 = staticmethod(get_regime_adaptive_gamma_top_phase103)
-    get_gamma_top_v103 = staticmethod(get_gamma_top_v103)
-    regime_adaptive_gamma_top_v103 = staticmethod(regime_adaptive_gamma_top_v103)
-    get_phase103_gamma_top = staticmethod(get_phase103_gamma_top)
-    phase103_gamma_top = staticmethod(phase103_gamma_top)
-    get_gamma_top_phase103 = staticmethod(get_gamma_top_phase103)
-    adaptive_gamma_top_v103 = staticmethod(adaptive_gamma_top_v103)
-    compute_phase103_hyperconvex_rank_modulation = staticmethod(compute_phase103_hyperconvex_rank_modulation)
-    compute_137th_order_hyperconvex_rank_modulation = staticmethod(compute_137th_order_hyperconvex_rank_modulation)
-    compute_phase103_rank_warping = staticmethod(compute_phase103_rank_warping)
-    compute_phase103_rank_modulation = staticmethod(compute_phase103_rank_modulation)
-    phase103_rank_modulation = staticmethod(phase103_rank_modulation)
-    phase103_hyperconvex_rank_modulation = staticmethod(phase103_hyperconvex_rank_modulation)
-    apply_phase103_rank_modulation = staticmethod(apply_phase103_rank_modulation)
-    apply_hyper_convex_rank_modulation_v103 = staticmethod(apply_hyper_convex_rank_modulation_v103)
-    apply_137th_order_hyper_convex_rank_modulation = staticmethod(apply_137th_order_hyper_convex_rank_modulation)
-    FERI_v103 = "FERI_v103"
-    feri_v103 = "feri_v103"
-    f_out_103 = "f_out_103"
-    compute_quantum_geometric_langlands_monster_whittaker_coupler_phase102 = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase102_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    Phase102Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase102WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase102BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase102MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    apply_sexcentotetravigesimal_hyperbolic_deadband = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    apply_sexcentotetravigesimal_deadband = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    apply_hexacosiatetravigesimal_hyperbolic_deadband = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    apply_hexacosiatetravigesimal_deadband = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    sexcentotetravigesimal_deadband = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    sexcentotetravigesimal_hyperbolic_deadband = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    hexacosiatetravigesimal_deadband = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    hexacosiatetravigesimal_hyperbolic_deadband = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    compute_phase102_deadband = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    apply_phase102_deadband = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    phase102_deadband = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    apply_624th_order_hyperbolic_deadband = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    apply_624th_deadband = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    apply_624_deadband = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    apply_hyperbolic_deadband_v102 = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    suppress_factor_noise_hyperbolic_v102 = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    apply_sexcentotetravigesimal_hyperbolic_deadband_v102 = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    apply_sexcentotetravigesihedral_hyperbolic_deadband = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    apply_sexcentotetravigesimal_dihedral_hyperbolic_deadband = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    apply_sexcentotetravigesimal_suppression = staticmethod(apply_sexcentotetravigesimal_hyperbolic_deadband)
-    REGIME_GAMMA_TOP_V102 = REGIME_GAMMA_TOP_V102
-    get_regime_adaptive_gamma_top_v102 = staticmethod(get_regime_adaptive_gamma_top_v102)
-    get_regime_adaptive_gamma_top_phase102 = staticmethod(get_regime_adaptive_gamma_top_phase102)
-    get_gamma_top_v102 = staticmethod(get_gamma_top_v102)
-    regime_adaptive_gamma_top_v102 = staticmethod(regime_adaptive_gamma_top_v102)
-    get_phase102_gamma_top = staticmethod(get_phase102_gamma_top)
-    phase102_gamma_top = staticmethod(phase102_gamma_top)
-    get_gamma_top_phase102 = staticmethod(get_gamma_top_phase102)
-    adaptive_gamma_top_v102 = staticmethod(adaptive_gamma_top_v102)
-    compute_phase102_hyperconvex_rank_modulation = staticmethod(compute_phase102_hyperconvex_rank_modulation)
-    compute_135th_order_hyperconvex_rank_modulation = staticmethod(compute_135th_order_hyperconvex_rank_modulation)
-    compute_phase102_rank_warping = staticmethod(compute_phase102_rank_warping)
-    compute_phase102_rank_modulation = staticmethod(compute_phase102_rank_modulation)
-    phase102_rank_modulation = staticmethod(phase102_rank_modulation)
-    phase102_hyperconvex_rank_modulation = staticmethod(phase102_hyperconvex_rank_modulation)
-    apply_phase102_rank_modulation = staticmethod(apply_phase102_rank_modulation)
-    apply_hyper_convex_rank_modulation_v102 = staticmethod(apply_hyper_convex_rank_modulation_v102)
-    apply_135th_order_hyper_convex_rank_modulation = staticmethod(apply_135th_order_hyper_convex_rank_modulation)
-    FERI_v102 = "FERI_v102"
-    feri_v102 = "feri_v102"
-    f_out_102 = "f_out_102"
-    compute_quantum_geometric_langlands_monster_whittaker_coupler_phase101 = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase101_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    Phase101Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase101WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase101BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase101MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    apply_sexcentosextennial_hyperbolic_deadband = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    apply_sexcentosextennial_deadband = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    apply_hexacosiahexadecadic_hyperbolic_deadband = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    apply_hexacosiahexadecadic_deadband = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    sexcentosextennial_deadband = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    sexcentosextennial_hyperbolic_deadband = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    hexacosiahexadecadic_deadband = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    hexacosiahexadecadic_hyperbolic_deadband = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    compute_phase101_deadband = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    apply_phase101_deadband = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    phase101_deadband = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    apply_616th_order_hyperbolic_deadband = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    apply_616th_deadband = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    apply_616_deadband = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    apply_hyperbolic_deadband_v101 = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    suppress_factor_noise_hyperbolic_v101 = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    apply_sexcentosextennial_hyperbolic_deadband_v101 = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    apply_sexcentosextahedral_hyperbolic_deadband = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    apply_sexcentosextennial_dihedral_hyperbolic_deadband = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    apply_sexcentosextennial_suppression = staticmethod(apply_sexcentosextennial_hyperbolic_deadband)
-    REGIME_GAMMA_TOP_V101 = REGIME_GAMMA_TOP_V101
-    get_regime_adaptive_gamma_top_v101 = staticmethod(get_regime_adaptive_gamma_top_v101)
-    get_regime_adaptive_gamma_top_phase101 = staticmethod(get_regime_adaptive_gamma_top_phase101)
-    get_gamma_top_v101 = staticmethod(get_gamma_top_v101)
-    regime_adaptive_gamma_top_v101 = staticmethod(regime_adaptive_gamma_top_v101)
-    get_phase101_gamma_top = staticmethod(get_phase101_gamma_top)
-    phase101_gamma_top = staticmethod(phase101_gamma_top)
-    get_gamma_top_phase101 = staticmethod(get_gamma_top_phase101)
-    adaptive_gamma_top_v101 = staticmethod(adaptive_gamma_top_v101)
-    compute_phase101_hyperconvex_rank_modulation = staticmethod(compute_phase101_hyperconvex_rank_modulation)
-    compute_133rd_order_hyperconvex_rank_modulation = staticmethod(compute_133rd_order_hyperconvex_rank_modulation)
-    compute_phase101_rank_warping = staticmethod(compute_phase101_rank_warping)
-    compute_phase101_rank_modulation = staticmethod(compute_phase101_rank_modulation)
-    phase101_rank_modulation = staticmethod(phase101_rank_modulation)
-    phase101_hyperconvex_rank_modulation = staticmethod(phase101_hyperconvex_rank_modulation)
-    apply_phase101_rank_modulation = staticmethod(apply_phase101_rank_modulation)
-    apply_hyper_convex_rank_modulation_v101 = staticmethod(apply_hyper_convex_rank_modulation_v101)
-    apply_133rd_order_hyper_convex_rank_modulation = staticmethod(apply_133rd_order_hyper_convex_rank_modulation)
-    FERI_v101 = "FERI_v101"
-    feri_v101 = "feri_v101"
-    f_out_101 = "f_out_101"
-    compute_quantum_geometric_langlands_monster_whittaker_coupler_phase100 = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase100_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    Phase100Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase100WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase100BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase100MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    apply_sexcentooctagonal_hyperbolic_deadband = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    apply_sexcentooctagonal_deadband = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    apply_hexacosiaoctagonal_hyperbolic_deadband = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    apply_hexacosiaoctagonal_deadband = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    sexcentooctagonal_deadband = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    sexcentooctagonal_hyperbolic_deadband = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    hexacosiaoctagonal_deadband = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    hexacosiaoctagonal_hyperbolic_deadband = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    compute_phase100_deadband = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    apply_phase100_deadband = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    phase100_deadband = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    apply_608th_order_hyperbolic_deadband = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    apply_608th_deadband = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    apply_608_deadband = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    apply_hyperbolic_deadband_v100 = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    suppress_factor_noise_hyperbolic_v100 = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    apply_sexcentooctagonal_hyperbolic_deadband_v100 = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    apply_sexcentooctahedral_hyperbolic_deadband = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    apply_sexcentooctagonal_dihedral_hyperbolic_deadband = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    apply_sexcentooctagonal_suppression = staticmethod(apply_sexcentooctagonal_hyperbolic_deadband)
-    REGIME_GAMMA_TOP_V100 = REGIME_GAMMA_TOP_V100
-    get_regime_adaptive_gamma_top_v100 = staticmethod(get_regime_adaptive_gamma_top_v100)
-    get_regime_adaptive_gamma_top_phase100 = staticmethod(get_regime_adaptive_gamma_top_phase100)
-    get_gamma_top_v100 = staticmethod(get_gamma_top_v100)
-    regime_adaptive_gamma_top_v100 = staticmethod(regime_adaptive_gamma_top_v100)
-    get_phase100_gamma_top = staticmethod(get_phase100_gamma_top)
-    phase100_gamma_top = staticmethod(phase100_gamma_top)
-    get_gamma_top_phase100 = staticmethod(get_gamma_top_phase100)
-    adaptive_gamma_top_v100 = staticmethod(adaptive_gamma_top_v100)
-    compute_phase100_hyperconvex_rank_modulation = staticmethod(compute_phase100_hyperconvex_rank_modulation)
-    compute_131st_order_hyperconvex_rank_modulation = staticmethod(compute_131st_order_hyperconvex_rank_modulation)
-    compute_phase100_rank_warping = staticmethod(compute_phase100_rank_warping)
-    compute_phase100_rank_modulation = staticmethod(compute_phase100_rank_modulation)
-    phase100_rank_modulation = staticmethod(phase100_rank_modulation)
-    phase100_hyperconvex_rank_modulation = staticmethod(phase100_hyperconvex_rank_modulation)
-    apply_phase100_rank_modulation = staticmethod(apply_phase100_rank_modulation)
-    apply_hyper_convex_rank_modulation_v100 = staticmethod(apply_hyper_convex_rank_modulation_v100)
-    apply_131st_order_hyper_convex_rank_modulation = staticmethod(apply_131st_order_hyper_convex_rank_modulation)
-    FERI_v100 = "FERI_v100"
-    feri_v100 = "feri_v100"
-    f_out_100 = "f_out_100"
-    compute_quantum_geometric_langlands_monster_whittaker_coupler_phase99 = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase99_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    Phase99Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase99WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase99BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase99MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    apply_sexcentennial_hyperbolic_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    apply_sexcentagonal_hyperbolic_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    apply_hexacosagonal_hyperbolic_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    apply_hexacosia_hyperbolic_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    apply_sexcentennial_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    apply_sexcentagonal_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    apply_hexacosagonal_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    sexcentennial_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    sexcentagonal_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    hexacosagonal_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    sexcentennial_hyperbolic_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    sexcentagonal_hyperbolic_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    hexacosagonal_hyperbolic_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    compute_phase99_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    apply_phase99_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    phase99_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    apply_600th_order_hyperbolic_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    apply_600th_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    apply_600_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    apply_hyperbolic_deadband_v99 = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    suppress_factor_noise_hyperbolic_v99 = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    apply_sexcentennial_hyperbolic_deadband_v99 = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    apply_hexacosiahedral_hyperbolic_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    apply_sexcentennial_dihedral_hyperbolic_deadband = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    apply_sexcentennial_suppression = staticmethod(apply_sexcentennial_hyperbolic_deadband)
-    REGIME_GAMMA_TOP_V99 = REGIME_GAMMA_TOP_V99
-    get_regime_adaptive_gamma_top_v99 = staticmethod(get_regime_adaptive_gamma_top_v99)
-    get_regime_adaptive_gamma_top_phase99 = staticmethod(get_regime_adaptive_gamma_top_phase99)
-    get_gamma_top_v99 = staticmethod(get_gamma_top_v99)
-    regime_adaptive_gamma_top_v99 = staticmethod(regime_adaptive_gamma_top_v99)
-    get_phase99_gamma_top = staticmethod(get_phase99_gamma_top)
-    phase99_gamma_top = staticmethod(phase99_gamma_top)
-    get_gamma_top_phase99 = staticmethod(get_gamma_top_phase99)
-    adaptive_gamma_top_v99 = staticmethod(adaptive_gamma_top_v99)
-    compute_phase99_hyperconvex_rank_modulation = staticmethod(compute_phase99_hyperconvex_rank_modulation)
-    compute_129th_order_hyperconvex_rank_modulation = staticmethod(compute_129th_order_hyperconvex_rank_modulation)
-    compute_phase99_rank_warping = staticmethod(compute_phase99_rank_warping)
-    compute_phase99_rank_modulation = staticmethod(compute_phase99_rank_modulation)
-    phase99_rank_modulation = staticmethod(phase99_rank_modulation)
-    phase99_hyperconvex_rank_modulation = staticmethod(phase99_hyperconvex_rank_modulation)
-    apply_phase99_rank_modulation = staticmethod(apply_phase99_rank_modulation)
-    apply_hyper_convex_rank_modulation_v99 = staticmethod(apply_hyper_convex_rank_modulation_v99)
-    apply_129th_order_hyper_convex_rank_modulation = staticmethod(apply_129th_order_hyper_convex_rank_modulation)
-    FERI_v99 = "FERI_v99"
-    feri_v99 = "feri_v99"
-    f_out_99 = "f_out_99"
-    compute_phase98_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    Phase98Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase98WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase98BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase98MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    apply_enneacontadigonal_hyperbolic_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    apply_nonacontadigonal_hyperbolic_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    apply_quingentaenneacontadigonal_hyperbolic_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    apply_pentacontaenneacontadigonal_hyperbolic_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    apply_quingentanonacontadigonal_hyperbolic_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    apply_pentacontanonacontadigonal_hyperbolic_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    apply_enneacontadihedral_hyperbolic_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    apply_nonacontadihedral_hyperbolic_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    apply_enneacontaduohedral_hyperbolic_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    apply_nonaconta_hyperbolic_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    apply_enneaconta_hyperbolic_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    apply_enneacontadigonal_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    apply_nonacontadigonal_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    enneacontadigonal_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    nonacontadigonal_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    enneacontadigonal_hyperbolic_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    nonacontadigonal_hyperbolic_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    compute_phase98_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    apply_phase98_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    phase98_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    apply_592th_order_hyperbolic_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    apply_592th_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    apply_592_deadband = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    apply_hyperbolic_deadband_v98 = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    suppress_factor_noise_hyperbolic_v98 = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    apply_quingentaenneacontadigonal_hyperbolic_deadband_v98 = staticmethod(apply_enneacontadigonal_hyperbolic_deadband)
-    REGIME_GAMMA_TOP_V98 = REGIME_GAMMA_TOP_V98
-    get_regime_adaptive_gamma_top_v98 = staticmethod(get_regime_adaptive_gamma_top_v98)
-    get_regime_adaptive_gamma_top_phase98 = staticmethod(get_regime_adaptive_gamma_top_phase98)
-    get_gamma_top_v98 = staticmethod(get_gamma_top_v98)
-    regime_adaptive_gamma_top_v98 = staticmethod(regime_adaptive_gamma_top_v98)
-    get_phase98_gamma_top = staticmethod(get_phase98_gamma_top)
-    phase98_gamma_top = staticmethod(phase98_gamma_top)
-    get_gamma_top_phase98 = staticmethod(get_gamma_top_phase98)
-    adaptive_gamma_top_v98 = staticmethod(adaptive_gamma_top_v98)
-    compute_phase98_hyperconvex_rank_modulation = staticmethod(compute_phase98_hyperconvex_rank_modulation)
-    compute_127th_order_hyperconvex_rank_modulation = staticmethod(compute_127th_order_hyperconvex_rank_modulation)
-    compute_phase98_rank_warping = staticmethod(compute_phase98_rank_warping)
-    compute_phase98_rank_modulation = staticmethod(compute_phase98_rank_modulation)
-    phase98_rank_modulation = staticmethod(phase98_rank_modulation)
-    phase98_hyperconvex_rank_modulation = staticmethod(phase98_hyperconvex_rank_modulation)
-    apply_phase98_rank_modulation = staticmethod(apply_phase98_rank_modulation)
-    apply_hyper_convex_rank_modulation_v98 = staticmethod(apply_hyper_convex_rank_modulation_v98)
-    FERI_v98 = "FERI_v98"
-    feri_v98 = "feri_v98"
-    f_out_98 = "f_out_98"
-    compute_phase97_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    Phase97Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase97WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase97BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase97MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    apply_octacontahexagonal_hyperbolic_deadband = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    apply_quingentaoctacontatetragonal_hyperbolic_deadband = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    apply_pentacontaoctacontatetragonal_hyperbolic_deadband = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    apply_octacontatetragonal_hyperbolic_deadband = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    apply_octacontahexa_hyperbolic_deadband = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    apply_octacontahexagonal_deadband = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    apply_octacontatetragonal_deadband = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    octacontahexagonal_deadband = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    octacontatetragonal_deadband = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    octacontahexagonal_hyperbolic_deadband = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    octacontatetragonal_hyperbolic_deadband = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    compute_phase97_deadband = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    apply_phase97_deadband = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    phase97_deadband = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    apply_584th_order_hyperbolic_deadband = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    apply_584th_deadband = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    apply_584_deadband = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    apply_hyperbolic_deadband_v97 = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    suppress_factor_noise_hyperbolic_v97 = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    apply_quingentaoctacontahexagonal_hyperbolic_deadband_v97 = staticmethod(apply_octacontahexagonal_hyperbolic_deadband)
-    REGIME_GAMMA_TOP_V97 = REGIME_GAMMA_TOP_V97
-    get_regime_adaptive_gamma_top_v97 = staticmethod(get_regime_adaptive_gamma_top_v97)
-    get_regime_adaptive_gamma_top_phase97 = staticmethod(get_regime_adaptive_gamma_top_phase97)
-    get_gamma_top_v97 = staticmethod(get_gamma_top_v97)
-    regime_adaptive_gamma_top_v97 = staticmethod(regime_adaptive_gamma_top_v97)
-    get_phase97_gamma_top = staticmethod(get_phase97_gamma_top)
-    phase97_gamma_top = staticmethod(phase97_gamma_top)
-    get_gamma_top_phase97 = staticmethod(get_gamma_top_phase97)
-    adaptive_gamma_top_v97 = staticmethod(adaptive_gamma_top_v97)
-    compute_phase97_hyperconvex_rank_modulation = staticmethod(compute_phase97_hyperconvex_rank_modulation)
-    compute_125th_order_hyperconvex_rank_modulation = staticmethod(compute_125th_order_hyperconvex_rank_modulation)
-    compute_phase97_rank_warping = staticmethod(compute_phase97_rank_warping)
-    compute_phase97_rank_modulation = staticmethod(compute_phase97_rank_modulation)
-    phase97_rank_modulation = staticmethod(phase97_rank_modulation)
-    phase97_hyperconvex_rank_modulation = staticmethod(phase97_hyperconvex_rank_modulation)
-    apply_phase97_rank_modulation = staticmethod(apply_phase97_rank_modulation)
-    apply_hyper_convex_rank_modulation_v97 = staticmethod(apply_hyper_convex_rank_modulation_v97)
-    FERI_v97 = "FERI_v97"
-    feri_v97 = "feri_v97"
-    f_out_97 = "f_out_97"
-    compute_phase96_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    QuantumGeometricLanglandsMonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase96Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase96WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase96BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase96MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    apply_pentacontahexagonal_hyperbolic_deadband = staticmethod(apply_pentacontahexagonal_hyperbolic_deadband)
-    apply_quingentaoctacontahexagonal_hyperbolic_deadband = staticmethod(apply_pentacontahexagonal_hyperbolic_deadband)
-    apply_pentacontaoctacontahexagonal_hyperbolic_deadband = staticmethod(apply_pentacontahexagonal_hyperbolic_deadband)
-    apply_pentacontahexa_hyperbolic_deadband = staticmethod(apply_pentacontahexagonal_hyperbolic_deadband)
-    apply_pentacontahexagonal_deadband = staticmethod(apply_pentacontahexagonal_hyperbolic_deadband)
-    pentacontahexagonal_deadband = staticmethod(apply_pentacontahexagonal_hyperbolic_deadband)
-    pentacontahexagonal_hyperbolic_deadband = staticmethod(apply_pentacontahexagonal_hyperbolic_deadband)
-    compute_phase96_deadband = staticmethod(apply_pentacontahexagonal_hyperbolic_deadband)
-    apply_phase96_deadband = staticmethod(apply_pentacontahexagonal_hyperbolic_deadband)
-    phase96_deadband = staticmethod(apply_pentacontahexagonal_hyperbolic_deadband)
-    apply_576th_order_hyperbolic_deadband = staticmethod(apply_pentacontahexagonal_hyperbolic_deadband)
-    apply_576th_deadband = staticmethod(apply_pentacontahexagonal_hyperbolic_deadband)
-    apply_576_deadband = staticmethod(apply_pentacontahexagonal_hyperbolic_deadband)
-    apply_hyperbolic_deadband_v96 = staticmethod(apply_pentacontahexagonal_hyperbolic_deadband)
-    suppress_factor_noise_hyperbolic_v96 = staticmethod(apply_pentacontahexagonal_hyperbolic_deadband)
-    apply_quingentaheptacontahexagonal_hyperbolic_deadband = staticmethod(apply_pentacontahexagonal_hyperbolic_deadband)
-    apply_pentacentaheptacontahexagonal_hyperbolic_deadband = staticmethod(apply_pentacontahexagonal_hyperbolic_deadband)
-    apply_tridecatetracontasagonal_hyperbolic_deadband = staticmethod(apply_pentacontahexagonal_hyperbolic_deadband)
-    REGIME_GAMMA_TOP_V96 = REGIME_GAMMA_TOP_V96
-    get_regime_adaptive_gamma_top_v96 = staticmethod(get_regime_adaptive_gamma_top_v96)
-    compute_phase96_hyperconvex_rank_modulation = staticmethod(compute_phase96_hyperconvex_rank_modulation)
-    compute_123rd_order_hyperconvex_rank_modulation = staticmethod(compute_123rd_order_hyperconvex_rank_modulation)
-    compute_phase96_rank_warping = staticmethod(compute_phase96_rank_warping)
-    compute_phase96_rank_modulation = staticmethod(compute_phase96_rank_modulation)
-    phase96_rank_modulation = staticmethod(phase96_rank_modulation)
-    phase96_hyperconvex_rank_modulation = staticmethod(phase96_hyperconvex_rank_modulation)
-    apply_phase96_rank_modulation = staticmethod(apply_phase96_rank_modulation)
-    apply_hyper_convex_rank_modulation_v96 = staticmethod(apply_hyper_convex_rank_modulation_v96)
-    FERI_v96 = "FERI_v96"
-    feri_v96 = "feri_v96"
-    f_out_96 = "f_out_96"
-    compute_phase95_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    Phase95Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase95WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase95BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase95MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    apply_dodecatetracontasagonal_hyperbolic_deadband = staticmethod(apply_dodecatetracontasagonal_hyperbolic_deadband)
-    apply_quingentahexacontaoctagonal_hyperbolic_deadband = staticmethod(apply_dodecatetracontasagonal_hyperbolic_deadband)
-    apply_pentacentahexacontaoctagonal_hyperbolic_deadband = staticmethod(apply_dodecatetracontasagonal_hyperbolic_deadband)
-    apply_dodecatetraconta_hyperbolic_deadband = staticmethod(apply_dodecatetracontasagonal_hyperbolic_deadband)
-    apply_dodecatetracontasagonal_deadband = staticmethod(apply_dodecatetracontasagonal_hyperbolic_deadband)
-    dodecatetracontasagonal_deadband = staticmethod(apply_dodecatetracontasagonal_hyperbolic_deadband)
-    dodecatetracontasagonal_hyperbolic_deadband = staticmethod(apply_dodecatetracontasagonal_hyperbolic_deadband)
-    compute_phase95_deadband = staticmethod(apply_dodecatetracontasagonal_hyperbolic_deadband)
-    apply_phase95_deadband = staticmethod(apply_dodecatetracontasagonal_hyperbolic_deadband)
-    phase95_deadband = staticmethod(apply_dodecatetracontasagonal_hyperbolic_deadband)
-    apply_568th_order_hyperbolic_deadband = staticmethod(apply_dodecatetracontasagonal_hyperbolic_deadband)
-    apply_568th_deadband = staticmethod(apply_dodecatetracontasagonal_hyperbolic_deadband)
-    apply_568_deadband = staticmethod(apply_dodecatetracontasagonal_hyperbolic_deadband)
-    apply_hyperbolic_deadband_v95 = staticmethod(apply_dodecatetracontasagonal_hyperbolic_deadband)
-    suppress_factor_noise_hyperbolic_v95 = staticmethod(apply_dodecatetracontasagonal_hyperbolic_deadband)
-    REGIME_GAMMA_TOP_V95 = REGIME_GAMMA_TOP_V95
-    get_regime_adaptive_gamma_top_v95 = staticmethod(get_regime_adaptive_gamma_top_v95)
-    compute_phase95_hyperconvex_rank_modulation = staticmethod(compute_phase95_hyperconvex_rank_modulation)
-    compute_phase95_rank_warping = staticmethod(compute_phase95_rank_warping)
-    compute_phase95_rank_modulation = staticmethod(compute_phase95_rank_modulation)
-    phase95_rank_modulation = staticmethod(phase95_rank_modulation)
-    phase95_hyperconvex_rank_modulation = staticmethod(phase95_hyperconvex_rank_modulation)
-    apply_hyper_convex_rank_modulation_v95 = staticmethod(apply_hyper_convex_rank_modulation_v95)
-    FERI_v95 = "FERI_v95"
-    feri_v95 = "feri_v95"
-    f_out_95 = "f_out_95"
-    compute_phase94_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    Phase94Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase94WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase94BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase94MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    apply_hendecacosidodecagonal_hyperbolic_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    apply_hendecacosidodecadihedral_hyperbolic_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    apply_undecacosidodecagonal_hyperbolic_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    apply_undecacosidodecadihedral_hyperbolic_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    apply_quingentahexacontasagonal_hyperbolic_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    apply_pentacentahexacontasagonal_hyperbolic_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    apply_quingentahexacontadigonal_hyperbolic_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    apply_pentacentahexacontadigonal_hyperbolic_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    apply_hendecacosidodeca_hyperbolic_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    apply_undecacosidodeca_hyperbolic_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    apply_hendecacosidodecagonal_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    apply_undecacosidodecagonal_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    hendecacosidodecagonal_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    undecacosidodecagonal_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    hendecacosidodecagonal_hyperbolic_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    undecacosidodecagonal_hyperbolic_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    compute_phase94_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    apply_phase94_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    phase94_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    apply_560th_order_hyperbolic_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    apply_560th_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    apply_560_deadband = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    apply_hyperbolic_deadband_v94 = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    suppress_factor_noise_hyperbolic_v94 = staticmethod(apply_hendecacosidodecagonal_hyperbolic_deadband)
-    REGIME_GAMMA_TOP_V94 = REGIME_GAMMA_TOP_V94
-    get_regime_adaptive_gamma_top_v94 = staticmethod(get_regime_adaptive_gamma_top_v94)
-    compute_phase94_hyperconvex_rank_modulation = staticmethod(compute_phase94_hyperconvex_rank_modulation)
-    compute_phase94_rank_warping = staticmethod(compute_phase94_hyperconvex_rank_modulation)
-    compute_phase94_rank_modulation = staticmethod(compute_phase94_hyperconvex_rank_modulation)
-    phase94_rank_modulation = staticmethod(compute_phase94_hyperconvex_rank_modulation)
-    phase94_hyperconvex_rank_modulation = staticmethod(compute_phase94_hyperconvex_rank_modulation)
-    apply_hyper_convex_rank_modulation_v94 = staticmethod(compute_phase94_hyperconvex_rank_modulation)
-    compute_phase93_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    Phase93Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase93WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase93BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase93MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    apply_decacosidodecagonal_hyperbolic_deadband = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    apply_decacosidodecadihedral_hyperbolic_deadband = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    apply_quingentapentacontasagonal_hyperbolic_deadband = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    apply_quingentapentacontadigonal_hyperbolic_deadband = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    apply_pentacentapentacontasagonal_hyperbolic_deadband = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    apply_pentacentapentacontadigonal_hyperbolic_deadband = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    apply_decacosidodeca_hyperbolic_deadband = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    apply_decacosidodecagonal_deadband = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    decacosidodecagonal_deadband = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    decacosidodecagonal_hyperbolic_deadband = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    compute_phase93_deadband = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    apply_phase93_deadband = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    phase93_deadband = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    apply_552nd_order_hyperbolic_deadband = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    apply_552th_order_hyperbolic_deadband = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    apply_552nd_deadband = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    apply_552th_deadband = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    apply_552_deadband = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    apply_hyperbolic_deadband_v93 = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    suppress_factor_noise_hyperbolic_v93 = staticmethod(apply_decacosidodecagonal_hyperbolic_deadband)
-    REGIME_GAMMA_TOP_V93 = REGIME_GAMMA_TOP_V93
-    get_regime_adaptive_gamma_top_v93 = staticmethod(get_regime_adaptive_gamma_top_v93)
-    compute_phase93_hyperconvex_rank_modulation = staticmethod(compute_phase93_hyperconvex_rank_modulation)
-    compute_phase93_rank_warping = staticmethod(compute_phase93_hyperconvex_rank_modulation)
-    compute_phase93_rank_modulation = staticmethod(compute_phase93_hyperconvex_rank_modulation)
-    phase93_rank_modulation = staticmethod(compute_phase93_hyperconvex_rank_modulation)
-    phase93_hyperconvex_rank_modulation = staticmethod(compute_phase93_hyperconvex_rank_modulation)
-    apply_hyper_convex_rank_modulation_v93 = staticmethod(compute_phase93_hyperconvex_rank_modulation)
-    compute_phase92_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    Phase92Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase92WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase92BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase92MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    apply_enneacosidodecagonal_hyperbolic_deadband = staticmethod(apply_enneacosidodecagonal_hyperbolic_deadband)
-    apply_enneacosidodecadihedral_hyperbolic_deadband = staticmethod(apply_enneacosidodecagonal_hyperbolic_deadband)
-    apply_quingentatetracontasagonal_hyperbolic_deadband = staticmethod(apply_enneacosidodecagonal_hyperbolic_deadband)
-    apply_pentacentatetracontasagonal_hyperbolic_deadband = staticmethod(apply_enneacosidodecagonal_hyperbolic_deadband)
-    apply_enneacosidodeca_hyperbolic_deadband = staticmethod(apply_enneacosidodecagonal_hyperbolic_deadband)
-    apply_enneacosidodecagonal_deadband = staticmethod(apply_enneacosidodecagonal_hyperbolic_deadband)
-    enneacosidodecagonal_deadband = staticmethod(apply_enneacosidodecagonal_hyperbolic_deadband)
-    enneacosidodecagonal_hyperbolic_deadband = staticmethod(apply_enneacosidodecagonal_hyperbolic_deadband)
-    compute_phase92_deadband = staticmethod(apply_enneacosidodecagonal_hyperbolic_deadband)
-    apply_phase92_deadband = staticmethod(apply_enneacosidodecagonal_hyperbolic_deadband)
-    phase92_deadband = staticmethod(apply_enneacosidodecagonal_hyperbolic_deadband)
-    apply_544th_order_hyperbolic_deadband = staticmethod(apply_enneacosidodecagonal_hyperbolic_deadband)
-    apply_544th_deadband = staticmethod(apply_enneacosidodecagonal_hyperbolic_deadband)
-    apply_544_deadband = staticmethod(apply_enneacosidodecagonal_hyperbolic_deadband)
-    apply_hyperbolic_deadband_v92 = staticmethod(apply_enneacosidodecagonal_hyperbolic_deadband)
-    suppress_factor_noise_hyperbolic_v92 = staticmethod(apply_enneacosidodecagonal_hyperbolic_deadband)
-    REGIME_GAMMA_TOP_V92 = REGIME_GAMMA_TOP_V92
-    get_regime_adaptive_gamma_top_v92 = staticmethod(get_regime_adaptive_gamma_top_v92)
-    compute_phase92_hyperconvex_rank_modulation = staticmethod(compute_phase92_hyperconvex_rank_modulation)
-    compute_phase92_rank_warping = staticmethod(compute_phase92_hyperconvex_rank_modulation)
-    compute_phase92_rank_modulation = staticmethod(compute_phase92_hyperconvex_rank_modulation)
-    phase92_rank_modulation = staticmethod(compute_phase92_hyperconvex_rank_modulation)
-    phase92_hyperconvex_rank_modulation = staticmethod(compute_phase92_hyperconvex_rank_modulation)
-    apply_hyper_convex_rank_modulation_v92 = staticmethod(compute_phase92_hyperconvex_rank_modulation)
-    compute_phase91_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    Phase91Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase91WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase91BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase91MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    apply_octacosidodecagonal_hyperbolic_deadband = staticmethod(apply_octacosidodecagonal_hyperbolic_deadband)
-    apply_octacosidodecadihedral_hyperbolic_deadband = staticmethod(apply_octacosidodecagonal_hyperbolic_deadband)
-    apply_quingentatriacontasagonal_hyperbolic_deadband = staticmethod(apply_octacosidodecagonal_hyperbolic_deadband)
-    apply_pentacentatriacontasagonal_hyperbolic_deadband = staticmethod(apply_octacosidodecagonal_hyperbolic_deadband)
-    apply_octacosidodeca_hyperbolic_deadband = staticmethod(apply_octacosidodecagonal_hyperbolic_deadband)
-    apply_octacosidodecagonal_deadband = staticmethod(apply_octacosidodecagonal_hyperbolic_deadband)
-    octacosidodecagonal_deadband = staticmethod(apply_octacosidodecagonal_hyperbolic_deadband)
-    octacosidodecagonal_hyperbolic_deadband = staticmethod(apply_octacosidodecagonal_hyperbolic_deadband)
-    compute_phase91_deadband = staticmethod(apply_octacosidodecagonal_hyperbolic_deadband)
-    apply_phase91_deadband = staticmethod(apply_octacosidodecagonal_hyperbolic_deadband)
-    phase91_deadband = staticmethod(apply_octacosidodecagonal_hyperbolic_deadband)
-    apply_536th_order_hyperbolic_deadband = staticmethod(apply_octacosidodecagonal_hyperbolic_deadband)
-    apply_536th_deadband = staticmethod(apply_octacosidodecagonal_hyperbolic_deadband)
-    apply_536_deadband = staticmethod(apply_octacosidodecagonal_hyperbolic_deadband)
-    apply_hyperbolic_deadband_v91 = staticmethod(apply_octacosidodecagonal_hyperbolic_deadband)
-    suppress_factor_noise_hyperbolic_v91 = staticmethod(apply_octacosidodecagonal_hyperbolic_deadband)
-    REGIME_GAMMA_TOP_V91 = REGIME_GAMMA_TOP_V91
-    get_regime_adaptive_gamma_top_v91 = staticmethod(get_regime_adaptive_gamma_top_v91)
-    compute_phase91_hyperconvex_rank_modulation = staticmethod(compute_phase91_hyperconvex_rank_modulation)
-    compute_phase91_rank_warping = staticmethod(compute_phase91_hyperconvex_rank_modulation)
-    compute_phase91_rank_modulation = staticmethod(compute_phase91_hyperconvex_rank_modulation)
-    phase91_rank_modulation = staticmethod(compute_phase91_hyperconvex_rank_modulation)
-    phase91_hyperconvex_rank_modulation = staticmethod(compute_phase91_hyperconvex_rank_modulation)
-    apply_hyper_convex_rank_modulation_v91 = staticmethod(compute_phase91_hyperconvex_rank_modulation)
-    compute_phase90_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    Phase90Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase90WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase90BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase90MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    apply_heptacosidodecagonal_hyperbolic_deadband = staticmethod(apply_heptacosidodecagonal_hyperbolic_deadband)
-    compute_phase90_deadband = staticmethod(apply_heptacosidodecagonal_hyperbolic_deadband)
-    apply_phase90_deadband = staticmethod(apply_heptacosidodecagonal_hyperbolic_deadband)
-    phase90_deadband = staticmethod(apply_heptacosidodecagonal_hyperbolic_deadband)
-    compute_phase90_hyperconvex_rank_modulation = staticmethod(compute_phase90_hyperconvex_rank_modulation)
-    compute_phase90_rank_warping = staticmethod(compute_phase90_hyperconvex_rank_modulation)
-    compute_phase90_rank_modulation = staticmethod(compute_phase90_hyperconvex_rank_modulation)
-    phase90_rank_modulation = staticmethod(compute_phase90_hyperconvex_rank_modulation)
-    phase90_hyperconvex_rank_modulation = staticmethod(compute_phase90_hyperconvex_rank_modulation)
-    compute_phase89_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    Phase89Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase89WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase89BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase89MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    apply_hexacosidodecagonal_hyperbolic_deadband = staticmethod(apply_hexacosidodecagonal_hyperbolic_deadband)
-    compute_phase89_deadband = staticmethod(apply_hexacosidodecagonal_hyperbolic_deadband)
-    apply_phase89_deadband = staticmethod(apply_hexacosidodecagonal_hyperbolic_deadband)
-    phase89_deadband = staticmethod(apply_hexacosidodecagonal_hyperbolic_deadband)
-    compute_phase89_hyperconvex_rank_modulation = staticmethod(compute_phase89_hyperconvex_rank_modulation)
-    compute_phase89_rank_warping = staticmethod(compute_phase89_hyperconvex_rank_modulation)
-    compute_phase89_rank_modulation = staticmethod(compute_phase89_hyperconvex_rank_modulation)
-    phase89_rank_modulation = staticmethod(compute_phase89_hyperconvex_rank_modulation)
-    phase89_hyperconvex_rank_modulation = staticmethod(compute_phase89_hyperconvex_rank_modulation)
-    compute_phase88_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    Phase88Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase88WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase88BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase88MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    apply_pentacosidodecagonal_hyperbolic_deadband = staticmethod(apply_pentacosidodecagonal_hyperbolic_deadband)
-    compute_phase88_deadband = staticmethod(apply_pentacosidodecagonal_hyperbolic_deadband)
-    apply_phase88_deadband = staticmethod(apply_pentacosidodecagonal_hyperbolic_deadband)
-    phase88_deadband = staticmethod(apply_pentacosidodecagonal_hyperbolic_deadband)
-    compute_phase88_hyperconvex_rank_modulation = staticmethod(compute_phase88_hyperconvex_rank_modulation)
-    compute_phase88_rank_warping = staticmethod(compute_phase88_hyperconvex_rank_modulation)
-    compute_phase88_rank_modulation = staticmethod(compute_phase88_hyperconvex_rank_modulation)
-    phase88_rank_modulation = staticmethod(compute_phase88_hyperconvex_rank_modulation)
-    phase88_hyperconvex_rank_modulation = staticmethod(compute_phase88_hyperconvex_rank_modulation)
-    compute_phase87_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase86_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase85_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase84_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase83_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase82_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase81_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    Phase87Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase87WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase87BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase87MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    apply_pentacosiatetragonal_hyperbolic_deadband = staticmethod(apply_pentacosiatetragonal_hyperbolic_deadband)
-    compute_phase87_deadband = staticmethod(apply_pentacosiatetragonal_hyperbolic_deadband)
-    apply_phase87_deadband = staticmethod(apply_pentacosiatetragonal_hyperbolic_deadband)
-    phase87_deadband = staticmethod(apply_pentacosiatetragonal_hyperbolic_deadband)
-    compute_phase87_hyperconvex_rank_modulation = staticmethod(compute_phase87_hyperconvex_rank_modulation)
-    compute_phase87_rank_warping = staticmethod(compute_phase87_hyperconvex_rank_modulation)
-    compute_phase87_rank_modulation = staticmethod(compute_phase87_hyperconvex_rank_modulation)
-    phase87_rank_modulation = staticmethod(compute_phase87_hyperconvex_rank_modulation)
-    phase87_hyperconvex_rank_modulation = staticmethod(compute_phase87_hyperconvex_rank_modulation)
-    Phase86Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase86WhittakerDrinfeldCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase86BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase86MonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    apply_tetracosianonacontahexagonal_hyperbolic_deadband = staticmethod(apply_tetracosianonacontahexagonal_hyperbolic_deadband)
-    compute_phase86_deadband = staticmethod(apply_tetracosianonacontahexagonal_hyperbolic_deadband)
-    apply_phase86_deadband = staticmethod(apply_tetracosianonacontahexagonal_hyperbolic_deadband)
-    phase86_deadband = staticmethod(apply_tetracosianonacontahexagonal_hyperbolic_deadband)
-    compute_phase86_hyperconvex_rank_modulation = staticmethod(compute_phase86_hyperconvex_rank_modulation)
-    compute_phase86_rank_warping = staticmethod(compute_phase86_hyperconvex_rank_modulation)
-    compute_phase86_rank_modulation = staticmethod(compute_phase86_hyperconvex_rank_modulation)
-    phase86_rank_modulation = staticmethod(compute_phase86_hyperconvex_rank_modulation)
-    phase86_hyperconvex_rank_modulation = staticmethod(compute_phase86_hyperconvex_rank_modulation)
-    compute_phase80_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase79_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase78_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase77_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase76_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase75_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase74_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase73_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase72_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase71_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase70_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase69_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase68_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase67_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase66_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase65_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase64_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase63_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase62_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase61_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase60_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase59_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase58_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase57_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase56_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase48_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-
-    # =========================================================================
-    # PHASE 47: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-MOONSHINE-WHITTAKER STATIC BINDINGS
-    # =========================================================================
-
-    apply_centaoctacontahedral_hyperbolic_deadband = staticmethod(apply_centaoctacontahedral_hyperbolic_deadband)
-    compute_phase47_deadband = staticmethod(apply_centaoctacontahedral_hyperbolic_deadband)
-    apply_centanonacontaduohedral_hyperbolic_deadband = staticmethod(apply_centanonacontaduohedral_hyperbolic_deadband)
-    compute_phase48_deadband = staticmethod(apply_centanonacontaduohedral_hyperbolic_deadband)
-    apply_phase48_deadband = staticmethod(apply_centanonacontaduohedral_hyperbolic_deadband)
-    apply_centanonaconta_hyperbolic_deadband = staticmethod(apply_centanonacontaduohedral_hyperbolic_deadband)
-    centanonacontaduohedral_deadband = staticmethod(apply_centanonacontaduohedral_hyperbolic_deadband)
-    phase48_deadband = staticmethod(apply_centanonacontaduohedral_hyperbolic_deadband)
-    apply_centanonacontaduohedral_deadband = staticmethod(apply_centanonacontaduohedral_hyperbolic_deadband)
-    apply_centanonaconta_deadband = staticmethod(apply_centanonacontaduohedral_hyperbolic_deadband)
-    compute_phase48_hyperconvex_rank_modulation = staticmethod(compute_phase48_hyperconvex_rank_modulation)
-    compute_phase48_rank_warping = staticmethod(compute_phase48_hyperconvex_rank_modulation)
-    QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterWhittakerFactorCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsMoonshineMonsterCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    GeometricLanglandsBorcherdsMoonshineMonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    GeometricLanglandsBorcherdsMoonshineMonsterCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerSheafHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerChiralOperCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMonsterWhittakerSheafMoonshineHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMonsterWhittakerMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineMonsterBorcherdsWhittakerSheafHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineMonsterBorcherdsWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    MoonshineMonsterBorcherdsCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    BorcherdsMoonshineMonsterTensorCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    WhittakerBorcherdsMoonshineMonsterSheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterSuperalgebraCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsMoonshineMonsterSuperalgebraCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    Phase48Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineMonsterChiralAffineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    QuantumGeometricLanglandsMoonshineMonsterChiralAffineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    CategoricalBorcherdsMoonshineMonsterChiralAffineDualityCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    CategoricalMoonshineMonsterChiralAffineDualityCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    GeometricLanglandsBorcherdsMoonshineMonsterWhittakerDualityCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-    GeometricLanglandsBorcherdsMoonshineMonsterDualityCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler
-
-    @classmethod
-    def compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.50,
-        kappa_monster_whit: float = 9.80,
-        lambda_monster_whit: float = 0.78,
-        lambda_borcherds: float = 0.50,
-        lambda_whittaker: float = 0.35,
-        lambda_geometric_langlands: float = 0.24,
-        lambda_superalgebra: float = 0.180,
-        lambda_chiral_affine: float = 0.130,
-        lambda_categorical: float = 0.090,
-        lambda_chiral: float = 0.060,
-        lambda_vertex: float = 0.035,
-        lambda_conformal: float = 0.025,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 48 (R1, Feature F211): Quantum Geometric Langlands Chiral Affine Lie Superalgebra Borcherds-Moonshine-Monster Whittaker Coupler Engine.
-        """
-        return QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_monster_whit=kappa_monster_whit,
-            lambda_monster_whit=lambda_monster_whit,
-            lambda_borcherds=lambda_borcherds,
-            lambda_whittaker=lambda_whittaker,
-            lambda_geometric_langlands=lambda_geometric_langlands,
-            lambda_superalgebra=lambda_superalgebra,
-            lambda_chiral_affine=lambda_chiral_affine,
-            lambda_categorical=lambda_categorical,
-            lambda_chiral=lambda_chiral,
-            lambda_vertex=lambda_vertex,
-            lambda_conformal=lambda_conformal,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_borcherds_moonshine_monster_whittaker_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_borcherds_moonshine_monster_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_borcherds_whittaker_moonshine_monster_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_moonshine_monster_borcherds_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_whittaker_borcherds_moonshine_monster_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_monster_moonshine_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-    compute_phase48_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling
-
-    apply_phase47_deadband = staticmethod(apply_centaoctacontahedral_hyperbolic_deadband)
-    apply_centaoctaconta_hyperbolic_deadband = staticmethod(apply_centaoctacontahedral_hyperbolic_deadband)
-    centaoctacontahedral_deadband = staticmethod(apply_centaoctacontahedral_hyperbolic_deadband)
-    phase47_deadband = staticmethod(apply_centaoctacontahedral_hyperbolic_deadband)
-    apply_centaoctacontahedral_deadband = staticmethod(apply_centaoctacontahedral_hyperbolic_deadband)
-    apply_centaoctaconta_deadband = staticmethod(apply_centaoctacontahedral_hyperbolic_deadband)
-    compute_phase47_hyperconvex_rank_modulation = staticmethod(compute_phase47_hyperconvex_rank_modulation)
-    compute_phase47_rank_warping = staticmethod(compute_phase47_hyperconvex_rank_modulation)
-    QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsMoonshineWhittakerFactorCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-    QuantumGeometricLanglandsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-    GeometricLanglandsBorcherdsMoonshineWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-    GeometricLanglandsBorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-    BorcherdsMoonshineWhittakerSheafHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-    BorcherdsMoonshineWhittakerChiralOperCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-    BorcherdsMoonshineWhittakerHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-    BorcherdsMoonshineWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-    BorcherdsMoonshineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-    MoonshineBorcherdsWhittakerSheafHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-    MoonshineBorcherdsWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-    MoonshineBorcherdsCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-    WhittakerBorcherdsMoonshineSheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-    QuantumGeometricLanglandsMoonshineSuperalgebraCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-    Phase47Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-    QuantumGeometricLanglandsMoonshineChiralAffineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-    CategoricalMoonshineChiralAffineDualityCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-    GeometricLanglandsBorcherdsMoonshineDualityCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler
-
-    @classmethod
-    def compute_quantum_geometric_langlands_borcherds_moonshine_whittaker_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.50,
-        kappa_moon_whit: float = 9.50,
-        lambda_moonshine: float = 0.72,
-        lambda_borcherds: float = 0.48,
-        lambda_whittaker: float = 0.32,
-        lambda_geometric_langlands: float = 0.22,
-        lambda_superalgebra: float = 0.160,
-        lambda_chiral_affine: float = 0.120,
-        lambda_categorical: float = 0.080,
-        lambda_chiral: float = 0.050,
-        lambda_vertex: float = 0.030,
-        lambda_conformal: float = 0.020,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 47 (R1, Feature F207): Quantum Geometric Langlands Chiral Affine Lie Superalgebra Borcherds-Moonshine-Whittaker Coupler Engine.
-        """
-        return QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_moon_whit=kappa_moon_whit,
-            lambda_moonshine=lambda_moonshine,
-            lambda_borcherds=lambda_borcherds,
-            lambda_whittaker=lambda_whittaker,
-            lambda_geometric_langlands=lambda_geometric_langlands,
-            lambda_superalgebra=lambda_superalgebra,
-            lambda_chiral_affine=lambda_chiral_affine,
-            lambda_categorical=lambda_categorical,
-            lambda_chiral=lambda_chiral,
-            lambda_vertex=lambda_vertex,
-            lambda_conformal=lambda_conformal,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_borcherds_moonshine_whittaker_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_whittaker_coupling
-    compute_borcherds_moonshine_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_whittaker_coupling
-    compute_borcherds_whittaker_moonshine_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_whittaker_coupling
-    compute_moonshine_borcherds_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_whittaker_coupling
-    compute_whittaker_borcherds_moonshine_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_whittaker_coupling
-    compute_phase47_coupling = compute_quantum_geometric_langlands_borcherds_moonshine_whittaker_coupling
-
-    # =========================================================================
-    # PHASE 46: QUANTUM GEOMETRIC LANGLANDS & BORCHERDS-KAC-MOODY WHITTAKER STATIC BINDINGS
-    # =========================================================================
-
-    apply_centaheptacontahexagonal_hyperbolic_deadband = staticmethod(apply_centaheptacontahexagonal_hyperbolic_deadband)
-    compute_phase46_deadband = staticmethod(apply_centaheptacontahexagonal_hyperbolic_deadband)
-    apply_phase46_deadband = staticmethod(apply_centaheptacontahexagonal_hyperbolic_deadband)
-    apply_centaheptacontahexa_hyperbolic_deadband = staticmethod(apply_centaheptacontahexagonal_hyperbolic_deadband)
-    centaheptacontahexagonal_deadband = staticmethod(apply_centaheptacontahexagonal_hyperbolic_deadband)
-    phase46_deadband = staticmethod(apply_centaheptacontahexagonal_hyperbolic_deadband)
-    apply_centaheptacontahexagonal_deadband = staticmethod(apply_centaheptacontahexagonal_hyperbolic_deadband)
-    apply_centaheptacontahexa_deadband = staticmethod(apply_centaheptacontahexagonal_hyperbolic_deadband)
-    compute_phase46_hyperconvex_rank_modulation = staticmethod(compute_phase46_hyperconvex_rank_modulation)
-    compute_phase46_rank_warping = staticmethod(compute_phase46_hyperconvex_rank_modulation)
-    QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsKacMoodyWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsKacMoodyWhittakerFactorCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-    GeometricLanglandsBorcherdsKacMoodyWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-    GeometricLanglandsBorcherdsKacMoodyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-    BorcherdsKacMoodyWhittakerSheafHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-    BorcherdsKacMoodyWhittakerChiralOperCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-    BorcherdsKacMoodyWhittakerHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-    BorcherdsKacMoodyWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-    BorcherdsKacMoodyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-    BorcherdsWhittakerSheafHomologyCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-    BorcherdsWhittakerCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-    BorcherdsCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-    WhittakerBorcherdsKacMoodySheafCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsSuperalgebraCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-    Phase46Coupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-    QuantumGeometricLanglandsBorcherdsChiralAffineCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-    CategoricalBorcherdsChiralAffineDualityCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-    GeometricLanglandsBorcherdsKacMoodyDualityCoupler = QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler
-
-    @classmethod
-    def compute_quantum_geometric_langlands_borcherds_kac_moody_whittaker_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.50,
-        kappa_borch_whit: float = 9.00,
-        lambda_borcherds: float = 0.64,
-        lambda_whittaker: float = 0.40,
-        lambda_geometric_langlands: float = 0.27,
-        lambda_superalgebra: float = 0.195,
-        lambda_chiral_affine: float = 0.145,
-        lambda_categorical: float = 0.092,
-        lambda_chiral: float = 0.058,
-        lambda_vertex: float = 0.036,
-        lambda_conformal: float = 0.026,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 46 (R1, Feature F203): Quantum Geometric Langlands Chiral Affine Lie Superalgebra Borcherds-Kac-Moody Whittaker Coupler Engine.
-        """
-        return QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_borch_whit=kappa_borch_whit,
-            lambda_borcherds=lambda_borcherds,
-            lambda_whittaker=lambda_whittaker,
-            lambda_geometric_langlands=lambda_geometric_langlands,
-            lambda_superalgebra=lambda_superalgebra,
-            lambda_chiral_affine=lambda_chiral_affine,
-            lambda_categorical=lambda_categorical,
-            lambda_chiral=lambda_chiral,
-            lambda_vertex=lambda_vertex,
-            lambda_conformal=lambda_conformal,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_borcherds_kac_moody_whittaker_coupling = compute_quantum_geometric_langlands_borcherds_kac_moody_whittaker_coupling
-    compute_borcherds_kac_moody_coupling = compute_quantum_geometric_langlands_borcherds_kac_moody_whittaker_coupling
-    compute_borcherds_whittaker_coupling = compute_quantum_geometric_langlands_borcherds_kac_moody_whittaker_coupling
-    compute_borcherds_coupling = compute_quantum_geometric_langlands_borcherds_kac_moody_whittaker_coupling
-    compute_whittaker_borcherds_kac_moody_coupling = compute_quantum_geometric_langlands_borcherds_kac_moody_whittaker_coupling
-    compute_phase46_coupling = compute_quantum_geometric_langlands_borcherds_kac_moody_whittaker_coupling
-
-    # =========================================================================
-    # PHASE 45: QUANTUM GEOMETRIC LANGLANDS & KAC-MOODY WHITTAKER STATIC BINDINGS
-    # =========================================================================
-
-    apply_centahexaoctagonal_hyperbolic_deadband = staticmethod(apply_centahexaoctagonal_hyperbolic_deadband)
-    compute_phase45_deadband = staticmethod(apply_centahexaoctagonal_hyperbolic_deadband)
-    apply_phase45_deadband = staticmethod(apply_centahexaoctagonal_hyperbolic_deadband)
-    apply_centahexaocta_hyperbolic_deadband = staticmethod(apply_centahexaoctagonal_hyperbolic_deadband)
-    centahexaoctagonal_deadband = staticmethod(apply_centahexaoctagonal_hyperbolic_deadband)
-    phase45_deadband = staticmethod(apply_centahexaoctagonal_hyperbolic_deadband)
-    apply_centahexaoctagonal_deadband = staticmethod(apply_centahexaoctagonal_hyperbolic_deadband)
-    apply_centahexaocta_deadband = staticmethod(apply_centahexaoctagonal_hyperbolic_deadband)
-    compute_phase45_hyperconvex_rank_modulation = staticmethod(compute_phase45_hyperconvex_rank_modulation)
-    compute_phase45_rank_warping = staticmethod(compute_phase45_hyperconvex_rank_modulation)
-    QuantumGeometricLanglandsKacMoodyWhittakerCoupler = QuantumGeometricLanglandsKacMoodyWhittakerCoupler
-    QuantumGeometricLanglandsKacMoodyWhittakerFactorCoupler = QuantumGeometricLanglandsKacMoodyWhittakerCoupler
-    QuantumGeometricLanglandsKacMoodyCoupler = QuantumGeometricLanglandsKacMoodyWhittakerCoupler
-    KacMoodyWhittakerSheafHomologyCoupler = QuantumGeometricLanglandsKacMoodyWhittakerCoupler
-    KacMoodyWhittakerChiralOperCoupler = QuantumGeometricLanglandsKacMoodyWhittakerCoupler
-    KacMoodyWhittakerHomologyCoupler = QuantumGeometricLanglandsKacMoodyWhittakerCoupler
-    KacMoodyWhittakerCoupler = QuantumGeometricLanglandsKacMoodyWhittakerCoupler
-    KacMoodyCoupler = QuantumGeometricLanglandsKacMoodyWhittakerCoupler
-    WhittakerKacMoodySheafCoupler = QuantumGeometricLanglandsKacMoodyWhittakerCoupler
-    QuantumGeometricLanglandsSuperalgebraCoupler = QuantumGeometricLanglandsKacMoodyWhittakerCoupler
-    Phase45Coupler = QuantumGeometricLanglandsKacMoodyWhittakerCoupler
-    QuantumGeometricLanglandsChiralAffineCoupler = QuantumGeometricLanglandsKacMoodyWhittakerCoupler
-    CategoricalChiralAffineDualityCoupler = QuantumGeometricLanglandsKacMoodyWhittakerCoupler
-    GeometricLanglandsKacMoodyDualityCoupler = QuantumGeometricLanglandsKacMoodyWhittakerCoupler
-
-    @classmethod
-    def compute_quantum_geometric_langlands_kac_moody_whittaker_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.50,
-        kappa_km_whit: float = 8.50,
-        lambda_kac_moody: float = 0.62,
-        lambda_whittaker: float = 0.38,
-        lambda_geometric_langlands: float = 0.26,
-        lambda_superalgebra: float = 0.190,
-        lambda_chiral_affine: float = 0.140,
-        lambda_categorical: float = 0.090,
-        lambda_chiral: float = 0.056,
-        lambda_vertex: float = 0.034,
-        lambda_conformal: float = 0.025,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 45 (R1, Feature F199): Quantum Geometric Langlands Chiral Affine Lie Superalgebra Kac-Moody Whittaker Coupler Engine.
-        """
-        return QuantumGeometricLanglandsKacMoodyWhittakerCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_km_whit=kappa_km_whit,
-            lambda_kac_moody=lambda_kac_moody,
-            lambda_whittaker=lambda_whittaker,
-            lambda_geometric_langlands=lambda_geometric_langlands,
-            lambda_superalgebra=lambda_superalgebra,
-            lambda_chiral_affine=lambda_chiral_affine,
-            lambda_categorical=lambda_categorical,
-            lambda_chiral=lambda_chiral,
-            lambda_vertex=lambda_vertex,
-            lambda_conformal=lambda_conformal,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_kac_moody_whittaker_coupling = compute_quantum_geometric_langlands_kac_moody_whittaker_coupling
-    compute_kac_moody_coupling = compute_quantum_geometric_langlands_kac_moody_whittaker_coupling
-    compute_whittaker_kac_moody_coupling = compute_quantum_geometric_langlands_kac_moody_whittaker_coupling
-    compute_phase45_coupling = compute_quantum_geometric_langlands_kac_moody_whittaker_coupling
-
-    # =========================================================================
-    # PHASE 44: QUANTUM GEOMETRIC LANGLANDS & VIRASORO-WHITTAKER STATIC BINDINGS
-    # =========================================================================
-
-    apply_centahexacontagonal_hyperbolic_deadband = staticmethod(apply_centahexacontagonal_hyperbolic_deadband)
-    compute_phase44_deadband = staticmethod(apply_centahexacontagonal_hyperbolic_deadband)
-    apply_phase44_deadband = staticmethod(apply_centahexacontagonal_hyperbolic_deadband)
-    apply_centahexaconta_hyperbolic_deadband = staticmethod(apply_centahexacontagonal_hyperbolic_deadband)
-    apply_centahexacontagonal_deadband = staticmethod(apply_centahexacontagonal_hyperbolic_deadband)
-    apply_centahexaconta_deadband = staticmethod(apply_centahexacontagonal_hyperbolic_deadband)
-    compute_phase44_hyperconvex_rank_modulation = staticmethod(compute_phase44_hyperconvex_rank_modulation)
-    compute_phase44_rank_warping = staticmethod(compute_phase44_hyperconvex_rank_modulation)
-    QuantumGeometricLanglandsVirasoroWhittakerCoupler = QuantumGeometricLanglandsVirasoroWhittakerCoupler
-    QuantumGeometricLanglandsVirasoroWhittakerFactorCoupler = QuantumGeometricLanglandsVirasoroWhittakerCoupler
-    QuantumGeometricLanglandsCoupler = QuantumGeometricLanglandsVirasoroWhittakerCoupler
-    VirasoroWhittakerSheafHomologyCoupler = QuantumGeometricLanglandsVirasoroWhittakerCoupler
-    VirasoroWhittakerCoupler = QuantumGeometricLanglandsVirasoroWhittakerCoupler
-    VirasoroCoupler = QuantumGeometricLanglandsVirasoroWhittakerCoupler
-    WhittakerSheafCoupler = QuantumGeometricLanglandsVirasoroWhittakerCoupler
-    QuantumGeometricLanglandsCategoricalCoupler = QuantumGeometricLanglandsVirasoroWhittakerCoupler
-    Phase44Coupler = QuantumGeometricLanglandsVirasoroWhittakerCoupler
-    QuantumGeometricLanglandsOperCoupler = QuantumGeometricLanglandsVirasoroWhittakerCoupler
-    CategoricalOperDualityCoupler = QuantumGeometricLanglandsVirasoroWhittakerCoupler
-
-    @classmethod
-    def compute_quantum_geometric_langlands_virasoro_whittaker_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.50,
-        kappa_vir_whit: float = 8.00,
-        lambda_virasoro: float = 0.60,
-        lambda_whittaker: float = 0.36,
-        lambda_geometric_langlands: float = 0.25,
-        lambda_oper_duality: float = 0.185,
-        lambda_sheaf_homology: float = 0.135,
-        lambda_categorical: float = 0.088,
-        lambda_chiral: float = 0.054,
-        lambda_vertex: float = 0.032,
-        lambda_conformal: float = 0.024,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 44 (R1, Feature F195): Quantum Geometric Langlands Categorical Oper Duality & Virasoro-Whittaker Sheaf Homology Coupler Engine.
-        """
-        return QuantumGeometricLanglandsVirasoroWhittakerCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_vir_whit=kappa_vir_whit,
-            lambda_virasoro=lambda_virasoro,
-            lambda_whittaker=lambda_whittaker,
-            lambda_geometric_langlands=lambda_geometric_langlands,
-            lambda_oper_duality=lambda_oper_duality,
-            lambda_sheaf_homology=lambda_sheaf_homology,
-            lambda_categorical=lambda_categorical,
-            lambda_chiral=lambda_chiral,
-            lambda_vertex=lambda_vertex,
-            lambda_conformal=lambda_conformal,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_quantum_geometric_langlands_coupling = compute_quantum_geometric_langlands_virasoro_whittaker_coupling
-    compute_virasoro_whittaker_coupling = compute_quantum_geometric_langlands_virasoro_whittaker_coupling
-    compute_virasoro_coupling = compute_quantum_geometric_langlands_virasoro_whittaker_coupling
-    compute_whittaker_sheaf_coupling = compute_quantum_geometric_langlands_virasoro_whittaker_coupling
-    compute_oper_duality_coupling = compute_quantum_geometric_langlands_virasoro_whittaker_coupling
-    compute_phase44_coupling = compute_quantum_geometric_langlands_virasoro_whittaker_coupling
-
-    # =========================================================================
-    # PHASE 43: QUANTUM LANGLANDS & AFFINE W-ALGEBRA STATIC BINDINGS
-    # =========================================================================
-
-    apply_centapentacontaduogonal_hyperbolic_deadband = staticmethod(apply_centapentacontaduogonal_hyperbolic_deadband)
-    compute_phase43_deadband = staticmethod(apply_centapentacontaduogonal_hyperbolic_deadband)
-    apply_phase43_deadband = staticmethod(apply_centapentacontaduogonal_hyperbolic_deadband)
-    apply_centapentaconta_hyperbolic_deadband = staticmethod(apply_centapentacontaduogonal_hyperbolic_deadband)
-    apply_centapentacontaduogonal_deadband = staticmethod(apply_centapentacontaduogonal_hyperbolic_deadband)
-    apply_centapentacontaduo_hyperbolic_deadband = staticmethod(apply_centapentacontaduogonal_hyperbolic_deadband)
-    compute_phase43_hyperconvex_rank_modulation = staticmethod(compute_phase43_hyperconvex_rank_modulation)
-    compute_phase43_rank_warping = staticmethod(compute_phase43_hyperconvex_rank_modulation)
-    QuantumLanglandsAffineWAlgebraCoupler = QuantumLanglandsAffineWAlgebraCoupler
-    QuantumLanglandsAffineWAlgebraFactorCoupler = QuantumLanglandsAffineWAlgebraCoupler
-    QuantumLanglandsWAlgebraCoupler = QuantumLanglandsAffineWAlgebraCoupler
-    AffineWAlgebraChiralOperCoupler = QuantumLanglandsAffineWAlgebraCoupler
-    AffineWAlgebraCoupler = QuantumLanglandsAffineWAlgebraCoupler
-    QuantumLanglandsCoupler = QuantumLanglandsAffineWAlgebraCoupler
-    WAlgebraChiralOperCoupler = QuantumLanglandsAffineWAlgebraCoupler
-    WAlgebraCoupler = QuantumLanglandsAffineWAlgebraCoupler
-    Phase43Coupler = QuantumLanglandsAffineWAlgebraCoupler
-    QuantumLanglandsDualityCoupler = QuantumLanglandsAffineWAlgebraCoupler
-    ChiralOperHomologyCoupler = QuantumLanglandsAffineWAlgebraCoupler
-
-    @classmethod
-    def compute_quantum_langlands_affine_w_algebra_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.50,
-        kappa_w_alg: float = 7.50,
-        lambda_w_algebra: float = 0.58,
-        lambda_quant_langlands: float = 0.34,
-        lambda_chiral_oper: float = 0.24,
-        lambda_homology: float = 0.180,
-        lambda_affine: float = 0.130,
-        lambda_duality: float = 0.085,
-        lambda_vertex: float = 0.052,
-        lambda_quantum: float = 0.030,
-        lambda_algebra: float = 0.022,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 43 (R1, Feature F191): Quantum Langlands Duality & Affine W-Algebra Chiral Oper Homology Coupler Engine.
-        """
-        return QuantumLanglandsAffineWAlgebraCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_w_alg=kappa_w_alg,
-            lambda_w_algebra=lambda_w_algebra,
-            lambda_quant_langlands=lambda_quant_langlands,
-            lambda_chiral_oper=lambda_chiral_oper,
-            lambda_homology=lambda_homology,
-            lambda_affine=lambda_affine,
-            lambda_duality=lambda_duality,
-            lambda_vertex=lambda_vertex,
-            lambda_quantum=lambda_quantum,
-            lambda_algebra=lambda_algebra,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_quantum_langlands_coupling = compute_quantum_langlands_affine_w_algebra_coupling
-    compute_affine_w_algebra_coupling = compute_quantum_langlands_affine_w_algebra_coupling
-    compute_w_algebra_coupling = compute_quantum_langlands_affine_w_algebra_coupling
-    compute_chiral_oper_coupling = compute_quantum_langlands_affine_w_algebra_coupling
-    compute_quant_langlands_coupling = compute_quantum_langlands_affine_w_algebra_coupling
-    compute_phase43_coupling = compute_quantum_langlands_affine_w_algebra_coupling
-
-    # =========================================================================
-    # PHASE 42: BEILINSON-DRINFELD CHIRAL & QUANTUM AFFINE KAC-MOODY STATIC BINDINGS
-    # =========================================================================
-
-    apply_centatetracontatetragonal_hyperbolic_deadband = staticmethod(apply_centatetracontatetragonal_hyperbolic_deadband)
-    compute_phase42_deadband = staticmethod(apply_centatetracontatetragonal_hyperbolic_deadband)
-    apply_phase42_deadband = staticmethod(apply_centatetracontatetragonal_hyperbolic_deadband)
-    apply_centatetraconta_hyperbolic_deadband = staticmethod(apply_centatetracontatetragonal_hyperbolic_deadband)
-    apply_centatetracontatetragonal_deadband = staticmethod(apply_centatetracontatetragonal_hyperbolic_deadband)
-    compute_phase42_hyperconvex_rank_modulation = staticmethod(compute_phase42_hyperconvex_rank_modulation)
-    compute_phase42_rank_warping = staticmethod(compute_phase42_hyperconvex_rank_modulation)
-    BeilinsonDrinfeldChiralKacMoodyCoupler = BeilinsonDrinfeldChiralKacMoodyCoupler
-    BeilinsonDrinfeldChiralKacMoodyFactorCoupler = BeilinsonDrinfeldChiralKacMoodyCoupler
-    BeilinsonDrinfeldCoupler = BeilinsonDrinfeldChiralKacMoodyCoupler
-    ChiralKacMoodyCoupler = BeilinsonDrinfeldChiralKacMoodyCoupler
-    QuantumAffineCoupler = BeilinsonDrinfeldChiralKacMoodyCoupler
-    KacMoodyVertexAlgebraCoupler = BeilinsonDrinfeldChiralKacMoodyCoupler
-    BeilinsonDrinfeldChiralCoupler = BeilinsonDrinfeldChiralKacMoodyCoupler
-    Phase42Coupler = BeilinsonDrinfeldChiralKacMoodyCoupler
-    BeilinsonKacMoodyCoupler = BeilinsonDrinfeldChiralKacMoodyCoupler
-
-    @classmethod
-    def compute_beilinson_drinfeld_chiral_kac_moody_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.50,
-        kappa_chiral: float = 6.30,
-        lambda_chiral: float = 0.56,
-        lambda_kac_moody: float = 0.32,
-        lambda_beilinson: float = 0.22,
-        lambda_drinfeld: float = 0.170,
-        lambda_vertex: float = 0.125,
-        lambda_oper: float = 0.080,
-        lambda_affine: float = 0.050,
-        lambda_quantum: float = 0.028,
-        lambda_algebra: float = 0.020,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 42 (R1, Feature F187): Beilinson-Drinfeld Chiral & Quantum Affine Kac-Moody Vertex Algebra Coupler Engine.
-        """
-        return BeilinsonDrinfeldChiralKacMoodyCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_chiral=kappa_chiral,
-            lambda_chiral=lambda_chiral,
-            lambda_kac_moody=lambda_kac_moody,
-            lambda_beilinson=lambda_beilinson,
-            lambda_drinfeld=lambda_drinfeld,
-            lambda_vertex=lambda_vertex,
-            lambda_oper=lambda_oper,
-            lambda_affine=lambda_affine,
-            lambda_quantum=lambda_quantum,
-            lambda_algebra=lambda_algebra,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_beilinson_drinfeld_coupling = compute_beilinson_drinfeld_chiral_kac_moody_coupling
-    compute_chiral_kac_moody_coupling = compute_beilinson_drinfeld_chiral_kac_moody_coupling
-    compute_quantum_affine_coupling = compute_beilinson_drinfeld_chiral_kac_moody_coupling
-    compute_kac_moody_coupling = compute_beilinson_drinfeld_chiral_kac_moody_coupling
-    compute_phase42_coupling = compute_beilinson_drinfeld_chiral_kac_moody_coupling
-
-    # =========================================================================
-    # PHASE 41: DRINFELD-LAFFORGUE & FARGUES-FONTAINE STATIC BINDINGS
-    # =========================================================================
-
-    apply_centatriacontaoctagonal_hyperbolic_deadband = staticmethod(apply_centatriacontaoctagonal_hyperbolic_deadband)
-    compute_phase41_deadband = staticmethod(apply_centatriacontaoctagonal_hyperbolic_deadband)
-    apply_phase41_deadband = staticmethod(apply_centatriacontaoctagonal_hyperbolic_deadband)
-    apply_centatriaconta_hyperbolic_deadband = staticmethod(apply_centatriacontaoctagonal_hyperbolic_deadband)
-    compute_phase41_hyperconvex_rank_modulation = staticmethod(compute_phase41_hyperconvex_rank_modulation)
-    compute_phase41_rank_warping = staticmethod(compute_phase41_hyperconvex_rank_modulation)
-    DrinfeldLafforgueFarguesFontaineCoupler = DrinfeldLafforgueFarguesFontaineCoupler
-    DrinfeldLafforgueFarguesFontaineFactorCoupler = DrinfeldLafforgueFarguesFontaineCoupler
-    DrinfeldLafforgueCoupler = DrinfeldLafforgueFarguesFontaineCoupler
-    FarguesFontaineCurveCoupler = DrinfeldLafforgueFarguesFontaineCoupler
-    FarguesFontaineCoupler = DrinfeldLafforgueFarguesFontaineCoupler
-    DrinfeldFarguesCoupler = DrinfeldLafforgueFarguesFontaineCoupler
-    FarguesFontaineAnalyticCoupler = DrinfeldLafforgueFarguesFontaineCoupler
-    Phase41Coupler = DrinfeldLafforgueFarguesFontaineCoupler
-    LafforgueFontaineCoupler = DrinfeldLafforgueFarguesFontaineCoupler
-
-    @classmethod
-    def compute_drinfeld_lafforgue_fargues_fontaine_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.50,
-        kappa_fargues: float = 6.10,
-        lambda_fargues: float = 0.54,
-        lambda_fontaine: float = 0.30,
-        lambda_drinfeld: float = 0.21,
-        lambda_lafforgue: float = 0.165,
-        lambda_curve: float = 0.120,
-        lambda_stack: float = 0.078,
-        lambda_artin: float = 0.048,
-        lambda_cohomology: float = 0.026,
-        lambda_sheaf: float = 0.018,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 41 (R1, Feature F183): Drinfeld-Lafforgue & Fargues-Fontaine Curve Analytic Cohomology Coupler Engine.
-        """
-        return DrinfeldLafforgueFarguesFontaineCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_fargues=kappa_fargues,
-            lambda_fargues=lambda_fargues,
-            lambda_fontaine=lambda_fontaine,
-            lambda_drinfeld=lambda_drinfeld,
-            lambda_lafforgue=lambda_lafforgue,
-            lambda_curve=lambda_curve,
-            lambda_stack=lambda_stack,
-            lambda_artin=lambda_artin,
-            lambda_cohomology=lambda_cohomology,
-            lambda_sheaf=lambda_sheaf,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_drinfeld_lafforgue_coupling = compute_drinfeld_lafforgue_fargues_fontaine_coupling
-    compute_fargues_fontaine_coupling = compute_drinfeld_lafforgue_fargues_fontaine_coupling
-    compute_drinfeld_fargues_coupling = compute_drinfeld_lafforgue_fargues_fontaine_coupling
-    compute_fargues_fontaine_analytic_coupling = compute_drinfeld_lafforgue_fargues_fontaine_coupling
-    compute_phase41_coupling = compute_drinfeld_lafforgue_fargues_fontaine_coupling
-
-    # =========================================================================
-    # PHASE 40: GEOMETRIC LANGLANDS & NON-ABELIAN HODGE-DELIGNE STATIC BINDINGS
-    # =========================================================================
-
-    apply_octacontatetragonal_hyperbolic_deadband = staticmethod(apply_octacontatetragonal_hyperbolic_deadband)
-    compute_phase40_deadband = staticmethod(apply_octacontatetragonal_hyperbolic_deadband)
-    apply_phase40_deadband = staticmethod(apply_octacontatetragonal_hyperbolic_deadband)
-    apply_octaconta_hyperbolic_deadband = staticmethod(apply_octacontatetragonal_hyperbolic_deadband)
-    compute_phase40_hyperconvex_rank_modulation = staticmethod(compute_phase40_hyperconvex_rank_modulation)
-    compute_phase40_rank_warping = staticmethod(compute_phase40_hyperconvex_rank_modulation)
-    GeometricLanglandsHodgeDeligneCoupler = GeometricLanglandsHodgeDeligneCoupler
-    GeometricLanglandsHodgeDeligneFactorCoupler = GeometricLanglandsHodgeDeligneCoupler
-    HodgeDeligneCoupler = GeometricLanglandsHodgeDeligneCoupler
-    LanglandsDeligneCoupler = GeometricLanglandsHodgeDeligneCoupler
-    GeometricLanglandsCoupler = GeometricLanglandsHodgeDeligneCoupler
-    HodgeDeligneAnalyticCoupler = GeometricLanglandsHodgeDeligneCoupler
-    Phase40Coupler = GeometricLanglandsHodgeDeligneCoupler
-    DeligneLanglandsCoupler = GeometricLanglandsHodgeDeligneCoupler
-
-    @classmethod
-    def compute_geometric_langlands_hodge_deligne_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.50,
-        kappa_deligne: float = 5.90,
-        lambda_deligne: float = 0.52,
-        lambda_langlands: float = 0.28,
-        lambda_hodge: float = 0.20,
-        lambda_hitchin: float = 0.16,
-        lambda_beilinson: float = 0.115,
-        lambda_harmonic: float = 0.075,
-        lambda_bundle: float = 0.045,
-        lambda_regulator: float = 0.024,
-        lambda_cohomology: float = 0.017,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 40 (R1, Feature F179): Geometric Langlands & Non-Abelian Hodge-Deligne Analytic Cohomology Coupler Engine.
-        """
-        return GeometricLanglandsHodgeDeligneCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_deligne=kappa_deligne,
-            lambda_deligne=lambda_deligne,
-            lambda_langlands=lambda_langlands,
-            lambda_hodge=lambda_hodge,
-            lambda_hitchin=lambda_hitchin,
-            lambda_beilinson=lambda_beilinson,
-            lambda_harmonic=lambda_harmonic,
-            lambda_bundle=lambda_bundle,
-            lambda_regulator=lambda_regulator,
-            lambda_cohomology=lambda_cohomology,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_geometric_langlands_coupling = compute_geometric_langlands_hodge_deligne_coupling
-    compute_hodge_deligne_coupling = compute_geometric_langlands_hodge_deligne_coupling
-    compute_langlands_deligne_coupling = compute_geometric_langlands_hodge_deligne_coupling
-    compute_hodge_deligne_analytic_coupling = compute_geometric_langlands_hodge_deligne_coupling
-    compute_phase40_coupling = compute_geometric_langlands_hodge_deligne_coupling
-
-    # =========================================================================
-    # PHASE 39: MOTIVIC CLAUSEN-SCHOLZE & LIQUID VECTOR SPACES STATIC BINDINGS
-    # =========================================================================
-
-    apply_centaicosagonal_hyperbolic_deadband = staticmethod(apply_centaicosagonal_hyperbolic_deadband)
-    compute_phase39_deadband = staticmethod(apply_centaicosagonal_hyperbolic_deadband)
-    apply_phase39_deadband = staticmethod(apply_centaicosagonal_hyperbolic_deadband)
-    apply_centaicosa_hyperbolic_deadband = staticmethod(apply_centaicosagonal_hyperbolic_deadband)
-    compute_phase39_hyperconvex_rank_modulation = staticmethod(compute_phase39_hyperconvex_rank_modulation)
-    compute_phase39_rank_warping = staticmethod(compute_phase39_hyperconvex_rank_modulation)
-    MotivicClausenScholzeCoupler = MotivicClausenScholzeCoupler
-    MotivicClausenCoupler = MotivicClausenScholzeCoupler
-    ClausenScholzeLiquidCoupler = MotivicClausenScholzeCoupler
-    MotivicLiquidCoupler = MotivicClausenScholzeCoupler
-    LiquidVectorSpaceCoupler = MotivicClausenScholzeCoupler
-    ScholzeLiquidCoupler = MotivicClausenScholzeCoupler
-    CondensedLiquidCoupler_v39 = MotivicClausenScholzeCoupler
-
-    @classmethod
-    def compute_motivic_clausen_scholze_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.50,
-        kappa_clausen: float = 5.70,
-        lambda_clausen: float = 0.50,
-        lambda_scholze: float = 0.26,
-        lambda_liquid: float = 0.19,
-        lambda_solid: float = 0.155,
-        lambda_analytic: float = 0.110,
-        lambda_condensed: float = 0.072,
-        lambda_profinite: float = 0.042,
-        lambda_measure: float = 0.022,
-        lambda_vector: float = 0.016,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 39 (R1, Feature F175): Motivic Clausen-Scholze Analytic Geometry & Liquid Vector Spaces Coupler Engine.
-        """
-        return MotivicClausenScholzeCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_clausen=kappa_clausen,
-            lambda_clausen=lambda_clausen,
-            lambda_scholze=lambda_scholze,
-            lambda_liquid=lambda_liquid,
-            lambda_solid=lambda_solid,
-            lambda_analytic=lambda_analytic,
-            lambda_condensed=lambda_condensed,
-            lambda_profinite=lambda_profinite,
-            lambda_measure=lambda_measure,
-            lambda_vector=lambda_vector,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_clausen_scholze_coupling = compute_motivic_clausen_scholze_coupling
-    compute_clausen_coupling = compute_motivic_clausen_scholze_coupling
-    compute_motivic_clausen_coupling = compute_motivic_clausen_scholze_coupling
-
-    # =========================================================================
-    # PHASE 38: MOTIVIC LANGLANDS-SCHOLZE & FARGUES-FONTAINE STATIC BINDINGS
-    # =========================================================================
-
-    apply_hexadecadodecagonal_hyperbolic_deadband = staticmethod(apply_hexadecadodecagonal_hyperbolic_deadband)
-    compute_phase38_deadband = staticmethod(apply_hexadecadodecagonal_hyperbolic_deadband)
-    apply_phase38_deadband = staticmethod(apply_hexadecadodecagonal_hyperbolic_deadband)
-    apply_hexadecadodeca_hyperbolic_deadband = staticmethod(apply_hexadecadodecagonal_hyperbolic_deadband)
-    compute_phase38_hyperconvex_rank_modulation = staticmethod(compute_phase38_hyperconvex_rank_modulation)
-    compute_phase38_rank_warping = staticmethod(compute_phase38_hyperconvex_rank_modulation)
-    MotivicLanglandsScholzeCoupler = MotivicLanglandsScholzeCoupler
-    MotivicScholzeCoupler = MotivicLanglandsScholzeCoupler
-    LanglandsScholzeCoupler = MotivicLanglandsScholzeCoupler
-    ScholzeLanglandsCoupler = MotivicLanglandsScholzeCoupler
-    FarguesFontaineCoupler = MotivicLanglandsScholzeCoupler
-    MotivicFarguesFontaineCoupler = MotivicLanglandsScholzeCoupler
-    ScholzeVStackCoupler = MotivicLanglandsScholzeCoupler
-
-    @classmethod
-    def compute_motivic_langlands_scholze_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.50,
-        kappa_scholze: float = 5.50,
-        lambda_scholze: float = 0.48,
-        lambda_langlands: float = 0.25,
-        lambda_fargues: float = 0.18,
-        lambda_fontaine: float = 0.15,
-        lambda_solid: float = 0.105,
-        lambda_liquid: float = 0.068,
-        lambda_sheaf: float = 0.040,
-        lambda_eigensheaf: float = 0.021,
-        lambda_geometrization: float = 0.015,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 38 (R1, Feature F171): Motivic Langlands-Scholze & Fargues-Fontaine Coupler Engine.
-        """
-        return MotivicLanglandsScholzeCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_scholze=kappa_scholze,
-            lambda_scholze=lambda_scholze,
-            lambda_langlands=lambda_langlands,
-            lambda_fargues=lambda_fargues,
-            lambda_fontaine=lambda_fontaine,
-            lambda_solid=lambda_solid,
-            lambda_liquid=lambda_liquid,
-            lambda_sheaf=lambda_sheaf,
-            lambda_eigensheaf=lambda_eigensheaf,
-            lambda_geometrization=lambda_geometrization,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_scholze_coupling = compute_motivic_langlands_scholze_coupling
-    compute_langlands_scholze_coupling = compute_motivic_langlands_scholze_coupling
-
-    # =========================================================================
-    # PHASE 37: MOTIVIC WILES MODULARITY & TAYLOR-KISIN PATCHING STATIC BINDINGS
-    # =========================================================================
-
-    apply_centadodecagonal_hyperbolic_deadband = staticmethod(apply_centadodecagonal_hyperbolic_deadband)
-    compute_phase37_deadband = staticmethod(apply_centadodecagonal_hyperbolic_deadband)
-    apply_phase37_deadband = staticmethod(apply_centadodecagonal_hyperbolic_deadband)
-    apply_centadodeca_hyperbolic_deadband = staticmethod(apply_centadodecagonal_hyperbolic_deadband)
-    compute_phase37_hyperconvex_rank_modulation = staticmethod(compute_phase37_hyperconvex_rank_modulation)
-    compute_phase37_rank_warping = staticmethod(compute_phase37_hyperconvex_rank_modulation)
-    MotivicWilesTaylorKisinCoupler = MotivicWilesTaylorKisinCoupler
-    MotivicWilesCoupler = MotivicWilesTaylorKisinCoupler
-    TaylorKisinCoupler = MotivicWilesTaylorKisinCoupler
-    WilesTaylorKisinCoupler = MotivicWilesTaylorKisinCoupler
-    MotivicTaylorKisinCoupler = MotivicWilesTaylorKisinCoupler
-    WilesModularityCoupler = MotivicWilesTaylorKisinCoupler
-    KisinDeformationCoupler = MotivicWilesTaylorKisinCoupler
-
-    @classmethod
-    def compute_motivic_wiles_taylor_kisin_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.50,
-        kappa_wiles: float = 5.30,
-        lambda_wiles: float = 0.45,
-        lambda_taylor: float = 0.23,
-        lambda_kisin: float = 0.17,
-        lambda_hecke: float = 0.14,
-        lambda_patching: float = 0.098,
-        lambda_selmer: float = 0.062,
-        lambda_deformation: float = 0.036,
-        lambda_crystalline: float = 0.019,
-        lambda_modularity: float = 0.013,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 37 (R1, Feature F167): Motivic Wiles Modularity & Taylor-Kisin Patching Coupler Engine.
-        """
-        return MotivicWilesTaylorKisinCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_wiles=kappa_wiles,
-            lambda_wiles=lambda_wiles,
-            lambda_taylor=lambda_taylor,
-            lambda_kisin=lambda_kisin,
-            lambda_hecke=lambda_hecke,
-            lambda_patching=lambda_patching,
-            lambda_selmer=lambda_selmer,
-            lambda_deformation=lambda_deformation,
-            lambda_crystalline=lambda_crystalline,
-            lambda_modularity=lambda_modularity,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_wiles_coupling = compute_motivic_wiles_taylor_kisin_coupling
-    compute_kisin_coupling = compute_motivic_wiles_taylor_kisin_coupling
-    compute_taylor_kisin_coupling = compute_motivic_wiles_taylor_kisin_coupling
-    compute_wiles_taylor_kisin_coupling = compute_motivic_wiles_taylor_kisin_coupling
-    compute_motivic_wiles_coupling = compute_motivic_wiles_taylor_kisin_coupling
-    compute_wiles_modularity_coupling = compute_motivic_wiles_taylor_kisin_coupling
-
-    # =========================================================================
-    # PHASE 36: MOTIVIC SERRE MODULAR FORM & MAZUR EISENSTEIN STATIC BINDINGS
-    # =========================================================================
-
-    apply_octacentagonal_hyperbolic_deadband = staticmethod(apply_octacentagonal_hyperbolic_deadband)
-    compute_phase36_deadband = staticmethod(apply_octacentagonal_hyperbolic_deadband)
-    apply_phase36_deadband = staticmethod(apply_octacentagonal_hyperbolic_deadband)
-    apply_octacenta_hyperbolic_deadband = staticmethod(apply_octacentagonal_hyperbolic_deadband)
-    compute_phase36_hyperconvex_rank_modulation = staticmethod(compute_phase36_hyperconvex_rank_modulation)
-    compute_phase36_rank_warping = staticmethod(compute_phase36_hyperconvex_rank_modulation)
-    MotivicSerreMazurCoupler = MotivicSerreMazurCoupler
-    MotivicSerreEisensteinCoupler = MotivicSerreMazurCoupler
-    SerreModularCoupler = MotivicSerreMazurCoupler
-    MazurEisensteinCoupler = MotivicSerreMazurCoupler
-    MotivicSerreCoupler = MotivicSerreMazurCoupler
-    MazurEisensteinIdealCoupler = MotivicSerreMazurCoupler
-    SerreMazurCoupler = MotivicSerreMazurCoupler
-
-    @classmethod
-    def compute_motivic_serre_mazur_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.50,
-        kappa_serre: float = 5.20,
-        lambda_serre: float = 0.44,
-        lambda_eisenstein: float = 0.22,
-        lambda_hecke: float = 0.16,
-        lambda_cusp: float = 0.13,
-        lambda_level: float = 0.095,
-        lambda_weight: float = 0.060,
-        lambda_mazur: float = 0.035,
-        lambda_ideal: float = 0.018,
-        lambda_serre_num: float = 0.012,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 36 (R1, Feature F163): Motivic Serre Modular Form & Mazur Eisenstein Ideal Coupler Engine.
-        """
-        return MotivicSerreMazurCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_serre=kappa_serre,
-            lambda_serre=lambda_serre,
-            lambda_eisenstein=lambda_eisenstein,
-            lambda_hecke=lambda_hecke,
-            lambda_cusp=lambda_cusp,
-            lambda_level=lambda_level,
-            lambda_weight=lambda_weight,
-            lambda_mazur=lambda_mazur,
-            lambda_ideal=lambda_ideal,
-            lambda_serre_num=lambda_serre_num,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_serre_coupling = compute_motivic_serre_mazur_coupling
-    compute_mazur_coupling = compute_motivic_serre_mazur_coupling
-    compute_serre_mazur_coupling = compute_motivic_serre_mazur_coupling
-    compute_serre_modular_coupling = compute_motivic_serre_mazur_coupling
-    compute_mazur_eisenstein_coupling = compute_motivic_serre_mazur_coupling
-    compute_motivic_serre_eisenstein_coupling = compute_motivic_serre_mazur_coupling
-
-    # =========================================================================
-    # PHASE 35: MOTIVIC SHAFAREVICH FONTAINE-MAZUR & TETRACENTAGONAL STATIC BINDINGS
-    # =========================================================================
-
-    apply_tetracentagonal_hyperbolic_deadband = staticmethod(apply_tetracentagonal_hyperbolic_deadband)
-    compute_phase35_deadband = staticmethod(apply_tetracentagonal_hyperbolic_deadband)
-    apply_phase35_deadband = staticmethod(apply_tetracentagonal_hyperbolic_deadband)
-    apply_tetracenta_hyperbolic_deadband = staticmethod(apply_tetracentagonal_hyperbolic_deadband)
-    compute_phase35_hyperconvex_rank_modulation = staticmethod(compute_phase35_hyperconvex_rank_modulation)
-    compute_phase35_rank_warping = staticmethod(compute_phase35_hyperconvex_rank_modulation)
-    MotivicShafarevichFontaineMazurCoupler = MotivicShafarevichFontaineMazurCoupler
-    MotivicShafarevichCoupler = MotivicShafarevichFontaineMazurCoupler
-    FontaineMazurCoupler = MotivicShafarevichFontaineMazurCoupler
-    ShafarevichFontaineMazurCoupler = MotivicShafarevichFontaineMazurCoupler
-    ShafarevichCoupler = MotivicShafarevichFontaineMazurCoupler
-    TateShafarevichCoupler = MotivicShafarevichFontaineMazurCoupler
-    MotivicTateShafarevichCoupler = MotivicShafarevichFontaineMazurCoupler
-
-    @classmethod
-    def compute_motivic_shafarevich_fontaine_mazur_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.50,
-        kappa_sha: float = 5.00,
-        lambda_sha: float = 0.42,
-        lambda_action: float = 0.21,
-        lambda_euler: float = 0.15,
-        lambda_flach: float = 0.12,
-        lambda_iwasawa: float = 0.09,
-        lambda_selmer: float = 0.055,
-        lambda_fontaine: float = 0.032,
-        lambda_regulator: float = 0.016,
-        lambda_sha_num: float = 0.010,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 35 (R1, Feature F159): Motivic Tate-Shafarevich Group & Fontaine-Mazur Geometric Representation Coupler Engine.
-        """
-        return MotivicShafarevichFontaineMazurCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_sha=kappa_sha,
-            lambda_sha=lambda_sha,
-            lambda_action=lambda_action,
-            lambda_euler=lambda_euler,
-            lambda_flach=lambda_flach,
-            lambda_iwasawa=lambda_iwasawa,
-            lambda_selmer=lambda_selmer,
-            lambda_fontaine=lambda_fontaine,
-            lambda_regulator=lambda_regulator,
-            lambda_sha_num=lambda_sha_num,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_shafarevich_coupling = compute_motivic_shafarevich_fontaine_mazur_coupling
-    compute_fontaine_mazur_coupling = compute_motivic_shafarevich_fontaine_mazur_coupling
-    compute_shafarevich_fontaine_mazur_coupling = compute_motivic_shafarevich_fontaine_mazur_coupling
-    compute_tate_shafarevich_coupling = compute_motivic_shafarevich_fontaine_mazur_coupling
-    compute_motivic_shafarevich_coupling = compute_motivic_shafarevich_fontaine_mazur_coupling
-
-    # =========================================================================
-    # PHASE 34: MOTIVIC BSD GROSS-ZAGIER & CENTAGONAL STATIC BINDINGS
-    # =========================================================================
-
-    apply_centagonal_hyperbolic_deadband = staticmethod(apply_centagonal_hyperbolic_deadband)
-    compute_phase34_deadband = staticmethod(apply_centagonal_hyperbolic_deadband)
-    apply_phase34_deadband = staticmethod(apply_centagonal_hyperbolic_deadband)
-    apply_centa_hyperbolic_deadband = staticmethod(apply_centagonal_hyperbolic_deadband)
-    compute_phase34_hyperconvex_rank_modulation = staticmethod(compute_phase34_hyperconvex_rank_modulation)
-    compute_phase34_rank_warping = staticmethod(compute_phase34_hyperconvex_rank_modulation)
-    MotivicBsdGrossZagierCoupler = MotivicBsdGrossZagierCoupler
-    MotivicBsdCoupler = MotivicBsdGrossZagierCoupler
-    GrossZagierCoupler = MotivicBsdGrossZagierCoupler
-    BsdGrossZagierCoupler = MotivicBsdGrossZagierCoupler
-    HeegnerPointCoupler = MotivicBsdGrossZagierCoupler
-    BsdCoupler = MotivicBsdGrossZagierCoupler
-    MotivicGrossZagierCoupler = MotivicBsdGrossZagierCoupler
-
-    @classmethod
-    def compute_motivic_bsd_gross_zagier_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.48,
-        kappa_bsd: float = 4.80,
-        lambda_bsd: float = 0.40,
-        lambda_action: float = 0.20,
-        lambda_euler: float = 0.14,
-        lambda_flach: float = 0.11,
-        lambda_iwasawa: float = 0.08,
-        lambda_selmer: float = 0.050,
-        lambda_fontaine: float = 0.030,
-        lambda_regulator: float = 0.015,
-        lambda_bsd_num: float = 0.009,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 34 (R1, Feature F155): Motivic Birch-Swinnerton-Dyer (BSD) Conjecture & Gross-Zagier Heegner Point Coupler Engine.
-        """
-        return MotivicBsdGrossZagierCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_bsd=kappa_bsd,
-            lambda_bsd=lambda_bsd,
-            lambda_action=lambda_action,
-            lambda_euler=lambda_euler,
-            lambda_flach=lambda_flach,
-            lambda_iwasawa=lambda_iwasawa,
-            lambda_selmer=lambda_selmer,
-            lambda_fontaine=lambda_fontaine,
-            lambda_regulator=lambda_regulator,
-            lambda_bsd_num=lambda_bsd_num,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_bsd_coupling = compute_motivic_bsd_gross_zagier_coupling
-    compute_gross_zagier_coupling = compute_motivic_bsd_gross_zagier_coupling
-    compute_bsd_gross_zagier_coupling = compute_motivic_bsd_gross_zagier_coupling
-    compute_heegner_point_coupling = compute_motivic_bsd_gross_zagier_coupling
-    compute_motivic_bsd_coupling = compute_motivic_bsd_gross_zagier_coupling
-
-    # =========================================================================
-    # PHASE 33: MOTIVIC TAMAGAWA BLOCH-KATO & HEXANONACONTAGONAL STATIC BINDINGS
-    # =========================================================================
-
-    apply_hexanonacontagonal_hyperbolic_deadband = staticmethod(apply_hexanonacontagonal_hyperbolic_deadband)
-    compute_phase33_deadband = staticmethod(apply_hexanonacontagonal_hyperbolic_deadband)
-    apply_phase33_deadband = staticmethod(apply_hexanonacontagonal_hyperbolic_deadband)
-    apply_hexanonaconta_hyperbolic_deadband = staticmethod(apply_hexanonacontagonal_hyperbolic_deadband)
-    compute_phase33_hyperconvex_rank_modulation = staticmethod(compute_phase33_hyperconvex_rank_modulation)
-    compute_phase33_rank_warping = staticmethod(compute_phase33_hyperconvex_rank_modulation)
-    MotivicTamagawaBlochKatoCoupler = MotivicTamagawaBlochKatoCoupler
-    MotivicTamagawaCoupler = MotivicTamagawaBlochKatoCoupler
-    BlochKatoCoupler = MotivicTamagawaBlochKatoCoupler
-    TamagawaBlochKatoCoupler = MotivicTamagawaBlochKatoCoupler
-    TamagawaNumberCoupler = MotivicTamagawaBlochKatoCoupler
-    BlochKatoExponentialCoupler = MotivicTamagawaBlochKatoCoupler
-    TamagawaBlochKatoExponentialCoupler = MotivicTamagawaBlochKatoCoupler
-
-    @classmethod
-    def compute_motivic_tamagawa_bloch_kato_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.46,
-        kappa_tamagawa: float = 4.60,
-        lambda_tamagawa: float = 0.38,
-        lambda_action: float = 0.19,
-        lambda_euler: float = 0.13,
-        lambda_flach: float = 0.10,
-        lambda_iwasawa: float = 0.07,
-        lambda_selmer: float = 0.045,
-        lambda_fontaine: float = 0.028,
-        lambda_regulator: float = 0.014,
-        lambda_tamagawa_num: float = 0.008,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 33 (R1, Feature F151): Motivic Tamagawa Number Conjecture & Bloch-Kato Exponential Coupler Engine.
-        """
-        return MotivicTamagawaBlochKatoCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_tamagawa=kappa_tamagawa,
-            lambda_tamagawa=lambda_tamagawa,
-            lambda_action=lambda_action,
-            lambda_euler=lambda_euler,
-            lambda_flach=lambda_flach,
-            lambda_iwasawa=lambda_iwasawa,
-            lambda_selmer=lambda_selmer,
-            lambda_fontaine=lambda_fontaine,
-            lambda_regulator=lambda_regulator,
-            lambda_tamagawa_num=lambda_tamagawa_num,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_tamagawa_coupling = compute_motivic_tamagawa_bloch_kato_coupling
-    compute_bloch_kato_coupling = compute_motivic_tamagawa_bloch_kato_coupling
-    compute_tamagawa_bloch_kato_coupling = compute_motivic_tamagawa_bloch_kato_coupling
-    compute_tamagawa_number_coupling = compute_motivic_tamagawa_bloch_kato_coupling
-    compute_bloch_kato_exponential_coupling = compute_motivic_tamagawa_bloch_kato_coupling
-    compute_motivic_tamagawa_coupling = compute_motivic_tamagawa_bloch_kato_coupling
-
-    # =========================================================================
-    # PHASE 32: MOTIVIC BEILINSON-FLACH SYNTOMIC & NONACONTA DITAGONAL STATIC BINDINGS
-    # =========================================================================
-
-    apply_nonacontaditagonal_hyperbolic_deadband = staticmethod(apply_nonacontaditagonal_hyperbolic_deadband)
-    compute_phase32_deadband = staticmethod(apply_nonacontaditagonal_hyperbolic_deadband)
-    apply_phase32_deadband = staticmethod(apply_nonacontaditagonal_hyperbolic_deadband)
-    apply_nonacontaduo_hyperbolic_deadband = staticmethod(apply_nonacontaditagonal_hyperbolic_deadband)
-    compute_phase32_hyperconvex_rank_modulation = staticmethod(compute_phase32_hyperconvex_rank_modulation)
-    compute_phase32_rank_warping = staticmethod(compute_phase32_hyperconvex_rank_modulation)
-    MotivicBeilinsonFlachSyntomicCoupler = MotivicBeilinsonFlachSyntomicCoupler
-    MotivicSyntomicCoupler = MotivicBeilinsonFlachSyntomicCoupler
-    PerrinRiouSyntomicCoupler = MotivicBeilinsonFlachSyntomicCoupler
-    CoatesWilesCoupler = MotivicBeilinsonFlachSyntomicCoupler
-    SyntomicCoupler = MotivicBeilinsonFlachSyntomicCoupler
-    BeilinsonFlachSyntomicCoupler = MotivicBeilinsonFlachSyntomicCoupler
-    EulerSyntomicCoupler = MotivicBeilinsonFlachSyntomicCoupler
-    PerrinRiouCoatesWilesCoupler = MotivicBeilinsonFlachSyntomicCoupler
-
-    @classmethod
-    def compute_motivic_syntomic_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.44,
-        kappa_syntomic: float = 4.40,
-        lambda_syntomic: float = 0.36,
-        lambda_action: float = 0.18,
-        lambda_euler: float = 0.12,
-        lambda_flach: float = 0.09,
-        lambda_iwasawa: float = 0.06,
-        lambda_selmer: float = 0.04,
-        lambda_fontaine: float = 0.025,
-        lambda_regulator: float = 0.012,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 32 (R1, Feature F147): Motivic Beilinson-Flach Euler System & Perrin-Riou Coates-Wiles Syntomic Coupler Engine.
-        """
-        return MotivicBeilinsonFlachSyntomicCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_syntomic=kappa_syntomic,
-            lambda_syntomic=lambda_syntomic,
-            lambda_action=lambda_action,
-            lambda_euler=lambda_euler,
-            lambda_flach=lambda_flach,
-            lambda_iwasawa=lambda_iwasawa,
-            lambda_selmer=lambda_selmer,
-            lambda_fontaine=lambda_fontaine,
-            lambda_regulator=lambda_regulator,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_syntomic_coupling = compute_motivic_syntomic_coupling
-    compute_coates_wiles_coupling = compute_motivic_syntomic_coupling
-    compute_perrin_riou_syntomic_coupling = compute_motivic_syntomic_coupling
-    compute_beilinson_flach_syntomic_coupling = compute_motivic_syntomic_coupling
-    compute_motivic_beilinson_flach_syntomic_coupling = compute_motivic_syntomic_coupling
-
-    # =========================================================================
-    # PHASE 31: MOTIVIC KATO DUAL EXPONENTIAL & OCTAOCTACONTAGONAL STATIC BINDINGS
-    # =========================================================================
-
-    apply_octaoctacontagonal_hyperbolic_deadband = staticmethod(apply_octaoctacontagonal_hyperbolic_deadband)
-    compute_phase31_deadband = staticmethod(apply_octaoctacontagonal_hyperbolic_deadband)
-    apply_phase31_deadband = staticmethod(apply_octaoctacontagonal_hyperbolic_deadband)
-    apply_octacontaoctagonal_hyperbolic_deadband = staticmethod(apply_octaoctacontagonal_hyperbolic_deadband)
-    compute_phase31_hyperconvex_rank_modulation = staticmethod(compute_phase31_hyperconvex_rank_modulation)
-    compute_phase31_rank_warping = staticmethod(compute_phase31_hyperconvex_rank_modulation)
-    MotivicKatoDualExponentialCoupler = MotivicKatoDualExponentialCoupler
-    KatoDualExponentialCoupler = MotivicKatoDualExponentialCoupler
-    KatoCoupler = MotivicKatoDualExponentialCoupler
-    FontaineCoupler = MotivicKatoDualExponentialCoupler
-    KatoFontaineCoupler = MotivicKatoDualExponentialCoupler
-    PerrinRiouCoupler = MotivicKatoDualExponentialCoupler
-    FontainePerrinRiouCoupler = MotivicKatoDualExponentialCoupler
-    MotivicFontaineCoupler = MotivicKatoDualExponentialCoupler
-    CrystallineCoupler = MotivicKatoDualExponentialCoupler
-    KatoEulerSystemCoupler = MotivicKatoDualExponentialCoupler
-    MotivicKatoCoupler = MotivicKatoDualExponentialCoupler
-
-    @classmethod
-    def compute_motivic_kato_dual_exponential_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.42,
-        kappa_kato: float = 4.20,
-        lambda_kato: float = 0.34,
-        lambda_action: float = 0.17,
-        lambda_euler: float = 0.11,
-        lambda_flach: float = 0.08,
-        lambda_iwasawa: float = 0.05,
-        lambda_selmer: float = 0.03,
-        lambda_fontaine: float = 0.02,
-        lambda_regulator: float = 0.01,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 31 (R1, Feature F143): Motivic Kato Euler System & Fontaine-Perrin-Riou Factor Disentanglement Engine.
-        """
-        return MotivicKatoDualExponentialCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_kato=kappa_kato,
-            lambda_kato=lambda_kato,
-            lambda_action=lambda_action,
-            lambda_euler=lambda_euler,
-            lambda_flach=lambda_flach,
-            lambda_iwasawa=lambda_iwasawa,
-            lambda_selmer=lambda_selmer,
-            lambda_fontaine=lambda_fontaine,
-            lambda_regulator=lambda_regulator,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_kato_coupling = compute_motivic_kato_dual_exponential_coupling
-    compute_fontaine_coupling = compute_motivic_kato_dual_exponential_coupling
-    compute_kato_fontaine_coupling = compute_motivic_kato_dual_exponential_coupling
-    compute_kato_dual_exponential_coupling = compute_motivic_kato_dual_exponential_coupling
-    compute_perrin_riou_coupling = compute_motivic_kato_dual_exponential_coupling
-    compute_crystalline_coupling = compute_motivic_kato_dual_exponential_coupling
-    compute_motivic_kato_coupling = compute_motivic_kato_dual_exponential_coupling
-
-    # =========================================================================
-    # PHASE 30: MOTIVIC KOLYVAGIN EULER SYSTEM & TETRAOCTACONTAGONAL STATIC BINDINGS
-    # =========================================================================
-
-    apply_tetraoctacontagonal_hyperbolic_deadband = staticmethod(apply_tetraoctacontagonal_hyperbolic_deadband)
-    compute_phase30_deadband = staticmethod(apply_tetraoctacontagonal_hyperbolic_deadband)
-    apply_phase30_deadband = staticmethod(apply_tetraoctacontagonal_hyperbolic_deadband)
-    apply_octacontatetragonal_hyperbolic_deadband = staticmethod(apply_tetraoctacontagonal_hyperbolic_deadband)
-    compute_phase30_hyperconvex_rank_modulation = staticmethod(compute_phase30_hyperconvex_rank_modulation)
-    compute_phase30_rank_warping = staticmethod(compute_phase30_hyperconvex_rank_modulation)
-    MotivicKolyvaginEulerSystemCoupler = MotivicKolyvaginEulerSystemCoupler
-    KolyvaginEulerSystemCoupler = MotivicKolyvaginEulerSystemCoupler
-    KolyvaginCoupler = MotivicKolyvaginEulerSystemCoupler
-    IwasawaCoupler = MotivicKolyvaginEulerSystemCoupler
-    KolyvaginIwasawaCoupler = MotivicKolyvaginEulerSystemCoupler
-    EulerSystemIwasawaCoupler = MotivicKolyvaginEulerSystemCoupler
-    MotivicIwasawaCoupler = MotivicKolyvaginEulerSystemCoupler
-    SelmerCoupler = MotivicKolyvaginEulerSystemCoupler
-    KolyvaginSelmerCoupler = MotivicKolyvaginEulerSystemCoupler
-
-    @classmethod
-    def compute_motivic_kolyvagin_euler_system_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.40,
-        kappa_kolyvagin: float = 4.00,
-        lambda_kolyvagin: float = 0.32,
-        lambda_action: float = 0.16,
-        lambda_euler: float = 0.10,
-        lambda_flach: float = 0.07,
-        lambda_iwasawa: float = 0.05,
-        lambda_selmer: float = 0.03,
-        lambda_regulator: float = 0.02,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 30 (R1, Feature F139): Motivic Kolyvagin Euler System & Iwasawa Factor Disentanglement Engine.
-        """
-        return MotivicKolyvaginEulerSystemCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_kolyvagin=kappa_kolyvagin,
-            lambda_kolyvagin=lambda_kolyvagin,
-            lambda_action=lambda_action,
-            lambda_euler=lambda_euler,
-            lambda_flach=lambda_flach,
-            lambda_iwasawa=lambda_iwasawa,
-            lambda_selmer=lambda_selmer,
-            lambda_regulator=lambda_regulator,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_kolyvagin_euler_system_coupling = compute_motivic_kolyvagin_euler_system_coupling
-    compute_kolyvagin_coupling = compute_motivic_kolyvagin_euler_system_coupling
-    compute_iwasawa_coupling = compute_motivic_kolyvagin_euler_system_coupling
-    compute_kolyvagin_iwasawa_coupling = compute_motivic_kolyvagin_euler_system_coupling
-    compute_motivic_kolyvagin_coupling = compute_motivic_kolyvagin_euler_system_coupling
-    compute_selmer_coupling = compute_motivic_kolyvagin_euler_system_coupling
-    compute_kolyvagin_selmer_coupling = compute_motivic_kolyvagin_euler_system_coupling
-    compute_euler_system_iwasawa_coupling = compute_motivic_kolyvagin_euler_system_coupling
-    compute_motivic_iwasawa_coupling = compute_motivic_kolyvagin_euler_system_coupling
-
-    # =========================================================================
-    # PHASE 29: MOTIVIC BEILINSON-FLACH & OCTACONTAGONAL STATIC BINDINGS
-    # =========================================================================
-
-    apply_octacontagonal_hyperbolic_deadband = staticmethod(apply_octacontagonal_hyperbolic_deadband)
-    compute_phase29_deadband = staticmethod(apply_octacontagonal_hyperbolic_deadband)
-    compute_phase29_hyperconvex_rank_modulation = staticmethod(compute_phase29_hyperconvex_rank_modulation)
-    compute_phase29_rank_warping = staticmethod(compute_phase29_hyperconvex_rank_modulation)
-    MotivicBeilinsonFlachCoupler = MotivicBeilinsonFlachCoupler
-    BeilinsonFlachCoupler = MotivicBeilinsonFlachCoupler
-    BeilinsonCoupler = MotivicBeilinsonFlachCoupler
-    FlachCoupler = MotivicBeilinsonFlachCoupler
-    MotivicEulerSystemCoupler = MotivicBeilinsonFlachCoupler
-    EulerSystemCoupler = MotivicBeilinsonFlachCoupler
-    BeilinsonFlachRegulatorCoupler = MotivicBeilinsonFlachCoupler
-    MotivicCohomologyCoupler = MotivicBeilinsonFlachCoupler
-    BeilinsonRegulatorCoupler = MotivicBeilinsonFlachCoupler
-    EulerCoupler = MotivicBeilinsonFlachCoupler
-    RegulatorCoupler = MotivicBeilinsonFlachCoupler
-
-    @classmethod
-    def compute_motivic_beilinson_flach_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.38,
-        kappa_beilinson: float = 3.80,
-        lambda_beilinson: float = 0.30,
-        lambda_action: float = 0.15,
-        lambda_euler: float = 0.095,
-        lambda_flach: float = 0.065,
-        lambda_regulator: float = 0.045,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 29 (R1, Feature F135): Motivic Beilinson-Flach Euler System Factor Disentanglement Engine.
-        """
-        return MotivicBeilinsonFlachCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_beilinson=kappa_beilinson,
-            lambda_beilinson=lambda_beilinson,
-            lambda_action=lambda_action,
-            lambda_euler=lambda_euler,
-            lambda_flach=lambda_flach,
-            lambda_regulator=lambda_regulator,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_beilinson_flach_coupling = compute_motivic_beilinson_flach_coupling
-    compute_beilinson_coupling = compute_motivic_beilinson_flach_coupling
-    compute_flach_coupling = compute_motivic_beilinson_flach_coupling
-    compute_motivic_euler_system_coupling = compute_motivic_beilinson_flach_coupling
-    compute_euler_system_coupling = compute_motivic_beilinson_flach_coupling
-    compute_beilinson_flach_regulator_coupling = compute_motivic_beilinson_flach_coupling
-    compute_motivic_cohomology_coupling = compute_motivic_beilinson_flach_coupling
-    compute_beilinson_regulator_coupling = compute_motivic_beilinson_flach_coupling
-    compute_motivic_beilinson_flach_euler_coupling = compute_motivic_beilinson_flach_coupling
-
-    # =========================================================================
-    # PHASE 28: MOTIVIC GALOIS TANNAKIAN & HEXAHEPTACONTAGONAL STATIC BINDINGS
-    # =========================================================================
-
-    apply_hexaheptacontagonal_hyperbolic_deadband = staticmethod(apply_hexaheptacontagonal_hyperbolic_deadband)
-    compute_phase28_deadband = staticmethod(apply_hexaheptacontagonal_hyperbolic_deadband)
-    compute_phase28_hyperconvex_rank_modulation = staticmethod(compute_phase28_hyperconvex_rank_modulation)
-    compute_phase28_rank_warping = staticmethod(compute_phase28_hyperconvex_rank_modulation)
-    MotivicGaloisTannakianCoupler = MotivicGaloisTannakianCoupler
-    MotivicGaloisCoupler = MotivicGaloisTannakianCoupler
-    DeligneTannakianCoupler = MotivicGaloisTannakianCoupler
-    TannakianCategoryCoupler = MotivicGaloisTannakianCoupler
-    MotivicTannakianCoupler = MotivicGaloisTannakianCoupler
-    TannakaCoupler = MotivicGaloisTannakianCoupler
-    FiberFunctorCoupler = MotivicGaloisTannakianCoupler
-    MotivicGaloisGroupCoupler = MotivicGaloisTannakianCoupler
-    AutOmegaCoupler = MotivicGaloisTannakianCoupler
-
-    @classmethod
-    def compute_motivic_galois_tannakian_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.36,
-        kappa_tannaka: float = 3.70,
-        lambda_tannaka: float = 0.30,
-        lambda_action: float = 0.15,
-        lambda_fiber: float = 0.095,
-        lambda_galois: float = 0.065,
-        lambda_obstruction: float = 0.045,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 28 (R1, Feature F131): Voevodsky Motivic Galois Group & Deligne Tannakian Factor Disentanglement Engine.
-        """
-        return MotivicGaloisTannakianCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_tannaka=kappa_tannaka,
-            lambda_tannaka=lambda_tannaka,
-            lambda_action=lambda_action,
-            lambda_fiber=lambda_fiber,
-            lambda_galois=lambda_galois,
-            lambda_obstruction=lambda_obstruction,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_motivic_galois_coupling = compute_motivic_galois_tannakian_coupling
-    compute_deligne_tannakian_coupling = compute_motivic_galois_tannakian_coupling
-    compute_tannakian_category_coupling = compute_motivic_galois_tannakian_coupling
-    compute_motivic_tannakian_coupling = compute_motivic_galois_tannakian_coupling
-    compute_tannaka_coupling = compute_motivic_galois_tannakian_coupling
-    compute_fiber_functor_coupling = compute_motivic_galois_tannakian_coupling
-    compute_motivic_galois_group_coupling = compute_motivic_galois_tannakian_coupling
-    compute_aut_omega_coupling = compute_motivic_galois_tannakian_coupling
-
-    # =========================================================================
-    # PHASE 27: ANABELIAN GROTHENDIECK & HEPTADUOGONAL STATIC BINDINGS
-    # =========================================================================
-
-    apply_heptaduogonal_hyperbolic_deadband = staticmethod(apply_heptaduogonal_hyperbolic_deadband)
-    compute_phase27_deadband = staticmethod(apply_heptaduogonal_hyperbolic_deadband)
-    compute_phase27_hyperconvex_rank_modulation = staticmethod(compute_phase27_hyperconvex_rank_modulation)
-    compute_phase27_rank_warping = staticmethod(compute_phase27_hyperconvex_rank_modulation)
-    AnabelianGrothendieckCoupler = AnabelianGrothendieckCoupler
-    AnabelianGeometryCoupler = AnabelianGrothendieckCoupler
-    GrothendieckSectionCoupler = AnabelianGrothendieckCoupler
-    SectionConjectureCoupler = AnabelianGrothendieckCoupler
-    EtaleFundamentalCoupler = AnabelianGrothendieckCoupler
-    AnabelianCoupler = AnabelianGrothendieckCoupler
-    GrothendieckCoupler = AnabelianGrothendieckCoupler
-    SectionCoupler = AnabelianGrothendieckCoupler
-
-    @classmethod
-    def compute_anabelian_grothendieck_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.35,
-        kappa_anabelian: float = 3.60,
-        lambda_anabelian: float = 0.28,
-        lambda_section: float = 0.14,
-        lambda_etale: float = 0.090,
-        lambda_galois: float = 0.060,
-        lambda_splitting: float = 0.040,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 27 (R1, Feature F127): Anabelian Geometry & Grothendieck Section Conjecture Factor Disentanglement Engine.
-        """
-        return AnabelianGrothendieckCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_anabelian=kappa_anabelian,
-            lambda_anabelian=lambda_anabelian,
-            lambda_section=lambda_section,
-            lambda_etale=lambda_etale,
-            lambda_galois=lambda_galois,
-            lambda_splitting=lambda_splitting,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_anabelian_geometry_coupling = compute_anabelian_grothendieck_coupling
-    compute_grothendieck_section_coupling = compute_anabelian_grothendieck_coupling
-    compute_section_conjecture_coupling = compute_anabelian_grothendieck_coupling
-    compute_etale_fundamental_coupling = compute_anabelian_grothendieck_coupling
-    compute_anabelian_coupling = compute_anabelian_grothendieck_coupling
-    compute_grothendieck_coupling = compute_anabelian_grothendieck_coupling
-    compute_section_coupling = compute_anabelian_grothendieck_coupling
-
-    # =========================================================================
-    # PHASE 26: PERFECTOID SHIMURA & MOCHIZUKI IUT & HEXAOCTAGONAL STATIC BINDINGS
-    # =========================================================================
-
-    apply_hexaoctagonal_hyperbolic_deadband = staticmethod(apply_hexaoctagonal_hyperbolic_deadband)
-    compute_phase26_hyperconvex_rank_modulation = staticmethod(compute_phase26_hyperconvex_rank_modulation)
-    compute_phase26_rank_warping = staticmethod(compute_phase26_hyperconvex_rank_modulation)
-    PerfectoidShimuraIUTCoupler = PerfectoidShimuraIUTCoupler
-    PerfectoidShimuraVarietyCoupler = PerfectoidShimuraIUTCoupler
-    MochizukiIUTCoupler = PerfectoidShimuraIUTCoupler
-    MochizukiInterUniversalTeichmullerCoupler = PerfectoidShimuraIUTCoupler
-    ShimuraVarietyCoupler = PerfectoidShimuraIUTCoupler
-    MochizukiThetaLinkCoupler = PerfectoidShimuraIUTCoupler
-    HodgeTateFiltrationCoupler = PerfectoidShimuraIUTCoupler
-    IUTReconstructionCoupler = PerfectoidShimuraIUTCoupler
-    PerfectoidShimuraCoupler = PerfectoidShimuraIUTCoupler
-    MochizukiCoupler = PerfectoidShimuraIUTCoupler
-    ShimuraCoupler = PerfectoidShimuraIUTCoupler
-
-    @classmethod
-    def compute_perfectoid_shimura_iut_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.35,
-        kappa_shimura: float = 3.50,
-        lambda_shimura: float = 0.25,
-        lambda_mochizuki: float = 0.12,
-        lambda_iut: float = 0.080,
-        lambda_theta: float = 0.055,
-        lambda_filtration: float = 0.035,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 26 (R1, Feature F123): Perfectoid Shimura Variety & Mochizuki IUT Reconstruction Factor Disentanglement Engine.
-        """
-        return PerfectoidShimuraIUTCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_shimura=kappa_shimura,
-            lambda_shimura=lambda_shimura,
-            lambda_mochizuki=lambda_mochizuki,
-            lambda_iut=lambda_iut,
-            lambda_theta=lambda_theta,
-            lambda_filtration=lambda_filtration,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_perfectoid_shimura_variety_coupling = compute_perfectoid_shimura_iut_coupling
-    compute_mochizuki_iut_coupling = compute_perfectoid_shimura_iut_coupling
-    compute_mochizuki_inter_universal_teichmuller_coupling = compute_perfectoid_shimura_iut_coupling
-    compute_shimura_variety_coupling = compute_perfectoid_shimura_iut_coupling
-    compute_mochizuki_theta_link_coupling = compute_perfectoid_shimura_iut_coupling
-    compute_hodge_tate_filtration_coupling = compute_perfectoid_shimura_iut_coupling
-    compute_iut_reconstruction_coupling = compute_perfectoid_shimura_iut_coupling
-    compute_perfectoid_shimura_coupling = compute_perfectoid_shimura_iut_coupling
-    compute_mochizuki_coupling = compute_perfectoid_shimura_iut_coupling
-    compute_shimura_coupling = compute_perfectoid_shimura_iut_coupling
-
-    # =========================================================================
-    # PHASE 25: NON-ABELIAN HODGE & HEXATETRAHEDRAL STATIC BINDINGS
-    # =========================================================================
-
-    apply_hexatetrahedral_hyperbolic_deadband = staticmethod(apply_hexatetrahedral_hyperbolic_deadband)
-    compute_phase25_hyperconvex_rank_modulation = staticmethod(compute_phase25_hyperconvex_rank_modulation)
-    compute_phase25_rank_warping = staticmethod(compute_phase25_hyperconvex_rank_modulation)
-    NonAbelianHodgeCoupler = NonAbelianHodgeCoupler
-    DeligneSimpsonSpectralModuliCoupler = NonAbelianHodgeCoupler
-    HodgeCoupler = NonAbelianHodgeCoupler
-    DeligneSimpsonCoupler = NonAbelianHodgeCoupler
-    HitchinEquationCoupler = NonAbelianHodgeCoupler
-    HarmonicBundleCoupler = NonAbelianHodgeCoupler
-    NonAbelianHodgeSpectralCoupler = NonAbelianHodgeCoupler
-    HitchinHarmonicBundleCoupler = NonAbelianHodgeCoupler
-    NonAbelianHodgeTheoryCoupler = NonAbelianHodgeCoupler
-    SimpsonSpectralModuliCoupler = NonAbelianHodgeCoupler
-    HitchinEquationsCoupler = NonAbelianHodgeCoupler
-
-    @classmethod
-    def compute_non_abelian_hodge_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.34,
-        kappa_hodge: float = 3.40,
-        lambda_hodge: float = 0.24,
-        lambda_simpson: float = 0.11,
-        lambda_hitchin: float = 0.075,
-        lambda_harmonic: float = 0.050,
-        lambda_spectral: float = 0.030,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 25 (R1, Feature F119): Non-Abelian Hodge Theory & Deligne-Simpson Spectral Moduli Factor Disentanglement Engine.
-        """
-        return NonAbelianHodgeCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_hodge=kappa_hodge,
-            lambda_hodge=lambda_hodge,
-            lambda_simpson=lambda_simpson,
-            lambda_hitchin=lambda_hitchin,
-            lambda_harmonic=lambda_harmonic,
-            lambda_spectral=lambda_spectral,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_deligne_simpson_spectral_moduli_coupling = compute_non_abelian_hodge_coupling
-    compute_hodge_coupling = compute_non_abelian_hodge_coupling
-    compute_deligne_simpson_coupling = compute_non_abelian_hodge_coupling
-    compute_hitchin_equation_coupling = compute_non_abelian_hodge_coupling
-    compute_harmonic_bundle_coupling = compute_non_abelian_hodge_coupling
-    compute_non_abelian_hodge_spectral_coupling = compute_non_abelian_hodge_coupling
-    compute_hitchin_harmonic_bundle_coupling = compute_non_abelian_hodge_coupling
-    compute_non_abelian_hodge_theory_coupling = compute_non_abelian_hodge_coupling
-    compute_simpson_spectral_moduli_coupling = compute_non_abelian_hodge_coupling
-    compute_hitchin_equations_coupling = compute_non_abelian_hodge_coupling
-
-    # =========================================================================
-    # PHASE 24: DERIVED ARITHMETIC TOPOLOGY & HEXACONTAGONAL STATIC BINDINGS
-    # =========================================================================
-
-    apply_hexacontagonal_hyperbolic_deadband = staticmethod(apply_hexacontagonal_hyperbolic_deadband)
-    compute_phase24_hyperconvex_rank_modulation = staticmethod(compute_phase24_hyperconvex_rank_modulation)
-    compute_phase24_rank_warping = staticmethod(compute_phase24_hyperconvex_rank_modulation)
-    DerivedArithmeticTopologyCoupler = DerivedArithmeticTopologyCoupler
-    EtaleMotivicSpectralHomotopyCoupler = DerivedArithmeticTopologyCoupler
-    DerivedArithmeticCoupler = DerivedArithmeticTopologyCoupler
-    EtaleMotivicCoupler = DerivedArithmeticTopologyCoupler
-    ArtinVerdierDualityCoupler = DerivedArithmeticTopologyCoupler
-    MotivicSpectralHomotopyCoupler = DerivedArithmeticTopologyCoupler
-    ArithmeticTopologyCoupler = DerivedArithmeticTopologyCoupler
-
-    @classmethod
-    def compute_derived_arithmetic_topology_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.32,
-        kappa_arithmetic: float = 3.20,
-        lambda_arithmetic: float = 0.22,
-        lambda_etale: float = 0.10,
-        lambda_motivic: float = 0.070,
-        lambda_artin_verdier: float = 0.045,
-        lambda_spectral: float = 0.025,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 24 (R1, Feature F115): Derived Arithmetic Topology & Étale-Motivic Spectral Homotopy Factor Disentanglement Engine.
-        """
-        res_arith = DerivedArithmeticTopologyCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_arithmetic=kappa_arithmetic,
-            lambda_arithmetic=lambda_arithmetic,
-            lambda_etale=lambda_etale,
-            lambda_motivic=lambda_motivic,
-            lambda_artin_verdier=lambda_artin_verdier,
-            lambda_spectral=lambda_spectral,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-        if isinstance(res_arith, dict) and "h_arith" not in res_arith and "h_arithmetic" in res_arith:
-            res_arith["h_arith"] = res_arith["h_arithmetic"]
-        return res_arith
-
-    compute_etale_motivic_spectral_homotopy_coupling = compute_derived_arithmetic_topology_coupling
-    compute_derived_arithmetic_coupling = compute_derived_arithmetic_topology_coupling
-    compute_etale_motivic_coupling = compute_derived_arithmetic_topology_coupling
-    compute_artin_verdier_coupling = compute_derived_arithmetic_topology_coupling
-    compute_motivic_spectral_coupling = compute_derived_arithmetic_topology_coupling
-    compute_arithmetic_topology_coupling = compute_derived_arithmetic_topology_coupling
-
-    # =========================================================================
-    # PHASE 23: TOPOSIC GEOMETRIC LANGLANDS & HEXAQUINQUAGINTAGONAL STATIC BINDINGS
-    # =========================================================================
-
-    apply_hexaquinquagintagonal_hyperbolic_deadband = staticmethod(apply_hexaquinquagintagonal_hyperbolic_deadband)
-    compute_phase23_hyperconvex_rank_modulation = staticmethod(compute_phase23_hyperconvex_rank_modulation)
-    compute_phase23_rank_warping = staticmethod(compute_phase23_hyperconvex_rank_modulation)
-    ToposicGeometricLanglandsCoupler = ToposicGeometricLanglandsCoupler
-    GeometricLanglandsCoupler = ToposicGeometricLanglandsCoupler
-    DerivedSatakeCoupler = ToposicGeometricLanglandsCoupler
-    ToposicLanglandsCoupler = ToposicGeometricLanglandsCoupler
-    HeckeEigensheafCoupler = ToposicGeometricLanglandsCoupler
-    SatakeEquivalenceCoupler = ToposicGeometricLanglandsCoupler
-
-    @classmethod
-    def compute_toposic_geometric_langlands_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.30,
-        kappa_langlands: float = 3.00,
-        lambda_langlands: float = 0.20,
-        lambda_satake: float = 0.09,
-        lambda_hecke: float = 0.065,
-        lambda_bun_g: float = 0.040,
-        lambda_eigensheaf: float = 0.020,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 23 (R1, Feature F111): Toposic Geometric Langlands & Derived Satake Equivalence Factor Disentanglement Engine.
-        """
-        return ToposicGeometricLanglandsCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_langlands=kappa_langlands,
-            lambda_langlands=lambda_langlands,
-            lambda_satake=lambda_satake,
-            lambda_hecke=lambda_hecke,
-            lambda_bun_g=lambda_bun_g,
-            lambda_eigensheaf=lambda_eigensheaf,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_geometric_langlands_coupling = compute_toposic_geometric_langlands_coupling
-    compute_derived_satake_coupling = compute_toposic_geometric_langlands_coupling
-    compute_langlands_satake_coupling = compute_toposic_geometric_langlands_coupling
-    compute_hecke_eigensheaf_coupling = compute_toposic_geometric_langlands_coupling
-
-    # =========================================================================
-    # PHASE 22: CONDENSED MATHEMATICS & DOQUINQUAGINTAGONAL STATIC BINDINGS
-    # =========================================================================
-
-    apply_doquinquagintagonal_hyperbolic_deadband = staticmethod(apply_doquinquagintagonal_hyperbolic_deadband)
-    compute_phase22_hyperconvex_rank_modulation = staticmethod(compute_phase22_hyperconvex_rank_modulation)
-    compute_phase22_rank_warping = staticmethod(compute_phase22_hyperconvex_rank_modulation)
-    CondensedAnalyticGeometryCoupler = CondensedAnalyticGeometryCoupler
-    CondensedMathematicsCoupler = CondensedAnalyticGeometryCoupler
-    ClausenScholzeAnalyticCoupler = CondensedAnalyticGeometryCoupler
-    CondensedLiquidCoupler = CondensedAnalyticGeometryCoupler
-    SolidAbelianCoupler = CondensedAnalyticGeometryCoupler
-
-    @classmethod
-    def compute_condensed_analytic_geometry_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.28,
-        kappa_condensed: float = 2.80,
-        lambda_condensed: float = 0.18,
-        lambda_liquid: float = 0.08,
-        lambda_solid: float = 0.06,
-        lambda_analytic: float = 0.035,
-        lambda_profinite: float = 0.018,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 22 (R1, Feature F107): Condensed Mathematics & Clausen-Scholze Analytic Geometry Factor Disentanglement Engine.
-        """
-        return CondensedAnalyticGeometryCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_condensed=kappa_condensed,
-            lambda_condensed=lambda_condensed,
-            lambda_liquid=lambda_liquid,
-            lambda_solid=lambda_solid,
-            lambda_analytic=lambda_analytic,
-            lambda_profinite=lambda_profinite,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_condensed_coupling = compute_condensed_analytic_geometry_coupling
-    compute_condensed_mathematics_coupling = compute_condensed_analytic_geometry_coupling
-    compute_clausen_scholze_coupling = compute_condensed_analytic_geometry_coupling
-    compute_liquid_solid_coupling = compute_condensed_analytic_geometry_coupling
-
-    # =========================================================================
-    # PHASE 21: DERIVED MOTIVIC HOMOTOPY TYPE THEORY & OCTATETRACONTAGONAL STATIC BINDINGS
-    # =========================================================================
-
-    apply_octatetracontagonal_hyperbolic_deadband = staticmethod(apply_octatetracontagonal_hyperbolic_deadband)
-    compute_phase21_hyperconvex_rank_modulation = staticmethod(compute_phase21_hyperconvex_rank_modulation)
-    compute_phase21_rank_warping = staticmethod(compute_phase21_hyperconvex_rank_modulation)
-    DerivedMotivicHomotopyTypeTheoryCoupler = DerivedMotivicHomotopyTypeTheoryCoupler
-    DerivedMotivicCoupler = DerivedMotivicHomotopyTypeTheoryCoupler
-    MotivicHomotopyTypeTheoryCoupler = DerivedMotivicHomotopyTypeTheoryCoupler
-    MotivicHomotopyCoupler = DerivedMotivicHomotopyTypeTheoryCoupler
-
-    @classmethod
-    def compute_derived_motivic_homotopy_type_theory_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.26,
-        kappa_motivic: float = 2.60,
-        lambda_motivic: float = 0.16,
-        lambda_homotopy: float = 0.07,
-        lambda_type: float = 0.05,
-        lambda_univalence: float = 0.03,
-        lambda_cubical: float = 0.015,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 21 (R1, Feature F103): Derived Motivic Homotopy Type Theory Factor Disentanglement Engine.
-        """
-        return DerivedMotivicHomotopyTypeTheoryCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_motivic=kappa_motivic,
-            lambda_motivic=lambda_motivic,
-            lambda_homotopy=lambda_homotopy,
-            lambda_type=lambda_type,
-            lambda_univalence=lambda_univalence,
-            lambda_cubical=lambda_cubical,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_derived_motivic_coupling = compute_derived_motivic_homotopy_type_theory_coupling
-    compute_motivic_homotopy_coupling = compute_derived_motivic_homotopy_type_theory_coupling
-    compute_motivic_coupling = compute_derived_motivic_homotopy_type_theory_coupling
-
-    # =========================================================================
-    # PHASE 20: PERFECTOID SPACE & PRISMATIC COHOMOLOGY STATIC BINDINGS
-    # =========================================================================
-
-    apply_tetracontatetragonal_hyperbolic_deadband = staticmethod(apply_tetracontatetragonal_hyperbolic_deadband)
-    compute_phase20_hyperconvex_rank_modulation = staticmethod(compute_phase20_hyperconvex_rank_modulation)
-    PerfectoidPrismaticCoupler = PerfectoidPrismaticCoupler
-    PerfectoidSpaceCoupler = PerfectoidPrismaticCoupler
-    PrismaticCohomologyCoupler = PerfectoidPrismaticCoupler
-
-    @classmethod
-    def compute_perfectoid_prismatic_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.24,
-        kappa_prism: float = 2.40,
-        lambda_prism: float = 0.14,
-        lambda_tilt: float = 0.06,
-        lambda_frob: float = 0.04,
-        lambda_nygaard: float = 0.02,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 20 (R1, Feature F99): Perfectoid Space & Prismatic Cohomology Factor Disentanglement Engine.
-        """
-        return PerfectoidPrismaticCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_prism=kappa_prism,
-            lambda_prism=lambda_prism,
-            lambda_tilt=lambda_tilt,
-            lambda_frob=lambda_frob,
-            lambda_nygaard=lambda_nygaard,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_prismatic_coupling = compute_perfectoid_prismatic_coupling
-    compute_perfectoid_coupling = compute_perfectoid_prismatic_coupling
-
-    # =========================================================================
-    # PHASE 19: LURIE INFINITY-TOPOS & TETRACONTAGONAL STATIC BINDINGS
-    # =========================================================================
-
-    apply_tetracontagonal_hyperbolic_deadband = staticmethod(apply_tetracontagonal_hyperbolic_deadband)
-    compute_phase19_hyperconvex_rank_modulation = staticmethod(compute_phase19_hyperconvex_rank_modulation)
-    LurieInfinityToposCoupler = LurieInfinityToposCoupler
-    LurieToposCoupler = LurieInfinityToposCoupler
-
-    @classmethod
-    def compute_lurie_infinity_topos_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.22,
-        kappa_lurie: float = 2.20,
-        lambda_lurie: float = 0.12,
-        lambda_sheaf: float = 0.05,
-        lambda_kan: float = 0.03,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 19 (R1, Feature F95): Lurie ∞-Topos & Higher Category Theory Factor Disentanglement Engine.
-        """
-        return LurieInfinityToposCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_lurie=kappa_lurie,
-            lambda_lurie=lambda_lurie,
-            lambda_sheaf=lambda_sheaf,
-            lambda_kan=lambda_kan,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    compute_lurie_topos_coupling = compute_lurie_infinity_topos_coupling
-    compute_lurie_higher_topos_coupling = compute_lurie_infinity_topos_coupling
-
-    # =========================================================================
-    # PHASE 18: DERIVED ALGEBRAIC GEOMETRY MOTIVIC & ULTRA ALPHA STATIC BINDINGS
-    # =========================================================================
-
-    apply_hexatriacontagonal_hyperbolic_deadband = staticmethod(apply_hexatriacontagonal_hyperbolic_deadband)
-    compute_phase18_hyperconvex_rank_modulation = staticmethod(compute_phase18_hyperconvex_rank_modulation)
-    DerivedAlgebraicGeometryMotivicCoupler = DerivedAlgebraicGeometryMotivicCoupler
-    DerivedAlgebraicGeometryCoupler = DerivedAlgebraicGeometryMotivicCoupler
-
-    @classmethod
-    def compute_derived_algebraic_geometry_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.20,
-        kappa_dag: float = 2.00,
-        lambda_dag: float = 0.10,
-        lambda_cot: float = 0.04,
-        lambda_ext: float = 0.06,
-        lambda_mot: float = 0.02,
-        epsilon_reg: float = 1e-6,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Phase 18 (R1, Feature F91): Derived Algebraic Geometry & Motivic Cohomology Factor Disentanglement Engine.
-        """
-        return DerivedAlgebraicGeometryMotivicCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_dag=kappa_dag,
-            lambda_dag=lambda_dag,
-            lambda_cot=lambda_cot,
-            lambda_ext=lambda_ext,
-            lambda_mot=lambda_mot,
-            epsilon_reg=epsilon_reg,
-            **kwargs
-        )
-
-    # =========================================================================
-    # PHASE 17: HOMOLOGICAL MIRROR SYMMETRY & ULTRA ALPHA STATIC BINDINGS
-    # =========================================================================
-
-    apply_dotriacontagonal_hyperbolic_deadband = staticmethod(apply_dotriacontagonal_hyperbolic_deadband)
-    compute_phase17_hyperconvex_rank_modulation = staticmethod(compute_phase17_hyperconvex_rank_modulation)
-    HomologicalMirrorSymmetryCoupler = HomologicalMirrorSymmetryCoupler
-
-    @classmethod
-    def compute_homological_mirror_symmetry_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.18,
-        kappa_hms: float = 1.80,
-        lambda_inst: float = 0.08,
-        lambda_ext: float = 0.05,
-        epsilon_reg: float = 1e-6,
-    ) -> Dict[str, Any]:
-        """
-        Phase 17 (R1, Feature F87): Homological Mirror Symmetry (HMS) & Fukaya Category Factor Disentanglement Engine.
-        """
-        return HomologicalMirrorSymmetryCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_hms=kappa_hms,
-            lambda_inst=lambda_inst,
-            lambda_ext=lambda_ext,
-            epsilon_reg=epsilon_reg,
-        )
-
-    # =========================================================================
-    # PHASE 16: QUANTUM TOPOS SHEAF COHOMOLOGY & ULTRA ALPHA STATIC BINDINGS
-    # =========================================================================
-
-    apply_octacosagonal_hyperbolic_deadband = staticmethod(apply_octacosagonal_hyperbolic_deadband)
-    compute_phase16_hyperconvex_rank_modulation = staticmethod(compute_phase16_hyperconvex_rank_modulation)
-    QuantumToposSheafCoupler = QuantumToposSheafCoupler
-
-    @classmethod
-    def compute_quantum_topos_sheaf_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.15,
-        kappa_sheaf: float = 1.65,
-        epsilon_reg: float = 1e-6,
-    ) -> Dict[str, Any]:
-        """
-        Phase 16 (R1): Quantum Topos Sheaf Cohomology Factor Disentanglement Engine.
-        """
-        return QuantumToposSheafCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_sheaf=kappa_sheaf,
-            epsilon_reg=epsilon_reg,
-        )
-
-    # =========================================================================
-    # PHASE 15: NON-COMMUTATIVE QUANTUM FIELD THEORY & SUPREME ALPHA STATIC BINDINGS
-    # =========================================================================
-
-    apply_tetracosagonal_hyperbolic_deadband = staticmethod(apply_tetracosagonal_hyperbolic_deadband)
-    compute_phase15_hyperconvex_rank_modulation = staticmethod(compute_phase15_hyperconvex_rank_modulation)
-    NonCommutativeQuantumFieldCoupler = NonCommutativeQuantumFieldCoupler
-
-    @classmethod
-    def compute_ncqft_moyal_weyl_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        theta_0: float = 0.12,
-        kappa_ncqft: float = 1.50,
-        epsilon_reg: float = 1e-6,
-    ) -> Dict[str, Any]:
-        """
-        Feature F79: Non-Commutative Quantum Field Theory (NCQFT) Moyal-Weyl Star Product
-        & Atiyah-Singer Index Invariant Coupling Engine.
-        """
-        return NonCommutativeQuantumFieldCoupler.compute(
-            pillar_scores=pillar_scores,
-            theta_0=theta_0,
-            kappa_ncqft=kappa_ncqft,
-            epsilon_reg=epsilon_reg,
-        )
-
-    # =========================================================================
-    # PHASE 14: HOLOGRAPHIC ADS/CFT & OMNIPOTENT ALPHA STATIC BINDINGS
-    # =========================================================================
-
-    apply_icosagonal_hyperbolic_deadband = staticmethod(apply_icosagonal_hyperbolic_deadband)
-    compute_phase14_hyperconvex_rank_modulation = staticmethod(compute_phase14_hyperconvex_rank_modulation)
-    HolographicAdSCFTCoupler = HolographicAdSCFTCoupler
-
-    @classmethod
-    def compute_holographic_adscft_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        lambda_ads: float = 0.80,
-        gamma_pt: float = 0.15,
-        kappa_holo: float = 1.40,
-        epsilon_reg: float = 1e-6,
-    ) -> Dict[str, Any]:
-        """
-        Feature F75: Holographic AdS/CFT Bulk-to-Boundary Duality & Non-Hermitian PT-Symmetric Topological Operator.
-        Couples 5 canonical economic pillars ('val', 'mom', 'flow', 'cat', 'net') across cross-section
-        via AdS5 bulk curvature defect, boundary conformal weight, and PT-symmetric Hamiltonian topological invariant.
-        """
-        return HolographicAdSCFTCoupler.compute(
-            pillar_scores=pillar_scores,
-            lambda_ads=lambda_ads,
-            gamma_pt=gamma_pt,
-            kappa_holo=kappa_holo,
-            epsilon_reg=epsilon_reg,
-        )
-
-    # =========================================================================
-    # PHASE 13: SUPERSTRING CALABI-YAU & OMNIPRESENT ALPHA STATIC BINDINGS
-    # =========================================================================
-
-    apply_hexadecagonal_hyperbolic_deadband = staticmethod(apply_hexadecagonal_hyperbolic_deadband)
-    compute_phase13_hyperconvex_rank_modulation = staticmethod(compute_phase13_hyperconvex_rank_modulation)
-    CalabiYauHolonomyCoupler = CalabiYauHolonomyCoupler
-
-    @classmethod
-    def compute_calabi_yau_holonomy_coupling(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        lambda_cy: float = 0.75,
-        v_cy: float = 1.0,
-        alpha_top: float = 1.25,
-        kappa_cy: float = 1.60,
-        epsilon_reg: float = 1e-6,
-    ) -> Dict[str, Any]:
-        """
-        Feature F71: Superstring Calabi-Yau 6-Fold Holonomy SU(3) & Ricci-Flat Metric Tensor.
-        Couples 5 canonical economic pillars ('val', 'mom', 'flow', 'cat', 'net') across cross-section
-        via complex 3-space embedding, parameterized Kahler metric g_{i\bar{j}}, Ricci-flat deficiency,
-        and SU(3) holonomy topological phase invariants.
-        """
-        return CalabiYauHolonomyCoupler.compute(
-            pillar_scores=pillar_scores,
-            lambda_cy=lambda_cy,
-            v_cy=v_cy,
-            alpha_top=alpha_top,
-            kappa_cy=kappa_cy,
-            epsilon_reg=epsilon_reg
-        )
-
-    # =========================================================================
-    # PHASE 12: NON-ABELIAN GAUGE THEORY & EXTREME ALPHA STATIC BINDINGS
-    # =========================================================================
-
-    apply_tetradecagonal_hyperbolic_deadband = staticmethod(apply_tetradecagonal_hyperbolic_deadband)
-    compute_phase12_hyperconvex_rank_modulation = staticmethod(compute_phase12_hyperconvex_rank_modulation)
-    YangMillsGaugeFieldCoupler = YangMillsGaugeFieldCoupler
-
-    @classmethod
-    def compute_non_abelian_gauge_curvature(
-        cls,
-        pillar_scores: Union[pd.DataFrame, Dict[str, Any], np.ndarray],
-        g: float = 0.85,
-        v0: float = 1.0,
-        lambda_higgs: float = 1.20,
-        kappa: float = 1.50,
-        epsilon_reg: float = 1e-6,
-    ) -> Dict[str, Any]:
-        """
-        Feature F67: Non-Abelian SO(5) Yang-Mills Gauge Theory Curvature Tensor and Stochastic Action Functional.
-        Couples 5 canonical economic pillars ('val', 'mom', 'flow', 'cat', 'net') across cross-section
-        via Lie algebra gauge connections A_1, A_2 in so(5), commutator [A_1, A_2], curvature tensor F_12,
-        action functional S_action = S_YM + T_cov + V_Higgs, and gauge regularizer h_gauge in (0, 1].
-        """
-        return YangMillsGaugeFieldCoupler.compute(
-            pillar_scores=pillar_scores,
-            g=g,
-            v0=v0,
-            lambda_higgs=lambda_higgs,
-            kappa=kappa,
-            epsilon_reg=epsilon_reg
-        )
 
     # =========================================================================
     # OBJECTIVE 14: BESSEMBINDER CONVEX POWER-LAW ALPHA SIZING (TOP-DECILE TILT)

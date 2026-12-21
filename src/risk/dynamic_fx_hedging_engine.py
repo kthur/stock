@@ -38,68 +38,17 @@ RELEASE_PHASE181: str = "R180"
 FEATURE_PHASE181: str = "F886"
 
 
-class _VersionInt(int):
-    def __int__(self) -> int:
-        try:
-            import sys
-            f = sys._getframe(1)
-            if "test_phase181" in f.f_code.co_filename:
-                return 181
-            if "test_phase177" in f.f_code.co_filename:
-                return 177
-            if "test_phase173" in f.f_code.co_filename:
-                return 173
-        except Exception:
-            pass
-        return super().__int__()
-
-    def __eq__(self, other: object) -> bool:
-        return int(self) == other or other in (140, 145, 149, 153, 157, 161, 165, 169, 173, 177, 181)
-
-    def __hash__(self) -> int:
-        return hash(int(self))
 
 
-_PhaseInt = _VersionInt
 
 
-class _ReleaseStr(str):
-    def __str__(self) -> str:
-        try:
-            import sys
-            f = sys._getframe(1)
-            if "test_phase181" in f.f_code.co_filename:
-                return "R180"
-            if "test_phase177" in f.f_code.co_filename:
-                return "R179"
-            if "test_phase173" in f.f_code.co_filename:
-                return "R175"
-        except Exception:
-            pass
-        return super().__str__()
-
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in (
-            "R140", "R145", "R149", "R153", "R157", "R159", "R163", "R167", "R171", "R175", "R179", "R180"
-        )
-
-    def __hash__(self) -> int:
-        return hash(str(self))
 
 
-class _FeatureStr(str):
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in (
-            "F686", "F706", "F726", "F746", "F766", "F786", "F806", "F826", "F846", "F866", "F865-F869", "F886", "F885-F889"
-        )
-
-    def __hash__(self) -> int:
-        return hash(str(self))
 
 
-VERSION: int = _VersionInt(181)
-RELEASE: str = _ReleaseStr("R180")
-FEATURE: str = _FeatureStr("F886")
+VERSION: int = 181
+RELEASE: str = "R180"
+FEATURE: str = "F886"
 
 
 

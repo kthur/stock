@@ -855,5 +855,3 @@ F557RiskParityEngine = DynamicLiquidityRiskParityAllocator
 ConvexLiquidityRiskBudgeter = DynamicLiquidityRiskParityAllocator
 
 # Register aliases in sys.modules for transparent imports across tree mirrors
-sys.modules.setdefault("src.risk.dynamic_liquidity_risk_parity", sys.modules[__name__])
-sys.modules.setdefault("src.risk.dynamic_liquidity_risk_parity", sys.modules[__name__])

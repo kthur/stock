@@ -15,7 +15,7 @@ import yfinance as yf
 import FinanceDataReader as fdr
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type, retry_if_not_exception_type
 
-from src.analysis.backtest import PriceBar
+from src.data_layer.types import PriceBar
 
 logger = logging.getLogger(__name__)
 

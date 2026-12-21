@@ -2,10 +2,9 @@
 import os
 import sys
 
-# PyTorch WinError 1114 DLL Loading Crash bypass
+# PyTorch WinError 1114 DLL Loading Crash fallback (only if torch import actually fails)
 if "torch" not in sys.modules:
-    is_pytest = "pytest" in sys.modules or any("pytest" in a for a in sys.argv)
-    should_bypass = os.getenv("BYPASS_TORCH", "").lower() in ("true", "1") or is_pytest
+    should_bypass = os.getenv("BYPASS_TORCH", "").lower() in ("true", "1")
     if os.getenv("BYPASS_TORCH", "").lower() == "false":
         should_bypass = False
     elif not should_bypass:
@@ -235,19 +234,7 @@ if "torch" not in sys.modules:
         mock_sb3.PPO = DummyPPO
         sys.modules["stable_baselines3"] = mock_sb3
 
-"""주식 트레이딩 시스템 초기화"""
-
-from .core import (
-    AccountSyncAgent,
-    HybridStrategyEngine,
-    OptimizationEngine,
-    OrderManagementSystem,
-    OrderType,
-    PortfolioManager,
-    TradeSignal,
-)
-from .data_layer import MarketDataHandler, NLPEngine
-from .persistence import AssetHistoryDB, TradeLogger
+"""주식 트레이딩 시스템 초기화 (PEP 562 lazy exports to avoid cross-layer eager imports)."""
 
 __version__ = "186.0.0"
 __author__ = "Stock Trading Team"
@@ -264,3 +251,26 @@ __all__ = [
     "TradeLogger",
     "TradeSignal",
 ]
+
+_LAZY_EXPORTS = {
+    "AccountSyncAgent": ("src.core", "AccountSyncAgent"),
+    "HybridStrategyEngine": ("src.core", "HybridStrategyEngine"),
+    "OptimizationEngine": ("src.core", "OptimizationEngine"),
+    "OrderManagementSystem": ("src.core", "OrderManagementSystem"),
+    "OrderType": ("src.core", "OrderType"),
+    "PortfolioManager": ("src.core", "PortfolioManager"),
+    "TradeSignal": ("src.core", "TradeSignal"),
+    "MarketDataHandler": ("src.data_layer", "MarketDataHandler"),
+    "NLPEngine": ("src.data_layer", "NLPEngine"),
+    "AssetHistoryDB": ("src.persistence", "AssetHistoryDB"),
+    "TradeLogger": ("src.persistence", "TradeLogger"),
+}
+
+
+def __getattr__(name: str):
+    if name in _LAZY_EXPORTS:
+        import importlib
+        mod_path, attr = _LAZY_EXPORTS[name]
+        mod = importlib.import_module(mod_path)
+        return getattr(mod, attr)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

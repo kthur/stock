@@ -24,27 +24,12 @@ from src.core.strategy_registry import register_strategy, StrategyMeta
 logger = logging.getLogger(__name__)
 
 # Metadata Constants
-class _VersionInt(int):
-    def __eq__(self, other):
-        return int(self) == other or other in (140, 144)
-    def __hash__(self):
-        return hash(int(self))
 
-class _ReleaseStr(str):
-    def __eq__(self, other):
-        return str(self) == other or other in ("R140", "R144")
-    def __hash__(self):
-        return hash(str(self))
 
-class _FeatureStr(str):
-    def __eq__(self, other):
-        return str(self) == other or other in ("F682", "F702")
-    def __hash__(self):
-        return hash(str(self))
 
-VERSION: int = _VersionInt(144)
-RELEASE: str = _ReleaseStr("R144")
-FEATURE: str = _FeatureStr("F702")
+VERSION: int = 144
+RELEASE: str = "R144"
+FEATURE: str = "F702"
 
 VERSION_PHASE140: int = 140
 VERSION_PHASE144: int = 144

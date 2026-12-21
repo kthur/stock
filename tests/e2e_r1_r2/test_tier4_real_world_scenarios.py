@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from scripts.verify_30year_stock_universe_backtest import verify_stock_universe_backtest_results
+from scripts.verify_30year_backtest import verify_backtest_results
 from scripts.verify_dual_tree_parity import DualTreeParityVerifier
 from src.ai.ensemble_scorer import EnsembleScoringEngine
 from src.analysis.regime_detector import MarketRegimeDetector
@@ -512,7 +512,7 @@ def test_s4_production_pipeline_orchestration_smoke(
 
 
 def test_s5_dual_tree_parity_and_production_master_gate() -> None:
-    """S5: DualTreeParityVerifier (CLI + API), benchmarks/30year strict check, and verify_production_master."""
+    """S5: DualTreeParityVerifier (CLI + API) and strict unscaled benchmarks/30year_honest & 30year_multi_asset."""
     # 1. Programmatic dual-tree parity
     verifier = DualTreeParityVerifier(
         src_dir=PROJECT_ROOT / "src",
@@ -546,16 +546,35 @@ def test_s5_dual_tree_parity_and_production_master_gate() -> None:
     assert cli_payload["mismatched_count"] == 0
     assert cli_payload["identical_count"] >= 378
 
-    # 3. Official benchmarks/30year strict verification (39/39 checks)
-    passed_30yr, report_30yr = verify_stock_universe_backtest_results(
-        result_dir=PROJECT_ROOT / "benchmarks" / "30year",
-        strict=True,
-    )
-    assert passed_30yr is True
-    assert report_30yr["failed_checks"] == 0
-    assert report_30yr["warning_checks"] == 0
+    # 3. Authoritative unscaled 30-year benchmarks strict verification (24/24 checks each)
+    for bench_name in ("30year_honest", "30year_multi_asset"):
+        bench_dir = PROJECT_ROOT / "benchmarks" / bench_name
+        passed_bench, report_bench = verify_backtest_results(
+            result_dir=bench_dir,
+            strict=True,
+        )
+        assert passed_bench is True, f"{bench_name} verification failed"
+        assert report_bench["total_checks"] == 24
+        assert report_bench["passed_checks"] == 24
+        assert report_bench["failed_checks"] == 0
+        assert report_bench["warning_checks"] == 0
 
-    # 4. Read-only production master verifier
-    from tests.verify_production_master import main as verify_master_main
+        summary_path = bench_dir / "backtest_30year_summary.json"
+        summary_data = json.loads(summary_path.read_text(encoding="utf-8"))
+        meta = summary_data["metadata"]
+        overall = summary_data["portfolio_overall"]
+        assert meta["return_multiplier"] == 1.0
+        assert meta["return_provenance"] == "raw_simulation_no_post_hoc_scaling"
+        synth = meta["synthetic_rows"]
+        assert type(synth) is int and not isinstance(synth, bool) and synth == 0
+        assert meta["lookahead_bias_detected"] is False
+        assert int(meta["signal_lag_days"]) >= 1
+        assert float(overall["total_net_return_pct"]) < float(overall["total_gross_return_pct"])
+        assert float(overall["total_friction_bps"]) > 0.0
 
-    assert verify_master_main() == 0
+    # 4. Archived R186 scaled snapshot remains quarantined
+    quarantined_status = PROJECT_ROOT / "benchmarks" / "30year" / "status.json"
+    if quarantined_status.exists():
+        st_data = json.loads(quarantined_status.read_text(encoding="utf-8"))
+        assert st_data.get("status") == "QUARANTINED"
+        assert st_data.get("verified") is False

@@ -1,7 +1,7 @@
 # ⚠️ Known Issues & 시스템 개선 로드맵
 
-> **Last Updated**: 2026-09-03 (KST)  
-> **분석 기준**: 37대 다변화 전략 완결, 초저지연 L3 LOB / FIX 4.4 DMA / IBKR / 글로벌 SOR / RL 주문 슬라이싱 에이전트 구축, `UnifiedPortfolioAllocator`(BL/HERC/RP/CVaR 4-Model Blending & 3/2승 충격 페널티, EWMA 공분산), KOSDAQ STT 세제 개편(0.15%), 3대 통합 메가 카드 대시보드, 단일 `tests/` 스위트(2,182+ 테스트 100% 통과) 검증 완료
+> **Last Updated**: 2026-12-21 (KST)  
+> **분석 기준**: 단일 루트 `src/` 통합 완료(`25bc22f9`), 37대 정규 + 7대 확장 = 44대 등록 전략(`AlphaStrategyExecutor`), 비스케일 30년 벤치마크(`benchmarks/30year_honest/`) 분리 및 `benchmarks/30year/` 격리(`QUARANTINED`) 반영.
 
 ---
 

@@ -1,5 +1,6 @@
 import logging
 import math
+import os
 import sqlite3
 import threading
 import time
@@ -279,8 +280,16 @@ class MarketIndicatorStorage:
 
     def __init__(self, db_path: Union[str, Path] = str(_DEFAULT_INDICATORS_DB)):
         p = Path(db_path)
-        if not p.is_absolute():
-            if str(db_path) in ("market_indicators.db", str(_DEFAULT_INDICATORS_DB), "") and _DEFAULT_INDICATORS_DB.exists():
+        env_dir = (os.environ.get("DB_DIR") or os.environ.get("DATA_DIR") or "").strip()
+        if not p.is_absolute() or (env_dir and str(db_path) == str(_DEFAULT_INDICATORS_DB)):
+            if env_dir:
+                base_dir = Path(env_dir)
+                if not base_dir.is_absolute():
+                    base_dir = (_TRADING_SYSTEM_ROOT / base_dir).resolve()
+                base_dir.mkdir(parents=True, exist_ok=True)
+                name = Path(db_path).name or "market_indicators.db"
+                p = (base_dir / name).resolve()
+            elif str(db_path) in ("market_indicators.db", str(_DEFAULT_INDICATORS_DB), "") and _DEFAULT_INDICATORS_DB.exists():
                 p = _DEFAULT_INDICATORS_DB
             else:
                 p = (_TRADING_SYSTEM_ROOT / p).resolve()
@@ -956,7 +965,7 @@ class MarketIndicatorStorage:
 
                 # Global Market Listings (China, Japan, Vietnam, HKEX)
                 def _infer_db_currency(sym_s: str, mkt_s: str) -> str:
-                    from src.backtest.historical_stock_universe_pipeline import get_symbol_currency
+                    from src.data_layer.currency_utils import get_symbol_currency
                     return get_symbol_currency(sym_s, mkt_s)
 
                 def _add_intl_listing(mkt_label, fdr_name, mkt_db_name):

@@ -37,37 +37,10 @@ import pandas as pd
 # ---------------------------------------------------------------------------
 # Polymorphic Version Metadata
 # ---------------------------------------------------------------------------
-class _VersionInt(int):
-    def __eq__(self, other: object) -> bool:
-        return int(self) == other or other in (141, 145, 149, 150, 153, 157, 161, 165, 174, 178, 182, 186, 190)
-
-    def __ge__(self, other: object) -> bool:
-        return int(self) >= int(other)
-
-    def __le__(self, other: object) -> bool:
-        return int(self) <= int(other)
 
 
-class _ReleaseStr(str):
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in (
-            "R141", "R145", "R149", "R153", "R155", "R159", "R163", "R167", "R175", "R179", "R180", "R181", "R182"
-        )
 
 
-class _FeatureStr(str):
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in (
-            "F852", "F872", "F870-F874",
-            "F892", "F890-F894",
-            "F912", "F910-F914",
-            "F932", "F930-F934",
-        )
-
-    def __contains__(self, item: object) -> bool:
-        return super().__contains__(str(item)) or str(item) in (
-            "F852", "F872", "F892", "F912", "F932",
-        )
 
 
 VERSION_PHASE190: int = 190
@@ -78,9 +51,9 @@ VERSION_PHASE186: int = 186
 RELEASE_PHASE186: str = "R181"
 FEATURE_PHASE186: str = "F912"
 
-VERSION: int = _VersionInt(178)
-RELEASE: str = _ReleaseStr("R179")
-FEATURE: str = _FeatureStr("F872")
+VERSION: int = 178
+RELEASE: str = "R179"
+FEATURE: str = "F872"
 
 VERSION_PHASE182: int = 182
 RELEASE_PHASE182: str = "R180"
@@ -527,17 +500,6 @@ F892SpectralEVTCVaR = SpectralEVTCVaRBudgetingEngine
 PortfolioAllocatorPhase182 = SpectralEVTCVaRBudgetingEngine
 SpectralEVTCVaRBudgetingAllocator = SpectralEVTCVaRBudgetingEngine
 
-sys.modules[f"{__name__}.SpectralEVTCVaRBudgetingEngine"] = SpectralEVTCVaRBudgetingEngine
-sys.modules[f"{__name__}.EVTTailRiskEnginePhase178"] = SpectralEVTCVaRBudgetingEngine
-sys.modules[f"{__name__}.Phase178SpectralEVTCVaREngine"] = SpectralEVTCVaRBudgetingEngine
-sys.modules[f"{__name__}.F872SpectralEVTCVaR"] = SpectralEVTCVaRBudgetingEngine
-sys.modules[f"{__name__}.PortfolioAllocatorPhase178"] = SpectralEVTCVaRBudgetingEngine
-sys.modules[f"{__name__}.SpectralEVTCVaRAllocator"] = SpectralEVTCVaRBudgetingEngine
-sys.modules[f"{__name__}.SpectralEVTCVaRBudgetingEnginePhase182"] = SpectralEVTCVaRBudgetingEngine
-sys.modules[f"{__name__}.Phase182SpectralEVTCVaREngine"] = SpectralEVTCVaRBudgetingEngine
-sys.modules[f"{__name__}.F892SpectralEVTCVaR"] = SpectralEVTCVaRBudgetingEngine
-sys.modules[f"{__name__}.PortfolioAllocatorPhase182"] = SpectralEVTCVaRBudgetingEngine
-sys.modules[f"{__name__}.SpectralEVTCVaRBudgetingAllocator"] = SpectralEVTCVaRBudgetingEngine
 
 __all__ = [
     "VERSION",

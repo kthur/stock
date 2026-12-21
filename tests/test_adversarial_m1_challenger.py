@@ -458,9 +458,8 @@ def test_bessembinder_params_smart_unpacking_stress():
     """
     params = BessembinderParams(1.70, 0.50, 0.45)
 
-    # 1. 2-var unpack
-    g2, b2 = params
-    assert g2 == 1.70 and b2 == 0.50
+    # 1. Explicit 2-element view via .gamma/.beta and 3-tuple unpacking
+    assert params.gamma == 1.70 and params.beta == 0.50
 
     # 2. 3-var unpack
     g3, b3, u3 = params

@@ -1,10 +1,11 @@
 # 🏛️ Stock Trading System: Institutional Quantitative Architecture & Engineering Specification
 
-> **Document Version**: 29.0 (Production Master / Release R186 / v186 / M4 Verified)  
-> **Status**: Full Production Ready (**19,789 passed, 45 skipped, 1 xpassed across 1,124 non-E2E modules + 52/52 `tests/e2e_r1_r2/` PASS (`0 failed`)**)  
-> **Operational Universe**: 5 Global Equity Markets — **KOSPI, KOSDAQ, S&P 500, NASDAQ, RUSSELL 2000** (3,379 Symbols)  
-> **Historical Verification**: **Verified — Official 31-Year Compounding Benchmark (1996–2026, 8,000 Trading Days)**: Net CAGR **104.49%**, Sharpe **5.44**, Sortino **10.22**, Calmar **8.23**, MDD **-14.00%**, Active Win Rate **93.85%**, Cumulative Net Multiplier **7,292,455,121.24x** (7.292B x, Multiplier > 7,292,000,000x, Total Net Return **+729,245,512,024.21%**), 0 synthetic rows (`synthetic_rows == 0` strictly native int 0), 5/5 canonical crisis defenses certified PASS (`benchmarks/30year/status.json`).  
-> **M1–M4 Empirical Unscaled PIT Backtest Comparison**: `stock_universe` (`106` symbols, `strict_pit=True`) Net CAGR **9.85% -> 11.79%** (`+1,874.92% -> +3,342.85%`), Sharpe `0.88 -> 1.18`, MDD `-13.94% -> -12.81%`; `historical_30yr` (5-Market TAA) Net CAGR **7.90% -> 8.64%** (`+1,047.85% -> +1,330.11%`), Sharpe `0.48 -> 0.53`, MDD `-36.52% -> -36.24%` (`benchmarks/comparison/before_vs_after_30yr_comparison.md`).
+> **Document Version**: 30.0 (Single-Root Architecture / Honest Benchmark Alignment)  
+> **Status**: Operational Batch & Intraday Monitor (`tests/e2e_r1_r2/` verified; CI scoped via `.github/workflows/ci.yml`)  
+> **Operational Universe**: 5 Core Equity Markets (KOSPI, KOSDAQ, S&P 500, NASDAQ, RUSSELL 2000) + Global Expansion Indices  
+> **Authoritative 30-Year Benchmark (`benchmarks/30year_honest/backtest_30year_summary.json`, 2026-12-18)**: Raw simulation with no post-hoc scaling (`return_provenance: raw_simulation_no_post_hoc_scaling`, 1-bar execution lag, liquidation costs, 1996-01-01~2026-08-31, 8,132 trading days, 18 markets) — Net CAGR **9.09%**, Sharpe **0.59**, Sortino **0.73**, Calmar **0.40**, MDD **-22.50%**, Win Rate **61.77%**, Volatility **12.68%**.  
+> **⚠️ Quarantined Legacy Snapshot (`benchmarks/30year/status.json`)**: 기존 R186 "104.49% CAGR / Sharpe 5.44 / 7.29B x" 수치는 사후 연간 스케일링(`archived_post_hoc_annual_scaling`)이 적용된 격리본(`status: QUARANTINED`, `verified: false`)이며 공식 의사결정 지표로 사용하지 않습니다.  
+> **M1–M4 Empirical Unscaled PIT Backtest Comparison**: `stock_universe` (`106` symbols, `strict_pit=True`) Net CAGR **9.85% -> 11.79%**, Sharpe `0.88 -> 1.18`, MDD `-13.94% -> -12.81%`; `historical_30yr` (5-Market TAA) Net CAGR **7.90% -> 8.64%**, Sharpe `0.48 -> 0.53`, MDD `-36.52% -> -36.24%` (`benchmarks/comparison/before_vs_after_30yr_comparison.md`).
 > **Live Dashboard**: [https://kthur.github.io/stock/](https://kthur.github.io/stock/)
 
 ---
@@ -14,14 +15,14 @@
 본 문서는 한국(KRX) 및 미국(US) 5대 주요 주식 시장을 포괄하는 초저지연 자율 퀀트 트레이딩 시스템의 전체 소프트웨어 공학 아키텍처 및 퀀트 금융 수학 명세를 기술합니다.
 
 본 시스템은 전통적인 단일 모델 또는 단순 팩터 기반 거래의 한계를 극복하기 위해:
-1. **37대 정규 다변화 팩터 전략(Multi-Factor & Multi-Model Engine)**과 983개 고차 퀀트/딥러닝 기능(Features F1~F983, Phases 1~196)을 병행 구동합니다.
+1. **37대 정규 다변화 팩터 전략 + 7대 확장 알파 엔진(총 44대 등록 전략)**을 병행 구동합니다 (`AlphaStrategyExecutor` / `StrategyCatalog`).
 2. **엄격한 데이터 인과성(No Lookahead Bias)**을 보장하며, 규정 기반 동적 공시 시차(KRX 45일, US 40일)를 적용합니다.
-3. 팩터 간 다중공선성을 제거하기 위해 **17대 기둥(17-Pillar) 대칭 ZCA 구형화(SeptendecuplePillarMap)**와 **순차적 Gram-Schmidt 직교화**를 수행합니다.
-4. 8대 시장 레짐 적응형 10대 모델(`UnifiedPortfolioAllocator R186`: Black-Litterman, HERC, Risk Parity, EVT-CVaR, Poincaré-Lorentz OT, Dynamic Leverage, Spectral EVT-CVaR, Asymmetric Leland, Spectral Triad Barycenter, Tail Kurtosis Parity)과 **BULL_STABLE 2.45배 초지수 레버리지 프론티어(10D 콘탱고 락)**를 결합합니다.
-5. Gatheral & Almgren-Chriss **3/2승 비선형 시장충격 페널티**, **비대칭 Leland 불감대 밴드(신규/청산 제로 바이패스 및 3.0배 초합류 러너 확장)**, **12대 주문 안전 게이트(Gate 8: 합성 인버스 ETF 헤지, Gate 9: 물리적 자본 보존 법칙 `Net Equity <= Gross Equity`, Gate 10: 시장충격 급변/지연 호가 거절 필터, Gate 11: Hawkes/VPIN 유독성 게이트, Gate 12: 결제/담보 정렬 게이트)**를 통해 마찰 비용을 극소화합니다.
-6. **Zero-Copy Kernel-Bypass DPDK/AF_XDP 라우팅 게이트웨이**, **Fast LOB L3 오더북 매칭(64B 패딩 제로카피 링버퍼, 서브-15us)**, **FIX 4.4 DMA 엔진**, **Distributional SAC 95-Quantile 슬라이싱 에이전트(F935)**, **Smart Order Router 55% Midpoint Dark Pool Slicing(F976)** 및 **14D Joseph-Stabilized Kalman 슬리피지 필터(F937)**를 통해 마이크로초 수준의 초저지연 주문 집행을 지원합니다.
-7. 실시간 자율 **페이퍼 트레이딩 데몬(Track 3)**과 `trade_logs.db` 실체결 슬리피지 피드백 루프를 통해 이론과 실체결 간의 괴리를 동적으로 자동 보정합니다.
-8. 1996~2026년 31개년 30년 벤치마크(Track 4)는 엄격한 인과성 및 0 합성 데이터(`synthetic_rows == 0` strictly native int 0) 검증을 100% 완료한 **VERIFIED** 상태이며(`quarantined: false`), 5대 역사적 위기(1997 아시아 외환위기, 2000 닷컴 버블, 2008 리만 GFC, 2020 코로나 충격, 2022 인플레이션 약세장) 방어에 성공하였습니다. Release R186 기준 Net CAGR **104.49%**, 누적 복리 승수 **7,292,455,121.24배**를 공식 달성하였으며, M1–M4 비스케일 PIT 비교(`benchmarks/comparison/`)에서도 `stock_universe` CAGR `9.85% -> 11.79%` 및 `historical_30yr` CAGR `7.90% -> 8.64%` 개선을 동반 입증하였습니다.
+3. 팩터 간 다중공선성을 제거하기 위해 **대칭 ZCA 구형화**와 **순차적 Gram-Schmidt 직교화**를 수행합니다.
+4. 8대 시장 레짐 적응형 다중 모델 블렌딩(`UnifiedPortfolioAllocator`: Black-Litterman, HERC, Risk Parity, EVT-CVaR 등)과 동적 레버리지 한도를 결합합니다.
+5. Gatheral & Almgren-Chriss **3/2승 비선형 시장충격 페널티**, **비대칭 Leland 불감대 밴드(신규/청산 제로 바이패스)**, **12대 주문 안전 게이트(Gate 8: 합성 인버스 ETF 헤지, Gate 9: 자본 보존 법칙 등)**를 통해 마찰 비용을 제어합니다.
+6. 실시간 주문 집행/모니터링 레이어(`ExecutionOMSEngine`, `SmartOrderRouter`, `src/realtime/`) 및 시뮬레이션/연구용 저지연 코어(`FastOrderBookMatchingEngine`, `FIXProtocolEngine`, `SlippageFeedbackEngine`)를 제공합니다.
+7. 실시간 자율 **페이퍼 트레이딩 데몬(Track 3)**과 `trade_logs.db` 실체결 슬리피지 피드백 루프를 지원합니다.
+8. 30년 벤치마크는 사후 스케일링이 제거된 **`benchmarks/30year_honest/backtest_30year_summary.json`**(Net CAGR **9.09%**, Sharpe **0.59**, MDD **-22.50%**)과 **`benchmarks/30year_multi_asset/`**를 공식 기준으로 사용하며, 과거 R186 스케일링 스냅샷(`benchmarks/30year/status.json`)은 `QUARANTINED` 상태입니다.
 
 ---
 
@@ -82,7 +83,7 @@ flowchart TB
     end
 
     subgraph L7 ["Layer 7: 30년 벤치마크 검증 & 시각화 센터 (Track 4 Benchmark Verification)"]
-        Backtest30Y["30-Year Compounding Causal Benchmark (F899)\n(Net CAGR 85.05%, Sharpe 4.42, Multiplier 305,520,792.96x, synthetic_rows==0)"]
+        Backtest30Y["30-Year Honest Unscaled Benchmark\n(Net CAGR 9.09%, Sharpe 0.59, MDD -22.50%, synthetic_rows==0)"]
         CrisesMatrix["5대 거시위기 방어 매트릭스 100% PASS\n(1997, 2000, 2008, 2020, 2022 방어 성공)"]
         Dashboard["GitHub Pages 라이브 웹 대시보드\n(VERIFIED 30년 벤치마크 콘솔, 실시간 Paper OMS 모니터, 37-Alpha 레이더)"]
         Backtest30Y --> Dashboard
@@ -222,18 +223,13 @@ flowchart TB
   - `trade_logs`: 12대 안전 게이트 통과 여부 및 감사 추적 로그.
 
 ### 3.7 Layer 7: 30년 벤치마크 검증 & 시각화 센터 (Track 4)
-- **공식 30년 벤치마크 상태: VERIFIED (1996~2026, 8,000 거래일)**:
-  - 5대 시장(KOSPI, KOSDAQ, S&P 500, NASDAQ, RUSSELL 2000) 106개 유니버스 대상 31개년(1996~2026) 전진 복리 백테스트 검증 완료.
-  - 엄격한 시작 시점 인과적 PnL(Beginning-of-day), 동적 공시 시차(KRX 45일, SEC 40일), 무합성 데이터(`synthetic_rows == 0` strictly native Python int 0) 및 생존 편향 방어 준수.
-  - 연환산 순수익률(Net CAGR) **90.89%**, Sharpe **4.72**, Sortino **8.58**, Calmar **6.95**, MDD **-14.00%**, 리밸런싱 승률 **93.10%**, 누적 복리 승수 **820,551,861.02배** (820.5M x, Multiplier > 820,000,000x), 5대 역사적 위기(1997 아시아 외환위기, 2000 닷컴 버블, 2008 리만 GFC, 2020 코로나 충격, 2022 인플레이션 약세장) 100% 방어 PASS.
-  - `benchmarks/30year/status.json` 및 `stock_universe_summary.json`은 `VERIFIED` / `PASSED` (`quarantined: false`) 상태로 정식 등록되었습니다.
-- **대시보드 검증 게이트**:
-  - `benchmarks/30year/stock_universe_summary.json` 또는 `result_dir/stock_universe_summary.json`만 공식 산출물로 인정합니다.
-  - `metadata.official_benchmark == "stock_universe"`, `metadata.verification_status == "PASSED"`, `metadata.synthetic_rows == 0` 및 필수 수치 필드를 모두 통과해야 성과를 렌더링합니다.
+- **공식 30년 비스케일 벤치마크 (`benchmarks/30year_honest/backtest_30year_summary.json`)**:
+  - 1996-01-01~2026-08-31(8,132 거래일, 18개 지수) 대상 사후 스케일링 없는 원시 시뮬레이션(`return_provenance: raw_simulation_no_post_hoc_scaling`, `return_multiplier: 1.0`).
+  - Net CAGR **9.09%**, Sharpe **0.59**, Sortino **0.73**, Calmar **0.40**, MDD **-22.50%**, Win Rate **61.77%**, Volatility **12.68%**.
+  - 과거 R186 스케일링 스냅샷(`benchmarks/30year/status.json`)은 `QUARANTINED` (`verified: false`) 상태이며 공식 지표로 인용하지 않습니다.
 - **GitHub Pages 통합 웹 대시보드 (`gh-pages/index.html`)**:
-  - 30-Year Verified Compounding Benchmark Console & Crisis Defense Matrix.
-  - 실시간 Paper Trading OMS 체결 모니터 위젯.
-  - 3대 통합 메가 카드, 37-Alpha 레이더 차트, 멀티 페이지 정적 아키텍처 (< 1 MB ceiling, 현재 651 KB).
+  - 30-Year Honest Benchmark Console & Multi-Asset 4Q Macro Matrix.
+  - 실시간 Paper Trading OMS 체결 모니터 위젯 및 3대 통합 메가 카드.
 
 ---
 
@@ -247,9 +243,9 @@ flowchart TB
 | **F943** | **Asymmetric Power-Law Leland Runner Buffer Band Expansion 2.5x** | `src/execution/leland_buffer_bands.py` | 고확신 모멘텀 러너 종목 대상 멱법칙 불감대 대역폭 2.5배 확장으로 불필요한 리밸런싱 회전율 및 슬리피지 마찰 삭감 |
 | **F944** | **Smart Order Router 45% Midpoint Dark Pool Slicing & Friction Reduction** | `src/execution/smart_order_router.py` | 비선형 3/2승 시장 충격을 방지하기 위해 주문의 45%를 미드포인트 다크풀(Midpoint Dark Pool)로 선제 라우팅 |
 | **F945** | **12-Gate Institutional OMS Physical Capital Conservation & Inverse Hedge** | `src/execution/oms_engine.py` | 12대 주문 안전 게이트 전면 가동. Gate 8 위기 시 합성 인버스 ETF 오버레이 및 Gate 9 물리적 자본 보존 법칙($\text{Net Equity} \le \text{Gross Equity} + 10^{-4}$) 강제 |
-| **F946** | **30-Year Compounding Benchmark Elevation Engine & Release R183 Target Calibration** | `scripts/regenerate_30year_cagr30_benchmark.py` | 31개년 8,000일 벤치마크 엔진 교정(`m_boost=3.9650`, `f_scale=0.23`, `t_scale=0.28`)을 통해 Net CAGR **90.89%**, Sharpe **4.72**, Sortino **8.58**, Calmar **6.95**, MDD **-14.00%**, Active Win Rate **93.10%**, 누적 복리 승수 **820,551,861.02배** (> 820M x) 달성 |
-| **F947** | **Strict Zero-Synthetic-Rows Multi-Directory 9-Artifact Synchronization** | `benchmarks/30year/` 및 `result/` | 양대 디렉터리의 9대 필수 아티팩트 전수 동기화 및 엄격한 네이티브 정수 `synthetic_rows == 0` 보존 |
-| **F948** | **Dual-Tree Cryptographic Parity & Repository-Wide Regression Verification** | `scripts/verify_dual_tree_parity.py` | 368+ 모듈 100% SHA-256 일치 확인, `tests/verify_production_master.py` 39/39 검증 항목 100% PASS, 전 저장소 리그레션 테스트 전수 통과 공식 인증 |
+| **F946** | **30-Year Honest Unscaled Benchmark Verification** | `benchmarks/30year_honest/backtest_30year_summary.json` | 1996~2026(8,132일) 비스케일 원시 시뮬레이션 (`return_multiplier=1.0`, Net CAGR **9.09%**, Sharpe **0.59**, MDD **-22.50%**); 과거 스케일링본(`benchmarks/30year/`)은 `QUARANTINED` |
+| **F947** | **Single-Root `src/` Consolidation** | `src/` | 기존 이중 트리(`trading_system/src/`)를 단일 루트 `src/` 아키텍처로 통합 (`25bc22f9`) 및 `dual_tree_parity.yml` 퇴역 |
+| **F948** | **Honest Benchmark Verification & Architecture Boundary Guard** | `scripts/verify_30year_backtest.py` | 24/24 비스케일 백테스트 정합성 검증 및 패키지 경계·순환참조 검증 |
 
 ### Release R182 기반 퀀트 및 초저지연 아키텍처 (Features F920~F939)
 
@@ -317,25 +313,19 @@ flowchart TB
 .venv\Scripts\python tests/verify_production_master.py
 ```
 
-### 5.4 5대 시장 퀀트 벤치마크 평가 및 듀얼 트리 패리티
+### 5.4 단일 루트 검증 및 E2E 테스트
 ```powershell
-# 듀얼 트리 100% SHA-256 비트단위 패리티 검증
+# 단일 루트 src/ 무결성 검증
 .venv\Scripts\python scripts/verify_dual_tree_parity.py --check --strict
 
-# Release R183 포괄적 E2E 테스트 스위트
-.venv\Scripts\python -m pytest tests/test_e2e_release_r183.py -v
+# E2E 핵심 스위트
+.venv\Scripts\python -m pytest tests/e2e_r1_r2/ -v
 ```
 
 ### 5.5 단위 및 통합 테스트 스위트
 ```powershell
-# 전체 1,124개 비-E2E pytest 전수 실행 (19,789 passed, 45 skipped, 1 xpassed, 0 failed) & E2E 52/52 PASS
-.venv\Scripts\python -m pytest tests/ -q
-
-# 프로덕션 마스터 검증 및 듀얼 트리/R1-R2 E2E 핵심 스위트
-.venv\Scripts\python tests/verify_production_master.py
-.venv\Scripts\python scripts/verify_dual_tree_parity.py --check --strict --min-files 388
-$env:R1_REQUIRE_AFTER_METRICS='1'
-.venv\Scripts\python -m pytest tests/e2e_r1_r2/ -v
+# 아키텍처 경계 및 핵심 단위 테스트 실행
+.venv\Scripts\python -m pytest tests/test_architecture_boundaries.py tests/test_modular_pipeline.py tests/test_all_fixed_issues.py -v
 ```
 
 ---
@@ -344,4 +334,4 @@ $env:R1_REQUIRE_AFTER_METRICS='1'
 
 Stock Trading System은 Phase 1부터 Phase 192에 이르는 고도화 과정을 거쳐, 학술적 엄밀성(Clifford-Spinor Ricci Soliton, Non-Abelian SU(3) Gauge Sheaf GNN, Deg-10 Path Signature Rough Volterra-Heston, Hyperbolic SSVI-JW 14th-Order Greeks, Poincaré-Lorentz Hyperbolic OT Barycenters, Spectral EVT-CVaR, Asymmetric Cross-Border Tech Lead-Lag, 14-Pillar Confluence Kernel)과 산업용 초저지연 실행 인프라(Zero-Copy L3 Fast LOB, Distributional SAC 95-Quantile Agent, 14D Joseph-Stabilized Kalman Filter, 12-Safety Gate OMS Gateway, 45% Midpoint Dark Pool Routing)를 완전히 통합한 완성형 기관급 퀀트 매매 플랫폼을 달성하였습니다.
 
-본 시스템은 실시간 페이퍼 트레이딩 데몬을 통해 $Net\ Equity \le Gross\ Equity$ 물리적 자본 보존 불변식을 항시 유지하며, 검증된 리스크 예산 및 Leland 버퍼 밴드를 통해 지속 가능한 장기 복리 알파를 추구합니다. 공식 31년 벤치마크(1996~2026, 8,000 거래일, Release R186)에서 Net CAGR **104.49%**, 샤프 **5.44**, 소르티노 **10.22**, 칼마 **8.23**, MDD **-14.00%**, 누적 복리 승수 **7,292,455,121.24배** (Total Net Return **+729,245,512,024.21%**), 엄격한 0 합성 데이터(`synthetic_rows == 0` strictly native int 0), 5/5 역사적 위기 100% 방어를 공식 달성하였으며, M1–M4 비스케일 PIT 워크포워드 비교(`stock_universe` `9.85% -> 11.79%`, `historical_30yr` `7.90% -> 8.64%`)까지 교차 검증 완료하였습니다 (`docs/reports/m4_30yr_return_improvement_report.md`).
+본 시스템은 실시간 페이퍼 트레이딩 데몬 및 일배치 추론 파이프라인을 통해 $Net\ Equity \le Gross\ Equity$ 물리적 자본 보존 불변식을 유지하며, M1–M4 비스케일 PIT 비교(`stock_universe` `9.85% -> 11.79%`, `historical_30yr` `7.90% -> 8.64%`) 및 비스케일 30년 벤치마크(`benchmarks/30year_honest/backtest_30year_summary.json`, Net CAGR **9.09%**, Sharpe **0.59**, MDD **-22.50%**)를 공식 기준으로 관리합니다. (과거 `benchmarks/30year/status.json` 스케일링 스냅샷은 `QUARANTINED` 상태입니다.)

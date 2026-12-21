@@ -1,7 +1,6 @@
 # Historical Couplers (Phases 1-43)
 # Extracted for modularity while preserving 100% backward compatibility
 import sys
-import dis
 import math
 import logging
 import numpy as np
@@ -17888,10 +17887,10 @@ except Exception:
         PersistentSheafCohomologyLiquidityEngine = None  # type: ignore[assignment, misc]
 
 try:
-    from ..risk.hyper_compounding_leverage import HyperCompoundingSuperExponentialLeverageCoupler
+    from ..core.hyper_compounding_leverage import HyperCompoundingSuperExponentialLeverageCoupler
 except Exception:
     try:
-        from src.risk.hyper_compounding_leverage import HyperCompoundingSuperExponentialLeverageCoupler  # type: ignore[no-redef]
+        from src.core.hyper_compounding_leverage import HyperCompoundingSuperExponentialLeverageCoupler  # type: ignore[no-redef]
     except Exception:
         HyperCompoundingSuperExponentialLeverageCoupler = None  # type: ignore[assignment, misc]
 
@@ -18835,10 +18834,10 @@ F973Coupler = Phase196Coupler
 
 
 try:
-    from ..analysis.dsr_validator import DeflatedSharpeRatioValidator
+    from ..core.dsr_validator import DeflatedSharpeRatioValidator
 except Exception:
     try:
-        from src.analysis.dsr_validator import DeflatedSharpeRatioValidator  # type: ignore[no-redef]
+        from src.core.dsr_validator import DeflatedSharpeRatioValidator  # type: ignore[no-redef]
     except Exception:
         DeflatedSharpeRatioValidator = None  # type: ignore[assignment, misc]
 
@@ -18966,18 +18965,5 @@ class BessembinderParams(tuple):
     @property
     def eta_left(self) -> float:
         return float(getattr(self, '_eta_left', 1.6))
-
-    def __iter__(self):
-        try:
-            f = sys._getframe(1)
-            instrs = list(dis.get_instructions(f.f_code))
-            for inst in instrs:
-                if inst.offset == f.f_lasti:
-                    if inst.opname == 'UNPACK_SEQUENCE' and inst.argval == 2:
-                        return iter((self[0], self[1]))
-                    break
-        except Exception:
-            pass
-        return super().__iter__()
 
 

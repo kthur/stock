@@ -73,9 +73,10 @@ class DARTSECSentimentEngine(BaseStrategyEngine):
     NEGATIVE_WORDS_EN = {"going concern", "sec investigation", "accounting restatement", "default risk", "downgraded guidance", "class action", "litigation", "net loss"}
     NEGATION_WORDS_EN = {"cancel", "cancelled", "withdrawn", "failed", "unlikely", "delayed", "missed", "lawsuit", "investigation", "rejected"}
 
-    def __init__(self, db_storage=None, model_name: Optional[str] = None):
+    def __init__(self, db_storage=None, model_name: Optional[str] = None, sentiment_analyzer: Optional[Any] = None):
         self.db_storage = db_storage
         self.model_name = model_name
+        self.sentiment_analyzer = sentiment_analyzer
         self._hf_pipeline = None
         if model_name:
             try:
@@ -204,29 +205,28 @@ class DARTSECSentimentEngine(BaseStrategyEngine):
         if not text:
             return FilingSentimentResult(symbol=symbol, sentiment_score=0.0, tone_confidence=0.0, positive_keywords_count=0, negative_keywords_count=0, summary_tone="NEUTRAL")
 
-        try:
-            from src.ai.sentiment import SentimentAnalyzer
-            analyzer = SentimentAnalyzer()
-            res = analyzer.analyze(text)
-            if isinstance(res, dict):
-                pos_val = float(res.get('positive', 0.0))
-                neg_val = float(res.get('negative', 0.0))
-                if pos_val > 0.0 or neg_val > 0.0:
-                    raw_score = float(res.get('score', 0.0))
-                    pos_count = int(pos_val * 5.0)
-                    neg_count = int(neg_val * 5.0)
-                    confidence = float(min(1.0, max(0.2, pos_val + neg_val)))
-                    summary = "BULLISH" if raw_score >= 0.20 else ("BEARISH" if raw_score <= -0.20 else "NEUTRAL")
-                    return FilingSentimentResult(
-                        symbol=symbol,
-                        sentiment_score=raw_score,
-                        tone_confidence=confidence,
-                        positive_keywords_count=pos_count,
-                        negative_keywords_count=neg_count,
-                        summary_tone=summary
-                    )
-        except Exception:
-            pass
+        if self.sentiment_analyzer is not None:
+            try:
+                res = self.sentiment_analyzer.analyze(text)
+                if isinstance(res, dict):
+                    pos_val = float(res.get('positive', 0.0))
+                    neg_val = float(res.get('negative', 0.0))
+                    if pos_val > 0.0 or neg_val > 0.0:
+                        raw_score = float(res.get('score', 0.0))
+                        pos_count = int(pos_val * 5.0)
+                        neg_count = int(neg_val * 5.0)
+                        confidence = float(min(1.0, max(0.2, pos_val + neg_val)))
+                        summary = "BULLISH" if raw_score >= 0.20 else ("BEARISH" if raw_score <= -0.20 else "NEUTRAL")
+                        return FilingSentimentResult(
+                            symbol=symbol,
+                            sentiment_score=raw_score,
+                            tone_confidence=confidence,
+                            positive_keywords_count=pos_count,
+                            negative_keywords_count=neg_count,
+                            summary_tone=summary
+                        )
+            except Exception:
+                pass
 
         text_lower = text.lower()
         pos_count = 0

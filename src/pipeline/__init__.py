@@ -31,6 +31,7 @@ try:
         get_target_markets_to_save,
         format_prediction_line,
     )
+    from src.pipeline.system_factory import SystemFactory
 except ImportError:
     from src.pipeline.stages import PipelineContext, BaseStage, DataStage, TrainingStage, InferenceStage, EnsembleStage, ReportingStage
     from src.pipeline.data_fetcher import PipelineDataFetcher
@@ -56,6 +57,7 @@ except ImportError:
         get_target_markets_to_save,
         format_prediction_line,
     )
+    from src.pipeline.system_factory import SystemFactory
 
 
 __all__ = [
@@ -84,4 +86,5 @@ __all__ = [
     "slice_top_dataframe",
     "get_target_markets_to_save",
     "format_prediction_line",
+    "SystemFactory",
 ]

@@ -1608,10 +1608,4 @@ ImpulseFlowMatrix = TemporalAttentionMatrix
 # ---------------------------------------------------------------------------
 # sys.modules Registration for Dual-Tree Import Consistency
 # ---------------------------------------------------------------------------
-_MODULE_NAME_PRIMARY = "src.risk.quantum_annealing_portfolio_optimizer"
-_MODULE_NAME_MIRROR = "src.risk.quantum_annealing_portfolio_optimizer"
 
-if _MODULE_NAME_PRIMARY not in sys.modules:
-    sys.modules[_MODULE_NAME_PRIMARY] = sys.modules[__name__]
-if _MODULE_NAME_MIRROR not in sys.modules:
-    sys.modules[_MODULE_NAME_MIRROR] = sys.modules[__name__]

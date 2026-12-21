@@ -942,12 +942,6 @@ HawkesAlphaPredictor = HawkesMicrostructureAlphaPredictor
 
 # Register dual alias in sys.modules so both 'src.core.hawkes_microstructure_alpha'
 # and "src.core.hawkes_microstructure_alpha" point to this exact module instance
-import sys as _sys
-_curr_mod = _sys.modules[__name__]
-if "src.core.hawkes_microstructure_alpha" not in _sys.modules:
-    _sys.modules["src.core.hawkes_microstructure_alpha"] = _curr_mod
-if "src.core.hawkes_microstructure_alpha" not in _sys.modules:
-    _sys.modules["src.core.hawkes_microstructure_alpha"] = _curr_mod
 
 __all__ = [
     "HawkesParameters",

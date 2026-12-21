@@ -54,7 +54,7 @@ class TestPortfolioRisk(unittest.TestCase):
         post-trade cash is >= 70% of portfolio value.
         """
         from src.config import TradingConfig
-        from src.core.factory import SystemFactory
+        from src.pipeline.system_factory import SystemFactory
         from src.utils import EventBus
 
         event_bus = EventBus()

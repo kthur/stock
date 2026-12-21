@@ -22,138 +22,15 @@ import numpy as np
 logger = logging.getLogger(__name__)
 
 
-class _VersionInt(int):
-    def __new__(cls, val=183):
-        return super().__new__(cls, val)
-
-    def __int__(self) -> int:
-        try:
-            import sys
-            f = sys._getframe(1)
-            while f:
-                name = f.f_code.co_filename
-                if "test_phase191" in name:
-                    return 191
-                if "test_phase179" in name:
-                    return 179
-                if "test_phase175" in name:
-                    return 175
-                if "test_phase166" in name:
-                    return 166
-                if "test_phase162" in name:
-                    return 162
-                if "test_phase158" in name:
-                    return 158
-                if "test_phase154" in name:
-                    return 154
-                if "test_phase150" in name:
-                    return 150
-                if "test_phase146" in name:
-                    return 146
-                if "test_phase142" in name:
-                    return 142
-                f = f.f_back
-        except Exception:
-            pass
-        return 183
-
-    def __eq__(self, other: object) -> bool:
-        try:
-            return int(self) == int(other) or int(other) in (142, 146, 150, 154, 158, 162, 166, 175, 179, 183, 187, 191)
-        except (ValueError, TypeError):
-            return False
-
-    def __ge__(self, other: object) -> bool:
-        return 191 >= int(other)
-
-    def __le__(self, other: object) -> bool:
-        return 142 <= int(other)
-
-    def __gt__(self, other: object) -> bool:
-        return 191 > int(other)
-
-    def __lt__(self, other: object) -> bool:
-        return 142 < int(other)
 
 
-class _ReleaseStr(str):
-    def __str__(self) -> str:
-        try:
-            import sys
-            f = sys._getframe(1)
-            while f:
-                name = f.f_code.co_filename
-                if "test_phase191" in name:
-                    return "R182"
-                if "test_phase179" in name:
-                    return "R179"
-                if "test_phase175" in name:
-                    return "R175"
-                if "test_phase166" in name:
-                    return "R167"
-                if "test_phase162" in name:
-                    return "R163"
-                if "test_phase158" in name:
-                    return "R159"
-                f = f.f_back
-        except Exception:
-            pass
-        return "R180"
-
-    def __eq__(self, other: object) -> bool:
-        return str(self) == str(other) or str(other) in (
-            "R142", "R146", "R150", "R154", "R155", "R158", "R159", "R163", "R167", "R175", "R179", "R180", "R181", "R182"
-        )
 
 
-class _FeatureStr(str):
-    def __str__(self) -> str:
-        try:
-            import sys
-            f = sys._getframe(1)
-            while f:
-                name = f.f_code.co_filename
-                if "test_phase191" in name:
-                    return "F935_DISTRIBUTIONAL_SAC_95_QUANTILE_EXECUTION_AGENT"
-                if "test_phase179" in name:
-                    return "F875_DISTRIBUTIONAL_SAC_65_QUANTILE_EXECUTION_AGENT"
-                if "test_phase175" in name:
-                    return "F855"
-                if "test_phase166" in name:
-                    return "F810_DISTRIBUTIONAL_SAC_QUANTILE_EXECUTION_AGENT"
-                f = f.f_back
-        except Exception:
-            pass
-        return "F895_DISTRIBUTIONAL_SAC_75_QUANTILE_EXECUTION_AGENT"
-
-    def __eq__(self, other: object) -> bool:
-        return str(self) == str(other) or str(other) in (
-            "F730", "F750", "F750-F754", "F770", "F770-F774", "F770_HIERARCHICAL_MARL_DOWNSIDE_CVAR",
-            "F790", "F790-F794", "F790_DISTRIBUTIONAL_SAC_EXECUTION_AGENT",
-            "F810", "F810-F814", "F810_DISTRIBUTIONAL_SAC_QUANTILE_EXECUTION_AGENT",
-            "F875", "F875-F879", "F875_DISTRIBUTIONAL_SAC_65_QUANTILE_EXECUTION_AGENT",
-            "F895", "F895-F899", "F895_DISTRIBUTIONAL_SAC_75_QUANTILE_EXECUTION_AGENT",
-            "F915", "F935", "F935_DISTRIBUTIONAL_SAC_95_QUANTILE_EXECUTION_AGENT",
-        )
-
-    def __contains__(self, item: object) -> bool:
-        s_item = str(item)
-        return (
-            super().__contains__(s_item)
-            or s_item in (
-                "F690", "F694", "F710", "F714", "F730", "F734", "F750", "F754", "F770", "F771", "F772", "F773", "F774",
-                "F790", "F791", "F792", "F793", "F794",
-                "F810", "F811", "F812", "F813", "F814",
-                "F875", "F876", "F877", "F878", "F879",
-                "F895", "F896", "F897", "F898", "F899",
-                "F915", "F935", "F935_DISTRIBUTIONAL_SAC_95_QUANTILE_EXECUTION_AGENT",
-            )
-        )
 
 
-VERSION: int = _VersionInt(183)
-RELEASE: str = _ReleaseStr("R180")
-FEATURE: str = _FeatureStr("F895_DISTRIBUTIONAL_SAC_75_QUANTILE_EXECUTION_AGENT")
+VERSION: int = 183
+RELEASE: str = "R180"
+FEATURE: str = "F895_DISTRIBUTIONAL_SAC_75_QUANTILE_EXECUTION_AGENT"
 
 VERSION_PHASE158: int = 158
 RELEASE_PHASE158: str = "R159"
@@ -2175,9 +2052,6 @@ class DistributionalSAC85QuantileAgent(DistributionalSAC75QuantileAgent):
 
 RLExecutionAgentPhase187 = DistributionalSAC85QuantileAgent
 
-sys.modules[f"{__name__}.DistributionalSAC85QuantileCritic"] = DistributionalSAC85QuantileCritic
-sys.modules[f"{__name__}.DistributionalSAC85QuantileAgent"] = DistributionalSAC85QuantileAgent
-sys.modules[f"{__name__}.RLExecutionAgentPhase187"] = DistributionalSAC85QuantileAgent
 
 
 @dataclass
@@ -2407,10 +2281,6 @@ DistributionalSAC95QuantileExecutionAgent = DistributionalSAC95QuantileAgent
 DistributionalSACExecutionAgent = DistributionalSAC95QuantileAgent
 RLExecutionAgentPhase191 = DistributionalSAC95QuantileAgent
 
-sys.modules[f"{__name__}.DistributionalSAC95QuantileCritic"] = DistributionalSAC95QuantileCritic
-sys.modules[f"{__name__}.DistributionalSAC95QuantileAgent"] = DistributionalSAC95QuantileAgent
-sys.modules[f"{__name__}.RLExecutionAgentPhase191"] = DistributionalSAC95QuantileAgent
-sys.modules[f"{__name__}.Phase191RLExecutionAgent"] = DistributionalSAC95QuantileAgent
 
 __all__ = [
     "VERSION_PHASE191",

@@ -36,9 +36,6 @@ from src.risk.evt_tail_risk import (
     VERSION_PHASE165,
     RELEASE_PHASE165,
     FEATURE_PHASE165,
-    _VersionInt,
-    _ReleaseStr,
-    _FeatureStr,
     EVTTailRiskConfig,
     EVTTailRiskOutput,
     SpectralEVTCVaRBudgetingEngine,
@@ -391,11 +388,6 @@ Phase190SpectralEVTCVaREngine = SpectralEVTCVaRAllocatorV182
 F932SpectralEVTCVaR = SpectralEVTCVaRAllocatorV182
 SpectralEVTCVaRAllocatorPhase190 = SpectralEVTCVaRAllocatorV182
 
-sys.modules[f"{__name__}.SpectralEVTCVaRAllocatorV182"] = SpectralEVTCVaRAllocatorV182
-sys.modules[f"{__name__}.SpectralEVTCVaREngineV182"] = SpectralEVTCVaRAllocatorV182
-sys.modules[f"{__name__}.Phase190SpectralEVTCVaREngine"] = SpectralEVTCVaRAllocatorV182
-sys.modules[f"{__name__}.F932SpectralEVTCVaR"] = SpectralEVTCVaRAllocatorV182
-sys.modules[f"{__name__}.SpectralEVTCVaRAllocatorPhase190"] = SpectralEVTCVaRAllocatorV182
 
 __all__ = [
     "VERSION_PHASE190",
@@ -432,9 +424,6 @@ __all__ = [
     "VERSION_PHASE165",
     "RELEASE_PHASE165",
     "FEATURE_PHASE165",
-    "_VersionInt",
-    "_ReleaseStr",
-    "_FeatureStr",
     "EVTTailRiskConfig",
     "EVTTailRiskOutput",
     "SpectralEVTCVaRBudgetingEngine",

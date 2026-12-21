@@ -20,6 +20,7 @@ from typing import Any, Dict, List, Optional, Callable, Union
 import numpy as np
 import pandas as pd
 
+from src.core.strategy_catalog import get_strategy_score_columns
 from src.pipeline.prediction_reporter import save_strategy_predictions_report
 
 logger = logging.getLogger(__name__)
@@ -111,53 +112,8 @@ class AlphaStrategyExecutor:
     Ensures thread safety, exception isolation, clean logging, and structured reporting.
     """
 
-    # Declarative registry mapping all 37 strategies to their canonical score columns
-    STRATEGY_SCORE_COLUMNS: Dict[str, str] = {
-        'regression': 'reg_score',
-        'surge': 'surge_score',
-        'lead_lag': 'lead_lag_score',
-        'vcp_rule': 'vcp_score',
-        'vcp_ml': 'vcp_ml_score',
-        'lstm': 'lstm_score',
-        'stat_arb': 'stat_arb_score',
-        'sector_rotation': 'sector_score',
-        'rim_valuation': 'rim_score',
-        'event_driven': 'event_score',
-        'mq_factor': 'mq_score',
-        'iv_skew': 'iv_skew_score',
-        'order_flow': 'order_flow_score',
-        'short_term_reversal': 'reversal_score',
-        'arm_factor': 'arm_score',
-        'card_factor': 'card_score',
-        'latr_factor': 'latr_score',
-        'inst_foreign_sector': 'inst_foreign_sector_score',
-        'supply_chain': 'supply_chain_score',
-        'sentiment': 'sentiment_score',
-        'factor_neutralized': 'factor_neutralized_score',
-        'vol_target': 'vol_target_score',
-        'microstructure': 'microstructure_score',
-        'accruals_quality': 'accruals_quality_score',
-        'short_squeeze': 'short_squeeze_score',
-        'valueup_catalyst': 'valueup_catalyst_score',
-        'trend_efficiency': 'trend_efficiency_score',
-        'gamma_squeeze': 'gamma_squeeze_score',
-        'insider_buying': 'insider_buying_score',
-        'darkpool': 'darkpool_score',
-        'earnings_tone_drift': 'earnings_tone_drift_score',
-        'cross_asset_spillover': 'cross_asset_spillover_score',
-        'supply_chain_gnn': 'supply_chain_gnn_score',
-        'range_expansion_breakout': 'range_expansion_score',
-        'dual_correction': 'dual_correction_score',
-        'index_rebalance': 'index_rebalance_score',
-        'overnight_gap_reversal': 'overnight_gap_score',
-        'cross_market_micro_momentum': 'cross_market_micro_mom_score',
-        'stealth_accumulation': 'stealth_accumulation_score',
-        'vpin_toxicity': 'vpin_toxicity_score',
-        'macro_stress_spillover': 'macro_stress_spillover_score',
-        'sue_sur_decay': 'sue_sur_decay_score',
-        'sentiment_divergence': 'sentiment_divergence_score',
-        'fcf_velocity': 'fcf_velocity_score',
-    }
+    # Declarative registry derived from canonical StrategyCatalog (SSOT)
+    STRATEGY_SCORE_COLUMNS: Dict[str, str] = get_strategy_score_columns()
 
     def __init__(self, specs: Optional[List[StrategySpec]] = None):
         self.specs: List[StrategySpec] = specs if specs is not None else self._build_default_strategy_specs()

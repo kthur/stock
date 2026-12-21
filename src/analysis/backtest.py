@@ -12,20 +12,9 @@ import numpy as np
 import pandas as pd
 
 from .ml_engine import MLEngine
+from src.data_layer.types import PriceBar
 
 logger = logging.getLogger(__name__)
-
-
-@dataclass(slots=True)
-class PriceBar:
-    """가격 바 (OHLCV)"""
-
-    timestamp: datetime
-    open: float
-    high: float
-    low: float
-    close: float
-    volume: int
 
 
 @dataclass(slots=True)

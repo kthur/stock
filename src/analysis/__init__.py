@@ -21,7 +21,6 @@ try:
     )
     from src.analysis.coverage_analyzer import StrategyCoverageAnalyzer
     from src.analysis.regime_detector import MarketRegimeDetector
-    from src.risk.portfolio_optimizer import PortfolioOptimizer
     from src.analysis.walk_forward_validation_framework import (
         WalkForwardValidationFramework,
         WalkForwardMode,
@@ -47,7 +46,6 @@ except ImportError:
     )
     from src.analysis.coverage_analyzer import StrategyCoverageAnalyzer
     from src.analysis.regime_detector import MarketRegimeDetector
-    from src.risk.portfolio_optimizer import PortfolioOptimizer
     from src.analysis.walk_forward_validation_framework import (
         WalkForwardValidationFramework,
         WalkForwardMode,
@@ -68,7 +66,6 @@ __all__ = [
     "PriceBar",
     "RelativeStrengthAnalyzer",
     "StyleRotator",
-    "PortfolioOptimizer",
     "shrink_covariance_matrix",
     "calculate_hrp_weights",
     "calculate_risk_parity_weights",

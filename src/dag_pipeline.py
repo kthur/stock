@@ -1,12 +1,7 @@
 """
 d:\\Finance\\code\\stock\\src\\dag_pipeline.py
-DAG Modular Pipeline Orchestrator & Task Execution Engine for Stock Trading System.
-
-MANDATORY INTEGRITY WARNING:
-DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results,
-create dummy/facade implementations, or circumvent the intended task. A Forensic
-Auditor will independently verify your work. Integrity violations WILL be detected
-and your work WILL be rejected.
+Checkpointed DAG Task Runner (experimental/alternative task graph runner).
+Canonical daily production batch pipeline remains `src/run_pipeline.py`.
 """
 
 import argparse

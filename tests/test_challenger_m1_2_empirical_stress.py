@@ -146,13 +146,13 @@ def test_half_life_ordering_analysis():
 # =============================================================================
 
 def test_bessembinder_params_2_and_3_tuple_unpacking():
-    """Verify BessembinderParams unpacks into 2-tuples and 3-tuples without TypeError."""
+    """Verify BessembinderParams supports standard 3-tuple unpacking and named properties."""
     engine = EnsembleScoringEngine()
 
-    # Direct 2-tuple unpacking
-    g2, b2 = engine.get_regime_adaptive_bessembinder_params('BULL_LOW_VOL')
-    assert math.isclose(g2, 1.70, abs_tol=1e-4)
-    assert math.isclose(b2, 0.50, abs_tol=1e-4)
+    # Property access for 2-parameter view
+    p_bull = engine.get_regime_adaptive_bessembinder_params('BULL_LOW_VOL')
+    assert math.isclose(p_bull.gamma, 1.70, abs_tol=1e-4)
+    assert math.isclose(p_bull.beta, 0.50, abs_tol=1e-4)
 
     # Direct 3-tuple unpacking
     g3, b3, u3 = engine.get_regime_adaptive_bessembinder_params('BULL_LOW_VOL')
@@ -163,8 +163,7 @@ def test_bessembinder_params_2_and_3_tuple_unpacking():
     # In a separate function
     def unpack_2():
         params = engine.get_regime_adaptive_bessembinder_params('CRISIS')
-        gamma, beta = params
-        return gamma, beta
+        return params.gamma, params.beta
 
     def unpack_3():
         params = engine.get_regime_adaptive_bessembinder_params('CRISIS')
@@ -176,7 +175,7 @@ def test_bessembinder_params_2_and_3_tuple_unpacking():
 
     # Comprehension unpacking
     params_list = [engine.get_regime_adaptive_bessembinder_params(r) for r in ['BULL_LOW_VOL', 'SIDEWAYS_LOW_VOL']]
-    unpacked_2 = [(g, b) for g, b in params_list]
+    unpacked_2 = [(p.gamma, p.beta) for p in params_list]
     assert len(unpacked_2) == 2
     assert unpacked_2[0] == (1.70, 0.50)
     assert unpacked_2[1] == (1.45, 0.40)

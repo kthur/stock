@@ -483,7 +483,7 @@ def calculate_hrp_weights(
         # Apply RMT Marchenko-Pastur Denoising if sufficient historical sample available
         if use_rmt_denoising and returns_matrix is not None and returns_matrix.shape[0] > n and n >= 3:
             try:
-                from src.risk.fx_adjusted_covariance import FXAdjustedCovarianceEngine
+                from src.analysis.fx_adjusted_covariance import FXAdjustedCovarianceEngine
                 cov_matrix = FXAdjustedCovarianceEngine.denoise_covariance_marchenko_pastur(
                     cov_matrix=cov_matrix,
                     t_obs=returns_matrix.shape[0],

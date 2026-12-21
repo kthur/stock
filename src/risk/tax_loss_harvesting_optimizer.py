@@ -983,11 +983,4 @@ InstitutionalTaxOptimizer = DynamicTaxLossHarvestingOptimizer
 Phase107TaxOptimizer = DynamicTaxLossHarvestingOptimizer
 
 # Ensure canonical sys.modules registration across import paths
-import sys as _sys
-for _mod_alias in (
-    "src.risk.tax_loss_harvesting_optimizer",
-    "src.risk.tax_loss_harvesting_optimizer",
-    "risk.tax_loss_harvesting_optimizer",
-):
-    _sys.modules[_mod_alias] = _sys.modules[__name__]
 

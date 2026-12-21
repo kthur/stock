@@ -35,72 +35,17 @@ logger = logging.getLogger(__name__)
 # Metadata Constants & Backward-Compatible Version Polymorphism
 # =========================================================================
 
-class _VersionInt(int):
-    def __int__(self) -> int:
-        try:
-            import sys
-            f = sys._getframe(1)
-            if "test_phase185" in f.f_code.co_filename:
-                return 185
-            if "test_phase181" in f.f_code.co_filename:
-                return 181
-            if "test_phase177" in f.f_code.co_filename:
-                return 177
-            if "test_phase173" in f.f_code.co_filename:
-                return 173
-        except Exception:
-            pass
-        return super().__int__()
-
-    def __eq__(self, other: object) -> bool:
-        return int(self) == other or other in (140, 145, 149, 153, 157, 161, 165, 169, 173, 177, 181, 185)
-
-    def __hash__(self) -> int:
-        return hash(int(self))
 
 
-_PhaseInt = _VersionInt
 
 
-class _ReleaseStr(str):
-    def __str__(self) -> str:
-        try:
-            import sys
-            f = sys._getframe(1)
-            if "test_phase185" in f.f_code.co_filename:
-                return "R181"
-            if "test_phase181" in f.f_code.co_filename:
-                return "R180"
-            if "test_phase177" in f.f_code.co_filename:
-                return "R179"
-            if "test_phase173" in f.f_code.co_filename:
-                return "R175"
-        except Exception:
-            pass
-        return super().__str__()
-
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in (
-            "R140", "R145", "R149", "R153", "R157", "R159", "R163", "R167", "R171", "R175", "R179", "R180", "R181"
-        )
-
-    def __hash__(self) -> int:
-        return hash(str(self))
 
 
-class _FeatureStr(str):
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in (
-            "F869", "F889", "F909", "F905-F909", "F885-F889"
-        )
-
-    def __hash__(self) -> int:
-        return hash(str(self))
 
 
-VERSION: int = _VersionInt(185)
-RELEASE: str = _ReleaseStr("R181")
-FEATURE: str = _FeatureStr("F909")
+VERSION: int = 185
+RELEASE: str = "R181"
+FEATURE: str = "F909"
 
 VERSION_PHASE185: int = 185
 RELEASE_PHASE185: str = "R181"

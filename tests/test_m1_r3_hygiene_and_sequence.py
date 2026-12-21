@@ -274,8 +274,12 @@ class TestF2SignalHygiene:
             assert cov_map["stat_arb"]["coverage_pct"] == pytest.approx(25.0)
 
     def test_run_pipeline_f1_f2_configuration_flags(self):
-        """Verify run_pipeline.py sets fallback_on_error=False, days=240, and no 0.50 sparse backfill."""
-        rp_src = Path("src/run_pipeline.py").read_text(encoding="utf-8")
+        """Verify pipeline stage sets fallback_on_error=False, days=240, and no 0.50 sparse backfill."""
+        rp_parts = [Path("src/run_pipeline.py").read_text(encoding="utf-8")]
+        ers_path = Path("src/pipeline/ensemble_risk_stage.py")
+        if ers_path.exists():
+            rp_parts.append(ers_path.read_text(encoding="utf-8"))
+        rp_src = "\n".join(rp_parts)
         assert "_strat_executor.execute_all(_strat_ctx, fallback_on_error=False)" in rp_src
         assert "days=240" in rp_src
         # No 0.50 fallback in lines around sparse strategy alignment
@@ -578,9 +582,14 @@ class TestM1Iteration2Remediation:
         assert len(res_v6) == 2
         assert np.all(np.isfinite(res_v6["ll_score"].values))
 
-        # Verify run_pipeline.py removed synthetic VCP 50.0 loop, calls fallback_on_error=False,
+        # Verify run_pipeline + pipeline stages removed synthetic VCP 50.0 loop, calls fallback_on_error=False,
         # and filters NaNs before lead_lag_predictions*.txt output
-        rp_src = Path("src/run_pipeline.py").read_text(encoding="utf-8")
+        rp_parts = [Path("src/run_pipeline.py").read_text(encoding="utf-8")]
+        for _sub in ("ensemble_risk_stage.py", "core_predictions_writer.py"):
+            _p = Path("src/pipeline") / _sub
+            if _p.exists():
+                rp_parts.append(_p.read_text(encoding="utf-8"))
+        rp_src = "\n".join(rp_parts)
         assert "_vcp_seen" not in rp_src
         assert "fallback_on_error=False" in rp_src
         ll_block = re.search(r"# 10d\. Run lead-lag inference.*?# 10e\. Run Statistical Arbitrage", rp_src, re.S)

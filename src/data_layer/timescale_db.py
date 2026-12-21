@@ -18,6 +18,53 @@ import numpy as np
 logger = logging.getLogger(__name__)
 
 
+def _evaluate_lob_snapshot_metrics(
+    bids: List[Dict[str, float]],
+    asks: List[Dict[str, float]],
+    decay_lambda: float = 0.5,
+) -> Dict[str, float]:
+    """Compute micro-price, multi-depth OBI, and spread without core layer dependency."""
+    if not bids or not asks:
+        return {"obi": 0.0, "obi_1": 0.0, "obi_5": 0.0, "obi_10": 0.0, "micro_price": 0.0, "spread": 0.0}
+    sorted_bids = sorted(bids, key=lambda x: float(x.get("price", 0.0) or 0.0), reverse=True)
+    sorted_asks = sorted(asks, key=lambda x: float(x.get("price", 0.0) or 0.0))
+    p_b1 = float(sorted_bids[0].get("price", 0.0) or 0.0)
+    v_b1 = max(0.0, float(sorted_bids[0].get("volume", 0.0) or 0.0))
+    p_a1 = float(sorted_asks[0].get("price", 0.0) or 0.0)
+    v_a1 = max(0.0, float(sorted_asks[0].get("volume", 0.0) or 0.0))
+    tot_v = v_b1 + v_a1
+    micro = (v_a1 * p_b1 + v_b1 * p_a1) / tot_v if (tot_v > 0 and math.isfinite(tot_v)) else 0.5 * (p_b1 + p_a1)
+    if not math.isfinite(micro):
+        micro = 0.0
+
+    def _obi_k(k: int) -> float:
+        n_levels = min(len(sorted_bids), len(sorted_asks), k)
+        if n_levels == 0:
+            return 0.0
+        num = 0.0
+        den = 0.0
+        for i in range(n_levels):
+            w = math.exp(-decay_lambda * i)
+            vb = max(0.0, float(sorted_bids[i].get("volume", 0.0) or 0.0))
+            va = max(0.0, float(sorted_asks[i].get("volume", 0.0) or 0.0))
+            num += w * (vb - va)
+            den += w * (vb + va)
+        return max(-1.0, min(1.0, num / den)) if den > 0 else 0.0
+
+    obi_1 = _obi_k(1)
+    obi_5 = _obi_k(5)
+    obi_10 = _obi_k(min(10, max(len(sorted_bids), len(sorted_asks))))
+    spread = max(0.0, p_a1 - p_b1)
+    return {
+        "obi": round(obi_10, 4),
+        "obi_1": round(obi_1, 4),
+        "obi_5": round(obi_5, 4),
+        "obi_10": round(obi_10, 4),
+        "micro_price": round(micro, 4),
+        "spread": round(spread, 4),
+    }
+
+
 class TimescaleDBConnector:
     """
     Enterprise Time-Series & Real-Time Level 2/3 Tick/LOB Store Connector.
@@ -226,9 +273,6 @@ class TimescaleDBConnector:
                     micro_price, obi_1, obi_5, obi_10, spread_bps
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """
-            from src.core.lob_obi import LimitOrderBookCalculator
-            lob_calc = LimitOrderBookCalculator(depth_levels=10)
-
             rows = []
             for s in snapshot_records:
                 if not isinstance(s, dict):
@@ -240,7 +284,7 @@ class TimescaleDBConnector:
 
                 bids = s.get("bids", [])
                 asks = s.get("asks", [])
-                eval_res = lob_calc.evaluate_lob_snapshot({"bids": bids, "asks": asks})
+                eval_res = _evaluate_lob_snapshot_metrics(bids, asks)
 
                 # Extract price/volume arrays
                 b_prices = [b.get("price", 0.0) for b in bids[:10]]

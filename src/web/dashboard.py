@@ -801,16 +801,11 @@ def run_scoring_in_background():
     global _scoring_status
     _scoring_status = "Scoring Running (Fetching prices & calculating scores)..."
     try:
-        from src.scripts.post_market_scoring import main as run_scoring_main
-        import sys
-        orig_argv = sys.argv
-        sys.argv = ['post_market_scoring.py']
-        try:
-            run_scoring_main()
-            _scoring_status = "Scoring Finished successfully."
-        finally:
-            sys.argv = orig_argv
+        from src.pipeline.post_market_scoring import run_post_market_scoring
+        run_post_market_scoring()
+        _scoring_status = "Scoring Finished successfully."
     except Exception as e:
+        logger.exception("Post-market scoring failed in background thread")
         _scoring_status = f"Scoring Failed: {str(e)}"
 
 @app.callback(

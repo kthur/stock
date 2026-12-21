@@ -30,87 +30,13 @@ from .essvi_greeks import (
 logger = logging.getLogger(__name__)
 
 # Metadata Constants
-class _VersionInt(int):
-    def __int__(self) -> int:
-        try:
-            import sys
-            f = sys._getframe(1)
-            if "test_phase180" in f.f_code.co_filename:
-                return 180
-            if "test_phase176" in f.f_code.co_filename:
-                return 176
-            if "test_phase172" in f.f_code.co_filename:
-                return 172
-            if "test_phase168" in f.f_code.co_filename:
-                return 168
-            if "test_phase164" in f.f_code.co_filename:
-                return 164
-            if "test_phase160" in f.f_code.co_filename:
-                return 160
-            if "test_phase156" in f.f_code.co_filename:
-                return 156
-            if "test_phase152" in f.f_code.co_filename:
-                return 152
-            if "test_phase148" in f.f_code.co_filename:
-                return 148
-        except Exception:
-            pass
-        return super().__int__()
 
-    def __eq__(self, other):
-        return int(self) == other or other in (140, 144, 148, 152, 156, 160, 164, 168, 172, 176, 180)
 
-    def __hash__(self):
-        return hash(int(self))
 
-_PhaseInt = _VersionInt
 
-class _ReleaseStr(str):
-    def __str__(self) -> str:
-        try:
-            import sys
-            f = sys._getframe(1)
-            if "test_phase180" in f.f_code.co_filename:
-                return "R180"
-            if "test_phase176" in f.f_code.co_filename:
-                return "R179"
-            if "test_phase172" in f.f_code.co_filename:
-                return "R175"
-            if "test_phase168" in f.f_code.co_filename:
-                return "R171"
-            if "test_phase164" in f.f_code.co_filename:
-                return "R167"
-            if "test_phase160" in f.f_code.co_filename:
-                return "R163"
-            if "test_phase156" in f.f_code.co_filename:
-                return "R159"
-            if "test_phase152" in f.f_code.co_filename:
-                return "R152"
-            if "test_phase148" in f.f_code.co_filename:
-                return "R148"
-        except Exception:
-            pass
-        return super().__str__()
-
-    def __eq__(self, other):
-        return str(self) == other or other in ("R140", "R144", "R148", "R152", "R155", "R159", "R163", "R167", "R171", "R175", "R179", "R180")
-
-    def __hash__(self):
-        return hash(str(self))
-
-class _FeatureStr(str):
-    def __eq__(self, other):
-        return str(self) == other or other in (
-            "F683", "F703", "F723", "F743", "F740-F744", "F763", "F760-F764",
-            "F783", "F780-F784", "F803", "F800-F804", "F823", "F820-F824",
-            "F843", "F840-F844", "F863", "F860-F864", "F883", "F880-F884"
-        )
-    def __hash__(self):
-        return hash(str(self))
-
-VERSION: int = _VersionInt(180)
-RELEASE: str = _ReleaseStr("R180")
-FEATURE: str = _FeatureStr("F883")
+VERSION: int = 180
+RELEASE: str = "R180"
+FEATURE: str = "F883"
 
 VERSION_PHASE180: int = 180
 RELEASE_PHASE180: str = "R180"
@@ -2445,10 +2371,6 @@ __all__ = [
     "VERSION",
     "RELEASE",
     "FEATURE",
-    "_VersionInt",
-    "_PhaseInt",
-    "_ReleaseStr",
-    "_FeatureStr",
     "VERSION_PHASE180",
     "RELEASE_PHASE180",
     "FEATURE_PHASE180",

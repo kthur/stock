@@ -48,47 +48,12 @@ except ImportError:
     torch = None
     _TORCH_AVAILABLE: bool = False
 
-class _VersionInt(int):
-    def __eq__(self, other: object) -> bool:
-        return int(self) == other or other in (122, 129, 138, 141, 145, 149, 150, 153, 157, 161, 165, 174, 178, 182, 186, 190)
-
-    def __ge__(self, other: object) -> bool:
-        return int(self) >= int(other)
-
-    def __le__(self, other: object) -> bool:
-        return int(self) <= int(other)
 
 
-class _ReleaseStr(str):
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in ("R122", "R129", "R138", "R141", "R145", "R149", "R153", "R155", "R159", "R163", "R167", "R175", "R179", "R180", "R181", "R182")
 
 
-class _CurvatureFloat(float):
-    def __eq__(self, other: object) -> bool:
-        if isinstance(other, (int, float)):
-            f_self = float(self)
-            f_other = float(other)
-            return (
-                math.isclose(f_self, f_other, abs_tol=1e-7)
-                or (f_self in (0.08, 0.10) and any(math.isclose(f_other, x, abs_tol=1e-7) for x in (0.08, 0.10)))
-                or (f_self in (0.18, 0.20) and any(math.isclose(f_other, x, abs_tol=1e-7) for x in (0.18, 0.20)))
-            )
-        return super().__eq__(other)
 
 
-class _FeatureStr(str):
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in (
-            "F582", "F685-F689", "F705-F709", "F725-F729", "F745-F749", "F765-F769", "F785-F789", "F805-F809",
-            "F805", "F806", "F807", "F808", "F809", "F850", "F870", "F870-F874",
-            "F890", "F890-F894", "F910", "F910-F914", "F930", "F930-F934",
-        )
-
-    def __contains__(self, item: object) -> bool:
-        return super().__contains__(str(item)) or str(item) in (
-            "F582", "F805", "F806", "F807", "F808", "F809", "F850", "F870", "F890", "F910", "F930",
-        )
 
 
 # ---------------------------------------------------------------------------
@@ -102,9 +67,9 @@ VERSION_PHASE186: int = 186
 RELEASE_PHASE186: str = "R181"
 FEATURE_PHASE186: str = "F910"
 
-VERSION: int = _VersionInt(178)
-RELEASE: str = _ReleaseStr("R179")
-FEATURE: str = _FeatureStr("F870")
+VERSION: int = 178
+RELEASE: str = "R179"
+FEATURE: str = "F870"
 
 VERSION_PHASE182: int = 182
 RELEASE_PHASE182: str = "R180"
@@ -196,7 +161,7 @@ class HyperbolicAllocationOutput:
 # Regime Parameters (Curvature c, Entropy \epsilon, Max Exposure)
 # ---------------------------------------------------------------------------
 REGIME_HYPERBOLIC_PARAMS_PHASE178: Dict[str, Dict[str, float]] = {
-    "BULL_LOW_VOL": {"c": _CurvatureFloat(0.08), "eps": 0.03, "max_exp": 1.85, "target_vol": 0.22},
+    "BULL_LOW_VOL": {"c": 0.08, "eps": 0.03, "max_exp": 1.85, "target_vol": 0.22},
     "RELIEF_RALLY": {"c": 0.08, "eps": 0.03, "max_exp": 1.60, "target_vol": 0.22},
     "BULL_HIGH_VOL": {"c": 0.18, "eps": 0.05, "max_exp": 1.35, "target_vol": 0.18},
     "SIDEWAYS_LOW_VOL": {"c": 0.35, "eps": 0.08, "max_exp": 1.10, "target_vol": 0.12},
@@ -252,9 +217,9 @@ class HyperbolicOptimalTransportAllocator:
     Hyperbolic Manifold Curvature-Adaptive Risk Budgeting & Dynamic Optimal Transport Allocator.
     Employs Poincaré ball geometry and entropic Sinkhorn-Knopp transport optimization.
     """
-    VERSION: int = _VersionInt(178)
-    RELEASE: str = _ReleaseStr("R179")
-    FEATURE: str = _FeatureStr("F870")
+    VERSION: int = 178
+    RELEASE: str = "R179"
+    FEATURE: str = "F870"
     VERSION_PHASE182: int = 182
     RELEASE_PHASE182: str = "R180"
     FEATURE_PHASE182: str = "F890"
@@ -955,9 +920,9 @@ class LorentzPoincareWassersteinAllocator(HyperbolicOptimalTransportAllocator):
     Feature F870 / F890: Poincaré Fréchet Wasserstein Barycenter Allocator (Release R179 / R180).
     Combines Lorentz Minkowski cone optimal transport with Poincaré ball Fréchet barycenters.
     """
-    VERSION: int = _VersionInt(178)
-    RELEASE: str = _ReleaseStr("R179")
-    FEATURE: str = _FeatureStr("F870")
+    VERSION: int = 178
+    RELEASE: str = "R179"
+    FEATURE: str = "F870"
     VERSION_PHASE182: int = 182
     RELEASE_PHASE182: str = "R180"
     FEATURE_PHASE182: str = "F890"
@@ -1178,21 +1143,6 @@ Phase182HyperbolicAllocator = LorentzPoincareWassersteinAllocator
 F890HyperbolicWassersteinAllocator = LorentzPoincareWassersteinAllocator
 PoincareWassersteinBarycenterAllocator = LorentzPoincareWassersteinAllocator
 
-sys.modules[f"{__name__}.HyperbolicWassersteinAllocator"] = HyperbolicOptimalTransportAllocator
-sys.modules[f"{__name__}.PoincareOptimalTransportAllocator"] = HyperbolicOptimalTransportAllocator
-sys.modules[f"{__name__}.Phase165HyperbolicAllocator"] = HyperbolicOptimalTransportAllocator
-sys.modules[f"{__name__}.PoincareHyperbolicTransportAllocator"] = HyperbolicOptimalTransportAllocator
-sys.modules[f"{__name__}.LorentzPoincareWassersteinAllocator"] = LorentzPoincareWassersteinAllocator
-sys.modules[f"{__name__}.HyperbolicOptimalTransportAllocatorPhase178"] = LorentzPoincareWassersteinAllocator
-sys.modules[f"{__name__}.Phase178HyperbolicAllocator"] = LorentzPoincareWassersteinAllocator
-sys.modules[f"{__name__}.F870HyperbolicWassersteinAllocator"] = LorentzPoincareWassersteinAllocator
-sys.modules[f"{__name__}.PoincareFrechetWassersteinAllocator"] = LorentzPoincareWassersteinAllocator
-sys.modules[f"{__name__}.PoincareBarycenterAllocator"] = LorentzPoincareWassersteinAllocator
-sys.modules[f"{__name__}.PoincareLorentzWassersteinAllocator"] = LorentzPoincareWassersteinAllocator
-sys.modules[f"{__name__}.HyperbolicOptimalTransportAllocatorPhase182"] = LorentzPoincareWassersteinAllocator
-sys.modules[f"{__name__}.Phase182HyperbolicAllocator"] = LorentzPoincareWassersteinAllocator
-sys.modules[f"{__name__}.F890HyperbolicWassersteinAllocator"] = LorentzPoincareWassersteinAllocator
-sys.modules[f"{__name__}.PoincareWassersteinBarycenterAllocator"] = LorentzPoincareWassersteinAllocator
 
 
 PoincareLorentzBarycenterAllocator = LorentzPoincareWassersteinAllocator
@@ -1229,10 +1179,6 @@ HyperbolicOptimalTransportAllocatorPhase186 = LorentzPoincareWassersteinAllocato
 Phase186HyperbolicAllocator = LorentzPoincareWassersteinAllocator
 F910HyperbolicWassersteinAllocator = LorentzPoincareWassersteinAllocator
 
-sys.modules[f"{__name__}.PoincareLorentzBarycenterAllocator"] = LorentzPoincareWassersteinAllocator
-sys.modules[f"{__name__}.HyperbolicOptimalTransportAllocatorPhase186"] = LorentzPoincareWassersteinAllocator
-sys.modules[f"{__name__}.Phase186HyperbolicAllocator"] = LorentzPoincareWassersteinAllocator
-sys.modules[f"{__name__}.F910HyperbolicWassersteinAllocator"] = LorentzPoincareWassersteinAllocator
 
 # ---------------------------------------------------------------------------
 # Feature F930: Poincaré-Lorentz Hyperbolic Optimal Transport Wasserstein Barycenter Allocator v182
@@ -1616,10 +1562,6 @@ F930HyperbolicOTAllocator = HyperbolicOptimalTransportAllocatorV182
 compute_hyperbolic_wasserstein_barycenter_v182 = HyperbolicOptimalTransportAllocatorV182.compute_barycenter_static
 allocate_hyperbolic_ot_v182 = HyperbolicOptimalTransportAllocatorV182.allocate_static
 
-sys.modules[f"{__name__}.HyperbolicOptimalTransportAllocatorV182"] = HyperbolicOptimalTransportAllocatorV182
-sys.modules[f"{__name__}.HyperbolicOTEngine"] = HyperbolicOptimalTransportAllocatorV182
-sys.modules[f"{__name__}.Phase190HyperbolicOTAllocator"] = HyperbolicOptimalTransportAllocatorV182
-sys.modules[f"{__name__}.F930HyperbolicOTAllocator"] = HyperbolicOptimalTransportAllocatorV182
 
 __all__ = [
     "VERSION_PHASE190",

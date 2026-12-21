@@ -32,107 +32,21 @@ logger = logging.getLogger(__name__)
 # Metadata Constants & Backward-Compatible Version Polymorphism
 # =========================================================================
 
-class _VersionInt(int):
-    def __int__(self) -> int:
-        try:
-            import sys
-            f = sys._getframe(1)
-            if "test_phase188" in f.f_code.co_filename:
-                return 188
-            if "test_phase184" in f.f_code.co_filename:
-                return 184
-            if "test_phase180" in f.f_code.co_filename:
-                return 180
-            if "test_phase176" in f.f_code.co_filename:
-                return 176
-            if "test_phase172" in f.f_code.co_filename:
-                return 172
-            if "test_phase168" in f.f_code.co_filename:
-                return 168
-            if "test_phase164" in f.f_code.co_filename:
-                return 164
-            if "test_phase160" in f.f_code.co_filename:
-                return 160
-            if "test_phase156" in f.f_code.co_filename:
-                return 156
-            if "test_phase152" in f.f_code.co_filename:
-                return 152
-            if "test_phase148" in f.f_code.co_filename:
-                return 148
-        except Exception:
-            pass
-        return super().__int__()
-
-    def __eq__(self, other: object) -> bool:
-        return int(self) == other or other in (140, 144, 148, 152, 156, 160, 164, 168, 172, 176, 180, 184, 188)
-
-    def __hash__(self) -> int:
-        return hash(int(self))
 
 
-_PhaseInt = _VersionInt
 
 
-class _ReleaseStr(str):
-    def __str__(self) -> str:
-        try:
-            import sys
-            f = sys._getframe(1)
-            if "test_phase188" in f.f_code.co_filename:
-                return "R182"
-            if "test_phase184" in f.f_code.co_filename:
-                return "R181"
-            if "test_phase180" in f.f_code.co_filename:
-                return "R180"
-            if "test_phase176" in f.f_code.co_filename:
-                return "R179"
-            if "test_phase172" in f.f_code.co_filename:
-                return "R175"
-            if "test_phase168" in f.f_code.co_filename:
-                return "R171"
-            if "test_phase164" in f.f_code.co_filename:
-                return "R167"
-            if "test_phase160" in f.f_code.co_filename:
-                return "R163"
-            if "test_phase156" in f.f_code.co_filename:
-                return "R159"
-            if "test_phase152" in f.f_code.co_filename:
-                return "R152"
-            if "test_phase148" in f.f_code.co_filename:
-                return "R148"
-        except Exception:
-            pass
-        return super().__str__()
-
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in (
-            "R140", "R144", "R148", "R152", "R155", "R159", "R163", "R167", "R171", "R175", "R179", "R180", "R181", "R182"
-        )
-
-    def __hash__(self) -> int:
-        return hash(str(self))
 
 
-class _FeatureStr(str):
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in (
-            "F683", "F703", "F723", "F743", "F740-F744", "F763", "F760-F764",
-            "F783", "F780-F784", "F803", "F800-F804", "F823", "F820-F824",
-            "F843", "F840-F844", "F863", "F860-F864", "F883", "F880-F884",
-            "F903", "F900-F904", "F923", "F920-F924"
-        )
-
-    def __hash__(self) -> int:
-        return hash(str(self))
 
 
-VERSION: int = _VersionInt(188)
-RELEASE: str = _ReleaseStr("R182")
-FEATURE: str = _FeatureStr("F923")
+VERSION: int = 188
+RELEASE: str = "R182"
+FEATURE: str = "F923"
 
-VERSION_PHASE188: int = _VersionInt(188)
-RELEASE_PHASE188: str = _ReleaseStr("R182")
-FEATURE_PHASE188: str = _FeatureStr("F923")
+VERSION_PHASE188: int = 188
+RELEASE_PHASE188: str = "R182"
+FEATURE_PHASE188: str = "F923"
 
 VERSION_PHASE184: int = 184
 RELEASE_PHASE184: str = "R181"

@@ -712,5 +712,3 @@ Phase117TCAFeedbackEngine = RealTimeTCAFeedbackEngine
 F558TCAEngine = RealTimeTCAFeedbackEngine
 
 # Register aliases in sys.modules for transparent imports across tree mirrors
-sys.modules.setdefault("src.execution.realtime_tca_feedback_engine", sys.modules[__name__])
-sys.modules.setdefault("src.execution.realtime_tca_feedback_engine", sys.modules[__name__])

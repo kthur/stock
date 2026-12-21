@@ -1208,8 +1208,3 @@ EpistemicUncertaintyMetrics = EpistemicUncertaintyMetrics
 TemporalGATForecastResult = TemporalGATForecastResult
 TemporalGATOutput = TemporalGATForecastResult
 
-_curr_mod = sys.modules[__name__]
-if "src.ai.temporal_gat_lead_lag_forecaster" not in sys.modules:
-    sys.modules["src.ai.temporal_gat_lead_lag_forecaster"] = _curr_mod
-if "src.ai.temporal_gat_lead_lag_forecaster" not in sys.modules:
-    sys.modules["src.ai.temporal_gat_lead_lag_forecaster"] = _curr_mod

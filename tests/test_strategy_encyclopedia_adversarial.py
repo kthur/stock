@@ -22,6 +22,7 @@ STRATEGIES_HTML_PATH = GH_PAGES_DIR / "strategies.html"
 INDEX_HTML_PATH = GH_PAGES_DIR / "index.html"
 REPORT_MULTIPAGE_PY = Path("src/report_multipage.py")
 GENERATE_REPORT_PY = Path("src/generate_report.py")
+REPORTING_STYLES_PY = Path("src/reporting/styles.py")
 
 EXPECTED_37_STRATEGIES = [
     'regression', 'surge', 'leadlag', 'vcp', 'vcpml', 'lstm', 'stat-arb',
@@ -318,7 +319,8 @@ def test_report_multipage_and_generate_report_sync():
     assert GENERATE_REPORT_PY.exists(), f"Missing {GENERATE_REPORT_PY}"
     
     rm_content = REPORT_MULTIPAGE_PY.read_text(encoding="utf-8")
-    gr_content = GENERATE_REPORT_PY.read_text(encoding="utf-8")
+    styles_path = REPORTING_STYLES_PY if REPORTING_STYLES_PY.exists() else GENERATE_REPORT_PY
+    gr_content = styles_path.read_text(encoding="utf-8")
     
     for key_rule in [
         ".encyclopedia-grid",

@@ -129,6 +129,18 @@ def _get_env_float(key: str, default: float) -> float:
     return default
 
 
+def _resolve_configured_db_dir(base_root: str = "") -> str:
+    """Resolve optional DB_DIR/DATA_DIR override when explicitly configured."""
+    raw = (os.environ.get("DB_DIR") or os.environ.get("DATA_DIR") or "").strip()
+    if not raw:
+        return ""
+    p = Path(raw)
+    if not p.is_absolute() and base_root:
+        p = (Path(base_root) / p).resolve()
+    p.mkdir(parents=True, exist_ok=True)
+    return str(p)
+
+
 @dataclass
 class TradingConfig:
     initial_cash: float = 100_000_000.0
@@ -161,6 +173,9 @@ class TradingConfig:
 
     # 주가 DB 경로
     stock_price_db_path: str = "stock_prices.db"
+    trade_logs_db_path: str = "trade_logs.db"
+    data_dir: str = ""
+    db_dir: str = ""
 
     openai_api_key: str = field(default="", repr=False)
     openai_model: str = "gpt-4o-mini"
@@ -341,6 +356,9 @@ class TradingConfig:
                 logger.warning("Invalid BACKTEST_YEARS in env, keeping default")
 
         self.stock_price_db_path = _get_env_str("STOCK_PRICE_DB_PATH", self.stock_price_db_path)
+        self.trade_logs_db_path = _get_env_str("TRADE_LOGS_DB_PATH", self.trade_logs_db_path)
+        self.data_dir = _get_env_str("DATA_DIR", self.data_dir)
+        self.db_dir = _get_env_str("DB_DIR", self.db_dir)
         self.openai_api_key = _get_env_str("OPENAI_API_KEY", self.openai_api_key)
         self.openai_model = _get_env_str("OPENAI_MODEL", self.openai_model)
         self.telegram_bot_token = _get_env_str("TELEGRAM_BOT_TOKEN", self.telegram_bot_token)
@@ -426,8 +444,14 @@ class TradingConfig:
         self.validate()
 
     def _resolve_db_paths(self):
-        base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        for field_name in ('db_path', 'stock_price_db_path', 'realtime_state_db'):
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        configured_dir = (self.db_dir or self.data_dir or os.environ.get("DB_DIR", "") or os.environ.get("DATA_DIR", "")).strip()
+        if configured_dir:
+            base = configured_dir if os.path.isabs(configured_dir) else os.path.abspath(os.path.join(repo_root, configured_dir))
+            os.makedirs(base, exist_ok=True)
+        else:
+            base = repo_root
+        for field_name in ('db_path', 'stock_price_db_path', 'realtime_state_db', 'trade_logs_db_path'):
             val = getattr(self, field_name, None)
             if val and not os.path.isabs(val):
                 setattr(self, field_name, os.path.join(base, val))

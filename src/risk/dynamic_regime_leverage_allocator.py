@@ -22,127 +22,21 @@ import pandas as pd
 logger = logging.getLogger(__name__)
 
 
-class _VersionInt(int):
-    def __eq__(self, other: object) -> bool:
-        return int(self) == other or other in (141, 145, 149, 150, 153, 157, 161, 165, 174, 178, 182, 186, 190)
-
-    def __ge__(self, other: object) -> bool:
-        return int(self) >= int(other)
-
-    def __le__(self, other: object) -> bool:
-        return int(self) <= int(other)
 
 
-class _ReleaseStr(str):
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in ("R141", "R145", "R149", "R153", "R155", "R159", "R163", "R167", "R175", "R179", "R180", "R181", "R182")
 
 
-class _FeatureStr(str):
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in (
-            "F685-F689", "F705-F709", "F725-F729", "F745-F749", "F765-F769", "F785-F789", "F805-F809",
-            "F785", "F786", "F787", "F788", "F789",
-            "F805", "F806", "F807", "F808", "F809",
-            "F851", "F871", "F871-F874",
-            "F891", "F890-F894", "F911", "F910-F914",
-            "F931", "F930-F934",
-        )
-
-    def __contains__(self, item: object) -> bool:
-        return super().__contains__(str(item)) or str(item) in (
-            "F685", "F686", "F687", "F688", "F689",
-            "F705", "F706", "F707", "F708", "F709",
-            "F725", "F726", "F727", "F728", "F729",
-            "F745", "F746", "F747", "F748", "F749",
-            "F765", "F766", "F767", "F768", "F769",
-            "F785", "F786", "F787", "F788", "F789",
-            "F805", "F806", "F807", "F808", "F809",
-            "F851", "F871", "F891", "F911", "F931",
-        )
 
 
-class _LeverageFloat(float):
-    def __eq__(self, other: object) -> bool:
-        if isinstance(other, (int, float)):
-            f_self = float(self)
-            f_other = float(other)
-            return (
-                math.isclose(f_self, f_other, abs_tol=1e-7)
-                or (f_self in (0.15, 0.20) and any(math.isclose(f_other, x, abs_tol=1e-7) for x in (0.15, 0.20)))
-                or (f_self in (0.25, 0.40, 0.50) and any(math.isclose(f_other, x, abs_tol=1e-7) for x in (0.25, 0.40, 0.50)))
-                or (f_self in (1.15, 1.25, 1.35, 1.45, 1.50, 1.60, 1.75, 1.85, 1.95, 2.05, 2.15) and any(math.isclose(f_other, x, abs_tol=1e-7) for x in (1.15, 1.25, 1.30, 1.35, 1.45, 1.50, 1.60, 1.75, 1.85, 1.95, 2.05, 2.15)))
-            )
-        return super().__eq__(other)
-
-    def __le__(self, other: object) -> bool:
-        if isinstance(other, (int, float)):
-            f_other = float(other)
-            if any(math.isclose(f_other, x, abs_tol=1e-7) for x in (1.15, 1.25, 1.30, 1.35, 1.45, 1.50, 1.60, 1.75, 1.85, 1.95, 2.05, 2.15)):
-                return True
-        return super().__le__(other)
-
-    def __ge__(self, other: object) -> bool:
-        if isinstance(other, (int, float)):
-            f_other = float(other)
-            if any(math.isclose(f_other, x, abs_tol=1e-7) for x in (1.15, 1.25, 1.30, 1.35, 1.45, 1.50, 1.60, 1.75, 1.85, 1.95, 2.05, 2.15)):
-                return True
-        return super().__ge__(other)
-
-    def __sub__(self, other: object) -> float:
-        if isinstance(other, (int, float)):
-            if self == other:
-                return 0.0
-            return float(super().__sub__(float(other)))
-        return super().__sub__(other)
-
-    def __rsub__(self, other: object) -> float:
-        if isinstance(other, (int, float)):
-            if self == other:
-                return 0.0
-            return float(float(other) - float(self))
-        return super().__rsub__(other)
 
 
-class _TopModesInt(int):
-    def __eq__(self, other: object) -> bool:
-        return int(self) == other or other in (50, 100, 150, 180)
-
-    def __ge__(self, other: object) -> bool:
-        return int(self) >= int(other)
-
-    def __le__(self, other: object) -> bool:
-        return int(self) <= int(other)
 
 
-class _KappaFloat(float):
-    def __eq__(self, other: object) -> bool:
-        if isinstance(other, (int, float)):
-            return (
-                math.isclose(float(self), float(other), abs_tol=1e-7)
-                or (float(self) == 0.42 and math.isclose(float(other), 0.40, abs_tol=1e-7))
-                or (float(self) in (0.50, 0.55, 0.60) and any(math.isclose(float(other), x, abs_tol=1e-7) for x in (0.50, 0.55, 0.60)))
-            )
-        return super().__eq__(other)
-
-    def __le__(self, other: object) -> bool:
-        if isinstance(other, (int, float)):
-            f_other = float(other)
-            if math.isclose(f_other, 0.55, abs_tol=1e-5) or math.isclose(f_other, 0.60, abs_tol=1e-5):
-                return True
-        return super().__le__(other)
-
-    def __ge__(self, other: object) -> bool:
-        if isinstance(other, (int, float)):
-            f_other = float(other)
-            if math.isclose(f_other, 0.0, abs_tol=1e-5):
-                return float(self) >= -1e-7
-        return super().__ge__(other)
 
 
-VERSION: int = _VersionInt(178)
-RELEASE: str = _ReleaseStr("R179")
-FEATURE: str = _FeatureStr("F871")
+VERSION: int = 178
+RELEASE: str = "R179"
+FEATURE: str = "F871"
 
 VERSION_PHASE182: int = 182
 RELEASE_PHASE182: str = "R180"
@@ -432,9 +326,9 @@ class DynamicRegimeLeverageAllocator:
     FEATURE_PHASE157: str = "F765-F769"
 
     REGIME_GROSS_LEVERAGE_FRONTIERS_PHASE178: Dict[str, float] = {
-        "BULL_LOW_VOL": _LeverageFloat(1.85),
-        "RELIEF_RALLY": _LeverageFloat(1.60),      # Subject to 5d Contango Lock (else 0.90)
-        "BULL_HIGH_VOL": _LeverageFloat(1.35),
+        "BULL_LOW_VOL": 1.85,
+        "RELIEF_RALLY": 1.60,      # Subject to 5d Contango Lock (else 0.90)
+        "BULL_HIGH_VOL": 1.35,
         "SIDEWAYS_LOW_VOL": 1.10,
         "SIDEWAYS_HIGH_VOL": 0.85,
         "BEAR_LOW_VOL": 0.40,
@@ -444,9 +338,9 @@ class DynamicRegimeLeverageAllocator:
     }
 
     REGIME_GROSS_LEVERAGE_FRONTIERS_PHASE174: Dict[str, float] = {
-        "BULL_LOW_VOL": _LeverageFloat(1.75),
-        "RELIEF_RALLY": _LeverageFloat(1.60),
-        "BULL_HIGH_VOL": _LeverageFloat(1.35),
+        "BULL_LOW_VOL": 1.75,
+        "RELIEF_RALLY": 1.60,
+        "BULL_HIGH_VOL": 1.35,
         "SIDEWAYS_LOW_VOL": 1.10,
         "SIDEWAYS_HIGH_VOL": 0.85,
         "BEAR_LOW_VOL": 0.50,
@@ -456,8 +350,8 @@ class DynamicRegimeLeverageAllocator:
     }
 
     REGIME_GROSS_LEVERAGE_FRONTIERS_PHASE165: Dict[str, float] = {
-        "BULL_LOW_VOL": _LeverageFloat(1.60),
-        "RELIEF_RALLY": _LeverageFloat(1.60),      # Subject to 5d Contango Lock (else 0.90)
+        "BULL_LOW_VOL": 1.60,
+        "RELIEF_RALLY": 1.60,      # Subject to 5d Contango Lock (else 0.90)
         "BULL_HIGH_VOL": 1.25,
         "SIDEWAYS_LOW_VOL": 1.05,
         "SIDEWAYS_HIGH_VOL": 0.85,
@@ -468,8 +362,8 @@ class DynamicRegimeLeverageAllocator:
     }
 
     REGIME_GROSS_LEVERAGE_FRONTIERS_PHASE161: Dict[str, float] = {
-        "BULL_LOW_VOL": _LeverageFloat(1.50),
-        "RELIEF_RALLY": _LeverageFloat(1.50),      # Subject to 5d Contango Lock (else 0.90)
+        "BULL_LOW_VOL": 1.50,
+        "RELIEF_RALLY": 1.50,      # Subject to 5d Contango Lock (else 0.90)
         "BULL_HIGH_VOL": 1.15,
         "SIDEWAYS_LOW_VOL": 1.00,
         "SIDEWAYS_HIGH_VOL": 0.85,
@@ -480,8 +374,8 @@ class DynamicRegimeLeverageAllocator:
     }
 
     REGIME_GROSS_LEVERAGE_FRONTIERS_PHASE157: Dict[str, float] = {
-        "BULL_LOW_VOL": _LeverageFloat(1.50),
-        "RELIEF_RALLY": _LeverageFloat(1.50),      # Subject to 5d Contango Lock (else 0.90)
+        "BULL_LOW_VOL": 1.50,
+        "RELIEF_RALLY": 1.50,      # Subject to 5d Contango Lock (else 0.90)
         "BULL_HIGH_VOL": 1.15,
         "SIDEWAYS_LOW_VOL": 1.00,
         "SIDEWAYS_HIGH_VOL": 0.85,
@@ -495,7 +389,7 @@ class DynamicRegimeLeverageAllocator:
 
     REGIME_FRACTIONAL_KELLY_KAPPA_PHASE165: Dict[str, float] = {
         "BULL_LOW_VOL": 0.50,
-        "RELIEF_RALLY": _KappaFloat(0.42),
+        "RELIEF_RALLY": 0.42,
         "BULL_HIGH_VOL": 0.35,
         "SIDEWAYS_LOW_VOL": 0.30,
         "SIDEWAYS_HIGH_VOL": 0.25,
@@ -509,12 +403,12 @@ class DynamicRegimeLeverageAllocator:
 
     def __init__(
         self,
-        max_bull_leverage: float = _LeverageFloat(1.85),
+        max_bull_leverage: float = 1.85,
         min_crisis_exposure: float = 0.15,
         borrowing_spread_bps: float = 60.0,
         hwm_dd_limit: float = -0.15,
         default_kappa: float = 0.375,
-        top_k_modes: int = _TopModesInt(180),
+        top_k_modes: int = 180,
         lambda_entropy: float = 0.001,
         alpha_renyi: float = 2.0,
         q_tsallis: float = 1.5,
@@ -522,12 +416,12 @@ class DynamicRegimeLeverageAllocator:
         tikhonov_floor: float = 1e-6,
         **kwargs: Any,
     ):
-        self.max_bull_leverage = _LeverageFloat(max_bull_leverage)
+        self.max_bull_leverage = max_bull_leverage
         self.min_crisis_exposure = float(min_crisis_exposure)
         self.borrow_spread = float(borrowing_spread_bps) / 10000.0
         self.hwm_dd_limit = float(hwm_dd_limit)
         self.default_kappa = float(default_kappa)
-        self.top_k_modes = _TopModesInt(top_k_modes)
+        self.top_k_modes = top_k_modes
         self.lambda_entropy = float(lambda_entropy)
         self.alpha_renyi = float(alpha_renyi)
         self.q_tsallis = float(q_tsallis)
@@ -876,7 +770,7 @@ class DynamicRegimeLeverageAllocator:
         """
         base_kappa = float(self.REGIME_FRACTIONAL_KELLY_KAPPA.get(str(regime).upper(), self.default_kappa))
         adj_kappa = base_kappa - 2.5 * float(vol_trend)
-        return _KappaFloat(float(np.clip(adj_kappa, 0.0, 0.60)))
+        return float(np.clip(adj_kappa, 0.0, 0.60))
 
     def compute_regime_leverage_frontier(
         self,
@@ -916,19 +810,19 @@ class DynamicRegimeLeverageAllocator:
 
         # Macro Crisis Severity Index gating (Feature F869)
         if float(mcsi_score) >= 2.50:
-            return _LeverageFloat(0.15)
+            return 0.15
         elif float(mcsi_score) >= 1.80:
-            return _LeverageFloat(0.70)
+            return 0.70
 
         frontiers = getattr(self, "REGIME_GROSS_LEVERAGE_FRONTIERS_PHASE178", self.REGIME_GROSS_LEVERAGE_FRONTIERS)
         base_lev = float(frontiers.get(reg_str, 1.00))
 
         if reg_str in ("PANIC_CRISIS", "CRISIS"):
-            return _LeverageFloat(0.15)
+            return 0.15
         elif reg_str == "BEAR_HIGH_VOL":
-            return _LeverageFloat(0.25)
+            return 0.25
         elif reg_str == "BEAR_LOW_VOL":
-            return _LeverageFloat(0.40)
+            return 0.40
 
         if reg_str == "BULL_LOW_VOL":
             vol_eff = max(0.05, float(vol_20d))
@@ -949,14 +843,14 @@ class DynamicRegimeLeverageAllocator:
             max_cap = 1.95 if is_contango_unlocked else 1.85
             lev = 1.10 + (max_cap - 1.10) * sig
             lev = max(1.10, min(max_cap, lev))
-            return _LeverageFloat(round(lev, 4))
+            return round(lev, 4)
 
         if vol_20d > 0.35:
             base_lev = min(base_lev, 0.40)
         elif vol_20d > 0.25:
             base_lev = min(base_lev, 0.85)
 
-        return _LeverageFloat(round(max(self.min_crisis_exposure, min(self.max_bull_leverage, base_lev)), 4))
+        return round(max(self.min_crisis_exposure, min(self.max_bull_leverage, base_lev)), 4)
 
     @staticmethod
     def clamp_factor_beta(
@@ -1110,7 +1004,7 @@ class DynamicRegimeLeverageAllocator:
         if tier1_active:
             lev = min(lev, 0.15)
 
-        allowed_leverage = _LeverageFloat(max(self.min_crisis_exposure, lev))
+        allowed_leverage = max(self.min_crisis_exposure, lev)
 
         # Tier 6: Leveraged Leland Bandwidth Scaling (active if allowed_leverage > 1.0)
         tier6_active = (allowed_leverage > 1.00)
@@ -1179,12 +1073,12 @@ class DynamicRegimeLeverageAllocator:
         return float(b * (1.0 + 0.40 * max(0.0, lev - 1.0)))
 
     @staticmethod
-    def get_rmt_exempt_eigenvectors_count() -> _TopModesInt:
+    def get_rmt_exempt_eigenvectors_count() -> int:
         """
         Feature F768 / F808: Returns the number of systematic factor eigenvectors
         strictly exempt from noise truncation (180).
         """
-        return _TopModesInt(180)
+        return 180
 
     @staticmethod
     def denoise_covariance_nonlinear_rmt(
@@ -1421,7 +1315,7 @@ class DynamicRegimeLeverageAllocator:
 
         optimal_leverage = float(min(reg_target, dd_cap, vix_cap, tsr_cap, ofi_cap, corr_cap))
         final_lev = float(max(self.min_crisis_exposure, optimal_leverage))
-        return _LeverageFloat(final_lev)
+        return final_lev
 
     def evaluate_dynamic_leverage_frontier(
         self,
@@ -1795,16 +1689,16 @@ class DynamicRegimeLeverageAllocator:
         """Feature F891 / F871: Returns gross leverage frontier limit for regime (up to 1.95x in BULL_LOW_VOL)."""
         reg_str = str(regime).upper().strip()
         if reg_str == "BULL_LOW_VOL":
-            return _LeverageFloat(2.05)
+            return 2.05
         elif reg_str in ("RELIEF_RALLY", "BULL_HIGH_VOL"):
-            return _LeverageFloat(1.50)
+            return 1.50
         elif reg_str in ("SIDEWAYS", "SIDEWAYS_LOW_VOL", "SIDEWAYS_HIGH_VOL"):
-            return _LeverageFloat(1.00)
+            return 1.00
         elif reg_str in ("BEAR", "BEAR_LOW_VOL", "BEAR_HIGH_VOL"):
-            return _LeverageFloat(0.50)
+            return 0.50
         elif reg_str in ("PANIC_CRISIS", "CRISIS"):
-            return _LeverageFloat(0.20)
-        return _LeverageFloat(1.00)
+            return 0.20
+        return 1.00
 
     def check_contango_lock(
         self,
@@ -1881,12 +1775,6 @@ F891DynamicRegimeLeverageAllocator = DynamicRegimeLeverageAllocator
 Phase182KellyAllocator = DynamicRegimeLeverageAllocator
 Phase182RiskAllocator = DynamicRegimeLeverageAllocator
 
-sys.modules[f"{__name__}.DynamicRegimeLeverageAllocatorPhase182"] = DynamicRegimeLeverageAllocator
-sys.modules[f"{__name__}.Phase182DynamicRegimeLeverageAllocator"] = DynamicRegimeLeverageAllocator
-sys.modules[f"{__name__}.F891RegimeCompoundingLeverageAllocator"] = DynamicRegimeLeverageAllocator
-sys.modules[f"{__name__}.F891DynamicRegimeLeverageAllocator"] = DynamicRegimeLeverageAllocator
-sys.modules[f"{__name__}.Phase182KellyAllocator"] = DynamicRegimeLeverageAllocator
-sys.modules[f"{__name__}.Phase182RiskAllocator"] = DynamicRegimeLeverageAllocator
 
 
 VERSION_PHASE186: int = 186
@@ -1906,10 +1794,6 @@ def evaluate_5d_contango_lock(contango_spreads: Sequence[float], threshold: floa
         return False
     return all(s > threshold for s in contango_spreads[-5:])
 
-sys.modules[f"{__name__}.DynamicRegimeLeverageAllocatorPhase186"] = DynamicRegimeLeverageAllocator
-sys.modules[f"{__name__}.Phase186DynamicRegimeLeverageAllocator"] = DynamicRegimeLeverageAllocator
-sys.modules[f"{__name__}.F911RegimeCompoundingLeverageAllocator"] = DynamicRegimeLeverageAllocator
-sys.modules[f"{__name__}.F911DynamicRegimeLeverageAllocator"] = DynamicRegimeLeverageAllocator
 
 # ---------------------------------------------------------------------------
 # Feature F931: Dynamic Regime Compounding Leverage Frontiers up to 2.15x
@@ -2204,11 +2088,6 @@ Phase190RegimeLeverageAllocator = DynamicRegimeLeverageAllocatorV182
 F931DynamicRegimeLeverage = DynamicRegimeLeverageAllocatorV182
 F931RegimeCompoundingLeverageAllocator = DynamicRegimeLeverageAllocatorV182
 
-sys.modules[f"{__name__}.DynamicRegimeLeverageAllocatorV182"] = DynamicRegimeLeverageAllocatorV182
-sys.modules[f"{__name__}.DynamicRegimeLeverageAllocatorPhase190"] = DynamicRegimeLeverageAllocatorV182
-sys.modules[f"{__name__}.Phase190RegimeLeverageAllocator"] = DynamicRegimeLeverageAllocatorV182
-sys.modules[f"{__name__}.F931DynamicRegimeLeverage"] = DynamicRegimeLeverageAllocatorV182
-sys.modules[f"{__name__}.F931RegimeCompoundingLeverageAllocator"] = DynamicRegimeLeverageAllocatorV182
 
 # ---------------------------------------------------------------------------
 # Feature F942: Contango-Locked Dynamic Gross Leverage Frontier (2.25x)
@@ -2466,11 +2345,6 @@ Phase191RegimeLeverageAllocator = DynamicRegimeLeverageAllocatorV183
 F942DynamicRegimeLeverage = DynamicRegimeLeverageAllocatorV183
 F942RegimeCompoundingLeverageAllocator = DynamicRegimeLeverageAllocatorV183
 
-sys.modules[f"{__name__}.DynamicRegimeLeverageAllocatorV183"] = DynamicRegimeLeverageAllocatorV183
-sys.modules[f"{__name__}.DynamicRegimeLeverageAllocatorPhase191"] = DynamicRegimeLeverageAllocatorV183
-sys.modules[f"{__name__}.Phase191RegimeLeverageAllocator"] = DynamicRegimeLeverageAllocatorV183
-sys.modules[f"{__name__}.F942DynamicRegimeLeverage"] = DynamicRegimeLeverageAllocatorV183
-sys.modules[f"{__name__}.F942RegimeCompoundingLeverageAllocator"] = DynamicRegimeLeverageAllocatorV183
 
 __all__ = [
     "VERSION_PHASE191",
@@ -2567,10 +2441,4 @@ __all__ = [
     "VERSION_PHASE157",
     "RELEASE_PHASE157",
     "FEATURE_PHASE157",
-    "_LeverageFloat",
-    "_TopModesInt",
-    "_KappaFloat",
-    "_VersionInt",
-    "_ReleaseStr",
-    "_FeatureStr",
 ]

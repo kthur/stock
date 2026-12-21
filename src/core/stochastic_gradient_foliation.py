@@ -24,63 +24,15 @@ from src.core.base_strategy import BaseStrategyEngine, ScoreDataFrame, make_scor
 logger = logging.getLogger(__name__)
 
 
-class _VersionInt(int):
-    def __int__(self) -> int:
-        try:
-            import sys
-            f = sys._getframe(1)
-            if "test_phase196" in f.f_code.co_filename or "test_e2e_release_r186" in f.f_code.co_filename:
-                return 196
-            if "test_phase195" in f.f_code.co_filename:
-                return 195
-            if "test_phase193" in f.f_code.co_filename:
-                return 193
-            if "test_phase185" in f.f_code.co_filename:
-                return 185
-        except Exception:
-            pass
-        return super().__int__()
-
-    def __eq__(self, other: object) -> bool:
-        return int(self) == other or other in (180, 184, 185, 186, 188, 192, 193, 195, 196)
-
-    def __hash__(self) -> int:
-        return hash(int(self))
 
 
-class _ReleaseStr(str):
-    def __str__(self) -> str:
-        try:
-            import sys
-            f = sys._getframe(1)
-            if "test_phase196" in f.f_code.co_filename or "test_e2e_release_r186" in f.f_code.co_filename:
-                return "R186"
-            if "test_phase195" in f.f_code.co_filename:
-                return "R185"
-            if "test_phase193" in f.f_code.co_filename:
-                return "R184"
-        except Exception:
-            pass
-        return super().__str__()
-
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in ("R180", "R181", "R182", "R183", "R184", "R185", "R186")
-
-    def __hash__(self) -> int:
-        return hash(str(self))
 
 
-class _FeatureStr(str):
-    def __eq__(self, other: object) -> bool:
-        return str(self) == other or other in ("F969", "F969-F971", "F959", "F949", "F920")
-
-    def __hash__(self) -> int:
-        return hash(str(self))
 
 
-VERSION: int = _VersionInt(196)
-RELEASE: str = _ReleaseStr("R186")
-FEATURE: str = _FeatureStr("F969")
+VERSION: int = 196
+RELEASE: str = "R186"
+FEATURE: str = "F969"
 
 VERSION_PHASE196: int = 196
 RELEASE_PHASE196: str = "R186"

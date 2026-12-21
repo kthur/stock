@@ -70,7 +70,12 @@ class TestAdversarialCanonicalSequence:
         pipeline_path = Path("src/run_pipeline.py")
         if not pipeline_path.exists():
             pipeline_path = Path(__file__).resolve().parent.parent / "src" / "run_pipeline.py"
-        content = pipeline_path.read_text(encoding="utf-8")
+        root_dir = pipeline_path.parent
+        parts = [pipeline_path.read_text(encoding="utf-8")]
+        for extra in (root_dir / "core" / "strategy_catalog.py", root_dir / "pipeline" / "post_pipeline_reporting.py", root_dir / "pipeline" / "core_predictions_writer.py"):
+            if extra.exists():
+                parts.append(extra.read_text(encoding="utf-8"))
+        content = "\n".join(parts)
 
         # Verify STRATEGY_REGISTRY contains all expected strategy files
         for strat in CANONICAL_31_STRATEGIES:
@@ -80,7 +85,9 @@ class TestAdversarialCanonicalSequence:
             # Non-core strategies must be defined in STRATEGY_REGISTRY with their output filename
             assert f"{strat}_predictions.txt" in content or f"{strat}" in content
 
-        # Check verification_files list in run_pipeline.py
+        # Check verification_files derived dynamically from STRATEGY_CATALOG + reporting artifacts
+        from src.core.strategy_catalog import STRATEGY_CATALOG
+        catalog_outputs = {entry.resolved_output_file for entry in STRATEGY_CATALOG}
         for strat in [
             "pipeline_result.txt", "surge_predictions.txt", "lead_lag_predictions.txt",
             "vcp_patterns.txt", "vcp_ml_predictions.txt", "lstm_predictions.txt",
@@ -88,7 +95,7 @@ class TestAdversarialCanonicalSequence:
             "darkpool_predictions.txt", "earnings_tone_drift_predictions.txt",
             "ensemble_predictions.txt", "strategy_data_coverage_report.txt", "portfolio_allocation.txt"
         ]:
-            assert f'"{strat}"' in content or f"'{strat}'" in content
+            assert strat in catalog_outputs or f'"{strat}"' in content or f"'{strat}'" in content
 
     def test_agents_md_consistency(self):
         agents_path = Path("AGENTS.md")

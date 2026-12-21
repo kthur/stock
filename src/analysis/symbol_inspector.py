@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import logging
 import math
+import sqlite3
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
@@ -182,10 +184,13 @@ class SymbolInspector:
         price_db: Optional[Any] = None,
         indicator_storage: Optional[Any] = None,
         oms_engine: Optional[Any] = None,
+        oms_db_path: Optional[str] = None,
     ):
         self.price_db: Optional[Any] = None
         self.indicator_storage: Optional[Any] = None
-        self.oms_engine: Optional[Any] = None
+        self.oms_engine: Optional[Any] = oms_engine
+        _repo_root = Path(__file__).resolve().parent.parent.parent
+        self.oms_db_path: Path = Path(oms_db_path) if oms_db_path else (_repo_root / "trade_logs.db")
 
         if price_db is None:
             try:
@@ -207,15 +212,14 @@ class SymbolInspector:
         else:
             self.indicator_storage = indicator_storage
 
-        if oms_engine is None:
-            try:
-                from src.execution.oms_engine import ExecutionOMSEngine
-                self.oms_engine = ExecutionOMSEngine()
-            except Exception as e:
-                logger.debug(f"ExecutionOMSEngine fallback init: {e}")
-                self.oms_engine = None
-        else:
-            self.oms_engine = oms_engine
+    def _get_oms_connection(self) -> Optional[sqlite3.Connection]:
+        """Return injected OMS connection or open existing trade_logs.db in read mode."""
+        if self.oms_engine is not None and hasattr(self.oms_engine, "_get_conn"):
+            return self.oms_engine._get_conn()
+        if not self.oms_db_path.exists():
+            return None
+        conn = sqlite3.connect(str(self.oms_db_path), timeout=30.0)
+        return conn
 
     @staticmethod
     def normalize_symbol(raw_sym: str) -> tuple[str, str]:
@@ -532,17 +536,20 @@ class SymbolInspector:
                 diag.is_in_portfolio = True
                 diag.target_action = str(p_match.iloc[0].get('action', 'BUY'))
                 diag.portfolio_weight = float(p_match.iloc[0].get('target_weight', 0.0))
-        elif not diag.is_in_portfolio and self.oms_engine is not None:
+        elif not diag.is_in_portfolio:
             try:
-                conn = self.oms_engine._get_conn()
-                row = conn.execute(
-                    "SELECT action, target_weight FROM order_plans WHERE symbol = ? OR symbol = ? ORDER BY rowid DESC LIMIT 1",
-                    (norm_sym, symbol)
-                ).fetchone()
-                if row:
-                    diag.is_in_portfolio = True
-                    diag.target_action = str(row[0])
-                    diag.portfolio_weight = float(row[1] or 0.0)
+                conn = self._get_oms_connection()
+                if conn is not None:
+                    row = conn.execute(
+                        "SELECT action, target_weight FROM order_plans WHERE symbol = ? OR symbol = ? ORDER BY rowid DESC LIMIT 1",
+                        (norm_sym, symbol)
+                    ).fetchone()
+                    if self.oms_engine is None:
+                        conn.close()
+                    if row:
+                        diag.is_in_portfolio = True
+                        diag.target_action = str(row[0])
+                        diag.portfolio_weight = float(row[1] or 0.0)
             except Exception as e:
                 logger.debug(f"OMS order plan query: {e}")
 
@@ -696,13 +703,16 @@ class SymbolInspector:
                 r_d = r._asdict() if hasattr(r, '_asdict') else dict(zip(order_plans_df.columns, r))
                 s_n, _ = self.normalize_symbol(str(r_d.get('symbol', '')))
                 order_plans_map[s_n] = r_d
-        elif self.oms_engine is not None:
+        else:
             try:
-                conn_oms = self.oms_engine._get_conn()
-                rows = conn_oms.execute("SELECT symbol, action, target_weight FROM order_plans").fetchall()
-                for r in rows:
-                    s_n, _ = self.normalize_symbol(str(r[0]))
-                    order_plans_map[s_n] = {"symbol": s_n, "action": r[1], "target_weight": float(r[2] or 0.0)}
+                conn_oms = self._get_oms_connection()
+                if conn_oms is not None:
+                    rows = conn_oms.execute("SELECT symbol, action, target_weight FROM order_plans").fetchall()
+                    if self.oms_engine is None:
+                        conn_oms.close()
+                    for r in rows:
+                        s_n, _ = self.normalize_symbol(str(r[0]))
+                        order_plans_map[s_n] = {"symbol": s_n, "action": r[1], "target_weight": float(r[2] or 0.0)}
             except Exception as e:
                 logger.debug(f"Fast order plans cache error: {e}")
 

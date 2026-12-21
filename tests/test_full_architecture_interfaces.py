@@ -18,17 +18,19 @@ import numpy as np
 import pandas as pd
 import pytest
 
-# 1. Execution Layer
+# 1. Execution & Realtime Layers
 from src.execution import (
     ExecutionOMSEngine,
     OMSEngine,
     AlmgrenChrissScheduler,
     SmartOrderRouter,
-    TradeExecutor,
-    ExecResult,
     is_kill_switch_active,
     engage as engage_kill_switch,
     disengage as disengage_kill_switch,
+)
+from src.realtime.trade_executor import (
+    TradeExecutor,
+    ExecResult,
 )
 
 # 2. Risk Layer
@@ -38,6 +40,7 @@ from src.risk import (
     RiskMetrics,
     UnifiedPortfolioAllocator,
     PortfolioAllocator,
+    PortfolioOptimizer,
     IntradayStopLossEngine,
     StopLossSignal,
     PreTradeRiskGatekeeper,
@@ -55,7 +58,6 @@ from src.ai import (
 
 # 4. Analysis Layer
 from src.analysis import (
-    PortfolioOptimizer,
     StrategyCoverageAnalyzer,
     shrink_covariance_matrix,
     calculate_hrp_weights,

@@ -1096,8 +1096,3 @@ SingularitySpectrumConfig = MFDFAConfig
 MFDFAResult = SingularitySpectrumResult
 MFDFAOutput = SingularitySpectrumResult
 
-_curr_mod = sys.modules[__name__]
-if "src.ai.mfdfa_singularity_alpha_engine" not in sys.modules:
-    sys.modules["src.ai.mfdfa_singularity_alpha_engine"] = _curr_mod
-if "src.ai.mfdfa_singularity_alpha_engine" not in sys.modules:
-    sys.modules["src.ai.mfdfa_singularity_alpha_engine"] = _curr_mod

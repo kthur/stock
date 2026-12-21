@@ -16,7 +16,7 @@ from src.broker.real_broker import RealBroker
 from src.risk.risk_manager import RiskManager, CrisisLevel
 from src.utils.notifier import NotificationSystem
 from src.data_layer.trade_journal import TradeJournal, TradeRecord
-from src.ai.trading_agent import (
+from src.realtime.trading_agent import (
     TradingAgent,
     BUY_EFFECTIVE_RATE,
     SELL_EFFECTIVE_RATE,

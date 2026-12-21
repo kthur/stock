@@ -666,8 +666,3 @@ ScoreBasedDiffusionDenoiser = DiffusionDenoiserEngine
 Phase117DiffusionEngine = DiffusionDenoiserEngine
 F555DiffusionDenoiser = DiffusionDenoiserEngine
 
-_curr_mod = sys.modules[__name__]
-if "src.ai.diffusion_denoiser_engine" not in sys.modules:
-    sys.modules["src.ai.diffusion_denoiser_engine"] = _curr_mod
-if "src.ai.diffusion_denoiser_engine" not in sys.modules:
-    sys.modules["src.ai.diffusion_denoiser_engine"] = _curr_mod

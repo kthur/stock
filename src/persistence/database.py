@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import os
 import sqlite3
 import threading
 from datetime import datetime, timedelta
@@ -101,11 +102,19 @@ class AsyncDBBase:
     def __init__(self, db_path: Union[str, Path]):
         p = Path(db_path)
         if not p.is_absolute():
-            cand = _TRADING_SYSTEM_ROOT / p
-            if str(db_path) in ("trade_logs.db", "") and (_TRADING_SYSTEM_ROOT / "trade_logs.db").exists():
-                p = _TRADING_SYSTEM_ROOT / "trade_logs.db"
+            env_dir = (os.environ.get("DB_DIR") or os.environ.get("DATA_DIR") or "").strip()
+            if env_dir:
+                base_dir = Path(env_dir)
+                if not base_dir.is_absolute():
+                    base_dir = (_TRADING_SYSTEM_ROOT / base_dir).resolve()
+                base_dir.mkdir(parents=True, exist_ok=True)
+                p = (base_dir / p).resolve()
             else:
-                p = cand.resolve()
+                cand = _TRADING_SYSTEM_ROOT / p
+                if str(db_path) in ("trade_logs.db", "") and (_TRADING_SYSTEM_ROOT / "trade_logs.db").exists():
+                    p = _TRADING_SYSTEM_ROOT / "trade_logs.db"
+                else:
+                    p = cand.resolve()
         self.db_path = p
         self.logger = logger
         self._db_initialized = False
@@ -428,12 +437,9 @@ def normalize_symbol(symbol: str) -> str:
 
 # D7: Reconcile duplicate DataValidator definitions to maintain consistent exports and backwards compatibility
 try:
-    from src.data_layer.data_validator import DataValidator
+    from src.persistence.data_validator import DataValidator
 except (ImportError, ModuleNotFoundError):
-    try:
-        from data_validator import DataValidator  # type: ignore
-    except Exception:
-        raise
+    from .data_validator import DataValidator  # type: ignore
 
 
 
@@ -447,8 +453,16 @@ class StockPriceDB:
 
     def __init__(self, db_path: Union[str, Path] = str(_DEFAULT_STOCK_PRICES_DB)):
         p = Path(db_path)
-        if not p.is_absolute():
-            if str(db_path) in ("stock_prices.db", str(_DEFAULT_STOCK_PRICES_DB), "") and _DEFAULT_STOCK_PRICES_DB.exists():
+        env_dir = (os.environ.get("DB_DIR") or os.environ.get("DATA_DIR") or "").strip()
+        if not p.is_absolute() or (env_dir and str(db_path) == str(_DEFAULT_STOCK_PRICES_DB)):
+            if env_dir:
+                base_dir = Path(env_dir)
+                if not base_dir.is_absolute():
+                    base_dir = (_TRADING_SYSTEM_ROOT / base_dir).resolve()
+                base_dir.mkdir(parents=True, exist_ok=True)
+                name = Path(db_path).name or "stock_prices.db"
+                p = (base_dir / name).resolve()
+            elif str(db_path) in ("stock_prices.db", str(_DEFAULT_STOCK_PRICES_DB), "") and _DEFAULT_STOCK_PRICES_DB.exists():
                 p = _DEFAULT_STOCK_PRICES_DB
             else:
                 p = (_TRADING_SYSTEM_ROOT / p).resolve()
@@ -556,11 +570,11 @@ class StockPriceDB:
         validator_func = None
         if not bypass_validation:
             try:
-                from src.data_layer.data_validator import DataValidator as _DV
+                from src.persistence.data_validator import DataValidator as _DV
                 validator_func = _DV.validate_price_data
             except (ImportError, ModuleNotFoundError):
                 try:
-                    from data_validator import DataValidator as _DVFallback
+                    from .data_validator import DataValidator as _DVFallback
                     validator_func = _DVFallback.validate_price_data
                 except Exception:
                     validator_func = None
@@ -661,7 +675,7 @@ class StockPriceDB:
                     raise
 
         try:
-            from src.data_layer.hybrid_storage import execute_sqlite_with_retry
+            from src.persistence.sqlite_retry import execute_sqlite_with_retry
             execute_sqlite_with_retry(_do_batch_update)
         except (ImportError, ModuleNotFoundError):
             _do_batch_update()

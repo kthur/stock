@@ -89,10 +89,10 @@ def _load_jsonl(path: Path) -> List[Dict]:
                 if line:
                     try:
                         records.append(json.loads(line))
-                    except json.JSONDecodeError:
-                        pass
-    except OSError:
-        pass
+                    except json.JSONDecodeError as _je:
+                        logger.debug(f"Skipping malformed JSONL line in {path.name}: {_je}")
+    except OSError as _oe:
+        logger.warning(f"Failed reading JSONL file {path}: {_oe}")
     return records
 
 
@@ -178,8 +178,8 @@ def register_api_routes(flask_server) -> None:
                     last_run = dm.group(1).strip()
                 if sm:
                     total_symbols = int(sm.group(1))
-        except Exception:
-            pass
+        except Exception as _he:
+            logger.warning(f"Failed reading pipeline health header {pipeline_path}: {_he}")
         return jsonify({
             "status": "ok",
             "last_pipeline_run": last_run,

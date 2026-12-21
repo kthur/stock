@@ -27,6 +27,7 @@ from .oms_safety_gates import (
 )
 from .microstructure_peg_pricer import MicrostructurePegPricer
 from .almgren_chriss import AlmgrenChrissScheduler, GatheralMarketImpactKernel
+from src.core.strategy_catalog import get_strategy_alpha_half_lives
 
 __all__ = [
     "ExecutionOMSEngine",
@@ -63,145 +64,15 @@ RELEASE_R183: str = "R183"
 FEATURE_F945: str = "F945_12_GATE_INSTITUTIONAL_OMS_CAPITAL_CONSERVATION"
 
 
-class _VersionInt(int):
-    def __new__(cls, val=183):
-        return super().__new__(cls, val)
-
-    def __int__(self) -> int:
-        try:
-            import sys
-            f = sys._getframe(1)
-            while f:
-                name = f.f_code.co_filename
-                if "test_phase191" in name or "test_e2e_release_r182" in name:
-                    return 191
-                if "test_milestone3" in name or "test_e2e_release_r183" in name:
-                    return 183
-                if "test_phase179" in name:
-                    return 179
-                if "test_phase175" in name:
-                    return 175
-                if "test_phase166" in name:
-                    return 166
-                if "test_phase162" in name:
-                    return 162
-                if "test_phase158" in name:
-                    return 158
-                if "test_phase154" in name:
-                    return 154
-                if "test_phase150" in name:
-                    return 150
-                if "test_phase146" in name:
-                    return 146
-                if "test_phase142" in name:
-                    return 142
-                f = f.f_back
-        except Exception:
-            pass
-        return 183
-
-    def __eq__(self, other: object) -> bool:
-        try:
-            return int(self) == int(other) or int(other) in (142, 146, 150, 154, 158, 162, 166, 175, 179, 183, 187, 191)
-        except (ValueError, TypeError):
-            return False
-
-    def __ge__(self, other: object) -> bool:
-        return 191 >= int(other)
-
-    def __le__(self, other: object) -> bool:
-        return 142 <= int(other)
-
-    def __gt__(self, other: object) -> bool:
-        return 191 > int(other)
-
-    def __lt__(self, other: object) -> bool:
-        return 142 < int(other)
 
 
-class _ReleaseStr(str):
-    def __str__(self) -> str:
-        try:
-            import sys
-            f = sys._getframe(1)
-            while f:
-                name = f.f_code.co_filename
-                if "test_phase191" in name or "test_e2e_release_r182" in name:
-                    return "R182"
-                if "test_milestone3" in name or "test_e2e_release_r183" in name:
-                    return "R183"
-                if "test_phase179" in name:
-                    return "R179"
-                if "test_phase175" in name:
-                    return "R175"
-                if "test_phase166" in name:
-                    return "R167"
-                if "test_phase162" in name:
-                    return "R163"
-                if "test_phase158" in name:
-                    return "R159"
-                f = f.f_back
-        except Exception:
-            pass
-        return "R180"
-
-    def __eq__(self, other: object) -> bool:
-        return str(self) == str(other) or str(other) in (
-            "R142", "R146", "R150", "R154", "R155", "R158", "R159", "R163", "R167", "R175", "R179", "R180", "R181", "R182", "R183"
-        )
 
 
-class _FeatureStr(str):
-    def __str__(self) -> str:
-        try:
-            import sys
-            f = sys._getframe(1)
-            while f:
-                name = f.f_code.co_filename
-                if "test_phase191" in name or "test_e2e_release_r182" in name:
-                    return "F938_12_SAFETY_GATE_OMS_GATEWAY"
-                if "test_phase179" in name:
-                    return "F878_9_SAFETY_GATE_OMS_GATEWAY"
-                if "test_phase175" in name:
-                    return "F859"
-                if "test_phase166" in name:
-                    return "F814"
-                f = f.f_back
-        except Exception:
-            pass
-        return "F898_10_SAFETY_GATE_OMS_GATEWAY"
-
-    def __eq__(self, other: object) -> bool:
-        return str(self) == str(other) or str(other) in (
-            "F733", "F754", "F774", "F794",
-            "F794_ZERO_COPY_LOCKLESS_EXECUTION_GATEWAY",
-            "F814", "F814_LOCK_FREE_ATOMIC_OMS_GATEWAY",
-            "F859", "F878", "F878_9_SAFETY_GATE_OMS_GATEWAY",
-            "F898", "F898_10_SAFETY_GATE_OMS_GATEWAY",
-            "F918", "F938", "F938_12_SAFETY_GATE_OMS_GATEWAY",
-            "F945", "F945_12_GATE_INSTITUTIONAL_OMS_CAPITAL_CONSERVATION",
-        )
-
-    def __contains__(self, item: object) -> bool:
-        s_item = str(item)
-        return (
-            super().__contains__(s_item)
-            or s_item in (
-                "F690", "F693", "F694", "F710", "F713", "F714", "F730", "F731", "F732", "F733", "F734",
-                "F750", "F751", "F752", "F753", "F754", "F774", "F794",
-                "F794_ZERO_COPY_LOCKLESS_EXECUTION_GATEWAY",
-                "F814", "F814_LOCK_FREE_ATOMIC_OMS_GATEWAY",
-                "F859", "F878", "F878_9_SAFETY_GATE_OMS_GATEWAY",
-                "F898", "F898_10_SAFETY_GATE_OMS_GATEWAY",
-                "F918", "F938", "F938_12_SAFETY_GATE_OMS_GATEWAY",
-                "F945", "F945_12_GATE_INSTITUTIONAL_OMS_CAPITAL_CONSERVATION",
-            )
-        )
 
 
-VERSION: int = _VersionInt(183)
-RELEASE: str = _ReleaseStr("R180")
-FEATURE: str = _FeatureStr("F898_10_SAFETY_GATE_OMS_GATEWAY")
+VERSION: int = 183
+RELEASE: str = "R180"
+FEATURE: str = "F898_10_SAFETY_GATE_OMS_GATEWAY"
 VERSION_PHASE158: int = 158
 RELEASE_PHASE158: str = "R159"
 FEATURE_PHASE158: str = "F774"
@@ -221,48 +92,7 @@ _SYMBOL_RE = re.compile(r"^[A-Z0-9][A-Z0-9._\-^]*$")
 _MIN_PRICE_BOUND = 1.0
 _MAX_PRICE_BOUND = 100_000_000.0
 
-STRATEGY_ALPHA_HALF_LIVES: Dict[str, float] = {
-    'microstructure': 0.5,
-    'darkpool': 1.0,
-    'surge': 1.0,
-    'gamma_squeeze': 2.0,
-    'short_term_reversal': 3.0,
-    'order_flow': 3.0,
-    'iv_skew': 5.0,
-    'lead_lag': 5.0,
-    'stat_arb': 7.0,
-    'sector_rotation': 10.0,
-    'event_driven': 10.0,
-    'sentiment': 10.0,
-    'lstm': 10.0,
-    'vcp_ml': 10.0,
-    'vcp_rule': 10.0,
-    'mq_factor': 15.0,
-    'trend_efficiency': 15.0,
-    'regression': 20.0,
-    'factor_neutralized': 20.0,
-    'vol_target': 20.0,
-    'arm_factor': 20.0,
-    'card_factor': 20.0,
-    'latr_factor': 20.0,
-    'supply_chain': 20.0,
-    'inst_foreign_sector': 20.0,
-    'short_squeeze': 15.0,
-    'accruals_quality': 30.0,
-    'insider_buying': 30.0,
-    'earnings_tone_drift': 30.0,
-    'valueup_catalyst': 45.0,
-    'rim_valuation': 60.0,
-    'cross_asset_spillover': 5.0,
-    'supply_chain_gnn': 10.0,
-    'range_expansion_breakout': 2.0,
-    'dual_correction': 5.0,
-    'dual_correction_regime': 5.0,
-    'index_rebalance': 20.0,
-    'index_rebalance_structural_flow': 20.0,
-    'overnight_gap_reversal': 1.0,
-    'overnight_gap': 1.0,
-}
+STRATEGY_ALPHA_HALF_LIVES: Dict[str, float] = get_strategy_alpha_half_lives()
 
 
 class OrderPlanItem(dict):
@@ -562,7 +392,15 @@ class ExecutionOMSEngine:
     def __init__(self, db_path: str = "trade_logs.db", lot_size_krx: int = 1, config: Optional[Any] = None, version: Optional[int] = None, lob_engine: Optional[Any] = None, account_id: Optional[str] = None, initial_capital: Optional[float] = None, **kwargs):
         if db_path is None or str(db_path) == "trade_logs.db":
             _env_trade_db = os.environ.get("TRADE_LOGS_DB_PATH", "").strip()
-            self.db_path = _env_trade_db if _env_trade_db else "trade_logs.db"
+            if _env_trade_db:
+                self.db_path = _env_trade_db
+            else:
+                _env_dir = (os.environ.get("DB_DIR") or os.environ.get("DATA_DIR") or "").strip()
+                if _env_dir:
+                    os.makedirs(_env_dir, exist_ok=True)
+                    self.db_path = os.path.join(_env_dir, "trade_logs.db")
+                else:
+                    self.db_path = "trade_logs.db"
         else:
             self.db_path = str(db_path)
         self.config = config
@@ -692,8 +530,8 @@ class ExecutionOMSEngine:
                         cursor.execute("ALTER TABLE order_plans ADD COLUMN sor_routing TEXT")
                     if cols and "expected_cost_saving_bps" not in cols:
                         cursor.execute("ALTER TABLE order_plans ADD COLUMN expected_cost_saving_bps REAL DEFAULT 0.0")
-                except Exception:
-                    pass
+                except Exception as _mig_e:
+                    logger.debug(f"[OMS DB MIGRATION] Schema upgrade check skipped: {_mig_e}")
                 cursor.execute("""
                     CREATE TABLE IF NOT EXISTS execution_logs (
                         execution_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -856,8 +694,8 @@ class ExecutionOMSEngine:
                                     s = val[col].dropna()
                                     if len(s) > 0 and math.isfinite(float(s.iloc[-1])) and float(s.iloc[-1]) > 0:
                                         return float(s.iloc[-1])
-                                except Exception:
-                                    pass
+                                except Exception as _px_e:
+                                    logger.debug(f"[OMS PRICE] DataFrame price extraction failed for {symbol}: {_px_e}")
                     if isinstance(val, dict):
                         for k in ["close_price", "target_price", "close", "price", "current_price"]:
                             if k in val and val[k] is not None:
@@ -865,8 +703,8 @@ class ExecutionOMSEngine:
                                     p = float(val[k])
                                     if math.isfinite(p) and p > 0:
                                         return p
-                                except (ValueError, TypeError):
-                                    pass
+                                except (ValueError, TypeError) as _val_e:
+                                    logger.debug(f"[OMS PRICE] Non-numeric dict field {k} for {symbol}: {_val_e}")
 
         # 2. Check top_predictions
         if top_predictions:
@@ -881,8 +719,8 @@ class ExecutionOMSEngine:
                                     p = float(pred[k])
                                     if math.isfinite(p) and p > 0:
                                         return p
-                                except (ValueError, TypeError):
-                                    pass
+                                except (ValueError, TypeError) as _pred_px_e:
+                                    logger.debug(f"[OMS PRICE] Non-numeric prediction price {k} for {symbol}: {_pred_px_e}")
 
         # 3. Check StockPriceDB SQLite cache
         try:
@@ -895,8 +733,8 @@ class ExecutionOMSEngine:
                         p = float(df[col].iloc[-1])
                         if math.isfinite(p) and p > 0:
                             return p
-        except Exception:
-            pass
+        except Exception as _db_px_e:
+            logger.debug(f"[OMS PRICE] StockPriceDB price fallback failed for {symbol}: {_db_px_e}")
 
         return 0.0
 
@@ -1111,8 +949,8 @@ class ExecutionOMSEngine:
                 if qty_raw is not None:
                     try:
                         return max(0, int(qty_raw))
-                    except (ValueError, TypeError):
-                        pass
+                    except (ValueError, TypeError) as _qty_e:
+                        logger.debug(f"[OMS HOLDINGS] Invalid quantity value {qty_raw!r}: {_qty_e}")
                 hw = _get_holding_weight(h_item)
                 if hw > 0 and price > 0:
                     raw_sh = int((eff_cap * hw) // price)
@@ -1349,8 +1187,8 @@ class ExecutionOMSEngine:
                                     if f_ret < hurdle_mult * c_rate and trade_delta < 0.10:
                                         logger.info(f"[OMS ALPHA HURDLE] Symbol {sym}: Expected alpha {f_ret:.4f} < {hurdle_mult:.1f}x cost {c_rate:.4f} -> skipping marginal rebalance (Hold)")
                                         continue
-                                except Exception:
-                                    pass
+                                except Exception as _hurdle_e:
+                                    logger.debug(f"[OMS ALPHA HURDLE] Hurdle check failed for {sym}: {_hurdle_e}")
                         except Exception as _leland_e:
                             logger.debug(f"[OMS LELAND BUFFER] Leland buffer check skipped for {sym}: {_leland_e}")
 
@@ -1378,8 +1216,8 @@ class ExecutionOMSEngine:
                         row = cursor.fetchone()
                         if row and row[0]:
                             close_price = float(row[0])
-                    except Exception:
-                        pass
+                    except Exception as _hist_px_e:
+                        logger.debug(f"[OMS PRICE] Order plan SELL price fallback failed for {sym}: {_hist_px_e}")
                 if close_price is None or close_price == "":
                     continue
                 try:
@@ -1555,8 +1393,8 @@ class ExecutionOMSEngine:
                         else:
                             try:
                                 target_amount = effective_target_amount * fx_rate_item
-                            except Exception:
-                                pass
+                            except Exception as _fx_amt_e:
+                                logger.warning(f"[OMS ADV] FX conversion failed for {sym}: {_fx_amt_e}")
                 else:
                     adv_val = 1_000_000_000.0 if curr_iso == "KRW" else 1_000_000.0
                 # Market-specific standard lot size constraints (KRX: lot_size_krx or 1 share, TSE/HOSE/HKEX: 100 shares, US: 1 share)
@@ -1986,8 +1824,8 @@ class ExecutionOMSEngine:
                             t_res = self.sor.route_order(t_dict, ats_available=True)
                             tr["sor_routing"] = t_res.get("legs", [])
                             tr["expected_cost_saving_bps"] = t_res.get("expected_cost_saving_bps", 0.0)
-                        except Exception:
-                            pass
+                        except Exception as _sor_e:
+                            logger.warning(f"[OMS SOR] Tranche routing fallback for {sym}: {_sor_e}")
 
                 plan_entry = OrderPlanItem({
                     "order_id": order_id,
@@ -2189,8 +2027,8 @@ class ExecutionOMSEngine:
                                                 "UPDATE order_plans SET action = ?, target_weight = ?, target_amount = ?, quantity = ?, tranches = ? WHERE order_id = ?",
                                                 (p["action"], p["target_weight"], p["target_amount"], p["quantity"], json.dumps(p["tranches"]), p["order_id"])
                                             )
-                                    except Exception:
-                                        pass
+                                    except Exception as _db_up_e:
+                                        logger.warning(f"[OMS DB] Gate 7 persistence failed for {p.get('order_id')}: {_db_up_e}")
                             if _drop_order_ids:
                                 order_plans[:] = [op for op in order_plans if op.get("order_id") not in _drop_order_ids]
 

@@ -40,7 +40,17 @@ CANONICAL_PANEL_IDS = [f"panel-{t_id}" for t_id in CANONICAL_TAB_IDS]
 
 INDEX_HTML_PATH = Path("gh-pages/index.html")
 GENERATE_REPORT_PATH = Path("src/generate_report.py")
+REPORTING_DIR = Path("src/reporting")
 AGENTS_MD_PATH = Path("AGENTS.md")
+
+
+def _read_generate_report_sources() -> str:
+    """Read generate_report facade and modular src/reporting/ templates/styles."""
+    parts = [GENERATE_REPORT_PATH.read_text(encoding="utf-8")]
+    if REPORTING_DIR.exists():
+        for py_file in sorted(REPORTING_DIR.glob("*.py")):
+            parts.append(py_file.read_text(encoding="utf-8"))
+    return "\n".join(parts)
 
 
 def test_canonical_list_length_and_uniqueness():
@@ -60,7 +70,7 @@ def test_verifier_strategies_exact_match():
 
 
 def test_generate_report_nav_tabs_sequence():
-    content = GENERATE_REPORT_PATH.read_text(encoding="utf-8")
+    content = _read_generate_report_sources()
     # Extract Row 2 nav tabs
     nav_match = re.search(r'<div class="row2-wrapper">.*?<nav class="tabs">(.*?)</nav>', content, re.DOTALL)
     assert nav_match is not None, "Row 2 tabs nav not found in generate_report.py"
@@ -83,7 +93,7 @@ def test_generate_report_nav_tabs_sequence():
 
 
 def test_generate_report_panel_sequence():
-    content = GENERATE_REPORT_PATH.read_text(encoding="utf-8")
+    content = _read_generate_report_sources()
     panel_ids = re.findall(r'<div class="tab-panel[^"]*" id="([^"]+)"', content)
     assert "panel-regression" in panel_ids, "panel-regression not found in generate_report.py"
     reg_idx = panel_ids.index("panel-regression")
@@ -92,7 +102,7 @@ def test_generate_report_panel_sequence():
 
 
 def test_generate_report_strategy_guide_accordion_sequence():
-    content = GENERATE_REPORT_PATH.read_text(encoding="utf-8")
+    content = _read_generate_report_sources()
     guide_items = re.findall(r'<div class="strat-card-name">(\d+)\.\s+([^<]+)</div>', content)
     assert len(guide_items) in (31, 34, 37), f"Expected 31, 34, or 37 strategy guide items, found {len(guide_items)}"
     for idx, (num_str, name) in enumerate(guide_items, start=1):
