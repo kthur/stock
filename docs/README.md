@@ -22,6 +22,7 @@
 | [TEST_GUIDE.md](file:///d:/Finance/code/stock/docs/TEST_GUIDE.md) | 통합 `tests/` 스위트, `ci.yml` 게이트(`ruff`/`mypy`/`bandit`/`pip-audit`) 및 AST 경계 검증 가이드 |
 | [TEST_INFRA.md](file:///d:/Finance/code/stock/TEST_INFRA.md) / [TEST_READY.md](file:///d:/Finance/code/stock/TEST_READY.md) | 단일 루트 테스트 인프라 및 시스템 검증 준비 상태 요약 |
 | [IMPROVEMENT_PLAN.md](file:///d:/Finance/code/stock/docs/IMPROVEMENT_PLAN.md) | 아키텍처, 알파 다변화, 초저지연 OMS 및 단일 루트·멀티에셋 고도화 완료 기록 |
+| [PORTFOLIO_RETURN_IMPROVEMENT_REPORT.md](./PORTFOLIO_RETURN_IMPROVEMENT_REPORT.md) | 전체 포트폴리오 순수익률 개선 1~6주차 재현·단일원장·OMS 대조 최종 보고서 |
 
 ---
 
