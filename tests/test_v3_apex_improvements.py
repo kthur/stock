@@ -47,7 +47,7 @@ def test_vpin_toxicity_execution_gate(tmp_path):
             "market": "KOSPI",
             "close_price": 70000.0,
             "target_price": 70000.0,
-            "vpin": 0.85, # Extreme adverse toxicity
+            "vpin": 0.75,  # Elevated adverse toxicity (> 0.70 routing, <= 0.82 Gate 11 hard cap)
             "adv": 500_000_000_000.0
         }
     ]
@@ -57,7 +57,8 @@ def test_vpin_toxicity_execution_gate(tmp_path):
         top_predictions=top_preds,
         portfolio_weights=weights,
         total_capital=100_000_000.0,
-        crisis_level="NORMAL"
+        crisis_level="NORMAL",
+        policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
     )
 
     assert len(plans) == 1

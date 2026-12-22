@@ -31,8 +31,29 @@ from src.execution.smart_order_router import SmartOrderRouter
 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
 
 
+CACHE_DIR = PROJECT_ROOT / "data" / "cache" / "historical_30yr"
+
+
+def _is_offline_mode() -> bool:
+    return os.getenv("HISTORICAL_OFFLINE", "").lower() in ("1", "true", "yes")
+
+
+def _offline_missing_cache(markets=None, require_macro_ext: bool = False) -> bool:
+    if not _is_offline_mode():
+        return False
+    if require_macro_ext and not (CACHE_DIR / "macro_extended_series.parquet").exists():
+        return True
+    if markets:
+        for m in markets:
+            if not (CACHE_DIR / f"{m.lower()}_panel.parquet").exists():
+                return True
+    return False
+
+
 @pytest.fixture(scope="module")
 def multi_asset_backtester_and_result():
+    if _offline_missing_cache(MULTI_ASSET_MARKETS, require_macro_ext=True):
+        pytest.skip("HISTORICAL_OFFLINE=1 and local 46-market parquet cache is unavailable")
     prev_fresh = os.environ.get("STOCK_PRICE_FRESHNESS_DAYS")
     os.environ["STOCK_PRICE_FRESHNESS_DAYS"] = "none"
     try:
@@ -179,6 +200,10 @@ def test_multi_asset_financing_and_fx_hedge_deductions(multi_asset_backtester_an
     assert h_val >= 0.60
 
 
+@pytest.mark.skipif(
+    _offline_missing_cache(MULTI_ASSET_MARKETS, require_macro_ext=True),
+    reason="HISTORICAL_OFFLINE=1 and local 46-market parquet cache is unavailable",
+)
 def test_parameter_stability_plateau():
     prev_fresh = os.environ.get("STOCK_PRICE_FRESHNESS_DAYS")
     os.environ["STOCK_PRICE_FRESHNESS_DAYS"] = "none"
@@ -282,6 +307,9 @@ def test_live_defensive_sleeve_and_oms_safe_haven_bypass():
 def test_stock_universe_causal_tbill_cash_opt_in():
     bt_default = HistoricalStockUniverseBacktester(enable_causal_tbill_cash=False)
     assert bt_default._causal_us3m_series is None
+
+    if _offline_missing_cache(require_macro_ext=True):
+        pytest.skip("HISTORICAL_OFFLINE=1 and local macro_extended_series.parquet cache is unavailable")
 
     bt_tbill = HistoricalStockUniverseBacktester(enable_causal_tbill_cash=True)
     assert bt_tbill._causal_us3m_series is not None
@@ -414,6 +442,9 @@ def test_stock_universe_portable_alpha_opt_in_and_base18_invariance():
     assert bt_default.enable_multi_asset_portable_alpha is False
     bt_pa = HistoricalStockUniverseBacktester(enable_multi_asset_portable_alpha=True, portable_alpha_max_leverage=1.45)
     assert bt_pa.enable_multi_asset_portable_alpha is True and bt_pa.portable_alpha_max_leverage == 1.45
+
+    if _offline_missing_cache(GLOBAL_MARKETS):
+        pytest.skip("HISTORICAL_OFFLINE=1 and local 18-market parquet cache is unavailable")
 
     prev_fresh = os.environ.get("STOCK_PRICE_FRESHNESS_DAYS")
     os.environ["STOCK_PRICE_FRESHNESS_DAYS"] = "none"

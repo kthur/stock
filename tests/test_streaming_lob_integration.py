@@ -635,6 +635,7 @@ class TestOMSLOBIntegration(unittest.TestCase):
                 "volatility": 0.02,
                 "adv_20d": 1e9,
             },
+            policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
         )
         self.assertIsNotNone(plan)
         # Target price should be enriched and anchored to micro-price (70100.0, exact KRX 100-KRW tick)
@@ -707,10 +708,14 @@ class TestOMSLOBIntegration(unittest.TestCase):
                 "adv_20d": 1e9,
                 "vpin": vpin,
             },
+            policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
         )
-        # Plan execution should either be shaded passively or gated under excessive VPIN
-        self.assertIsNotNone(plan)
-        self.assertGreaterEqual(plan.urgency, 0.0)
+        # Gate 11 strictly blocks extreme VPIN (> 0.82) adverse flow; otherwise must remain passive
+        if vpin > 0.82:
+            self.assertIsNone(plan)
+        else:
+            self.assertIsNotNone(plan)
+            self.assertGreaterEqual(plan.urgency, 0.0)
 
 
 # ==============================================================================

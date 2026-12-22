@@ -174,7 +174,10 @@ class TestMinOrderQuantityDiscreteAllocation(unittest.TestCase):
         weights = {'005930': 0.20, '7203.T': 0.20}
         total_cap = 100_000_000.0
 
-        plans = oms.generate_order_plan(predictions, weights, total_capital=total_cap)
+        plans = oms.generate_order_plan(
+            predictions, weights, total_capital=total_cap,
+            policy_config={"max_weight": 0.25, "max_sector_weight": 1.0, "max_slice": 25_000_000.0},
+        )
 
         self.assertGreater(len(plans), 0)
         plan_dict = {p['symbol']: p for p in plans}

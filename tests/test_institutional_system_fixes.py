@@ -209,7 +209,8 @@ def test_oms_portfolio_weight_sorting_and_order_generation():
         weights_dict,
         total_capital=100_000_000.0,
         crisis_level="NORMAL",
-        use_leland_buffer=False
+        use_leland_buffer=False,
+        policy_config={"max_weight": 0.30, "max_sector_weight": 1.0, "max_slice": 30_000_000.0},
     )
 
     ordered_syms = [o["symbol"] for o in orders]

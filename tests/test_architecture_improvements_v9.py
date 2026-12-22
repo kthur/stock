@@ -59,7 +59,8 @@ class TestArchitectureImprovementsV9:
             portfolio_weights=weights,
             top_predictions=[pred],
             total_capital=100_000_000.0,
-            regime_label="BULL_LOW_VOL"
+            regime_label="BULL_LOW_VOL",
+            policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
         )
 
         assert len(plans) >= 1

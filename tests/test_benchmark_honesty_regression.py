@@ -19,7 +19,32 @@ def test_no_fx_bfill():
 
 
 def test_no_free_liquidation():
+    import numpy as np
+    import pandas as pd
+    from src.backtest.historical_30yr_backtester import Historical30YrBacktester
+
     assert "Liquidation is not free" in TEXT
+
+    bt = Historical30YrBacktester(markets=["KOSPI", "SP500"], use_fx_conversion=False)
+    dates = pd.bdate_range("2025-01-01", periods=10)
+    panel = pd.DataFrame({"KOSPI": np.linspace(100.0, 109.0, 10), "SP500": np.linspace(200.0, 209.0, 10)}, index=dates)
+    bt._aligned_dates = dates
+    bt._price_matrix = panel
+    bt._local_price_matrix = panel
+    bt._return_matrix = panel.pct_change().fillna(0.0)
+    bt._refresh_np_cache()
+
+    _, w_exec, turnover, friction_bps = bt.allocate_portfolio(
+        date=dates[5],
+        regime="CRISIS",
+        is_crisis=True,
+        current_weights={"KOSPI": 0.5, "SP500": 0.5},
+        alphas={"KOSPI": 0.0, "SP500": 0.0},
+        portfolio_value=100_000_000.0,
+    )
+    assert w_exec == {"KOSPI": 0.0, "SP500": 0.0}
+    assert turnover > 0.0
+    assert friction_bps > 0.0
 
 
 def test_friction_uses_current_equity():

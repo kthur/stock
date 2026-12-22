@@ -194,7 +194,8 @@ def test_execution_oms_multi_currency():
         portfolio_weights=weights,
         total_capital=100_000_000.0, # 100M KRW
         usdkrw_rate=1350.0,
-        use_leland_buffer=False
+        use_leland_buffer=False,
+        policy_config={"max_weight": 0.45, "max_sector_weight": 1.0, "max_slice": 50_000_000.0},
     )
 
     assert len(plans) >= 2

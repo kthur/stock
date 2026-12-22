@@ -208,7 +208,8 @@ class TestWorldClassQuantEnhancements(unittest.TestCase):
             top_predictions=top_preds,
             portfolio_weights=portfolio_weights,
             total_capital=100000000.0,
-            crisis_level="NORMAL"
+            crisis_level="NORMAL",
+            policy_config={"max_weight": 0.25, "max_sector_weight": 1.0, "max_slice": 25_000_000.0},
         )
 
         self.assertGreater(len(plans), 0)

@@ -186,7 +186,8 @@ class TestLelandBufferGatingInOMS:
             portfolio_weights=target_weights,
             total_capital=100_000_000.0,
             current_holdings=current_holdings,
-            use_leland_buffer=True
+            use_leland_buffer=True,
+            policy_config={"max_weight": 0.20, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
         )
 
         plan_symbols = [p["symbol"] for p in plans]
@@ -292,12 +293,13 @@ class TestAlphaHalfLifeOMSRouting:
     def test_alpha_half_life_routing(self):
         engine = ExecutionOMSEngine(db_path=":memory:")
         # Fast alpha (surge)
-        fast_pred = [{"symbol": "005930", "market": "KOSPI", "close_price": 70000.0, "adv": 50_000_000.0, "surge_prob": 0.85}]
+        fast_pred = [{"symbol": "005930", "market": "KOSPI", "close_price": 70000.0, "adv": 10_000_000_000.0, "surge_prob": 0.85}]
         # Slow alpha (rim_valuation)
-        slow_pred = [{"symbol": "000660", "market": "KOSPI", "close_price": 120000.0, "adv": 50_000_000.0, "rim_valuation_score": 0.90}]
+        slow_pred = [{"symbol": "000660", "market": "KOSPI", "close_price": 120000.0, "adv": 10_000_000_000.0, "rim_valuation_score": 0.90}]
 
-        fast_plans = engine.generate_order_plan(fast_pred, {"005930": 0.08}, total_capital=100_000_000.0)
-        slow_plans = engine.generate_order_plan(slow_pred, {"000660": 0.08}, total_capital=100_000_000.0)
+        _unit_pol = {"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0}
+        fast_plans = engine.generate_order_plan(fast_pred, {"005930": 0.08}, total_capital=100_000_000.0, policy_config=_unit_pol)
+        slow_plans = engine.generate_order_plan(slow_pred, {"000660": 0.08}, total_capital=100_000_000.0, policy_config=_unit_pol)
 
         assert fast_plans[0]["execution_strategy"] == "FAST_VWAP"
         assert slow_plans[0]["execution_strategy"] in ["PATIENT_TWAP", "MIDPOINT_PEG"]
@@ -503,10 +505,13 @@ class TestMultiSleeveExecution:
         engine = ExecutionOMSEngine(db_path=":memory:")
         # Fast sleeve symbol (surge) vs Core sleeve symbol (rim)
         top_pred = [
-            {"symbol": "005930", "market": "KOSPI", "close_price": 70000.0, "adv": 50_000_000.0, "surge_prob": 0.85},
-            {"symbol": "000660", "market": "KOSPI", "close_price": 120000.0, "adv": 50_000_000.0, "rim_valuation_score": 0.90}
+            {"symbol": "005930", "market": "KOSPI", "close_price": 70000.0, "adv": 10_000_000_000.0, "surge_prob": 0.85},
+            {"symbol": "000660", "market": "KOSPI", "close_price": 120000.0, "adv": 10_000_000_000.0, "rim_valuation_score": 0.90}
         ]
-        plans = engine.generate_order_plan(top_pred, {"005930": 0.50, "000660": 0.50}, total_capital=100_000_000.0)
+        plans = engine.generate_order_plan(
+            top_pred, {"005930": 0.50, "000660": 0.50}, total_capital=100_000_000.0,
+            policy_config={"max_weight": 0.55, "max_sector_weight": 1.0, "max_slice": 60_000_000.0},
+        )
         assert len(plans) == 2
         p0 = next(p for p in plans if p["symbol"] == "005930")
         p1 = next(p for p in plans if p["symbol"] == "000660")

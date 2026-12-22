@@ -40,7 +40,8 @@ class TestReturnsImprovementsComprehensive(unittest.TestCase):
             top_predictions=predictions,
             portfolio_weights=portfolio_weights,
             total_capital=100_000_000.0,
-            use_leland_buffer=False
+            use_leland_buffer=False,
+            policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
         )
         self.assertEqual(len(plan), 1)
         self.assertEqual(plan[0]['symbol'], '005930')

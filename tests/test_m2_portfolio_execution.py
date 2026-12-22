@@ -224,7 +224,8 @@ class TestFeature10OMSDeltaRebalancing:
             portfolio_weights=weights,
             total_capital=100_000_000.0,
             current_holdings=current_holdings,
-            use_leland_buffer=False
+            use_leland_buffer=False,
+            policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
         )
         assert len(plans) == 0, f"Expected 0 orders for buffer-held position, got {len(plans)}"
 
@@ -248,7 +249,8 @@ class TestFeature10OMSDeltaRebalancing:
             portfolio_weights=weights,
             total_capital=100_000_000.0,
             current_holdings=current_holdings,
-            use_leland_buffer=False
+            use_leland_buffer=False,
+            policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
         )
         plans_by_sym = {p["symbol"]: p for p in plans}
         assert len(plans_by_sym) == 2
@@ -288,7 +290,8 @@ class TestFeature11AlmgrenChrissSlicingAndTrancheTagging:
             top_predictions=top_preds,
             portfolio_weights=weights,
             total_capital=100_000_000.0,
-            use_leland_buffer=False
+            use_leland_buffer=False,
+            policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
         )
         assert len(plans) == 1
         plan = plans[0]
@@ -355,7 +358,8 @@ class TestFeature11AlmgrenChrissSlicingAndTrancheTagging:
             top_predictions=top_preds,
             portfolio_weights=weights,
             total_capital=100_000_000.0,
-            use_leland_buffer=False
+            use_leland_buffer=False,
+            policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
         )
         assert len(plans) == 1
         # Check in memory DB

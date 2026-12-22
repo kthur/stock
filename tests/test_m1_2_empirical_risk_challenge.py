@@ -272,6 +272,7 @@ class TestTask3Gate5NetAlphaHurdle:
             current_holdings=current_holdings,
             regime_label="BULL_LOW_VOL",
             total_capital=port_cap,
+            policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
         )
         assert len(orders_bull) == 1, f"Expected order to pass Gate 5 in BULL_LOW_VOL, but got {len(orders_bull)} orders"
         assert orders_bull[0]["symbol"] == "AAPL"
@@ -296,5 +297,6 @@ class TestTask3Gate5NetAlphaHurdle:
             current_holdings=current_holdings,
             regime_label="SIDEWAYS_LOW_VOL",
             total_capital=port_cap,
+            policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
         )
         assert len(orders_sideways) == 0, f"Expected order to be BLOCKED by Gate 5 in SIDEWAYS_LOW_VOL, but got {len(orders_sideways)} orders"

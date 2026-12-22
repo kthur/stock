@@ -2305,7 +2305,14 @@ class ExecutionOMSEngine:
                         }
                         for _opt_k in ("quote_age_ms", "expected_impact_bps", "vpin", "hawkes_intensity", "settlement_days", "collateral_ratio", "change_pct"):
                             if _op.get(_opt_k) is not None:
-                                _cand[_opt_k] = _op[_opt_k]
+                                if _opt_k == "change_pct":
+                                    try:
+                                        _cp_v = float(_op[_opt_k])
+                                        _cand[_opt_k] = _cp_v / 100.0 if abs(_cp_v) >= 0.50 else _cp_v
+                                    except (TypeError, ValueError):
+                                        pass
+                                else:
+                                    _cand[_opt_k] = _op[_opt_k]
                         _ctx = {
                             "total_equity": float(base_portfolio_cap),
                             "available_cash": float(running_avail_cash),
@@ -2734,22 +2741,28 @@ class ExecutionOMSEngine:
             pos_state: Dict[str, Dict[str, Any]] = {}
             ledger_syms = set()
 
-            as_of_filter_sql = ""
-            as_of_params: Tuple[Any, ...] = (acct,)
-            as_of_fill_params: Tuple[Any, ...] = (acct,)
+            # 1) Opening balances
             if as_of is not None:
                 as_of_str = as_of_dt.strftime("%Y-%m-%d %H:%M:%S")
-                as_of_filter_sql = " AND e.executed_at <= ?"
-                as_of_fill_params = (acct, as_of_str)
-
-            # 1) Opening balances
-            for sym, qty, avg_cost, ccy, mkt, sleeve, opened_at in cur.execute(
-                """
-                SELECT symbol, quantity, avg_cost, currency, market, sleeve_type, opened_at
-                FROM opening_positions WHERE account_id = ?
-                """ + (" AND opened_at <= ?" if as_of is not None else ""),
-                (acct, as_of_dt.strftime("%Y-%m-%d %H:%M:%S")) if as_of is not None else as_of_params,
-            ).fetchall():
+                opening_rows = cur.execute(
+                    """
+                    SELECT symbol, quantity, avg_cost, currency, market, sleeve_type, opened_at
+                    FROM opening_positions
+                    WHERE account_id = ? AND opened_at <= ?
+                    """,
+                    (acct, as_of_str),
+                ).fetchall()
+            else:
+                as_of_str = ""
+                opening_rows = cur.execute(
+                    """
+                    SELECT symbol, quantity, avg_cost, currency, market, sleeve_type, opened_at
+                    FROM opening_positions
+                    WHERE account_id = ?
+                    """,
+                    (acct,),
+                ).fetchall()
+            for sym, qty, avg_cost, ccy, mkt, sleeve, opened_at in opening_rows:
                 q_i = int(qty or 0)
                 ledger_syms.add(str(sym))
                 if q_i > 0:
@@ -2761,18 +2774,31 @@ class ExecutionOMSEngine:
                     }
 
             # 2) Executed fills ordered chronologically (strict BUY - SELL netting)
-            fill_rows = cur.execute(
-                """
-                SELECT e.symbol, COALESCE(e.side, o.action, 'BUY'), e.executed_volume, e.executed_price,
-                       e.executed_at, COALESCE(o.market, ''), COALESCE(o.sleeve_type, 'CORE')
-                FROM execution_logs e
-                LEFT JOIN order_plans o ON e.order_id = o.order_id
-                WHERE COALESCE(e.account_id, COALESCE(o.account_id, 'DEFAULT_ACCOUNT')) = ?
-                """ + as_of_filter_sql + """
-                ORDER BY e.executed_at ASC, e.execution_id ASC
-                """,
-                as_of_fill_params,
-            ).fetchall()
+            if as_of is not None:
+                fill_rows = cur.execute(
+                    """
+                    SELECT e.symbol, COALESCE(e.side, o.action, 'BUY'), e.executed_volume, e.executed_price,
+                           e.executed_at, COALESCE(o.market, ''), COALESCE(o.sleeve_type, 'CORE')
+                    FROM execution_logs e
+                    LEFT JOIN order_plans o ON e.order_id = o.order_id
+                    WHERE COALESCE(e.account_id, COALESCE(o.account_id, 'DEFAULT_ACCOUNT')) = ?
+                      AND e.executed_at <= ?
+                    ORDER BY e.executed_at ASC, e.execution_id ASC
+                    """,
+                    (acct, as_of_str),
+                ).fetchall()
+            else:
+                fill_rows = cur.execute(
+                    """
+                    SELECT e.symbol, COALESCE(e.side, o.action, 'BUY'), e.executed_volume, e.executed_price,
+                           e.executed_at, COALESCE(o.market, ''), COALESCE(o.sleeve_type, 'CORE')
+                    FROM execution_logs e
+                    LEFT JOIN order_plans o ON e.order_id = o.order_id
+                    WHERE COALESCE(e.account_id, COALESCE(o.account_id, 'DEFAULT_ACCOUNT')) = ?
+                    ORDER BY e.executed_at ASC, e.execution_id ASC
+                    """,
+                    (acct,),
+                ).fetchall()
             for sym, raw_side, vol, px, ts, mkt, sleeve in fill_rows:
                 s_sym = str(sym)
                 ledger_syms.add(s_sym)

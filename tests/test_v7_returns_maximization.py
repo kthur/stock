@@ -120,6 +120,7 @@ def test_v7_07_capitulation_buy_override_in_severe_crisis():
             'target_price': 60000.0,
             'close_price': 60000.0,
             'short_term_reversal': 0.95,
+            'allow_crisis_capitulation': True,
             'expected_return': 12.0,
             'adv': 500_000_000_000.0
         },
@@ -139,7 +140,8 @@ def test_v7_07_capitulation_buy_override_in_severe_crisis():
         weights,
         total_capital=100_000_000.0,
         crisis_level=CrisisLevel.SEVERE,
-        regime_label="SEVERE_CRISIS"
+        regime_label="SEVERE_CRISIS",
+        policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
     )
     plan_syms = [p['symbol'] for p in plan]
     assert '005930' in plan_syms, "Capitulation oversold play should be permitted in SEVERE crisis"
@@ -199,7 +201,10 @@ def test_v7_10_min_alpha_half_life_execution_routing():
         }
     ]
     weights = {'005930': 0.10}
-    plan = oms.generate_order_plan(preds, weights, total_capital=100_000_000.0)
+    plan = oms.generate_order_plan(
+        preds, weights, total_capital=100_000_000.0,
+        policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
+    )
     assert len(plan) == 1
     assert plan[0]['execution_strategy'] == 'FAST_VWAP', "Urgent microstructure alpha should trigger FAST_VWAP"
 
@@ -219,7 +224,10 @@ def test_v7_11_adaptive_safety_margin_by_adv():
         }
     ]
     weights = {'005930': 0.10}
-    plan = oms.generate_order_plan(preds, weights, total_capital=100_000_000.0)
+    plan = oms.generate_order_plan(
+        preds, weights, total_capital=100_000_000.0,
+        policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
+    )
     assert len(plan) == 1, "Large cap with 0.08% return should pass 5 bps hurdle"
 
 

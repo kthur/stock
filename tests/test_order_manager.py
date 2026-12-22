@@ -104,7 +104,8 @@ def test_v6_26_gate_7_2_return_scale_normalization():
         top_predictions=top_preds,
         portfolio_weights=weights,
         total_capital=100000000.0,
-        use_leland_buffer=False
+        use_leland_buffer=False,
+        policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
     )
     
     assert len(plans) == 1
@@ -164,7 +165,8 @@ def test_v6_26_gate_7_4_adverse_opening_gap_normalization():
         top_predictions=top_preds_normal,
         portfolio_weights={"005930.KS": 0.10},
         total_capital=100000000.0,
-        use_leland_buffer=False
+        use_leland_buffer=False,
+        policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
     )
     assert len(plans) == 1
     
@@ -237,7 +239,8 @@ def test_v6_28_gate_7_3_friction_cost_single_deduction():
         top_predictions=top_preds_net,
         portfolio_weights={"005930.KS": 0.10},
         total_capital=100000000.0,
-        use_leland_buffer=False
+        use_leland_buffer=False,
+        policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
     )
     
     assert len(plans) == 1
@@ -273,7 +276,8 @@ def test_micro_cap_adv_floor_capping():
         total_capital=100000000.0,
         max_adv_ratio=0.05,
         usdkrw_rate=1350.0,
-        use_leland_buffer=False
+        use_leland_buffer=False,
+        policy_config={"max_weight": 0.55, "max_sector_weight": 1.0, "max_slice": 60_000_000.0},
     )
     assert len(plans_us) == 1
     plan_us = plans_us[0]
@@ -298,7 +302,8 @@ def test_micro_cap_adv_floor_capping():
         portfolio_weights={"999990": 0.50},
         total_capital=100000000.0,
         max_adv_ratio=0.05,
-        use_leland_buffer=False
+        use_leland_buffer=False,
+        policy_config={"max_weight": 0.55, "max_sector_weight": 1.0, "max_slice": 60_000_000.0},
     )
     assert len(plans_krx) == 1
     # 5% of 10M KRW = 500,000 KRW (100 shares @ 5,000 KRW)

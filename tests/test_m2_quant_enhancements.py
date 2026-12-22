@@ -277,7 +277,8 @@ class TestF12DynamicDarkProbingAndSORRouting(unittest.TestCase):
             top_predictions=predictions,
             portfolio_weights=weights,
             total_capital=100_000_000.0,
-            crisis_level="NORMAL"
+            crisis_level="NORMAL",
+            policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
         )
 
         self.assertGreaterEqual(len(plans), 1)
@@ -356,7 +357,8 @@ class TestF13OBIMidpointPegPricing(unittest.TestCase):
         plans = oms.generate_order_plan(
             top_predictions=predictions,
             portfolio_weights=weights,
-            total_capital=100_000_000.0
+            total_capital=100_000_000.0,
+            policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
         )
 
         self.assertGreaterEqual(len(plans), 1)

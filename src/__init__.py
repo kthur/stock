@@ -16,7 +16,6 @@ if "torch" not in sys.modules:
 
     if should_bypass:
         import types
-        import numpy as np
         class DummyTensor:
             def __init__(self, data=None, *args, **kwargs):
                 self._data = data
@@ -36,6 +35,7 @@ if "torch" not in sys.modules:
             def cpu(self, *args, **kwargs):
                 return self
             def numpy(self, *args, **kwargs):
+                import numpy as np
                 return np.zeros((self._len, 1))
             def item(self):
                 return 0.0

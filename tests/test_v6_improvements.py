@@ -566,7 +566,8 @@ class TestTier1DirectFeatures:
             current_holdings={},
             total_capital=total_capital_krw,
             prices_dict=prices_dict,
-            usdkrw_rate=1350.0
+            usdkrw_rate=1350.0,
+            policy_config={"max_weight": 0.25, "max_sector_weight": 1.0, "max_slice": 60_000_000.0},
         )
         assert len(orders) == 1
         assert orders[0]["quantity"] == 33
@@ -592,7 +593,8 @@ class TestTier1DirectFeatures:
             portfolio_weights=portfolio_weights,
             current_holdings={},
             total_capital=100_000_000.0,
-            prices_dict=prices_dict
+            prices_dict=prices_dict,
+            policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
         )
         assert len(orders) == 1
         assert orders[0]["symbol"] == "005930"
@@ -634,7 +636,8 @@ class TestTier1DirectFeatures:
             portfolio_weights=portfolio_weights,
             current_holdings={},
             total_capital=100_000_000.0,
-            prices_dict=prices_dict
+            prices_dict=prices_dict,
+            policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
         )
         assert len(orders) == 1
 
@@ -849,7 +852,8 @@ class TestTier2BoundaryAndCornerCases:
             current_holdings={},
             total_capital=total_capital_krw,
             prices_dict=prices_dict,
-            usdkrw_rate=2000.0
+            usdkrw_rate=2000.0,
+            policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 25_000_000.0},
         )
         assert len(orders) == 1
         assert orders[0]["quantity"] == 100
@@ -971,8 +975,8 @@ class TestTier3CrossFeatureInteractions:
         total_capital_krw = 270_000_000.0  # $200k USD @ 1350 FX
         portfolio_weights = {"NVDA": 0.20, "005930": 0.20} # $40k NVDA, 54M KRW Samsung
         top_predictions = [
-            {"symbol": "NVDA", "market": "NASDAQ", "target_price": 120.0, "ensemble_expected_return": 4.0},
-            {"symbol": "005930", "market": "KOSPI", "target_price": 70000.0, "ensemble_expected_return": 3.0}
+            {"symbol": "NVDA", "market": "NASDAQ", "target_price": 120.0, "ensemble_expected_return": 4.0, "adv": 1e10},
+            {"symbol": "005930", "market": "KOSPI", "target_price": 70000.0, "ensemble_expected_return": 3.0, "adv": 1e12},
         ]
         prices_dict = {
             "NVDA": pd.DataFrame({"close": [120.0]}),
@@ -985,7 +989,8 @@ class TestTier3CrossFeatureInteractions:
             current_holdings={},
             total_capital=total_capital_krw,
             prices_dict=prices_dict,
-            usdkrw_rate=1350.0
+            usdkrw_rate=1350.0,
+            policy_config={"max_weight": 0.25, "max_sector_weight": 1.0, "max_slice": 60_000_000.0},
         )
         assert len(orders) == 2
         nvda_order = [o for o in orders if o["symbol"] == "NVDA"][0]
@@ -1072,7 +1077,8 @@ class TestTier4EndToEndRealisticWorkflows:
             total_capital=200_000_000.0,
             prices_dict=prices_dict,
             usdkrw_rate=1350.0,
-            regime_label="NORMAL"
+            regime_label="NORMAL",
+            policy_config={"max_weight": 0.25, "max_sector_weight": 1.0, "max_slice": 50_000_000.0},
         )
         assert isinstance(orders, list)
         assert len(orders) > 0

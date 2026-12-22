@@ -46,7 +46,7 @@ jobs:
       run: |
         uv pip install --system --upgrade pip
         if [ -f requirements.lock ]; then uv pip install --system -r requirements.lock; fi
-        uv pip install --system pytest pytest-timeout pytest-xdist pytest-cov ruff mypy coverage bandit pip-audit pytest-github-actions-annotate-failures
+        uv pip install --system pytest pytest-timeout pytest-xdist pytest-cov ruff mypy coverage bandit pip-audit pytest-github-actions-annotate-failures duckdb
         uv pip install --system --index-url https://download.pytorch.org/whl/cpu torch==2.12.1
 
     - name: Run type checking

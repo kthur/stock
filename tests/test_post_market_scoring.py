@@ -78,9 +78,9 @@ class TestPostMarketScoring(unittest.TestCase):
             except OSError:
                 pass
 
-    @patch('scripts.post_market_scoring.TradingConfig')
-    @patch('scripts.post_market_scoring.yf.Ticker')
-    @patch('scripts.post_market_scoring.fdr.DataReader')
+    @patch('src.pipeline.post_market_scoring.TradingConfig')
+    @patch('src.pipeline.post_market_scoring.yf.Ticker')
+    @patch('src.pipeline.post_market_scoring.fdr.DataReader')
     @patch('src.core.strategy_engine.HybridStrategyEngine._compute_technical_indicators')
     @patch('src.ai.prediction_model.OnDevicePredictionModel.predict_current')
     @patch('src.ai.sentiment.SentimentAnalyzer.analyze')

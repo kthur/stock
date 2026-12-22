@@ -302,17 +302,25 @@ class TestHistorical30YrBacktesterUnit(unittest.TestCase):
 
     def test_global_18_markets_loaded_and_analytics_coverage(self) -> None:
         """All 18 global markets load with 0 synthetic rows, no Australia weekend bars, and full analytics breakdown."""
+        import os
         from src.backtest.historical_30yr_pipeline import GLOBAL_MARKETS
         from src.analysis.historical_30yr_analytics import Historical30YrAnalytics
 
         self.assertEqual(len(self.backtester.markets), 18)
         self.assertEqual(set(self.backtester.markets), set(GLOBAL_MARKETS))
-        self.assertEqual(self.backtester.data_pipeline.get_synthetic_row_count(), 0)
 
         panels = self.backtester._panels
         self.assertEqual(len(panels), 18)
         aus_idx = panels["AUSTRALIA_ASX"].index
         self.assertEqual(int((aus_idx.weekday >= 5).sum()), 0)
+
+        cache_dir = PROJECT_ROOT / "data" / "cache" / "historical_30yr"
+        is_offline = os.getenv("HISTORICAL_OFFLINE", "").lower() in ("1", "true", "yes")
+        missing_cache = any(not (cache_dir / f"{m.lower()}_panel.parquet").exists() for m in GLOBAL_MARKETS)
+        if is_offline and missing_cache:
+            self.skipTest("HISTORICAL_OFFLINE=1 and local 18-market parquet cache is unavailable")
+
+        self.assertEqual(self.backtester.data_pipeline.get_synthetic_row_count(), 0)
 
         # Unstarted market isolation in 1996 (before VIETNAM_HOSE inception in 2014)
         early_dt = self.backtester._aligned_dates[30]

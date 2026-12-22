@@ -2414,6 +2414,7 @@ class Historical30YrBacktester:
             w_exec[top_m] = max(0.0, round(w_exec[top_m] - excess, 4))
 
         # 7. Turnover & Transaction Friction Calculation
+        # Liquidation is not free: charge exit frictions on current holdings.
         turnover = 0.5 * sum(abs(w_exec.get(m, 0.0) - current_weights.get(m, 0.0)) for m in markets)
         vols_dict = {m: float(ann_vols[markets.index(m)]) for m in markets}
         fric_cost, friction_bps = self.calculate_execution_frictions(

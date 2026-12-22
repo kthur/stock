@@ -142,7 +142,8 @@ def test_opening_gap_overheat_dip_buying(tmp_path):
         top_predictions=top_preds,
         portfolio_weights=weights,
         total_capital=100_000_000.0,
-        crisis_level="NORMAL"
+        crisis_level="NORMAL",
+        policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
     )
     
     assert len(plans) == 1

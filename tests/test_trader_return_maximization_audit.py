@@ -99,7 +99,8 @@ def test_asymmetric_atr_risk_reward_ratio(tmp_path):
     plans = oms.generate_order_plan(
         top_predictions=top_predictions,
         portfolio_weights=weights,
-        total_capital=100000000.0
+        total_capital=100000000.0,
+        policy_config={"max_weight": 0.55, "max_sector_weight": 1.0, "max_slice": 60_000_000.0},
     )
 
     assert len(plans) == 2

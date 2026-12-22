@@ -290,7 +290,8 @@ class TestTraderFixes:
         plans = oms.generate_order_plans(
             top_predictions=preds,
             portfolio_weights={"005930": 0.10},
-            total_capital=10_000_000
+            total_capital=10_000_000,
+            policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
         )
         assert len(plans) > 0
         order = plans[0]

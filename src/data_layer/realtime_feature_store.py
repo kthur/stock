@@ -15,6 +15,7 @@ from __future__ import annotations
 import collections
 import dataclasses
 import logging
+import re
 import threading
 from pathlib import Path
 from typing import Dict, List, Optional, Union, Any
@@ -85,6 +86,7 @@ class SymbolRollingState:
     # Microstructure
     last_price: float = 0.0
     last_volume: float = 0.0
+    market: str = "US"
 
     # Recent history deque (max 200 ticks for rolling min/max and windowed quantiles)
     tick_history: collections.deque = dataclasses.field(default_factory=lambda: collections.deque(maxlen=200))
@@ -240,6 +242,7 @@ class RealTimeFeatureStore:
             # Save state
             st.last_price = p
             st.last_volume = v
+            st.market = tick.market
             st.tick_history.append((tick.timestamp_ns, p, v, h, l))
 
             # Feature snapshot
@@ -302,11 +305,22 @@ class RealTimeFeatureStore:
 
     def flush_to_lakehouse(self, market: str, date_str: str) -> Optional[Path]:
         """Flushes in-memory/DuckDB L2 features to persistent Parquet lakehouse."""
+        safe_market = re.sub(r"[^A-Za-z0-9._-]", "_", str(market))
+        safe_date = re.sub(r"[^A-Za-z0-9._-]", "_", str(date_str))
+        if not safe_market or not safe_date:
+            return None
+        out_path = (self.lakehouse_dir / f"features_{safe_market}_{safe_date}.parquet").resolve()
+        if out_path.parent != self.lakehouse_dir.resolve():
+            return None
+
         if not self._duckdb_conn:
-            df = self.get_cross_sectional_features()
+            with self._global_lock:
+                matching_symbols = [sym for sym, st in self._states.items() if st.market == market]
+            if not matching_symbols:
+                return None
+            df = self.get_cross_sectional_features(symbols=matching_symbols)
             if df.empty:
                 return None
-            out_path = self.lakehouse_dir / f"features_{market}_{date_str}.parquet"
             df.to_parquet(out_path, compression="snappy", index=False)
             return out_path
 
@@ -315,12 +329,21 @@ class RealTimeFeatureStore:
                 "SELECT * FROM realtime_features WHERE market = ?",
                 [market],
             )
-            arrow_tbl = rel.arrow()
-            if hasattr(arrow_tbl, "read_all"):
-                arrow_tbl = arrow_tbl.read_all()
+            if hasattr(rel, "to_arrow_table"):
+                arrow_tbl = rel.to_arrow_table()
+            elif hasattr(rel, "arrow"):
+                arrow_tbl = rel.arrow()
+                if hasattr(arrow_tbl, "read_all"):
+                    arrow_tbl = arrow_tbl.read_all()
+            else:
+                df = rel.df()
+                if df.empty:
+                    return None
+                df.to_parquet(out_path, compression="snappy", index=False)
+                logger.info(f"RealTimeFeatureStore: Flushed {len(df)} rows to {out_path}")
+                return out_path
             if len(arrow_tbl) == 0:
                 return None
-            out_path = self.lakehouse_dir / f"features_{market}_{date_str}.parquet"
             if _POLARS_AVAILABLE:
                 pl.from_arrow(arrow_tbl).write_parquet(out_path, compression="snappy")
             else:

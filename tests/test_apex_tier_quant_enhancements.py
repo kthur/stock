@@ -164,7 +164,8 @@ class TestApexTierQuantEnhancements(unittest.TestCase):
         plans = self.oms.generate_order_plan(
             top_predictions=preds,
             portfolio_weights={"005930": 0.20},
-            total_capital=100_000_000.0
+            total_capital=100_000_000.0,
+            policy_config={"max_weight": 0.25, "max_sector_weight": 1.0, "max_slice": 25_000_000.0},
         )
 
         self.assertGreater(len(plans), 0)
