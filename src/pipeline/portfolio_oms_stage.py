@@ -36,6 +36,9 @@ def run_portfolio_and_oms_stage(
     """Run UnifiedPortfolioAllocator, 4Q defensive overlay, and ExecutionOMSEngine."""
     # ── Institutional Portfolio Optimization (Unified Multi-Model Allocator) ──
     unified_alloc_df = pd.DataFrame()
+    allocator_failed = False
+    holdings_snapshot: Optional[Dict[str, Any]] = None
+    _ext_max_alloc = float(max_alloc) if (max_alloc is not None and np.isfinite(float(max_alloc))) else 1.0
     try:
         from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         _curr_regime_str = str(current_2d_regime if 'current_2d_regime' in locals() else "BULL_LOW_VOL").upper()
@@ -43,7 +46,7 @@ def run_portfolio_and_oms_stage(
         if _probs_2d and sum(max(0.0, float(v)) for v in _probs_2d.values()) > 0:
             _tot_2d = sum(max(0.0, float(v)) for v in _probs_2d.values())
             _target_vol = 0.0
-            _max_alloc = 0.0
+            _regime_max_alloc = 0.0
             for _rk, _rp in _probs_2d.items():
                 _b_sub = UnifiedPortfolioAllocator.REGIME_ADAPTIVE_RISK_BUDGET.get(
                     str(_rk).upper(),
@@ -51,14 +54,15 @@ def run_portfolio_and_oms_stage(
                 )
                 _w_p = max(0.0, float(_rp)) / _tot_2d
                 _target_vol += _w_p * float(_b_sub.get("target_vol", 0.12))
-                _max_alloc += _w_p * float(_b_sub.get("max_exposure", 0.90))
+                _regime_max_alloc += _w_p * float(_b_sub.get("max_exposure", 0.90))
+            _max_alloc = min(_ext_max_alloc, _regime_max_alloc)
         else:
             _budget_cfg = UnifiedPortfolioAllocator.REGIME_ADAPTIVE_RISK_BUDGET.get(
                 _curr_regime_str,
                 UnifiedPortfolioAllocator.REGIME_ADAPTIVE_RISK_BUDGET.get("SIDEWAYS_LOW_VOL", {})
             )
             _target_vol = float(_budget_cfg.get("target_vol", 0.12))
-            _max_alloc = float(_budget_cfg.get("max_exposure", max_alloc if 'max_alloc' in locals() else 0.90))
+            _max_alloc = min(_ext_max_alloc, float(_budget_cfg.get("max_exposure", _ext_max_alloc)))
         logger.info(f"[PORTFOLIO OPTIMIZATION] Initializing UnifiedPortfolioAllocator with 30-year optimized budget for {_curr_regime_str}: target_vol={_target_vol:.1%}, max_exposure={_max_alloc:.1%}")
 
         _has_probs_2d = bool(_probs_2d and sum(max(0.0, float(v)) for v in _probs_2d.values()) > 0)
@@ -75,12 +79,19 @@ def run_portfolio_and_oms_stage(
             try:
                 from src.execution.oms_engine import ExecutionOMSEngine
                 _temp_oms = ExecutionOMSEngine(db_path=_trade_db_path)
-                if hasattr(_temp_oms, "get_current_holdings_details_from_db"):
+                if hasattr(_temp_oms, "get_account_holdings_snapshot"):
+                    holdings_snapshot = _temp_oms.get_account_holdings_snapshot(usdkrw_rate=float(usdkrw_report or 1350.0))
+                    if holdings_snapshot.get("ok", False):
+                        curr_holdings_dict = dict(holdings_snapshot["holdings"])
+                    else:
+                        logger.error(f"[Pipeline] Holdings snapshot failed (fail-closed): {holdings_snapshot.get('error')}")
+                elif hasattr(_temp_oms, "get_current_holdings_details_from_db"):
                     curr_holdings_dict = _temp_oms.get_current_holdings_details_from_db()
                 else:
                     curr_holdings_dict = _temp_oms.get_current_holdings_from_db()
             except Exception as _oms_e:
                 logger.warning(f"[Pipeline] Failed to load current holdings from ExecutionOMSEngine: {_oms_e}")
+                holdings_snapshot = {"ok": False, "error": str(_oms_e), "holdings": {}}
 
         unified_alloc_df = unified_allocator.allocate(
             predictions_df=ensemble_df_merged,
@@ -104,7 +115,8 @@ def run_portfolio_and_oms_stage(
             ensemble_df_merged = ensemble_df_merged.sort_values(by=sort_cols, ascending=[False] * len(sort_cols)).reset_index(drop=True)
             logger.info(f"[PORTFOLIO OPTIMIZATION] Injected {len(weight_map)} institutional multi-model weights and re-sorted ensemble_df_merged")
     except Exception as _p_opt_e:
-        logger.warning(f"[PORTFOLIO OPTIMIZATION] UnifiedPortfolioAllocator execution skipped: {_p_opt_e}")
+        allocator_failed = True
+        logger.error(f"[PORTFOLIO OPTIMIZATION] UnifiedPortfolioAllocator failed — blocking default 5% fallback buys: {_p_opt_e}")
 
     # ── Phase 5: 4-Quadrant Macro & Multi-Asset Safe-Haven Overlay (Stocks + Bonds + Gold + Commodities + FX) ──
     live_4q_state = None
@@ -218,17 +230,42 @@ def run_portfolio_and_oms_stage(
         _crisis_lvl_str = "NORMAL"
         if 'crisis_lvl' in locals() and crisis_lvl is not None:
             _crisis_lvl_str = getattr(crisis_lvl, 'value', str(crisis_lvl))
-        p_weights = ensemble_df_merged['portfolio_weight'] if 'portfolio_weight' in ensemble_df_merged.columns else pd.Series(0.05, index=ensemble_df_merged.index)
+        # P0-2: Never fabricate uniform 5% weights when allocator failed or returned empty target!
+        if allocator_failed or (holdings_snapshot is not None and not holdings_snapshot.get("ok", True)):
+            logger.error("[OMS ENGINE] Aborting new risk-increasing order plans due to allocator or holdings snapshot failure.")
+            return (
+                ensemble_df_merged,
+                unified_alloc_df,
+                live_4q_state,
+                live_fx_hedge_ratio,
+                live_safe_haven_weight,
+                live_defensive_allocs,
+            )
+        p_weights = ensemble_df_merged['portfolio_weight'] if 'portfolio_weight' in ensemble_df_merged.columns else pd.Series(0.0, index=ensemble_df_merged.index)
         weight_dict = dict(zip(ensemble_df_merged['symbol'], p_weights))
         if 'live_defensive_allocs' in locals() and live_defensive_allocs:
             _top_syms_existing = {p.get('symbol') for p in top_picks_dicts if isinstance(p, dict)}
+            _eq_sum_check = sum(float(v or 0.0) for v in weight_dict.values())
+            _gross_cap = float(getattr(cfg, "max_gross_leverage", 1.45) if cfg is not None else 1.45)
             for _d_rec in live_defensive_allocs:
                 _dsym = str(_d_rec.get("symbol", ""))
-                if _dsym and _dsym not in _top_syms_existing:
-                    top_picks_dicts.append(dict(_d_rec))
-                    weight_dict[_dsym] = float(_d_rec.get("portfolio_weight", 0.0))
-                    _top_syms_existing.add(_dsym)
-        curr_holdings = oms_engine.get_current_holdings_from_db()
+                _dw = float(_d_rec.get("portfolio_weight", 0.0))
+                if _dsym and _dsym not in _top_syms_existing and _dw > 0:
+                    _cur_gross = sum(float(v or 0.0) for v in weight_dict.values())
+                    if _cur_gross + _dw > _gross_cap:
+                        _dw = max(0.0, _gross_cap - _cur_gross)
+                    if _dw > 0:
+                        _d_copy = dict(_d_rec)
+                        _d_copy["portfolio_weight"] = round(_dw, 4)
+                        top_picks_dicts.append(_d_copy)
+                        weight_dict[_dsym] = round(_dw, 4)
+                        _top_syms_existing.add(_dsym)
+            _ = _eq_sum_check
+        curr_holdings = (
+            {s: float(info["weight"]) for s, info in holdings_snapshot["holdings"].items()}
+            if (holdings_snapshot is not None and holdings_snapshot.get("ok", False))
+            else oms_engine.get_current_holdings_from_db()
+        )
 
         # Phase 101 (F478): Rebalance Liquidation Guarantee
         # Explicitly merge existing holdings dropped below top 30 (rank > 30) into top_picks_dicts
@@ -269,6 +306,8 @@ def run_portfolio_and_oms_stage(
             use_leland_buffer=(not _applied_leland_in_alloc),
             prices_dict=(infer_data_dict if 'infer_data_dict' in locals() else None),
             crisis_already_applied=_applied_leland_in_alloc,
+            exposure_scaled=_applied_leland_in_alloc,
+            buffer_applied=_applied_leland_in_alloc,
         )
         logger.info(f"[OMS ENGINE] Generated & saved {len(order_plans)} order execution plans to trade_logs.db (crisis_level={_crisis_lvl_str}, current_holdings={len(curr_holdings)})")
 

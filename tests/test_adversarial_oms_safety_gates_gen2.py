@@ -205,7 +205,10 @@ class TestAdversarialOMSSafetyGates(unittest.TestCase):
 
         # 4. Large capital on US stock (not blocked by KRX STT Gate 7.3 hurdle)
         preds_us = [{"symbol": "AAPL", "market": "SP500", "target_price": 200.0, "ensemble_expected_return": 0.05}]
-        orders_us = self.oms.generate_order_plan(preds_us, {"AAPL": 0.20}, total_capital=1e10, usdkrw_rate=1350.0)
+        orders_us = self.oms.generate_order_plan(
+            preds_us, {"AAPL": 0.20}, total_capital=1e10, usdkrw_rate=1350.0,
+            policy_config={"max_weight": 0.25, "max_sector_weight": 1.0, "max_slice": 3e9},
+        )
         self.assertEqual(len(orders_us), 1)
         self.assertGreater(orders_us[0]["quantity"], 0)
         self.assertTrue(math.isfinite(orders_us[0]["order_amount"]))
@@ -219,16 +222,17 @@ class TestAdversarialOMSSafetyGates(unittest.TestCase):
 
     def test_gate_7_6_and_7_7_microstructure_toxicity_and_gap_overheat(self):
         """VPIN toxicity, wide spread, and opening gap overheat adaptive routing."""
-        # A. High VPIN on BUY -> PASSIVE_LIMIT
+        # A. Elevated VPIN (> 0.70 routing, <= 0.82 Gate 11 hard cap) on BUY -> PASSIVE_LIMIT
         pred_toxic_buy = [{
             "symbol": "005930",
             "market": "KOSPI",
             "target_price": 70000.0,
             "expected_return": 0.05,
-            "vpin": 0.95,  # Above 0.70 threshold
+            "vpin": 0.75,  # Above 0.70 routing threshold, below 0.82 hard toxicity block
         }]
         orders_vpin_buy = self.oms.generate_order_plan(
-            pred_toxic_buy, {"005930": 0.20}, total_capital=100000000.0
+            pred_toxic_buy, {"005930": 0.20}, total_capital=100000000.0,
+            policy_config={"max_weight": 0.25, "max_sector_weight": 1.0, "max_slice": 25_000_000.0},
         )
         self.assertEqual(len(orders_vpin_buy), 1)
         self.assertEqual(orders_vpin_buy[0]["execution_strategy"], "PASSIVE_LIMIT")
@@ -258,7 +262,8 @@ class TestAdversarialOMSSafetyGates(unittest.TestCase):
             "change_pct": 8.0,  # +8% opening gap
         }]
         orders_gap = self.oms.generate_order_plan(
-            pred_gap, {"005930": 0.20}, total_capital=100000000.0
+            pred_gap, {"005930": 0.20}, total_capital=100000000.0,
+            policy_config={"max_weight": 0.25, "max_sector_weight": 1.0, "max_slice": 25_000_000.0},
         )
         self.assertEqual(len(orders_gap), 1)
         self.assertEqual(orders_gap[0]["execution_strategy"], "DIP_LIMIT")

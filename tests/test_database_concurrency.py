@@ -113,6 +113,23 @@ class TestDatabaseConcurrency(unittest.TestCase):
         """Runs 20 concurrent threads writing order plans and trade journals simultaneously."""
         err_queue = queue.Queue()
 
+        # Seed valid order_plans first (P0-1 requires fills to reference existing orders)
+        conn = self.oms_engine._get_conn()
+        try:
+            for tid in range(20):
+                for i in range(5):
+                    conn.execute(
+                        """
+                        INSERT OR REPLACE INTO order_plans
+                        (order_id, symbol, name, market, action, target_weight, target_amount, target_price, quantity, execution_strategy, slice_count, sleeve_type, status, created_at)
+                        VALUES (?, ?, ?, 'NASDAQ', 'BUY', 0.01, 1000.0, 100.0, 10, 'DIRECT', 1, 'CORE', 'PENDING', '2026-01-01 09:00:00')
+                        """,
+                        (f"ORD_{tid}_{i}", f"SYM_{tid}", f"SYM_{tid}"),
+                    )
+            conn.commit()
+        finally:
+            conn.close()
+
         def trade_worker(thread_id: int):
             try:
                 for i in range(5):

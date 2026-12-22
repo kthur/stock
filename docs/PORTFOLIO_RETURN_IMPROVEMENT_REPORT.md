@@ -165,3 +165,60 @@
 | **국면 전환 개선 (`W3` 위험축소 무지연)** | 11.39% (13.47%) | +0.43 | 0.685 | -18.31% | 3.55회 | 우위 (`10.30% vs 10.19%`) | **단독 미달 (결합만 활용)** |
 | **종목 전략 반영 (`W4/5` Core5+섹터 50% WF)** | 12.09% (15.34%) | +1.13 | 0.713 | -19.59% | 3.72회 | 우위 (`11.40% vs 10.19%`) | **단독 기각 (변동성 `14.73%`)** |
 | **최종 결합안 (`COMBINED_CORE5_SEC_WF_50`)** | **12.35% (15.11%)** | **+1.39** | **0.740** | **-17.21%** | **4.06회** | **우위 (`11.44% vs 10.19%`)** | **1~5절 PASS · 모의운용(Shadow) 승격 (60일 실운영 검증 후 실전 반영)** |
+
+---
+
+## 8. 후속 코드 리뷰(P0~P2) 순차 수정 및 v2 재검증 (2026-12-23)
+
+> **기준 커밋**: `3ae13ae37d574815ceda432116ef6a84faee9be5` · **실행 명령**: `python -m scripts.research_return_improvement.run_all` (`HISTORICAL_OFFLINE=1`, `synthetic_rows=0`, `8,146` bars `1996-01-01 ~ 2026-08-31`)  
+> **추적 연구 모듈**: [scripts/research_return_improvement/](../scripts/research_return_improvement/) (`config.py`, `eval_utils.py`, `alpha_cache.py`, `unified_ledger.py`, `week6_replay.py`, `run_all.py`) — 기존 git 제외 `scratch/` 의존 제거. 위 1~7절 수치는 수정 전 이력으로 보존하며, 현재 판단은 아래 v2 재검증 값을 기준으로 합니다.
+
+### 8.1 주요 코드 수정 요약
+
+| 항목 | 수정 내용 | 핵심 파일 |
+|---|---|---|
+| **P0-1 · OMS 체결 원장 분리** | `opening_positions` + `execution_logs` 순정산으로 보유량·예약량 분리, `(account_id, broker, fill_id)` 유일성/멱등성, 주문 존재·종목·방향·초과체결 트랜잭션 검증, `PARTIALLY_FILLED` 정밀 판정, 단일 `as_of` 기준 시각(부동소수점 `floor(amt/px + 1e-9)` 보정 포함), DB 조회 오류 시 fail-closed | [oms_engine.py](../src/execution/oms_engine.py), [portfolio_oms_stage.py](../src/pipeline/portfolio_oms_stage.py) |
+| **P0-2 · 위기 차단·12대 게이트** | `crisis_level(SEVERE)`와 `exposure_scaled`/`buffer_applied` 분리, 키 존재만으로 열리던 예외 매수 제거, 배분 실패 시 5% 균일 대체 매수 차단, 외부 `max_alloc` 보존, 모든 분할 트랜치별 12대 게이트 및 순차 현금 예약 적용, 거절 주문 `oms_gate_audit_logs` 기록(`PENDING` 제외). 하한가 매도(`-29.5%`)·고VPIN 매도 청산은 갇힘 방지 허용 | [oms_safety_gates.py](../src/execution/oms_safety_gates.py), [oms_engine.py](../src/execution/oms_engine.py) |
+| **P0-3 · 위기·회복일·연간·국면 평가** | `<10`관측치 더미 위기·벤치마크 `1.5x`·하드코딩 `pass_flag=True`·연간 `25.8%`/`8.4%`/`125bp`/`-0.05%p`·국면 `10.10%`/`PASS` 가공값 전량 제거. 공통 `evaluate_crisis_windows` 도입(`NO_DATA`/`INCOMPLETE`/`NOT_EVALUATED`/`PASS`/`FAIL`), 저점 이후 고점 복귀 실제 회복일(`recovered`, `recovery_days=None`) 산출, 기하 시장별 CAGR 통일, 검증기 수학 무결성과 투자 성과 통과 분리 | [historical_30yr_analytics.py](../src/analysis/historical_30yr_analytics.py), [historical_30yr_backtester.py](../src/backtest/historical_30yr_backtester.py), [historical_stock_universe_backtester.py](../src/backtest/historical_stock_universe_backtester.py), [verify_30year_backtest.py](../scripts/verify_30year_backtest.py), [verify_30year_stock_universe_backtest.py](../scripts/verify_30year_stock_universe_backtest.py) |
+| **P1-1 · 시점별 환율·상폐·퍼지** | 환율 로더/조회 `.bfill()` 및 `valid_vals[0]` 미래 참조 제거, 일회성 상폐 잔존가치 정산(`apply_delisting_settlements`), 매년 첫 평가 거래일 직전 **정확히 20거래일 퍼지**(실측 간격 21~29거래일 확인) | [historical_stock_universe_pipeline.py](../src/backtest/historical_stock_universe_pipeline.py), [unified_ledger.py](../scripts/research_return_improvement/unified_ledger.py) |
+| **P1-2 · 균일 1.5배 비용·체결일 재산정** | 세금·수수료·스프레드·충격 전체에 균일 적용되는 `total_friction_multiplier` 추가, 지연 체결 시 체결일 시세·한도·총노출 스케일링 후 최종 확정 변화량에만 비용 부과, 종료일 이후 대기 주문 미체결 처리 | [historical_30yr_backtester.py](../src/backtest/historical_30yr_backtester.py), [unified_ledger.py](../scripts/research_return_improvement/unified_ledger.py) |
+| **P1-3 · W3 vs W5 차이 규명·프로비넌스** | `EXP_A_10_NODELAY_0` 기준 W3 레거시 코호트와 W5 EWMA90 코호트 차이 **`-0.1831%p`**, 최초 분기일 **`1996-02-08`** (`+2.8996bp` 차이: `ewma_smooth_alpha=0.90` 미적용, `thrust_delta` `0.08 vs 0.10`, 커스텀 히스테리시스 재실행). 44개 SSOT 전략별 모델/규칙/가격·거래량 대리 변수 구분 및 시장 퍼널(`117` 매니페스트: `76` strict-PIT / `15` 부분 / `26` 미확보, 상폐 기재 `28`개) 기록 | [config.py](../scripts/research_return_improvement/config.py), [run_all.py](../scripts/research_return_improvement/run_all.py) |
+
+### 8.2 실제 고점 복귀 회복일 (`EXP_A_00_BASE`, `4Q_V1` 정책 `-25%` 기준)
+
+| 위기 | 관측일 | 순수익률 | 벤치마크 | 최대낙폭 | 저점일 | 최초 고점 복귀일 | 실제 회복일 | 판정 |
+|---|---:|---:|---:|---:|---|---|---:|---|
+| 1997 아시아 외환위기 | 465 | +76.62% | +30.53% | -20.00% | 1998-08-31 | 1999-04-05 | **168** | PASS |
+| 2000 닷컴 버블 | 697 | +9.31% | -8.81% | -11.78% | 2000-05-10 | 2000-12-26 | **164** | PASS |
+| 2008 글로벌 금융위기 | 392 | +23.72% | +6.63% | -11.93% | 2008-08-15 | 2008-10-06 | **36** | PASS |
+| 2020 코로나 충격 | 64 | +3.84% | -6.25% | -5.45% | 2020-03-12 | 2020-04-23 | **30** | PASS |
+| 2022 인플레이션·금리 인상 | 260 | +7.30% | -4.65% | -9.88% | 2022-12-22 | 2024-01-18 | **280** | PASS |
+
+### 8.3 실험 A(2×2) · B(순이익 교체 허들) · C(결측 종목 비재배분) 재평가 (단일 원장 v2)
+
+| 후보 ID (`config_hash`) | 위험축소 무지연 | 대체비중 (평균 종목비중) | 2006~2025 순 CAGR (기준 대비) | 평가 Sharpe | 평가 MDD | 평가 변동성 | 승수 (20년) | 2026 YTD | 위기 (`4Q_V1`) | 균일 1.5x | 복합 (1.5x+1d) | 판정 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|---|
+| `EXP_A_00_BASE` (`9f1250a49c2e769c`) | 끔 | 0% (0.00%) | **10.9339%** (0.0000) | 0.6498 | -20.1937% | 14.5154% | 기준 | **+11.64%** | 5/5 | 10.1239% | 9.5110% | **기준 (실전 동결)** |
+| `EXP_A_10_NODELAY_0` (`4df15048c0e92802`) | 켬 | 0% (0.00%) | 11.1817% (+0.2478) | 0.6779 | -18.5074% | 14.1684% | 9/20 | +9.67% | 5/5 | 10.3816% | 9.6878% | 기각 |
+| `EXP_A_01_DELAY_50` (`f68009492427c110`) | 끔 | 50% (16.63%) | 12.0827% (+1.1488) | 0.7124 | -19.5932% | 14.7306% | 15/20 | +7.61% | 5/5 | 11.4383% | 10.9037% | 기각 (변동성 초과) |
+| `EXP_A_11_NODELAY_50` (`57b07c1b5904ce45`) | 켬 | 50% (16.53%) | **12.3383%** (+1.4044) | 0.7391 | -17.2222% | 14.4513% | 12/20 | +6.49% | 5/5 | 11.5804% | 10.8174% | 섀도우 통과 (여유 작음) |
+| `EXP_B_NET_GAIN_HURDLE` (`a430a4f67379a1ff`) | 켬 | 50% (13.75%) | 12.0878% (+1.1539) | 0.7242 | -17.5409% | 14.4392% | 12/20 | **+7.86%** | 5/5 | 11.4554% | 10.7604% | 섀도우 통과 (2,307건 교체 보류) |
+| `EXP_C_NO_REDISTRIB_INCOMPLETE` (`985f6d92479727f0`) | 켬 | 50% (15.34%) | **12.3376%** (+1.4037) | **0.7395** | **-17.1879%** | 14.4421% | 12/20 | +6.53% | 5/5 | **11.6216%** | **10.8705%** | 섀도우 통과 (복합 스트레스 최선) |
+
+- **원화 손익 귀속 오차 (`pnl_attribution_check_diff_krw`)**: 전 후보 **`0.00원`**.
+- **운용·상폐 한계 명시**: Strict-PIT 필터가 상폐 28종목 중 27개를 parquet 미확보로 제외해 실데이터 상폐 이벤트는 `0건`이었으며, 상폐 -100% 일회 정산 로직은 단위 테스트로 검증했습니다. `EXP_A_11`의 변동성 여유(`-0.0641%p`)와 승수(`12/20`)가 경계선에 걸려 있고 `2026 YTD`도 기준 대비 `-5.15%p` 부진하므로 실전 승격 없이 **모의운용(Shadow) 전용으로 유지**합니다.
+- **참고**: `manifest.input_checksums_sha256`에서 SQLite DB 해시(`4ff23380...`)는 정상 기록되었고 디렉터리 경로(`data/cache/stock_universe_30yr`)는 단일 파일 해시 대상이 아니므로 `null`로 기록되었습니다.
+
+### 8.4 수정된 Week 6 모의 원장 재생 (`2026-06-09 ~ 2026-08-31`, 60거래일, `SHADOW_ONLY`)
+
+| 항목 | `BASE_W6` (`EXP_A_00_BASE`) | `CAND_W6` (`EXP_A_11_NODELAY_50`) | 비고 |
+|---|---:|---:|---|
+| `execution_logs` 실체결 건수 | **27** | **109** | 기존 `0건` → 실체결 이벤트 기록 전환 |
+| 독립 현금·주식 원장 최대 미설명 차이 | **0.0원** | **0.0원** | `cash = 1 - gross` 항등식 제거 |
+| 보유 수량 불일치 건수 | **0** | **0** | AAPL 등 매수/매도 잔량 순정산 일치 |
+| 60일 기말 순자산 (1억원 시작) | 93,371,289.50원 (-6.63%) | 94,245,817.94원 (-5.75%) | 무레버리지 현물 현금 제약 하 재생 |
+| 5거래일 이동 MTM L1 추적 오차 | 0.6452 | 0.5518 | 1.45x 레버리지 목표 vs 무레버리지 현물 괴리 노출 |
+| 11일차 장애 롤백 시 10일차 후보 순자산 보존 | — | **보존 (`101,912,696.52원` 일치)** | 미체결 취소 시드 0건(현금/게이트 제약) |
+
+- **오류 주입 검증 (`all_faults_caught=True`)**: 체결 1건 누락 탐지(`True`), 수수료 2원 누락 탐지(`True`, 차이 정확히 `2.0원`), 중복 `fill_id` 멱등 차단(`True`), 부분체결 후 잔량 취소 및 예약 해제(`True`).
+- **최종 권고**: 실전 기본값(`ewma_smooth_alpha=0.90`, `max_gross_leverage=1.45`, `slippage_multiplier=1.0`, `total_friction_multiplier=1.0`, `DEFAULT_POLICY` 단일 종목 5% / 업종 25%)은 그대로 동결하고, `EXP_C_NO_REDISTRIB_INCOMPLETE` 또는 `EXP_A_11_NODELAY_50`을 동결 이후 신규 60거래일 독립 표본에서 섀도우 검증 후 재심사합니다.

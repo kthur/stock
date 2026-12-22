@@ -79,7 +79,10 @@ def test_oms_partial_fill_status():
         }]
         weights = {"005930": 0.10}
 
-        plans = oms.generate_order_plan(predictions, weights, total_capital=100_000_000.0)
+        plans = oms.generate_order_plan(
+            predictions, weights, total_capital=100_000_000.0,
+            policy_config={"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
+        )
         assert len(plans) == 1
         order_id = plans[0]["order_id"]
         target_qty = plans[0]["quantity"]

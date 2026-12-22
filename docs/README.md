@@ -23,6 +23,7 @@
 | [TEST_INFRA.md](file:///d:/Finance/code/stock/TEST_INFRA.md) / [TEST_READY.md](file:///d:/Finance/code/stock/TEST_READY.md) | 단일 루트 테스트 인프라 및 시스템 검증 준비 상태 요약 |
 | [IMPROVEMENT_PLAN.md](file:///d:/Finance/code/stock/docs/IMPROVEMENT_PLAN.md) | 아키텍처, 알파 다변화, 초저지연 OMS 및 단일 루트·멀티에셋 고도화 완료 기록 |
 | [PORTFOLIO_RETURN_IMPROVEMENT_REPORT.md](./PORTFOLIO_RETURN_IMPROVEMENT_REPORT.md) | 전체 포트폴리오 순수익률 개선 1~6주차 재현·단일원장·OMS 대조 최종 보고서 |
+| [PORTFOLIO_RETURN_CODE_REVIEW.md](./PORTFOLIO_RETURN_CODE_REVIEW.md) | 순수익률 개선 후속 코드 리뷰, 체결 잔량·위기 판정 재현, 후보 재검증과 추가 실험 |
 
 ---
 

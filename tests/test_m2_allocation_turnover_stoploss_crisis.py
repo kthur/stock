@@ -400,6 +400,7 @@ def test_feature7_oms_crisis_decoupling_and_upa_budget_dedup(tmp_path: Path) -> 
     ]
     weights = {"005930": 0.10, "AAPL": 0.10}  # 20% gross <= 100%
 
+    unit_pol = {"max_weight": 0.15, "max_sector_weight": 1.0, "max_slice": 20_000_000.0}
     # With crisis_already_applied=True under ACTIVE + BEAR_HIGH_VOL: longs NOT slashed by 0.40 or Gate 8 long_scale
     plans_decoupled = oms.generate_order_plan(
         top_predictions=preds,
@@ -409,6 +410,7 @@ def test_feature7_oms_crisis_decoupling_and_upa_budget_dedup(tmp_path: Path) -> 
         regime_label="BEAR_HIGH_VOL",
         use_leland_buffer=False,
         crisis_already_applied=True,
+        policy_config=unit_pol,
     )
     buy_long = [p for p in plans_decoupled if p["action"] == "BUY" and p["symbol"] in weights]
     assert sum(p["target_amount"] for p in buy_long) == pytest.approx(20_000_000.0, rel=1e-3)
@@ -421,6 +423,7 @@ def test_feature7_oms_crisis_decoupling_and_upa_budget_dedup(tmp_path: Path) -> 
         crisis_level="ACTIVE",
         regime_label="BEAR_HIGH_VOL",
         use_leland_buffer=False,
+        policy_config=unit_pol,
     )
     buy_legacy = [p for p in plans_legacy if p["action"] == "BUY" and p["symbol"] in weights]
     assert sum(p["target_amount"] for p in buy_legacy) < 10_000_000.0

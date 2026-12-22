@@ -40,12 +40,14 @@ def test_execution_oms_engine(tmp_path):
     oms = ExecutionOMSEngine(db_path=db_file)
 
     top_predictions = [
-        {"symbol": "005930", "name": "삼성전자", "market": "KOSPI", "close_price": 70000},
-        {"symbol": "000660", "name": "SK하이닉스", "market": "KOSPI", "close_price": 120000}
+        {"symbol": "005930", "name": "삼성전자", "market": "KOSPI", "close_price": 70000, "adv": 1e12},
+        {"symbol": "000660", "name": "SK하이닉스", "market": "KOSPI", "close_price": 120000, "adv": 1e12}
     ]
     weights = {"005930": 0.60, "000660": 0.40}
 
-    order_plans = oms.generate_order_plan(top_predictions, weights, total_capital=100000000)
+    # Explicit policy override for concentration-math unit test (production default remains 5% / 20M slice)
+    unit_policy = {"max_weight": 0.65, "max_sector_weight": 1.0, "max_slice": 100_000_000.0}
+    order_plans = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, policy_config=unit_policy)
     assert len(order_plans) == 2
     assert order_plans[0]["symbol"] == "005930"
     assert order_plans[0]["target_amount"] == 60000000.0
@@ -66,7 +68,21 @@ def test_execution_oms_engine(tmp_path):
     cursor.execute("SELECT status FROM order_plans WHERE symbol='005930'")
     status = cursor.fetchone()[0]
     conn.close()
-    assert status == "EXECUTED"
+    # P0-1 exact status: 855 of 857 shares filled -> PARTIALLY_FILLED until remaining 2 shares fill
+    assert status == "PARTIALLY_FILLED"
+
+    rem_qty = order_plans[0]["quantity"] - 855
+    oms.record_execution(
+        order_id=order_plans[0]["order_id"],
+        symbol="005930",
+        target_price=70000,
+        executed_price=70140,
+        executed_volume=rem_qty,
+    )
+    conn = sqlite3.connect(db_file)
+    status_full = conn.execute("SELECT status FROM order_plans WHERE symbol='005930'").fetchone()[0]
+    conn.close()
+    assert status_full == "EXECUTED"
 
 
 def test_oms_rejects_dict_string_symbols(tmp_path):
@@ -80,7 +96,10 @@ def test_oms_rejects_dict_string_symbols(tmp_path):
         {"symbol": "AAPL", "name": "Apple", "market": "NASDAQ", "close_price": 250.0},
     ]
     weights = {"AAPL": 0.10}
-    order_plans = oms.generate_order_plan(top_predictions, weights, total_capital=100000000)
+    order_plans = oms.generate_order_plan(
+        top_predictions, weights, total_capital=100000000,
+        policy_config={"max_weight": 0.25, "max_sector_weight": 1.0, "max_slice": 25_000_000.0},
+    )
 
     assert len(order_plans) == 1
     assert order_plans[0]["symbol"] == "AAPL"
@@ -103,7 +122,10 @@ def test_oms_skips_plans_without_explicit_price(tmp_path):
         {"symbol": "000660", "name": "SK Hynix", "market": "KOSPI", "close_price": 120000},
     ]
     weights = {"005930": 0.5, "000660": 0.5}
-    order_plans = oms.generate_order_plan(top_predictions, weights, total_capital=100000000)
+    order_plans = oms.generate_order_plan(
+        top_predictions, weights, total_capital=100000000,
+        policy_config={"max_weight": 0.60, "max_sector_weight": 1.0, "max_slice": 60_000_000.0},
+    )
 
     assert len(order_plans) == 1
     assert order_plans[0]["symbol"] == "000660"
@@ -120,14 +142,15 @@ def test_oms_blocks_all_plans_in_severe_crisis(tmp_path):
         {"symbol": "AAPL", "name": "Apple", "market": "NASDAQ", "close_price": 250.0},
     ]
     weights = {"005930": 0.5, "AAPL": 0.5}
+    unit_policy = {"max_weight": 0.60, "max_sector_weight": 1.0, "max_slice": 60_000_000.0}
 
-    plans_normal = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, crisis_level="NORMAL")
+    plans_normal = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, crisis_level="NORMAL", policy_config=unit_policy)
     assert len(plans_normal) == 2
 
-    plans_severe = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, crisis_level="SEVERE")
+    plans_severe = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, crisis_level="SEVERE", policy_config=unit_policy)
     assert plans_severe == []
 
-    plans_active = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, crisis_level="ACTIVE")
+    plans_active = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, crisis_level="ACTIVE", policy_config=unit_policy)
     assert len(plans_active) == 2
 
 
@@ -143,7 +166,10 @@ def test_oms_rejects_out_of_bounds_prices(tmp_path):
         {"symbol": "D", "name": "", "market": "KOSPI", "close_price": 50000},
     ]
     weights = {"A": 0.25, "B": 0.25, "C": 0.25, "D": 0.25}
-    order_plans = oms.generate_order_plan(top_predictions, weights, total_capital=100000000)
+    order_plans = oms.generate_order_plan(
+        top_predictions, weights, total_capital=100000000,
+        policy_config={"max_weight": 0.30, "max_sector_weight": 1.0, "max_slice": 30_000_000.0},
+    )
 
     assert [p["symbol"] for p in order_plans] == ["D"]
 
@@ -166,22 +192,23 @@ def test_oms_kill_switch_blocks_all_plans(tmp_path, monkeypatch):
         {"symbol": "AAPL", "name": "Apple", "market": "NASDAQ", "close_price": 250.0},
     ]
     weights = {"005930": 0.5, "AAPL": 0.5}
+    unit_policy = {"max_weight": 0.60, "max_sector_weight": 1.0, "max_slice": 60_000_000.0}
 
     assert not kill_switch.is_kill_switch_active()
-    plans_normal = oms.generate_order_plan(top_predictions, weights, total_capital=100000000)
+    plans_normal = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, policy_config=unit_policy)
     assert len(plans_normal) == 2
 
     kill_switch.engage(reason="test")
     try:
         assert kill_switch.is_kill_switch_active()
-        plans_killed = oms.generate_order_plan(top_predictions, weights, total_capital=100000000)
+        plans_killed = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, policy_config=unit_policy)
         assert plans_killed == []
         assert kill_switch.get_state().get("status") == "engaged"
     finally:
         kill_switch.disengage()
 
     assert not kill_switch.is_kill_switch_active()
-    plans_again = oms.generate_order_plan(top_predictions, weights, total_capital=100000000)
+    plans_again = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, policy_config=unit_policy)
     assert len(plans_again) == 2
 
 
@@ -197,8 +224,9 @@ def test_oms_quantity_conversion_and_lot_rounding(tmp_path):
         {"symbol": "AAPL", "name": "Apple", "market": "NASDAQ", "close_price": 250.0},
     ]
     weights = {"005930": 0.5, "AAPL": 0.5}
+    unit_policy = {"max_weight": 0.60, "max_sector_weight": 1.0, "max_slice": 60_000_000.0}
 
-    plans = oms.generate_order_plan(top_predictions, weights, total_capital=100000000)
+    plans = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, policy_config=unit_policy)
     plans_by_sym = {p["symbol"]: p for p in plans}
 
     assert plans_by_sym["005930"]["quantity"] == 714
@@ -211,7 +239,7 @@ def test_oms_quantity_conversion_and_lot_rounding(tmp_path):
 
     # Configured 10-lot execution check (rounds 714 -> 710)
     oms_10 = ExecutionOMSEngine(db_path=os.path.join(tmp_path, "test_trade_logs_10.db"), lot_size_krx=10)
-    plans_10 = oms_10.generate_order_plan(top_predictions, weights, total_capital=100000000)
+    plans_10 = oms_10.generate_order_plan(top_predictions, weights, total_capital=100000000, policy_config=unit_policy)
     assert {p["symbol"]: p for p in plans_10}["005930"]["quantity"] == 710
 
     # Sub-lot plan must be dropped entirely
@@ -319,6 +347,7 @@ def test_oms_gate8_pro_rata_scaling_applies_fx_to_us_quantity(tmp_path):
         total_capital=100_000_000.0,
         regime_label="BEAR_HIGH_VOL",
         crisis_already_applied=True,
+        policy_config={"max_weight": 0.60, "max_sector_weight": 1.0, "max_slice": 60_000_000.0},
     )
     aapl = next(p for p in plans if p["symbol"] == "AAPL")
     assert aapl["quantity"] < 200

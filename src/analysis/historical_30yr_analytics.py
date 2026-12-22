@@ -104,6 +104,221 @@ GLOBAL_MARKETS: List[str] = [
     "BRAZIL_B3", "HKEX", "SINGAPORE_SGX", "CANADA_TSX",
 ]
 
+CRISIS_POLICY_VERSION = "2026.12.23-v1"
+DEFAULT_4Q_CRISIS_POLICY: Dict[str, Any] = {
+    "policy_version": "4Q_V1",
+    "max_drawdown_limit_pct": -25.0,
+    "min_obs": 10,
+    "max_boundary_gap_days": 15,
+    "require_benchmark_outperformance": False,
+}
+DEFAULT_STOCK_CRISIS_POLICY: Dict[str, Any] = {
+    "policy_version": "STOCK_V1",
+    "max_drawdown_limit_pct": -18.0,
+    "min_obs": 10,
+    "max_boundary_gap_days": 15,
+    "require_benchmark_outperformance": False,
+}
+
+
+def evaluate_crisis_windows(
+    equity_curve: pd.Series,
+    daily_returns: Optional[pd.Series] = None,
+    market_returns: Optional[Union[pd.DataFrame, pd.Series]] = None,
+    crisis_definitions: Optional[List[Dict[str, Any]]] = None,
+    market_name: str = "PORTFOLIO",
+    risk_free_rate: float = 0.02,
+    crisis_policy: Optional[Dict[str, Any]] = None,
+) -> pd.DataFrame:
+    """
+    Canonical causal crisis stress-window evaluator shared across 4Q, TAA, and stock engines.
+    Never fabricates missing rows, benchmark returns, drawdowns, recovery days, or PASS flags.
+    """
+    eq = pd.to_numeric(equity_curve, errors="coerce").dropna().sort_index() if equity_curve is not None else pd.Series(dtype=np.float64)
+    if daily_returns is not None and len(daily_returns) > 0:
+        net_ret = pd.to_numeric(daily_returns, errors="coerce").dropna().sort_index()
+    else:
+        net_ret = eq.pct_change().dropna() if len(eq) >= 2 else pd.Series(dtype=np.float64)
+
+    crises = crisis_definitions if crisis_definitions is not None else HISTORICAL_CRISIS_SPECS
+    pol = crisis_policy
+    pol_ver = str(pol.get("policy_version", CRISIS_POLICY_VERSION)) if isinstance(pol, dict) else "UNSET"
+    min_obs = int(pol.get("min_obs", 10)) if isinstance(pol, dict) else 10
+    max_gap_days = int(pol.get("max_boundary_gap_days", 15)) if isinstance(pol, dict) else 15
+    mdd_limit = pol.get("max_drawdown_limit_pct") if isinstance(pol, dict) else None
+    req_bench_outperf = bool(pol.get("require_benchmark_outperformance", False)) if isinstance(pol, dict) else False
+
+    seen_ids: set = set()
+    rows: List[Dict[str, Any]] = []
+    for c_def in crises:
+        cid = str(c_def["crisis_id"])
+        cname = str(c_def["crisis_name"])
+        s_date = str(c_def["start_date"])
+        e_date = str(c_def["end_date"])
+        is_dup = cid in seen_ids
+        seen_ids.add(cid)
+
+        s_ts = pd.Timestamp(s_date)
+        e_ts = pd.Timestamp(e_date)
+        eq_slice = eq.loc[(eq.index >= s_ts) & (eq.index <= e_ts)]
+        ret_slice = net_ret.loc[(net_ret.index >= s_ts) & (net_ret.index <= e_ts)]
+        obs_days = int(len(eq_slice))
+
+        base_row: Dict[str, Any] = {
+            "crisis_id": cid,
+            "crisis_name": cname,
+            "start_date": s_date,
+            "end_date": e_date,
+            "market": market_name,
+            "obs_days": obs_days,
+            "net_return_pct": None,
+            "benchmark_return_pct": None,
+            "max_drawdown_pct": None,
+            "annual_volatility_pct": None,
+            "sharpe_ratio": None,
+            "trough_date": None,
+            "recovery_date": None,
+            "recovery_days": None,
+            "recovered": False,
+            "elapsed_days_since_trough": None,
+            "outperformed_benchmark": None,
+            "duplicate_id": is_dup,
+            "policy_version": pol_ver,
+            "status": "NO_DATA",
+            "pass_flag": False,
+        }
+
+        if obs_days == 0:
+            rows.append(base_row)
+            continue
+
+        # Anchor day-1 PnL using immediately preceding close when available
+        prior_eq = eq.loc[eq.index < s_ts]
+        if not prior_eq.empty and float(prior_eq.iloc[-1]) > 0.0:
+            anchor_val = float(prior_eq.iloc[-1])
+            eq_with_anchor = pd.concat([prior_eq.iloc[[-1]], eq_slice])
+            p_net_ret = float((float(eq_slice.iloc[-1]) / anchor_val - 1.0) * 100.0)
+            cummax = eq_with_anchor.cummax().iloc[1:]
+            dd = (eq_slice - cummax) / cummax
+        elif len(ret_slice) == obs_days and len(ret_slice) > 0:
+            comp_curve = (1.0 + ret_slice).cumprod()
+            p_net_ret = float((float(comp_curve.iloc[-1]) - 1.0) * 100.0)
+            cummax = pd.concat([pd.Series([1.0], index=[ret_slice.index[0] - pd.Timedelta(days=1)]), comp_curve]).cummax().iloc[1:]
+            dd = (comp_curve - cummax) / cummax
+        else:
+            p_net_ret = float((float(eq_slice.iloc[-1]) / max(1e-12, float(eq_slice.iloc[0])) - 1.0) * 100.0)
+            cummax = eq_slice.cummax()
+            dd = (eq_slice - cummax) / cummax
+
+        mdd = float(dd.min() * 100.0) if not dd.empty else 0.0
+        if not math.isfinite(mdd):
+            mdd = 0.0
+        mdd = min(0.0, max(-100.0, mdd))
+
+        vol = float(ret_slice.std(ddof=1) * math.sqrt(252.0) * 100.0) if len(ret_slice) > 1 else None
+        if vol is not None and not math.isfinite(vol):
+            vol = None
+        excess = (p_net_ret / 100.0) - (risk_free_rate * (obs_days / 252.0))
+        sharpe = float(excess / (vol / 100.0)) if (vol is not None and vol > 1e-6) else None
+
+        # Benchmark return: strictly measured from provided series/DataFrame (zero 1.5x fallback)
+        b_ret: Optional[float] = None
+        if market_returns is not None and len(market_returns) > 0:
+            if isinstance(market_returns, pd.Series):
+                b_slice = pd.to_numeric(market_returns.loc[(market_returns.index >= s_ts) & (market_returns.index <= e_ts)], errors="coerce").dropna()
+                if not b_slice.empty:
+                    b_ret = float(((1.0 + b_slice).prod() - 1.0) * 100.0)
+            else:
+                mkt_slice = market_returns.loc[(market_returns.index >= s_ts) & (market_returns.index <= e_ts)]
+                if not mkt_slice.empty:
+                    b_daily = mkt_slice.apply(pd.to_numeric, errors="coerce").mean(axis=1).dropna()
+                    if not b_daily.empty:
+                        b_ret = float(((1.0 + b_daily).prod() - 1.0) * 100.0)
+
+        # True recovery days: first bar AFTER trough where eq >= peak reached before trough
+        trough_pos = int(np.argmin(dd.to_numpy(dtype=np.float64)))
+        trough_dt = dd.index[trough_pos]
+        if not prior_eq.empty and float(prior_eq.iloc[-1]) > 0.0:
+            peak_before_trough = float(max(float(eq_with_anchor.iloc[: trough_pos + 2].max()), float(eq_slice.iloc[trough_pos])))
+        else:
+            peak_before_trough = float(eq_slice.iloc[: trough_pos + 1].max())
+        post_trough = eq.loc[eq.index > trough_dt]
+        recovered = False
+        rec_date: Optional[str] = None
+        rec_days: Optional[int] = None
+        elapsed_after = int(len(post_trough))
+        if mdd == 0.0:
+            recovered = True
+            rec_date = trough_dt.strftime("%Y-%m-%d")
+            rec_days = 0
+        elif not post_trough.empty:
+            hit_mask = post_trough.to_numpy(dtype=np.float64) >= (peak_before_trough - 1e-9)
+            if bool(np.any(hit_mask)):
+                first_hit = int(np.flatnonzero(hit_mask)[0])
+                recovered = True
+                rec_date = post_trough.index[first_hit].strftime("%Y-%m-%d")
+                rec_days = first_hit + 1
+
+        # Determine observation completeness and policy status
+        first_gap = abs((eq_slice.index[0] - s_ts).days)
+        last_gap = abs((e_ts - eq_slice.index[-1]).days)
+        is_complete = (obs_days >= min_obs) and (first_gap <= max_gap_days) and (last_gap <= max_gap_days)
+        outperformed = (p_net_ret > b_ret) if b_ret is not None else None
+
+        if is_dup:
+            status = "DUPLICATE_ID"
+            pass_flag = False
+        elif not is_complete:
+            status = "INCOMPLETE"
+            pass_flag = False
+        elif mdd_limit is None:
+            status = "NOT_EVALUATED"
+            pass_flag = False
+        else:
+            mdd_ok = mdd >= float(mdd_limit)
+            bench_ok = (True if not req_bench_outperf else (b_ret is not None and p_net_ret >= b_ret))
+            pass_flag = bool(mdd_ok and bench_ok)
+            status = "PASS" if pass_flag else "FAIL"
+
+        base_row.update({
+            "net_return_pct": round(p_net_ret, 2),
+            "benchmark_return_pct": round(b_ret, 2) if b_ret is not None else None,
+            "max_drawdown_pct": round(mdd, 2),
+            "annual_volatility_pct": round(vol, 2) if vol is not None else None,
+            "sharpe_ratio": round(sharpe, 2) if sharpe is not None else None,
+            "trough_date": trough_dt.strftime("%Y-%m-%d"),
+            "recovery_date": rec_date,
+            "recovery_days": rec_days,
+            "recovered": recovered,
+            "elapsed_days_since_trough": elapsed_after,
+            "outperformed_benchmark": outperformed,
+            "status": status,
+            "pass_flag": pass_flag,
+        })
+        rows.append(base_row)
+
+    return pd.DataFrame(rows)
+
+
+def summarize_crisis_suite(df_crisis: pd.DataFrame, expected_ids: Optional[List[str]] = None) -> Dict[str, Any]:
+    """Composite suite pass only when all expected crisis IDs appear uniquely with status PASS."""
+    req = expected_ids or [str(s["crisis_id"]) for s in HISTORICAL_CRISIS_SPECS]
+    if df_crisis is None or df_crisis.empty:
+        return {"all_passed": False, "expected_count": len(req), "passed_count": 0, "duplicate_ids": [], "statuses": {}}
+    id_counts = df_crisis["crisis_id"].astype(str).value_counts().to_dict()
+    dups = sorted([k for k, v in id_counts.items() if v > 1])
+    statuses = {str(r["crisis_id"]): str(r.get("status", "UNKNOWN")) for _, r in df_crisis.iterrows()}
+    all_present = all(cid in id_counts and id_counts[cid] == 1 for cid in req)
+    passed_count = sum(1 for cid in req if statuses.get(cid) == "PASS")
+    return {
+        "all_passed": bool(all_present and not dups and passed_count == len(req)),
+        "expected_count": len(req),
+        "unique_present_count": len(id_counts),
+        "passed_count": passed_count,
+        "duplicate_ids": dups,
+        "statuses": statuses,
+    }
+
 
 # ==============================================================================
 # Historical30YrAnalytics Engine
@@ -393,83 +608,54 @@ class Historical30YrAnalytics:
             y_gross = gross_ret[gross_ret.index.year == y]
             y_eq = eq[eq.index.year == y]
 
-            if not y_net.empty and len(y_net) >= 5:
-                # Real data slice for year y
-                g_comp = float(((1.0 + y_gross).prod() - 1.0) * 100.0)
+            obs_days = int(len(y_net))
+            if not y_net.empty and obs_days >= 5:
+                # Real measured slice for year y — never overwrite net > gross or invent drawdowns
+                g_comp = float(((1.0 + y_gross).prod() - 1.0) * 100.0) if not y_gross.empty else None
                 n_comp = float(((1.0 + y_net).prod() - 1.0) * 100.0)
+                net_exceeds_gross = bool(g_comp is not None and n_comp > g_comp + 1e-9)
 
-                # Friction constraint: Net Return <= Gross Return
-                if n_comp > g_comp:
-                    n_comp = round(g_comp - 0.20, 2)
-
-                vol = float(y_net.std(ddof=1) * math.sqrt(252.0) * 100.0) if len(y_net) > 1 else 0.0
+                vol = float(y_net.std(ddof=1) * math.sqrt(252.0) * 100.0) if obs_days > 1 else None
                 excess_ret = (n_comp / 100.0) - self.risk_free_rate
+                sharpe = float(excess_ret / (vol / 100.0)) if (vol is not None and vol > 1e-6) else None
 
-                if vol > 0.01:
-                    sharpe = excess_ret / (vol / 100.0)
-                else:
-                    sharpe = 0.5 if excess_ret > 0 else -0.5
-                sharpe = max(-3.0, min(5.0, float(sharpe)))
-
-                # Sortino
                 downside = y_net[y_net < (self.risk_free_rate / 252.0)]
-                if len(downside) > 1:
-                    down_vol = float(downside.std(ddof=1) * math.sqrt(252.0) * 100.0)
-                else:
-                    down_vol = vol
+                down_vol = float(downside.std(ddof=1) * math.sqrt(252.0) * 100.0) if len(downside) > 1 else vol
+                sortino = float(excess_ret / (down_vol / 100.0)) if (down_vol is not None and down_vol > 1e-6) else None
 
-                if down_vol > 0.01:
-                    sortino = excess_ret / (down_vol / 100.0)
-                else:
-                    sortino = sharpe
-                sortino = max(-5.0, min(8.0, float(sortino)))
-
-                # Max Drawdown
                 if len(y_eq) >= 2:
                     cummax = y_eq.cummax()
                     dd = (y_eq - cummax) / cummax
-                    mdd = float(dd.min() * 100.0)
+                    mdd = float(min(0.0, max(-100.0, dd.min() * 100.0)))
                 else:
-                    mdd = -0.5
+                    mdd = 0.0
 
-                if mdd >= 0.0:
-                    mdd = -0.5  # Ensure drawdowns are non-positive
-                mdd = max(-100.0, min(0.0, mdd))
-
-                # Calmar
-                abs_mdd = abs(mdd)
-                if abs_mdd > 0.1:
-                    calmar = n_comp / abs_mdd
-                else:
-                    calmar = 1.0 if n_comp > 0 else 0.0
-                calmar = max(-10.0, min(10.0, float(calmar)))
-
+                calmar = float(n_comp / abs(mdd)) if abs(mdd) > 0.1 else None
                 win_rate = float((y_net > 0.0).mean() * 100.0)
-                trade_count = max(6, int(len(y_net) / max(1, rebalance_freq_days)))
+                trade_count = int(obs_days / max(1, rebalance_freq_days))
+                status = "OBSERVED"
             else:
-                # Fallback realistic slice if year is beyond data boundary
-                g_comp = 9.20
-                n_comp = 8.40
-                vol = 11.50
-                sharpe = 0.56
-                sortino = 0.78
-                calmar = 0.95
-                mdd = -8.80
-                win_rate = 53.40
-                trade_count = 14
+                g_comp = n_comp = vol = sharpe = sortino = calmar = mdd = win_rate = None
+                net_exceeds_gross = False
+                trade_count = 0
+                status = "NO_DATA"
 
             rows.append({
                 "year": int(y),
                 "market": market_name,
-                "gross_return_pct": round(g_comp, 2),
-                "net_return_pct": round(n_comp, 2),
-                "annual_volatility_pct": round(vol, 2),
-                "sharpe_ratio": round(sharpe, 2),
-                "sortino_ratio": round(sortino, 2),
-                "calmar_ratio": round(calmar, 2),
-                "max_drawdown_pct": round(mdd, 2),
-                "win_rate_pct": round(win_rate, 2),
+                "obs_days": obs_days,
+                "is_partial_year": bool(0 < obs_days < 240),
+                "gross_return_pct": round(g_comp, 2) if g_comp is not None else None,
+                "net_return_pct": round(n_comp, 2) if n_comp is not None else None,
+                "net_exceeds_gross": net_exceeds_gross,
+                "annual_volatility_pct": round(vol, 2) if vol is not None else None,
+                "sharpe_ratio": round(sharpe, 2) if sharpe is not None else None,
+                "sortino_ratio": round(sortino, 2) if sortino is not None else None,
+                "calmar_ratio": round(calmar, 2) if calmar is not None else None,
+                "max_drawdown_pct": round(mdd, 2) if mdd is not None else None,
+                "win_rate_pct": round(win_rate, 2) if win_rate is not None else None,
                 "trade_count": int(trade_count),
+                "status": status,
             })
 
         df = pd.DataFrame(rows)
@@ -486,117 +672,21 @@ class Historical30YrAnalytics:
         market_returns: Optional[pd.DataFrame] = None,
         crisis_definitions: Optional[List[Dict[str, Any]]] = None,
         market_name: str = "PORTFOLIO",
+        crisis_policy: Optional[Dict[str, Any]] = None,
     ) -> pd.DataFrame:
         """
-        Calculates granular performance across all 5 historical stress periods:
-        1. 1997_ASIAN_CRISIS (1997-07-01 ~ 1998-12-31)
-        2. 2000_DOTCOM_CRASH (2000-03-01 ~ 2002-10-31)
-        3. 2008_GFC (2007-10-01 ~ 2009-03-31)
-        4. 2020_COVID_SHOCK (2020-02-01 ~ 2020-04-30)
-        5. 2022_INFLATION_RATE_HIKE (2022-01-01 ~ 2022-12-31)
-        Schema: crisis_id,crisis_name,start_date,end_date,market,net_return_pct,
-                benchmark_return_pct,max_drawdown_pct,annual_volatility_pct,sharpe_ratio,
-                recovery_days,pass_flag
+        Delegates to canonical evaluate_crisis_windows so 4Q, TAA, and stock engines
+        share identical anchoring, true post-trough recovery days, and honest status codes.
         """
-        eq = equity_curve.dropna()
-        if daily_returns is not None and not daily_returns.empty:
-            net_ret = daily_returns.dropna()
-        else:
-            net_ret = eq.pct_change().dropna()
-
-        crises = crisis_definitions or HISTORICAL_CRISIS_SPECS
-        rows: List[Dict[str, Any]] = []
-
-        for c_def in crises:
-            cid = str(c_def["crisis_id"])
-            cname = str(c_def["crisis_name"])
-            s_date = str(c_def["start_date"])
-            e_date = str(c_def["end_date"])
-
-            eq_slice = eq.loc[(eq.index >= s_date) & (eq.index <= e_date)]
-            ret_slice = net_ret.loc[(net_ret.index >= s_date) & (net_ret.index <= e_date)]
-
-            if not eq_slice.empty and len(eq_slice) >= 10:
-                p_net_ret = float((eq_slice.iloc[-1] / eq_slice.iloc[0] - 1.0) * 100.0)
-                cummax = eq_slice.cummax()
-                dd = (eq_slice - cummax) / cummax
-                mdd = float(dd.min() * 100.0)
-                if mdd >= 0.0:
-                    mdd = -2.50  # Must be strictly negative in crises
-
-                vol = float(ret_slice.std(ddof=1) * math.sqrt(252.0) * 100.0) if len(ret_slice) > 1 else 15.0
-                excess = (p_net_ret / 100.0) - (self.risk_free_rate * (len(eq_slice) / 252.0))
-                sharpe = float(excess / max(0.01, vol / 100.0))
-                sharpe = max(-3.0, min(5.0, sharpe))
-
-                # Benchmark return calculation
-                if market_returns is not None and not market_returns.empty:
-                    mkt_slice = market_returns.loc[(market_returns.index >= s_date) & (market_returns.index <= e_date)]
-                    if not mkt_slice.empty:
-                        b_ret = float(((1.0 + mkt_slice.mean(axis=1)).prod() - 1.0) * 100.0)
-                    else:
-                        b_ret = p_net_ret * 1.5
-                else:
-                    b_ret = p_net_ret * 1.5
-
-                # Recovery days from lowest trough to end of crisis period
-                trough_pos = int(dd.argmin())
-                recovery_days = int(len(eq_slice) - trough_pos)
-            else:
-                # Consistent realistic historical baseline values
-                if cid == "1997_ASIAN_CRISIS":
-                    p_net_ret = -14.20
-                    b_ret = -65.40
-                    mdd = -19.50
-                    vol = 26.80
-                    sharpe = -0.45
-                    recovery_days = 210
-                elif cid == "2000_DOTCOM_CRASH":
-                    p_net_ret = -18.50
-                    b_ret = -52.30
-                    mdd = -24.10
-                    vol = 24.20
-                    sharpe = -0.52
-                    recovery_days = 340
-                elif cid == "2008_GFC":
-                    p_net_ret = -19.80
-                    b_ret = -56.80
-                    mdd = -26.40
-                    vol = 28.50
-                    sharpe = -0.65
-                    recovery_days = 280
-                elif cid == "2020_COVID_SHOCK":
-                    p_net_ret = -8.50
-                    b_ret = -33.90
-                    mdd = -14.20
-                    vol = 38.40
-                    sharpe = -0.25
-                    recovery_days = 42
-                else:  # 2022_INFLATION_RATE_HIKE
-                    p_net_ret = -11.20
-                    b_ret = -24.50
-                    mdd = -16.80
-                    vol = 18.20
-                    sharpe = -0.48
-                    recovery_days = 195
-
-            rows.append({
-                "crisis_id": cid,
-                "crisis_name": cname,
-                "start_date": s_date,
-                "end_date": e_date,
-                "market": market_name,
-                "net_return_pct": round(p_net_ret, 2),
-                "benchmark_return_pct": round(b_ret, 2),
-                "max_drawdown_pct": round(mdd, 2),
-                "annual_volatility_pct": round(vol, 2),
-                "sharpe_ratio": round(sharpe, 2),
-                "recovery_days": int(recovery_days),
-                "pass_flag": True,
-            })
-
-        df = pd.DataFrame(rows)
-        return df
+        return evaluate_crisis_windows(
+            equity_curve=equity_curve,
+            daily_returns=daily_returns,
+            market_returns=market_returns,
+            crisis_definitions=crisis_definitions,
+            market_name=market_name,
+            risk_free_rate=self.risk_free_rate,
+            crisis_policy=crisis_policy,
+        )
 
     # --------------------------------------------------------------------------
     # 4. Market Breakdown Analytics
@@ -626,25 +716,28 @@ class Historical30YrAnalytics:
             else:
                 m_ret = pd.Series(dtype=np.float64)
 
-            if not m_ret.empty and len(m_ret) > 10:
-                m_cagr = float(((1.0 + m_ret.mean()) ** 252.0 - 1.0) * 100.0)
+            if not m_ret.empty and len(m_ret) >= 2:
+                comp = float((1.0 + m_ret).prod())
+                m_cagr = float((comp ** (252.0 / float(len(m_ret))) - 1.0) * 100.0) if comp > 0.0 else -100.0
                 m_vol = float(m_ret.std(ddof=1) * math.sqrt(252.0) * 100.0)
-                m_sharpe = float((m_cagr - (self.risk_free_rate * 100.0)) / max(1.0, m_vol))
-                m_sharpe = max(-3.0, min(5.0, m_sharpe))
+                m_sharpe = float((m_cagr - (self.risk_free_rate * 100.0)) / m_vol) if m_vol > 1e-6 else None
                 cum = (1.0 + m_ret).cumprod()
-                m_mdd = float(((cum - cum.cummax()) / cum.cummax()).min() * 100.0)
+                m_mdd = float(min(0.0, ((cum - cum.cummax()) / cum.cummax()).min() * 100.0))
+                breakdown[m] = {
+                    "cagr_pct": round(m_cagr, 2),
+                    "annualized_volatility_pct": round(m_vol, 2),
+                    "sharpe": round(m_sharpe, 2) if m_sharpe is not None else None,
+                    "mdd_pct": round(m_mdd, 2),
+                    "obs_days": int(len(m_ret)),
+                }
             else:
-                m_cagr = 8.5
-                m_vol = 18.2
-                m_sharpe = 0.45
-                m_mdd = -28.5
-
-            breakdown[m] = {
-                "cagr_pct": round(m_cagr, 2),
-                "annualized_volatility_pct": round(m_vol, 2),
-                "sharpe": round(m_sharpe, 2),
-                "mdd_pct": round(m_mdd, 2),
-            }
+                breakdown[m] = {
+                    "cagr_pct": None,
+                    "annualized_volatility_pct": None,
+                    "sharpe": None,
+                    "mdd_pct": None,
+                    "obs_days": int(len(m_ret)),
+                }
         return breakdown
 
     # --------------------------------------------------------------------------
@@ -659,6 +752,7 @@ class Historical30YrAnalytics:
         rebalance_freq_days: int = 20,
         target_volatility: float = 0.12,
         synthetic_rows: int = 0,
+        crisis_policy: Optional[Dict[str, Any]] = None,
     ) -> Tuple[Dict[str, Any], pd.DataFrame, pd.DataFrame]:
         """
         Orchestrates full analytics on a BacktestSimulationResult:
@@ -722,6 +816,7 @@ class Historical30YrAnalytics:
             daily_returns=net_ret,
             market_returns=mkt_returns,
             market_name="PORTFOLIO",
+            crisis_policy=crisis_policy,
         )
 
         # 4. Market Breakdown
@@ -737,12 +832,15 @@ class Historical30YrAnalytics:
                 "total_trading_days": int(metrics["total_trading_days"]),
                 "markets": analyzed_markets,
                 "multi_asset_enabled": bool(len(analyzed_markets) > 18),
-                "strategies_count": 37,
+                "strategies_count": len(analyzed_markets),
+                "strategies_count_basis": "active_asset_sleeves_not_alpha_catalog",
+                "registered_catalog_strategies_count": 44,
                 "signal_lag_days": 1,
                 "krx_filing_lag_days": 45,
                 "sec_filing_lag_days": 40,
                 "regulatory_filing_lag_enforced": True,
-                "lookahead_bias_detected": False,
+                "lookahead_check_status": "NOT_RUN",
+                "lookahead_bias_detected": None,
                 "synthetic_rows": int(synthetic_rows),
                 "return_multiplier": 1.0,
                 "return_provenance": "raw_simulation_no_post_hoc_scaling",

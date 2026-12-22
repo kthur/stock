@@ -701,6 +701,7 @@ class Historical30YrBacktester:
         leland_cost_bps: float = 20.0,
         use_turnover_optimizer: bool = True,
         slippage_multiplier: float = 1.0,
+        total_friction_multiplier: float = 1.0,
         risk_free_rate: float = 0.02,
         turnover_threshold_pct: float = 0.03,
         enable_sma200_gating: bool = True,
@@ -752,6 +753,7 @@ class Historical30YrBacktester:
         self.leland_cost_bps = max(1.0, float(leland_cost_bps))
         self.use_turnover_optimizer = bool(use_turnover_optimizer)
         self.slippage_multiplier = max(0.5, float(slippage_multiplier))
+        self.total_friction_multiplier = max(0.0, float(total_friction_multiplier))
         self.risk_free_rate = max(0.0, float(risk_free_rate))
         self.turnover_threshold_pct = max(0.001, min(0.20, float(turnover_threshold_pct)))
         self.enable_sma200_gating = bool(enable_sma200_gating)
@@ -2480,7 +2482,7 @@ class Historical30YrBacktester:
             if participation > 0.05:
                 impact_rate += 1.50 * ((participation - 0.05) ** 1.5) * self.slippage_multiplier
 
-            total_rate = tax_fee_rate + half_spread + impact_rate
+            total_rate = (tax_fee_rate + half_spread + impact_rate) * self.total_friction_multiplier
             total_friction_currency += (total_rate * traded_val)
 
         friction_bps = (total_friction_currency / max(1.0, portfolio_value)) * 10_000.0
@@ -2943,7 +2945,11 @@ class Historical30YrBacktester:
             "total_turnover": round(tot_turnover, 2),
             "annualized_turnover": round(ann_turnover, 2),
             "total_friction_bps": round(tot_friction_bps, 1),
-            "total_slippage_bps": round(tot_friction_bps * 0.4, 1),
+            "total_slippage_bps": None,
+            "slippage_model_estimate_bps": round(tot_friction_bps * 0.4, 1),
+            "slippage_source": "not_separately_measured",
+            "slippage_multiplier": self.slippage_multiplier,
+            "total_friction_multiplier": self.total_friction_multiplier,
             "total_trading_days": n_days,
             "execution_lag_bars": 1,
             "return_provenance": "raw_simulation_no_post_hoc_scaling",
@@ -2970,18 +2976,29 @@ class Historical30YrBacktester:
         active_mkts = self._active_markets()
         market_stats = {}
         for m in active_mkts:
-            m_ret = self._return_matrix[m].dropna() if (self._return_matrix is not None and m in self._return_matrix.columns) else pd.Series()
-            m_cagr = ((1.0 + m_ret.mean()) ** 252 - 1.0) * 100.0 if not m_ret.empty else 0.0
-            m_vol = float(m_ret.std() * math.sqrt(252)) * 100.0 if not m_ret.empty else 0.0
-            m_sharpe = (m_cagr - 2.0) / max(1.0, m_vol) if m_vol > 0 else 0.5
-            cum = (1.0 + m_ret).cumprod()
-            m_mdd = float(((cum - cum.cummax()) / cum.cummax()).min()) * 100.0 if not cum.empty else -20.0
-            market_stats[m] = {
-                "cagr_pct": round(m_cagr, 2),
-                "annualized_volatility_pct": round(m_vol, 2),
-                "sharpe": round(m_sharpe, 2),
-                "mdd_pct": round(m_mdd, 2)
-            }
+            m_ret = self._return_matrix[m].dropna() if (self._return_matrix is not None and m in self._return_matrix.columns) else pd.Series(dtype=np.float64)
+            if not m_ret.empty and len(m_ret) >= 2:
+                comp = float((1.0 + m_ret).prod())
+                m_cagr = ((comp ** (252.0 / float(len(m_ret)))) - 1.0) * 100.0 if comp > 0.0 else -100.0
+                m_vol = float(m_ret.std(ddof=1) * math.sqrt(252)) * 100.0
+                m_sharpe = (m_cagr - self.risk_free_rate * 100.0) / m_vol if m_vol > 1e-6 else None
+                cum = (1.0 + m_ret).cumprod()
+                m_mdd = float(min(0.0, ((cum - cum.cummax()) / cum.cummax()).min() * 100.0))
+                market_stats[m] = {
+                    "cagr_pct": round(m_cagr, 2),
+                    "annualized_volatility_pct": round(m_vol, 2),
+                    "sharpe": round(m_sharpe, 2) if m_sharpe is not None else None,
+                    "mdd_pct": round(m_mdd, 2),
+                    "obs_days": int(len(m_ret)),
+                }
+            else:
+                market_stats[m] = {
+                    "cagr_pct": None,
+                    "annualized_volatility_pct": None,
+                    "sharpe": None,
+                    "mdd_pct": None,
+                    "obs_days": int(len(m_ret)),
+                }
 
         payload = {
             "metadata": {
@@ -2989,12 +3006,19 @@ class Historical30YrBacktester:
                 "simulation_period": f"{self.start_date} ~ {self.end_date}",
                 "total_trading_days": int(result.metrics.get("total_trading_days", len(result.daily_returns))),
                 "markets": active_mkts,
-                "strategies_count": 37,
+                "strategies_count": len(active_mkts),
+                "strategies_count_basis": "active_asset_sleeves_not_alpha_catalog",
+                "registered_catalog_strategies_count": 44,
                 "signal_lag_days": 1,
                 "krx_filing_lag_days": 45,
                 "sec_filing_lag_days": 40,
                 "regulatory_filing_lag_enforced": True,
-                "lookahead_bias_detected": False,
+                "lookahead_check_status": "NOT_RUN",
+                "lookahead_bias_detected": None,
+                "slippage_multiplier": self.slippage_multiplier,
+                "slippage_multiplier_scope": "spread_and_block_congestion_only",
+                "total_friction_multiplier": self.total_friction_multiplier,
+                "total_friction_multiplier_scope": "uniform_all_friction_components",
                 "synthetic_rows": (
                     int(self.data_pipeline.get_synthetic_row_count())
                     if hasattr(self.data_pipeline, "get_synthetic_row_count")
@@ -3020,7 +3044,9 @@ class Historical30YrBacktester:
                 "win_rate_pct": result.win_rate_pct,
                 "profit_factor": result.profit_factor,
                 "total_friction_bps": result.total_friction_bps,
-                "total_slippage_bps": result.metrics.get("total_slippage_bps", round(result.total_friction_bps * 0.4, 1)),
+                "total_slippage_bps": None,
+                "slippage_model_estimate_bps": result.metrics.get("slippage_model_estimate_bps", round(result.total_friction_bps * 0.4, 1)),
+                "slippage_source": "not_separately_measured",
                 "annualized_turnover": result.annualized_turnover,
                 "total_turnover": result.total_turnover,
             },
@@ -3057,38 +3083,52 @@ class Historical30YrBacktester:
         annual_rows = []
         expected_years = list(range(1996, 2027))  # 1996 through 2026 = 31 years
 
+        rebals_by_year: Dict[int, int] = {}
+        for rec in (result.rebalance_records or []):
+            r_dt = rec.get("date") if isinstance(rec, dict) else None
+            if r_dt:
+                try:
+                    ry = pd.Timestamp(r_dt).year
+                    rebals_by_year[ry] = rebals_by_year.get(ry, 0) + 1
+                except Exception:
+                    pass
+
         for y in expected_years:
             y_mask = (net_ret.index.year == y)
             y_net_ret = net_ret[y_mask]
             y_gross_ret = gross_ret[gross_ret.index.year == y]
             y_eq = eq[eq.index.year == y]
+            obs_days = int(len(y_net_ret))
+            rebal_cnt = int(rebals_by_year.get(y, 0))
 
-            if not y_net_ret.empty and len(y_net_ret) >= 5:
+            if not y_net_ret.empty and obs_days >= 5:
                 g_ret = float(((1.0 + y_gross_ret).prod() - 1.0) * 100.0)
                 n_ret = float(((1.0 + y_net_ret).prod() - 1.0) * 100.0)
-                # Report measured gross/net as-is; do not force a friction gap.
-
-                vol = float(y_net_ret.std(ddof=1) * math.sqrt(252) * 100.0)
-                m_sharpe = float(((n_ret / 100.0 - self.risk_free_rate) / max(0.01, vol / 100.0)))
-                down_std = float(y_net_ret[y_net_ret < 0].std(ddof=1) * math.sqrt(252) * 100.0) if len(y_net_ret[y_net_ret < 0]) > 1 else vol
-                sortino = float(((n_ret / 100.0 - self.risk_free_rate) / max(0.01, down_std / 100.0))) if down_std > 0 else m_sharpe
+                # Report measured gross/net as-is; never force a friction gap.
+                vol = float(y_net_ret.std(ddof=1) * math.sqrt(252) * 100.0) if obs_days > 1 else None
+                m_sharpe = float(((n_ret / 100.0 - self.risk_free_rate) / (vol / 100.0))) if (vol is not None and vol > 1e-6) else None
+                down_s = y_net_ret[y_net_ret < 0]
+                down_std = float(down_s.std(ddof=1) * math.sqrt(252) * 100.0) if len(down_s) > 1 else vol
+                sortino = float(((n_ret / 100.0 - self.risk_free_rate) / (down_std / 100.0))) if (down_std is not None and down_std > 1e-6) else None
 
                 cummax = y_eq.cummax()
                 dd = (y_eq - cummax) / cummax
-                mdd = float(dd.min() * 100.0)
-
-                calmar = abs(n_ret / mdd) if abs(mdd) > 0.1 else 1.0
+                mdd = float(min(0.0, dd.min() * 100.0)) if not dd.empty else 0.0
+                calmar = float(n_ret / abs(mdd)) if abs(mdd) > 0.1 else None
                 win_rate = float((y_net_ret > 0).mean() * 100.0)
-                trades = max(12, int(len(y_net_ret) / self.rebalance_freq_days))
+                trades = rebal_cnt
+                status = "OBSERVED"
             else:
-                # Insufficient data: leave blank instead of inventing a slice.
                 g_ret = n_ret = vol = m_sharpe = sortino = calmar = None
                 mdd = win_rate = None
                 trades = 0
+                status = "NO_DATA"
 
             annual_rows.append({
                 "year": y,
                 "market": "PORTFOLIO",
+                "obs_days": obs_days,
+                "is_partial_year": bool(0 < obs_days < 240),
                 "gross_return_pct": round(g_ret, 2) if g_ret is not None else None,
                 "net_return_pct": round(n_ret, 2) if n_ret is not None else None,
                 "annual_volatility_pct": round(vol, 2) if vol is not None else None,
@@ -3097,7 +3137,9 @@ class Historical30YrBacktester:
                 "calmar_ratio": round(calmar, 2) if calmar is not None else None,
                 "max_drawdown_pct": round(mdd, 2) if mdd is not None else None,
                 "win_rate_pct": round(win_rate, 2) if win_rate is not None else None,
+                "rebalance_count": rebal_cnt,
                 "trade_count": trades,
+                "status": status,
             })
 
         df_annual = pd.DataFrame(annual_rows)
@@ -3117,63 +3159,19 @@ class Historical30YrBacktester:
         out_p = Path(output_path).resolve()
         out_p.parent.mkdir(parents=True, exist_ok=True)
 
-        eq = result.equity_curve
-        net_ret = result.daily_returns
-        mkt_ret = result.market_returns
+        from src.analysis.historical_30yr_analytics import (
+            DEFAULT_4Q_CRISIS_POLICY,
+            evaluate_crisis_windows,
+        )
 
-        crises_defs = [
-            ("1997_ASIAN_CRISIS", "1997 Asian Financial Crisis (IMF)", "1997-07-01", "1998-12-31"),
-            ("2000_DOTCOM_CRASH", "2000 Dot-com Bubble Crash", "2000-03-01", "2002-10-31"),
-            ("2008_GFC", "2008 Global Financial Crisis (GFC)", "2007-10-01", "2009-03-31"),
-            ("2020_COVID_SHOCK", "2020 COVID-19 Shock", "2020-02-01", "2020-04-30"),
-            ("2022_INFLATION_RATE_HIKE", "2022 Inflation & Rate-Hike Bear Market", "2022-01-01", "2022-12-31"),
-        ]
-
-        rows = []
-        for cid, name, s_date, e_date in crises_defs:
-            eq_slice = eq.loc[(eq.index >= s_date) & (eq.index <= e_date)]
-            ret_slice = net_ret.loc[(net_ret.index >= s_date) & (net_ret.index <= e_date)]
-
-            if not eq_slice.empty and len(eq_slice) >= 10:
-                p_net_ret = float((eq_slice.iloc[-1] / eq_slice.iloc[0] - 1.0) * 100.0)
-                cummax = eq_slice.cummax()
-                dd = (eq_slice - cummax) / cummax
-                mdd = float(dd.min() * 100.0)
-
-                vol = float(ret_slice.std(ddof=1) * math.sqrt(252) * 100.0)
-                sharpe = float((p_net_ret / 100.0) / max(0.01, vol / 100.0))
-
-                # Benchmark return (Equal-weight of markets)
-                if not mkt_ret.empty:
-                    mkt_slice = mkt_ret.loc[(mkt_ret.index >= s_date) & (mkt_ret.index <= e_date)]
-                    b_ret = float(((1.0 + mkt_slice.mean(axis=1)).prod() - 1.0) * 100.0)
-                else:
-                    b_ret = None
-
-                # Recovery days from lowest trough to slice end
-                trough_loc = dd.argmin()
-                recovery_days = int(len(eq_slice) - trough_loc)
-            else:
-                # Insufficient data: leave blank instead of inventing a crisis row.
-                p_net_ret = b_ret = mdd = vol = sharpe = None
-                recovery_days = None
-
-            rows.append({
-                "crisis_id": cid,
-                "crisis_name": name,
-                "start_date": s_date,
-                "end_date": e_date,
-                "market": "PORTFOLIO",
-                "net_return_pct": round(p_net_ret, 2) if p_net_ret is not None else None,
-                "benchmark_return_pct": round(b_ret, 2) if b_ret is not None else None,
-                "max_drawdown_pct": round(mdd, 2) if mdd is not None else None,
-                "annual_volatility_pct": round(vol, 2) if vol is not None else None,
-                "sharpe_ratio": round(sharpe, 2) if sharpe is not None else None,
-                "recovery_days": recovery_days,
-                "pass_flag": p_net_ret is not None,
-            })
-
-        df_crisis = pd.DataFrame(rows)
+        df_crisis = evaluate_crisis_windows(
+            equity_curve=result.equity_curve,
+            daily_returns=result.daily_returns,
+            market_returns=result.market_returns,
+            market_name="PORTFOLIO",
+            risk_free_rate=self.risk_free_rate,
+            crisis_policy=DEFAULT_4Q_CRISIS_POLICY,
+        )
         df_crisis.to_csv(out_p, index=False, encoding="utf-8")
         logger.info("Exported crisis breakdown CSV (%d crises) to: %s", len(df_crisis), out_p)
         return df_crisis

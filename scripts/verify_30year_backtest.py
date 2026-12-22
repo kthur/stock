@@ -441,9 +441,14 @@ class Backtest30YearVerifier:
         for _, row in df.iterrows():
             y = int(row["year"]) if pd.notna(row["year"]) else 0
 
+            # Annual volatility/sharpe/mdd/win_rate checks apply to observed rows (NO_DATA may be null)
+            row_status = str(row.get("status", "OBSERVED")).upper()
+            if row_status == "NO_DATA":
+                continue
+
             # Sharpe
             s = _safe_float(row.get("sharpe_ratio"))
-            if s is None or not (-5.0 <= s <= 10.0):  # Annual variance allows slight dispersion
+            if s is not None and not (-10.0 <= s <= 15.0):
                 invalid_sharpes.append((y, s))
 
             # MDD
@@ -562,21 +567,30 @@ class Backtest30YearVerifier:
             details=f"Missing crises: {missing_crises if missing_crises else 'None'}",
         )
 
-        # Verify Each Crisis has Strictly Negative MDD and Valid Chronology
-        non_negative_mdds = []
+        # Verify Crisis Rows: valid chronology, non-positive MDD when observed (0.0% valid on rising windows),
+        # and explicit status check (separate math integrity from investment hurdle pass/fail).
+        invalid_mdds = []
         chronology_errors = []
+        unverified_crises = []
+        failed_policy_crises = []
+        dup_crises = [cid for cid, grp in df.groupby("crisis_id") if len(grp) > 1] if "crisis_id" in df.columns else []
 
         for cid, row in crisis_rows.items():
             name = row.get("crisis_name", cid)
+            c_status = str(row.get("status", "UNKNOWN")).upper()
             mdd_raw = _safe_float(row.get("max_drawdown_pct"))
-            if mdd_raw is not None and -1.0 <= mdd_raw < 0.0:
-                mdd_raw *= 100.0
+            if c_status in ("NO_DATA", "INCOMPLETE", "NOT_EVALUATED"):
+                unverified_crises.append((cid, c_status))
+            elif c_status == "FAIL":
+                failed_policy_crises.append((cid, mdd_raw))
+            if mdd_raw is not None:
+                if -1.0 <= mdd_raw < 0.0:
+                    mdd_raw *= 100.0
+                if not (-100.0 <= mdd_raw <= 0.0):
+                    invalid_mdds.append((cid, name, mdd_raw))
+            elif c_status not in ("NO_DATA",):
+                invalid_mdds.append((cid, name, mdd_raw))
 
-            # MDD must be strictly negative (< 0.0%) during crisis stress periods
-            if mdd_raw is None or not (mdd_raw < 0.0):
-                non_negative_mdds.append((cid, name, mdd_raw))
-
-            # Chronology check
             s_date = str(row.get("start_date", ""))
             e_date = str(row.get("end_date", ""))
             if s_date and e_date:
@@ -589,11 +603,27 @@ class Backtest30YearVerifier:
                     chronology_errors.append((cid, s_date, e_date))
 
         self._add_check(
-            check_id="CRISIS-MDD-NEGATIVE",
+            check_id="CRISIS-UNIQUE-IDS",
             category="CRISIS_COVERAGE",
-            description="All crisis stress periods must reflect strictly negative drawdowns (MDD < 0.0%)",
-            passed=len(non_negative_mdds) == 0,
-            details=f"Crises with non-negative MDD: {non_negative_mdds}",
+            description="Crisis IDs must be unique with no duplicates",
+            passed=(len(dup_crises) == 0),
+            details=f"Duplicate crisis IDs: {dup_crises}",
+        )
+
+        self._add_check(
+            check_id="CRISIS-MDD-BOUNDS",
+            category="CRISIS_COVERAGE",
+            description="Observed crisis drawdowns must be finite within [-100.0%, 0.0%] (0.0% allowed on rising windows)",
+            passed=len(invalid_mdds) == 0,
+            details=f"Crises with invalid MDD bounds: {invalid_mdds}",
+        )
+
+        self._add_check(
+            check_id="CRISIS-POLICY-PASS",
+            category="CRISIS_PERFORMANCE",
+            description="All 5 crises must have complete data and evaluated policy status PASS (separate from math integrity)",
+            passed=(len(unverified_crises) == 0 and len(failed_policy_crises) == 0 and len(dup_crises) == 0),
+            details=f"Unverified={unverified_crises}, FailedPolicy={failed_policy_crises}",
         )
 
         self._add_check(

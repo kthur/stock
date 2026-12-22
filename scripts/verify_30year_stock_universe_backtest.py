@@ -375,24 +375,28 @@ class StockUniverse30YearVerifier:
             details=f"Present: {len(years_present)} years ({min(years_present)}~{max(years_present)}) vs Expected 31 years (1996~2026)",
         )
 
-        # Check friction deduction per year (strict net < gross and friction_bps > 0.0)
+        # Check friction deduction per observed year: zero-trade years allow friction_bps == 0.0;
+        # gross vs net math integrity flags net > gross rather than forcing artificial deductions.
         friction_violations = 0
         for _, row in annual_df.iterrows():
+            row_st = str(row.get("status", "OBSERVED")).upper()
+            if row_st in ("NO_DATA", "INCOMPLETE"):
+                continue
             g = _safe_float(row.get("gross_return_pct"))
             n = _safe_float(row.get("net_return_pct"))
             fric = _safe_float(row.get("friction_bps", 0.0))
             if g is not None and n is not None:
-                if n >= g:
+                if n > g + 1e-6:
                     friction_violations += 1
             else:
                 friction_violations += 1
-            if fric is None or fric <= 0.0:
+            if fric is None or fric < 0.0:
                 friction_violations += 1
 
         self._add_check(
             check_id="ANNUAL-FRICTION-CHECK",
             category=cat,
-            description="Annual net return strictly less than gross return and friction_bps > 0.0",
+            description="Observed annual net return <= gross return and friction_bps >= 0.0 (no forced spread)",
             passed=(friction_violations == 0),
             details=f"Friction check violations: {friction_violations}",
         )
@@ -456,13 +460,13 @@ class StockUniverse30YearVerifier:
             details=f"Found {len(found_crises)}/5 crises: {sorted(list(found_crises))}",
         )
 
-        # Chronology & Drawdown check
         chronology_ok = True
-        mdd_neg_ok = True
+        mdd_bounds_ok = True
         status_pass_ok = True
         benchmark_ok = True
         benchmark_values: List[float] = []
         has_simulated_crisis = False
+        dup_crises = [cid for cid, grp in crisis_df.groupby("crisis_id") if len(grp) > 1] if "crisis_id" in crisis_df.columns else []
         for _, row in crisis_df.iterrows():
             s_date = str(row.get("start_date", ""))
             e_date = str(row.get("end_date", ""))
@@ -470,23 +474,33 @@ class StockUniverse30YearVerifier:
                 chronology_ok = False
 
             mdd = _safe_float(row.get("max_drawdown_pct"))
-            if mdd is not None and mdd >= 0.0:
-                mdd_neg_ok = False
+            if mdd is not None and not (-100.0 <= mdd <= 0.0):
+                mdd_bounds_ok = False
 
             status = str(row.get("status", "")).upper()
-            pass_flag = row.get("pass_flag", True)
-            if status == "NO_DATA":
-                continue
+            pass_flag = row.get("pass_flag", False)
+            if status in ("NO_DATA", "INCOMPLETE", "NOT_EVALUATED"):
+                status_pass_ok = False
+                if status == "NO_DATA":
+                    continue
 
             has_simulated_crisis = True
             bench = _safe_float(row.get("benchmark_return_pct"))
-            if bench is None or not math.isfinite(bench):
-                benchmark_ok = False
-            else:
+            if bench is not None and math.isfinite(bench):
                 benchmark_values.append(bench)
+            else:
+                benchmark_ok = False
 
-            if str(pass_flag).lower() not in ("true", "1") and status != "PASS":
+            if str(pass_flag).lower() not in ("true", "1") or status != "PASS":
                 status_pass_ok = False
+
+        self._add_check(
+            check_id="CRISIS-UNIQUE-IDS",
+            category=cat,
+            description="Crisis IDs must be unique with no duplicates",
+            passed=(len(dup_crises) == 0),
+            details=f"Duplicate IDs: {dup_crises}",
+        )
 
         self._add_check(
             check_id="CRISIS-CHRONOLOGY",
@@ -497,19 +511,19 @@ class StockUniverse30YearVerifier:
         )
 
         self._add_check(
-            check_id="CRISIS-MDD-NEGATIVE",
+            check_id="CRISIS-MDD-BOUNDS",
             category=cat,
-            description="Crisis periods experience non-zero negative drawdowns",
-            passed=mdd_neg_ok,
-            details="All crisis drawdowns are strictly negative" if mdd_neg_ok else "Non-negative crisis drawdown detected",
+            description="Observed crisis drawdowns are within [-100%, 0%] (0.0% allowed on rising windows)",
+            passed=mdd_bounds_ok,
+            details="All crisis drawdowns within bounds" if mdd_bounds_ok else "Out-of-bounds crisis drawdown detected",
         )
 
         self._add_check(
             check_id="CRISIS-STATUS-PASS",
             category=cat,
-            description="Crisis defense status flags confirmed PASS",
-            passed=status_pass_ok,
-            details="All crisis records indicate pass_flag=True/status=PASS",
+            description="Crisis defense investment hurdle status (all 5 complete and PASS)",
+            passed=(status_pass_ok and len(dup_crises) == 0),
+            details="All crisis records indicate pass_flag=True and status=PASS" if status_pass_ok else "One or more crises FAIL/NO_DATA/INCOMPLETE/NOT_EVALUATED",
         )
 
         if benchmark_values:
@@ -713,46 +727,41 @@ class StockUniverse30YearVerifier:
             has_8th = ("EXTREME_LIQUIDITY_SQUEEZE" in regimes) or ("RELIEF_RALLY" in regimes)
             all_8_present = has_canonical_7 and has_8th
 
-            def _validate_regime_hurdle(r_key: str) -> bool:
+            def _validate_regime_math(r_key: str) -> bool:
                 rd = regimes.get(r_key)
-                if not isinstance(rd, dict) or rd.get("status") != "PASS":
+                if not isinstance(rd, dict):
                     return False
-                # Extract realized CAGR (support dictionary format variations)
-                realized = None
-                for k in ("realized_cagr_pct", "cagr_pct", "realized", "median_cagr_pct"):
-                    if rd.get(k) is not None:
-                        val = _safe_float(rd[k])
-                        if val is not None:
-                            realized = val
-                            break
-                if realized is None:
+                st = str(rd.get("status", "UNKNOWN")).upper()
+                if st in ("NO_DATA", "INSUFFICIENT_SAMPLE"):
+                    return True
+                if st not in ("PASS", "FAIL"):
                     return False
-
-                # Extract hurdle CAGR (support dictionary format variations)
-                hurdle = None
-                for k in ("hurdle_cagr_pct", "target_hurdle_cagr_pct", "target_cagr_pct", "hurdle"):
-                    if rd.get(k) is not None:
-                        val = _safe_float(rd[k])
-                        if val is not None:
-                            hurdle = val
-                            break
-                if hurdle is None:
+                realized = _safe_float(rd.get("realized_cagr_pct"))
+                hurdle = _safe_float(rd.get("hurdle_cagr_pct"))
+                if realized is None or hurdle is None:
                     return False
+                return (realized >= hurdle) if st == "PASS" else (realized < hurdle)
 
-                return realized >= hurdle
-
-            all_regimes_pass = all_8_present and all(
-                _validate_regime_hurdle(r)
-                for r in canonical_7
+            r8_key = "EXTREME_LIQUIDITY_SQUEEZE" if "EXTREME_LIQUIDITY_SQUEEZE" in regimes else "RELIEF_RALLY"
+            regime_keys = list(canonical_7) + [r8_key]
+            regime_math_ok = all_8_present and all(_validate_regime_math(rk) for rk in regime_keys)
+            all_regimes_pass = regime_math_ok and all(
+                isinstance(regimes.get(rk), dict) and regimes[rk].get("status") == "PASS"
+                for rk in regime_keys
             )
-            if has_8th:
-                r8_key = "EXTREME_LIQUIDITY_SQUEEZE" if "EXTREME_LIQUIDITY_SQUEEZE" in regimes else "RELIEF_RALLY"
-                all_regimes_pass = all_regimes_pass and _validate_regime_hurdle(r8_key)
+
+            self._add_check(
+                check_id="HURDLE-8-REGIME-INTEGRITY",
+                category=cat,
+                description="8-regime dynamic hurdle entries accurately reflect status vs realized/hurdle or NO_DATA",
+                passed=regime_math_ok,
+                details=f"All 8 present: {all_8_present}, statuses={ {rk: regimes.get(rk, {}).get('status') for rk in regime_keys} }",
+            )
 
             self._add_check(
                 check_id="HURDLE-8-REGIME",
                 category=cat,
-                description="8-regime dynamic benchmark hurdles verified (all 8 regimes present and PASS)",
+                description="8-regime dynamic benchmark hurdles verified (investment target: all 8 regimes PASS)",
                 passed=(all_8_present and all_regimes_pass),
                 details=f"Regimes count: {len(regimes)}, all 8 present: {all_8_present}, all pass: {all_regimes_pass}",
             )

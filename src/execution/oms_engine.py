@@ -506,10 +506,14 @@ class ExecutionOMSEngine:
                         created_at TEXT NOT NULL,
                         tranches TEXT,
                         sor_routing TEXT,
-                        expected_cost_saving_bps REAL DEFAULT 0.0
+                        expected_cost_saving_bps REAL DEFAULT 0.0,
+                        account_id TEXT DEFAULT 'DEFAULT_ACCOUNT',
+                        cancelled_qty INTEGER DEFAULT 0,
+                        rejected_reason TEXT,
+                        policy_version TEXT
                     )
                 """)
-                # Migration: legacy DBs created before the quantity/execution columns
+                # Migration: legacy DBs created before the quantity/execution/account columns
                 try:
                     cols = [r[1] for r in cursor.execute("PRAGMA table_info(order_plans)").fetchall()]
                     if cols and "quantity" not in cols:
@@ -530,6 +534,14 @@ class ExecutionOMSEngine:
                         cursor.execute("ALTER TABLE order_plans ADD COLUMN sor_routing TEXT")
                     if cols and "expected_cost_saving_bps" not in cols:
                         cursor.execute("ALTER TABLE order_plans ADD COLUMN expected_cost_saving_bps REAL DEFAULT 0.0")
+                    if cols and "account_id" not in cols:
+                        cursor.execute("ALTER TABLE order_plans ADD COLUMN account_id TEXT DEFAULT 'DEFAULT_ACCOUNT'")
+                    if cols and "cancelled_qty" not in cols:
+                        cursor.execute("ALTER TABLE order_plans ADD COLUMN cancelled_qty INTEGER DEFAULT 0")
+                    if cols and "rejected_reason" not in cols:
+                        cursor.execute("ALTER TABLE order_plans ADD COLUMN rejected_reason TEXT")
+                    if cols and "policy_version" not in cols:
+                        cursor.execute("ALTER TABLE order_plans ADD COLUMN policy_version TEXT")
                 except Exception as _mig_e:
                     logger.debug(f"[OMS DB MIGRATION] Schema upgrade check skipped: {_mig_e}")
                 cursor.execute("""
@@ -542,7 +554,60 @@ class ExecutionOMSEngine:
                         slippage_bps REAL NOT NULL,
                         executed_volume INTEGER NOT NULL,
                         executed_at TEXT NOT NULL,
+                        account_id TEXT DEFAULT 'DEFAULT_ACCOUNT',
+                        broker TEXT DEFAULT 'PAPER',
+                        fill_id TEXT,
+                        side TEXT,
+                        fee REAL DEFAULT 0.0,
+                        tax REAL DEFAULT 0.0,
                         FOREIGN KEY(order_id) REFERENCES order_plans(order_id)
+                    )
+                """)
+                try:
+                    el_cols = [r[1] for r in cursor.execute("PRAGMA table_info(execution_logs)").fetchall()]
+                    if el_cols and "account_id" not in el_cols:
+                        cursor.execute("ALTER TABLE execution_logs ADD COLUMN account_id TEXT DEFAULT 'DEFAULT_ACCOUNT'")
+                    if el_cols and "broker" not in el_cols:
+                        cursor.execute("ALTER TABLE execution_logs ADD COLUMN broker TEXT DEFAULT 'PAPER'")
+                    if el_cols and "fill_id" not in el_cols:
+                        cursor.execute("ALTER TABLE execution_logs ADD COLUMN fill_id TEXT")
+                    if el_cols and "side" not in el_cols:
+                        cursor.execute("ALTER TABLE execution_logs ADD COLUMN side TEXT")
+                    if el_cols and "fee" not in el_cols:
+                        cursor.execute("ALTER TABLE execution_logs ADD COLUMN fee REAL DEFAULT 0.0")
+                    if el_cols and "tax" not in el_cols:
+                        cursor.execute("ALTER TABLE execution_logs ADD COLUMN tax REAL DEFAULT 0.0")
+                    cursor.execute("""
+                        CREATE UNIQUE INDEX IF NOT EXISTS idx_execution_logs_unique_fill
+                        ON execution_logs(account_id, broker, fill_id)
+                        WHERE fill_id IS NOT NULL
+                    """)
+                except Exception as _el_mig_e:
+                    logger.debug(f"[OMS DB MIGRATION] execution_logs upgrade check skipped: {_el_mig_e}")
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS opening_positions (
+                        account_id TEXT NOT NULL,
+                        symbol TEXT NOT NULL,
+                        quantity INTEGER NOT NULL,
+                        avg_cost REAL NOT NULL,
+                        currency TEXT DEFAULT 'KRW',
+                        market TEXT DEFAULT 'KOSPI',
+                        sleeve_type TEXT DEFAULT 'CORE',
+                        opened_at TEXT NOT NULL,
+                        PRIMARY KEY (account_id, symbol)
+                    )
+                """)
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS oms_gate_audit_logs (
+                        audit_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        created_at TEXT NOT NULL,
+                        order_id TEXT,
+                        symbol TEXT,
+                        action TEXT,
+                        status TEXT NOT NULL,
+                        failed_gates TEXT,
+                        reason TEXT,
+                        details TEXT
                     )
                 """)
                 cursor.execute("""
@@ -753,6 +818,13 @@ class ExecutionOMSEngine:
         factor_shock_z: float = 0.0,
         crowding_shock_z: float = 0.0,
         crisis_already_applied: bool = False,
+        exposure_scaled: Optional[bool] = None,
+        buffer_applied: Optional[bool] = None,
+        available_cash: Optional[float] = None,
+        as_of: Optional[Any] = None,
+        account_id: Optional[str] = None,
+        policy_config: Optional[Dict[str, Any]] = None,
+        enforce_12_safety_gates: bool = True,
         **kwargs
     ) -> Any:
         """
@@ -770,7 +842,13 @@ class ExecutionOMSEngine:
           meaningless orders if a broker ever consumes these rows).
         """
         order_plans: List[Dict[str, Any]] = OrderPlanList()
-        now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        if as_of is not None:
+            if isinstance(as_of, datetime.datetime):
+                now_str = as_of.strftime("%Y-%m-%d %H:%M:%S")
+            else:
+                now_str = datetime.datetime.fromisoformat(str(as_of).split(".")[0].replace("Z", "")).strftime("%Y-%m-%d %H:%M:%S")
+        else:
+            now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         single_plan_mode = False
         if "symbol" in kwargs or (top_predictions is not None and isinstance(top_predictions, dict) and "symbol" in top_predictions):
@@ -837,15 +915,26 @@ class ExecutionOMSEngine:
                 logger.warning(f"[OMS GATE 11 BREACH] {g11_msg} -> Rejecting entire order batch.")
                 return order_plans
 
+        eff_account_id = str(account_id or self.account_id or "DEFAULT_ACCOUNT")
+        eff_exposure_scaled = bool(crisis_already_applied) if exposure_scaled is None else bool(exposure_scaled)
+        eff_buffer_applied = (not bool(use_leland_buffer)) if buffer_applied is None else bool(buffer_applied)
+        eff_use_leland = bool(use_leland_buffer) and (not eff_buffer_applied)
+        if as_of is not None:
+            try:
+                now_str = datetime.datetime.fromisoformat(str(as_of).split(".")[0].replace("Z", "")).strftime("%Y-%m-%d %H:%M:%S")
+            except Exception:
+                now_str = str(as_of)
+
         cl_raw = crisis_level.value if hasattr(crisis_level, "value") else str(crisis_level)
         cl_upper = str(cl_raw).upper()
-        is_severe = ("SEVERE" in cl_upper) and (not bool(crisis_already_applied))
+        # P0-2: SEVERE new-buy block is NEVER silenced by exposure_scaled / crisis_already_applied!
+        is_severe = "SEVERE" in cl_upper
         if is_severe:
-            logger.warning("[OMS ENGINE] SEVERE crisis level - skipping BUY orders (except capitulation oversold plays), allowing SELL/liquidate orders.")
+            logger.warning("[OMS ENGINE] SEVERE crisis level - blocking risk-increasing equity BUY orders; allowing SELL/liquidation & policy-gated safe-havens.")
 
-        # Continuous crisis regime scaling (0.15 to 1.0)
+        # Continuous crisis regime scaling (0.15 to 1.0) — only skip duplicate scaling when eff_exposure_scaled=True
         crisis_mult = 1.0
-        if bool(crisis_already_applied):
+        if eff_exposure_scaled:
             crisis_mult = 1.0
         elif "ACTIVE" in cl_upper or "HIGH" in cl_upper:
             crisis_mult = 0.40
@@ -1118,6 +1207,23 @@ class ExecutionOMSEngine:
                 if is_full_liquidation:
                     raw_action = "SELL"
 
+                def _audit_gate_event(a_oid: str, a_sym: str, a_act: str, a_status: str, a_failed: List[Any], a_reason: str, a_details: Optional[Dict[str, Any]] = None) -> None:
+                    try:
+                        cursor.execute(
+                            """
+                            INSERT INTO oms_gate_audit_logs
+                            (created_at, order_id, symbol, action, status, failed_gates, reason, details)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                            """,
+                            (
+                                now_str, a_oid, a_sym, a_act, a_status,
+                                json.dumps(a_failed), str(a_reason),
+                                json.dumps(a_details or {}),
+                            ),
+                        )
+                    except Exception as _aud_e:
+                        logger.debug(f"[OMS AUDIT] Failed writing gate audit log: {_aud_e}")
+
                 _is_safe_haven = (
                     bool(pred.get("is_safe_haven", False))
                     or str(pred.get("asset_class", "")).upper() in (
@@ -1125,30 +1231,44 @@ class ExecutionOMSEngine:
                         "GOLD", "GOLD_METALS", "COMMODITY", "FX_USD"
                     )
                 )
-                if is_severe:
-                    # V7-07: Capitulation Buy Override (15% Cap, 25% Fractional Kelly for high-conviction oversold turnaround)
-                    # Phase 5: Safe-Haven Multi-Asset ETFs bypass crisis equity block cleanly up to 25% cap.
+                is_risk_increasing_buy = (raw_action in ("BUY", "LONG", "BUY_HEDGE")) and (weight > curr_holding_w + 1e-9 or curr_holding_w <= 0.0)
+                if is_severe and is_risk_increasing_buy:
+                    # P0-2: Remove key-existence-only capitulation bypass. Require explicit allow flag + strong signal + cap.
+                    cap_flag = bool(pred.get("allow_crisis_capitulation", False))
+                    cap_sig_vals = [
+                        float(pred.get(k))
+                        for k in ("short_term_reversal", "oversold_bounce", "stat_arb")
+                        if pred.get(k) is not None and isinstance(pred.get(k), (int, float))
+                    ]
+                    cap_exp_ret = float(pred.get("expected_return", pred.get("ensemble_expected_return", 0.0)) or 0.0)
                     is_capitulation_play = (
-                        any(k in pred for k in ["short_term_reversal", "oversold_bounce", "stat_arb"])
-                        and (float(pred.get("expected_return", pred.get("ensemble_expected_return", 0.0)) or 0.0) > 0.0)
+                        cap_flag
+                        and bool(cap_sig_vals)
+                        and max(cap_sig_vals) > 0.65
+                        and cap_exp_ret > 0.0
                     )
-                    if raw_action == "BUY" and _is_safe_haven and weight > 0:
-                        weight = float(np.clip(weight, 0.01, 0.25))
-                        logger.info(f"[OMS SAFE-HAVEN BUY] {sym}: Permitting defensive multi-asset entry in SEVERE crisis (Weight: {weight:.2%}, Max Cap: 25%)")
-                    elif raw_action == "BUY" and is_capitulation_play and weight > 0:
-                        weight = float(np.clip(weight * 0.25, 0.01, 0.15))
-                        logger.info(f"[OMS CAPITULATION BUY] {sym}: Permitting oversold reversal entry in SEVERE crisis (Weight: {weight:.2%}, Max Cap: 15%)")
-                    elif raw_action == "BUY" and weight > 0:
-                        continue
+                    if _is_safe_haven and weight > 0:
+                        sh_cap = float((policy_config or {}).get("max_safe_haven_weight", 0.25))
+                        weight = float(np.clip(weight, 0.01, sh_cap))
+                        logger.info(f"[OMS SAFE-HAVEN BUY] {sym}: Permitting defensive multi-asset entry in SEVERE crisis (Weight: {weight:.2%}, Max Cap: {sh_cap:.0%})")
+                    elif is_capitulation_play and weight > 0:
+                        weight = float(np.clip(weight * 0.25, 0.01, 0.10))
+                        logger.info(f"[OMS CAPITULATION BUY] {sym}: Explicit capitulation override in SEVERE crisis (Weight: {weight:.2%}, signal={max(cap_sig_vals):.2f})")
                     else:
-                        weight = 0.0
-                        raw_action = "SELL"
+                        _audit_gate_event(
+                            "", sym, raw_action, "REJECTED_CRISIS", ["CRISIS_SEVERE_BUY_BLOCK"],
+                            f"SEVERE crisis blocks risk-increasing equity BUY (exposure_scaled={eff_exposure_scaled})",
+                            {"weight": weight, "current_weight": curr_holding_w, "crisis_level": cl_upper},
+                        )
+                        continue
+                elif is_severe and raw_action == "BUY" and weight <= 0.0:
+                    raw_action = "SELL"
 
                 if not is_severe and not (0.0 < weight <= 1.0) and raw_action != "SELL":
                     continue
 
                 # Gate: Leland Dynamic Buffer Band (No-Trade Zone) Gating
-                if use_leland_buffer and current_holdings is not None:
+                if eff_use_leland and current_holdings is not None:
                     curr_w = _get_holding_weight(current_holdings.get(sym))
                     is_full_exit = is_full_liquidation
                     is_new_entry = (curr_w <= 0.0 and weight > 0.0)
@@ -1373,30 +1493,6 @@ class ExecutionOMSEngine:
                         rate_to_krw = fx_rate_item
                         effective_target_amount = target_amount / max(fx_rate_item, 1e-4)
 
-                # Gate 7.5: ADV Capacity Cap (max_adv_ratio of ADV max order value)
-                # Now compares in local currency (USD for US stocks, KRW for KRX)
-                adv_in_pred = pred.get("adv") if pred.get("adv") is not None else pred.get("trading_value")
-                if adv_in_pred is not None and float(adv_in_pred) > 0:
-                    adv_val = float(adv_in_pred)
-                    if is_crowding_throttled:
-                        effective_max_adv_ratio = min(max_adv_ratio, 0.0050)  # Gate 12: Throttled to 0.50% ADV cap
-                    else:
-                        effective_max_adv_ratio = min(max_adv_ratio, 0.05)  # V7-10: Strict 5% ADV market impact bound
-                    max_adv_amount = effective_max_adv_ratio * adv_val
-                    if effective_target_amount > max_adv_amount:
-                        logger.info(f"[OMS ADV CAPACITY] {sym} target amount {effective_target_amount:,.0f} capped to {effective_max_adv_ratio:.1%} ADV ({max_adv_amount:,.0f})")
-                        effective_target_amount = max_adv_amount
-                        if curr_iso == "KRW":
-                            target_amount = effective_target_amount
-                        elif curr_iso == "USD":
-                            target_amount = effective_target_amount * max(fx_rate_item, 1.0)
-                        else:
-                            try:
-                                target_amount = effective_target_amount * fx_rate_item
-                            except Exception as _fx_amt_e:
-                                logger.warning(f"[OMS ADV] FX conversion failed for {sym}: {_fx_amt_e}")
-                else:
-                    adv_val = 1_000_000_000.0 if curr_iso == "KRW" else 1_000_000.0
                 # Market-specific standard lot size constraints (KRX: lot_size_krx or 1 share, TSE/HOSE/HKEX: 100 shares, US: 1 share)
                 if is_krx or str(market).upper() in ("KOSPI", "KOSDAQ", "KRX") or curr_iso == "KRW":
                     lot_size = getattr(self, 'lot_size_krx', 1)
@@ -1406,8 +1502,8 @@ class ExecutionOMSEngine:
                     lot_size = 1
                 min_order_qty = lot_size
 
-                # ── Feature 10: Delta Rebalancing (ΔQ = Q_target - Q_current) ──
-                raw_target_qty = int(effective_target_amount // target_price) if (target_price > 0 and np.isfinite(target_price) and np.isfinite(effective_target_amount)) else 0
+                # ── Feature 10: Delta Rebalancing FIRST (ΔQ = Q_target - Q_current), THEN ADV cap on ΔQ ──
+                raw_target_qty = int(math.floor(effective_target_amount / target_price + 1e-9)) if (target_price > 0 and np.isfinite(target_price) and np.isfinite(effective_target_amount)) else 0
                 target_shares = (raw_target_qty // lot_size) * lot_size
 
                 held_item: Any = None
@@ -1430,6 +1526,27 @@ class ExecutionOMSEngine:
                         delta_shares = target_shares - curr_shares
                 else:
                     delta_shares = target_shares
+
+                # Gate 7.5: ADV Capacity Cap applied cleanly to ORDER DELTA (not total target), separating shares vs local notional
+                adv_shares_in_pred = pred.get("adv_shares")
+                adv_in_pred = pred.get("adv") if pred.get("adv") is not None else pred.get("trading_value")
+                if adv_in_pred is not None and float(adv_in_pred) > 0:
+                    adv_val = float(adv_in_pred)
+                else:
+                    adv_val = 1_000_000_000.0 if curr_iso == "KRW" else 1_000_000.0
+                effective_max_adv_ratio = min(max_adv_ratio, 0.0050) if is_crowding_throttled else min(max_adv_ratio, 0.05)
+                if adv_shares_in_pred is not None and float(adv_shares_in_pred) > 0:
+                    adv_share_cap_total = float(adv_shares_in_pred)
+                else:
+                    adv_share_cap_total = adv_val / max(target_price, 1e-6)
+                if delta_shares > 0 and adv_share_cap_total > 0:
+                    max_delta_shares = (int(effective_max_adv_ratio * adv_share_cap_total) // lot_size) * lot_size
+                    if max_delta_shares > 0 and delta_shares > max_delta_shares:
+                        logger.info(f"[OMS ADV CAPACITY] {sym} buy delta {delta_shares} capped to {effective_max_adv_ratio:.1%} ADV ({max_delta_shares} shares)")
+                        delta_shares = max_delta_shares
+                        target_shares = curr_shares + delta_shares
+                        effective_target_amount = target_shares * target_price
+                        target_amount = effective_target_amount if curr_iso == "KRW" else (effective_target_amount * max(fx_rate_item, 1e-4))
 
                 # Leland Buffer Hold / Zero-Delta Rebalance Gating
                 if current_holdings is not None and delta_shares == 0:
@@ -1829,9 +1946,22 @@ class ExecutionOMSEngine:
 
                 plan_entry = OrderPlanItem({
                     "order_id": order_id,
+                    "account_id": eff_account_id,
                     "symbol": sym,
                     "name": name,
                     "market": market,
+                    "sector": str(pred.get("sector") or pred.get("asset_class") or ""),
+                    "asset_class": str(pred.get("asset_class") or ""),
+                    "is_safe_haven": bool(_is_safe_haven),
+                    "adv": float(adv_val),
+                    "adv_shares": float(adv_share_cap_total),
+                    "quote_age_ms": pred.get("quote_age_ms", pred.get("latency_ms")),
+                    "expected_impact_bps": pred.get("expected_impact_bps", pred.get("adverse_impact_bps", pred.get("impact_bps"))),
+                    "vpin": pred.get("vpin"),
+                    "hawkes_intensity": pred.get("hawkes_intensity"),
+                    "settlement_days": pred.get("settlement_days"),
+                    "collateral_ratio": pred.get("collateral_ratio"),
+                    "change_pct": change_pct,
                     "action": action,
                     "target_weight": round(weight, 4),
                     "target_amount": round(target_amount, 2),
@@ -1923,7 +2053,7 @@ class ExecutionOMSEngine:
 
                     total_h_weight = sum(float(np.clip(h_info["hedge_weight"], 0.0, 0.50)) for h_info, _ in hedge_specs)
                     if total_h_weight > 0.0:
-                        if bool(crisis_already_applied):
+                        if eff_exposure_scaled:
                             total_long_amount = sum(
                                 float(p.get("target_amount", 0.0))
                                 for p in order_plans
@@ -2104,6 +2234,132 @@ class ExecutionOMSEngine:
                 except Exception as _hedge_e:
                     logger.warning(f"[OMS HEDGE OVERLAY] Hedge order plan generation skipped: {_hedge_e}")
 
+            # P0-2 Final Pre-Save 12-Gate Batch Validation (every tranche slice + sequential cash reservation)
+            if bool(enforce_12_safety_gates) and order_plans:
+                explicit_cash = available_cash is not None
+                running_avail_cash = float(available_cash) if explicit_cash else float(base_portfolio_cap)
+                min_res_ratio = 0.0 if explicit_cash else float((policy_config or {}).get("min_reserve_ratio", 0.0))
+                sector_totals: Dict[str, float] = {}
+                for _op in order_plans:
+                    if self._normalize_side(_op.get("action")) == "BUY":
+                        _sec_k = str(_op.get("sector") or "")
+                        if _sec_k:
+                            sector_totals[_sec_k] = sector_totals.get(_sec_k, 0.0) + float(_op.get("target_weight", 0.0) or 0.0)
+                _rejected_ids: set = set()
+                for _op in order_plans:
+                    _oid = str(_op.get("order_id", ""))
+                    _sym = str(_op.get("symbol", ""))
+                    _act = str(_op.get("action", "BUY")).upper()
+                    _side = self._normalize_side(_act)
+                    if _act in ("BUY_HEDGE", "CASH_OVERLAY") or _op.get("status") == "HEDGE_ACTIVE":
+                        continue
+                    _pol = OMSSafetyGatekeeper.resolve_asset_policy(
+                        asset_class=str(_op.get("asset_class") or ""),
+                        is_safe_haven=bool(_op.get("is_safe_haven", False)),
+                        policy_override=policy_config,
+                    )
+                    _op["policy_version"] = _pol["policy_version"]
+                    try:
+                        cursor.execute(
+                            "UPDATE order_plans SET account_id = ?, policy_version = ? WHERE order_id = ?",
+                            (eff_account_id, _pol["policy_version"], _oid),
+                        )
+                    except Exception:
+                        pass
+                    _ccy = str(_op.get("currency") or "KRW").upper()
+                    _fx_op = 1.0 if _ccy in ("KRW", "UNK") else float(_op.get("fx_rate") or fx_rate)
+                    _parent_q = int(_op.get("quantity", 0) or 0)
+                    _trs = _op.get("tranches") or [{"slice": 1, "quantity": _parent_q, "limit_price": _op.get("target_price", 0.0)}]
+                    if sum(int(t.get("quantity", 0) or 0) for t in _trs) != _parent_q:
+                        _rejected_ids.add(_oid)
+                        cursor.execute("DELETE FROM order_plans WHERE order_id = ?", (_oid,))
+                        cursor.execute(
+                            "INSERT INTO oms_gate_audit_logs (created_at, order_id, symbol, action, status, failed_gates, reason, details) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                            (now_str, _oid, _sym, _act, "REJECTED_GATE", json.dumps(["TRANCHE_SUM_MISMATCH"]), f"sum(tranches) != parent_qty ({_parent_q})", json.dumps({})),
+                        )
+                        continue
+                    _adv_sh_tot = float(_op.get("adv_shares") or 0.0)
+                    _op_failed = False
+                    _fail_reasons: List[str] = []
+                    _fail_gates: List[Any] = []
+                    _op_order_val_krw = 0.0
+                    for _tr in _trs:
+                        _tq = int(_tr.get("quantity", 0) or 0)
+                        if _tq <= 0:
+                            continue
+                        _tpx = float(_tr.get("limit_price", _op.get("target_price", 0.0)) or 0.0)
+                        _tpx_krw = _tpx * _fx_op
+                        _tval_krw = _tpx_krw * _tq
+                        _op_order_val_krw += _tval_krw
+                        _cand = {
+                            "symbol": _sym,
+                            "price": _tpx_krw,
+                            "quantity": _tq,
+                            "order_val": _tval_krw,
+                            "required_cash": _tval_krw if _side == "BUY" else 0.0,
+                            "weight": float(_op.get("target_weight", 0.0) or 0.0),
+                            "sector": str(_op.get("sector") or ""),
+                            "sector_weight": float(sector_totals.get(str(_op.get("sector") or ""), 0.0)) if str(_op.get("sector") or "") else 0.0,
+                            "adv": _adv_sh_tot if _adv_sh_tot > 0 else max(float(_tq) * 100.0, 1.0),
+                            "action": _act,
+                        }
+                        for _opt_k in ("quote_age_ms", "expected_impact_bps", "vpin", "hawkes_intensity", "settlement_days", "collateral_ratio", "change_pct"):
+                            if _op.get(_opt_k) is not None:
+                                _cand[_opt_k] = _op[_opt_k]
+                        _ctx = {
+                            "total_equity": float(base_portfolio_cap),
+                            "available_cash": float(running_avail_cash),
+                            "min_reserve_ratio": min_res_ratio,
+                            "regime": str(regime_label),
+                            "crisis_level": cl_upper,
+                            "market": str(_op.get("market") or "KOSPI"),
+                            "max_weight": _pol["max_weight"],
+                            "max_sector_weight": _pol["max_sector_weight"],
+                            "max_slice": _pol["max_slice"],
+                            "max_adv_participation": _pol["max_adv_participation"],
+                            "max_adverse_impact_bps": _pol["max_adverse_impact_bps"],
+                            "max_quote_age_ms": _pol["max_quote_age_ms"],
+                            "policy_version": _pol["policy_version"],
+                        }
+                        _gres = self.safety_gatekeeper.evaluate_12_safety_gates(_cand, context=_ctx)
+                        if not _gres.get("all_passed", False):
+                            _f_list = list(_gres.get("failed_gates", []))
+                            _raw_cp = _op.get("change_pct")
+                            _is_lower_limit_sell = False
+                            if _side == "SELL" and _raw_cp is not None:
+                                try:
+                                    _cp_f = float(_raw_cp)
+                                    _cp_n = _cp_f / 100.0 if abs(_cp_f) >= 0.50 else _cp_f
+                                    _is_lower_limit_sell = (_cp_n <= -0.295)
+                                except (TypeError, ValueError):
+                                    _is_lower_limit_sell = False
+                            _sell_allowed_gates = {1, 3, 5, 6, 7, 11}
+                            if _is_lower_limit_sell:
+                                _sell_allowed_gates.add(4)
+                            if _side == "SELL" and all(fg in _sell_allowed_gates for fg in _f_list):
+                                continue
+                            _op_failed = True
+                            _fail_gates.extend(_f_list)
+                            _fail_reasons.extend(_gres.get("rejection_reasons", []))
+                    if not _op_failed and _side == "BUY" and explicit_cash and _op_order_val_krw > running_avail_cash + 1e-6:
+                        _op_failed = True
+                        _fail_gates.append(7)
+                        _fail_reasons.append(f"GATE7_BATCH_CASH_EXCEEDED(req={_op_order_val_krw:,.0f}>avail={running_avail_cash:,.0f})")
+                    if _op_failed:
+                        _rejected_ids.add(_oid)
+                        try:
+                            cursor.execute("DELETE FROM order_plans WHERE order_id = ?", (_oid,))
+                            cursor.execute(
+                                "INSERT INTO oms_gate_audit_logs (created_at, order_id, symbol, action, status, failed_gates, reason, details) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                                (now_str, _oid, _sym, _act, "REJECTED_GATE", json.dumps(sorted(set(map(str, _fail_gates)))), "; ".join(sorted(set(_fail_reasons))), json.dumps({"policy": _pol["classification_reason"], "order_val_krw": round(_op_order_val_krw, 2)})),
+                            )
+                        except Exception as _rej_e:
+                            logger.warning(f"[OMS GATE AUDIT] Rejection write failed for {_oid}: {_rej_e}")
+                    elif _side == "BUY":
+                        running_avail_cash = max(0.0, running_avail_cash - _op_order_val_krw)
+                if _rejected_ids:
+                    order_plans[:] = [op for op in order_plans if op.get("order_id") not in _rejected_ids]
+
             conn.commit()
         finally:
             try:
@@ -2148,69 +2404,247 @@ class ExecutionOMSEngine:
             logger.debug(f"[OMS SOR] Fallback routing without SOR: {_sor_e}")
             return order_plans
 
+    @staticmethod
+    def _normalize_side(action: Any) -> str:
+        act = str(action or "").upper().strip()
+        if act in ("BUY", "LONG", "BUY_HEDGE", "BUY_TO_COVER") or act.startswith("BUY"):
+            return "BUY"
+        if act in ("SELL", "SHORT", "SELL_SHORT", "LIQUIDATE") or act.startswith("SELL"):
+            return "SELL"
+        return act
+
+    def set_opening_balance(
+        self,
+        symbol: str,
+        quantity: int,
+        avg_cost: float,
+        *,
+        account_id: Optional[str] = None,
+        currency: str = "KRW",
+        market: str = "KOSPI",
+        sleeve_type: str = "CORE",
+        opened_at: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Registers an explicit opening balance row for accurate execution-ledger netting."""
+        acct = str(account_id or self.account_id or "DEFAULT_ACCOUNT")
+        qty_i = int(quantity)
+        cost_f = float(avg_cost)
+        if qty_i < 0 or not math.isfinite(cost_f) or cost_f < 0.0:
+            raise ValueError(f"Invalid opening balance for {symbol}: qty={qty_i}, avg_cost={cost_f}")
+        ts = str(opened_at or datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+        with self._db_lock:
+            conn = self._get_conn()
+            try:
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO opening_positions
+                    (account_id, symbol, quantity, avg_cost, currency, market, sleeve_type, opened_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (acct, str(symbol), qty_i, cost_f, str(currency).upper(), str(market), str(sleeve_type), ts),
+                )
+                conn.commit()
+            finally:
+                if self.db_path != ":memory:":
+                    conn.close()
+        return {"account_id": acct, "symbol": str(symbol), "quantity": qty_i, "avg_cost": cost_f, "opened_at": ts}
+
+    def cancel_order(self, order_id: str, reason: str = "USER_CANCEL", *, account_id: Optional[str] = None) -> Dict[str, Any]:
+        """Cancels only the unfilled remainder of an open order, preserving all prior fills."""
+        acct = str(account_id or self.account_id or "DEFAULT_ACCOUNT")
+        with self._db_lock:
+            conn = self._get_conn()
+            try:
+                cur = conn.cursor()
+                if self.db_path != ":memory:":
+                    cur.execute("BEGIN IMMEDIATE")
+                row = cur.execute(
+                    "SELECT symbol, quantity, COALESCE(account_id, 'DEFAULT_ACCOUNT'), status FROM order_plans WHERE order_id = ?",
+                    (order_id,),
+                ).fetchone()
+                if not row:
+                    raise ValueError(f"Unknown order_id for cancel: {order_id}")
+                sym, target_qty, ord_acct, _ = row
+                if account_id is not None and str(ord_acct) != acct:
+                    raise ValueError(f"Account mismatch cancelling {order_id}: expected {ord_acct}, got {acct}")
+                filled_qty = int(
+                    cur.execute(
+                        "SELECT COALESCE(SUM(executed_volume), 0) FROM execution_logs WHERE order_id = ?",
+                        (order_id,),
+                    ).fetchone()[0]
+                    or 0
+                )
+                rem_cancel = max(0, int(target_qty or 0) - filled_qty)
+                new_status = "CANCELLED" if filled_qty == 0 else "PARTIALLY_FILLED_CANCELLED"
+                cur.execute(
+                    "UPDATE order_plans SET status = ?, cancelled_qty = ?, rejected_reason = ? WHERE order_id = ?",
+                    (new_status, rem_cancel, str(reason), order_id),
+                )
+                conn.commit()
+            except Exception:
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
+                raise
+            finally:
+                if self.db_path != ":memory:":
+                    conn.close()
+        return {
+            "order_id": order_id,
+            "symbol": sym,
+            "status": new_status,
+            "filled_qty": filled_qty,
+            "cancelled_qty": rem_cancel,
+            "reason": str(reason),
+        }
+
     def record_execution(
         self,
         order_id: str,
         symbol: str,
         target_price: float,
         executed_price: float,
-        executed_volume: int
+        executed_volume: int,
+        *,
+        account_id: Optional[str] = None,
+        broker: str = "PAPER",
+        fill_id: Optional[str] = None,
+        side: Optional[str] = None,
+        executed_at: Optional[str] = None,
+        fee: float = 0.0,
+        tax: float = 0.0,
+        strict_order_check: bool = True,
     ) -> Dict[str, Any]:
         """
-        Records trade execution and calculates real-time slippage in basis points (bps).
+        Records trade execution atomically with idempotency, order/symbol/side checks,
+        cumulative overfill prevention, and exact partial-fill status tracking.
         """
-        now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        now_str = str(executed_at or datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+        acct = str(account_id or self.account_id or "DEFAULT_ACCOUNT")
+        brk = str(broker or "PAPER").upper().strip()
         try:
             pt = float(target_price) if (target_price is not None and math.isfinite(float(target_price))) else 0.0
             pe = float(executed_price) if (executed_price is not None and math.isfinite(float(executed_price))) else 0.0
-        except (ValueError, TypeError):
-            pt, pe = 0.0, 0.0
+            fee_f = float(fee or 0.0)
+            tax_f = float(tax or 0.0)
+            q_vol = int(executed_volume) if executed_volume is not None else 0
+        except (ValueError, TypeError) as _e:
+            raise ValueError(f"Invalid execution numeric inputs: {_e}") from _e
+
+        if not (math.isfinite(pe) and pe > 0.0):
+            raise ValueError(f"Invalid executed_price for {order_id}: {executed_price}")
+        if q_vol <= 0:
+            raise ValueError(f"executed_volume must be positive for {order_id}: {executed_volume}")
+        if not (math.isfinite(fee_f) and fee_f >= 0.0 and math.isfinite(tax_f) and tax_f >= 0.0):
+            raise ValueError(f"Invalid fee/tax for {order_id}: fee={fee}, tax={tax}")
 
         self._db_lock.acquire()
         try:
             conn = self._get_conn()
             try:
                 cursor = conn.cursor()
+                if self.db_path != ":memory:":
+                    cursor.execute("BEGIN IMMEDIATE")
 
-                # Determine side from order_plans for directional slippage (BUY: pe > pt is adverse; SELL: pe < pt is adverse)
-                action_row = cursor.execute("SELECT action FROM order_plans WHERE order_id = ?", (order_id,)).fetchone()
-                action = str(action_row[0]).upper() if action_row and action_row[0] else "BUY"
-                side_sign = 1.0 if (action.startswith("BUY") or action in ["LONG", "BUY_HEDGE"]) else -1.0
+                # Idempotency check on (account_id, broker, fill_id)
+                if fill_id is not None:
+                    dup_row = cursor.execute(
+                        """
+                        SELECT execution_id, order_id, symbol, executed_price, executed_volume, slippage_bps, executed_at
+                        FROM execution_logs
+                        WHERE account_id = ? AND broker = ? AND fill_id = ?
+                        """,
+                        (acct, brk, str(fill_id)),
+                    ).fetchone()
+                    if dup_row is not None:
+                        return {
+                            "execution_id": dup_row[0],
+                            "order_id": dup_row[1],
+                            "symbol": dup_row[2],
+                            "executed_price": dup_row[3],
+                            "executed_volume": dup_row[4],
+                            "slippage_bps": dup_row[5],
+                            "executed_at": dup_row[6],
+                            "account_id": acct,
+                            "broker": brk,
+                            "fill_id": str(fill_id),
+                            "duplicate": True,
+                        }
 
+                ord_row = cursor.execute(
+                    "SELECT symbol, action, quantity, COALESCE(account_id, 'DEFAULT_ACCOUNT'), COALESCE(cancelled_qty, 0), status FROM order_plans WHERE order_id = ?",
+                    (order_id,),
+                ).fetchone()
+                if ord_row is None:
+                    if strict_order_check:
+                        raise ValueError(f"Unknown order_id in order_plans: {order_id}")
+                    ord_sym = str(symbol)
+                    action = str(side or "BUY").upper()
+                    target_qty = 0
+                    cancelled_qty = 0
+                else:
+                    ord_sym, raw_act, raw_tqty, ord_acct, raw_cqty, _ = ord_row
+                    if account_id is not None and str(ord_acct) != acct:
+                        raise ValueError(f"Account mismatch for {order_id}: expected {ord_acct}, got {acct}")
+                    if str(ord_sym) != str(symbol):
+                        raise ValueError(f"Symbol mismatch for {order_id}: expected {ord_sym}, got {symbol}")
+                    action = str(raw_act or "BUY").upper()
+                    target_qty = int(raw_tqty or 0)
+                    cancelled_qty = int(raw_cqty or 0)
+
+                norm_ord_side = self._normalize_side(action)
+                if side is not None and self._normalize_side(side) != norm_ord_side:
+                    raise ValueError(f"Side mismatch for {order_id}: order={norm_ord_side}, fill={side}")
+
+                total_executed_before = int(
+                    cursor.execute(
+                        "SELECT COALESCE(SUM(executed_volume), 0) FROM execution_logs WHERE order_id = ?",
+                        (order_id,),
+                    ).fetchone()[0]
+                    or 0
+                )
+                if target_qty > 0 and (total_executed_before + q_vol) > max(0, target_qty - cancelled_qty):
+                    raise ValueError(
+                        f"Overfill rejected for {order_id}: filled={total_executed_before} + new={q_vol} > open_target={max(0, target_qty - cancelled_qty)}"
+                    )
+
+                side_sign = 1.0 if norm_ord_side == "BUY" else -1.0
                 if pt <= 0:
                     slippage_bps = 0.0
                 else:
                     raw_slip = side_sign * ((pe - pt) / pt) * 10000.0
                     slippage_bps = raw_slip if math.isfinite(raw_slip) else 0.0
 
-                q_vol = max(0, int(executed_volume)) if executed_volume is not None else 0
-
-                cursor.execute("""
+                cursor.execute(
+                    """
                     INSERT INTO execution_logs
-                    (order_id, symbol, target_price, executed_price, slippage_bps, executed_volume, executed_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                """, (order_id, symbol, pt, pe, round(slippage_bps, 2), q_vol, now_str))
+                    (order_id, symbol, target_price, executed_price, slippage_bps, executed_volume, executed_at, account_id, broker, fill_id, side, fee, tax)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (order_id, str(symbol), pt, pe, round(slippage_bps, 2), q_vol, now_str, acct, brk, str(fill_id) if fill_id is not None else None, norm_ord_side, fee_f, tax_f),
+                )
 
-                # Calculate total executed volume so far for this order
-                cursor.execute("""
-                    SELECT COALESCE(SUM(executed_volume), 0) FROM execution_logs WHERE order_id = ?
-                """, (order_id,))
-                total_executed = cursor.fetchone()[0]
-
-                # Fetch target quantity from order_plans
-                row = cursor.execute("SELECT quantity FROM order_plans WHERE order_id = ?", (order_id,)).fetchone()
-                target_qty = row[0] if row and row[0] is not None else 0
-
-                if target_qty > 0 and total_executed < (target_qty * 0.98) and (target_qty - total_executed) > 5:
-                    new_status = 'PARTIALLY_FILLED'
+                total_executed = total_executed_before + q_vol
+                if ord_row is not None:
+                    eff_target = max(0, target_qty - cancelled_qty)
+                    if eff_target > 0 and total_executed >= eff_target:
+                        new_status = "EXECUTED"
+                    elif total_executed > 0:
+                        new_status = "PARTIALLY_FILLED_CANCELLED" if cancelled_qty > 0 else "PARTIALLY_FILLED"
+                    else:
+                        new_status = "PENDING"
+                    cursor.execute("UPDATE order_plans SET status = ? WHERE order_id = ?", (new_status, order_id))
                 else:
-                    new_status = 'EXECUTED'
-
-                cursor.execute("""
-                    UPDATE order_plans SET status = ? WHERE order_id = ?
-                """, (new_status, order_id))
+                    new_status = "UNLINKED_FILL"
 
                 conn.commit()
+            except Exception:
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
+                raise
             finally:
                 if self.db_path != ":memory:":
                     conn.close()
@@ -2219,90 +2653,351 @@ class ExecutionOMSEngine:
 
         return {
             "order_id": order_id,
-            "symbol": symbol,
+            "symbol": str(symbol),
+            "account_id": acct,
+            "broker": brk,
+            "fill_id": str(fill_id) if fill_id is not None else None,
+            "side": norm_ord_side,
             "slippage_bps": round(slippage_bps, 2),
-            "executed_price": executed_price,
-            "executed_volume": executed_volume,
-            "executed_at": now_str
+            "executed_price": pe,
+            "executed_volume": q_vol,
+            "cumulative_executed_volume": total_executed,
+            "status": new_status,
+            "fee": fee_f,
+            "tax": tax_f,
+            "executed_at": now_str,
+            "duplicate": False,
         }
 
-    def get_current_holdings_from_db(self) -> Dict[str, float]:
-        """Queries recent target_weight or executed allocations from trade_logs.db."""
+    def get_unverified_legacy_orders(self, *, account_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Lists EXECUTED order_plans rows lacking backing execution_logs rows for safe migration audit."""
+        acct = str(account_id or self.account_id or "DEFAULT_ACCOUNT")
         conn = self._get_conn()
-        holdings: Dict[str, float] = {}
+        out: List[Dict[str, Any]] = []
         try:
-            cursor = conn.cursor()
-            cursor.execute("""
-                SELECT symbol, target_weight, action FROM order_plans
-                WHERE status IN ('EXECUTED', 'PENDING', 'PARTIALLY_FILLED')
-                ORDER BY created_at DESC
-            """)
-            rows = cursor.fetchall()
-            seen_symbols = set()
-            for sym, w, act in rows:
-                if sym in seen_symbols:
-                    continue
-                seen_symbols.add(sym)
-                if str(act).upper() != "SELL" and w is not None:
-                    try:
-                        val = float(w)
-                        if val > 0:
-                            holdings[sym] = val
-                    except (ValueError, TypeError):
-                        continue
-        except Exception as e:
-            logger.debug(f"[OMS ENGINE] Failed to fetch current holdings from DB: {e}")
+            rows = conn.execute(
+                """
+                SELECT o.order_id, o.symbol, o.action, o.quantity, o.target_price, o.target_weight, o.created_at
+                FROM order_plans o
+                LEFT JOIN (SELECT DISTINCT order_id FROM execution_logs) e ON o.order_id = e.order_id
+                WHERE o.status = 'EXECUTED'
+                  AND COALESCE(o.account_id, 'DEFAULT_ACCOUNT') = ?
+                  AND e.order_id IS NULL
+                ORDER BY o.created_at ASC, o.rowid ASC
+                """,
+                (acct,),
+            ).fetchall()
+            for r in rows:
+                out.append({
+                    "order_id": r[0], "symbol": r[1], "action": r[2],
+                    "quantity": int(r[3] or 0), "target_price": float(r[4] or 0.0),
+                    "target_weight": float(r[5] or 0.0), "created_at": r[6],
+                })
         finally:
-            if self.db_path != ":memory:":
+            if conn is not None and self.db_path != ":memory:":
                 conn.close()
-        return holdings
+        return out
 
-    def get_current_holdings_details_from_db(self) -> Dict[str, Dict[str, Any]]:
-        """Queries recent holding details (quantity, price, entry, weight, date, sleeve) from trade_logs.db."""
-        conn = self._get_conn()
-        holdings: Dict[str, Dict[str, Any]] = {}
+    def get_account_holdings_snapshot(
+        self,
+        *,
+        account_id: Optional[str] = None,
+        prices: Optional[Dict[str, float]] = None,
+        fx_rates: Optional[Dict[str, float]] = None,
+        usdkrw_rate: float = 1350.0,
+        nav: Optional[float] = None,
+        as_of: Optional[Any] = None,
+        include_unverified_legacy: bool = True,
+    ) -> Dict[str, Any]:
+        """
+        Single-as-of-time holdings, average cost, reservation, and legacy-audit snapshot
+        computed from opening_positions + execution_logs (never PENDING plans).
+        """
+        acct = str(account_id or self.account_id or "DEFAULT_ACCOUNT")
+        if as_of is None:
+            as_of_dt = datetime.datetime.now()
+        elif isinstance(as_of, datetime.datetime):
+            as_of_dt = as_of
+        else:
+            as_of_dt = datetime.datetime.fromisoformat(str(as_of).split(".")[0].replace("Z", ""))
+
+        eff_nav = float(nav if (nav is not None and math.isfinite(float(nav)) and float(nav) > 0) else self.initial_capital)
+        px_map = prices or {}
+        fx_map = fx_rates or {}
+        unverified_legacy: List[Dict[str, Any]] = []
+        self.last_holdings_error: Optional[str] = None
+
+        conn = None
         try:
-            cursor = conn.cursor()
-            cursor.execute("""
-                SELECT symbol, target_weight, target_price, quantity, action, status, created_at, sleeve_type
-                FROM order_plans
-                WHERE status IN ('EXECUTED', 'PENDING', 'PARTIALLY_FILLED')
-                ORDER BY created_at DESC
-            """)
-            rows = cursor.fetchall()
-            seen_symbols = set()
-            for sym, w, p, qty, action, status, dt, sleeve in rows:
-                if sym in seen_symbols:
+            conn = self._get_conn()
+            cur = conn.cursor()
+            pos_state: Dict[str, Dict[str, Any]] = {}
+            ledger_syms = set()
+
+            as_of_filter_sql = ""
+            as_of_params: Tuple[Any, ...] = (acct,)
+            as_of_fill_params: Tuple[Any, ...] = (acct,)
+            if as_of is not None:
+                as_of_str = as_of_dt.strftime("%Y-%m-%d %H:%M:%S")
+                as_of_filter_sql = " AND e.executed_at <= ?"
+                as_of_fill_params = (acct, as_of_str)
+
+            # 1) Opening balances
+            for sym, qty, avg_cost, ccy, mkt, sleeve, opened_at in cur.execute(
+                """
+                SELECT symbol, quantity, avg_cost, currency, market, sleeve_type, opened_at
+                FROM opening_positions WHERE account_id = ?
+                """ + (" AND opened_at <= ?" if as_of is not None else ""),
+                (acct, as_of_dt.strftime("%Y-%m-%d %H:%M:%S")) if as_of is not None else as_of_params,
+            ).fetchall():
+                q_i = int(qty or 0)
+                ledger_syms.add(str(sym))
+                if q_i > 0:
+                    pos_state[str(sym)] = {
+                        "quantity": q_i, "avg_cost": float(avg_cost or 0.0),
+                        "currency": str(ccy or "KRW").upper(), "market": str(mkt or "KOSPI"),
+                        "sleeve_type": str(sleeve or "CORE"), "first_fill_at": str(opened_at),
+                        "last_price": float(avg_cost or 0.0), "unverified_legacy": False,
+                    }
+
+            # 2) Executed fills ordered chronologically (strict BUY - SELL netting)
+            fill_rows = cur.execute(
+                """
+                SELECT e.symbol, COALESCE(e.side, o.action, 'BUY'), e.executed_volume, e.executed_price,
+                       e.executed_at, COALESCE(o.market, ''), COALESCE(o.sleeve_type, 'CORE')
+                FROM execution_logs e
+                LEFT JOIN order_plans o ON e.order_id = o.order_id
+                WHERE COALESCE(e.account_id, COALESCE(o.account_id, 'DEFAULT_ACCOUNT')) = ?
+                """ + as_of_filter_sql + """
+                ORDER BY e.executed_at ASC, e.execution_id ASC
+                """,
+                as_of_fill_params,
+            ).fetchall()
+            for sym, raw_side, vol, px, ts, mkt, sleeve in fill_rows:
+                s_sym = str(sym)
+                ledger_syms.add(s_sym)
+                q_f = int(vol or 0)
+                p_f = float(px or 0.0)
+                if q_f <= 0:
                     continue
-                seen_symbols.add(sym)
-                if action == "BUY" and w and float(w) > 0:
+                side_n = self._normalize_side(raw_side)
+                is_krx_s = str(mkt).upper() in ("KOSPI", "KOSDAQ", "KRX") or s_sym.isdigit() or s_sym.endswith((".KS", ".KQ"))
+                st = pos_state.setdefault(s_sym, {
+                    "quantity": 0, "avg_cost": 0.0, "currency": "KRW" if is_krx_s else "USD",
+                    "market": str(mkt or ("KOSPI" if is_krx_s else "US")),
+                    "sleeve_type": str(sleeve or "CORE"), "first_fill_at": str(ts),
+                    "last_price": p_f, "unverified_legacy": False,
+                })
+                if p_f > 0:
+                    st["last_price"] = p_f
+                if side_n == "BUY":
+                    old_q = int(st["quantity"])
+                    new_q = old_q + q_f
+                    if old_q <= 0:
+                        st["avg_cost"] = p_f
+                        st["first_fill_at"] = str(ts)
+                    else:
+                        st["avg_cost"] = ((old_q * float(st["avg_cost"])) + (q_f * p_f)) / max(1, new_q)
+                    st["quantity"] = new_q
+                elif side_n == "SELL":
+                    new_q = max(0, int(st["quantity"]) - q_f)
+                    st["quantity"] = new_q
+                    if new_q == 0:
+                        st["avg_cost"] = 0.0
+                        st["first_fill_at"] = ""
+
+            # 3) Legacy EXECUTED order_plans without execution_logs (audit always; net only when enabled)
+            legacy_rows = cur.execute(
+                """
+                SELECT o.order_id, o.symbol, o.action, o.quantity, o.target_price, o.target_weight,
+                       o.market, o.sleeve_type, o.created_at
+                FROM order_plans o
+                LEFT JOIN (SELECT DISTINCT order_id FROM execution_logs) e ON o.order_id = e.order_id
+                WHERE o.status = 'EXECUTED'
+                  AND COALESCE(o.account_id, 'DEFAULT_ACCOUNT') = ?
+                  AND e.order_id IS NULL
+                ORDER BY o.created_at ASC, o.rowid ASC
+                """,
+                (acct,),
+            ).fetchall()
+            legacy_net: Dict[str, Dict[str, Any]] = {}
+            for oid, sym, raw_act, qty, tpx, tw, mkt, sleeve, ts in legacy_rows:
+                s_sym = str(sym)
+                unverified_legacy.append({
+                    "order_id": oid, "symbol": s_sym, "action": raw_act,
+                    "quantity": int(qty or 0), "target_price": float(tpx or 0.0),
+                    "target_weight": float(tw or 0.0), "created_at": ts,
+                })
+                if not include_unverified_legacy or s_sym in ledger_syms:
+                    continue
+                side_n = self._normalize_side(raw_act)
+                q_l = int(qty or 0)
+                is_krx_s = str(mkt).upper() in ("KOSPI", "KOSDAQ", "KRX") or s_sym.isdigit() or s_sym.endswith((".KS", ".KQ"))
+                lst = legacy_net.setdefault(s_sym, {
+                    "quantity": 0, "avg_cost": float(tpx or 0.0), "last_price": float(tpx or 0.0),
+                    "currency": "KRW" if is_krx_s else "USD",
+                    "market": str(mkt or ("KOSPI" if is_krx_s else "US")),
+                    "sleeve_type": str(sleeve or "CORE"), "first_fill_at": str(ts),
+                    "unverified_legacy": True,
+                })
+                if float(tpx or 0.0) > 0:
+                    lst["last_price"] = float(tpx)
+                if side_n == "BUY":
+                    old_q = lst["quantity"]
+                    if old_q <= 0:
+                        lst["avg_cost"] = float(tpx or 0.0)
+                        lst["first_fill_at"] = str(ts)
+                    lst["quantity"] = old_q + q_l
+                elif side_n == "SELL":
+                    lst["quantity"] = max(0, lst["quantity"] - q_l)
+            for s_sym, lst in legacy_net.items():
+                if lst["quantity"] > 0:
+                    pos_state[s_sym] = lst
+
+            # 4) Open reservations from PENDING / PARTIALLY_FILLED orders
+            reserved_buy_qty: Dict[str, int] = {}
+            reserved_sell_qty: Dict[str, int] = {}
+            reserved_cash_krw = 0.0
+            open_rows = cur.execute(
+                """
+                SELECT o.order_id, o.symbol, o.action, o.quantity, o.target_price, o.market,
+                       COALESCE(o.cancelled_qty, 0),
+                       COALESCE((SELECT SUM(executed_volume) FROM execution_logs e WHERE e.order_id = o.order_id), 0)
+                FROM order_plans o
+                WHERE o.status IN ('PENDING', 'PARTIALLY_FILLED')
+                  AND COALESCE(o.account_id, 'DEFAULT_ACCOUNT') = ?
+                """,
+                (acct,),
+            ).fetchall()
+            for _, sym, raw_act, qty, tpx, mkt, cqty, fqty in open_rows:
+                rem = max(0, int(qty or 0) - int(fqty or 0) - int(cqty or 0))
+                if rem <= 0:
+                    continue
+                s_sym = str(sym)
+                side_n = self._normalize_side(raw_act)
+                if side_n == "BUY":
+                    reserved_buy_qty[s_sym] = reserved_buy_qty.get(s_sym, 0) + rem
+                    is_krx_s = str(mkt).upper() in ("KOSPI", "KOSDAQ", "KRX") or s_sym.isdigit() or s_sym.endswith((".KS", ".KQ"))
+                    fx_item = 1.0 if is_krx_s else float(fx_map.get(s_sym, fx_map.get("USD", usdkrw_rate)))
+                    reserved_cash_krw += rem * float(tpx or 0.0) * fx_item
+                elif side_n == "SELL":
+                    reserved_sell_qty[s_sym] = reserved_sell_qty.get(s_sym, 0) + rem
+
+            # 5) Value holdings at single as_of timestamp
+            holdings_out: Dict[str, Dict[str, Any]] = {}
+            total_mkt_val_krw = 0.0
+            for s_sym, st in pos_state.items():
+                q_now = int(st["quantity"])
+                if q_now <= 0:
+                    continue
+                mkt_px = float(px_map.get(s_sym, st["last_price"] or st["avg_cost"] or 1.0))
+                ccy = str(st["currency"]).upper()
+                fx_item = 1.0 if ccy == "KRW" else float(fx_map.get(s_sym, fx_map.get(ccy, usdkrw_rate)))
+                mv_krw = q_now * mkt_px * fx_item
+                total_mkt_val_krw += mv_krw
+                w_now = mv_krw / eff_nav if eff_nav > 0 else 0.0
+                days = 1
+                ff_str = st.get("first_fill_at") or ""
+                if ff_str:
                     try:
+                        ff_dt = datetime.datetime.fromisoformat(str(ff_str).split(".")[0].replace("Z", ""))
+                        days = max(1, (as_of_dt - ff_dt).days)
+                    except Exception:
                         days = 1
-                        if dt:
-                            try:
-                                dt_parsed = datetime.datetime.fromisoformat(str(dt).split('.')[0])
-                                days = max(1, (datetime.datetime.now() - dt_parsed).days)
-                            except Exception:
-                                days = 1
-                        holdings[sym] = {
-                            "symbol": sym,
-                            "quantity": int(qty or 1),
-                            "entry_price": float(p or 1.0),
-                            "current_price": float(p or 1.0),
-                            "weight": float(w),
-                            "target_weight": float(w),
-                            "days_held": days,
-                            "sleeve_type": str(sleeve or "CORE"),
-                            "enable_3tier_tp": True
-                        }
-                    except (ValueError, TypeError):
-                        continue
+                holdings_out[s_sym] = {
+                    "symbol": s_sym,
+                    "account_id": acct,
+                    "quantity": q_now,
+                    "shares": q_now,
+                    "entry_price": float(st["avg_cost"] or mkt_px),
+                    "avg_cost": float(st["avg_cost"] or mkt_px),
+                    "current_price": mkt_px,
+                    "currency": ccy,
+                    "fx_rate": fx_item,
+                    "market": st["market"],
+                    "market_value_krw": round(mv_krw, 2),
+                    "weight": round(w_now, 6),
+                    "target_weight": round(w_now, 6),
+                    "days_held": days,
+                    "first_fill_at": ff_str,
+                    "sleeve_type": st["sleeve_type"],
+                    "reserved_sell_qty": int(reserved_sell_qty.get(s_sym, 0)),
+                    "available_to_sell_qty": max(0, q_now - int(reserved_sell_qty.get(s_sym, 0))),
+                    "unverified_legacy": bool(st["unverified_legacy"]),
+                    "enable_3tier_tp": True,
+                }
+            return {
+                "ok": True,
+                "error": None,
+                "account_id": acct,
+                "as_of": as_of_dt.strftime("%Y-%m-%d %H:%M:%S"),
+                "nav_krw": eff_nav,
+                "holdings": holdings_out,
+                "total_market_value_krw": round(total_mkt_val_krw, 2),
+                "cash_krw": round(max(0.0, eff_nav - total_mkt_val_krw), 2),
+                "reserved_cash_krw": round(reserved_cash_krw, 2),
+                "reserved_buy_qty": reserved_buy_qty,
+                "reserved_sell_qty": reserved_sell_qty,
+                "unverified_legacy_orders": unverified_legacy,
+            }
         except Exception as e:
-            logger.debug(f"[OMS ENGINE] Failed to fetch holding details from DB: {e}")
+            self.last_holdings_error = str(e)
+            logger.error(f"[OMS LEDGER] Holdings snapshot query failed (fail-closed): {e}")
+            return {
+                "ok": False,
+                "error": str(e),
+                "account_id": acct,
+                "as_of": as_of_dt.strftime("%Y-%m-%d %H:%M:%S"),
+                "nav_krw": eff_nav,
+                "holdings": {},
+                "total_market_value_krw": 0.0,
+                "cash_krw": 0.0,
+                "reserved_cash_krw": 0.0,
+                "reserved_buy_qty": {},
+                "reserved_sell_qty": {},
+                "unverified_legacy_orders": [],
+            }
         finally:
-            if self.db_path != ":memory:":
+            if conn is not None and self.db_path != ":memory:":
                 conn.close()
-        return holdings
+
+    def get_current_holdings_from_db(
+        self,
+        *,
+        account_id: Optional[str] = None,
+        prices: Optional[Dict[str, float]] = None,
+        fx_rates: Optional[Dict[str, float]] = None,
+        usdkrw_rate: float = 1350.0,
+        nav: Optional[float] = None,
+        as_of: Optional[Any] = None,
+        include_unverified_legacy: bool = True,
+    ) -> Dict[str, float]:
+        """Returns actual filled holding weights keyed by symbol (derived from execution ledger)."""
+        snap = self.get_account_holdings_snapshot(
+            account_id=account_id, prices=prices, fx_rates=fx_rates,
+            usdkrw_rate=usdkrw_rate, nav=nav, as_of=as_of,
+            include_unverified_legacy=include_unverified_legacy,
+        )
+        return {sym: float(info["weight"]) for sym, info in snap["holdings"].items() if int(info["quantity"]) > 0}
+
+    def get_current_holdings_details_from_db(
+        self,
+        *,
+        account_id: Optional[str] = None,
+        prices: Optional[Dict[str, float]] = None,
+        fx_rates: Optional[Dict[str, float]] = None,
+        usdkrw_rate: float = 1350.0,
+        nav: Optional[float] = None,
+        as_of: Optional[Any] = None,
+        include_unverified_legacy: bool = True,
+    ) -> Dict[str, Dict[str, Any]]:
+        """Returns detailed filled holding records keyed by symbol (derived from execution ledger)."""
+        snap = self.get_account_holdings_snapshot(
+            account_id=account_id, prices=prices, fx_rates=fx_rates,
+            usdkrw_rate=usdkrw_rate, nav=nav, as_of=as_of,
+            include_unverified_legacy=include_unverified_legacy,
+        )
+        return dict(snap["holdings"])
 
     REGIME_TIMING_MATRIX: Dict[str, Dict[str, Any]] = {
         'BULL_LOW_VOL': {'entry_thresh': 0.65, 'tp_tier1': 0.08, 'tp_tier2': 0.15, 'tp_tier3': 0.25, 'sl_atr_mult': 2.0, 'ts_atr_mult': 2.5, 'max_holding_days': 45},

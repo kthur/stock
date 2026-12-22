@@ -276,6 +276,17 @@ def evaluate_gate11_and_gate12(
 
 
 
+OMS_POLICY_VERSION: str = "2026.12.23-v1"
+SAFE_HAVEN_ASSET_CLASSES = frozenset({
+    "RATES_SHORT", "RATES_LONG", "RATES_TIPS", "INVERSE_RATES_HEDGE",
+    "GOLD", "GOLD_METALS", "COMMODITY", "FX_USD",
+})
+BROAD_ETF_ASSET_CLASSES = frozenset({
+    "SECTOR_GROWTH", "SECTOR_INFLATION", "SECTOR_DEFENSIVE", "SECTOR_CYCLICAL",
+    "CREDIT_RISK", "RATES_CREDIT", "INDEX_ETF",
+})
+
+
 class OMSSafetyGatekeeper:
     """
     Pre-Trade Safety Compliance Gatekeeper.
@@ -285,6 +296,65 @@ class OMSSafetyGatekeeper:
     VERSION = VERSION_R183
     RELEASE = RELEASE_R183
     FEATURE = FEATURE_F945
+    POLICY_VERSION = OMS_POLICY_VERSION
+    DEFAULT_POLICY: Dict[str, Any] = {
+        "policy_version": OMS_POLICY_VERSION,
+        "max_single_stock_weight": 0.05,
+        "max_broad_etf_weight": 0.15,
+        "max_safe_haven_weight": 0.25,
+        "max_sector_weight": 0.25,
+        "max_slice_krw": 20_000_000.0,
+        "max_adv_participation": 0.015,
+        "max_adverse_impact_bps": 45.0,
+        "max_quote_age_ms": 500.0,
+        "min_reserve_ratio": 0.05,
+    }
+
+    @classmethod
+    def resolve_asset_policy(
+        cls,
+        *,
+        asset_class: str = "",
+        is_safe_haven: bool = False,
+        policy_override: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Single-source-of-truth asset-class limit resolution with classification rationale."""
+        base = dict(cls.DEFAULT_POLICY)
+        if policy_override:
+            base.update({k: v for k, v in policy_override.items() if v is not None})
+        ac = str(asset_class or "").upper().strip()
+        if is_safe_haven or ac in SAFE_HAVEN_ASSET_CLASSES:
+            max_w = float(base["max_safe_haven_weight"])
+            reason = f"SAFE_HAVEN_POLICY({ac or 'EXPLICIT_FLAG'})"
+            bucket = "SAFE_HAVEN"
+        elif ac in BROAD_ETF_ASSET_CLASSES:
+            max_w = float(base["max_broad_etf_weight"])
+            reason = f"BROAD_ETF_POLICY({ac})"
+            bucket = "BROAD_ETF"
+        else:
+            max_w = float(base["max_single_stock_weight"])
+            reason = f"SINGLE_EQUITY_POLICY({ac or 'EQUITY'})"
+            bucket = "EQUITY"
+        if policy_override and "max_weight" in policy_override and policy_override["max_weight"] is not None:
+            max_w = float(policy_override["max_weight"])
+            reason = f"EXPLICIT_OVERRIDE({bucket})"
+        eff_max_slice = (
+            float(policy_override["max_slice"])
+            if (policy_override and "max_slice" in policy_override and policy_override["max_slice"] is not None)
+            else float(base["max_slice_krw"])
+        )
+        return {
+            "policy_version": str(base["policy_version"]),
+            "asset_bucket": bucket,
+            "classification_reason": reason,
+            "max_weight": max_w,
+            "max_sector_weight": float(base["max_sector_weight"]),
+            "max_slice": eff_max_slice,
+            "max_adv_participation": float(base["max_adv_participation"]),
+            "max_adverse_impact_bps": float(base["max_adverse_impact_bps"]),
+            "max_quote_age_ms": float(base["max_quote_age_ms"]),
+            "min_reserve_ratio": float(base["min_reserve_ratio"]),
+        }
 
     def __init__(self, owner: Optional[Any] = None):
         self._owner = owner
@@ -958,30 +1028,54 @@ class OMSSafetyGatekeeper:
         gross_eq = float(ctx.get("gross_equity", total_equity))
         fric = float(ctx.get("friction", order_candidate.get("friction", 0.0)))
 
-        # Gate 10 inputs
-        adverse_impact = float(order_candidate.get("expected_impact_bps", order_candidate.get("adverse_impact_bps", ctx.get("adverse_impact_bps", order_candidate.get("impact_bps", 0.0)))))
-        quote_age = float(order_candidate.get("quote_age_ms", ctx.get("quote_age_ms", order_candidate.get("latency_ms", 0.0))))
+        # Gate 10 inputs — track whether telemetry was actually supplied vs defaulted
+        unverified_inputs: List[str] = []
+        raw_imp = order_candidate.get("expected_impact_bps", order_candidate.get("adverse_impact_bps", ctx.get("adverse_impact_bps", order_candidate.get("impact_bps"))))
+        if raw_imp is None:
+            unverified_inputs.append("expected_impact_bps")
+        adverse_impact = float(raw_imp or 0.0)
+        raw_qa = order_candidate.get("quote_age_ms", ctx.get("quote_age_ms", order_candidate.get("latency_ms")))
+        if raw_qa is None:
+            unverified_inputs.append("quote_age_ms")
+        quote_age = float(raw_qa or 0.0)
         max_impact = float(ctx.get("max_adverse_impact_bps", ctx.get("max_impact_bps", 45.0)))
         max_quote_age = float(ctx.get("max_quote_age_ms", 500.0))
 
         # Gate 11 inputs
-        vpin = float(order_candidate.get("vpin", ctx.get("vpin", 0.0)))
-        hawkes_intensity = float(order_candidate.get("hawkes_intensity", ctx.get("hawkes_intensity", ctx.get("lambda_hawkes", 0.0))))
+        raw_vpin = order_candidate.get("vpin", ctx.get("vpin"))
+        if raw_vpin is None:
+            unverified_inputs.append("vpin")
+        vpin = float(raw_vpin or 0.0)
+        raw_hk = order_candidate.get("hawkes_intensity", ctx.get("hawkes_intensity", ctx.get("lambda_hawkes")))
+        if raw_hk is None:
+            unverified_inputs.append("hawkes_intensity")
+        hawkes_intensity = float(raw_hk or 0.0)
         max_vpin = float(ctx.get("max_vpin", 0.82))
         max_hawkes = float(ctx.get("max_hawkes_intensity", ctx.get("max_hawkes", 5.0)))
 
         # Gate 12 inputs
+        if "settlement_days" not in order_candidate and "settlement_days" not in ctx:
+            unverified_inputs.append("settlement_days")
         settlement_days = int(order_candidate.get("settlement_days", ctx.get("settlement_days", 2)))
+        if "collateral_ratio" not in order_candidate and "collateral_ratio" not in ctx:
+            unverified_inputs.append("collateral_ratio")
         collateral_ratio = float(order_candidate.get("collateral_ratio", ctx.get("collateral_ratio", 1.0)))
         min_collateral_ratio = float(ctx.get("min_collateral_ratio", 1.0))
         currency_valid = bool(order_candidate.get("currency_valid", ctx.get("currency_valid", True)))
 
+        if "adv" not in order_candidate and "adv" not in ctx:
+            unverified_inputs.append("adv")
+        max_adv_pct = float(ctx.get("max_adv_participation", 0.015))
         g1 = self.check_capital_slice_gate(order_val, max_slice=float(ctx.get("max_slice", 20_000_000.0)))
         g2 = not self._is_invalid_or_nonpositive_price(price)
         g3 = self.check_single_stock_weight_gate(weight, max_weight=float(ctx.get("max_weight", 0.05)))
         g4 = self.check_circuit_breaker_gate(sym, change_pct)
         g5 = self.check_sector_concentration_gate(sector_weight, max_sector_weight=float(ctx.get("max_sector_weight", 0.25)))
-        g6 = self.check_adv_participation_gate(qty, adv)
+        raw_act_u = str(order_candidate.get("action", "")).upper()
+        if (raw_act_u.startswith("SELL") or raw_act_u == "LIQUIDATE") and qty > 0 and adv > 0:
+            g6 = True  # Do not block risk-reducing liquidation solely on participation bound
+        else:
+            g6 = (qty > 0.0 and adv > 0.0 and (qty / adv) <= max_adv_pct)
 
         cash_ratio = ctx.get("cash_ratio")
         if cash_ratio is not None and float(cash_ratio) < float(ctx.get("min_reserve_ratio", 0.05)):
@@ -1088,6 +1182,8 @@ class OMSSafetyGatekeeper:
                 "gate11_hawkes_vpin": g11_res,
                 "gate12_settlement_collateral": g12_res,
             },
+            "unverified_inputs": unverified_inputs,
+            "policy_version": str(ctx.get("policy_version", OMS_POLICY_VERSION)),
             "synthetic_rows": 0,
         }
 

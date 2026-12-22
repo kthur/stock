@@ -34,9 +34,12 @@ for p in (str(PROJECT_ROOT), str(TRADING_SYSTEM_DIR)):
         sys.path.insert(0, p)
 
 from src.analysis.historical_30yr_analytics import (
+    DEFAULT_4Q_CRISIS_POLICY,
     Historical30YrAnalytics,
     HISTORICAL_CRISIS_SPECS,
     TARGET_MARKETS,
+    evaluate_crisis_windows,
+    summarize_crisis_suite,
 )
 from scripts.verify_30year_backtest import Backtest30YearVerifier
 
@@ -197,7 +200,10 @@ class TestAnnualDistributionTable(unittest.TestCase):
             "win_rate_pct",
             "trade_count",
         ]
-        self.assertEqual(list(df.columns), expected_cols)
+        for col in expected_cols:
+            self.assertIn(col, list(df.columns))
+        for audit_col in ("obs_days", "is_partial_year", "net_exceeds_gross", "status"):
+            self.assertIn(audit_col, list(df.columns))
 
     def test_net_return_not_exceeding_gross_return_all_years(self) -> None:
         """For every single calendar year, net return must be <= gross return."""
@@ -281,18 +287,71 @@ class TestHistoricalCrisisBreakdown(unittest.TestCase):
             self.assertLess(d_start, d_end, f"Crisis {r['crisis_id']} start date must precede end date.")
 
     def test_crisis_mdd_strictly_negative(self) -> None:
-        """Max Drawdown during each crisis stress period must be strictly negative (MDD < 0.0%)."""
+        """Observed crisis drawdowns are non-positive, recovery is true peak-reclaim, and policy status is honest."""
         df = self.analytics.calculate_crisis_breakdown(
             equity_curve=self.equity_curve,
             daily_returns=self.daily_rets,
+            crisis_policy=DEFAULT_4Q_CRISIS_POLICY,
         )
 
         for _, r in df.iterrows():
             cid = r["crisis_id"]
             mdd = r["max_drawdown_pct"]
-            self.assertLess(mdd, 0.0, f"Crisis {cid} MDD {mdd} must be strictly negative (< 0.0%).")
-            self.assertTrue(r["pass_flag"], f"Crisis {cid} pass_flag must be True.")
-            self.assertGreaterEqual(r["recovery_days"], 0, f"Crisis {cid} recovery_days must be non-negative.")
+            self.assertLessEqual(mdd, 0.0, f"Crisis {cid} MDD {mdd} must be <= 0.0%.")
+            self.assertIn(r["status"], ("PASS", "FAIL"), f"Crisis {cid} status must be evaluated PASS or FAIL.")
+            if bool(r["recovered"]):
+                self.assertGreaterEqual(r["recovery_days"], 0)
+            else:
+                self.assertTrue(pd.isna(r["recovery_days"]))
+
+    def test_p03_honest_crisis_missing_loss_recovery_and_rising(self) -> None:
+        """Review §4: linear -90% COVID drop fails, missing crises are NO_DATA, unrecovered has null days, rising MDD=0."""
+        covid_drop = pd.Series(np.linspace(100.0, 10.0, 20), index=pd.bdate_range("2020-03-02", periods=20))
+        df_drop = evaluate_crisis_windows(covid_drop, crisis_policy=DEFAULT_4Q_CRISIS_POLICY)
+        by_id = {r["crisis_id"]: r for _, r in df_drop.iterrows()}
+        assert by_id["2020_COVID_SHOCK"]["max_drawdown_pct"] == -90.0
+        assert by_id["2020_COVID_SHOCK"]["pass_flag"] is False
+        assert by_id["2020_COVID_SHOCK"]["recovered"] is False
+        assert by_id["2020_COVID_SHOCK"]["recovery_days"] is None
+        assert by_id["2020_COVID_SHOCK"]["benchmark_return_pct"] is None
+        assert by_id["2008_GFC"]["status"] == "NO_DATA"
+        assert by_id["2008_GFC"]["pass_flag"] is False
+
+        # Full-window monotonic -90% drop must evaluate to FAIL
+        full_cov_idx = pd.bdate_range("2020-02-01", "2020-04-30")
+        full_drop = pd.Series(np.linspace(100.0, 10.0, len(full_cov_idx)), index=full_cov_idx)
+        df_full_drop = evaluate_crisis_windows(full_drop, crisis_policy=DEFAULT_4Q_CRISIS_POLICY)
+        row_c = df_full_drop.loc[df_full_drop["crisis_id"] == "2020_COVID_SHOCK"].iloc[0]
+        assert row_c["status"] == "FAIL"
+        assert not bool(row_c["pass_flag"])
+
+        # Rising full window must preserve MDD == 0.0%
+        full_rise = pd.Series(np.linspace(100.0, 120.0, len(full_cov_idx)), index=full_cov_idx)
+        df_rise = evaluate_crisis_windows(full_rise, crisis_policy=DEFAULT_4Q_CRISIS_POLICY)
+        row_r = df_rise.loc[df_rise["crisis_id"] == "2020_COVID_SHOCK"].iloc[0]
+        assert row_r["max_drawdown_pct"] == 0.0
+        assert row_r["status"] == "PASS"
+
+        # Duplicate crisis IDs must fail composite suite check
+        dup_df = pd.concat([df_full_drop, df_full_drop.iloc[[0]]], ignore_index=True)
+        suite = summarize_crisis_suite(dup_df)
+        assert suite["all_passed"] is False
+        assert "1997_ASIAN_CRISIS" in suite["duplicate_ids"]
+
+    def test_p03_geometric_market_cagr_and_annual_no_fabrication(self) -> None:
+        """+10% / -10% sequence compounds to -1%, and missing year returns NO_DATA (never 8.4%)."""
+        idx = pd.bdate_range("2024-01-02", periods=2)
+        mkt_df = pd.DataFrame({"SP500": [0.10, -0.10]}, index=idx)
+        mb = self.analytics.calculate_market_breakdown(mkt_df)
+        # (1.1 * 0.9)^(252/2) - 1 = (0.99)^126 - 1
+        expected_cagr = ((0.99) ** 126.0 - 1.0) * 100.0
+        self.assertAlmostEqual(mb["SP500"]["cagr_pct"], round(expected_cagr, 2), places=1)
+
+        eq_short = pd.Series([100.0, 110.0, 99.0], index=pd.bdate_range("2024-01-01", periods=3))
+        ann = self.analytics.calculate_annual_distribution(eq_short, start_year=2023, end_year=2024)
+        y23 = ann.loc[ann["year"] == 2023].iloc[0]
+        assert y23["status"] == "NO_DATA"
+        assert pd.isna(y23["net_return_pct"])
 
 
 # ==============================================================================
@@ -345,6 +404,7 @@ class TestArtifactExportAndVerifierCompliance(unittest.TestCase):
             self.mock_result,
             start_date="1996-01-01",
             end_date="2026-08-31",
+            crisis_policy={"policy_version": "TEST_V1", "max_drawdown_limit_pct": -60.0, "min_obs": 10},
         )
 
         paths = self.analytics.export_all_artifacts(
@@ -365,6 +425,7 @@ class TestArtifactExportAndVerifierCompliance(unittest.TestCase):
             self.mock_result,
             start_date="1996-01-01",
             end_date="2026-08-31",
+            crisis_policy={"policy_version": "TEST_V1", "max_drawdown_limit_pct": -60.0, "min_obs": 10},
         )
 
         self.analytics.export_all_artifacts(

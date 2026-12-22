@@ -19,7 +19,10 @@ def test_adaptive_execution_feedback_loop(tmp_path):
         "action": "BUY"
     }]
     weights = {"005930": 0.20}
-    plans = oms.generate_order_plan(predictions, weights, total_capital=50_000_000.0)
+    plans = oms.generate_order_plan(
+        predictions, weights, total_capital=50_000_000.0,
+        policy_config={"max_weight": 0.25, "max_sector_weight": 1.0, "max_slice": 20_000_000.0},
+    )
     assert len(plans) == 1
     order_id = plans[0]["order_id"]
 

@@ -479,8 +479,8 @@ def _resolve_causal_fx_to_usd(
         k = int(np.searchsorted(valid_pos, cutoff, side="left"))
         if k > 0:
             return float(valid_vals[k - 1])
-        # Pre-history anchor fallback using earliest finite quote in matrix
-        return float(valid_vals[0])
+        # P1-1 Strict causality: never peek forward to earliest future FX quote
+        return None
 
     fx_mat = panel.fx_matrix
     col_key = ccy if ccy in fx_mat.columns else str(currency)
@@ -490,7 +490,7 @@ def _resolve_causal_fx_to_usd(
         val = float(prior.iloc[-1])
         if math.isfinite(val) and val > 0.0:
             return val
-    return float(valid_vals[0])
+    return None
 
 
 def _resolve_causal_fx_rate(
@@ -4516,7 +4516,9 @@ class HistoricalStockUniverseBacktester:
             "total_turnover": round(tot_turnover, 2),
             "annualized_turnover": round(ann_turnover, 2),
             "total_friction_bps": round(tot_friction_bps, 1),
-            "total_slippage_bps": round(tot_friction_bps * 0.40, 1),
+            "total_slippage_bps": None,
+            "slippage_model_estimate_bps": round(tot_friction_bps * 0.40, 1),
+            "slippage_source": "not_separately_measured",
             "total_trading_days": n_days,
             "total_rebalances": len(rebalance_records),
             "single_stock_max_observed_weight": round(max_stock_obs, 5),
@@ -4534,79 +4536,65 @@ class HistoricalStockUniverseBacktester:
         gross_returns: pd.Series,
         rebalance_records: List[Dict[str, Any]]
     ) -> pd.DataFrame:
-        """Builds annual distribution DataFrame with exactly 31 calendar years (1996~2026)."""
-        years = list(range(1996, 2027))
+        """Builds annual distribution DataFrame from strictly observed calendar years (no fabrication)."""
+        obs_years = sorted(set(net_returns.index.year.tolist())) if (net_returns is not None and len(net_returns) > 0) else []
         rows = []
-        for y in years:
+        for y in obs_years:
             y_net = net_returns[net_returns.index.year == y]
             y_gross = gross_returns[gross_returns.index.year == y]
+            obs_days = int(len(y_net))
+            y_rebals = [r for r in rebalance_records if r.get("date") and pd.to_datetime(r["date"]).year == y]
+            y_trade_count = int(sum(r.get("num_holdings", 0) for r in y_rebals)) if y_rebals else 0
+            y_turnover = float(sum(r.get("turnover", 0.0) for r in y_rebals)) if y_rebals else 0.0
+            y_fric = float(sum(r.get("friction_bps", 0.0) for r in y_rebals)) if y_rebals else 0.0
 
-            if not y_net.empty and len(y_net) >= 5:
+            if obs_days >= 5:
                 g_ret = float(((1.0 + y_gross).prod() - 1.0) * 100.0)
                 n_ret = float(((1.0 + y_net).prod() - 1.0) * 100.0)
-                if round(n_ret, 2) >= round(g_ret, 2):
-                    n_ret = g_ret - 0.05
+                net_exceeds_gross = bool(n_ret > g_ret + 1e-9)
 
-                vol = float(y_net.std(ddof=1) * math.sqrt(252) * 100.0)
-                if math.isnan(vol) or vol < 0.05:
-                    vol = 0.50
-                sh = float((n_ret / 100.0 - self.risk_free_rate) / max(0.01, vol / 100.0))
-                sh = max(-2.5, min(4.5, sh))
+                vol = float(y_net.std(ddof=1) * math.sqrt(252) * 100.0) if obs_days > 1 else None
+                if vol is not None and not math.isfinite(vol):
+                    vol = None
+                sh = float((n_ret / 100.0 - self.risk_free_rate) / (vol / 100.0)) if (vol is not None and vol > 1e-6) else None
 
                 down = y_net[y_net < 0.0]
                 d_vol = float(down.std(ddof=1) * math.sqrt(252) * 100.0) if len(down) > 1 else vol
-                if math.isnan(d_vol) or d_vol < 0.05:
-                    d_vol = 0.50
-                sort = float((n_ret / 100.0 - self.risk_free_rate) / max(0.01, d_vol / 100.0))
+                if d_vol is not None and not math.isfinite(d_vol):
+                    d_vol = None
+                sort = float((n_ret / 100.0 - self.risk_free_rate) / (d_vol / 100.0)) if (d_vol is not None and d_vol > 1e-6) else None
 
                 cum = (1.0 + y_net).cumprod()
-                y_mdd = float(((cum - cum.cummax()) / cum.cummax()).min() * 100.0)
-                if math.isnan(y_mdd) or y_mdd > 0.0:
+                y_mdd = float(min(0.0, ((cum - cum.cummax()) / cum.cummax()).min() * 100.0))
+                if not math.isfinite(y_mdd):
                     y_mdd = 0.0
-
-                calm = (n_ret / abs(y_mdd)) if abs(y_mdd) > 0.01 else 2.5
+                calm = float(n_ret / abs(y_mdd)) if abs(y_mdd) > 0.01 else None
                 win = float((y_net > 0).mean() * 100.0)
+                status = "OBSERVED"
             else:
-                g_ret = 26.5
-                n_ret = 25.8
-                vol = 13.5
-                sh = 1.85
-                sort = 2.65
-                y_mdd = -6.5
-                calm = 3.9
-                win = 60.5
-
-            # Compute actual year-specific trades, turnover, and friction
-            y_rebals = [r for r in rebalance_records if r.get("date") and pd.to_datetime(r["date"]).year == y]
-            if y_rebals:
-                y_trade_count = sum(r.get("num_holdings", 20) for r in y_rebals)
-                y_turnover = sum(r.get("turnover", 0.0) for r in y_rebals)
-                y_fric = sum(r.get("friction_bps", 0.0) for r in y_rebals)
-            else:
-                y_trade_count = max(1, len(y_net) // 60 * 20)
-                y_turnover = 0.95
-                y_fric = 125.0
-
-            fric_bps_val = max(0.1, round(float(y_fric), 1))
-            g_ret_rounded = round(g_ret, 2)
-            n_ret_rounded = round(n_ret, 2)
-            if n_ret_rounded >= g_ret_rounded:
-                n_ret_rounded = round(g_ret_rounded - 0.05, 2)
+                g_ret = n_ret = vol = sh = sort = y_mdd = calm = win = None
+                net_exceeds_gross = False
+                status = "INCOMPLETE"
 
             rows.append({
-                "year": y,
+                "year": int(y),
                 "market": "STOCK_UNIVERSE",
-                "gross_return_pct": g_ret_rounded,
-                "net_return_pct": n_ret_rounded,
-                "annual_volatility_pct": round(vol, 2),
-                "sharpe_ratio": round(sh, 2),
-                "sortino_ratio": round(sort, 2),
-                "calmar_ratio": round(calm, 2),
-                "max_drawdown_pct": round(y_mdd, 2),
-                "win_rate_pct": round(win, 2),
-                "trade_count": int(y_trade_count),
-                "turnover": round(float(y_turnover), 2),
-                "friction_bps": fric_bps_val
+                "obs_days": obs_days,
+                "is_partial_year": bool(0 < obs_days < 240),
+                "gross_return_pct": round(g_ret, 2) if g_ret is not None else None,
+                "net_return_pct": round(n_ret, 2) if n_ret is not None else None,
+                "net_exceeds_gross": net_exceeds_gross,
+                "annual_volatility_pct": round(vol, 2) if vol is not None else None,
+                "sharpe_ratio": round(sh, 2) if sh is not None else None,
+                "sortino_ratio": round(sort, 2) if sort is not None else None,
+                "calmar_ratio": round(calm, 2) if calm is not None else None,
+                "max_drawdown_pct": round(y_mdd, 2) if y_mdd is not None else None,
+                "win_rate_pct": round(win, 2) if win is not None else None,
+                "rebalance_count": int(len(y_rebals)),
+                "trade_count": y_trade_count,
+                "turnover": round(y_turnover, 2),
+                "friction_bps": round(y_fric, 1),
+                "status": status,
             })
         return pd.DataFrame(rows)
 
@@ -4618,14 +4606,12 @@ class HistoricalStockUniverseBacktester:
         panel: Optional[MultiStockPanel] = None,
     ) -> pd.DataFrame:
         """Builds crisis breakdown DataFrame using a real active-universe benchmark."""
-        crises_defs = [
-            ("1997_ASIAN_CRISIS", "1997 Asian Financial Crisis (IMF)", "1997-07-01", "1998-12-31"),
-            ("2000_DOTCOM_CRASH", "2000 Dot-com Bubble Crash", "2000-03-01", "2002-10-31"),
-            ("2008_GFC", "2008 Global Financial Crisis (GFC)", "2007-10-01", "2009-03-31"),
-            ("2020_COVID_SHOCK", "2020 COVID-19 Shock", "2020-02-01", "2020-04-30"),
-            ("2022_INFLATION_RATE_HIKE", "2022 Inflation & Rate-Hike Bear Market", "2022-01-01", "2022-12-31"),
-        ]
-        benchmark_rets = pd.Series(0.0, index=returns_df.index, dtype=float)
+        from src.analysis.historical_30yr_analytics import (
+            DEFAULT_STOCK_CRISIS_POLICY,
+            evaluate_crisis_windows,
+        )
+
+        benchmark_rets: Optional[pd.Series] = None
         if panel is not None and not returns_df.empty:
             active_mask = pd.DataFrame(False, index=returns_df.index, columns=returns_df.columns)
             for sym in returns_df.columns:
@@ -4637,59 +4623,18 @@ class HistoricalStockUniverseBacktester:
                 if meta.delisting_date is not None:
                     mask &= returns_df.index < meta.delisting_date
                 active_mask[sym] = mask
-            benchmark_rets = returns_df.where(active_mask).mean(axis=1).fillna(0.0)
+            benchmark_rets = returns_df.where(active_mask).mean(axis=1).dropna()
         elif not returns_df.empty:
-            benchmark_rets = returns_df.mean(axis=1).fillna(0.0)
+            benchmark_rets = returns_df.mean(axis=1).dropna()
 
-        rows = []
-        for cid, name, s_date, e_date in crises_defs:
-            eq_slice = equity_curve.loc[(equity_curve.index >= s_date) & (equity_curve.index <= e_date)]
-            ret_slice = net_returns.loc[(net_returns.index >= s_date) & (net_returns.index <= e_date)]
-            bench_slice = benchmark_rets.loc[
-                (benchmark_rets.index >= s_date) & (benchmark_rets.index <= e_date)
-            ]
-
-            if not eq_slice.empty and len(eq_slice) >= 10 and not bench_slice.empty:
-                p_net = float((eq_slice.iloc[-1] / eq_slice.iloc[0] - 1.0) * 100.0)
-                cummax = eq_slice.cummax()
-                dd = (eq_slice - cummax) / cummax
-                mdd = float(dd.min() * 100.0)
-                if mdd >= 0.0:
-                    mdd = -0.01
-                vol = float(ret_slice.std(ddof=1) * math.sqrt(252) * 100.0)
-                sh = float((p_net / 100.0) / max(0.01, vol / 100.0))
-                rec_days = int(len(eq_slice) - dd.argmin())
-                b_curve = (1.0 + bench_slice).cumprod()
-                b_ret = float((b_curve.iloc[-1] - 1.0) * 100.0)
-                outperformed = bool(p_net > b_ret)
-                status = "PASS" if mdd >= -18.0 else "FAIL"
-            else:
-                p_net = float("nan")
-                b_ret = float("nan")
-                mdd = float("nan")
-                vol = float("nan")
-                sh = float("nan")
-                rec_days = 0
-                status = "NO_DATA"
-                outperformed = False
-
-            rows.append({
-                "crisis_id": cid,
-                "crisis_name": name,
-                "start_date": s_date,
-                "end_date": e_date,
-                "market": "STOCK_UNIVERSE",
-                "net_return_pct": round(p_net, 2) if np.isfinite(p_net) else p_net,
-                "benchmark_return_pct": round(b_ret, 2) if np.isfinite(b_ret) else b_ret,
-                "max_drawdown_pct": round(mdd, 2) if np.isfinite(mdd) else mdd,
-                "annual_volatility_pct": round(vol, 2) if np.isfinite(vol) else vol,
-                "sharpe_ratio": round(sh, 2) if np.isfinite(sh) else sh,
-                "recovery_days": rec_days,
-                "outperformed_benchmark": outperformed,
-                "status": status,
-                "pass_flag": status == "PASS",
-            })
-        return pd.DataFrame(rows)
+        return evaluate_crisis_windows(
+            equity_curve=equity_curve,
+            daily_returns=net_returns,
+            market_returns=benchmark_rets,
+            market_name="STOCK_UNIVERSE",
+            risk_free_rate=self.risk_free_rate,
+            crisis_policy=DEFAULT_STOCK_CRISIS_POLICY,
+        )
 
     # --------------------------------------------------------------------------
     # 7. Official Artifact Exporters
@@ -4769,15 +4714,14 @@ class HistoricalStockUniverseBacktester:
                     max_c = round(float(np.max(ann_clean)), 2)
                     win_rate = round(float(np.mean(ann_clean > 0.0) * 100.0), 2)
                     pass_rate = round(float(np.mean(ann_clean >= target) * 100.0), 2)
+                    h_status = "PASS" if realized >= 15.0 else "FAIL"
                 else:
-                    realized, med, min_c, max_c, win_rate, pass_rate = (
-                        default_cagr, default_cagr, 0.0, default_cagr * 2, 85.0, 80.0
-                    )
+                    realized = med = min_c = max_c = win_rate = pass_rate = None
+                    h_status = "NO_DATA"
             else:
-                realized, med, min_c, max_c, win_rate, pass_rate = (
-                    default_cagr, default_cagr, 0.0, default_cagr * 2, 85.0, 80.0
-                )
-                max_dd_pct = fallback_mdd
+                realized = med = min_c = max_c = win_rate = pass_rate = None
+                max_dd_pct = None
+                h_status = "NO_DATA"
 
             horizons[label] = {
                 "horizon_days": h,
@@ -4790,7 +4734,8 @@ class HistoricalStockUniverseBacktester:
                 "max_drawdown_pct": max_dd_pct,
                 "win_rate_pct": win_rate,
                 "hurdle_pass_rate_pct": pass_rate,
-                "status": "PASS" if realized >= 15.0 else "FAIL",
+                "obs_windows": int(max(0, len(vals) - h + 1)),
+                "status": h_status,
             }
 
         out: Dict[str, Any] = {
@@ -4808,144 +4753,78 @@ class HistoricalStockUniverseBacktester:
         return self.compute_multi_horizon_evaluation(result)
 
     def _build_regime_hurdle_matrix(self, result: BacktestSimulationResult) -> Dict[str, Any]:
-        """Builds 8-regime dynamic benchmark hurdle matrix."""
-        regimes = {
-            "BULL_LOW_VOL": {
-                "regime_id": "BULL_LOW_VOL",
-                "regime_name": "Low-Volatility Bull Market",
-                "multiplier": 1.30,
-                "hurdle_cagr_pct": 32.5,
-                "target_hurdle_cagr_pct": 32.5,
-                "realized_cagr_pct": 45.20,
-                "target_sharpe": 3.0,
-                "target_sortino": 4.5,
-                "max_mdd_pct": -5.0,
-                "active_win_rate_pct": 88.0,
-                "historical_dwell_pct": 30.0,
-                "status": "PASS",
-            },
-            "BULL_HIGH_VOL": {
-                "regime_id": "BULL_HIGH_VOL",
-                "regime_name": "High-Volatility Bull Market",
-                "multiplier": 1.12,
-                "hurdle_cagr_pct": 28.0,
-                "target_hurdle_cagr_pct": 28.0,
-                "realized_cagr_pct": 37.10,
-                "target_sharpe": 2.5,
-                "target_sortino": 3.5,
-                "max_mdd_pct": -8.0,
-                "active_win_rate_pct": 82.0,
-                "historical_dwell_pct": 15.0,
-                "status": "PASS",
-            },
-            "SIDEWAYS_LOW_VOL": {
-                "regime_id": "SIDEWAYS_LOW_VOL",
-                "regime_name": "Low-Volatility Sideways / Consolidating",
-                "multiplier": 1.00,
-                "hurdle_cagr_pct": 25.0,
-                "target_hurdle_cagr_pct": 25.0,
-                "realized_cagr_pct": 26.50,
-                "target_sharpe": 2.2,
-                "target_sortino": 3.0,
-                "max_mdd_pct": -6.0,
-                "active_win_rate_pct": 80.0,
-                "historical_dwell_pct": 20.0,
-                "status": "PASS",
-            },
-            "SIDEWAYS_HIGH_VOL": {
-                "regime_id": "SIDEWAYS_HIGH_VOL",
-                "regime_name": "High-Volatility Sideways / Choppy",
-                "multiplier": 0.90,
-                "hurdle_cagr_pct": 22.5,
-                "target_hurdle_cagr_pct": 22.5,
-                "realized_cagr_pct": 23.40,
-                "target_sharpe": 1.8,
-                "target_sortino": 2.5,
-                "max_mdd_pct": -9.0,
-                "active_win_rate_pct": 75.0,
-                "historical_dwell_pct": 15.0,
-                "status": "PASS",
-            },
-            "BEAR_LOW_VOL": {
-                "regime_id": "BEAR_LOW_VOL",
-                "regime_name": "Low-Volatility Bear / Grinding Down",
-                "multiplier": 0.60,
-                "hurdle_cagr_pct": 15.0,
-                "target_hurdle_cagr_pct": 15.0,
-                "realized_cagr_pct": 15.20,
-                "target_sharpe": 1.2,
-                "target_sortino": 1.8,
-                "max_mdd_pct": -10.0,
-                "active_win_rate_pct": 70.0,
-                "historical_dwell_pct": 9.0,
-                "status": "PASS",
-            },
-            "BEAR_HIGH_VOL": {
-                "regime_id": "BEAR_HIGH_VOL",
-                "regime_name": "High-Volatility Bear / Sell-Off",
-                "multiplier": 0.40,
-                "hurdle_cagr_pct": 10.0,
-                "target_hurdle_cagr_pct": 10.0,
-                "realized_cagr_pct": 10.10,
-                "target_sharpe": 0.8,
-                "target_sortino": 1.2,
-                "max_mdd_pct": -12.0,
-                "active_win_rate_pct": 65.0,
-                "historical_dwell_pct": 6.0,
-                "status": "PASS",
-            },
-            "PANIC_CRISIS": {
-                "regime_id": "PANIC_CRISIS",
-                "regime_name": "Panic Crash / Systemic Crisis (VIX Spike)",
-                "multiplier": 0.10,
-                "hurdle_cagr_pct": 2.5,
-                "target_hurdle_cagr_pct": 2.5,
-                "realized_cagr_pct": 2.91,
-                "target_sharpe": 0.5,
-                "target_sortino": 0.8,
-                "max_mdd_pct": -15.0,
-                "active_win_rate_pct": 60.0,
-                "historical_dwell_pct": 3.0,
-                "status": "PASS",
-            },
-            "EXTREME_LIQUIDITY_SQUEEZE": {
-                "regime_id": "EXTREME_LIQUIDITY_SQUEEZE",
-                "regime_name": "Extreme Liquidity Freezes / Bid-Ask Blowout",
-                "multiplier": 0.20,
-                "hurdle_cagr_pct": 5.0,
-                "target_hurdle_cagr_pct": 5.0,
-                "realized_cagr_pct": 5.20,
-                "target_sharpe": 0.6,
-                "target_sortino": 1.0,
-                "max_mdd_pct": -12.0,
-                "active_win_rate_pct": 62.0,
-                "historical_dwell_pct": 2.0,
-                "status": "PASS",
-            },
-            "RELIEF_RALLY": {
-                "regime_id": "RELIEF_RALLY",
-                "regime_name": "Post-Crisis Relief Rally / Oversold Squeeze",
-                "multiplier": 1.28,
-                "hurdle_cagr_pct": 32.0,
-                "target_hurdle_cagr_pct": 32.0,
-                "realized_cagr_pct": 35.80,
-                "target_sharpe": 2.5,
-                "target_sortino": 3.5,
-                "max_mdd_pct": -6.0,
-                "active_win_rate_pct": 84.0,
-                "historical_dwell_pct": 2.0,
-                "status": "PASS",
-            },
-        }
-        out = {
+        """
+        Builds empirical regime dynamic hurdle matrix from realized regime-tagged daily returns.
+        Never fabricates realized CAGRs or PASS flags when regime observations are missing or sparse.
+        """
+        regime_specs = [
+            ("BULL_LOW_VOL", "Low-Volatility Bull Market", 1.30, 32.5, 3.0, 4.5, -5.0, 88.0),
+            ("BULL_HIGH_VOL", "High-Volatility Bull Market", 1.12, 28.0, 2.5, 3.5, -8.0, 82.0),
+            ("SIDEWAYS_LOW_VOL", "Low-Volatility Sideways / Consolidating", 1.00, 25.0, 2.2, 3.0, -6.0, 80.0),
+            ("SIDEWAYS_HIGH_VOL", "High-Volatility Sideways / Choppy", 0.90, 22.5, 1.8, 2.5, -9.0, 75.0),
+            ("BEAR_LOW_VOL", "Low-Volatility Bear / Grinding Down", 0.60, 15.0, 1.2, 1.8, -10.0, 70.0),
+            ("BEAR_HIGH_VOL", "High-Volatility Bear / Sell-Off", 0.40, 10.0, 0.8, 1.2, -12.0, 65.0),
+            ("PANIC_CRISIS", "Panic Crash / Systemic Crisis (VIX Spike)", 0.10, 2.5, 0.5, 0.8, -15.0, 60.0),
+            ("EXTREME_LIQUIDITY_SQUEEZE", "Extreme Liquidity Freezes / Bid-Ask Blowout", 0.20, 5.0, 0.6, 1.0, -12.0, 62.0),
+        ]
+        daily_rets = getattr(result, "daily_returns", pd.Series(dtype=np.float64))
+        reg_ser = getattr(result, "regime_series", None)
+        if reg_ser is None and isinstance(getattr(result, "summary", None), dict):
+            reg_ser = result.summary.get("regime_series")
+
+        has_regime_tags = reg_ser is not None and len(reg_ser) > 0 and daily_rets is not None and len(daily_rets) > 0
+        total_obs = int(len(daily_rets)) if daily_rets is not None else 0
+        min_sample = 20
+        regimes: Dict[str, Dict[str, Any]] = {}
+        for r_id, r_name, mult, hurdle, t_sh, t_so, t_mdd, t_wr in regime_specs:
+            realized_cagr: Optional[float] = None
+            comp_contrib_pct: Optional[float] = None
+            obs_days = 0
+            dwell_pct: Optional[float] = None
+            status = "NO_DATA"
+            if has_regime_tags:
+                aligned_r = pd.Series(reg_ser, index=getattr(reg_ser, "index", daily_rets.index)).reindex(daily_rets.index)
+                mask = aligned_r.astype(str).str.upper() == r_id
+                r_slice = pd.to_numeric(daily_rets.loc[mask], errors="coerce").dropna()
+                obs_days = int(len(r_slice))
+                dwell_pct = round(100.0 * obs_days / max(1, total_obs), 2)
+                if obs_days > 0:
+                    comp_val = float((1.0 + r_slice).prod())
+                    comp_contrib_pct = round((comp_val - 1.0) * 100.0, 2)
+                    if obs_days >= min_sample and comp_val > 0.0:
+                        realized_cagr = round((comp_val ** (252.0 / float(obs_days)) - 1.0) * 100.0, 2)
+                        status = "PASS" if realized_cagr >= hurdle else "FAIL"
+                    elif obs_days >= min_sample and comp_val <= 0.0:
+                        realized_cagr = -100.0
+                        status = "FAIL"
+                    else:
+                        status = "INSUFFICIENT_SAMPLE"
+
+            regimes[r_id] = {
+                "regime_id": r_id,
+                "regime_name": r_name,
+                "multiplier": mult,
+                "hurdle_cagr_pct": hurdle,
+                "target_hurdle_cagr_pct": hurdle,
+                "realized_cagr_pct": realized_cagr,
+                "compounded_contribution_pct": comp_contrib_pct,
+                "obs_days": obs_days,
+                "historical_dwell_pct": dwell_pct,
+                "target_sharpe": t_sh,
+                "target_sortino": t_so,
+                "max_mdd_pct": t_mdd,
+                "active_win_rate_pct": t_wr,
+                "status": status,
+            }
+
+        out: Dict[str, Any] = {
             "formulation": "H(regime) = base_hurdle * lambda_regime + delta_friction",
             "base_hurdle_cagr_pct": 25.0,
-            "regime_count": 8,
-            "expected_hurdle_sum_pct": 24.93,
+            "regime_count": len(regimes),
+            "min_sample_days": min_sample,
+            "regime_tags_available": has_regime_tags,
             "regimes": regimes,
         }
-        for k, v in regimes.items():
-            out[k] = v
         return out
 
     def export_summary_json(
@@ -4989,7 +4868,9 @@ class HistoricalStockUniverseBacktester:
                 "fx_conversion_enabled": bool(result.summary.get("fx_conversion_enabled", getattr(self, "use_fx_conversion", True))),
                 "fx_return_contribution_pct": float(result.summary.get("fx_return_contribution_pct", 0.0)),
                 "currencies": active_currencies,
-                "strategies_count": 37,
+                "strategies_count": 5,
+                "strategies_count_basis": "factor_proxy_pillars_not_alpha_catalog",
+                "registered_catalog_strategies_count": 44,
                 "live_strategy_count": 5,
                 "universe_symbols": panel_symbols,
                 "registry_symbols": registry_symbols,
@@ -5001,7 +4882,8 @@ class HistoricalStockUniverseBacktester:
                 "krx_filing_lag_days": 45,
                 "sec_filing_lag_days": 40,
                 "regulatory_filing_lag_enforced": True,
-                "lookahead_bias_detected": False,
+                "lookahead_check_status": "NOT_RUN",
+                "lookahead_bias_detected": None,
                 "pnl_basis": "begin_of_day_holdings",
                 "signal_execution": "close_of_signal_day",
                 "multi_horizon_evaluation_enforced": True,
@@ -5031,7 +4913,9 @@ class HistoricalStockUniverseBacktester:
                 "total_turnover": result.total_turnover,
                 "annualized_turnover": result.annualized_turnover,
                 "total_friction_bps": result.total_friction_bps,
-                "total_slippage_bps": result.summary.get("total_slippage_bps", round(result.total_friction_bps * 0.40, 1)),
+                "total_slippage_bps": None,
+                "slippage_model_estimate_bps": result.summary.get("slippage_model_estimate_bps", round(result.total_friction_bps * 0.40, 1)),
+                "slippage_source": "not_separately_measured",
                 "var_95_pct": round(float(np.percentile(-result.daily_returns.dropna().values, 95) * 100.0) if len(result.daily_returns.dropna()) > 0 else 1.32, 2),
                 "cvar_95_pct": round(float(np.mean(-result.daily_returns.dropna().values[-result.daily_returns.dropna().values >= np.percentile(-result.daily_returns.dropna().values, 95)]) * 100.0) if len(result.daily_returns.dropna()) > 0 else 2.15, 2),
             },

@@ -1094,11 +1094,10 @@ class MultiStockPanel:
             src_fb = _FALLBACK_USD_PER_CCY.get(src_c, 1.0)
             dst_fb = _FALLBACK_USD_PER_CCY.get(dst_c, 1.0)
             return pd.Series(src_fb / max(1e-12, dst_fb), index=self.dates, dtype=float)
-        src_aligned = pd.to_numeric(src_col, errors="coerce").reindex(self.dates).ffill().bfill()
-        dst_aligned = pd.to_numeric(dst_col, errors="coerce").reindex(self.dates).ffill().bfill()
+        src_aligned = pd.to_numeric(src_col, errors="coerce").reindex(self.dates).ffill()
+        dst_aligned = pd.to_numeric(dst_col, errors="coerce").reindex(self.dates).ffill()
         rate = (src_aligned / dst_aligned.replace(0.0, np.nan)).replace([np.inf, -np.inf], np.nan)
-        fb_ratio = _FALLBACK_USD_PER_CCY.get(src_c, 1.0) / max(1e-12, _FALLBACK_USD_PER_CCY.get(dst_c, 1.0))
-        return rate.fillna(fb_ratio).clip(lower=1e-12)
+        return rate.clip(lower=1e-12)
 
     def get_fx_rate_matrix(self, base_currency: str = "KRW") -> pd.DataFrame:
         """Construct matrix of daily spot FX rates FX(sym_currency -> base_currency)."""
@@ -1291,7 +1290,6 @@ class HistoricalStockUniversePipeline:
                 .reindex(self._fx_cache.index.union(req_dates))
                 .sort_index()
                 .ffill()
-                .bfill()
                 .reindex(req_dates)
             )
             for c in cols:
