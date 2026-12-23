@@ -102,13 +102,14 @@ def single_strategy_local_adjustments(
     - `UNKNOWN`, `n_symbols < 5`, or stale (`date - local_asof > 7d`) observations do NOT trigger
       a new discount and do NOT advance the confirmation streak.
     - When `confirm_bars >= 2`, both entering and exiting the discounted state require
-      `confirm_bars` consecutive valid observations opposing the current state.
+      `confirm_bars` distinct observed local sessions opposing the current state.
+      Repeated holiday marks hold the confirmed state and never advance the streak.
     """
     if strategy_key not in SINGLE_STRATEGY_LOCAL_RULES:
         raise ValueError(f"Unsupported single-strategy local rule: {strategy_key}")
     if not np.isfinite(factor) or factor < 0.8 or factor > 1.2:
         raise ValueError(f"Adjustment factor out of [0.8, 1.2]: {factor}")
-    if int(confirm_bars) < 1:
+    if not isinstance(confirm_bars, (int, np.integer)) or confirm_bars < 1:
         raise ValueError(f"confirm_bars must be >= 1: {confirm_bars}")
     if breadth.duplicated(["date", "market"]).any():
         raise ValueError("Duplicate local market observation")
@@ -116,9 +117,10 @@ def single_strategy_local_adjustments(
     discount_when = set(SINGLE_STRATEGY_LOCAL_RULES[strategy_key]["discount_when"])
     ordered = breadth.sort_values(["market", "date"], kind="mergesort")
     state_by_market: dict[str, tuple[bool, int]] = {}
+    last_session: dict[str, pd.Timestamp] = {}
     result: dict[tuple[str, str], dict[str, float]] = {}
     for r in ordered.itertuples():
-        if r.local_trend not in {"BULL", "BEAR", "SIDEWAYS"} or r.n_symbols < 5:
+        if r.local_trend not in {"BULL", "BEAR", "SIDEWAYS"} or pd.isna(r.n_symbols) or r.n_symbols < 5:
             continue
         dt, prev = pd.Timestamp(r.date), pd.Timestamp(r.local_asof)
         if pd.isna(prev) or prev >= dt:
@@ -127,6 +129,16 @@ def single_strategy_local_adjustments(
             continue
         want = r.local_trend in discount_when
         active, streak = state_by_market.get(r.market, (False, 0))
+        last = last_session.get(r.market)
+        if last is not None and prev < last:
+            raise ValueError("Local session moved backwards")
+        if prev == last:
+            if active and abs(float(factor) - 1.0) > 1e-12:
+                result[(dt.strftime("%Y-%m-%d"), r.market)] = {strategy_key: float(factor)}
+            continue
+        if last is not None and prev - last > pd.Timedelta(days=7):
+            active, streak = False, 0
+        last_session[r.market] = prev
         if need == 1:
             active, streak = want, 0
         elif want != active:

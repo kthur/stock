@@ -831,6 +831,7 @@ class ExecutionOMSEngine:
         account_id: Optional[str] = None,
         policy_config: Optional[Dict[str, Any]] = None,
         enforce_12_safety_gates: bool = True,
+        non_tradable_symbols: Optional[set[str]] = None,
         **kwargs
     ) -> Any:
         """
@@ -1090,11 +1091,14 @@ class ExecutionOMSEngine:
                     if s:
                         seen_symbols.add(s)
 
+            # A blocked holding stays in risk and cash accounting. Omission from the
+            # tradable targets must not turn a missing quote into a rebalance sale.
+            blocked = {self._validate_symbol(s) for s in (non_tradable_symbols or ())}
             # Rebalance Liquidation: Include held symbols whose target weight dropped to 0 or fell out of top_predictions
             if current_holdings:
                 for h_sym, h_val in current_holdings.items():
                     v_sym = self._validate_symbol(h_sym)
-                    if not v_sym or v_sym in seen_symbols:
+                    if not v_sym or v_sym in seen_symbols or v_sym in blocked:
                         continue
                     h_w = _get_holding_weight(h_val)
                     targ_w = portfolio_weights.get(v_sym, portfolio_weights.get(h_sym, 0.0))
@@ -1122,7 +1126,7 @@ class ExecutionOMSEngine:
                 slice_count = 1
 
                 sym = self._validate_symbol(pred.get("symbol"))
-                if not sym:
+                if not sym or sym in blocked:
                     continue
 
                 # Query real-time LOB quotes and microstructure metrics if lob_engine is active

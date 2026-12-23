@@ -1,5 +1,7 @@
 # 장기 순수익률 개선 계획 v5 후속 실행 결과 보고서
 
+> **후속 정정** · [v6 검증 내역](./PORTFOLIO_RETURN_IMPROVEMENT_V6.md#audit)에서 W6의 차단 종목 체결, R1의 손익 분류, 현지 거래일 중복과 신호 가중치를 정정했다. 아래 수치는 당시 실행 기록으로 보존한다.
+
 > **기준일**: 2026-12-23 | **기준 계획**: [PORTFOLIO_RETURN_IMPROVEMENT_V5.md](./PORTFOLIO_RETURN_IMPROVEMENT_V5.md) | **상태**: `SHADOW_ONLY` (실전 승격·자동 주문 보류)  
 > **주요 산출물**:
 > - 전체 P0~P2 스위트: `scratch/return_improvement_v5/followthrough_20261223_184025/` (`elapsed=4331.9s`, `synthetic_rows=0`, `schedule_sha256=c3f08b8b...`)

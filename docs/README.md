@@ -33,6 +33,12 @@
 | [PORTFOLIO_RETURN_IMPROVEMENT_V5_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V5_RESULTS.md) | V5 후속 P0(제외41종·91종 확장·W6 `order_id` 수정)·P1(R1 인과 복제·개별 6종·중복도)·P2(27셀 격자) 결과 보고서 |
 | [strategy_local_v5.csv](./reports/strategy_local_v5.csv) | C 종목 선정일의 5개 시장·44개 전략·5/10/20일별 현지 국면 순위 상관과 표본 수 |
 | [strategy_scenarios_v5.csv](./reports/strategy_scenarios_v5.csv) | 기본·비용·체결 지연·동시 조건 24개 경로의 A00 및 R3 대비 비교 |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V6.md](./PORTFOLIO_RETURN_IMPROVEMENT_V6.md) | v5 재검증, 거래 불가 보유 종목의 자동 청산 수정, 전략별 지연 민감도와 44개 수정안 |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V6_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V6_RESULTS.md) | V6 후속 P0(실시간 `non_tradable_symbols` 연동·정지→재개→부분체결 재생)·P1(2021년 5~9월 원복 귀속·활성 12+3 검증)·LOYO 결과 보고서 |
+| [strategy_local_v6.csv](./reports/strategy_local_v6.csv) | 44개 전략 × 5개 시장 × 3개 현지 상태의 동일 표본 진입 시차 분석 |
+| [strategy_scenarios_v6.csv](./reports/strategy_scenarios_v6.csv) | R3와 전략별 연간 조정 두 가지의 마찰비용·체결 지연 실험 12건 |
+| [strategy_overlap_v6.csv](./reports/strategy_overlap_v6.csv) | 동점과 무작위 선택 기대 중복률을 고려한 전략 쌍별 결과 |
+| [strategy_confirmation_v6.csv](./reports/strategy_confirmation_v6.csv) | 현지 세션과 실제 종목 선택일을 구분한 여섯 전략의 적용 기회 |
 
 ---
 

@@ -1,0 +1,13 @@
+strategy,confirm,old_discounted_calendar_rows,old_switches,unique_sessions,session_switches,active_dates,active_market_dates,discount_market_dates,discount_dates
+vcp_rule,1,8938,1146,8524,1140,362,1810,454,239
+vcp_rule,2,8905,580,8488,560,362,1810,447,245
+range_expansion_breakout,1,8938,1146,8524,1140,188,940,260,120
+range_expansion_breakout,2,8905,580,8488,560,188,940,254,122
+mq_factor,1,4677,1782,4473,1782,406,2030,349,226
+mq_factor,2,4582,916,4369,894,406,2030,332,228
+stat_arb,1,21318,1815,20418,1787,406,2030,1672,406
+stat_arb,2,21408,949,20513,907,406,2030,1689,406
+short_term_reversal,1,4261,714,4051,708,406,2030,284,173
+short_term_reversal,2,4249,414,4044,402,406,2030,285,172
+dual_correction,1,4261,714,4051,708,406,2030,284,173
+dual_correction,2,4249,414,4044,402,406,2030,285,172

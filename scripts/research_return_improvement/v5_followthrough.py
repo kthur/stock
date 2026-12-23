@@ -202,7 +202,7 @@ def _audit_missing_41(panel_76: MultiStockPanel, pipe: HistoricalStockUniversePi
         reason = (
             "PARTIAL_POST_LISTING_REAL_PARQUET_EXISTS_START_AFTER_LISTING"
             if pq_exists
-            else "UNAVAILABLE_NO_LOCAL_PARQUET_OR_DB_ROWS"
+            else "NO_LOCAL_PARQUET_DB_UNVERIFIED"
         )
         rows.append({
             "symbol": sym,
@@ -243,7 +243,8 @@ def _build_expanded_real_panel(
     delisting_reg = dict(panel_76.delisting_registry)
     added: List[str] = []
 
-    partial_rows = missing_41_df[missing_41_df["parquet_exists"]]
+    partial_rows = missing_41_df[missing_41_df["parquet_exists"] &
+                                 missing_41_df["manifest_status"].eq("PARTIAL_POST_LISTING")]
     for r in partial_rows.itertuples():
         sym = str(r.symbol)
         mkt = str(r.market)
@@ -254,7 +255,7 @@ def _build_expanded_real_panel(
         raw_df = pd.read_parquet(pq)
         raw_df = raw_df.sort_index()
         stock_end = min(req_end, meta.delisting_date) if meta.delisting_date is not None else req_end
-        df_slice = raw_df[(raw_df.index >= req_start) & (raw_df.index <= stock_end)].copy()
+        df_slice = raw_df[(raw_df.index >= max(req_start, meta.listing_date)) & (raw_df.index <= stock_end)].copy()
         if df_slice.empty:
             continue
         fund_df = pipe._load_stock_fundamentals(sym, meta)
@@ -489,6 +490,17 @@ def _build_execution_gap_plan(
     return pd.DataFrame(rows).sort_values(["stage", "c_target_weight_pct"], ascending=[True, False])
 
 
+def _risk_components(twin_pct: float, delta_pp: float) -> Dict[str, float]:
+    """Split signed path differences by direction AND sign of the comparison return."""
+    weak = twin_pct < 0
+    return {
+        "avoided_loss": max(delta_pp, 0.0) if weak else 0.0,
+        "extra_loss": min(delta_pp, 0.0) if weak else 0.0,
+        "missed_rebound": min(delta_pp, 0.0) if not weak else 0.0,
+        "extra_gain": max(delta_pp, 0.0) if not weak else 0.0,
+    }
+
+
 def _run_r1_true_counterfactual(
     cfg_a10: ExperimentConfig,
     pipe_ma: HistoricalDataPipeline,
@@ -496,6 +508,8 @@ def _run_r1_true_counterfactual(
     bt_stock_76: HistoricalStockUniverseBacktester,
     arrays_76: Dict[str, Any],
     vols_76: pd.DataFrame,
+    *,
+    event_dates: Optional[Set[str]] = None,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, Dict[str, Any]]:
     """True R1 counterfactual: clone simulation and suppress ONLY that single bar's fast-cut."""
     res_a10, tel_a10 = run_unified_experiment(
@@ -503,6 +517,10 @@ def _run_r1_true_counterfactual(
         capture_risk_down_events=True, capture_daily_eq_weights=True,
     )
     events = [e for e in (tel_a10.get("risk_down_events") or []) if 2006 <= int(str(e["date"])[:4]) <= 2025]
+    if event_dates is not None:
+        events = [e for e in events if e["date"] in event_dates]
+        if not events or {e["date"] for e in events} != event_dates:
+            raise ValueError("Requested R1 event not on the A10 decision calendar")
     a10_ret = res_a10.daily_returns.to_numpy(dtype=np.float64)
     a10_fric = res_a10.friction_bps_series.to_numpy(dtype=np.float64)
     a10_eqw = {int(x["bar_idx"]): (str(x["date"]), float(x["held_eq_w"]), bool(x["filled_today"]))
@@ -521,6 +539,10 @@ def _run_r1_true_counterfactual(
         )
         tw_ret = res_tw.daily_returns.to_numpy(dtype=np.float64)
         tw_fric = res_tw.friction_bps_series.to_numpy(dtype=np.float64)
+        if (ts not in ret_idx or pos != bi or not res_tw.daily_returns.index.equals(ret_idx[:len(tw_ret)])
+                or not np.array_equal(a10_ret[:pos], tw_ret[:pos])
+                or not np.array_equal(a10_fric[:pos], tw_fric[:pos])):
+            raise ValueError(f"R1 baseline and replay differ before the intervention on {ts}")
 
         is_actual_red = bool(ev["new_eq"] < ev["prev_eq"])
         row: Dict[str, Any] = {
@@ -541,7 +563,7 @@ def _run_r1_true_counterfactual(
         }
         for h in (5, 20, 60):
             end_i = pos + h
-            if end_i <= len(a10_ret) and end_i <= len(tw_ret):
+            if end_i <= min(len(a10_ret), len(tw_ret)) and ret_idx[end_i - 1].year <= 2025:
                 r_a10 = (float(np.prod(1.0 + a10_ret[pos:end_i])) - 1.0) * 100.0
                 r_tw = (float(np.prod(1.0 + tw_ret[pos:end_i])) - 1.0) * 100.0
                 diff_pp = r_a10 - r_tw
@@ -549,13 +571,13 @@ def _run_r1_true_counterfactual(
                 row[f"a10_{h}d_pct"] = round(r_a10, 4)
                 row[f"twin_no_cut_{h}d_pct"] = round(r_tw, 4)
                 row[f"causal_diff_{h}d_pp"] = round(diff_pp, 4)
-                # Decompose purely on twin sign: negative twin => avoided loss, positive twin => missed rebound
-                row[f"avoided_loss_{h}d_pp"] = round(diff_pp, 4) if r_tw < 0 else 0.0
-                row[f"missed_rebound_{h}d_pp"] = round(diff_pp, 4) if r_tw >= 0 else 0.0
+                for field, value in _risk_components(r_tw, diff_pp).items():
+                    row[f"{field}_{h}d_pp"] = round(value, 4)
                 row[f"extra_fric_{h}d_bps"] = round(extra_bps, 2)
             else:
                 for col in (f"a10_{h}d_pct", f"twin_no_cut_{h}d_pct", f"causal_diff_{h}d_pp",
-                            f"avoided_loss_{h}d_pp", f"missed_rebound_{h}d_pp", f"extra_fric_{h}d_bps"):
+                            f"avoided_loss_{h}d_pp", f"missed_rebound_{h}d_pp", f"extra_fric_{h}d_bps",
+                            f"extra_loss_{h}d_pp", f"extra_gain_{h}d_pp"):
                     row[col] = None
 
         # First re-buy & full restoration dates on A10 actual equity weight trajectory
@@ -568,7 +590,7 @@ def _run_r1_true_counterfactual(
             for k in range(bi + 2, stop_b + 1):
                 cur_x = a10_eqw.get(k)
                 prv_x = a10_eqw.get(k - 1)
-                if cur_x is None or prv_x is None:
+                if cur_x is None or prv_x is None or cur_x[0] >= "2026":
                     continue
                 if not first_rebuy and cur_x[2] and cur_x[1] > prv_x[1] + 0.01:
                     first_rebuy = cur_x[0]
@@ -591,6 +613,10 @@ def _run_r1_true_counterfactual(
             mr = sub[f"missed_rebound_{h}d_pp"].dropna() if len(sub) else pd.Series(dtype=float)
             ef = sub[f"extra_fric_{h}d_bps"].dropna() if len(sub) else pd.Series(dtype=float)
             out[f"mean_causal_{h}d_pp"] = round(float(cd.mean()), 4) if len(cd) else None
+            out[f"complete_{h}d"] = len(cd)
+            for field in ("extra_loss", "extra_gain"):
+                col = f"{field}_{h}d_pp"
+                out[f"sum_{col}"] = round(float(sub[col].sum()), 4) if len(cd) else None
             out[f"sum_avoided_loss_{h}d_pp"] = round(float(al.sum()), 4) if len(al) else None
             out[f"sum_missed_rebound_{h}d_pp"] = round(float(mr.sum()), 4) if len(mr) else None
             out[f"win_rate_{h}d_pct"] = round(float((cd > 0).mean() * 100.0), 1) if len(cd) else None
@@ -607,9 +633,24 @@ def _run_r1_true_counterfactual(
         _grp_stats("NON_CRISIS_REDUCTIONS", df[df["actual_reduction"] & (~df["is_crisis"])]),
         _grp_stats("RECENT_2021_2025_ALL", df[df["in_2021_2025"]]),
         _grp_stats("RECENT_2021_2025_REDUCTIONS", df[df["in_2021_2025"] & df["actual_reduction"]]),
+        _grp_stats("RECENT_NON_CRISIS_REDUCTIONS", df[df.in_2021_2025 & df.actual_reduction & ~df.is_crisis]),
     ])
     ev_a10 = study.evaluate_simulation(res_a10, crisis_policy=DEFAULT_4Q_CRISIS_POLICY)
     return df, summary_df, {"a10_eval_cagr_pct": ev_a10["eval_2006_2025"]["cagr_252_pct"]}
+
+
+def _top_overlap(pair: pd.DataFrame, k: int) -> Tuple[float, float]:
+    """Expected overlap under independent tie breaks, plus excess over random selection."""
+    n = len(pair)
+    if not 0 < k < n:
+        return np.nan, np.nan
+    # Fractional membership makes boundary ties invariant to symbol order.
+    x = pair.to_numpy(dtype=float)
+    limit = np.partition(x, n - k, axis=0)[n - k]
+    above, tied = x > limit, x == limit
+    membership = above + tied * ((k - above.sum(axis=0)) / tied.sum(axis=0))
+    overlap = float(membership[:, 0] @ membership[:, 1]) / k * 100
+    return overlap, overlap - 100 * k / n
 
 
 def _compute_group_overlap(
@@ -620,13 +661,11 @@ def _compute_group_overlap(
 ) -> pd.DataFrame:
     """Computes pairwise top-5 and top-25% overlap across V5 §7.2 #4 duplicate strategy groups."""
     markets = pd.Series(panel.market_map)
-    acc: Dict[Tuple[str, str, str, str], List[Tuple[float, float, float]]] = {}
+    acc: Dict[Tuple[str, str, str, str], List[Tuple[float, ...]]] = {}
     for _, _, frame in score_frames(panel, bt, cache, signal_keys):
         for market, x in frame.groupby(markets.reindex(frame.index)):
             if market not in CORE_5 or len(x) < 5:
                 continue
-            top_q = max(2, int(round(len(x) * 0.25)))
-            top_5 = min(5, len(x))
             for gname, members in DUP_GROUPS.items():
                 avail = [m for m in members if m in x.columns and x[m].notna().sum() >= 5 and x[m].nunique() > 1]
                 for i in range(len(avail)):
@@ -635,25 +674,25 @@ def _compute_group_overlap(
                         pair = x[[s1, s2]].dropna()
                         if len(pair) < 5 or pair[s1].nunique() <= 1 or pair[s2].nunique() <= 1:
                             continue
-                        t5_1 = set(pair[s1].nlargest(top_5).index)
-                        t5_2 = set(pair[s2].nlargest(top_5).index)
-                        ov5 = len(t5_1 & t5_2) / max(1, min(len(t5_1), len(t5_2))) * 100.0
-                        tq_1 = set(pair[s1].nlargest(top_q).index)
-                        tq_2 = set(pair[s2].nlargest(top_q).index)
-                        ovq = len(tq_1 & tq_2) / max(1, min(len(tq_1), len(tq_2))) * 100.0
+                        ov5, excess5 = _top_overlap(pair, 5)
+                        ovq, excessq = _top_overlap(pair, max(2, int(round(len(pair) * 0.25))))
                         sp = float(pair[s1].rank().corr(pair[s2].rank()))
                         if np.isfinite(sp):
-                            acc.setdefault((gname, str(market), s1, s2), []).append((ov5, ovq, sp))
+                            acc.setdefault((gname, str(market), s1, s2), []).append((ov5, ovq, sp, excess5, excessq))
     rows: List[Dict[str, Any]] = []
     for (gname, mkt, s1, s2), vals in sorted(acc.items()):
         arr = np.asarray(vals, dtype=np.float64)
+        usable = np.isfinite(arr[:, 0])
         rows.append({
             "group": gname,
             "market": mkt,
             "strategy_a": s1,
             "strategy_b": s2,
             "n_dates": int(len(arr)),
-            "top5_overlap_pct": round(float(arr[:, 0].mean()), 2),
+            "top5_dates": int(usable.sum()),
+            "top5_overlap_pct": round(float(arr[usable, 0].mean()), 2) if usable.any() else None,
+            "top5_excess_pp": round(float(arr[usable, 3].mean()), 2) if usable.any() else None,
+            "top25pct_excess_pp": round(float(arr[:, 4].mean()), 2),
             "top25pct_overlap_pct": round(float(arr[:, 1].mean()), 2),
             "mean_spearman": round(float(arr[:, 2].mean()), 4),
         })
@@ -670,16 +709,27 @@ def _build_signal_contract_sample(
     calendar: pd.DatetimeIndex,
 ) -> pd.DataFrame:
     """Emits the exact 16-column V5 §7.2 #1 signal contract sample WITHOUT fabricated timestamps."""
-    prov = {r["strategy_key"]: r["stock_bt_implementation_type"] for r in build_strategy_provenance_table()}
+    catalog = build_strategy_provenance_table()
+    prov = {r["strategy_key"]: r["stock_bt_implementation_type"] for r in catalog}
+    proxies = {s for s, source in prov.items() if source == "BACKTEST_PRICE_VOL_PROXY"}
+    horizons = {r["strategy_key"]: {"fast": 5, "medium": 10, "slow": 20}[r["tier"]] for r in catalog}
     b_map = breadth.set_index(["date", "market"]).to_dict("index")
     recent_keys = sorted(signal_keys)[-8:]  # latest 8 decision dates in 2025
-    target_strats = list(SINGLE_STRAT_ORDER) + ["fcf_velocity", "sue_sur_decay", "arm_factor", "earnings_tone_drift"]
+    target_strats = list(prov)
     scale_maps = {s: single_strategy_local_adjustments(breadth, s, factor=0.8, confirm_bars=1) for s in SINGLE_STRAT_ORDER}
+    # Reuse the scoring path. Each adjusted column describes its own independent trial.
+    traces: Dict[str, Dict] = {s: {} for s in (*SINGLE_STRAT_ORDER, "R3")}
+    for name, trace in traces.items():
+        resolver = audit._SelectiveLazyAlphaResolver(
+            panel, bt, cache, schedule, extra_drop_fn=lambda dt, reg: proxies,
+            local_scales=scale_maps.get(name), score_weight_audit=trace,
+        )
+        for day, regime in recent_keys:
+            resolver.get(pd.Timestamp(day), regime)
     rows: List[Dict[str, Any]] = []
     for day, regime, frame in score_frames(panel, bt, cache, recent_keys):
         dt = pd.Timestamp(day)
         pos = int(calendar.get_loc(dt))
-        label_end = calendar[pos + 10].strftime("%Y-%m-%d") if pos + 10 < len(calendar) else ""
         drops = schedule.get(dt.year, set())
         for mkt in CORE_5:
             syms_m = [s for s in frame.index if panel.market_map.get(s) == mkt]
@@ -692,23 +742,34 @@ def _build_signal_contract_sample(
             for sk in target_strats:
                 raw_v = frame.at[sym, sk] if sk in frame.columns else np.nan
                 raw_ok = bool(pd.notna(raw_v) and np.isfinite(float(raw_v)))
-                w_before = 0.0 if sk in drops else 1.0
-                if sk in drops:
-                    w_after = 0.0
-                    reason = "EXCLUDED_WF_SCHEDULE|UNVERIFIED_AVAILABLE_AT_AND_FIRST_FILL"
+                h = horizons[sk]
+                label_end = ""
+                if pos + h < len(calendar):
+                    exit_day = calendar[pos + h]
+                    exit_price = panel.price_tensor[sym]["close"].get(exit_day, np.nan)
+                    if pd.notna(exit_price) and np.isfinite(exit_price) and exit_price > 0:
+                        label_end = str(exit_day.date())
+                trial = sk if sk in scale_maps else "R3"
+                pair = traces[trial].get((day, str(regime).upper()))
+                if pair is None:
+                    raise ValueError(f"Missing score weight trace for {day} {trial}")
+                w_before, w_after = (float(x.at[sym, sk]) if sk in x else 0.0 for x in pair)
+                if sk in proxies:
+                    reason = "R3_PROXY_EXCLUDED"
+                elif sk in drops:
+                    reason = "EXCLUDED_WF_SCHEDULE"
+                elif w_before == 0:
+                    reason = "NO_WEIGHT"
                 elif sk in scale_maps and (day, mkt) in scale_maps[sk]:
-                    w_after = float(scale_maps[sk][(day, mkt)][sk])
-                    reason = "LOCAL_DISCOUNT_0.8|UNVERIFIED_AVAILABLE_AT_AND_FIRST_FILL"
+                    reason = "LOCAL_DISCOUNT_0.8"
                 else:
-                    w_after = w_before
-                    reason = "NO_DISCOUNT|UNVERIFIED_AVAILABLE_AT_AND_FIRST_FILL"
+                    reason = "NO_DISCOUNT"
+                reason += f"|TRIAL_{trial}|UNVERIFIED_AVAILABLE_AT_AND_FIRST_FILL|LABEL_END_DIAG_{h}D"
                 if not raw_ok:
                     reason = f"RAW_SCORE_MISSING|{reason}"
-                else:
-                    reason = f"{reason}|LABEL_END_DIAG_10D"
                 rows.append({
                     "strategy_key": sk,
-                    "model_version": "BACKTEST_V5_FOLLOWTHROUGH",
+                    "model_version": "R3_SINGLE_SCORE_WEIGHT_V6",
                     "source_kind": prov.get(sk, "UNKNOWN"),
                     "market": mkt,
                     "symbol": sym,
@@ -729,18 +790,25 @@ def _build_signal_contract_sample(
 
 
 def _count_state_switches(breadth: pd.DataFrame, strategy_key: str, confirm_bars: int) -> Tuple[int, int]:
-    """Counts (n_discounted_obs, n_state_switches) for a single-strategy local rule (2006-2025)."""
+    """Count discounted distinct sessions and state changes, not calendar duplicates or missing days."""
     b_eval = breadth[breadth["date"].str[:4].astype(int).between(2006, 2025)]
     sc = single_strategy_local_adjustments(b_eval, strategy_key, factor=0.8, confirm_bars=confirm_bars)
-    switches = 0
+    switches = discounted = 0
     for mkt, grp in b_eval.sort_values("date").groupby("market"):
         prev_on = False
+        last = None
         for r in grp.itertuples():
+            if (r.local_trend not in {"BULL", "BEAR", "SIDEWAYS"} or pd.isna(r.n_symbols)
+                    or r.n_symbols < 5 or pd.isna(r.local_asof) or last == r.local_asof
+                    or pd.Timestamp(r.date) - pd.Timestamp(r.local_asof) > pd.Timedelta(days=7)):
+                continue
+            last = r.local_asof
             cur_on = (r.date, mkt) in sc
+            discounted += int(cur_on)
             if cur_on != prev_on:
                 switches += 1
                 prev_on = cur_on
-    return len(sc), switches
+    return discounted, switches
 
 
 def main() -> None:
@@ -1083,10 +1151,11 @@ def main() -> None:
             for cb in (1, 2):
                 scales = single_strategy_local_adjustments(breadth, sk, factor=0.8, confirm_bars=cb)
                 n_disc, n_sw = _count_state_switches(breadth, sk, cb)
+                trace: Dict = {}
                 resolver_sk = audit._SelectiveLazyAlphaResolver(
                     panel_76, bt_stock_76, factor_cache_76, schedule,
                     extra_drop_fn=lambda dt, reg: drop_proxies,
-                    local_scales=scales,
+                    local_scales=scales, score_weight_audit=trace,
                 )
                 for case, cost, lag in scenarios:
                     rx, tx = run_unified_experiment(
@@ -1103,12 +1172,24 @@ def main() -> None:
                     w36_r, w36_r_end = audit._worst_36m_excess_pp(rx.daily_returns, r3_rets[case])
                     ci_r = _circular_block_bootstrap_ci(rx.daily_returns, r3_rets[case]) if case == "base" else {}
                     ci_a = _circular_block_bootstrap_ci(rx.daily_returns, base_rets[case]) if case == "base" else {}
+                    decision_keys = {(e["signal_date"], str(e["regime"]).upper()) for e in rx.rebalance_records
+                                     if not e["is_crisis"] and "2006" <= e["signal_date"] < "2026"}
+                    affected = set()
+                    for key in decision_keys:
+                        if key in trace:
+                            before, after = trace[key]
+                            if sk in before:
+                                affected.update((key[0], panel_76.market_map[sym])
+                                                for sym in before.index[before[sk] - after[sk] > 1e-12])
                     single_rows.append({
                         "strategy_key": sk,
                         "rule_basis": SINGLE_STRATEGY_LOCAL_RULES[sk]["basis"],
                         "confirm_bars": cb,
                         "n_discounted_obs": n_disc,
                         "n_state_switches": n_sw,
+                        "n_signal_dates": len(decision_keys),
+                        "n_effective_discount_dates": len({d for d, m in affected}),
+                        "n_effective_discount_market_dates": len(affected),
                         "case": case,
                         "cagr_pct": round(st["cagr_252_pct_raw"], 4),
                         "sharpe": round(st["sharpe_raw"], 4),

@@ -402,8 +402,11 @@ def replay_saved_targets_60d(
     for day_idx, dt in enumerate(dates_window):
         d_str = dt.strftime("%Y-%m-%d")
         as_of_str = f"{d_str} 15:30:00"
-        prices = price_lookup.get(d_str, {})
-        fx_map = fx_lookup.get(d_str, {})
+        # Invalid observations behave like missing quotes throughout valuation and execution.
+        prices = {k: v for k, v in price_lookup.get(d_str, {}).items()
+                  if v is not None and math.isfinite(float(v)) and float(v) > 0}
+        fx_map = {k: v for k, v in fx_lookup.get(d_str, {}).items()
+                  if v is not None and math.isfinite(float(v)) and float(v) > 0}
         adv_today = adv_lookup.get(d_str, {}) if adv_lookup is not None else {}
         mtm_pre = broker.mark_to_market(prices, fx_map, as_of=as_of_str, currency_map=ccy_map)
         broker_nav = float(mtm_pre["nav_krw"])
@@ -528,14 +531,12 @@ def replay_saved_targets_60d(
                         pre_dropped[sym] = info
                     continue
                 if px is None or not math.isfinite(float(px)) or float(px) <= 0.0:
-                    if tgt_w > 0.0:
-                        pre_dropped[sym] = explain_target_drop_reason(sym, tgt_w, broker_nav, spec, None, fx_val, legacy_mode=legacy_fx_mode)
+                    pre_dropped[sym] = {"stage": "PRICE_CHECK", "reason": "MISSING_PRICE"}
                     continue
                 if ccy_s != "KRW" and (fx_val is None or not math.isfinite(fx_val) or fx_val <= 0.0) and not legacy_fx_mode:
-                    if tgt_w > 0.0 or sym in snap_pre["holdings"]:
-                        pre_dropped[sym] = explain_target_drop_reason(sym, tgt_w, broker_nav, spec, float(px), None, legacy_mode=False)
+                    pre_dropped[sym] = {"stage": "FX_TRANSLATION", "reason": f"MISSING_FX_RATE({ccy_s}->KRW)"}
                     continue
-                adv_val_s = float(adv_today.get(sym, 0.0)) if adv_lookup is not None else 1e12
+                adv_val_s = float(adv_today.get(sym) or 0.0) if adv_lookup is not None else 1e12
                 if not math.isfinite(adv_val_s) or adv_val_s <= 0.0:
                     pre_dropped[sym] = {"stage": "LIQUIDITY", "reason": "MISSING_ADV"}
                     continue
@@ -557,6 +558,7 @@ def replay_saved_targets_60d(
                 mapped_targets,
                 total_capital=max(1.0, broker_nav),
                 current_holdings=snap_pre["holdings"],
+                non_tradable_symbols=set(pre_dropped),
                 available_cash=max(0.0, broker.cash_krw),
                 use_leland_buffer=False,
                 as_of=as_of_str,
@@ -580,6 +582,8 @@ def replay_saved_targets_60d(
             for p in plans:
                 oid = p["order_id"]
                 sym = p["symbol"]
+                if sym in pre_dropped:
+                    raise ValueError(f"Blocked symbol in execution plan: {d_str} {sym}")
                 act = str(p["action"]).upper()
                 side = "BUY" if act.startswith("BUY") else "SELL"
                 qty = int(p.get("quantity", 0) or 0)
@@ -633,7 +637,12 @@ def replay_saved_targets_60d(
                 ccy_s = spec.quote_currency if spec is not None else ccy_map.get(sym, "USD")
                 px_eod = prices.get(sym)
                 fx_eod = 1.0 if ccy_s == "KRW" else (float(fx_map.get("USD", 1350.0)) if legacy_fx_mode else fx_map.get(sym))
-                held_krw_after = held_q_after * float(px_eod or 0.0) * float(fx_eod or 0.0)
+                # Stale marks may value a holding, never authorize a trade.
+                mark_px = broker.last_valid_price.get(sym, (0.0, ""))[0]
+                mark_fx = broker.last_valid_fx.get(sym, (0.0, ""))[0]
+                fresh_px = px_eod is not None and math.isfinite(float(px_eod)) and px_eod > 0
+                fresh_fx = fx_eod is not None and math.isfinite(float(fx_eod)) and fx_eod > 0
+                held_krw_after = held_q_after * float(px_eod if fresh_px else mark_px) * float(fx_eod if fresh_fx else mark_fx)
                 if sym in pre_dropped:
                     stage = pre_dropped[sym]["stage"]
                     reason = pre_dropped[sym]["reason"]
@@ -658,6 +667,7 @@ def replay_saved_targets_60d(
                     "mapped_krw": round(map_krw, 2),
                     "filled_delta_qty": int(filled_by_sym[sym][0]) if sym in filled_by_sym else 0,
                     "eod_qty": held_q_after,
+                    "stale_valuation": bool(held_q_after and not (fresh_px and fresh_fx)),
                     "eod_krw": round(held_krw_after, 2),
                     "signed_diff_krw": round(held_krw_after - sig_krw, 2),
                     "price_used": round(float(px_eod), 4) if px_eod is not None else None,

@@ -272,19 +272,91 @@ def run_portfolio_and_oms_stage(
             else oms_engine.get_current_holdings_from_db()
         )
 
-        # Phase 101 (F478): Rebalance Liquidation Guarantee
-        # Explicitly merge existing holdings dropped below top 30 (rank > 30) into top_picks_dicts
-        # with target weight 0.0 and action 'SELL' to guarantee liquidation order generation.
+        def _is_valid_pos_num(_val: Any) -> bool:
+            try:
+                _fv = float(_val)
+                return np.isfinite(_fv) and _fv > 0.0
+            except (TypeError, ValueError):
+                return False
+
+        _eff_usdkrw = float(usdkrw_report if 'usdkrw_report' in locals() and usdkrw_report else 1350.0)
+        _non_tradable_syms: set[str] = set()
+        _infer_dict = infer_data_dict if ('infer_data_dict' in locals() and isinstance(infer_data_dict, dict)) else {}
+
+        def _is_halted_or_missing_fx(_sym_str: str, _meta: Optional[Dict[str, Any]]) -> Optional[str]:
+            if _meta:
+                if _meta.get("tradable") is False or _meta.get("is_halted") is True or _meta.get("halted") is True:
+                    return "EXPLICIT_HALT_FLAG"
+                _m_ccy = str(_meta.get("currency") or "").upper()
+                if _m_ccy and _m_ccy not in ("KRW", "USD") and not _is_valid_pos_num(_meta.get("fx_rate")):
+                    return f"MISSING_FX({_m_ccy})"
+                if _m_ccy == "USD" and not _is_valid_pos_num(_meta.get("fx_rate")) and not _is_valid_pos_num(_eff_usdkrw):
+                    return "MISSING_USDKRW"
+            _sdf = _infer_dict.get(_sym_str)
+            if isinstance(_sdf, pd.DataFrame) and not _sdf.empty:
+                for _flag_col in ("tradable", "is_tradable"):
+                    if _flag_col in _sdf.columns:
+                        try:
+                            if _sdf[_flag_col].iloc[-1] is False or str(_sdf[_flag_col].iloc[-1]).lower() == "false":
+                                return "INFER_BAR_NOT_TRADABLE"
+                        except Exception:
+                            pass
+                for _h_col in ("halted", "is_halted"):
+                    if _h_col in _sdf.columns:
+                        try:
+                            if bool(_sdf[_h_col].iloc[-1]):
+                                return "INFER_BAR_HALTED"
+                        except Exception:
+                            pass
+            return None
+
+        # Pre-check top_picks_dicts for unpriced / halted / missing-FX entries
+        for _pick in top_picks_dicts:
+            if not isinstance(_pick, dict):
+                continue
+            _psym = str(_pick.get("symbol") or "").strip()
+            if not _psym:
+                continue
+            if _pick.get("fx_rate") is None:
+                _pccy = str(_pick.get("currency") or "").upper()
+                if _pccy == "KRW":
+                    _pick["fx_rate"] = 1.0
+                elif _pccy == "USD" and _is_valid_pos_num(_eff_usdkrw):
+                    _pick["fx_rate"] = _eff_usdkrw
+            _block_r = _is_halted_or_missing_fx(_psym, _pick)
+            if _block_r is not None:
+                _non_tradable_syms.add(_psym)
+                logger.warning(f"[OMS ENGINE] Marking {_psym} non-tradable ({_block_r}); keeping any existing holding in risk accounting.")
+            elif not _is_valid_pos_num(_pick.get("close_price")):
+                _non_tradable_syms.add(_psym)
+                logger.warning(f"[OMS ENGINE] Marking {_psym} non-tradable (MISSING_OR_INVALID_PRICE).")
+
+        # Phase 101 (F478): Rebalance Liquidation Guarantee (skipping non-tradable holdings!)
+        # Explicitly merge existing tradable holdings dropped below top 30 (rank > 30) into top_picks_dicts
+        # with target weight 0.0 and action 'SELL'. Non-tradable holdings stay in risk accounting without forced sale.
         top_symbols = {p.get('symbol') for p in top_picks_dicts if isinstance(p, dict)}
         if curr_holdings:
             for h_sym in curr_holdings.keys():
+                _h_str = str(h_sym)
                 if h_sym not in top_symbols:
-                    weight_dict[h_sym] = 0.0
                     h_row = ensemble_df_merged[ensemble_df_merged['symbol'] == h_sym] if ('ensemble_df_merged' in locals() and not ensemble_df_merged.empty) else pd.DataFrame()
-                    if not h_row.empty:
-                        h_dict = h_row.iloc[0].to_dict()
+                    h_dict = h_row.iloc[0].to_dict() if not h_row.empty else {}
+                    _h_px = h_dict.get("close_price") if h_dict else None
+                    if not _is_valid_pos_num(_h_px):
+                        _h_px = _last_close_map.get(_h_str, h_dict.get("close") if h_dict else None)
+                    _h_block = _is_halted_or_missing_fx(_h_str, h_dict)
+                    if _h_str in _non_tradable_syms or _h_block is not None or not _is_valid_pos_num(_h_px):
+                        _non_tradable_syms.add(_h_str)
+                        logger.warning(
+                            f"[OMS ENGINE] Holding {_h_str} kept in risk accounting without forced liquidation "
+                            f"(reason={_h_block or 'MISSING_OR_INVALID_PRICE'})."
+                        )
+                        continue
+                    weight_dict[h_sym] = 0.0
+                    if h_dict:
                         h_dict['portfolio_weight'] = 0.0
                         h_dict['action'] = "SELL"
+                        h_dict['close_price'] = float(_h_px)
                         if _ens_ret_unit and 'expected_return_unit' not in h_dict:
                             h_dict['expected_return_unit'] = _ens_ret_unit
                         top_picks_dicts.append(h_dict)
@@ -293,7 +365,7 @@ def run_portfolio_and_oms_stage(
                             "symbol": h_sym,
                             "portfolio_weight": 0.0,
                             "action": "SELL",
-                            "close_price": _last_close_map.get(str(h_sym)),
+                            "close_price": float(_h_px),
                             "reason": "REBALANCE_LIQUIDATION_DROPPED_TOP30"
                         })
                     top_symbols.add(h_sym)
@@ -301,7 +373,6 @@ def run_portfolio_and_oms_stage(
         # UnifiedPortfolioAllocator already performed Leland dynamic buffer bands and regime/crisis scaling.
         # If unified allocator succeeded, disable redundant double-buffering and redundant OMS crisis multiplication.
         _applied_leland_in_alloc = ('unified_alloc_df' in locals() and not unified_alloc_df.empty)
-        _eff_usdkrw = float(usdkrw_report if 'usdkrw_report' in locals() and usdkrw_report else 1350.0)
         _eff_account_id = getattr(cfg, "account_id", None) or getattr(oms_engine, "account_id", "DEFAULT_ACCOUNT")
         _eff_avail_cash = None
         if holdings_snapshot is not None and holdings_snapshot.get("ok", False) and holdings_snapshot.get("available_cash") is not None:
@@ -316,7 +387,7 @@ def run_portfolio_and_oms_stage(
                 _pccy = str(_pick.get("currency") or "").upper()
                 if _pccy == "KRW":
                     _pick["fx_rate"] = 1.0
-                elif _pccy == "USD":
+                elif _pccy == "USD" and _is_valid_pos_num(_eff_usdkrw):
                     _pick["fx_rate"] = _eff_usdkrw
         order_plans = oms_engine.generate_order_plan(
             top_picks_dicts, weight_dict,
@@ -333,25 +404,30 @@ def run_portfolio_and_oms_stage(
             crisis_already_applied=_applied_leland_in_alloc,
             exposure_scaled=_applied_leland_in_alloc,
             buffer_applied=_applied_leland_in_alloc,
+            non_tradable_symbols=_non_tradable_syms or None,
         )
-        logger.info(f"[OMS ENGINE] Generated & saved {len(order_plans)} order execution plans to trade_logs.db (crisis_level={_crisis_lvl_str}, current_holdings={len(curr_holdings)})")
+        logger.info(f"[OMS ENGINE] Generated & saved {len(order_plans)} order execution plans to trade_logs.db (crisis_level={_crisis_lvl_str}, current_holdings={len(curr_holdings)}, non_tradable={len(_non_tradable_syms)})")
 
         # ── Trailing Stop & 3-Tier Profit Taking Plans ──
         try:
             detailed_holdings = oms_engine.get_current_holdings_details_from_db() if hasattr(oms_engine, "get_current_holdings_details_from_db") else {}
             if detailed_holdings:
+                tradable_detailed = {}
                 for _h_sym, _h_info in detailed_holdings.items():
+                    if str(_h_sym) in _non_tradable_syms:
+                        continue
                     _h_px = _last_close_map.get(str(_h_sym))
                     if _h_px and _h_px > 0:
                         _h_info['current_price'] = _h_px
+                    tradable_detailed[_h_sym] = _h_info
                 trailing_stop_plans = oms_engine.calculate_trailing_stop_plan(
-                    current_holdings=detailed_holdings,
+                    current_holdings=tradable_detailed,
                     prices_dict=infer_data_dict if 'infer_data_dict' in locals() else None,
                     regime=current_2d_regime if 'current_2d_regime' in locals() else "BULL_LOW_VOL",
                     enable_3tier_tp=True
-                )
+                ) if tradable_detailed else []
                 if trailing_stop_plans:
-                    logger.info(f"[OMS ENGINE] Evaluated {len(detailed_holdings)} holdings: Generated {len(trailing_stop_plans)} trailing stop / 3-Tier profit taking plans")
+                    logger.info(f"[OMS ENGINE] Evaluated {len(tradable_detailed)} tradable holdings: Generated {len(trailing_stop_plans)} trailing stop / 3-Tier profit taking plans")
         except Exception as _ts_e:
             logger.debug(f"[OMS ENGINE] Trailing stop calculation skipped: {_ts_e}")
     except Exception as _oms_e:

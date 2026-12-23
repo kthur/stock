@@ -38,6 +38,7 @@ def patch_backtester_alpha_with_cache(
     tilts: Optional[Dict[Tuple[int, str, str], Dict[str, float]]] = None,
     local_scales: Optional[Dict[Tuple[str, str], Dict[str, float]]] = None,
     weight_audit: Optional[Dict[Tuple[str, str], Set[str]]] = None,
+    score_weight_audit: Optional[Dict[Tuple[str, str], Tuple[pd.DataFrame, pd.DataFrame]]] = None,
 ) -> None:
     """Wrap compute_alpha_scores with optional drop_strategies ablation and shared factor_cache."""
     drop_set = set(drop_strategies or ())
@@ -259,6 +260,9 @@ def patch_backtester_alpha_with_cache(
         S_mat = 0.75 * S_norm + 0.25 * S_ortho
         cov_vec = valid_mask.astype(np.float64) @ w_vec
         num_vec = (S_mat * valid_mask) @ w_vec
+        if score_weight_audit is not None:
+            before = valid_mask * w_vec
+            after = before.copy()
         # Research-only adjustment, after exclusions. A zero weight stays zero.
         if (tilts or local_scales) and not probs_in and "CRISIS" not in reg_upper:
             markets = df_factors["symbol"].map(p.market_map)
@@ -273,8 +277,18 @@ def patch_backtester_alpha_with_cache(
                 weights = w_vec * mult
                 weights /= weights.sum()
                 rows = markets.eq(market).to_numpy()
+                if score_weight_audit is not None:
+                    after[rows] = valid_mask[rows] * weights
                 cov_vec[rows] = valid_mask[rows] @ weights
                 num_vec[rows] = (S_mat[rows] * valid_mask[rows]) @ weights
+        if score_weight_audit is not None:
+            # Coefficients in the raw score, after missingness, before coverage shrinkage.
+            def normalized(values):
+                total = values.sum(axis=1, keepdims=True)
+                data = np.divide(values, total, out=np.zeros_like(values), where=total > 1e-8)
+                return pd.DataFrame(data, index=df_factors["symbol"], columns=strat_names)
+
+            score_weight_audit[(cur_date.strftime("%Y-%m-%d"), reg_upper)] = (normalized(before), normalized(after))
         raw_alpha_vec = np.where(cov_vec > 1e-8, num_vec / np.maximum(cov_vec, 1e-8), 0.50)
         cs_mean = float(np.mean(raw_alpha_vec)) if len(raw_alpha_vec) > 0 else 0.50
 
