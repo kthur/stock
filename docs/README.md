@@ -29,6 +29,10 @@
 | [PORTFOLIO_RETURN_IMPROVEMENT_V4.md](./PORTFOLIO_RETURN_IMPROVEMENT_V4.md) | v3 재점검과 보완 결과, 44개 전략별 국면·시장 적응 계획, 개별 제외 실험, 주문 재생과 승격 기준 |
 | [PORTFOLIO_RETURN_IMPROVEMENT_V4_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V4_RESULTS.md) | V4 순차 수정·R1~R5·E1~E7·W6(SECTOR ETF 정책 수정) 검증 결과 보고서 |
 | [strategy_regime_v4.csv](./reports/strategy_regime_v4.csv) | 5개 시장 × 44개 전략 × 7개 국면의 10거래일 순위 상관과 유효 신호일 수 |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V5.md](./PORTFOLIO_RETURN_IMPROVEMENT_V5.md) | v4 검증 오류 정정, 현지 시장에 따른 44개 전략별 수정안, 주문 재생과 장기 순수익률 평가 |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V5_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V5_RESULTS.md) | V5 후속 P0(제외41종·91종 확장·W6 `order_id` 수정)·P1(R1 인과 복제·개별 6종·중복도)·P2(27셀 격자) 결과 보고서 |
+| [strategy_local_v5.csv](./reports/strategy_local_v5.csv) | C 종목 선정일의 5개 시장·44개 전략·5/10/20일별 현지 국면 순위 상관과 표본 수 |
+| [strategy_scenarios_v5.csv](./reports/strategy_scenarios_v5.csv) | 기본·비용·체결 지연·동시 조건 24개 경로의 A00 및 R3 대비 비교 |
 
 ---
 

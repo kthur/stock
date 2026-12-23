@@ -306,11 +306,11 @@ def reconcile_oms_vs_broker(
     }
 
 
-def _cancel_all_open_orders(oms: ExecutionOMSEngine, account_id: str, reason: str) -> int:
+def _cancel_all_open_orders_ids(oms: ExecutionOMSEngine, account_id: str, reason: str) -> List[str]:
     conn = oms._get_conn()
     try:
         p_ids = [
-            r[0]
+            str(r[0])
             for r in conn.execute(
                 "SELECT order_id FROM order_plans WHERE status IN ('PENDING','PARTIALLY_FILLED') AND account_id = ?",
                 (account_id,),
@@ -321,7 +321,11 @@ def _cancel_all_open_orders(oms: ExecutionOMSEngine, account_id: str, reason: st
             conn.close()
     for pid in p_ids:
         oms.cancel_order(pid, reason=reason, account_id=account_id)
-    return len(p_ids)
+    return p_ids
+
+
+def _cancel_all_open_orders(oms: ExecutionOMSEngine, account_id: str, reason: str) -> int:
+    return len(_cancel_all_open_orders_ids(oms, account_id, reason))
 
 
 def replay_saved_targets_60d(
@@ -464,12 +468,14 @@ def replay_saved_targets_60d(
                     total_fills += 1
                     day11_partial_filled_qty = q_fill
                     day11_partial_cancelled_qty = q_tot - q_fill
-            day11_cancelled_pending = _cancel_all_open_orders(oms, account_id, "DAY11_FAULT_HALT_ROLLBACK")
+            cancelled_ids = _cancel_all_open_orders_ids(oms, account_id, "DAY11_FAULT_HALT_ROLLBACK")
+            day11_cancelled_pending = len(cancelled_ids)
             halted_to_baseline = True
             halt_reason = "DAY11_INJECTED_FAULT"
             halt_date = d_str
             gate_events.append({
                 "date": d_str, "event": "FAULT_HALT_ROLLBACK", "reason": halt_reason,
+                "account_id": account_id, "order_id": ",".join(cancelled_ids),
                 "cancelled_orders": day11_cancelled_pending, "partial_filled_qty": day11_partial_filled_qty,
             })
             # Re-sync NAV after partial fill before continuing
@@ -480,9 +486,12 @@ def replay_saved_targets_60d(
         if (mode == "operational" and halted_to_baseline and not frozen_all_orders
                 and fallback_halted_on and d_str > fallback_halted_on):
             frozen_all_orders = True
-            cancelled = _cancel_all_open_orders(oms, account_id, "BASELINE_UNAVAILABLE")
-            gate_events.append({"date": d_str, "event": "BASELINE_UNAVAILABLE", "reason": fallback_halted_on,
-                                "cancelled_orders": cancelled, "partial_filled_qty": 0})
+            cancelled_ids = _cancel_all_open_orders_ids(oms, account_id, "BASELINE_UNAVAILABLE")
+            gate_events.append({
+                "date": d_str, "event": "BASELINE_UNAVAILABLE", "reason": fallback_halted_on,
+                "account_id": account_id, "order_id": ",".join(cancelled_ids),
+                "cancelled_orders": len(cancelled_ids), "partial_filled_qty": 0,
+            })
         src_targets = (
             fallback_targets_by_date
             if (halted_to_baseline and fallback_targets_by_date is not None and mode == "operational")
@@ -559,6 +568,13 @@ def replay_saved_targets_60d(
                 skip_reasons_out=skip_reasons,
             )
             skip_by_sym = {r["symbol"]: r for r in skip_reasons}
+            order_id_by_sym: Dict[str, str] = {
+                str(r["symbol"]): str(r["order_id"]) for r in skip_reasons if r.get("order_id")
+            }
+            for p_o in plans:
+                if p_o.get("order_id"):
+                    order_id_by_sym[str(p_o["symbol"])] = str(p_o["order_id"])
+            fill_id_by_sym: Dict[str, str] = {}
             filled_by_sym: Dict[str, Tuple[int, float, float]] = {}
 
             for p in plans:
@@ -603,6 +619,7 @@ def replay_saved_targets_60d(
                     fx_rate=fx_s, fee_krw=fee_krw, tax_krw=tax_krw,
                 )
                 filled_by_sym[sym] = (qty if side == "BUY" else -qty, px, fx_s)
+                fill_id_by_sym[sym] = fid
                 total_fills += 1
 
             # Record full target -> mapped -> order -> fill -> EOD waterfall (cause-accounted!)
@@ -631,6 +648,8 @@ def replay_saved_targets_60d(
                     reason = "ZERO_DELTA"
                 waterfall_rows.append({
                     "date": d_str,
+                    "order_id": order_id_by_sym.get(sym, ""),
+                    "fill_id": fill_id_by_sym.get(sym, ""),
                     "symbol": sym,
                     "currency": ccy_s,
                     "signal_weight": round(sig_w, 6),
@@ -670,24 +689,36 @@ def replay_saved_targets_60d(
 
         # Operational alert/halt enforcement (§4.6)
         if not rec.get("ok", False) or q_mis > 0 or not math.isfinite(u_diff) or u_diff > 1.0:
-            gate_events.append({"date": d_str, "event": "RECONCILIATION_FAIL_FREEZE", "reason": f"diff={u_diff:.4f},qty_mis={q_mis}", "cancelled_orders": 0, "partial_filled_qty": 0})
+            c_ids_rec: List[str] = []
             if not frozen_all_orders and mode == "operational":
-                _cancel_all_open_orders(oms, account_id, "RECONCILIATION_FAILURE_FREEZE")
+                c_ids_rec = _cancel_all_open_orders_ids(oms, account_id, "RECONCILIATION_FAILURE_FREEZE")
                 frozen_all_orders = True
                 halt_reason = f"RECONCILIATION_FAILURE(diff={u_diff:.4f})"
                 halt_date = d_str
+            gate_events.append({
+                "date": d_str, "event": "RECONCILIATION_FAIL_FREEZE",
+                "reason": f"diff={u_diff:.4f},qty_mis={q_mis}",
+                "account_id": account_id, "order_id": ",".join(c_ids_rec),
+                "cancelled_orders": len(c_ids_rec), "partial_filled_qty": 0,
+            })
         if len(l1_history) >= 5 and roll5_l1 > l1_breach_threshold:
             l1_breach_days += 1
             if first_l1_breach_date is None:
                 first_l1_breach_date = d_str
-            gate_events.append({"date": d_str, "event": "L1_TE_BREACH", "reason": f"roll5_l1={roll5_l1:.4f}>{l1_breach_threshold:.2f}", "cancelled_orders": 0, "partial_filled_qty": 0})
+            c_ids_l1: List[str] = []
             if not halted_to_baseline and not frozen_all_orders and mode == "operational":
-                gate_events[-1]["cancelled_orders"] = _cancel_all_open_orders(oms, account_id, "ROLL5_L1_BREACH_HALT")
+                c_ids_l1 = _cancel_all_open_orders_ids(oms, account_id, "ROLL5_L1_BREACH_HALT")
                 halted_to_baseline = True
                 if not fallback_targets_by_date or fallback_targets_by_date is saved_targets_by_date:
                     frozen_all_orders = True
                 halt_reason = f"ROLL5_L1_BREACH({roll5_l1:.4f})"
                 halt_date = d_str
+            gate_events.append({
+                "date": d_str, "event": "L1_TE_BREACH",
+                "reason": f"roll5_l1={roll5_l1:.4f}>{l1_breach_threshold:.2f}",
+                "account_id": account_id, "order_id": ",".join(c_ids_l1),
+                "cancelled_orders": len(c_ids_l1), "partial_filled_qty": 0,
+            })
 
         daily_rows.append({
             "date": d_str,

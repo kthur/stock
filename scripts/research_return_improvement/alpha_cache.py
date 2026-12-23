@@ -18,16 +18,31 @@ from src.backtest.historical_stock_universe_backtester import (
 )
 
 
+def factor_cache_key(date: pd.Timestamp, target_horizon, horizon_weights) -> str:
+    if target_horizon is not None:
+        signature = f"H{target_horizon}"
+    elif horizon_weights:
+        signature = "W" + "_".join(
+            f"{k}:{round(float(v), 6)}" for k, v in sorted(horizon_weights.items(), key=lambda kv: str(kv[0]))
+        )
+    else:
+        signature = "NONE"
+    return f"{date.strftime('%Y-%m-%d')}_{signature}"
+
+
 def patch_backtester_alpha_with_cache(
     bt: HistoricalStockUniverseBacktester,
     factor_cache: Dict[str, pd.DataFrame],
     drop_strategies: Optional[Set[str]] = None,
     *,
     tilts: Optional[Dict[Tuple[int, str, str], Dict[str, float]]] = None,
+    local_scales: Optional[Dict[Tuple[str, str], Dict[str, float]]] = None,
     weight_audit: Optional[Dict[Tuple[str, str], Set[str]]] = None,
 ) -> None:
     """Wrap compute_alpha_scores with optional drop_strategies ablation and shared factor_cache."""
     drop_set = set(drop_strategies or ())
+    if tilts is not None and local_scales is not None:
+        raise ValueError("Choose annual IC or local market adjustments for a single experiment")
 
     def custom_compute_alpha(
         date: Any,
@@ -58,15 +73,7 @@ def patch_backtester_alpha_with_cache(
                 bt.REGIME_HORIZON_WEIGHTS.get(_dom_r_key, bt.REGIME_HORIZON_WEIGHTS["SIDEWAYS_LOW_VOL"])
             )
 
-        if target_horizon is not None:
-            hw_sig = f"H{target_horizon}"
-        elif eff_horizon_weights:
-            hw_sig = "W" + "_".join(
-                f"{k}:{round(float(v), 6)}" for k, v in sorted(eff_horizon_weights.items(), key=lambda kv: str(kv[0]))
-            )
-        else:
-            hw_sig = "NONE"
-        c_key = f"{cur_date.strftime('%Y-%m-%d')}_{hw_sig}"
+        c_key = factor_cache_key(cur_date, target_horizon, eff_horizon_weights)
         if c_key in factor_cache:
             df_factors = factor_cache[c_key]
         else:
@@ -253,10 +260,11 @@ def patch_backtester_alpha_with_cache(
         cov_vec = valid_mask.astype(np.float64) @ w_vec
         num_vec = (S_mat * valid_mask) @ w_vec
         # Research-only adjustment, after exclusions. A zero weight stays zero.
-        if tilts and not probs_in and "CRISIS" not in reg_upper:
+        if (tilts or local_scales) and not probs_in and "CRISIS" not in reg_upper:
             markets = df_factors["symbol"].map(p.market_map)
             for market in markets.dropna().unique():
-                scale = tilts.get((cur_date.year, market, _map_rk(regime)))
+                scale = (local_scales.get((cur_date.strftime("%Y-%m-%d"), market))
+                         if local_scales is not None else (tilts or {}).get((cur_date.year, market, _map_rk(regime))))
                 if not scale:
                     continue
                 mult = np.array([scale.get(name, 1.0) for name in strat_names], dtype=float)

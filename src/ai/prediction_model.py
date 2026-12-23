@@ -164,7 +164,36 @@ class FallbackMetadataDict(dict):
 FALLBACK_METADATA = FallbackMetadataDict()
 
 
-def _lstm_validation_indices(dates: Optional[np.ndarray], horizon: int) -> Tuple[np.ndarray, np.ndarray]:
+def _label_ends(frame: pd.DataFrame, horizon: int) -> Optional[np.ndarray]:
+    """A label matures on the symbol's own exit session, including any suspension."""
+    for col in (f"label_end_at_{horizon}d", "label_end_at"):
+        if col in frame:
+            return pd.to_datetime(frame[col], utc=True, errors="coerce").dt.tz_localize(None).to_numpy()
+    return None
+
+
+def _model_splits(frame: pd.DataFrame, splitter, ends: Optional[np.ndarray]):
+    """Reject the row-split fallback and purge any overlapping label even after the calendar gap."""
+    if "date" not in frame:
+        return []
+    dates = pd.to_datetime(frame.date, errors="coerce", utc=True).dt.tz_localize(None)
+    if dates.isna().any() or dates.nunique() <= splitter.gap + splitter.n_splits:
+        return []
+    values = dates.to_numpy()
+    result = []
+    for train, valid in splitter.split(dates):
+        if ends is not None:
+            known = (ends[train] > values[train]) & (ends[train] < values[valid].min())
+            train = train[known]
+            valid = valid[ends[valid] > values[valid]]
+        if len(train) and len(valid):
+            result.append((train, valid))
+    return result
+
+
+def _lstm_validation_indices(
+    dates: Optional[np.ndarray], horizon: int, ends: Optional[np.ndarray] = None,
+) -> Tuple[np.ndarray, np.ndarray]:
     """Keep complete dates together. Purge the full horizon or skip validation."""
     empty = np.empty(0, dtype=np.intp)
     if dates is None or not len(dates) or pd.isna(dates).any():
@@ -174,16 +203,27 @@ def _lstm_validation_indices(dates: Optional[np.ndarray], horizon: int) -> Tuple
     cutoff = split - max(1, int(horizon))
     if cutoff < 1 or len(unique) - split < 2:
         return empty, empty
-    return np.flatnonzero(index < cutoff), np.flatnonzero(index >= split)
+    train, valid = index < cutoff, index >= split
+    if ends is not None:
+        train &= (ends > dates) & (ends < unique[split])
+        valid &= ends > dates
+    return np.flatnonzero(train), np.flatnonzero(valid)
 
 
-def _surge_oof_masks(dates: np.ndarray, horizon: int) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+def _surge_oof_masks(
+    dates: np.ndarray, horizon: int, ends: Optional[np.ndarray] = None,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Separate ensemble fitting, calibration and threshold tuning by complete dates."""
     unique, inverse = np.unique(dates, return_inverse=True)
     pos = inverse.reshape(-1)
     first, second = len(unique) // 3, 2 * len(unique) // 3
     gap = max(1, int(horizon))
-    return pos < first - gap, (pos >= first) & (pos < second - gap), pos >= second
+    blend, cal, tune = pos < first - gap, (pos >= first) & (pos < second - gap), pos >= second
+    if ends is not None and len(unique):
+        blend &= (ends > dates) & (ends < unique[first])
+        cal &= (ends > dates) & (ends < unique[second])
+        tune &= ends > dates
+    return blend, cal, tune
 
 
 def _surge_fold_labels(
@@ -1891,6 +1931,11 @@ class OnDevicePredictionModel:
         # Eliminates unrealizable overnight gap from training targets.
         entry_price = df['Open'].shift(-1).replace(0, np.nan) if 'Open' in df.columns else df['Close'].replace(0, np.nan)
 
+        if isinstance(df.index, pd.DatetimeIndex):
+            sessions = df.index.to_series()
+            for h in sorted(set(self.horizons) | set(self.surge_horizons)):
+                df[f'label_end_at_{h}d'] = sessions.shift(-h)
+
         for h in self.horizons:
             raw_ret = (df['Close'].shift(-h) / entry_price - 1).replace([np.inf, -np.inf], np.nan)
             h_scale = np.sqrt(max(1.0, float(h)))
@@ -1933,7 +1978,7 @@ class OnDevicePredictionModel:
                 'net_profit_margin', 'eps_yield', 'eps_growth_1y', 'revenue_growth_1y',
                 'revenue', 'operating_income', 'net_income', 'eps', 'dividend_per_share'
             ]
-            target_cols = [c for c in df_feat.columns if c.startswith(('target_', 'surge_', 'raw_surge_target_', 'future_'))]
+            target_cols = [c for c in df_feat.columns if c.startswith(('target_', 'surge_', 'raw_surge_target_', 'future_', 'label_end_at_'))]
             drop_subset = [c for c in df_feat.columns if c not in fundamental_cols and c not in target_cols and c != 'symbol']
             df_clean = df_feat.dropna(subset=drop_subset)
             if not df_clean.empty:
@@ -2123,6 +2168,10 @@ class OnDevicePredictionModel:
         kw_lgb['n_jobs'] = intra_n_jobs
         kw_cat['thread_count'] = intra_n_jobs
 
+        # Fix iteration counts before the outer walk-forward split. No test labels for early stopping.
+        for options in (kw_xgb, kw_lgb, kw_cat):
+            options.pop('early_stopping_rounds', None)
+
         # Cross-Sectional Ranking Objective: When date groups are available, use
         # pairwise ranking objectives that optimize relative stock ordering within
         # each date cross-section rather than absolute return prediction (MSE).
@@ -2182,15 +2231,12 @@ class OnDevicePredictionModel:
             fold_mse_xgb, fold_mse_lgb, fold_mse_cat = [], [], []
             fold_mae_xgb, fold_mae_lgb, fold_mae_cat = [], [], []
             fold_ic_xgb, fold_ic_lgb, fold_ic_cat = [], [], []
-            best_iters_xgb, best_iters_lgb, best_iters_cat = [], [], []
+            label_ends = _label_ends(df_h, h)
             splits = []
             if use_wf and len(df_h) >= 200:
                 embargo_gap = max(gap, h)
-                try:
-                    tscv_h = DateAwareTimeSeriesSplit(n_splits=n_splits, gap=embargo_gap)
-                    splits = list(tscv_h.split(df_h))
-                except (ValueError, Exception):
-                    splits = []
+                tscv_h = DateAwareTimeSeriesSplit(n_splits=n_splits, gap=embargo_gap)
+                splits = _model_splits(df_h, tscv_h, label_ends)
 
             def _calc_rank_ic(y_true, y_pred):
                 try:
@@ -2216,97 +2262,56 @@ class OnDevicePredictionModel:
                     # Asymmetric Profit-Weighted Alpha Boosting + Causal Recency Decay
                     sample_weights_tr = self._compute_sample_weights(df_tr, y_tr)
 
-                    # XGBoost fold: Use rank:pairwise when ranking mode is active for
-                    # cross-sectional stock ranking optimization. Fall back to MSE regressor otherwise.
-                    kw_no_es = {k: v for k, v in kw_xgb.items() if k != 'early_stopping_rounds'}
-                    if getattr(self, '_ranking_mode', False) and 'date' in df_h.columns:
-                        # Build date-based group sizes for XGBRanker pairwise objective
+                    # Fit models on the training rows only. Keep outer labels for scoring.
+                    ranking = getattr(self, '_ranking_mode', False)
+                    if ranking:
+                        tr_dates = df_tr['date'].values
+                        tr_groups = pd.Series(tr_dates).groupby(tr_dates).size().values
+                    _m_xgb = None
+                    if ranking:
                         try:
-                            tr_dates = df_h.iloc[tr_idx]['date'].values
-                            va_dates = df_h.iloc[va_idx]['date'].values
-                            tr_groups = pd.Series(tr_dates).groupby(tr_dates).size().values
-                            va_groups = pd.Series(va_dates).groupby(va_dates).size().values
                             tr_group_weights = self._compute_group_weights(tr_dates, sample_weights_tr)
-                            kw_rank = {k: v for k, v in kw_xgb.items()
-                                       if k not in ('early_stopping_rounds', 'objective')}
-                            kw_rank['objective'] = 'rank:pairwise'
-                            kw_rank['eval_metric'] = 'ndcg'
-                            _m_xgb = xgb.XGBRanker(**kw_rank)
-                            try:
-                                _m_xgb.fit(X_tr, y_tr, group=tr_groups,
-                                           sample_weight=tr_group_weights,
-                                           eval_set=[(X_va, y_va)], eval_group=[va_groups],
-                                           verbose=False)
-                            except Exception:
-                                _m_xgb.fit(X_tr, y_tr, group=tr_groups,
-                                           eval_set=[(X_va, y_va)], eval_group=[va_groups],
-                                           verbose=False)
-                            if hasattr(_m_xgb, 'best_iteration') and _m_xgb.best_iteration is not None:
-                                best_iters_xgb.append(_m_xgb.best_iteration)
+                            rank_params = dict(kw_xgb, objective='rank:pairwise', eval_metric='ndcg')
+                            _m_xgb = xgb.XGBRanker(**rank_params)
+                            _m_xgb.fit(X_tr, y_tr, group=tr_groups, sample_weight=tr_group_weights, verbose=False)
                         except Exception as rank_ex:
                             logger.debug(f"XGBRanker fold failed ({rank_ex}), falling back to XGBRegressor")
-                            _m_xgb = xgb.XGBRegressor(**kw_xgb)
-                            _m_xgb.fit(X_tr, y_tr, sample_weight=sample_weights_tr,
-                                       eval_set=[(X_va, y_va)], verbose=False)
-                            if hasattr(_m_xgb, 'best_iteration') and _m_xgb.best_iteration is not None:
-                                best_iters_xgb.append(_m_xgb.best_iteration)
-                    else:
+                            _m_xgb = None
+                    if _m_xgb is None:
                         _m_xgb = xgb.XGBRegressor(**kw_xgb)
                         try:
-                            _m_xgb.fit(X_tr, y_tr, sample_weight=sample_weights_tr, eval_set=[(X_va, y_va)], verbose=False)
-                            if hasattr(_m_xgb, 'best_iteration') and _m_xgb.best_iteration is not None:
-                                best_iters_xgb.append(_m_xgb.best_iteration)
+                            _m_xgb.fit(X_tr, y_tr, sample_weight=sample_weights_tr)
                         except Exception as ex:
-                            if _is_gpu_error(ex):
-                                kw_xgb_cpu = {k: v for k, v in kw_xgb.items() if k not in ('device', 'device_type', 'tree_method')}
-                                _m_xgb = xgb.XGBRegressor(**kw_xgb_cpu)
-                                _m_xgb.fit(X_tr, y_tr, sample_weight=sample_weights_tr)
-                            else:
-                                _m_xgb = xgb.XGBRegressor(**kw_no_es)
-                                _m_xgb.fit(X_tr, y_tr, sample_weight=sample_weights_tr)
+                            if not _is_gpu_error(ex):
+                                raise
+                            kw_xgb_cpu = {k: v for k, v in kw_xgb.items() if k not in ('device', 'device_type', 'tree_method')}
+                            _m_xgb = xgb.XGBRegressor(**kw_xgb_cpu)
+                            _m_xgb.fit(X_tr, y_tr, sample_weight=sample_weights_tr)
                     y_va_clean = np.nan_to_num(y_va, nan=0.0, posinf=0.0, neginf=0.0)
                     pred_xgb_clean = np.nan_to_num(_m_xgb.predict(X_va), nan=0.0, posinf=0.0, neginf=0.0)
                     fold_mse_xgb.append(float(mean_squared_error(y_va_clean, pred_xgb_clean)))
                     fold_mae_xgb.append(float(mean_absolute_error(y_va_clean, pred_xgb_clean)))
                     fold_ic_xgb.append(_calc_rank_ic(y_va_clean, pred_xgb_clean))
 
-                    # LightGBM fold
-                    if getattr(self, '_ranking_mode', False) and 'date' in df_h.columns:
+                    _m_lgb = None
+                    if ranking:
                         try:
                             kw_lgb_rank = {k: v for k, v in kw_lgb.items() if k not in ('objective', 'metric')}
-                            kw_lgb_rank['objective'] = 'lambdarank'
-                            _m_lgb = lgb.LGBMRanker(**kw_lgb_rank)
-                            _m_lgb.fit(
-                                X_tr, y_tr,
-                                group=tr_groups,
-                                eval_set=[(X_va, y_va)],
-                                eval_group=[va_groups],
-                                callbacks=[lgb.early_stopping(50, verbose=False)]
-                            )
-                            if hasattr(_m_lgb, 'best_iteration_') and _m_lgb.best_iteration_ is not None:
-                                best_iters_lgb.append(_m_lgb.best_iteration_)
-                        except Exception as lgb_rank_ex:
-                            logger.debug(f"LGBMRanker fold failed ({lgb_rank_ex}), falling back to LGBMRegressor")
-                            _m_lgb = lgb.LGBMRegressor(**kw_lgb)
-                            _m_lgb.fit(X_tr, y_tr, sample_weight=sample_weights_tr, eval_set=[(X_va, y_va)], callbacks=[lgb.early_stopping(50, verbose=False)])
-                            if hasattr(_m_lgb, 'best_iteration_') and _m_lgb.best_iteration_ is not None:
-                                best_iters_lgb.append(_m_lgb.best_iteration_)
-                    else:
+                            _m_lgb = lgb.LGBMRanker(**kw_lgb_rank, objective='lambdarank')
+                            _m_lgb.fit(X_tr, y_tr, group=tr_groups)
+                        except Exception as rank_ex:
+                            logger.debug(f"LGBMRanker fold failed ({rank_ex}), falling back to LGBMRegressor")
+                            _m_lgb = None
+                    if _m_lgb is None:
                         _m_lgb = lgb.LGBMRegressor(**kw_lgb)
                         try:
-                            _m_lgb.fit(X_tr, y_tr,
-                                       sample_weight=sample_weights_tr,
-                                       eval_set=[(X_va, y_va)],
-                                       callbacks=[lgb.early_stopping(50, verbose=False)])
-                            if hasattr(_m_lgb, 'best_iteration_') and _m_lgb.best_iteration_ is not None:
-                                best_iters_lgb.append(_m_lgb.best_iteration_)
+                            _m_lgb.fit(X_tr, y_tr, sample_weight=sample_weights_tr)
                         except Exception as ex:
-                            if _is_gpu_error(ex):
-                                kw_lgb_cpu = {k: v for k, v in kw_lgb.items() if k != 'device_type'}
-                                _m_lgb = lgb.LGBMRegressor(**kw_lgb_cpu)
-                                _m_lgb.fit(X_tr, y_tr, sample_weight=sample_weights_tr)
-                            else:
-                                _m_lgb.fit(X_tr, y_tr, sample_weight=sample_weights_tr)
+                            if not _is_gpu_error(ex):
+                                raise
+                            kw_lgb_cpu = {k: v for k, v in kw_lgb.items() if k != 'device_type'}
+                            _m_lgb = lgb.LGBMRegressor(**kw_lgb_cpu)
+                            _m_lgb.fit(X_tr, y_tr, sample_weight=sample_weights_tr)
                     pred_lgb_clean = np.nan_to_num(_m_lgb.predict(X_va), nan=0.0, posinf=0.0, neginf=0.0)
                     fold_mse_lgb.append(float(mean_squared_error(y_va_clean, pred_lgb_clean)))
                     fold_mae_lgb.append(float(mean_absolute_error(y_va_clean, pred_lgb_clean)))
@@ -2315,10 +2320,8 @@ class OnDevicePredictionModel:
                     # CatBoost fold
                     try:
                         if len(np.unique(y_tr)) > 1:
-                            _m_cat = cb.CatBoostRegressor(**kw_cat, early_stopping_rounds=50)
-                            _m_cat.fit(X_tr, y_tr, sample_weight=sample_weights_tr, eval_set=[(X_va, y_va)], verbose=False)
-                            if hasattr(_m_cat, 'get_best_iteration') and _m_cat.get_best_iteration() is not None:
-                                best_iters_cat.append(_m_cat.get_best_iteration())
+                            _m_cat = cb.CatBoostRegressor(**kw_cat)
+                            _m_cat.fit(X_tr, y_tr, sample_weight=sample_weights_tr, verbose=False)
                             pred_cat_clean = np.nan_to_num(_m_cat.predict(X_va), nan=0.0, posinf=0.0, neginf=0.0)
                             fold_mse_cat.append(float(mean_squared_error(y_va_clean, pred_cat_clean)))
                             fold_mae_cat.append(float(mean_absolute_error(y_va_clean, pred_cat_clean)))
@@ -2373,8 +2376,6 @@ class OnDevicePredictionModel:
             sample_weights_all = self._compute_sample_weights(df_h, y_all)
 
             kw_no_es = {k: v for k, v in kw_xgb.items() if k != 'early_stopping_rounds'}
-            if best_iters_xgb:
-                kw_no_es['n_estimators'] = max(30, int(np.median(best_iters_xgb) * 1.15))
             if getattr(self, '_ranking_mode', False) and 'date' in df_h.columns:
                 try:
                     all_dates = df_h['date'].values
@@ -2405,8 +2406,6 @@ class OnDevicePredictionModel:
             self.models[market][h] = model_xgb
 
             kw_lgb_final = {k: v for k, v in kw_lgb.items() if k != 'device_type'} if self._has_gpu else dict(kw_lgb)
-            if best_iters_lgb:
-                kw_lgb_final['n_estimators'] = max(30, int(np.median(best_iters_lgb) * 1.15))
             if getattr(self, '_ranking_mode', False) and 'date' in df_h.columns:
                 try:
                     kw_lgb_final_rank = {k: v for k, v in kw_lgb_final.items() if k not in ('objective', 'metric')}
@@ -2434,8 +2433,6 @@ class OnDevicePredictionModel:
             self.lgb_models[market][h] = model_lgb
 
             kw_cat_final = dict(kw_cat)
-            if best_iters_cat:
-                kw_cat_final['iterations'] = max(30, int(np.median(best_iters_cat) * 1.15))
             model_cat = None
             if len(np.unique(y_all)) > 1:
                 try:
@@ -2490,7 +2487,8 @@ class OnDevicePredictionModel:
 
                         if lstm_dates is not None and len(lstm_dates) != len(X_lstm_all):
                             lstm_dates = None
-                        train_ix, valid_ix = _lstm_validation_indices(lstm_dates, h)
+                        seq_ends = label_ends[df_lstm_idx] if label_ends is not None and lstm_dates is not None else None
+                        train_ix, valid_ix = _lstm_validation_indices(lstm_dates, h, seq_ends)
                         X_tr_lstm, y_tr_lstm = X_lstm_all[train_ix], y_lstm_all[train_ix]
                         X_va_lstm, y_va_lstm = X_lstm_all[valid_ix], y_lstm_all[valid_ix]
                         tr_dates_lstm = lstm_dates[train_ix] if lstm_dates is not None else None
@@ -2574,6 +2572,7 @@ class OnDevicePredictionModel:
                     "lstm": {"mse": mse_lstm, "mae": mae_lstm},
                     "n_folds": len(fold_mse_xgb),
                     "metrics_status": "OOF_WALK_FORWARD",
+                    "label_end_at_column_present": label_ends is not None,
                 }
             else:
                 self.validation_metrics["regression"][market][h] = {
@@ -2833,17 +2832,13 @@ class OnDevicePredictionModel:
             oof_p_cat_list: List[np.ndarray] = []
             oof_y_list: List[np.ndarray] = []
             oof_dt_list: List[np.ndarray] = []
-            has_date_col = 'date' in df_h_surge.columns
+            label_ends = _label_ends(df_h_surge, h)
+            oof_end_list: List[np.ndarray] = []
             surge_splits = []
             # A single-class fallback was selected using the full label distribution.
             # Do not report a walk-forward estimate for this alternative task.
-            if (tscv_surge is not None and "fallback_" not in target_task_name
-                    and has_date_col and df_h_surge['date'].notna().all()
-                    and df_h_surge['date'].nunique() > embargo_gap + n_splits):
-                try:
-                    surge_splits = list(tscv_surge.split(df_h_surge))
-                except (ValueError, Exception):
-                    surge_splits = []
+            if tscv_surge is not None and "fallback_" not in target_task_name:
+                surge_splits = _model_splits(df_h_surge, tscv_surge, label_ends)
             if surge_splits:
                 for fold_idx, (tr_idx, va_idx) in enumerate(surge_splits):
                     X_tr, X_va = X.iloc[tr_idx], X.iloc[va_idx]
@@ -2901,10 +2896,10 @@ class OnDevicePredictionModel:
                     oof_p_cat_list.append(np.asarray(p_va_cat, dtype=np.float64))
                     oof_y_list.append(np.asarray(y_va, dtype=np.int64))
                     oof_dt_list.append(
-                        pd.to_datetime(df_h_surge['date'].iloc[va_idx]).to_numpy()
-                        if has_date_col
-                        else np.asarray(va_idx, dtype=np.int64)
+                        pd.to_datetime(df_h_surge['date'].iloc[va_idx], utc=True).dt.tz_localize(None).to_numpy()
                     )
+                    if label_ends is not None:
+                        oof_end_list.append(label_ends[va_idx])
 
 
             avg_auc_xgb = float(np.mean(fold_auc_xgb)) if fold_auc_xgb else 0.5
@@ -2969,7 +2964,9 @@ class OnDevicePredictionModel:
                 values = np.column_stack([np.concatenate(parts) for parts in
                                          (oof_p_xgb_list, oof_p_lgb_list, oof_p_cat_list)])
                 labels = np.concatenate(oof_y_list)
-                blend_mask, cal_mask, tune_mask = _surge_oof_masks(np.concatenate(oof_dt_list), h)
+                blend_mask, cal_mask, tune_mask = _surge_oof_masks(
+                    np.concatenate(oof_dt_list), h, np.concatenate(oof_end_list) if oof_end_list else None,
+                )
                 if blend_mask.sum() >= 20 and np.unique(labels[blend_mask]).size == 2:
                     strengths = np.array([
                         max(0.05, float(roc_auc_score(labels[blend_mask], col[blend_mask])) - 0.45)
@@ -3052,7 +3049,7 @@ class OnDevicePredictionModel:
                     if brier_oof is not None
                     else "UNAVAILABLE"
                 ),
-                "label_end_at_column_present": bool("label_end_at" in df_h_surge.columns),
+                "label_end_at_column_present": label_ends is not None,
             }
 
             if "surge" not in self.ensemble_weights:

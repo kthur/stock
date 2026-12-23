@@ -605,6 +605,9 @@ def run_unified_experiment(
     capture_substitution_ledger: bool = False,
     capture_risk_down_events: bool = False,
     capture_pnl_series: bool = False,
+    capture_daily_eq_weights: bool = False,
+    suppress_risk_down_bars: Optional[Set[int]] = None,
+    stop_after_bar: Optional[int] = None,
     legacy_w3_cohort: bool = False,
     start_date: str = "1996-01-01",
     end_date: str = "2026-08-31",
@@ -751,19 +754,24 @@ def run_unified_experiment(
     cohort_ptr = 0
     smoothed_target: Optional[Dict[str, float]] = None
     in_post_risk_down_reentry = False
+    suppress_rd_set: Set[int] = set(suppress_risk_down_bars or ())
+    current_bar_i = 0
+    last_cohort_rd = False
+    daily_eq_weights_rows: List[Dict[str, Any]] = []
 
     def _cohort_blend(raw_w: Dict[str, float], crisis_flag: bool, hedge_val: float) -> Tuple[Dict[str, float], float]:
-        nonlocal cohort_ptr, smoothed_target, in_post_risk_down_reentry
+        nonlocal cohort_ptr, smoothed_target, in_post_risk_down_reentry, last_cohort_rd
         raw_eq = sum(float(v) for k, v in raw_w.items() if bt._is_multi_asset_equity_like(k) and v > 0)
         raw_gross = sum(abs(float(v)) for v in raw_w.values())
         prev_eq = sum(float(v) for k, v in smoothed_target.items() if bt._is_multi_asset_equity_like(k) and v > 0) if smoothed_target is not None else raw_eq
         prev_gross = sum(abs(float(v)) for v in smoothed_target.values()) if smoothed_target is not None else raw_gross
         thrust_delta = 0.08 if legacy_w3_cohort else 0.10
         is_thrust = bool(bt._last_quadrant_telemetry.get("breadth_thrust_10d", 0.0) >= 0.65 and raw_eq > prev_eq + thrust_delta)
-        if cfg.no_delay_risk_only:
+        if cfg.no_delay_risk_only and (current_bar_i not in suppress_rd_set):
             risk_down = (smoothed_target is not None) and (raw_eq < prev_eq - 0.02 or raw_gross < prev_gross - 0.03)
         else:
             risk_down = (smoothed_target is not None) and (raw_eq < prev_eq - 0.12)
+        last_cohort_rd = bool(risk_down)
         if crisis_flag or is_thrust or risk_down or all(c is None for c in cohort_targets):
             if risk_down or crisis_flag:
                 in_post_risk_down_reentry = True
@@ -1195,6 +1203,9 @@ def run_unified_experiment(
     bt._inside_simulation = True
     try:
       for i in range(1, n_bars):
+        if stop_after_bar is not None and i > stop_after_bar:
+            break
+        current_bar_i = i
         cur_date = dates[i]
         peak_equity = max(peak_equity, current_equity)
         bt._rolling_drawdown_state = max(0.0, 1.0 - (current_equity / max(1.0, peak_equity)))
@@ -1341,6 +1352,8 @@ def run_unified_experiment(
                         regime = "BULL_LOW_VOL"
             alphas = bt.compute_multi_factor_alpha(cur_date, regime)
             v_curr_ma = _virtual_ma_holdings()
+            triggered_rd = False
+            last_cohort_rd = False
             raw_target, w_ma_exec, _, _ = bt.allocate_portfolio(
                 date=cur_date, regime=regime, is_crisis=is_crisis,
                 current_weights=v_curr_ma, alphas=alphas,
@@ -1349,8 +1362,7 @@ def run_unified_experiment(
             curr_eq_s = sum(float(v) for k, v in v_curr_ma.items() if bt._is_multi_asset_equity_like(k) and v > 0)
             tgt_eq_s = sum(float(v) for k, v in raw_target.items() if bt._is_multi_asset_equity_like(k) and v > 0)
             exec_eq_s = sum(float(v) for k, v in w_ma_exec.items() if bt._is_multi_asset_equity_like(k) and v > 0)
-            triggered_rd = False
-            if cfg.no_delay_risk_only and not legacy_w3_cohort and tgt_eq_s < curr_eq_s - 0.02:
+            if cfg.no_delay_risk_only and (i not in suppress_rd_set) and not legacy_w3_cohort and tgt_eq_s < curr_eq_s - 0.02:
                 triggered_rd = True
                 for m in active_mkts:
                     if bt._is_multi_asset_equity_like(m) and raw_target.get(m, 0.0) < v_curr_ma.get(m, 0.0) - 1e-6:
@@ -1380,6 +1392,9 @@ def run_unified_experiment(
                     "bar_idx": i,
                     "regime": regime,
                     "is_crisis": bool(is_crisis),
+                    "triggered_rd": bool(triggered_rd),
+                    "cohort_risk_down": bool(last_cohort_rd),
+                    "raw_eq_target": round(tgt_eq_s, 4),
                     "prev_eq": round(curr_eq_s, 4),
                     "new_eq": round(sum(float(v) for k, v in w_ma_exec.items() if bt._is_multi_asset_equity_like(k) and v > 0), 4),
                     "vix": round(float(macro_state.get("vix", 0.0)), 2),
@@ -1444,6 +1459,18 @@ def run_unified_experiment(
 
         avg_subst_weight_sum += float(np.sum(np.abs(current_holdings_arr[n_ma:])))
         n_subst_bars += 1
+        if capture_daily_eq_weights:
+            held_eq_w = sum(
+                float(current_holdings_arr[idx])
+                for idx, m in enumerate(active_mkts)
+                if bt._is_multi_asset_equity_like(m) and current_holdings_arr[idx] > 0
+            )
+            daily_eq_weights_rows.append({
+                "date": cur_date.strftime("%Y-%m-%d"),
+                "bar_idx": i,
+                "held_eq_w": held_eq_w,
+                "filled_today": bool(filled_today),
+            })
 
         # 3) Evaluate today's returns (with open-gap separation when cfg.use_open_gap_timing=True!)
         eq_open = current_equity
@@ -1561,13 +1588,14 @@ def run_unified_experiment(
                 if end_i > bi:
                     ev[f"fwd_{h_rd}d_port_pct"] = round((float(np.prod(1.0 + nr_arr[bi:end_i])) - 1.0) * 100.0, 3)
 
-    equity_series = pd.Series(daily_net_equities, index=dates)
-    gross_equity_series = pd.Series(daily_gross_equities, index=dates)
-    net_ret_series = pd.Series(daily_net_returns, index=dates[1:])
-    gross_ret_series = pd.Series(daily_gross_returns, index=dates[1:])
-    turnover_series = pd.Series(turnover_records, index=dates[1:])
-    friction_series = pd.Series(friction_records, index=dates[1:])
-    friction_bps_series = pd.Series(friction_bps_records, index=dates[1:])
+    used_dates = dates[:len(daily_net_equities)]
+    equity_series = pd.Series(daily_net_equities, index=used_dates)
+    gross_equity_series = pd.Series(daily_gross_equities, index=used_dates)
+    net_ret_series = pd.Series(daily_net_returns, index=used_dates[1:])
+    gross_ret_series = pd.Series(daily_gross_returns, index=used_dates[1:])
+    turnover_series = pd.Series(turnover_records, index=used_dates[1:])
+    friction_series = pd.Series(friction_records, index=used_dates[1:])
+    friction_bps_series = pd.Series(friction_bps_records, index=used_dates[1:])
     metrics = bt._compute_performance_metrics(
         equity_curve=equity_series, gross_equity_curve=gross_equity_series,
         net_returns=net_ret_series, gross_returns=gross_ret_series,
@@ -1605,6 +1633,7 @@ def run_unified_experiment(
         "substitution_events": substitution_events if capture_substitution_ledger else None,
         "risk_down_events": risk_down_events if capture_risk_down_events else None,
         "daily_pnl_rows": daily_pnl_rows if capture_pnl_series else None,
+        "daily_eq_weights": daily_eq_weights_rows if capture_daily_eq_weights else None,
     }
     return res, telemetry
 
