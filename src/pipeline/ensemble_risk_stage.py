@@ -558,18 +558,25 @@ def run_ensemble_and_risk_stage(state: Dict[str, Any]) -> Dict[str, Any]:
     vix_raw = float(indicator_infer['vix_raw'].dropna().iloc[-1]) if ('vix_raw' in indicator_infer.columns and not indicator_infer['vix_raw'].dropna().empty) else np.nan
     vix_val = _extract_macro_indicator('VIX', vix_raw, '^VIX', '^VIX', getattr(cfg, 'default_vix', 18.5), min_val=0.0, max_val=150.0)
 
-    # 2. USD/KRW (retain provenance metadata separately from report display fallback)
+    # 2. USD/KRW (retain provenance metadata separately from report display fallback; never fake UTC on naive index)
     _usdkrw_series_clean = indicator_infer['usdkrw_raw'].dropna() if ('usdkrw_raw' in indicator_infer.columns and not indicator_infer['usdkrw_raw'].dropna().empty) else pd.Series(dtype=float)
     usdkrw_raw = float(_usdkrw_series_clean.iloc[-1]) if not _usdkrw_series_clean.empty else np.nan
     usdkrw_observed_at: Optional[str] = None
-    if not _usdkrw_series_clean.empty:
+    usdkrw_tz_known = False
+    if not _usdkrw_series_clean.empty and isinstance(_usdkrw_series_clean.index, pd.DatetimeIndex):
         _fx_idx_last = _usdkrw_series_clean.index[-1]
-        try:
-            _fx_ts = pd.Timestamp(_fx_idx_last)
-            usdkrw_observed_at = (_fx_ts.tz_convert("UTC") if _fx_ts.tzinfo is not None else _fx_ts).strftime("%Y-%m-%dT%H:%M:%SZ")
-        except Exception:
-            usdkrw_observed_at = str(_fx_idx_last)
-    usdkrw_received_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        if _fx_idx_last.tzinfo is not None and _fx_idx_last.utcoffset() is not None:
+            usdkrw_observed_at = _fx_idx_last.tz_convert("UTC").strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+            usdkrw_tz_known = True
+    usdkrw_received_at: Optional[str] = None
+    if 'usdkrw_received_at' in indicator_infer.columns:
+        _rec_clean = indicator_infer['usdkrw_received_at'].dropna()
+        if not _rec_clean.empty:
+            _raw_rec = _rec_clean.iloc[-1]
+            if isinstance(_raw_rec, datetime) and _raw_rec.tzinfo is not None:
+                usdkrw_received_at = _raw_rec.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+            elif isinstance(_raw_rec, str) and ("Z" in _raw_rec or "+" in _raw_rec[10:] or "-" in _raw_rec[10:]):
+                usdkrw_received_at = _raw_rec
     usdkrw_default_cfg = float(getattr(cfg, 'default_usdkrw', 1380.0))
     usdkrw_val = _extract_macro_indicator('USDKRW', usdkrw_raw, 'USDKRW=X', 'USDKRW=X', usdkrw_default_cfg, min_val=500.0, max_val=3000.0)
     usdkrw_is_fallback = not (pd.notna(usdkrw_raw) and np.isfinite(usdkrw_raw) and 500.0 <= usdkrw_raw <= 3000.0)
@@ -648,10 +655,13 @@ def run_ensemble_and_risk_stage(state: Dict[str, Any]) -> Dict[str, Any]:
     usdkrw_report_meta = {
         "currency_pair": "USDKRW",
         "rate": float(usdkrw_report),
-        "observed_at": None if usdkrw_is_fallback else usdkrw_observed_at,
-        "received_at": usdkrw_received_at,
+        "quote_unit": 1.0,
+        "observed_at": None if (usdkrw_is_fallback or not usdkrw_tz_known) else usdkrw_observed_at,
+        "received_at": None if usdkrw_is_fallback else usdkrw_received_at,
         "source": usdkrw_source,
+        "source_id": f"{usdkrw_source}:{usdkrw_observed_at or 'UNVERIFIED'}",
         "is_fallback": bool(usdkrw_is_fallback),
+        "tz_known": bool(usdkrw_tz_known),
     }
     wti_report = _plausible_bounds("WTI Crude", wti_val, 25.0, 180.0, 75.0)
     gold_report = _plausible_bounds("Gold (GLD)", gold_val, 100.0, 800.0, 220.0)

@@ -16,29 +16,18 @@ import pandas as pd
 
 from src.analysis.regime_detector import MarketRegimeDetector
 from src.data_layer.global_market import GlobalMarketClient
+from src.execution.fx_validation import parse_strict_bool_flag, validate_order_fx_record
 
 logger = logging.getLogger(__name__)
 
+_VALUATION_ONLY_KEYS = frozenset({
+    "fx_rate", "valuation_fx_rate", "valuation_fx_source",
+    "valuation_fx_missing", "valuation_fx_is_provisional",
+})
+
 
 def _parse_bool_flag(val: Any) -> Optional[bool]:
-    """Strictly parse bool / 0-1 / 'true'-'false' flags; return None on ambiguous or NaN."""
-    if isinstance(val, (bool, np.bool_)):
-        return bool(val)
-    if isinstance(val, (int, np.integer)):
-        return bool(val) if int(val) in (0, 1) else None
-    if isinstance(val, (float, np.floating)):
-        fv = float(val)
-        if not np.isfinite(fv):
-            return None
-        return bool(int(fv)) if fv in (0.0, 1.0) else None
-    if isinstance(val, str):
-        s = val.strip().lower()
-        if s in ("true", "1", "yes"):
-            return True
-        if s in ("false", "0", "no"):
-            return False
-        return None
-    return None
+    return parse_strict_bool_flag(val)
 
 
 def _is_valid_pos_num(val: Any) -> bool:
@@ -52,21 +41,27 @@ def _is_valid_pos_num(val: Any) -> bool:
 def _resolve_order_fx_meta(
     usdkrw_report: Any,
     usdkrw_report_meta: Optional[Dict[str, Any]],
+    decision_at: Any = None,
+    max_fx_age_days: float = 7.0,
 ) -> Tuple[Optional[float], Dict[str, Any], Optional[str]]:
-    """Separate display fallback FX from order-eligible FX metadata."""
+    """Separate display fallback FX from order-eligible FX metadata via shared validator."""
     if isinstance(usdkrw_report_meta, dict):
-        is_fb = _parse_bool_flag(usdkrw_report_meta.get("is_fallback"))
-        rate_raw = usdkrw_report_meta.get("rate")
         meta = dict(usdkrw_report_meta)
-        if is_fb is True:
-            return None, meta, "FALLBACK_USDKRW_REJECTED"
-        if is_fb is None:
-            return None, meta, "AMBIGUOUS_USDKRW_FALLBACK_FLAG"
-        if not _is_valid_pos_num(rate_raw):
-            return None, meta, "MISSING_USDKRW"
-        rate_f = float(rate_raw)
-        meta["rate"] = rate_f
-        return rate_f, meta, None
+        res = validate_order_fx_record(
+            currency="USD",
+            base_currency="KRW",
+            meta=meta,
+            decision_at=decision_at,
+            max_age_days=max_fx_age_days,
+            require_timestamps=(str(meta.get("source") or "") != "CALLER_DIRECT"),
+        )
+        if not res["ok"]:
+            meta["is_fallback"] = bool(res["is_fallback"] or meta.get("is_fallback", False))
+            return None, meta, str(res["reason"])
+        meta["rate"] = float(res["rate"])
+        meta["observed_at"] = res["observed_at"] or meta.get("observed_at")
+        meta["received_at"] = res["received_at"] or meta.get("received_at")
+        return float(res["rate"]), meta, None
     if _is_valid_pos_num(usdkrw_report):
         rate_f = float(usdkrw_report)
         return (
@@ -74,6 +69,7 @@ def _resolve_order_fx_meta(
             {
                 "currency_pair": "USDKRW",
                 "rate": rate_f,
+                "quote_unit": 1.0,
                 "observed_at": None,
                 "received_at": None,
                 "source": "CALLER_DIRECT",
@@ -86,6 +82,7 @@ def _resolve_order_fx_meta(
         {
             "currency_pair": "USDKRW",
             "rate": None,
+            "quote_unit": 1.0,
             "observed_at": None,
             "received_at": None,
             "source": "MISSING",
@@ -99,20 +96,24 @@ def _merge_symbol_meta(
     primary: Optional[Dict[str, Any]],
     secondary: Optional[Dict[str, Any]],
 ) -> Dict[str, Any]:
-    """Merge authoritative fields across recommendation row and holdings snapshot (fail-closed on halts)."""
+    """Merge authoritative fields across recommendation row (primary) and holdings snapshot (secondary).
+
+    Valuation-only FX fields from holdings snapshots are NEVER copied into order metadata.
+    """
     merged: Dict[str, Any] = {}
-    for src in (secondary, primary):
+    for is_snap, src in ((True, secondary), (False, primary)):
         if not isinstance(src, dict):
             continue
         for k, v in src.items():
             if k in ("tradable", "is_tradable", "halted", "is_halted"):
+                continue
+            if is_snap and k in _VALUATION_ONLY_KEYS:
                 continue
             if v is not None and not (isinstance(v, float) and not np.isfinite(v)):
                 if k not in merged or merged[k] in (None, ""):
                     merged[k] = v
             elif k not in merged:
                 merged[k] = v
-    # Preserve every present halt/tradable flag so ANY authoritative source blocks trading.
     for key in ("tradable", "is_tradable", "halted", "is_halted"):
         vals = []
         for src in (primary, secondary):
@@ -148,6 +149,8 @@ def _evaluate_order_eligibility(
     infer_df: Any,
     eff_usdkrw: Optional[float],
     usdkrw_block_reason: Optional[str],
+    decision_at: Any = None,
+    max_fx_age_days: float = 7.0,
     require_price_check: bool = True,
 ) -> Dict[str, Any]:
     """Single ordered eligibility check: exchange_status -> session -> price -> fx -> lot_limits."""
@@ -224,17 +227,48 @@ def _evaluate_order_eligibility(
         if has_infer_close and _is_valid_pos_num(infer_last_close) and not _is_valid_pos_num(pick_px):
             pick_px = infer_last_close
 
-    # 4) FX check (strictly separate fallback report FX from order FX)
+    # 4) FX check (shared validator; strictly separate valuation fallback FX from order FX)
     fx_out: Optional[float] = 1.0 if ccy == "KRW" else None
     if ccy and ccy != "KRW":
+        m_fx_meta = meta.get("fx_meta") if isinstance(meta.get("fx_meta"), dict) else None
         m_fx = meta.get("fx_rate")
-        m_fx_fb = _parse_bool_flag(meta.get("fx_is_fallback"))
-        if m_fx is not None:
-            if m_fx_fb is True:
-                return _res(False, "FX", f"FALLBACK_FX_REJECTED({ccy})")
-            if not _is_valid_pos_num(m_fx):
-                return _res(False, "FX", f"INVALID_FX({ccy})")
-            fx_out = float(m_fx)
+        if m_fx_meta is not None:
+            _fx_r = validate_order_fx_record(
+                currency=ccy,
+                base_currency="KRW",
+                meta=m_fx_meta,
+                decision_at=decision_at,
+                max_age_days=max_fx_age_days,
+                require_timestamps=(str(m_fx_meta.get("source") or "") != "CALLER_DIRECT"),
+            )
+            if not _fx_r["ok"]:
+                return _res(False, "FX", str(_fx_r["reason"]))
+            fx_out = float(_fx_r["rate"])
+        elif m_fx is not None:
+            _has_ts_meta = any(
+                meta.get(k) not in (None, "")
+                for k in ("fx_observed_at", "fx_received_at", "fx_currency_pair", "fx_source")
+            )
+            _syn_meta = {
+                "rate": m_fx,
+                "currency_pair": meta.get("fx_currency_pair") or f"{ccy}KRW",
+                "quote_unit": meta.get("fx_quote_unit", 1.0),
+                "observed_at": meta.get("fx_observed_at"),
+                "received_at": meta.get("fx_received_at"),
+                "source": meta.get("fx_source") or "CALLER_DIRECT",
+                "is_fallback": meta.get("fx_is_fallback", False),
+            }
+            _fx_r = validate_order_fx_record(
+                currency=ccy,
+                base_currency="KRW",
+                meta=_syn_meta,
+                decision_at=decision_at,
+                max_age_days=max_fx_age_days,
+                require_timestamps=bool(_has_ts_meta),
+            )
+            if not _fx_r["ok"]:
+                return _res(False, "FX", str(_fx_r["reason"]))
+            fx_out = float(_fx_r["rate"])
         elif ccy == "USD":
             if not _is_valid_pos_num(eff_usdkrw):
                 return _res(False, "FX", usdkrw_block_reason or "MISSING_USDKRW")
@@ -260,11 +294,15 @@ def run_portfolio_and_oms_stage(
     _trade_db_path: Optional[str],
     usdkrw_report_meta: Optional[Dict[str, Any]] = None,
     order_eligibility_out: Optional[List[Dict[str, Any]]] = None,
+    as_of: Optional[Any] = None,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, Any, float, float, List[Dict[str, Any]]]:
     """Run UnifiedPortfolioAllocator, 4Q defensive overlay, and ExecutionOMSEngine."""
-    _eff_usdkrw, _eff_usdkrw_meta, _usdkrw_block_reason = _resolve_order_fx_meta(usdkrw_report, usdkrw_report_meta)
-    _val_usdkrw_for_snapshot = float(_eff_usdkrw) if _eff_usdkrw is not None else (
-        float(usdkrw_report) if _is_valid_pos_num(usdkrw_report) else 0.0
+    # V8 §3.2 #5: lock account_id ONCE at stage entry across snapshot, allocation, orders, and trailing stop.
+    _eff_account_id = str(getattr(cfg, "account_id", None) or "DEFAULT_ACCOUNT")
+    _eff_as_of: Any = as_of if as_of is not None else getattr(cfg, "as_of", None)
+    _val_usdkrw_for_snapshot = float(usdkrw_report) if _is_valid_pos_num(usdkrw_report) else 0.0
+    _eff_usdkrw, _eff_usdkrw_meta, _usdkrw_block_reason = _resolve_order_fx_meta(
+        usdkrw_report, usdkrw_report_meta, decision_at=_eff_as_of,
     )
     # ── Institutional Portfolio Optimization (Unified Multi-Model Allocator) ──
     unified_alloc_df = pd.DataFrame()
@@ -310,11 +348,25 @@ def run_portfolio_and_oms_stage(
         if _trade_db_path and os.path.exists(_trade_db_path):
             try:
                 from src.execution.oms_engine import ExecutionOMSEngine
-                _temp_oms = ExecutionOMSEngine(db_path=_trade_db_path)
+                _temp_oms = ExecutionOMSEngine(db_path=_trade_db_path, account_id=_eff_account_id)
                 if hasattr(_temp_oms, "get_account_holdings_snapshot"):
-                    holdings_snapshot = _temp_oms.get_account_holdings_snapshot(usdkrw_rate=_val_usdkrw_for_snapshot)
+                    holdings_snapshot = _temp_oms.get_account_holdings_snapshot(
+                        account_id=_eff_account_id,
+                        as_of=_eff_as_of,
+                        usdkrw_rate=_val_usdkrw_for_snapshot,
+                    )
                     if holdings_snapshot.get("ok", False):
-                        curr_holdings_dict = dict(holdings_snapshot["holdings"])
+                        _snap_acct = holdings_snapshot.get("account_id")
+                        if _snap_acct and str(_snap_acct) != _eff_account_id:
+                            logger.error(f"[Pipeline] Account mismatch in holdings snapshot: expected={_eff_account_id} got={_snap_acct}")
+                            holdings_snapshot = {"ok": False, "error": f"ACCOUNT_MISMATCH({_snap_acct}!={_eff_account_id})", "holdings": {}}
+                        else:
+                            curr_holdings_dict = dict(holdings_snapshot["holdings"])
+                            if _eff_as_of is None and holdings_snapshot.get("as_of") is not None:
+                                _eff_as_of = holdings_snapshot.get("as_of")
+                                _eff_usdkrw, _eff_usdkrw_meta, _usdkrw_block_reason = _resolve_order_fx_meta(
+                                    usdkrw_report, usdkrw_report_meta, decision_at=_eff_as_of,
+                                )
                     else:
                         logger.error(f"[Pipeline] Holdings snapshot failed (fail-closed): {holdings_snapshot.get('error')}")
                 elif hasattr(_temp_oms, "get_current_holdings_details_from_db"):
@@ -433,6 +485,7 @@ def run_portfolio_and_oms_stage(
         oms_engine = ExecutionOMSEngine(
             db_path=_oms_db_path,
             lot_size_krx=1,
+            account_id=_eff_account_id,
             config=cfg,
         )
         # Select all positive weight allocations first (up to top 30), or fallback to top 20
@@ -498,11 +551,14 @@ def run_portfolio_and_oms_stage(
                         weight_dict[_dsym] = round(_dw, 4)
                         _top_syms_existing.add(_dsym)
             _ = _eq_sum_check
-        curr_holdings = (
-            {s: float(info["weight"]) for s, info in holdings_snapshot["holdings"].items()}
-            if (holdings_snapshot is not None and holdings_snapshot.get("ok", False))
-            else oms_engine.get_current_holdings_from_db()
-        )
+        if holdings_snapshot is not None and holdings_snapshot.get("ok", False):
+            # Preserve exact integer quantity/shares (never round weight and truncate 1 share -> 0!)
+            curr_holdings: Dict[str, Any] = {s: dict(info) for s, info in holdings_snapshot["holdings"].items()}
+        else:
+            try:
+                curr_holdings = oms_engine.get_current_holdings_from_db(account_id=_eff_account_id)
+            except TypeError:
+                curr_holdings = oms_engine.get_current_holdings_from_db()
 
         _non_tradable_syms: set[str] = set()
         _infer_dict = infer_data_dict if ('infer_data_dict' in locals() and isinstance(infer_data_dict, dict)) else {}
@@ -529,6 +585,7 @@ def run_portfolio_and_oms_stage(
                 infer_df=_infer_dict.get(_psym),
                 eff_usdkrw=_eff_usdkrw,
                 usdkrw_block_reason=_usdkrw_block_reason,
+                decision_at=_eff_as_of,
             )
             _elig_records.append(_ev_p)
             if not _ev_p["eligible"]:
@@ -537,8 +594,6 @@ def run_portfolio_and_oms_stage(
             else:
                 if _pick.get("currency") in (None, "") and _ev_p["currency"]:
                     _pick["currency"] = _ev_p["currency"]
-                if _pick.get("fx_rate") is None and _ev_p["fx_rate"] is not None:
-                    _pick["fx_rate"] = _ev_p["fx_rate"]
                 if _ev_p["infer_last_close"] is not None and not _is_valid_pos_num(_pick.get("close_price")):
                     _pick["close_price"] = _ev_p["infer_last_close"]
 
@@ -565,6 +620,7 @@ def run_portfolio_and_oms_stage(
                         infer_df=_infer_dict.get(_h_str),
                         eff_usdkrw=_eff_usdkrw,
                         usdkrw_block_reason=_usdkrw_block_reason,
+                        decision_at=_eff_as_of,
                     )
                     _elig_records.append(_ev_h)
                     if _h_str in _non_tradable_syms or not _ev_h["eligible"]:
@@ -581,8 +637,6 @@ def run_portfolio_and_oms_stage(
                     _out_h["close_price"] = float(_ev_h["infer_last_close"] if _ev_h["infer_last_close"] is not None else _ev_h["close_price"])
                     if _ev_h["currency"] and not _out_h.get("currency"):
                         _out_h["currency"] = _ev_h["currency"]
-                    if _ev_h["fx_rate"] is not None and _out_h.get("fx_rate") is None:
-                        _out_h["fx_rate"] = _ev_h["fx_rate"]
                     if _ens_ret_unit and 'expected_return_unit' not in _out_h:
                         _out_h['expected_return_unit'] = _ens_ret_unit
                     top_picks_dicts.append(_out_h)
@@ -600,6 +654,7 @@ def run_portfolio_and_oms_stage(
                     infer_df=_infer_dict.get(_ps_str),
                     eff_usdkrw=_eff_usdkrw,
                     usdkrw_block_reason=_usdkrw_block_reason,
+                    decision_at=_eff_as_of,
                 )
                 _elig_records.append(_ev_pend)
                 if not _ev_pend["eligible"]:
@@ -608,24 +663,42 @@ def run_portfolio_and_oms_stage(
         if isinstance(order_eligibility_out, list):
             order_eligibility_out.extend(_elig_records)
 
+        # V8 §3.2 #4-#5: if snapshot NAV is unreliable (e.g. held JPY with missing JPYKRW FX), abort account-wide new plans!
+        if holdings_snapshot is not None and holdings_snapshot.get("ok", False) and holdings_snapshot.get("nav_reliable") is False:
+            logger.error(
+                f"[OMS ENGINE] Aborting account {_eff_account_id} order plans: NAV unreliable "
+                f"reasons={holdings_snapshot.get('nav_unreliable_reasons')}"
+            )
+            return (
+                ensemble_df_merged,
+                unified_alloc_df,
+                live_4q_state,
+                live_fx_hedge_ratio,
+                live_safe_haven_weight,
+                live_defensive_allocs,
+            )
+
         # UnifiedPortfolioAllocator already performed Leland dynamic buffer bands and regime/crisis scaling.
         # If unified allocator succeeded, disable redundant double-buffering and redundant OMS crisis multiplication.
         _applied_leland_in_alloc = ('unified_alloc_df' in locals() and not unified_alloc_df.empty)
-        _eff_account_id = getattr(cfg, "account_id", None) or getattr(oms_engine, "account_id", "DEFAULT_ACCOUNT")
         _eff_avail_cash = None
         if holdings_snapshot is not None and holdings_snapshot.get("ok", False) and holdings_snapshot.get("available_cash") is not None:
             _eff_avail_cash = float(holdings_snapshot["available_cash"])
         _eff_nav = (
-            float(holdings_snapshot["nav"])
-            if (holdings_snapshot is not None and holdings_snapshot.get("ok", False) and holdings_snapshot.get("nav") is not None and float(holdings_snapshot["nav"]) > 0)
-            else float(cfg.portfolio_capital_krw)
+            float(holdings_snapshot["nav_krw"])
+            if (holdings_snapshot is not None and holdings_snapshot.get("ok", False) and holdings_snapshot.get("nav_krw") is not None and float(holdings_snapshot["nav_krw"]) > 0)
+            else (
+                float(holdings_snapshot["nav"])
+                if (holdings_snapshot is not None and holdings_snapshot.get("ok", False) and holdings_snapshot.get("nav") is not None and float(holdings_snapshot["nav"]) > 0)
+                else float(cfg.portfolio_capital_krw)
+            )
         )
         order_plans = oms_engine.generate_order_plan(
             top_picks_dicts, weight_dict,
             total_capital=_eff_nav,
             available_cash=_eff_avail_cash,
             account_id=_eff_account_id,
-            as_of=(holdings_snapshot.get("as_of") if (holdings_snapshot is not None and holdings_snapshot.get("ok", False)) else None),
+            as_of=_eff_as_of,
             crisis_level=_crisis_lvl_str,
             regime_label=(current_2d_regime if 'current_2d_regime' in locals() else "BULL"),
             current_holdings=curr_holdings,
@@ -643,7 +716,12 @@ def run_portfolio_and_oms_stage(
 
         # ── Trailing Stop & 3-Tier Profit Taking Plans ──
         try:
-            detailed_holdings = oms_engine.get_current_holdings_details_from_db() if hasattr(oms_engine, "get_current_holdings_details_from_db") else {}
+            detailed_holdings = {}
+            if hasattr(oms_engine, "get_current_holdings_details_from_db"):
+                try:
+                    detailed_holdings = oms_engine.get_current_holdings_details_from_db(account_id=_eff_account_id)
+                except TypeError:
+                    detailed_holdings = oms_engine.get_current_holdings_details_from_db()
             if detailed_holdings:
                 tradable_detailed = {}
                 for _h_sym, _h_info in detailed_holdings.items():

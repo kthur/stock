@@ -57,7 +57,7 @@ def test_parse_bool_flag_and_fx_meta_separation() -> None:
         {"currency_pair": "USDKRW", "rate": 1380.0, "is_fallback": True, "source": "REPORT_FALLBACK_DEFAULT"},
     )
     assert rate is None
-    assert reason == "FALLBACK_USDKRW_REJECTED"
+    assert reason == "FALLBACK_FX_RATE_REJECTED(USD->KRW)"
     assert meta["is_fallback"] is True
 
     # None/0/inf rejected without substituting 1350.0
@@ -148,7 +148,7 @@ def test_ensemble_risk_stage_emits_fx_fallback_meta(tmp_path: Path) -> None:
             crisis_lvl=None,
             indicator_infer=pd.DataFrame(),
         )
-    assert len(elig) == 1 and elig[0]["reason"] == "FALLBACK_USDKRW_REJECTED"
+    assert len(elig) == 1 and elig[0]["reason"] == "FALLBACK_FX_RATE_REJECTED(USD->KRW)"
 
 
 def test_forced_delisting_settlement_exact_cash_diff() -> None:

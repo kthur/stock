@@ -978,6 +978,8 @@ class ExecutionOMSEngine:
             base_portfolio_cap = 100000000.0
         tot_cap = max(0.0, base_portfolio_cap) * max(0.15, min(1.0, float(crisis_mult)))
 
+        from src.execution.fx_validation import validate_order_fx_record
+
         require_valid_fx_rate = bool(kwargs.get("require_valid_fx_rate", False))
         usdkrw_meta = kwargs.get("usdkrw_meta") if isinstance(kwargs.get("usdkrw_meta"), dict) else None
         try:
@@ -985,36 +987,42 @@ class ExecutionOMSEngine:
         except (TypeError, ValueError):
             max_fx_age_days = 7.0
 
-        def _is_fx_obs_stale(_obs_at: Any, _ref_str: str) -> bool:
-            if _obs_at is None or str(_obs_at).strip() == "":
-                return False
-            try:
-                _obs_dt = datetime.datetime.fromisoformat(str(_obs_at).split(".")[0].replace("Z", ""))
-                _ref_dt = datetime.datetime.fromisoformat(str(_ref_str).split(".")[0].replace("Z", ""))
-                return (_ref_dt - _obs_dt).total_seconds() > max_fx_age_days * 86400.0
-            except Exception:
-                return True
-
+        fx_dec_at = as_of if as_of is not None else now_str
+        fx_global_require_ts = bool(
+            usdkrw_meta is not None and str(usdkrw_meta.get("source") or "") != "CALLER_DIRECT"
+        )
+        fx_global_res: Optional[Dict[str, Any]] = None
         fx_global_reason: Optional[str] = None
         try:
             _fx_g_raw = float(usdkrw_rate) if usdkrw_rate is not None else float("nan")
         except (ValueError, TypeError):
             _fx_g_raw = float("nan")
-        if math.isfinite(_fx_g_raw) and _fx_g_raw > 0.01:
-            fx_rate = _fx_g_raw
-            if require_valid_fx_rate and usdkrw_meta is not None:
-                if usdkrw_meta.get("is_fallback") is True:
-                    fx_global_reason = "FALLBACK_FX_RATE_REJECTED(USD->KRW)"
-                elif _is_fx_obs_stale(usdkrw_meta.get("observed_at"), now_str):
-                    fx_global_reason = "STALE_FX_RATE(USD->KRW)"
-        else:
-            fx_rate = float("nan") if require_valid_fx_rate else 1350.0
-            if require_valid_fx_rate:
-                fx_global_reason = (
-                    "FALLBACK_FX_RATE_REJECTED(USD->KRW)"
-                    if (usdkrw_meta is not None and usdkrw_meta.get("is_fallback") is True)
-                    else "MISSING_FX_RATE(USD->KRW)"
+
+        if require_valid_fx_rate:
+            if usdkrw_meta is not None:
+                _g_meta = dict(usdkrw_meta)
+                if _g_meta.get("rate") is None and math.isfinite(_fx_g_raw) and _fx_g_raw > 0.0:
+                    _g_meta["rate"] = _fx_g_raw
+                fx_global_res = validate_order_fx_record(
+                    currency="USD",
+                    base_currency="KRW",
+                    meta=_g_meta,
+                    decision_at=fx_dec_at,
+                    max_age_days=max_fx_age_days,
+                    require_timestamps=fx_global_require_ts,
                 )
+                if fx_global_res["ok"]:
+                    fx_rate = float(fx_global_res["rate"])
+                else:
+                    fx_rate = float("nan")
+                    fx_global_reason = str(fx_global_res["reason"])
+            elif math.isfinite(_fx_g_raw) and _fx_g_raw > 0.01:
+                fx_rate = _fx_g_raw
+            else:
+                fx_rate = float("nan")
+                fx_global_reason = "MISSING_FX_RATE(USD->KRW)"
+        else:
+            fx_rate = _fx_g_raw if (math.isfinite(_fx_g_raw) and _fx_g_raw > 0.01) else 1350.0
 
         # Pre-compute realized slippage multiplier and shared allocator instance once outside the loop (prevents N+1 DB queries)
         try:
@@ -1522,29 +1530,66 @@ class ExecutionOMSEngine:
                 fx_rate_item = 1.0
                 effective_target_amount = target_amount
                 if curr_iso != "KRW" and curr_iso != "UNK":
+                    pick_fx_meta = pred.get("fx_meta") if (isinstance(pred, dict) and isinstance(pred.get("fx_meta"), dict)) else None
                     fx_val = pred.get("fx_rate") if isinstance(pred, dict) else None
                     fx_valid = False
                     fx_block_reason: Optional[str] = None
-                    if fx_val is not None:
-                        try:
-                            fx_f = float(fx_val)
-                            if math.isfinite(fx_f) and fx_f > 0.01:
-                                if require_valid_fx_rate and isinstance(pred, dict):
-                                    if pred.get("fx_is_fallback") is True:
-                                        fx_block_reason = f"FALLBACK_FX_RATE_REJECTED({curr_iso}->KRW)"
-                                    elif _is_fx_obs_stale(pred.get("fx_observed_at"), now_str):
-                                        fx_block_reason = f"STALE_FX_RATE({curr_iso}->KRW)"
-                                    else:
-                                        fx_rate_item = fx_f
-                                        fx_valid = True
-                                else:
+                    if pick_fx_meta is not None:
+                        _p_req_ts = bool(
+                            str(pick_fx_meta.get("source") or "") != "CALLER_DIRECT"
+                            or fx_global_require_ts
+                        )
+                        _p_res = validate_order_fx_record(
+                            currency=curr_iso,
+                            base_currency="KRW",
+                            meta=pick_fx_meta,
+                            decision_at=fx_dec_at,
+                            max_age_days=max_fx_age_days,
+                            require_timestamps=_p_req_ts,
+                        )
+                        if _p_res["ok"]:
+                            fx_rate_item = float(_p_res["rate"])
+                            fx_valid = True
+                        else:
+                            fx_block_reason = str(_p_res["reason"])
+                    elif fx_val is not None:
+                        if require_valid_fx_rate and isinstance(pred, dict):
+                            _has_ts_fields = any(
+                                pred.get(k) not in (None, "")
+                                for k in ("fx_observed_at", "fx_received_at", "fx_currency_pair", "fx_source")
+                            )
+                            _syn_meta = {
+                                "rate": fx_val,
+                                "currency_pair": pred.get("fx_currency_pair") or f"{curr_iso}KRW",
+                                "quote_unit": pred.get("fx_quote_unit", 1.0),
+                                "observed_at": pred.get("fx_observed_at"),
+                                "received_at": pred.get("fx_received_at"),
+                                "source": pred.get("fx_source") or "CALLER_DIRECT",
+                                "is_fallback": pred.get("fx_is_fallback", False),
+                            }
+                            _p_res = validate_order_fx_record(
+                                currency=curr_iso,
+                                base_currency="KRW",
+                                meta=_syn_meta,
+                                decision_at=fx_dec_at,
+                                max_age_days=max_fx_age_days,
+                                require_timestamps=bool(_has_ts_fields),
+                            )
+                            if _p_res["ok"]:
+                                fx_rate_item = float(_p_res["rate"])
+                                fx_valid = True
+                            else:
+                                fx_block_reason = str(_p_res["reason"])
+                        else:
+                            try:
+                                fx_f = float(fx_val)
+                                if math.isfinite(fx_f) and fx_f > 0.01:
                                     fx_rate_item = fx_f
                                     fx_valid = True
-                            else:
+                                else:
+                                    fx_block_reason = f"INVALID_FX_RATE({curr_iso}->KRW)"
+                            except (TypeError, ValueError):
                                 fx_block_reason = f"INVALID_FX_RATE({curr_iso}->KRW)"
-                        except (TypeError, ValueError):
-                            fx_valid = False
-                            fx_block_reason = f"INVALID_FX_RATE({curr_iso}->KRW)"
                     if not fx_valid:
                         if fx_block_reason is None and (curr_iso == "USD" or not require_explicit_non_usd_fx):
                             if require_valid_fx_rate and (fx_global_reason is not None or not (math.isfinite(fx_rate) and fx_rate > 0.01)):
@@ -3088,19 +3133,39 @@ class ExecutionOMSEngine:
                 elif side_n == "SELL":
                     reserved_sell_qty[s_sym] = reserved_sell_qty.get(s_sym, 0) + rem
 
-            # 5) Value holdings at single as_of timestamp
+            # 5) Value holdings at single as_of timestamp (NEVER substitute USDKRW for third currencies!)
             holdings_out: Dict[str, Dict[str, Any]] = {}
             total_mkt_val_krw = 0.0
+            nav_reliable = True
+            unreliable_reasons: List[str] = []
             for s_sym, st in pos_state.items():
                 q_now = int(st["quantity"])
                 if q_now <= 0:
                     continue
                 mkt_px = float(px_map.get(s_sym, st["last_price"] or st["avg_cost"] or 1.0))
                 ccy = str(st["currency"]).upper()
-                fx_item = 1.0 if ccy == "KRW" else float(fx_map.get(s_sym, fx_map.get(ccy, usdkrw_rate)))
-                mv_krw = q_now * mkt_px * fx_item
+                val_fx_missing = False
+                if ccy == "KRW":
+                    fx_item: Optional[float] = 1.0
+                    val_fx_src = "IDENTITY_KRW"
+                elif s_sym in fx_map:
+                    fx_item = float(fx_map[s_sym])
+                    val_fx_src = "FX_MAP_SYMBOL"
+                elif ccy in fx_map:
+                    fx_item = float(fx_map[ccy])
+                    val_fx_src = f"FX_MAP_{ccy}"
+                elif ccy == "USD" and math.isfinite(float(usdkrw_rate or 0.0)) and float(usdkrw_rate or 0.0) > 0.01:
+                    fx_item = float(usdkrw_rate)
+                    val_fx_src = "USDKRW_VALUATION_ONLY"
+                else:
+                    fx_item = None
+                    val_fx_missing = True
+                    val_fx_src = f"MISSING_FX({ccy})"
+                    nav_reliable = False
+                    unreliable_reasons.append(f"{s_sym}:MISSING_FX({ccy})")
+                mv_krw = (q_now * mkt_px * fx_item) if (fx_item is not None and math.isfinite(fx_item) and fx_item > 0.0) else 0.0
                 total_mkt_val_krw += mv_krw
-                w_now = mv_krw / eff_nav if eff_nav > 0 else 0.0
+                w_now = mv_krw / eff_nav if (eff_nav > 0 and not val_fx_missing) else 0.0
                 days = 1
                 ff_str = st.get("first_fill_at") or ""
                 if ff_str:
@@ -3118,9 +3183,13 @@ class ExecutionOMSEngine:
                     "avg_cost": float(st["avg_cost"] or mkt_px),
                     "current_price": mkt_px,
                     "currency": ccy,
-                    "fx_rate": fx_item,
+                    # Valuation FX is strictly segregated from order-eligible FX (never copy into order plans!)
+                    "valuation_fx_rate": fx_item,
+                    "valuation_fx_source": val_fx_src,
+                    "valuation_fx_missing": bool(val_fx_missing),
+                    "valuation_fx_is_provisional": bool(val_fx_missing),
                     "market": st["market"],
-                    "market_value_krw": round(mv_krw, 2),
+                    "market_value_krw": round(mv_krw, 2) if not val_fx_missing else None,
                     "weight": round(w_now, 6),
                     "target_weight": round(w_now, 6),
                     "days_held": days,
@@ -3137,6 +3206,8 @@ class ExecutionOMSEngine:
                 "account_id": acct,
                 "as_of": as_of_dt.strftime("%Y-%m-%d %H:%M:%S"),
                 "nav_krw": eff_nav,
+                "nav_reliable": bool(nav_reliable),
+                "nav_unreliable_reasons": unreliable_reasons,
                 "holdings": holdings_out,
                 "total_market_value_krw": round(total_mkt_val_krw, 2),
                 "cash_krw": round(max(0.0, eff_nav - total_mkt_val_krw), 2),

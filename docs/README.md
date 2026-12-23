@@ -42,6 +42,10 @@
 | [PORTFOLIO_ISSUES_SUMMARY.md](./PORTFOLIO_ISSUES_SUMMARY.md) | V3~V6 검증 기준 미해결 문제점(P0~P2)·해결 완료 결함·우선 해결 순서 총정리 |
 | [PORTFOLIO_RETURN_IMPROVEMENT_V7.md](./PORTFOLIO_RETURN_IMPROVEMENT_V7.md) | v6 구현 검토, 조기 위험 축소와 개별주 대체 효과 분리, 주문·상폐 보완 및 44개 전략별 시장 적응 계획 |
 | [PORTFOLIO_RETURN_IMPROVEMENT_V7_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V7_RESULTS.md) | V7 실행·검증 결과: 주문 자격·실제 SQLite OMS 통합, 상폐 정산 대사, `rd_mode`/`confirm_2` 40회, `neutral_shrink`·11/8번 단독 비교 및 재무 사전채움 정직 보고 |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V8.md](./PORTFOLIO_RETURN_IMPROVEMENT_V8.md) | v7 코드 검토, 주문 환율·계좌 우회 반례 11건, 복귀 노출 재정의, `confirm_b1_same` 1차 가설 및 44개 전략 검증 순서 |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V8_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V8_RESULTS.md) | V8 실행·검증 결과: 공통 환율 검증기·이중 계좌 11/11 PASS, 보유 정수 수량 절사 수정, `confirm_b1_same` 4조건 양수(단 변동성·MDD·CI로 `SHADOW_ONLY` 유지), 정합 복귀율 재현 |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V8_TEST_REPORT.md](./PORTFOLIO_RETURN_IMPROVEMENT_V8_TEST_REPORT.md) | V8 테스트·검증 결과 보고서: pytest 83/83·ruff·bandit·SQLite OMS 11건·시장 폭 상태 머신 8건·미검증 범위 및 재현 명령 |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V8.md](./PORTFOLIO_RETURN_IMPROVEMENT_V8.md) | v7 코드 검토와 v8 장기 순수익률 개선 계획. 주문 환율·계좌 오류 재현, 복귀율 재산출, 감액 분기 실험, 시장별 44개 전략 검증과 채택 기준 |
 
 ---
 

@@ -762,20 +762,34 @@ def run_unified_experiment(
     daily_eq_weights_rows: List[Dict[str, Any]] = []
 
     rd_mode_norm = str(rd_mode or "both").strip().lower()
-    if rd_mode_norm not in {"both", "drop_branch1", "drop_branch2", "none", "confirm_2"}:
+    _valid_rd_modes = {
+        "both", "drop_branch1", "drop_branch2", "none",
+        "confirm_2", "confirm_b1", "confirm_b1_same", "confirm_same",
+    }
+    if rd_mode_norm not in _valid_rd_modes:
         raise ValueError(f"Unsupported rd_mode: {rd_mode}")
-    rd_b1_active = bool(cfg.no_delay_risk_only) and rd_mode_norm in {"both", "drop_branch2", "confirm_2"}
-    rd_b2_active = bool(cfg.no_delay_risk_only) and rd_mode_norm in {"both", "drop_branch1", "confirm_2"}
+    rd_b1_active = bool(cfg.no_delay_risk_only) and rd_mode_norm in {
+        "both", "drop_branch2", "confirm_2", "confirm_b1", "confirm_b1_same", "confirm_same",
+    }
+    rd_b2_active = bool(cfg.no_delay_risk_only) and rd_mode_norm in {
+        "both", "drop_branch1", "confirm_2", "confirm_same",
+    }
+    rd_b1_confirm_mode = rd_mode_norm in {"confirm_2", "confirm_b1", "confirm_b1_same", "confirm_same"}
+    rd_b1_require_same = rd_mode_norm in {"confirm_b1_same", "confirm_same"}
+    rd_b2_confirm_mode = rd_mode_norm in {"confirm_2", "confirm_same"}
     rd_b1_pending = False
     rd_b1_pending_bar: Optional[int] = None
+    rd_b1_pending_reasons: Set[str] = set()
+    rd_b1_expires_bar: Optional[int] = None
     rd_b2_pending = False
     rd_b2_pending_bar: Optional[int] = None
     last_rd_flags: Dict[str, Any] = {}
     risk_decisions: List[Dict[str, Any]] = []
+    irregular_crisis_flag = False
 
     def _cohort_blend(raw_w: Dict[str, float], crisis_flag: bool, hedge_val: float) -> Tuple[Dict[str, float], float]:
         nonlocal cohort_ptr, smoothed_target, in_post_risk_down_reentry, last_cohort_rd
-        nonlocal rd_b1_pending, rd_b1_pending_bar, last_rd_flags
+        nonlocal rd_b1_pending, rd_b1_pending_bar, rd_b1_pending_reasons, rd_b1_expires_bar, last_rd_flags
         raw_eq = sum(float(v) for k, v in raw_w.items() if bt._is_multi_asset_equity_like(k) and v > 0)
         raw_gross = sum(abs(float(v)) for v in raw_w.values())
         prev_eq = sum(float(v) for k, v in smoothed_target.items() if bt._is_multi_asset_equity_like(k) and v > 0) if smoothed_target is not None else raw_eq
@@ -786,34 +800,60 @@ def run_unified_experiment(
         rd_cohort_eq_2 = has_sm and (raw_eq < prev_eq - 0.02)
         rd_cohort_gross_3 = has_sm and (raw_gross < prev_gross - 0.03)
         rd_normal_12 = has_sm and (raw_eq < prev_eq - 0.12)
+        cur_b1_reasons: Set[str] = set()
+        if rd_cohort_eq_2:
+            cur_b1_reasons.add("EQ_2PCT")
+        if rd_cohort_gross_3:
+            cur_b1_reasons.add("GROSS_3PCT")
+        prev_pending_reasons = set(rd_b1_pending_reasons)
+        prev_pending_bar = rd_b1_pending_bar
+        # Expire stale pending if more than one regular rebalance interval was missed
+        if rd_b1_expires_bar is not None and current_bar_i > rd_b1_expires_bar:
+            rd_b1_pending = False
+            rd_b1_pending_bar = None
+            rd_b1_pending_reasons = set()
+            rd_b1_expires_bar = None
         b1_deferred = False
         b1_confirmed = False
+        b1_same_trigger = False
         if crisis_flag:
             risk_down = rd_normal_12
             rd_b1_pending = False
             rd_b1_pending_bar = None
+            rd_b1_pending_reasons = set()
+            rd_b1_expires_bar = None
         elif rd_b1_active and (current_bar_i not in suppress_rd_set):
-            early_b1_want = rd_cohort_eq_2 or rd_cohort_gross_3
-            if rd_mode_norm == "confirm_2":
+            early_b1_want = bool(cur_b1_reasons)
+            if rd_b1_confirm_mode:
                 if rd_normal_12:
                     risk_down = True
                     rd_b1_pending = False
                     rd_b1_pending_bar = None
+                    rd_b1_pending_reasons = set()
+                    rd_b1_expires_bar = None
                 elif early_b1_want:
-                    if rd_b1_pending and rd_b1_pending_bar is not None and current_bar_i > rd_b1_pending_bar:
+                    overlap_ok = (not rd_b1_require_same) or bool(cur_b1_reasons & rd_b1_pending_reasons)
+                    if rd_b1_pending and rd_b1_pending_bar is not None and current_bar_i > rd_b1_pending_bar and overlap_ok:
                         risk_down = True
                         b1_confirmed = True
+                        b1_same_trigger = bool(cur_b1_reasons & prev_pending_reasons)
                         rd_b1_pending = False
                         rd_b1_pending_bar = None
+                        rd_b1_pending_reasons = set()
+                        rd_b1_expires_bar = None
                     else:
                         risk_down = False
                         b1_deferred = True
                         rd_b1_pending = True
                         rd_b1_pending_bar = current_bar_i
+                        rd_b1_pending_reasons = set(cur_b1_reasons)
+                        rd_b1_expires_bar = current_bar_i + max(cohort_step * 2, cohort_step + 6)
                 else:
                     risk_down = False
                     rd_b1_pending = False
                     rd_b1_pending_bar = None
+                    rd_b1_pending_reasons = set()
+                    rd_b1_expires_bar = None
             else:
                 risk_down = bool(rd_normal_12 or early_b1_want)
         else:
@@ -827,9 +867,14 @@ def run_unified_experiment(
             "rd_branch_cohort_eq": bool(rd_cohort_eq_2),
             "rd_branch_cohort_gross": bool(rd_cohort_gross_3),
             "rd_normal_cut_12pct": bool(rd_normal_12),
+            "rd_b1_applied": bool(risk_down),
             "rd_b1_deferred": bool(b1_deferred),
             "rd_b1_confirmed": bool(b1_confirmed),
-            "rd_b1_applied": bool(risk_down),
+            "rd_b1_same_trigger": bool(b1_same_trigger),
+            "rd_b1_reasons": ",".join(sorted(cur_b1_reasons)),
+            "rd_b1_pending_reason_prev": ",".join(sorted(prev_pending_reasons)),
+            "rd_b1_gap_bars": (current_bar_i - prev_pending_bar) if (b1_confirmed and prev_pending_bar is not None) else None,
+            "rd_b1_expires_bar": rd_b1_expires_bar,
             "is_thrust": bool(is_thrust),
         }
         if crisis_flag or is_thrust or risk_down or all(c is None for c in cohort_targets):
@@ -1429,7 +1474,7 @@ def run_unified_experiment(
                 rd_b2_pending = False
                 rd_b2_pending_bar = None
             elif rd_b2_active and (i not in suppress_rd_set) and not legacy_w3_cohort:
-                if rd_mode_norm == "confirm_2":
+                if rd_b2_confirm_mode:
                     if last_rd_flags.get("rd_normal_cut_12pct"):
                         if rd_exec_eq_2:
                             triggered_rd = True
@@ -1486,6 +1531,11 @@ def run_unified_experiment(
                     "rd_b1_applied": bool(last_rd_flags.get("rd_b1_applied", False)),
                     "rd_b1_deferred": bool(last_rd_flags.get("rd_b1_deferred", False)),
                     "rd_b1_confirmed": bool(last_rd_flags.get("rd_b1_confirmed", False)),
+                    "rd_b1_same_trigger": bool(last_rd_flags.get("rd_b1_same_trigger", False)),
+                    "rd_b1_reasons": str(last_rd_flags.get("rd_b1_reasons", "")),
+                    "rd_b1_pending_reason_prev": str(last_rd_flags.get("rd_b1_pending_reason_prev", "")),
+                    "rd_b1_gap_bars": last_rd_flags.get("rd_b1_gap_bars"),
+                    "rd_b1_expires_bar": last_rd_flags.get("rd_b1_expires_bar"),
                     "rd_branch_exec_eq": bool(rd_exec_eq_2),
                     "rd_b2_applied": bool(triggered_rd),
                     "rd_b2_deferred": bool(b2_deferred),
@@ -1498,6 +1548,7 @@ def run_unified_experiment(
                     "any_applied": bool(last_rd_flags.get("rd_b1_applied", False) or triggered_rd or is_crisis),
                     "raw_eq_target": round(tgt_eq_s, 4),
                     "prev_eq": round(curr_eq_s, 4),
+                    "prev_eq_exact": curr_eq_s,
                     "new_eq": round(sum(float(v) for k, v in w_ma_exec.items() if bt._is_multi_asset_equity_like(k) and v > 0), 4),
                     "vix": round(float(macro_state.get("vix", 0.0)), 2),
                     "breadth": round(g_breadth, 3),
@@ -1559,6 +1610,14 @@ def run_unified_experiment(
                         cohort_hedges[c_idx] = 0.0
                     smoothed_target = dict(exec_c)
                     e5_half_step_pending = True
+                    # V8 §5.1: clear pending confirmation state on irregular crisis rotation!
+                    rd_b1_pending = False
+                    rd_b1_pending_bar = None
+                    rd_b1_pending_reasons = set()
+                    rd_b1_expires_bar = None
+                    rd_b2_pending = False
+                    rd_b2_pending_bar = None
+                    irregular_crisis_flag = True
                     pending_queue.clear()
                     pending_queue.append({
                         "signal_date": cur_date.strftime("%Y-%m-%d"),
@@ -1582,12 +1641,20 @@ def run_unified_experiment(
                 for idx, m in enumerate(active_mkts)
                 if bt._is_multi_asset_equity_like(m) and current_holdings_arr[idx] > 0
             )
+            # V8 §4.1-§4.2: record matched bucket-equivalent equity exposure alongside residual MA & stock sleeve.
+            v_now_eq = _virtual_ma_holdings()
+            virtual_eq_w = sum(float(v) for k, v in v_now_eq.items() if bt._is_multi_asset_equity_like(k) and v > 0)
+            actual_stk_eq_w = float(np.sum(np.maximum(0.0, current_holdings_arr[n_ma:]))) if n_stk > 0 else 0.0
             daily_eq_weights_rows.append({
                 "date": cur_date.strftime("%Y-%m-%d"),
                 "bar_idx": i,
                 "held_eq_w": held_eq_w,
+                "virtual_eq_w": virtual_eq_w,
+                "actual_stk_eq_w": actual_stk_eq_w,
                 "filled_today": bool(filled_today),
+                "is_irregular_crisis_bar": bool(irregular_crisis_flag),
             })
+        irregular_crisis_flag = False
 
         # 3) Evaluate today's returns (with open-gap separation when cfg.use_open_gap_timing=True!)
         eq_open = current_equity

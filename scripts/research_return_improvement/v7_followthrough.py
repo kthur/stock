@@ -1010,6 +1010,7 @@ def guarded_annual_scales(
     need = max(1, int(confirm_bars))
     state_by_market: Dict[str, Tuple[bool, int]] = {}
     last_session: Dict[str, pd.Timestamp] = {}
+    last_year: Dict[str, int] = {}
     result: Dict[Tuple[str, str], Dict[str, float]] = {}
     for r in ordered.itertuples(index=False):
         mkt = str(r.market)
@@ -1020,22 +1021,32 @@ def guarded_annual_scales(
                 state_by_market[mkt] = (False, 0)
             continue
         dt = pd.Timestamp(r.date)
-        prev = pd.Timestamp(r.local_asof)
-        if pd.isna(prev) or prev >= dt or dt.year < 2006:
+        prev = pd.Timestamp(r.local_asof) if pd.notna(r.local_asof) else pd.NaT
+        # V8 §6.1: missing / same-day / future / backwards local_asof MUST reset confirmation state (never skip while keeping streak!)
+        if pd.isna(prev) or prev >= dt:
+            state_by_market[mkt] = (False, 0)
+            continue
+        if dt.year < 2006:
             continue
         if dt - prev > pd.Timedelta(days=7):
             if reset_on_unknown:
                 state_by_market[mkt] = (False, 0)
             continue
+        last = last_session.get(mkt)
+        if last is not None and prev < last:
+            state_by_market[mkt] = (False, 0)
+            continue
+        if last_year.get(mkt) is not None and int(dt.year) != last_year[mkt]:
+            # New calendar year rule version: reset streak before applying new year's table.
+            state_by_market[mkt] = (False, 0)
+        last_year[mkt] = int(dt.year)
         active, streak = state_by_market.get(mkt, (False, 0))
         if skip_unstable and bool(getattr(r, "unstable", False)) and not active:
             state_by_market[mkt] = (False, 0)
             continue
         want = (int(dt.year), mkt, trend) in discount_keys
-        last = last_session.get(mkt)
-        if last is not None and prev < last:
-            continue
         if prev == last:
+            # Valid repeated local session (e.g. local holiday): hold active state, never advance streak.
             if active:
                 result[(dt.strftime("%Y-%m-%d"), mkt)] = {strategy_key: float(factor)}
             continue
@@ -1242,9 +1253,24 @@ def build_capacity_grid_and_signal_lineage(v5_dir: Path, out_dir: Path) -> Dict[
         g["pass_wins_12"] = g["wins_vs_a00"] >= 12
         g["pass_crisis_5"] = g["crises_passed"].astype(str) == "5/5"
         g["pass_ytd_pos"] = g["ytd_2026_pct"] > 0.0
-        a00_vol_map = g[g["model"] == "A00"].set_index(["offset", "extra_lag", "capital_krw"])["vol_pct"].to_dict()
+        a00_sub = g[g["model"] == "A00"]
+        if a00_sub.duplicated(["offset", "extra_lag", "capital_krw"]).any():
+            raise ValueError("Duplicate A00 baseline rows in grid_27cell_v5.csv")
+        a00_vol_map = a00_sub.set_index(["offset", "extra_lag", "capital_krw"])["vol_pct"].to_dict()
+        a00_ytd_map = a00_sub.set_index(["offset", "extra_lag", "capital_krw"])["ytd_2026_pct"].to_dict()
+        missing_keys = [
+            (r.offset, r.extra_lag, r.capital_krw)
+            for r in g.itertuples(index=False)
+            if (r.offset, r.extra_lag, r.capital_krw) not in a00_vol_map
+        ]
+        if missing_keys:
+            raise ValueError(f"Missing A00 baseline rows for grid keys: {missing_keys[:5]}")
         g["pass_vol_noninc"] = [
-            float(r.vol_pct) <= float(a00_vol_map.get((r.offset, r.extra_lag, r.capital_krw), np.inf)) + 1e-9
+            float(r.vol_pct) <= float(a00_vol_map[(r.offset, r.extra_lag, r.capital_krw)]) + 1e-9
+            for r in g.itertuples(index=False)
+        ]
+        g["pass_ytd_beats_a00"] = [
+            float(r.ytd_2026_pct) > float(a00_ytd_map[(r.offset, r.extra_lag, r.capital_krw)])
             for r in g.itertuples(index=False)
         ]
         g["pass_wins_and_vol"] = g["pass_wins_12"] & g["pass_vol_noninc"]
@@ -1258,16 +1284,22 @@ def build_capacity_grid_and_signal_lineage(v5_dir: Path, out_dir: Path) -> Dict[
             "r3_1b_pass": int(r3_g[r3_g["capital_krw"] == 1_000_000_000]["pass_wins_and_vol"].sum()),
             "r3_lag2_pass": int(r3_g[r3_g["extra_lag"] == 2]["pass_wins_and_vol"].sum()),
             "r3_ytd_positive": int(r3_g["pass_ytd_pos"].sum()),
+            "r3_ytd_beats_a00": int(r3_g["pass_ytd_beats_a00"].sum()),
         }
 
     sc_path = v5_dir / "signal_contract_sample.csv"
     lin_out: Dict[str, Any] = {}
     if sc_path.exists():
         sc = pd.read_csv(sc_path)
-        sc["signal_id"] = [f"SIG_{i:06d}" for i in range(len(sc))]
-        sc["source_id"] = sc["source_kind"].astype(str)
         sc["event_id"] = ""
         sc["revision_id"] = "v1_unverified"
+        sc["signal_id"] = [
+            "SIG_" + hashlib.sha256(
+                f"{r.symbol}|{r.strategy_key}|{r.model_version}|{r.source_kind}|{r.event_id}|{r.revision_id}|{r.decision_at}".encode("utf-8")
+            ).hexdigest()[:16]
+            for r in sc.itertuples(index=False)
+        ]
+        sc["source_id"] = sc["source_kind"].astype(str)
         sc["received_at"] = ""
         sc["exchange_session"] = sc["market"].astype(str)
         sc["order_id"] = ""

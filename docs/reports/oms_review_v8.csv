@@ -1,0 +1,12 @@
+case,plan_acct,holdings,blocked,passed_usd,passed_jpy,plan_count,orders,eligibility,skipped_fx
+fresh,DEFAULT_ACCOUNT,,,1350.0,,1,AAPL,AAPL=OK,0
+stale,DEFAULT_ACCOUNT,,,1350.0,,1,AAPL,AAPL=OK,0
+future,DEFAULT_ACCOUNT,,,1350.0,,1,AAPL,AAPL=OK,0
+no_timestamp,DEFAULT_ACCOUNT,,,1350.0,,1,AAPL,AAPL=OK,0
+pair_mismatch,DEFAULT_ACCOUNT,,,1350.0,,1,AAPL,AAPL=OK,0
+late_received,DEFAULT_ACCOUNT,,,1350.0,,1,AAPL,AAPL=OK,0
+fallback,DEFAULT_ACCOUNT,,AAPL,,,0,,AAPL=FALLBACK_USDKRW_REJECTED,0
+fallback_held_usd,DEFAULT_ACCOUNT,AAPL,,1380.0,,1,AAPL,AAPL=OK,0
+jpy_missing,DEFAULT_ACCOUNT,7203.T,,1350.0,1350.0,1,AAPL,"AAPL=OK,7203.T=OK",0
+account_not_default,TEST_B,,,1350.0,,1,AAPL,AAPL=OK,0
+stale_per_pick,DEFAULT_ACCOUNT,,,1350.0,,0,,AAPL=OK,1

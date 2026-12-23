@@ -160,6 +160,7 @@ def single_strategy_local_adjustments(
     ordered = src.sort_values(["market", "date"], kind="mergesort")
     state_by_market: dict[str, tuple[bool, int]] = {}
     last_session: dict[str, pd.Timestamp] = {}
+    last_year: dict[str, int] = {}
     result: dict[tuple[str, str], dict[str, float]] = {}
     for r in ordered.itertuples():
         is_unknown = r.local_trend not in {"BULL", "BEAR", "SIDEWAYS"} or pd.isna(r.n_symbols) or r.n_symbols < 5
@@ -169,6 +170,8 @@ def single_strategy_local_adjustments(
             continue
         dt, prev = pd.Timestamp(r.date), pd.Timestamp(r.local_asof)
         if pd.isna(prev) or prev >= dt:
+            if reset_on_unknown:
+                state_by_market[r.market] = (False, 0)
             raise ValueError("Local session must be known before the signal")
         if dt.year < 2006:
             continue
@@ -176,15 +179,20 @@ def single_strategy_local_adjustments(
             if reset_on_unknown:
                 state_by_market[r.market] = (False, 0)
             continue
+        if last_year.get(r.market) is not None and int(dt.year) != last_year[r.market]:
+            # New calendar year rule boundary: reset confirmation streak.
+            state_by_market[r.market] = (False, 0)
+        last_year[r.market] = int(dt.year)
         active, streak = state_by_market.get(r.market, (False, 0))
         if skip_unstable and bool(getattr(r, "unstable", False)) and not active:
             # V7 §4.4 #3: do not start a new adjustment on a leave-one-out unstable observation.
             state_by_market[r.market] = (False, 0)
             continue
         want = r.local_trend in discount_when
-        active, streak = state_by_market.get(r.market, (False, 0))
         last = last_session.get(r.market)
         if last is not None and prev < last:
+            if reset_on_unknown:
+                state_by_market[r.market] = (False, 0)
             raise ValueError("Local session moved backwards")
         if prev == last:
             if active and abs(float(factor) - 1.0) > 1e-12:
