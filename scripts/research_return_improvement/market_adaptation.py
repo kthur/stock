@@ -53,14 +53,27 @@ def local_breadth(panel: Any, decisions: list[pd.Timestamp]) -> pd.DataFrame:
             eligible = [s for s in syms if s in active[dt]]
             diff = panel_diff.iloc[pos][eligible].dropna() if pos >= 0 else pd.Series(dtype=float)
             enough = len(diff) >= 5 and dt - prev <= pd.Timedelta(days=7)
-            breadth = float((diff > 0).mean()) if enough else np.nan
+            k_above = int((diff > 0).sum()) if len(diff) > 0 else 0
+            n_obs = len(diff)
+            breadth = float(k_above / n_obs) if enough else np.nan
             trend = "UNKNOWN"
+            unstable = False
             if enough:
                 trend = "BULL" if breadth >= 0.55 else ("BEAR" if breadth < 0.35 else "SIDEWAYS")
+                if n_obs - 1 < 5:
+                    unstable = True
+                else:
+                    def _cls_b(val: float) -> str:
+                        return "BULL" if val >= 0.55 else ("BEAR" if val < 0.35 else "SIDEWAYS")
+                    if k_above >= 1 and _cls_b((k_above - 1) / (n_obs - 1)) != trend:
+                        unstable = True
+                    if k_above < n_obs and _cls_b(k_above / (n_obs - 1)) != trend:
+                        unstable = True
             rows.append({
                 "date": dt.strftime("%Y-%m-%d"), "market": market,
                 "local_asof": prev.strftime("%Y-%m-%d") if pd.notna(prev) else None,
-                "local_breadth_200d": breadth, "local_trend": trend, "n_symbols": len(diff),
+                "local_breadth_200d": breadth, "local_trend": trend,
+                "n_symbols": n_obs, "n_above": k_above, "unstable": bool(unstable),
             })
     return pd.DataFrame(rows)
 
@@ -90,17 +103,45 @@ def local_adjustments(breadth: pd.DataFrame, mode: str) -> dict[tuple[str, str],
     return result
 
 
+def mark_breadth_stability(breadth: pd.DataFrame) -> pd.DataFrame:
+    """Annotate any breadth DataFrame with leave-one-symbol-out `unstable` flag (V7 §4.1)."""
+    out = breadth.copy()
+    flags: list[bool] = []
+    def _cls(val: float) -> str:
+        return "BULL" if val >= 0.55 else ("BEAR" if val < 0.35 else "SIDEWAYS")
+    for r in out.itertuples():
+        trend = str(getattr(r, "local_trend", "UNKNOWN"))
+        n_obs = getattr(r, "n_symbols", 0)
+        br = getattr(r, "local_breadth_200d", np.nan)
+        if trend not in {"BULL", "SIDEWAYS", "BEAR"} or pd.isna(n_obs) or int(n_obs) < 5 or pd.isna(br):
+            flags.append(False)
+            continue
+        n_i = int(n_obs)
+        if n_i - 1 < 5:
+            flags.append(True)
+            continue
+        k_i = int(getattr(r, "n_above")) if hasattr(r, "n_above") and pd.notna(getattr(r, "n_above")) else int(round(float(br) * n_i))
+        flip_dn = k_i >= 1 and _cls((k_i - 1) / (n_i - 1)) != trend
+        flip_up = k_i < n_i and _cls(k_i / (n_i - 1)) != trend
+        flags.append(bool(flip_dn or flip_up))
+    out["unstable"] = flags
+    return out
+
+
 def single_strategy_local_adjustments(
     breadth: pd.DataFrame,
     strategy_key: str,
     *,
     factor: float = 0.8,
     confirm_bars: int = 1,
+    skip_unstable: bool = False,
+    reset_on_unknown: bool = False,
 ) -> dict[tuple[str, str], dict[str, float]]:
-    """One-at-a-time local-regime discount with symmetric confirmation hysteresis (V5 §7.2 #2-#3).
+    """One-at-a-time local-regime discount with symmetric confirmation hysteresis (V5 §7.2 #2-#3, V7 §4.4).
 
     - `UNKNOWN`, `n_symbols < 5`, or stale (`date - local_asof > 7d`) observations do NOT trigger
-      a new discount and do NOT advance the confirmation streak.
+      a new discount and do NOT advance the confirmation streak (and release back to R3 when `reset_on_unknown=True`).
+    - When `skip_unstable=True`, leave-one-symbol-out unstable observations do NOT start a new discount.
     - When `confirm_bars >= 2`, both entering and exiting the discounted state require
       `confirm_bars` distinct observed local sessions opposing the current state.
       Repeated holiday marks hold the confirmed state and never advance the streak.
@@ -115,17 +156,30 @@ def single_strategy_local_adjustments(
         raise ValueError("Duplicate local market observation")
     need = int(confirm_bars)
     discount_when = set(SINGLE_STRATEGY_LOCAL_RULES[strategy_key]["discount_when"])
-    ordered = breadth.sort_values(["market", "date"], kind="mergesort")
+    src = mark_breadth_stability(breadth) if (skip_unstable and "unstable" not in breadth.columns) else breadth
+    ordered = src.sort_values(["market", "date"], kind="mergesort")
     state_by_market: dict[str, tuple[bool, int]] = {}
     last_session: dict[str, pd.Timestamp] = {}
     result: dict[tuple[str, str], dict[str, float]] = {}
     for r in ordered.itertuples():
-        if r.local_trend not in {"BULL", "BEAR", "SIDEWAYS"} or pd.isna(r.n_symbols) or r.n_symbols < 5:
+        is_unknown = r.local_trend not in {"BULL", "BEAR", "SIDEWAYS"} or pd.isna(r.n_symbols) or r.n_symbols < 5
+        if is_unknown:
+            if reset_on_unknown:
+                state_by_market[r.market] = (False, 0)
             continue
         dt, prev = pd.Timestamp(r.date), pd.Timestamp(r.local_asof)
         if pd.isna(prev) or prev >= dt:
             raise ValueError("Local session must be known before the signal")
-        if dt.year < 2006 or dt - prev > pd.Timedelta(days=7):
+        if dt.year < 2006:
+            continue
+        if dt - prev > pd.Timedelta(days=7):
+            if reset_on_unknown:
+                state_by_market[r.market] = (False, 0)
+            continue
+        active, streak = state_by_market.get(r.market, (False, 0))
+        if skip_unstable and bool(getattr(r, "unstable", False)) and not active:
+            # V7 §4.4 #3: do not start a new adjustment on a leave-one-out unstable observation.
+            state_by_market[r.market] = (False, 0)
             continue
         want = r.local_trend in discount_when
         active, streak = state_by_market.get(r.market, (False, 0))

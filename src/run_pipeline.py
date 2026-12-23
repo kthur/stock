@@ -1613,6 +1613,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     sp500_vol_20d = _ers_out["sp500_vol_20d"]
     us10y_report = _ers_out["us10y_report"]
     usdkrw_report = _ers_out["usdkrw_report"]
+    usdkrw_report_meta = _ers_out.get("usdkrw_report_meta")
     vix_report = _ers_out["vix_report"]
     wti_report = _ers_out["wti_report"]
     current_2d_regime = _ers_out["current_2d_regime"]
@@ -1638,6 +1639,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         max_alloc=max_alloc,
         crisis_lvl=crisis_lvl,
         usdkrw_report=usdkrw_report,
+        usdkrw_report_meta=usdkrw_report_meta,
         _trade_db_path=_trade_db_path,
     )
 

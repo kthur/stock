@@ -13,7 +13,7 @@ import logging
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 import numpy as np
 import pandas as pd
@@ -558,9 +558,22 @@ def run_ensemble_and_risk_stage(state: Dict[str, Any]) -> Dict[str, Any]:
     vix_raw = float(indicator_infer['vix_raw'].dropna().iloc[-1]) if ('vix_raw' in indicator_infer.columns and not indicator_infer['vix_raw'].dropna().empty) else np.nan
     vix_val = _extract_macro_indicator('VIX', vix_raw, '^VIX', '^VIX', getattr(cfg, 'default_vix', 18.5), min_val=0.0, max_val=150.0)
 
-    # 2. USD/KRW
-    usdkrw_raw = float(indicator_infer['usdkrw_raw'].dropna().iloc[-1]) if ('usdkrw_raw' in indicator_infer.columns and not indicator_infer['usdkrw_raw'].dropna().empty) else np.nan
-    usdkrw_val = _extract_macro_indicator('USDKRW', usdkrw_raw, 'USDKRW=X', 'USDKRW=X', getattr(cfg, 'default_usdkrw', 1380.0), min_val=500.0, max_val=3000.0)
+    # 2. USD/KRW (retain provenance metadata separately from report display fallback)
+    _usdkrw_series_clean = indicator_infer['usdkrw_raw'].dropna() if ('usdkrw_raw' in indicator_infer.columns and not indicator_infer['usdkrw_raw'].dropna().empty) else pd.Series(dtype=float)
+    usdkrw_raw = float(_usdkrw_series_clean.iloc[-1]) if not _usdkrw_series_clean.empty else np.nan
+    usdkrw_observed_at: Optional[str] = None
+    if not _usdkrw_series_clean.empty:
+        _fx_idx_last = _usdkrw_series_clean.index[-1]
+        try:
+            _fx_ts = pd.Timestamp(_fx_idx_last)
+            usdkrw_observed_at = (_fx_ts.tz_convert("UTC") if _fx_ts.tzinfo is not None else _fx_ts).strftime("%Y-%m-%dT%H:%M:%SZ")
+        except Exception:
+            usdkrw_observed_at = str(_fx_idx_last)
+    usdkrw_received_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    usdkrw_default_cfg = float(getattr(cfg, 'default_usdkrw', 1380.0))
+    usdkrw_val = _extract_macro_indicator('USDKRW', usdkrw_raw, 'USDKRW=X', 'USDKRW=X', usdkrw_default_cfg, min_val=500.0, max_val=3000.0)
+    usdkrw_is_fallback = not (pd.notna(usdkrw_raw) and np.isfinite(usdkrw_raw) and 500.0 <= usdkrw_raw <= 3000.0)
+    usdkrw_source = "REPORT_FALLBACK_DEFAULT" if usdkrw_is_fallback else "USDKRW=X"
 
     # 3. US 10Y
     us10y_raw = float(indicator_infer['us10y'].dropna().iloc[-1]) if ('us10y' in indicator_infer.columns and not indicator_infer['us10y'].dropna().empty) else np.nan
@@ -609,6 +622,8 @@ def run_ensemble_and_risk_stage(state: Dict[str, Any]) -> Dict[str, Any]:
         us10y_val = 4.25
         kr10y_val = 3.35
         usdkrw_val = 1380.0
+        usdkrw_is_fallback = True
+        usdkrw_source = "REPORT_FALLBACK_CORRUPTED_MACRO"
 
     def _plausible_bounds(name: str, val: float, lo: float, hi: float, default: float) -> float:
         nonlocal macro_warnings
@@ -627,6 +642,17 @@ def run_ensemble_and_risk_stage(state: Dict[str, Any]) -> Dict[str, Any]:
     us10y_report = _plausible_bounds("US 10Y Yield", us10y_val, 0.5, 15.0, 4.25)
     kr10y_report = _plausible_bounds("KR 10Y Yield", kr10y_val, 0.5, 15.0, 3.35)
     usdkrw_report = _plausible_bounds("USD/KRW", usdkrw_val, 950.0, 2200.0, 1380.0)
+    if not (pd.notna(usdkrw_val) and 950.0 <= float(usdkrw_val) <= 2200.0):
+        usdkrw_is_fallback = True
+        usdkrw_source = "REPORT_FALLBACK_BOUNDS"
+    usdkrw_report_meta = {
+        "currency_pair": "USDKRW",
+        "rate": float(usdkrw_report),
+        "observed_at": None if usdkrw_is_fallback else usdkrw_observed_at,
+        "received_at": usdkrw_received_at,
+        "source": usdkrw_source,
+        "is_fallback": bool(usdkrw_is_fallback),
+    }
     wti_report = _plausible_bounds("WTI Crude", wti_val, 25.0, 180.0, 75.0)
     gold_report = _plausible_bounds("Gold (GLD)", gold_val, 100.0, 800.0, 220.0)
     dxy_report = _plausible_bounds("DXY Index", dxy_val, 50.0, 200.0, 103.5)
@@ -1059,7 +1085,15 @@ def run_ensemble_and_risk_stage(state: Dict[str, Any]) -> Dict[str, Any]:
         "sp500_ret_20d": locals().get("sp500_ret_20d", 0.0),
         "sp500_vol_20d": locals().get("sp500_vol_20d", 0.0),
         "us10y_report": locals().get("us10y_report", 0.0),
-        "usdkrw_report": locals().get("usdkrw_report", 1350.0),
+        "usdkrw_report": locals().get("usdkrw_report", 1380.0),
+        "usdkrw_report_meta": locals().get("usdkrw_report_meta", {
+            "currency_pair": "USDKRW",
+            "rate": float(locals().get("usdkrw_report", 1380.0)),
+            "observed_at": None,
+            "received_at": None,
+            "source": "REPORT_FALLBACK_DEFAULT",
+            "is_fallback": True,
+        }),
         "vix_report": locals().get("vix_report", 15.0),
         "wti_report": locals().get("wti_report", 0.0),
         "current_2d_regime": locals().get("current_2d_regime", current_2d_regime),

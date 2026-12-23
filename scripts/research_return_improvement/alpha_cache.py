@@ -37,11 +37,15 @@ def patch_backtester_alpha_with_cache(
     *,
     tilts: Optional[Dict[Tuple[int, str, str], Dict[str, float]]] = None,
     local_scales: Optional[Dict[Tuple[str, str], Dict[str, float]]] = None,
+    local_adjust_mode: str = "renorm",  # renorm | neutral_shrink
     weight_audit: Optional[Dict[Tuple[str, str], Set[str]]] = None,
     score_weight_audit: Optional[Dict[Tuple[str, str], Tuple[pd.DataFrame, pd.DataFrame]]] = None,
 ) -> None:
     """Wrap compute_alpha_scores with optional drop_strategies ablation and shared factor_cache."""
     drop_set = set(drop_strategies or ())
+    adj_mode = str(local_adjust_mode or "renorm").strip().lower()
+    if adj_mode not in {"renorm", "neutral_shrink"}:
+        raise ValueError(f"Unsupported local_adjust_mode: {local_adjust_mode}")
     if tilts is not None and local_scales is not None:
         raise ValueError("Choose annual IC or local market adjustments for a single experiment")
 
@@ -274,13 +278,21 @@ def patch_backtester_alpha_with_cache(
                 mult = np.array([scale.get(name, 1.0) for name in strat_names], dtype=float)
                 if not np.all(np.isfinite(mult) & (mult >= 0.8) & (mult <= 1.2)):
                     raise ValueError("Invalid strategy adjustment")
-                weights = w_vec * mult
-                weights /= weights.sum()
                 rows = markets.eq(market).to_numpy()
-                if score_weight_audit is not None:
-                    after[rows] = valid_mask[rows] * weights
-                cov_vec[rows] = valid_mask[rows] @ weights
-                num_vec[rows] = (S_mat[rows] * valid_mask[rows]) @ weights
+                if adj_mode == "neutral_shrink":
+                    # V7 §4.3: shrink strategy score deviation from 0.5 while keeping effective weights & coverage fixed.
+                    s_adj = 0.50 + mult * (S_mat[rows] - 0.50)
+                    if score_weight_audit is not None:
+                        after[rows] = before[rows]
+                    cov_vec[rows] = valid_mask[rows] @ w_vec
+                    num_vec[rows] = (s_adj * valid_mask[rows]) @ w_vec
+                else:
+                    weights = w_vec * mult
+                    weights /= weights.sum()
+                    if score_weight_audit is not None:
+                        after[rows] = valid_mask[rows] * weights
+                    cov_vec[rows] = valid_mask[rows] @ weights
+                    num_vec[rows] = (S_mat[rows] * valid_mask[rows]) @ weights
         if score_weight_audit is not None:
             # Coefficients in the raw score, after missingness, before coverage shrinkage.
             def normalized(values):

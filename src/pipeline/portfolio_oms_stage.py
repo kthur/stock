@@ -20,6 +20,232 @@ from src.data_layer.global_market import GlobalMarketClient
 logger = logging.getLogger(__name__)
 
 
+def _parse_bool_flag(val: Any) -> Optional[bool]:
+    """Strictly parse bool / 0-1 / 'true'-'false' flags; return None on ambiguous or NaN."""
+    if isinstance(val, (bool, np.bool_)):
+        return bool(val)
+    if isinstance(val, (int, np.integer)):
+        return bool(val) if int(val) in (0, 1) else None
+    if isinstance(val, (float, np.floating)):
+        fv = float(val)
+        if not np.isfinite(fv):
+            return None
+        return bool(int(fv)) if fv in (0.0, 1.0) else None
+    if isinstance(val, str):
+        s = val.strip().lower()
+        if s in ("true", "1", "yes"):
+            return True
+        if s in ("false", "0", "no"):
+            return False
+        return None
+    return None
+
+
+def _is_valid_pos_num(val: Any) -> bool:
+    try:
+        fv = float(val)
+        return bool(np.isfinite(fv) and fv > 0.0)
+    except (TypeError, ValueError):
+        return False
+
+
+def _resolve_order_fx_meta(
+    usdkrw_report: Any,
+    usdkrw_report_meta: Optional[Dict[str, Any]],
+) -> Tuple[Optional[float], Dict[str, Any], Optional[str]]:
+    """Separate display fallback FX from order-eligible FX metadata."""
+    if isinstance(usdkrw_report_meta, dict):
+        is_fb = _parse_bool_flag(usdkrw_report_meta.get("is_fallback"))
+        rate_raw = usdkrw_report_meta.get("rate")
+        meta = dict(usdkrw_report_meta)
+        if is_fb is True:
+            return None, meta, "FALLBACK_USDKRW_REJECTED"
+        if is_fb is None:
+            return None, meta, "AMBIGUOUS_USDKRW_FALLBACK_FLAG"
+        if not _is_valid_pos_num(rate_raw):
+            return None, meta, "MISSING_USDKRW"
+        rate_f = float(rate_raw)
+        meta["rate"] = rate_f
+        return rate_f, meta, None
+    if _is_valid_pos_num(usdkrw_report):
+        rate_f = float(usdkrw_report)
+        return (
+            rate_f,
+            {
+                "currency_pair": "USDKRW",
+                "rate": rate_f,
+                "observed_at": None,
+                "received_at": None,
+                "source": "CALLER_DIRECT",
+                "is_fallback": False,
+            },
+            None,
+        )
+    return (
+        None,
+        {
+            "currency_pair": "USDKRW",
+            "rate": None,
+            "observed_at": None,
+            "received_at": None,
+            "source": "MISSING",
+            "is_fallback": True,
+        },
+        "MISSING_USDKRW",
+    )
+
+
+def _merge_symbol_meta(
+    primary: Optional[Dict[str, Any]],
+    secondary: Optional[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Merge authoritative fields across recommendation row and holdings snapshot (fail-closed on halts)."""
+    merged: Dict[str, Any] = {}
+    for src in (secondary, primary):
+        if not isinstance(src, dict):
+            continue
+        for k, v in src.items():
+            if k in ("tradable", "is_tradable", "halted", "is_halted"):
+                continue
+            if v is not None and not (isinstance(v, float) and not np.isfinite(v)):
+                if k not in merged or merged[k] in (None, ""):
+                    merged[k] = v
+            elif k not in merged:
+                merged[k] = v
+    # Preserve every present halt/tradable flag so ANY authoritative source blocks trading.
+    for key in ("tradable", "is_tradable", "halted", "is_halted"):
+        vals = []
+        for src in (primary, secondary):
+            if isinstance(src, dict) and key in src and src[key] is not None:
+                vals.append(src[key])
+        if vals:
+            merged[f"__all_{key}__"] = vals
+    return merged
+
+
+def _latest_infer_close(infer_df: Any) -> Tuple[bool, Optional[float]]:
+    """Return (has_close_column_with_row, raw_latest_close_float_or_none)."""
+    if not isinstance(infer_df, pd.DataFrame) or infer_df.empty:
+        return False, None
+    col = "Close" if "Close" in infer_df.columns else ("close" if "close" in infer_df.columns else None)
+    if col is None:
+        return False, None
+    cl = infer_df[col]
+    if isinstance(cl, pd.DataFrame):
+        cl = cl.iloc[:, 0]
+    try:
+        raw_v = float(cl.iloc[-1])
+        return True, raw_v if np.isfinite(raw_v) else None
+    except (TypeError, ValueError):
+        return True, None
+
+
+def _evaluate_order_eligibility(
+    *,
+    symbol: str,
+    source_role: str,
+    meta: Dict[str, Any],
+    infer_df: Any,
+    eff_usdkrw: Optional[float],
+    usdkrw_block_reason: Optional[str],
+    require_price_check: bool = True,
+) -> Dict[str, Any]:
+    """Single ordered eligibility check: exchange_status -> session -> price -> fx -> lot_limits."""
+    ccy = str(meta.get("currency") or "").upper().strip()
+    mkt = str(meta.get("market") or "").upper().strip()
+    if not ccy:
+        if mkt in ("KOSPI", "KOSDAQ", "KONEX", "KRX") or symbol.isdigit() or symbol.endswith((".KS", ".KQ")):
+            ccy = "KRW"
+        elif mkt in ("SP500", "NASDAQ", "RUSSELL2000", "NYSE", "US"):
+            ccy = "USD"
+    has_infer_close, infer_last_close = _latest_infer_close(infer_df)
+    pick_px = meta.get("close_price", meta.get("close"))
+
+    def _res(ok: bool, stage: str, reason: str, fx_out: Optional[float] = None) -> Dict[str, Any]:
+        return {
+            "symbol": symbol,
+            "source_role": source_role,
+            "eligible": bool(ok),
+            "stage": stage,
+            "reason": reason,
+            "currency": ccy,
+            "market": mkt,
+            "close_price": float(pick_px) if _is_valid_pos_num(pick_px) else None,
+            "infer_last_close": float(infer_last_close) if _is_valid_pos_num(infer_last_close) else None,
+            "fx_rate": fx_out,
+            "fx_is_fallback": bool(meta.get("fx_is_fallback", False)),
+        }
+
+    # 1) Exchange status (metadata + infer bar flags; ANY authoritative source halting blocks)
+    for t_key in ("tradable", "is_tradable"):
+        for v in meta.get(f"__all_{t_key}__", []):
+            parsed = _parse_bool_flag(v)
+            if parsed is False:
+                return _res(False, "EXCHANGE_STATUS", "EXPLICIT_HALT_FLAG")
+            if parsed is None:
+                return _res(False, "EXCHANGE_STATUS", "AMBIGUOUS_HALT_FLAG")
+    for h_key in ("halted", "is_halted"):
+        for v in meta.get(f"__all_{h_key}__", []):
+            parsed = _parse_bool_flag(v)
+            if parsed is True:
+                return _res(False, "EXCHANGE_STATUS", "EXPLICIT_HALT_FLAG")
+            if parsed is None:
+                return _res(False, "EXCHANGE_STATUS", "AMBIGUOUS_HALT_FLAG")
+    if isinstance(infer_df, pd.DataFrame) and not infer_df.empty:
+        for t_col in ("tradable", "is_tradable"):
+            if t_col in infer_df.columns:
+                parsed = _parse_bool_flag(infer_df[t_col].iloc[-1])
+                if parsed is False:
+                    return _res(False, "EXCHANGE_STATUS", "INFER_BAR_NOT_TRADABLE")
+                if parsed is None:
+                    return _res(False, "EXCHANGE_STATUS", "AMBIGUOUS_HALT_FLAG")
+        for h_col in ("halted", "is_halted"):
+            if h_col in infer_df.columns:
+                parsed = _parse_bool_flag(infer_df[h_col].iloc[-1])
+                if parsed is True:
+                    return _res(False, "EXCHANGE_STATUS", "INFER_BAR_HALTED")
+                if parsed is None:
+                    return _res(False, "EXCHANGE_STATUS", "AMBIGUOUS_HALT_FLAG")
+
+    # 2) Session status (explicit session_open flag when present)
+    if "session_open" in meta and meta["session_open"] is not None:
+        s_open = _parse_bool_flag(meta["session_open"])
+        if s_open is False:
+            return _res(False, "SESSION", "SESSION_CLOSED")
+        if s_open is None:
+            return _res(False, "SESSION", "AMBIGUOUS_SESSION_FLAG")
+
+    # 3) Independent price check (latest infer bar cannot be overridden by stale positive pick close_price)
+    if require_price_check:
+        if has_infer_close and not _is_valid_pos_num(infer_last_close):
+            return _res(False, "PRICE", "INFER_BAR_INVALID_CLOSE")
+        if not has_infer_close and not _is_valid_pos_num(pick_px):
+            return _res(False, "PRICE", "MISSING_OR_INVALID_PRICE")
+        if has_infer_close and _is_valid_pos_num(infer_last_close) and not _is_valid_pos_num(pick_px):
+            pick_px = infer_last_close
+
+    # 4) FX check (strictly separate fallback report FX from order FX)
+    fx_out: Optional[float] = 1.0 if ccy == "KRW" else None
+    if ccy and ccy != "KRW":
+        m_fx = meta.get("fx_rate")
+        m_fx_fb = _parse_bool_flag(meta.get("fx_is_fallback"))
+        if m_fx is not None:
+            if m_fx_fb is True:
+                return _res(False, "FX", f"FALLBACK_FX_REJECTED({ccy})")
+            if not _is_valid_pos_num(m_fx):
+                return _res(False, "FX", f"INVALID_FX({ccy})")
+            fx_out = float(m_fx)
+        elif ccy == "USD":
+            if not _is_valid_pos_num(eff_usdkrw):
+                return _res(False, "FX", usdkrw_block_reason or "MISSING_USDKRW")
+            fx_out = float(eff_usdkrw)  # type: ignore[arg-type]
+        else:
+            return _res(False, "FX", f"MISSING_FX({ccy})")
+
+    # 5) Lot/limits pre-screen passed (downstream OMS performs exact share floor / ADV / cash checks)
+    return _res(True, "ELIGIBLE", "OK", fx_out=fx_out)
+
+
 def run_portfolio_and_oms_stage(
     *,
     cfg: Any,
@@ -30,10 +256,16 @@ def run_portfolio_and_oms_stage(
     current_2d_regime_probs: Optional[Dict[str, float]],
     max_alloc: float,
     crisis_lvl: Any,
-    usdkrw_report: float,
+    usdkrw_report: Any,
     _trade_db_path: Optional[str],
+    usdkrw_report_meta: Optional[Dict[str, Any]] = None,
+    order_eligibility_out: Optional[List[Dict[str, Any]]] = None,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, Any, float, float, List[Dict[str, Any]]]:
     """Run UnifiedPortfolioAllocator, 4Q defensive overlay, and ExecutionOMSEngine."""
+    _eff_usdkrw, _eff_usdkrw_meta, _usdkrw_block_reason = _resolve_order_fx_meta(usdkrw_report, usdkrw_report_meta)
+    _val_usdkrw_for_snapshot = float(_eff_usdkrw) if _eff_usdkrw is not None else (
+        float(usdkrw_report) if _is_valid_pos_num(usdkrw_report) else 0.0
+    )
     # ── Institutional Portfolio Optimization (Unified Multi-Model Allocator) ──
     unified_alloc_df = pd.DataFrame()
     allocator_failed = False
@@ -80,7 +312,7 @@ def run_portfolio_and_oms_stage(
                 from src.execution.oms_engine import ExecutionOMSEngine
                 _temp_oms = ExecutionOMSEngine(db_path=_trade_db_path)
                 if hasattr(_temp_oms, "get_account_holdings_snapshot"):
-                    holdings_snapshot = _temp_oms.get_account_holdings_snapshot(usdkrw_rate=float(usdkrw_report or 1350.0))
+                    holdings_snapshot = _temp_oms.get_account_holdings_snapshot(usdkrw_rate=_val_usdkrw_for_snapshot)
                     if holdings_snapshot.get("ok", False):
                         curr_holdings_dict = dict(holdings_snapshot["holdings"])
                     else:
@@ -272,68 +504,46 @@ def run_portfolio_and_oms_stage(
             else oms_engine.get_current_holdings_from_db()
         )
 
-        def _is_valid_pos_num(_val: Any) -> bool:
-            try:
-                _fv = float(_val)
-                return np.isfinite(_fv) and _fv > 0.0
-            except (TypeError, ValueError):
-                return False
-
-        _eff_usdkrw = float(usdkrw_report if 'usdkrw_report' in locals() and usdkrw_report else 1350.0)
         _non_tradable_syms: set[str] = set()
         _infer_dict = infer_data_dict if ('infer_data_dict' in locals() and isinstance(infer_data_dict, dict)) else {}
+        _snap_holdings_map: Dict[str, Dict[str, Any]] = (
+            dict(holdings_snapshot.get("holdings") or {})
+            if (holdings_snapshot is not None and holdings_snapshot.get("ok", False))
+            else {}
+        )
+        _elig_records: List[Dict[str, Any]] = []
 
-        def _is_halted_or_missing_fx(_sym_str: str, _meta: Optional[Dict[str, Any]]) -> Optional[str]:
-            if _meta:
-                if _meta.get("tradable") is False or _meta.get("is_halted") is True or _meta.get("halted") is True:
-                    return "EXPLICIT_HALT_FLAG"
-                _m_ccy = str(_meta.get("currency") or "").upper()
-                if _m_ccy and _m_ccy not in ("KRW", "USD") and not _is_valid_pos_num(_meta.get("fx_rate")):
-                    return f"MISSING_FX({_m_ccy})"
-                if _m_ccy == "USD" and not _is_valid_pos_num(_meta.get("fx_rate")) and not _is_valid_pos_num(_eff_usdkrw):
-                    return "MISSING_USDKRW"
-            _sdf = _infer_dict.get(_sym_str)
-            if isinstance(_sdf, pd.DataFrame) and not _sdf.empty:
-                for _flag_col in ("tradable", "is_tradable"):
-                    if _flag_col in _sdf.columns:
-                        try:
-                            if _sdf[_flag_col].iloc[-1] is False or str(_sdf[_flag_col].iloc[-1]).lower() == "false":
-                                return "INFER_BAR_NOT_TRADABLE"
-                        except Exception:
-                            pass
-                for _h_col in ("halted", "is_halted"):
-                    if _h_col in _sdf.columns:
-                        try:
-                            if bool(_sdf[_h_col].iloc[-1]):
-                                return "INFER_BAR_HALTED"
-                        except Exception:
-                            pass
-            return None
-
-        # Pre-check top_picks_dicts for unpriced / halted / missing-FX entries
+        # Single ordered eligibility check across top_picks_dicts (candidates)
         for _pick in top_picks_dicts:
             if not isinstance(_pick, dict):
                 continue
             _psym = str(_pick.get("symbol") or "").strip()
             if not _psym:
                 continue
-            if _pick.get("fx_rate") is None:
-                _pccy = str(_pick.get("currency") or "").upper()
-                if _pccy == "KRW":
-                    _pick["fx_rate"] = 1.0
-                elif _pccy == "USD" and _is_valid_pos_num(_eff_usdkrw):
-                    _pick["fx_rate"] = _eff_usdkrw
-            _block_r = _is_halted_or_missing_fx(_psym, _pick)
-            if _block_r is not None:
+            _snap_p = _snap_holdings_map.get(_psym)
+            _merged_p = _merge_symbol_meta(_pick, _snap_p)
+            _ev_p = _evaluate_order_eligibility(
+                symbol=_psym,
+                source_role="CANDIDATE_AND_HOLDING" if _snap_p else "CANDIDATE",
+                meta=_merged_p,
+                infer_df=_infer_dict.get(_psym),
+                eff_usdkrw=_eff_usdkrw,
+                usdkrw_block_reason=_usdkrw_block_reason,
+            )
+            _elig_records.append(_ev_p)
+            if not _ev_p["eligible"]:
                 _non_tradable_syms.add(_psym)
-                logger.warning(f"[OMS ENGINE] Marking {_psym} non-tradable ({_block_r}); keeping any existing holding in risk accounting.")
-            elif not _is_valid_pos_num(_pick.get("close_price")):
-                _non_tradable_syms.add(_psym)
-                logger.warning(f"[OMS ENGINE] Marking {_psym} non-tradable (MISSING_OR_INVALID_PRICE).")
+                logger.warning(f"[OMS ENGINE] Marking {_psym} non-tradable ({_ev_p['stage']}:{_ev_p['reason']}); keeping any existing holding in risk accounting.")
+            else:
+                if _pick.get("currency") in (None, "") and _ev_p["currency"]:
+                    _pick["currency"] = _ev_p["currency"]
+                if _pick.get("fx_rate") is None and _ev_p["fx_rate"] is not None:
+                    _pick["fx_rate"] = _ev_p["fx_rate"]
+                if _ev_p["infer_last_close"] is not None and not _is_valid_pos_num(_pick.get("close_price")):
+                    _pick["close_price"] = _ev_p["infer_last_close"]
 
         # Phase 101 (F478): Rebalance Liquidation Guarantee (skipping non-tradable holdings!)
-        # Explicitly merge existing tradable holdings dropped below top 30 (rank > 30) into top_picks_dicts
-        # with target weight 0.0 and action 'SELL'. Non-tradable holdings stay in risk accounting without forced sale.
+        # Merge authoritative snapshot metadata (currency, is_halted, fx_rate) so holding-only symbols cannot bypass gates.
         top_symbols = {p.get('symbol') for p in top_picks_dicts if isinstance(p, dict)}
         if curr_holdings:
             for h_sym in curr_holdings.keys():
@@ -341,34 +551,62 @@ def run_portfolio_and_oms_stage(
                 if h_sym not in top_symbols:
                     h_row = ensemble_df_merged[ensemble_df_merged['symbol'] == h_sym] if ('ensemble_df_merged' in locals() and not ensemble_df_merged.empty) else pd.DataFrame()
                     h_dict = h_row.iloc[0].to_dict() if not h_row.empty else {}
-                    _h_px = h_dict.get("close_price") if h_dict else None
+                    _snap_h = _snap_holdings_map.get(_h_str) or _snap_holdings_map.get(h_sym)
+                    _merged_h = _merge_symbol_meta(h_dict, _snap_h)
+                    _h_px = _merged_h.get("close_price")
                     if not _is_valid_pos_num(_h_px):
-                        _h_px = _last_close_map.get(_h_str, h_dict.get("close") if h_dict else None)
-                    _h_block = _is_halted_or_missing_fx(_h_str, h_dict)
-                    if _h_str in _non_tradable_syms or _h_block is not None or not _is_valid_pos_num(_h_px):
+                        _h_px = _last_close_map.get(_h_str, _merged_h.get("close", _merged_h.get("current_price")))
+                    if _is_valid_pos_num(_h_px) and _merged_h.get("close_price") is None:
+                        _merged_h["close_price"] = float(_h_px)
+                    _ev_h = _evaluate_order_eligibility(
+                        symbol=_h_str,
+                        source_role="HOLDING_ONLY",
+                        meta=_merged_h,
+                        infer_df=_infer_dict.get(_h_str),
+                        eff_usdkrw=_eff_usdkrw,
+                        usdkrw_block_reason=_usdkrw_block_reason,
+                    )
+                    _elig_records.append(_ev_h)
+                    if _h_str in _non_tradable_syms or not _ev_h["eligible"]:
                         _non_tradable_syms.add(_h_str)
                         logger.warning(
                             f"[OMS ENGINE] Holding {_h_str} kept in risk accounting without forced liquidation "
-                            f"(reason={_h_block or 'MISSING_OR_INVALID_PRICE'})."
+                            f"(reason={_ev_h['stage']}:{_ev_h['reason']})."
                         )
                         continue
                     weight_dict[h_sym] = 0.0
-                    if h_dict:
-                        h_dict['portfolio_weight'] = 0.0
-                        h_dict['action'] = "SELL"
-                        h_dict['close_price'] = float(_h_px)
-                        if _ens_ret_unit and 'expected_return_unit' not in h_dict:
-                            h_dict['expected_return_unit'] = _ens_ret_unit
-                        top_picks_dicts.append(h_dict)
-                    else:
-                        top_picks_dicts.append({
-                            "symbol": h_sym,
-                            "portfolio_weight": 0.0,
-                            "action": "SELL",
-                            "close_price": float(_h_px),
-                            "reason": "REBALANCE_LIQUIDATION_DROPPED_TOP30"
-                        })
+                    _out_h = dict(h_dict) if h_dict else {"symbol": h_sym, "reason": "REBALANCE_LIQUIDATION_DROPPED_TOP30"}
+                    _out_h["portfolio_weight"] = 0.0
+                    _out_h["action"] = "SELL"
+                    _out_h["close_price"] = float(_ev_h["infer_last_close"] if _ev_h["infer_last_close"] is not None else _ev_h["close_price"])
+                    if _ev_h["currency"] and not _out_h.get("currency"):
+                        _out_h["currency"] = _ev_h["currency"]
+                    if _ev_h["fx_rate"] is not None and _out_h.get("fx_rate") is None:
+                        _out_h["fx_rate"] = _ev_h["fx_rate"]
+                    if _ens_ret_unit and 'expected_return_unit' not in _out_h:
+                        _out_h['expected_return_unit'] = _ens_ret_unit
+                    top_picks_dicts.append(_out_h)
                     top_symbols.add(h_sym)
+
+        # Also evaluate pending-only symbols if present in snapshot so the union matches V7 §3.1
+        if holdings_snapshot is not None and holdings_snapshot.get("ok", False):
+            _pend_syms = set(holdings_snapshot.get("reserved_buy_qty", {}).keys()) | set(holdings_snapshot.get("reserved_sell_qty", {}).keys())
+            for _ps in sorted(_pend_syms - top_symbols - set(_non_tradable_syms)):
+                _ps_str = str(_ps)
+                _ev_pend = _evaluate_order_eligibility(
+                    symbol=_ps_str,
+                    source_role="PENDING_ONLY",
+                    meta=_merge_symbol_meta(None, _snap_holdings_map.get(_ps_str)),
+                    infer_df=_infer_dict.get(_ps_str),
+                    eff_usdkrw=_eff_usdkrw,
+                    usdkrw_block_reason=_usdkrw_block_reason,
+                )
+                _elig_records.append(_ev_pend)
+                if not _ev_pend["eligible"]:
+                    _non_tradable_syms.add(_ps_str)
+
+        if isinstance(order_eligibility_out, list):
+            order_eligibility_out.extend(_elig_records)
 
         # UnifiedPortfolioAllocator already performed Leland dynamic buffer bands and regime/crisis scaling.
         # If unified allocator succeeded, disable redundant double-buffering and redundant OMS crisis multiplication.
@@ -382,13 +620,6 @@ def run_portfolio_and_oms_stage(
             if (holdings_snapshot is not None and holdings_snapshot.get("ok", False) and holdings_snapshot.get("nav") is not None and float(holdings_snapshot["nav"]) > 0)
             else float(cfg.portfolio_capital_krw)
         )
-        for _pick in top_picks_dicts:
-            if isinstance(_pick, dict) and _pick.get("fx_rate") is None:
-                _pccy = str(_pick.get("currency") or "").upper()
-                if _pccy == "KRW":
-                    _pick["fx_rate"] = 1.0
-                elif _pccy == "USD" and _is_valid_pos_num(_eff_usdkrw):
-                    _pick["fx_rate"] = _eff_usdkrw
         order_plans = oms_engine.generate_order_plan(
             top_picks_dicts, weight_dict,
             total_capital=_eff_nav,
@@ -399,6 +630,8 @@ def run_portfolio_and_oms_stage(
             regime_label=(current_2d_regime if 'current_2d_regime' in locals() else "BULL"),
             current_holdings=curr_holdings,
             usdkrw_rate=_eff_usdkrw,
+            usdkrw_meta=_eff_usdkrw_meta,
+            require_valid_fx_rate=True,
             use_leland_buffer=(not _applied_leland_in_alloc),
             prices_dict=(infer_data_dict if 'infer_data_dict' in locals() else None),
             crisis_already_applied=_applied_leland_in_alloc,

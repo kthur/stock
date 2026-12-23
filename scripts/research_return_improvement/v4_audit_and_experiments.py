@@ -245,6 +245,7 @@ class _SelectiveLazyAlphaResolver:
         wf_schedule: Dict[int, Set[str]],
         extra_drop_fn=None,
         local_scales=None,
+        local_adjust_mode: str = "renorm",
         score_weight_audit=None,
     ) -> None:
         self.panel = panel
@@ -253,6 +254,7 @@ class _SelectiveLazyAlphaResolver:
         self.wf_schedule = wf_schedule
         self.extra_drop_fn = extra_drop_fn
         self.local_scales = local_scales
+        self.local_adjust_mode = local_adjust_mode
         self.score_weight_audit = score_weight_audit
         self._patched_by_drops: Dict[Tuple[str, ...], HistoricalStockUniverseBacktester] = {}
         self._alpha_cache: Dict[Tuple[str, str], Dict[str, float]] = {}
@@ -275,8 +277,12 @@ class _SelectiveLazyAlphaResolver:
                 markets=list(CORE_5), symbols_per_market=35, enable_multi_asset_portable_alpha=False,
             )
             bt_tmp._panel = self.panel
-            patch_backtester_alpha_with_cache(bt_tmp, self.factor_cache, drop_strategies=base_drops,
-                                              local_scales=self.local_scales, score_weight_audit=self.score_weight_audit)
+            patch_backtester_alpha_with_cache(
+                bt_tmp, self.factor_cache, drop_strategies=base_drops,
+                local_scales=self.local_scales,
+                local_adjust_mode=self.local_adjust_mode,
+                score_weight_audit=self.score_weight_audit,
+            )
             self._patched_by_drops[d_key] = bt_tmp
         scores = self._patched_by_drops[d_key].compute_alpha_scores(dt_ts, reg_u, panel=self.panel)
         self._alpha_cache[key] = scores

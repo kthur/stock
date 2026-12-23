@@ -604,9 +604,11 @@ def run_unified_experiment(
     capture_daily_targets: bool = False,
     capture_substitution_ledger: bool = False,
     capture_risk_down_events: bool = False,
+    capture_risk_decisions: bool = False,
     capture_pnl_series: bool = False,
     capture_daily_eq_weights: bool = False,
     suppress_risk_down_bars: Optional[Set[int]] = None,
+    rd_mode: str = "both",  # both | drop_branch1 | drop_branch2 | none | confirm_2
     stop_after_bar: Optional[int] = None,
     legacy_w3_cohort: bool = False,
     start_date: str = "1996-01-01",
@@ -759,19 +761,77 @@ def run_unified_experiment(
     last_cohort_rd = False
     daily_eq_weights_rows: List[Dict[str, Any]] = []
 
+    rd_mode_norm = str(rd_mode or "both").strip().lower()
+    if rd_mode_norm not in {"both", "drop_branch1", "drop_branch2", "none", "confirm_2"}:
+        raise ValueError(f"Unsupported rd_mode: {rd_mode}")
+    rd_b1_active = bool(cfg.no_delay_risk_only) and rd_mode_norm in {"both", "drop_branch2", "confirm_2"}
+    rd_b2_active = bool(cfg.no_delay_risk_only) and rd_mode_norm in {"both", "drop_branch1", "confirm_2"}
+    rd_b1_pending = False
+    rd_b1_pending_bar: Optional[int] = None
+    rd_b2_pending = False
+    rd_b2_pending_bar: Optional[int] = None
+    last_rd_flags: Dict[str, Any] = {}
+    risk_decisions: List[Dict[str, Any]] = []
+
     def _cohort_blend(raw_w: Dict[str, float], crisis_flag: bool, hedge_val: float) -> Tuple[Dict[str, float], float]:
         nonlocal cohort_ptr, smoothed_target, in_post_risk_down_reentry, last_cohort_rd
+        nonlocal rd_b1_pending, rd_b1_pending_bar, last_rd_flags
         raw_eq = sum(float(v) for k, v in raw_w.items() if bt._is_multi_asset_equity_like(k) and v > 0)
         raw_gross = sum(abs(float(v)) for v in raw_w.values())
         prev_eq = sum(float(v) for k, v in smoothed_target.items() if bt._is_multi_asset_equity_like(k) and v > 0) if smoothed_target is not None else raw_eq
         prev_gross = sum(abs(float(v)) for v in smoothed_target.values()) if smoothed_target is not None else raw_gross
         thrust_delta = 0.08 if legacy_w3_cohort else 0.10
         is_thrust = bool(bt._last_quadrant_telemetry.get("breadth_thrust_10d", 0.0) >= 0.65 and raw_eq > prev_eq + thrust_delta)
-        if cfg.no_delay_risk_only and (current_bar_i not in suppress_rd_set):
-            risk_down = (smoothed_target is not None) and (raw_eq < prev_eq - 0.02 or raw_gross < prev_gross - 0.03)
+        has_sm = smoothed_target is not None
+        rd_cohort_eq_2 = has_sm and (raw_eq < prev_eq - 0.02)
+        rd_cohort_gross_3 = has_sm and (raw_gross < prev_gross - 0.03)
+        rd_normal_12 = has_sm and (raw_eq < prev_eq - 0.12)
+        b1_deferred = False
+        b1_confirmed = False
+        if crisis_flag:
+            risk_down = rd_normal_12
+            rd_b1_pending = False
+            rd_b1_pending_bar = None
+        elif rd_b1_active and (current_bar_i not in suppress_rd_set):
+            early_b1_want = rd_cohort_eq_2 or rd_cohort_gross_3
+            if rd_mode_norm == "confirm_2":
+                if rd_normal_12:
+                    risk_down = True
+                    rd_b1_pending = False
+                    rd_b1_pending_bar = None
+                elif early_b1_want:
+                    if rd_b1_pending and rd_b1_pending_bar is not None and current_bar_i > rd_b1_pending_bar:
+                        risk_down = True
+                        b1_confirmed = True
+                        rd_b1_pending = False
+                        rd_b1_pending_bar = None
+                    else:
+                        risk_down = False
+                        b1_deferred = True
+                        rd_b1_pending = True
+                        rd_b1_pending_bar = current_bar_i
+                else:
+                    risk_down = False
+                    rd_b1_pending = False
+                    rd_b1_pending_bar = None
+            else:
+                risk_down = bool(rd_normal_12 or early_b1_want)
         else:
-            risk_down = (smoothed_target is not None) and (raw_eq < prev_eq - 0.12)
+            risk_down = bool(rd_normal_12)
         last_cohort_rd = bool(risk_down)
+        last_rd_flags = {
+            "raw_eq_cohort": round(raw_eq, 6),
+            "prev_eq_cohort": round(prev_eq, 6),
+            "raw_gross_cohort": round(raw_gross, 6),
+            "prev_gross_cohort": round(prev_gross, 6),
+            "rd_branch_cohort_eq": bool(rd_cohort_eq_2),
+            "rd_branch_cohort_gross": bool(rd_cohort_gross_3),
+            "rd_normal_cut_12pct": bool(rd_normal_12),
+            "rd_b1_deferred": bool(b1_deferred),
+            "rd_b1_confirmed": bool(b1_confirmed),
+            "rd_b1_applied": bool(risk_down),
+            "is_thrust": bool(is_thrust),
+        }
         if crisis_flag or is_thrust or risk_down or all(c is None for c in cohort_targets):
             if risk_down or crisis_flag:
                 in_post_risk_down_reentry = True
@@ -1362,8 +1422,35 @@ def run_unified_experiment(
             curr_eq_s = sum(float(v) for k, v in v_curr_ma.items() if bt._is_multi_asset_equity_like(k) and v > 0)
             tgt_eq_s = sum(float(v) for k, v in raw_target.items() if bt._is_multi_asset_equity_like(k) and v > 0)
             exec_eq_s = sum(float(v) for k, v in w_ma_exec.items() if bt._is_multi_asset_equity_like(k) and v > 0)
-            if cfg.no_delay_risk_only and (i not in suppress_rd_set) and not legacy_w3_cohort and tgt_eq_s < curr_eq_s - 0.02:
-                triggered_rd = True
+            rd_exec_eq_2 = (not legacy_w3_cohort) and (tgt_eq_s < curr_eq_s - 0.02)
+            b2_deferred = False
+            b2_confirmed = False
+            if is_crisis:
+                rd_b2_pending = False
+                rd_b2_pending_bar = None
+            elif rd_b2_active and (i not in suppress_rd_set) and not legacy_w3_cohort:
+                if rd_mode_norm == "confirm_2":
+                    if last_rd_flags.get("rd_normal_cut_12pct"):
+                        if rd_exec_eq_2:
+                            triggered_rd = True
+                        rd_b2_pending = False
+                        rd_b2_pending_bar = None
+                    elif rd_exec_eq_2:
+                        if rd_b2_pending and rd_b2_pending_bar is not None and i > rd_b2_pending_bar:
+                            triggered_rd = True
+                            b2_confirmed = True
+                            rd_b2_pending = False
+                            rd_b2_pending_bar = None
+                        else:
+                            b2_deferred = True
+                            rd_b2_pending = True
+                            rd_b2_pending_bar = i
+                    else:
+                        rd_b2_pending = False
+                        rd_b2_pending_bar = None
+                elif rd_exec_eq_2:
+                    triggered_rd = True
+            if triggered_rd:
                 for m in active_mkts:
                     if bt._is_multi_asset_equity_like(m) and raw_target.get(m, 0.0) < v_curr_ma.get(m, 0.0) - 1e-6:
                         w_ma_exec[m] = round(float(raw_target.get(m, 0.0)), 4)
@@ -1385,6 +1472,36 @@ def run_unified_experiment(
                     for m in active_mkts:
                         if bt._is_multi_asset_equity_like(m) and w_ma_exec.get(m, 0.0) > v_curr_ma.get(m, 0.0) + 1e-6:
                             w_ma_exec[m] = round(v_curr_ma.get(m, 0.0) + 0.5 * (w_ma_exec[m] - v_curr_ma.get(m, 0.0)), 4)
+
+            if capture_risk_decisions:
+                risk_decisions.append({
+                    "date": cur_date.strftime("%Y-%m-%d"),
+                    "bar_idx": i,
+                    "rd_mode": rd_mode_norm,
+                    "regime": regime,
+                    "is_crisis": bool(is_crisis),
+                    "rd_branch_cohort_eq": bool(last_rd_flags.get("rd_branch_cohort_eq", False)),
+                    "rd_branch_cohort_gross": bool(last_rd_flags.get("rd_branch_cohort_gross", False)),
+                    "rd_normal_cut_12pct": bool(last_rd_flags.get("rd_normal_cut_12pct", False)),
+                    "rd_b1_applied": bool(last_rd_flags.get("rd_b1_applied", False)),
+                    "rd_b1_deferred": bool(last_rd_flags.get("rd_b1_deferred", False)),
+                    "rd_b1_confirmed": bool(last_rd_flags.get("rd_b1_confirmed", False)),
+                    "rd_branch_exec_eq": bool(rd_exec_eq_2),
+                    "rd_b2_applied": bool(triggered_rd),
+                    "rd_b2_deferred": bool(b2_deferred),
+                    "rd_b2_confirmed": bool(b2_confirmed),
+                    "any_early_signal": bool(
+                        last_rd_flags.get("rd_branch_cohort_eq", False)
+                        or last_rd_flags.get("rd_branch_cohort_gross", False)
+                        or rd_exec_eq_2
+                    ),
+                    "any_applied": bool(last_rd_flags.get("rd_b1_applied", False) or triggered_rd or is_crisis),
+                    "raw_eq_target": round(tgt_eq_s, 4),
+                    "prev_eq": round(curr_eq_s, 4),
+                    "new_eq": round(sum(float(v) for k, v in w_ma_exec.items() if bt._is_multi_asset_equity_like(k) and v > 0), 4),
+                    "vix": round(float(macro_state.get("vix", 0.0)), 2),
+                    "breadth": round(g_breadth, 3),
+                })
 
             if capture_risk_down_events and (triggered_rd or is_crisis):
                 risk_down_events.append({
@@ -1632,6 +1749,7 @@ def run_unified_experiment(
         "daily_targets_saved": daily_targets_saved if capture_daily_targets else None,
         "substitution_events": substitution_events if capture_substitution_ledger else None,
         "risk_down_events": risk_down_events if capture_risk_down_events else None,
+        "risk_decisions": risk_decisions if capture_risk_decisions else None,
         "daily_pnl_rows": daily_pnl_rows if capture_pnl_series else None,
         "daily_eq_weights": daily_eq_weights_rows if capture_daily_eq_weights else None,
     }

@@ -39,6 +39,9 @@
 | [strategy_scenarios_v6.csv](./reports/strategy_scenarios_v6.csv) | R3와 전략별 연간 조정 두 가지의 마찰비용·체결 지연 실험 12건 |
 | [strategy_overlap_v6.csv](./reports/strategy_overlap_v6.csv) | 동점과 무작위 선택 기대 중복률을 고려한 전략 쌍별 결과 |
 | [strategy_confirmation_v6.csv](./reports/strategy_confirmation_v6.csv) | 현지 세션과 실제 종목 선택일을 구분한 여섯 전략의 적용 기회 |
+| [PORTFOLIO_ISSUES_SUMMARY.md](./PORTFOLIO_ISSUES_SUMMARY.md) | V3~V6 검증 기준 미해결 문제점(P0~P2)·해결 완료 결함·우선 해결 순서 총정리 |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V7.md](./PORTFOLIO_RETURN_IMPROVEMENT_V7.md) | v6 구현 검토, 조기 위험 축소와 개별주 대체 효과 분리, 주문·상폐 보완 및 44개 전략별 시장 적응 계획 |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V7_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V7_RESULTS.md) | V7 실행·검증 결과: 주문 자격·실제 SQLite OMS 통합, 상폐 정산 대사, `rd_mode`/`confirm_2` 40회, `neutral_shrink`·11/8번 단독 비교 및 재무 사전채움 정직 보고 |
 
 ---
 

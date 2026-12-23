@@ -978,10 +978,43 @@ class ExecutionOMSEngine:
             base_portfolio_cap = 100000000.0
         tot_cap = max(0.0, base_portfolio_cap) * max(0.15, min(1.0, float(crisis_mult)))
 
+        require_valid_fx_rate = bool(kwargs.get("require_valid_fx_rate", False))
+        usdkrw_meta = kwargs.get("usdkrw_meta") if isinstance(kwargs.get("usdkrw_meta"), dict) else None
         try:
-            fx_rate = float(usdkrw_rate) if (usdkrw_rate is not None and math.isfinite(float(usdkrw_rate)) and float(usdkrw_rate) > 0) else 1350.0
+            max_fx_age_days = float(kwargs.get("max_fx_age_days", 7.0))
+        except (TypeError, ValueError):
+            max_fx_age_days = 7.0
+
+        def _is_fx_obs_stale(_obs_at: Any, _ref_str: str) -> bool:
+            if _obs_at is None or str(_obs_at).strip() == "":
+                return False
+            try:
+                _obs_dt = datetime.datetime.fromisoformat(str(_obs_at).split(".")[0].replace("Z", ""))
+                _ref_dt = datetime.datetime.fromisoformat(str(_ref_str).split(".")[0].replace("Z", ""))
+                return (_ref_dt - _obs_dt).total_seconds() > max_fx_age_days * 86400.0
+            except Exception:
+                return True
+
+        fx_global_reason: Optional[str] = None
+        try:
+            _fx_g_raw = float(usdkrw_rate) if usdkrw_rate is not None else float("nan")
         except (ValueError, TypeError):
-            fx_rate = 1350.0
+            _fx_g_raw = float("nan")
+        if math.isfinite(_fx_g_raw) and _fx_g_raw > 0.01:
+            fx_rate = _fx_g_raw
+            if require_valid_fx_rate and usdkrw_meta is not None:
+                if usdkrw_meta.get("is_fallback") is True:
+                    fx_global_reason = "FALLBACK_FX_RATE_REJECTED(USD->KRW)"
+                elif _is_fx_obs_stale(usdkrw_meta.get("observed_at"), now_str):
+                    fx_global_reason = "STALE_FX_RATE(USD->KRW)"
+        else:
+            fx_rate = float("nan") if require_valid_fx_rate else 1350.0
+            if require_valid_fx_rate:
+                fx_global_reason = (
+                    "FALLBACK_FX_RATE_REJECTED(USD->KRW)"
+                    if (usdkrw_meta is not None and usdkrw_meta.get("is_fallback") is True)
+                    else "MISSING_FX_RATE(USD->KRW)"
+                )
 
         # Pre-compute realized slippage multiplier and shared allocator instance once outside the loop (prevents N+1 DB queries)
         try:
@@ -1491,20 +1524,38 @@ class ExecutionOMSEngine:
                 if curr_iso != "KRW" and curr_iso != "UNK":
                     fx_val = pred.get("fx_rate") if isinstance(pred, dict) else None
                     fx_valid = False
+                    fx_block_reason: Optional[str] = None
                     if fx_val is not None:
                         try:
                             fx_f = float(fx_val)
                             if math.isfinite(fx_f) and fx_f > 0.01:
-                                fx_rate_item = fx_f
-                                fx_valid = True
+                                if require_valid_fx_rate and isinstance(pred, dict):
+                                    if pred.get("fx_is_fallback") is True:
+                                        fx_block_reason = f"FALLBACK_FX_RATE_REJECTED({curr_iso}->KRW)"
+                                    elif _is_fx_obs_stale(pred.get("fx_observed_at"), now_str):
+                                        fx_block_reason = f"STALE_FX_RATE({curr_iso}->KRW)"
+                                    else:
+                                        fx_rate_item = fx_f
+                                        fx_valid = True
+                                else:
+                                    fx_rate_item = fx_f
+                                    fx_valid = True
+                            else:
+                                fx_block_reason = f"INVALID_FX_RATE({curr_iso}->KRW)"
                         except (TypeError, ValueError):
                             fx_valid = False
+                            fx_block_reason = f"INVALID_FX_RATE({curr_iso}->KRW)"
                     if not fx_valid:
-                        if curr_iso == "USD" or not require_explicit_non_usd_fx:
-                            fx_rate_item = fx_rate if (math.isfinite(fx_rate) and fx_rate > 0.01) else 1350.0
+                        if fx_block_reason is None and (curr_iso == "USD" or not require_explicit_non_usd_fx):
+                            if require_valid_fx_rate and (fx_global_reason is not None or not (math.isfinite(fx_rate) and fx_rate > 0.01)):
+                                fx_block_reason = fx_global_reason or f"MISSING_FX_RATE({curr_iso}->KRW)"
+                            else:
+                                fx_rate_item = fx_rate if (math.isfinite(fx_rate) and fx_rate > 0.01) else 1350.0
                         else:
-                            reason_msg = f"MISSING_FX_RATE({curr_iso}->KRW)"
-                            logger.warning(f"[OMS FX GATE] Blocking {sym}: {reason_msg} (never substituting USD/KRW)")
+                            fx_block_reason = fx_block_reason or f"MISSING_FX_RATE({curr_iso}->KRW)"
+                        if fx_block_reason is not None:
+                            reason_msg = fx_block_reason
+                            logger.warning(f"[OMS FX GATE] Blocking {sym}: {reason_msg} (never substituting fallback FX)")
                             try:
                                 cursor.execute(
                                     "INSERT INTO oms_gate_audit_logs (created_at, order_id, symbol, action, status, failed_gates, reason, details) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",

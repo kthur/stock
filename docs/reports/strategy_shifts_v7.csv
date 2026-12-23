@@ -1,0 +1,13 @@
+id,strategy,days,recent_days,symbol_days,v6_peak_pp,self_max_pp,peer_max_pp,peer_p95_rowmax_pp,peer_example,date,market,symbol
+4,vcp_rule,291,88,6784,5.263300,5.263259,3.967767,2.102581,sector_rotation,2019-03-01,KOSDAQ,278280
+7,stat_arb,298,90,9488,1.473700,1.473661,0.520464,0.247356,cross_asset_spillover,2010-06-28,KOSPI,032830
+8,sector_rotation,270,103,6455,5.424900,5.424926,4.000133,2.303087,vcp_rule,2019-03-01,KOSDAQ,278280
+9,rim_valuation,150,41,2114,2.974400,2.974399,1.199300,0.447996,cross_asset_spillover,2015-01-29,KOSDAQ,196170
+11,mq_factor,170,77,2740,5.506400,5.506423,2.454750,2.423421,sector_rotation,2020-02-18,KOSPI,018260
+14,short_term_reversal,125,65,2522,0.463000,0.462965,0.128220,0.064622,mq_factor,2023-03-01,KOSPI,018260
+16,card_factor,190,102,4582,3.127000,3.126998,0.964345,0.618313,mq_factor,2011-08-04,KOSDAQ,005290
+24,accruals_quality,39,39,1007,2.225400,2.225428,0.529563,0.197811,mq_factor,2023-10-05,KOSPI,018260
+32,cross_asset_spillover,172,0,3510,5.059000,5.058952,1.808960,1.157725,sector_rotation,2013-11-01,RUSSELL2000,GLPI
+34,range_expansion_breakout,121,88,3103,0.331200,0.331243,0.109619,0.067388,cross_asset_spillover,2010-06-28,KOSPI,032830
+35,dual_correction,286,97,8236,0.706800,0.706817,0.274103,0.070728,cross_asset_spillover,2015-01-29,KOSPI,018260
+37,overnight_gap_reversal,231,85,4536,0.463000,0.462965,0.128220,0.078136,mq_factor,2023-03-01,KOSPI,018260

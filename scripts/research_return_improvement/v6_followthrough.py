@@ -408,8 +408,67 @@ def _run_2021_loss_attribution(
     }
 
 
-def _summarize_renorm_shifts(coeff_dict: Dict[Tuple[str, str], Tuple[pd.DataFrame, pd.DataFrame]]) -> Tuple[float, float]:
-    """Computes (max_other_shift_pp, mean_nonzero_other_shift_pp) caused by renormalization."""
+def summarize_shift_breakdown(
+    coeff_dict: Dict[Tuple[str, str], Tuple[pd.DataFrame, pd.DataFrame]],
+    target_strategy: str,
+) -> Dict[str, Any]:
+    """V7 §4.3: separate discounted strategy's self-decrease from peer-strategy increases."""
+    self_dec_pp: List[float] = []
+    peer_max_row_pp: List[float] = []
+    peer_all_nz_pp: List[float] = []
+    best_peer = ("", "", "", 0.0)
+    n_days = 0
+    n_sym_days = 0
+    for key, (before, after) in coeff_dict.items():
+        if not ("2006" <= key[0] < "2026"):
+            continue
+        diff = (after - before) * 100.0
+        if target_strategy in diff.columns:
+            self_col = diff[target_strategy].to_numpy(dtype=np.float64)
+            s_neg = -self_col[self_col < -1e-8]
+            if len(s_neg):
+                n_days += 1
+                n_sym_days += int(len(s_neg))
+                self_dec_pp.extend(s_neg.tolist())
+            peer_df = diff.drop(columns=[target_strategy])
+        else:
+            peer_df = diff
+        if peer_df.empty:
+            continue
+        p_mat = peer_df.to_numpy(dtype=np.float64)
+        p_nz = np.abs(p_mat)[np.abs(p_mat) > 1e-8]
+        if len(p_nz):
+            peer_all_nz_pp.extend(p_nz.tolist())
+        row_max = np.max(p_mat, axis=1)
+        pos_mask = row_max > 1e-8
+        if np.any(pos_mask):
+            peer_max_row_pp.extend(row_max[pos_mask].tolist())
+            ri = int(np.argmax(row_max))
+            val = float(row_max[ri])
+            if val > best_peer[3]:
+                ci = int(np.argmax(p_mat[ri]))
+                best_peer = (key[0], str(peer_df.index[ri]), str(peer_df.columns[ci]), val)
+    return {
+        "days": int(n_days),
+        "symbol_days": int(n_sym_days),
+        "self_max_decrease_pp": round(float(max(self_dec_pp)), 4) if self_dec_pp else 0.0,
+        "peer_max_increase_pp": round(float(max(peer_max_row_pp)), 4) if peer_max_row_pp else 0.0,
+        "peer_p95_increase_pp": round(float(np.percentile(peer_max_row_pp, 95)), 4) if peer_max_row_pp else 0.0,
+        "peer_mean_nz_pp": round(float(np.mean(peer_all_nz_pp)), 4) if peer_all_nz_pp else 0.0,
+        "peer_example_date": best_peer[0],
+        "peer_example_symbol": best_peer[1],
+        "peer_example_strategy": best_peer[2],
+    }
+
+
+def _summarize_renorm_shifts(
+    coeff_dict: Dict[Tuple[str, str], Tuple[pd.DataFrame, pd.DataFrame]],
+    target_strategy: Optional[str] = None,
+) -> Tuple[float, float]:
+    """Computes (max_peer_shift_pp, mean_nonzero_peer_shift_pp) excluding target_strategy when supplied."""
+    if target_strategy is not None:
+        bd = summarize_shift_breakdown(coeff_dict, target_strategy)
+        return float(bd["peer_max_increase_pp"]), float(bd["peer_mean_nz_pp"])
     shifts: List[float] = []
     for key, (before, after) in coeff_dict.items():
         if not ("2006" <= key[0] < "2026"):
@@ -565,7 +624,7 @@ def main() -> None:
                     ma, panel, bt_stock, arrays, vols, rsl_x,
                 )
                 if case == "base" and coeff_audit is not None:
-                    max_shift_pp, mean_shift_pp = _summarize_renorm_shifts(coeff_audit)
+                    max_shift_pp, mean_shift_pp = _summarize_renorm_shifts(coeff_audit, target_strategy=sk)
                 evx = v5.study.evaluate_simulation(rx, crisis_policy=v5.DEFAULT_4Q_CRISIS_POLICY)
                 st = evx["eval_2006_2025"]
                 ca, ra_s = v5.audit._aligned_eval(rx.daily_returns, base_rets[case])
