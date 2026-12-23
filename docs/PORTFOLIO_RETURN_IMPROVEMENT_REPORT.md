@@ -88,7 +88,7 @@
 
 - **정확한 대조**:
   - [strategy_catalog.py](../src/core/strategy_catalog.py) (`STRATEGY_CATALOG`): **44개** 등록.
-  - [canonical_strategies.py](../src/core/canonical_strategies.py): `CANONICAL_37_KEYS` **37개**, `ALL_38_STRATEGIES` **38개** (전략 39~44 `stealth_accumulation`..`fcf_velocity` 미포함), `correlation_monitor.py` **31개**.
+  - `src/core/canonical_strategies.py` (미추적 구버전, 제거됨): `CANONICAL_37_KEYS` **37개**, `ALL_38_STRATEGIES` **38개** (전략 39~44 `stealth_accumulation`..`fcf_velocity` 미포함), `correlation_monitor.py` **31개**.
   - **실전 파이프라인 & 개별종목 백테스터**: `44/44` 전략 모두 실제 호출 및 횡단면 스코어 산출 확인(`parity_diff = 0.0`).
   - **`4Q` JSON `strategies_count=37` 원인**: [historical_30yr_backtester.py](../src/backtest/historical_30yr_backtester.py) 및 [historical_30yr_analytics.py](../src/analysis/historical_30yr_analytics.py)의 메타데이터 하드코딩 때문이며, 실제 4Q는 개별종목 파이프라인 44개가 아니라 `compute_multi_factor_alpha`의 **8개 지수·매크로 필러**(`21`개 전략 가중치 매핑)를 사용하고 `TAA`는 `alloc_alphas=0`으로 비활성화합니다.
 

@@ -26,6 +26,9 @@
 | [PORTFOLIO_RETURN_CODE_REVIEW.md](./PORTFOLIO_RETURN_CODE_REVIEW.md) | 순수익률 개선 후속 코드 리뷰, 체결 잔량·위기 판정 재현, 후보 재검증과 추가 실험 |
 | [PORTFOLIO_RETURN_IMPROVEMENT_V3.md](./PORTFOLIO_RETURN_IMPROVEMENT_V3.md) | 전체 순수익률 개선 계획 v3, 후보 5종 재계산, 최근 손익 분해, 주문·원장 수정과 44개 전략 검증 |
 | [PORTFOLIO_RETURN_IMPROVEMENT_V3_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V3_RESULTS.md) | V3 P0-1~P0-3·P1(E1~E7)·P2 44개 전략·W6 60일 재생 실측 수정 결과 및 판정 변경 보고서 |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V4.md](./PORTFOLIO_RETURN_IMPROVEMENT_V4.md) | v3 재점검과 보완 결과, 44개 전략별 국면·시장 적응 계획, 개별 제외 실험, 주문 재생과 승격 기준 |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V4_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V4_RESULTS.md) | V4 순차 수정·R1~R5·E1~E7·W6(SECTOR ETF 정책 수정) 검증 결과 보고서 |
+| [strategy_regime_v4.csv](./reports/strategy_regime_v4.csv) | 5개 시장 × 44개 전략 × 7개 국면의 10거래일 순위 상관과 유효 신호일 수 |
 
 ---
 

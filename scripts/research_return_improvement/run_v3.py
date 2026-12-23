@@ -26,7 +26,6 @@ os.environ["STOCK_PRICE_FRESHNESS_DAYS"] = "none"
 from scripts.research_return_improvement.alpha_cache import patch_backtester_alpha_with_cache
 from scripts.research_return_improvement.config import (
     CORE_5,
-    CORE_5_AND_SECTORS,
     ExperimentConfig,
     build_strategy_provenance_table,
     capture_run_manifest,
@@ -61,6 +60,7 @@ from src.backtest.historical_stock_universe_pipeline import (
     MultiStockPanel,
 )
 from src.backtest.multi_asset_engine import asset_to_sleeve
+from src.execution.oms_safety_gates import OMSSafetyGatekeeper
 
 
 class _LazyAlphaResolverV3:
@@ -72,6 +72,8 @@ class _LazyAlphaResolverV3:
         bt_stock: HistoricalStockUniverseBacktester,
         factor_cache: Dict[str, pd.DataFrame],
         wf_schedule: Optional[Dict[int, Set[str]]] = None,
+        *,
+        tilts: Optional[Dict[Tuple[int, str, str], Dict[str, float]]] = None,
     ) -> None:
         self.panel = panel
         self.bt_stock = bt_stock
@@ -79,7 +81,15 @@ class _LazyAlphaResolverV3:
         self.wf_schedule = wf_schedule
         self._patched_by_drops: Dict[Tuple[str, ...], HistoricalStockUniverseBacktester] = {}
         self._alpha_cache: Dict[Tuple[str, str], Dict[str, float]] = {}
-        self.nonzero_weight_counts: Dict[str, int] = {}
+        self.tilts = tilts
+        self.record_signals = False
+        self.signal_keys: Set[Tuple[str, str]] = set()
+        self.weight_audit: Dict[Tuple[str, str], Set[str]] = {}
+
+    @property
+    def nonzero_weight_counts(self) -> Dict[str, int]:
+        return {name: sum(name in self.weight_audit.get(k, set()) for k in self.signal_keys)
+                for name in COL_TO_STRATEGY_MAP.values()}
 
     def warm(self, dates_needed: List[pd.Timestamp], regime_by_date: Dict[pd.Timestamp, str]) -> None:
         for dt in dates_needed:
@@ -89,6 +99,9 @@ class _LazyAlphaResolverV3:
         dt_ts = pd.Timestamp(dt)
         d_str = dt_ts.strftime("%Y-%m-%d")
         key = (d_str, str(regime))
+        # Record actual C decisions (including cache hits), never warm-up or stress runs.
+        if self.record_signals and 2006 <= dt_ts.year <= 2025:
+            self.signal_keys.add(key)
         if key in self._alpha_cache:
             return self._alpha_cache[key]
 
@@ -102,8 +115,10 @@ class _LazyAlphaResolverV3:
                 enable_multi_asset_portable_alpha=False,
             )
             bt_tmp._panel = self.panel
-            bt_tmp._nonzero_weight_counts = self.nonzero_weight_counts  # type: ignore[attr-defined]
-            patch_backtester_alpha_with_cache(bt_tmp, self.factor_cache, drop_strategies=drops)
+            patch_backtester_alpha_with_cache(
+                bt_tmp, self.factor_cache, drop_strategies=drops, tilts=self.tilts,
+                weight_audit=self.weight_audit,
+            )
             self._patched_by_drops[d_key] = bt_tmp
 
         scores = self._patched_by_drops[d_key].compute_alpha_scores(dt_ts, regime, panel=self.panel)
@@ -150,7 +165,10 @@ def _run_lookahead_perturbation_probe(panel: MultiStockPanel, probe_date: pd.Tim
     if pert_df is None or pert_df.empty:
         return statuses
     base_i = base_df.set_index("symbol")
-    pert_i = pert_df.set_index("symbol").reindex(base_i.index)
+    pert_i = pert_df.set_index("symbol")
+    if not base_i.index.is_unique or not pert_i.index.is_unique or set(base_i.index) != set(pert_i.index):
+        return {key: "FAIL(symbol_set)" for key in COL_TO_STRATEGY_MAP.values()}
+    pert_i = pert_i.reindex(base_i.index)
     for col in CANONICAL_37_COLUMNS:
         if col not in base_i.columns or col not in pert_i.columns:
             continue
@@ -160,7 +178,14 @@ def _run_lookahead_perturbation_probe(panel: MultiStockPanel, probe_date: pd.Tim
         na_same = np.array_equal(np.isnan(a), np.isnan(b))
         both_ok = np.isfinite(a) & np.isfinite(b)
         max_d = float(np.max(np.abs(a[both_ok] - b[both_ok]))) if both_ok.any() else 0.0
-        statuses[sk] = "PASS" if (na_same and max_d <= 1e-10) else f"FAIL(max_diff={max_d:.2e})"
+        if not na_same or np.isinf(a).any() or np.isinf(b).any() or max_d > 1e-10:
+            statuses[sk] = f"FAIL(max_diff={max_d:.2e})"
+        elif not any((df.index > probe_date).any() for df in panel.price_tensor.values()):
+            statuses[sk] = "NO_FUTURE_DATA"
+        elif both_ok.sum() < 2 or np.ptp(a[both_ok]) <= 1e-10:
+            statuses[sk] = "NO_VARIATION"
+        else:
+            statuses[sk] = "PASS"
     return statuses
 
 
@@ -224,7 +249,9 @@ def main() -> int:
     t0 = time.perf_counter()
     # Non-destructive versioned output directory (preserves scratch/return_improvement_v2/!)
     out_dir = ROOT / "scratch" / "return_improvement_v3" / str(args.run_id)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    if Path(args.run_id).name != args.run_id or args.run_id in {"", ".", ".."}:
+        parser.error("Use a new run name without directory components")
+    out_dir.mkdir(parents=True, exist_ok=False)
     print(f"=== V3 Full Verification Run -> {out_dir} ===")
 
     print("[1/8] Checking synthetic rows & loading cached 46-asset + 76-stock panels...")
@@ -253,6 +280,9 @@ def main() -> int:
 
     bt_ref = Historical30YrBacktester(data_pipeline=pipe_ma, markets="MULTI_ASSET", max_gross_leverage=1.45, enable_dynamic_fx_hedge=True)
     bt_ref.load_data()
+    synth_ma_post = pipe_ma.get_synthetic_row_count()
+    if synth_ma_post:
+        raise ValueError("Synthetic multi-asset input")
     bt_ref._refresh_np_cache()
     ma_dates = bt_ref._aligned_dates
     ma_cols = list(bt_ref._active_markets())
@@ -380,6 +410,7 @@ def main() -> int:
             vs_info = {"eval_cagr_delta_pp": 0.0, "wins_out_of_20": 0, "checks": {}}
         else:
             cap_tgt = cid in ("EXP_A_11_NODELAY_50", "EXP_C_NO_REDISTRIB_INCOMPLETE")
+            res_wf.record_signals = cid == "EXP_C_NO_REDISTRIB_INCOMPLETE"
             res_c, tel_c = run_unified_experiment(
                 cfg, pipe_ma, panel, bt_stock, stock_arrays_v3, stock_vols_df, ar,
                 capture_daily_targets=cap_tgt,
@@ -387,6 +418,7 @@ def main() -> int:
                 capture_risk_down_events=(cid == "EXP_C_NO_REDISTRIB_INCOMPLETE"),
                 capture_pnl_series=(cid in ("EXP_A_11_NODELAY_50", "EXP_C_NO_REDISTRIB_INCOMPLETE")),
             )
+            res_wf.record_signals = False
             if tel_c.get("daily_targets_saved") is not None:
                 saved_targets[cid] = tel_c["daily_targets_saved"]
             if tel_c.get("substitution_events") is not None:
@@ -514,12 +546,26 @@ def main() -> int:
     ]
     p1_rows: List[Dict[str, Any]] = []
     ev_a10_ref = ev_by_id["EXP_A_10_NODELAY_0"]
+    matched = {(cfg_base.initial_capital_krw, 0, 0): (ev_base, ev_a10_ref)}
     for grp, eid, ecfg, ear in p1_specs:
         r_e, t_e = run_unified_experiment(
             ecfg, pipe_ma, panel, bt_stock, stock_arrays_v3, stock_vols_df, ear,
             capture_risk_down_events=(grp == "E5"),
         )
-        ev_e = evaluate_simulation(r_e, baseline_eval=ev_base, crisis_policy=DEFAULT_4Q_CRISIS_POLICY)
+        # E7 must compare the same capital, trading delay and rebalance grid.
+        spec = (ecfg.initial_capital_krw, ecfg.extra_exec_lag_bars, ecfg.rebalance_offset_bars)
+        if spec not in matched:
+            controls = []
+            for ctrl in (cfg_base, cfg_a10):
+                aligned = _with_override(ctrl, initial_capital_krw=spec[0], extra_exec_lag_bars=spec[1],
+                                         rebalance_offset_bars=spec[2])
+                control, _ = run_unified_experiment(
+                    aligned, pipe_ma, panel, bt_stock, stock_arrays_v3, stock_vols_df, None,
+                )
+                controls.append(evaluate_simulation(control, crisis_policy=DEFAULT_4Q_CRISIS_POLICY))
+            matched[spec] = (controls[0], controls[1])
+        a00, a10 = matched[spec]
+        ev_e = evaluate_simulation(r_e, baseline_eval=a00, crisis_policy=DEFAULT_4Q_CRISIS_POLICY)
         ee = ev_e["eval_2006_2025"]
         c22 = next((x for x in ev_e["crises"] if x["crisis_id"] == "2022_INFLATION_RATE_HIKE"), {})
         p1_rows.append({
@@ -528,7 +574,12 @@ def main() -> int:
             "avg_stock_weight": t_e["avg_stock_weight_sum"],
             "eval_cagr_252_pct": ee["cagr_252_pct"],
             "delta_vs_a00_pp": ev_e["vs_baseline"]["eval_cagr_delta_pp"],
-            "delta_vs_a10_pp": round(ee["cagr_252_pct_raw"] - ev_a10_ref["eval_2006_2025"]["cagr_252_pct_raw"], 4),
+            "delta_vs_a10_pp": round(ee["cagr_252_pct_raw"] - a10["eval_2006_2025"]["cagr_252_pct_raw"], 4),
+            "matched_a00_pct": a00["eval_2006_2025"]["cagr_252_pct"],
+            "matched_a10_pct": a10["eval_2006_2025"]["cagr_252_pct"],
+            "adaptive_observations": sum(t_e["adaptive_observations"].values()),
+            "adaptive_full": t_e["adaptive_choices"]["full"],
+            "adaptive_half": t_e["adaptive_choices"]["half"],
             "eval_sharpe": ee["sharpe"],
             "eval_mdd_pct": ee["mdd_pct"],
             "eval_vol_pct": ee["ann_vol_pct"],
@@ -579,10 +630,30 @@ def main() -> int:
             "sector": panel.sector_map.get(s, "Unknown"), "asset_class": "EQUITY", "is_safe_haven": False,
         }
 
+    # Prior observed turnover in the instrument's quote currency. No unlimited
+    # fallback for unmapped indices or an ETF without volume history.
+    proxy_adv = {}
+    for market in ma_cols:
+        spec = inst_specs.get(market)
+        if spec is None or not spec.is_tradable_in_cash_account:
+            continue
+        path = Path(pipe_ma.cache_dir) / f"{market.lower()}_panel.parquet"
+        if not path.is_file():
+            continue
+        df = pd.read_parquet(path)
+        if not {"close", "volume"} <= set(df) or not isinstance(df.index, pd.DatetimeIndex):
+            continue
+        turnover = df["close"] * df["volume"]
+        proxy_adv[market] = turnover[turnover.gt(0)].sort_index().rolling(20, min_periods=5).mean()
+
     for dt in dates_60:
         ds = dt.strftime("%Y-%m-%d")
         pos_m = int(np.searchsorted(ma_dates, dt, side="left"))
-        usd_krw = float(fx_arr_usd[min(pos_m, len(fx_arr_usd) - 1)]) if fx_arr_usd is not None else 1350.0
+        if fx_arr_usd is None or pos_m >= len(fx_arr_usd):
+            raise ValueError(f"No USD/KRW observation for W6 on {ds}")
+        usd_krw = float(fx_arr_usd[pos_m])
+        if not np.isfinite(usd_krw) or usd_krw <= 0:
+            raise ValueError(f"Invalid USD/KRW observation for W6 on {ds}")
         jpy_krw: Optional[float] = None
         if fx_arr_usdjpy is not None:
             uj = float(fx_arr_usdjpy[min(pos_m, len(fx_arr_usdjpy) - 1)])
@@ -592,6 +663,10 @@ def main() -> int:
         fx_d: Dict[str, float] = {"USD": usd_krw, "KRW": 1.0}
         adv_d: Dict[str, float] = {}
         for m in ma_cols:
+            if m in proxy_adv:
+                previous = proxy_adv[m].loc[proxy_adv[m].index < dt].dropna()
+                if not previous.empty and dt in proxy_adv[m].index:
+                    adv_d[m] = float(previous.iloc[-1])
             if m in ma_loc_mat.columns and dt in ma_loc_mat.index:
                 v = float(ma_loc_mat.at[dt, m])
                 if np.isfinite(v) and v > 0:
@@ -646,7 +721,9 @@ def main() -> int:
             db_path=out_dir / f"w6_{short_lbl.lower()}_op.db",
             instrument_specs=inst_specs, adv_lookup=adv_lookup,
             mode="operational", enforce_instrument_map=True, legacy_fx_mode=False,
-            fallback_targets_by_date=saved_targets["EXP_A_00_BASE"],
+            policy_override=OMSSafetyGatekeeper.DEFAULT_POLICY,
+            fallback_targets_by_date=saved_targets["EXP_A_00_BASE"] if short_lbl != "A00" else None,
+            fallback_halted_on=w6_results.get("A00_operational", {}).get("halt_date"),
         )
         r_dg = replay_saved_targets_60d(
             label=f"{short_lbl}_DIAG", cfg=v3_map[cid], saved_targets_by_date=saved_targets[cid],
@@ -654,6 +731,7 @@ def main() -> int:
             db_path=out_dir / f"w6_{short_lbl.lower()}_diag.db",
             instrument_specs=inst_specs, adv_lookup=adv_lookup,
             mode="diagnostic", enforce_instrument_map=True, legacy_fx_mode=False,
+            policy_override=OMSSafetyGatekeeper.DEFAULT_POLICY,
         )
         w6_results[f"{short_lbl}_operational"] = {k: v for k, v in r_op.items() if k not in ("daily_rows", "waterfall_rows", "gate_events")}
         w6_results[f"{short_lbl}_diagnostic"] = {k: v for k, v in r_dg.items() if k not in ("daily_rows", "waterfall_rows", "gate_events")}
@@ -678,7 +756,9 @@ def main() -> int:
         saved_targets_by_date=saved_targets["EXP_C_NO_REDISTRIB_INCOMPLETE"],
         dates_window=dates_60[:15], price_lookup=price_lookup, fx_lookup=fx_lookup, asset_meta=asset_meta,
         db_path=out_dir / "w6_c_rollback.db", instrument_specs=inst_specs, adv_lookup=adv_lookup,
+        # Isolated rollback probe: the regular L1 halt is tested separately above.
         inject_fault_on_day=10, fallback_targets_by_date=saved_targets["EXP_A_00_BASE"],
+        l1_breach_threshold=float("inf"),
         mode="operational", enforce_instrument_map=True, legacy_fx_mode=False,
     )
     fault_checks = run_fault_injection_checks(out_dir)
@@ -691,6 +771,9 @@ def main() -> int:
         nonzero_weight_counts=res_wf.nonzero_weight_counts,
         lookahead_statuses=lookahead_statuses,
     )
+    for row in prov_rows:
+        row["weight_event_scope"] = "C_signal_2006_2025"
+        row["signal_dates"] = len(res_wf.signal_keys)
     pd.DataFrame(prov_rows).to_csv(out_dir / "strategy_provenance.csv", index=False)
 
     synth_ma_end = pipe_ma.get_synthetic_row_count()

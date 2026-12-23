@@ -339,6 +339,7 @@ def replay_saved_targets_60d(
     krx_sell_tax_bps: float = 18.0,
     inject_fault_on_day: Optional[int] = None,
     fallback_targets_by_date: Optional[Dict[str, Dict[str, float]]] = None,
+    fallback_halted_on: Optional[str] = None,
     instrument_specs: Optional[Dict[str, InstrumentSpec]] = None,
     adv_lookup: Optional[Dict[str, Dict[str, float]]] = None,
     policy_override: Optional[Dict[str, Any]] = None,
@@ -355,8 +356,10 @@ def replay_saved_targets_60d(
     - Real alert-driven halt & rollback on 1 policy breach, >1 KRW reconciliation diff, or rolling-5d L1 > 0.15
     - Day-11 fault injection with BOTH 1 pending order AND 1 partially filled order
     """
+    if mode not in {"operational", "diagnostic"}:
+        raise ValueError("Unknown replay mode")
     if db_path.exists():
-        db_path.unlink()
+        raise FileExistsError(f"Replay needs a fresh database: {db_path}")
     account_id = f"PAPER_{label}"
     oms = ExecutionOMSEngine(db_path=str(db_path), initial_capital=initial_capital_krw, account_id=account_id)
     broker = IndependentPaperBroker(initial_cash_krw=initial_capital_krw)
@@ -472,6 +475,14 @@ def replay_saved_targets_60d(
             # Re-sync NAV after partial fill before continuing
             broker_nav = float(broker.mark_to_market(prices, fx_map, as_of=as_of_str, currency_map=ccy_map)["nav_krw"])
 
+        # Only consume a reference halt after that day's close. A previously
+        # halted baseline cannot be a destination for new candidate orders.
+        if (mode == "operational" and halted_to_baseline and not frozen_all_orders
+                and fallback_halted_on and d_str > fallback_halted_on):
+            frozen_all_orders = True
+            cancelled = _cancel_all_open_orders(oms, account_id, "BASELINE_UNAVAILABLE")
+            gate_events.append({"date": d_str, "event": "BASELINE_UNAVAILABLE", "reason": fallback_halted_on,
+                                "cancelled_orders": cancelled, "partial_filled_qty": 0})
         src_targets = (
             fallback_targets_by_date
             if (halted_to_baseline and fallback_targets_by_date is not None and mode == "operational")
@@ -499,23 +510,27 @@ def replay_saved_targets_60d(
                     fx_val: Optional[float] = 1.0 if ccy_s == "KRW" else float(fx_map.get("USD", 1350.0))
                 else:
                     fx_val = 1.0 if ccy_s == "KRW" else fx_map.get(sym)
+                if enforce_instrument_map and instrument_specs is not None and spec is None:
+                    pre_dropped[sym] = {"stage": "INSTRUMENT_MAP", "reason": "UNKNOWN_INSTRUMENT"}
+                    continue
                 if enforce_instrument_map and spec is not None and not spec.is_tradable_in_cash_account:
                     if tgt_w > 0.0 or sym in snap_pre["holdings"]:
                         info = explain_target_drop_reason(sym, tgt_w, broker_nav, spec, px, fx_val, legacy_mode=False)
                         pre_dropped[sym] = info
                     continue
-                if px is None or float(px) <= 0.0:
+                if px is None or not math.isfinite(float(px)) or float(px) <= 0.0:
                     if tgt_w > 0.0:
                         pre_dropped[sym] = explain_target_drop_reason(sym, tgt_w, broker_nav, spec, None, fx_val, legacy_mode=legacy_fx_mode)
                     continue
-                if ccy_s != "KRW" and (fx_val is None or float(fx_val) <= 0.0) and not legacy_fx_mode:
+                if ccy_s != "KRW" and (fx_val is None or not math.isfinite(fx_val) or fx_val <= 0.0) and not legacy_fx_mode:
                     if tgt_w > 0.0 or sym in snap_pre["holdings"]:
                         pre_dropped[sym] = explain_target_drop_reason(sym, tgt_w, broker_nav, spec, float(px), None, legacy_mode=False)
                     continue
-                mapped_targets[sym] = tgt_w
-                adv_val_s = float(adv_today.get(sym, 1e12))
+                adv_val_s = float(adv_today.get(sym, 0.0)) if adv_lookup is not None else 1e12
                 if not math.isfinite(adv_val_s) or adv_val_s <= 0.0:
-                    adv_val_s = 1e12 if adv_lookup is None else 0.0
+                    pre_dropped[sym] = {"stage": "LIQUIDITY", "reason": "MISSING_ADV"}
+                    continue
+                mapped_targets[sym] = tgt_w
                 preds.append({
                     "symbol": sym,
                     "market": meta.get("market", "SP500"),
@@ -525,7 +540,7 @@ def replay_saved_targets_60d(
                     "asset_class": meta.get("asset_class", ""),
                     "is_safe_haven": bool(meta.get("is_safe_haven", False)),
                     "close_price": float(px),
-                    "adv": adv_val_s if adv_val_s > 0.0 else 1e12,
+                    "adv": adv_val_s,
                 })
             last_tradable_target = {k: v for k, v in mapped_targets.items() if v > 0.0}
             plans = oms.generate_order_plan(
@@ -654,21 +669,23 @@ def replay_saved_targets_60d(
         roll5_l1 = float(np.mean(l1_history[-5:]))
 
         # Operational alert/halt enforcement (§4.6)
-        if not rec.get("ok", False) or q_mis > 0 or (math.isfinite(u_diff) and u_diff > 1.0):
+        if not rec.get("ok", False) or q_mis > 0 or not math.isfinite(u_diff) or u_diff > 1.0:
             gate_events.append({"date": d_str, "event": "RECONCILIATION_FAIL_FREEZE", "reason": f"diff={u_diff:.4f},qty_mis={q_mis}", "cancelled_orders": 0, "partial_filled_qty": 0})
             if not frozen_all_orders and mode == "operational":
                 _cancel_all_open_orders(oms, account_id, "RECONCILIATION_FAILURE_FREEZE")
                 frozen_all_orders = True
                 halt_reason = f"RECONCILIATION_FAILURE(diff={u_diff:.4f})"
                 halt_date = d_str
-        if roll5_l1 > l1_breach_threshold:
+        if len(l1_history) >= 5 and roll5_l1 > l1_breach_threshold:
             l1_breach_days += 1
             if first_l1_breach_date is None:
                 first_l1_breach_date = d_str
             gate_events.append({"date": d_str, "event": "L1_TE_BREACH", "reason": f"roll5_l1={roll5_l1:.4f}>{l1_breach_threshold:.2f}", "cancelled_orders": 0, "partial_filled_qty": 0})
-            if not halted_to_baseline and mode == "operational":
-                _cancel_all_open_orders(oms, account_id, "ROLL5_L1_BREACH_HALT")
+            if not halted_to_baseline and not frozen_all_orders and mode == "operational":
+                gate_events[-1]["cancelled_orders"] = _cancel_all_open_orders(oms, account_id, "ROLL5_L1_BREACH_HALT")
                 halted_to_baseline = True
+                if not fallback_targets_by_date or fallback_targets_by_date is saved_targets_by_date:
+                    frozen_all_orders = True
                 halt_reason = f"ROLL5_L1_BREACH({roll5_l1:.4f})"
                 halt_date = d_str
 
@@ -715,6 +732,8 @@ def replay_saved_targets_60d(
         "l1_breach_days": l1_breach_days,
         "first_l1_breach_date": first_l1_breach_date,
         "halted": bool(halted_to_baseline or frozen_all_orders),
+        "frozen_all_orders": frozen_all_orders,
+        "policy_version": policy_w6.get("policy_version"),
         "halt_date": halt_date,
         "halt_reason": halt_reason,
         "day10_nav_before_fault_krw": day10_nav_before_fault,

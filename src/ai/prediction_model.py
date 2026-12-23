@@ -164,6 +164,38 @@ class FallbackMetadataDict(dict):
 FALLBACK_METADATA = FallbackMetadataDict()
 
 
+def _lstm_validation_indices(dates: Optional[np.ndarray], horizon: int) -> Tuple[np.ndarray, np.ndarray]:
+    """Keep complete dates together. Purge the full horizon or skip validation."""
+    empty = np.empty(0, dtype=np.intp)
+    if dates is None or not len(dates) or pd.isna(dates).any():
+        return empty, empty
+    unique, index = np.unique(dates, return_inverse=True)
+    split = int(0.8 * len(unique))
+    cutoff = split - max(1, int(horizon))
+    if cutoff < 1 or len(unique) - split < 2:
+        return empty, empty
+    return np.flatnonzero(index < cutoff), np.flatnonzero(index >= split)
+
+
+def _surge_oof_masks(dates: np.ndarray, horizon: int) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Separate ensemble fitting, calibration and threshold tuning by complete dates."""
+    unique, inverse = np.unique(dates, return_inverse=True)
+    pos = inverse.reshape(-1)
+    first, second = len(unique) // 3, 2 * len(unique) // 3
+    gap = max(1, int(horizon))
+    return pos < first - gap, (pos >= first) & (pos < second - gap), pos >= second
+
+
+def _surge_fold_labels(
+    target: pd.Series, continuous: Optional[pd.Series], train: np.ndarray, valid: np.ndarray,
+) -> Tuple[pd.Series, pd.Series]:
+    """Apply the training fold's cutoff to both sides of a quantile split."""
+    if continuous is None:
+        return target.iloc[train], target.iloc[valid]
+    cutoff = float(continuous.iloc[train].quantile(0.90))
+    return (continuous.iloc[train] > cutoff).astype(int), (continuous.iloc[valid] > cutoff).astype(int)
+
+
 class DateAwareTimeSeriesSplit:
     """
     Cross-validation splitter that splits strictly by unique dates rather than row indices.
@@ -2148,6 +2180,7 @@ class OnDevicePredictionModel:
 
             # ── Walk-Forward cross-validation (with strict in-fold scaler fitting & embargo gap >= h) ─────
             fold_mse_xgb, fold_mse_lgb, fold_mse_cat = [], [], []
+            fold_mae_xgb, fold_mae_lgb, fold_mae_cat = [], [], []
             fold_ic_xgb, fold_ic_lgb, fold_ic_cat = [], [], []
             best_iters_xgb, best_iters_lgb, best_iters_cat = [], [], []
             splits = []
@@ -2234,6 +2267,7 @@ class OnDevicePredictionModel:
                     y_va_clean = np.nan_to_num(y_va, nan=0.0, posinf=0.0, neginf=0.0)
                     pred_xgb_clean = np.nan_to_num(_m_xgb.predict(X_va), nan=0.0, posinf=0.0, neginf=0.0)
                     fold_mse_xgb.append(float(mean_squared_error(y_va_clean, pred_xgb_clean)))
+                    fold_mae_xgb.append(float(mean_absolute_error(y_va_clean, pred_xgb_clean)))
                     fold_ic_xgb.append(_calc_rank_ic(y_va_clean, pred_xgb_clean))
 
                     # LightGBM fold
@@ -2275,6 +2309,7 @@ class OnDevicePredictionModel:
                                 _m_lgb.fit(X_tr, y_tr, sample_weight=sample_weights_tr)
                     pred_lgb_clean = np.nan_to_num(_m_lgb.predict(X_va), nan=0.0, posinf=0.0, neginf=0.0)
                     fold_mse_lgb.append(float(mean_squared_error(y_va_clean, pred_lgb_clean)))
+                    fold_mae_lgb.append(float(mean_absolute_error(y_va_clean, pred_lgb_clean)))
                     fold_ic_lgb.append(_calc_rank_ic(y_va_clean, pred_lgb_clean))
 
                     # CatBoost fold
@@ -2286,6 +2321,7 @@ class OnDevicePredictionModel:
                                 best_iters_cat.append(_m_cat.get_best_iteration())
                             pred_cat_clean = np.nan_to_num(_m_cat.predict(X_va), nan=0.0, posinf=0.0, neginf=0.0)
                             fold_mse_cat.append(float(mean_squared_error(y_va_clean, pred_cat_clean)))
+                            fold_mae_cat.append(float(mean_absolute_error(y_va_clean, pred_cat_clean)))
                             fold_ic_cat.append(_calc_rank_ic(y_va_clean, pred_cat_clean))
                         else:
                             fold_mse_cat.append(1.0)
@@ -2297,6 +2333,7 @@ class OnDevicePredictionModel:
                             _m_cat.fit(X_tr, y_tr, verbose=False)
                             pred_cat_clean = np.nan_to_num(_m_cat.predict(X_va), nan=0.0, posinf=0.0, neginf=0.0)
                             fold_mse_cat.append(float(mean_squared_error(y_va_clean, pred_cat_clean)))
+                            fold_mae_cat.append(float(mean_absolute_error(y_va_clean, pred_cat_clean)))
                             fold_ic_cat.append(_calc_rank_ic(y_va_clean, pred_cat_clean))
                         else:
                             fold_mse_cat.append(1.0)
@@ -2312,6 +2349,9 @@ class OnDevicePredictionModel:
                 avg_mse_xgb = float(np.mean(fold_mse_xgb)) if fold_mse_xgb else 1.0
                 avg_mse_lgb = float(np.mean(fold_mse_lgb)) if fold_mse_lgb else 1.0
                 avg_mse_cat = float(np.mean(fold_mse_cat)) if fold_mse_cat else 1.0
+                avg_mae_xgb: Optional[float] = float(np.mean(fold_mae_xgb)) if fold_mae_xgb else None
+                avg_mae_lgb: Optional[float] = float(np.mean(fold_mae_lgb)) if fold_mae_lgb else None
+                avg_mae_cat: Optional[float] = float(np.mean(fold_mae_cat)) if fold_mae_cat else None
                 avg_ic_xgb = float(np.mean(fold_ic_xgb)) if fold_ic_xgb else 0.0
                 avg_ic_lgb = float(np.mean(fold_ic_lgb)) if fold_ic_lgb else 0.0
                 avg_ic_cat = float(np.mean(fold_ic_cat)) if fold_ic_cat else 0.0
@@ -2320,8 +2360,9 @@ class OnDevicePredictionModel:
                     f"LGB(MSE={avg_mse_lgb:.4f}, IC={avg_ic_lgb:.3f}) Cat(MSE={avg_mse_cat:.4f}, IC={avg_ic_cat:.3f})"
                 )
             else:
-                # No walk-forward: equal weights, no MSE estimation
+                # No walk-forward: equal weights, no MSE/MAE estimation
                 avg_mse_xgb = avg_mse_lgb = avg_mse_cat = 1.0
+                avg_mae_xgb = avg_mae_lgb = avg_mae_cat = None
                 avg_ic_xgb = avg_ic_lgb = avg_ic_cat = 0.0
 
             # ── Final model: retrain on ALL data with aligned sample weights ──────────
@@ -2447,45 +2488,12 @@ class OnDevicePredictionModel:
                             except Exception:
                                 lstm_dates = None
 
-                        if lstm_dates is not None and len(np.unique(lstm_dates)) >= 10:
-                            u_dates = np.sort(np.unique(lstm_dates))
-                            split_d_idx = max(2, int(len(u_dates) * 0.8))
-                            min_va_dates = max(2, int(len(u_dates) * 0.1))
-                            max_emb = max(0, len(u_dates) - split_d_idx - min_va_dates)
-                            emb_dates = min(int(h), max_emb) if max_emb > 0 else 0
-                            train_end_dt = u_dates[split_d_idx]
-                            val_start_dt = u_dates[min(len(u_dates) - 1, split_d_idx + emb_dates)]
-                            tr_mask = lstm_dates < train_end_dt
-                            va_mask = lstm_dates >= val_start_dt
-                            X_tr_lstm, y_tr_lstm = X_lstm_all[tr_mask], y_lstm_all[tr_mask]
-                            X_va_lstm, y_va_lstm = X_lstm_all[va_mask], y_lstm_all[va_mask]
-                            tr_dates_lstm = lstm_dates[tr_mask]
-                        else:
-                            # Chronological unique-date fallback (prevents same-date cross-symbol split leakage)
-                            if lstm_dates is not None and len(lstm_dates) == len(X_lstm_all):
-                                order = np.argsort(lstm_dates)
-                                X_lstm_all = X_lstm_all[order]
-                                y_lstm_all = y_lstm_all[order]
-                                lstm_dates = lstm_dates[order]
-                                u_d_fb = np.sort(np.unique(lstm_dates))
-                                if len(u_d_fb) >= 4:
-                                    sp_d = max(1, int(len(u_d_fb) * 0.8))
-                                    tr_end = u_d_fb[sp_d]
-                                    tr_m = lstm_dates < tr_end
-                                    va_m = lstm_dates >= tr_end
-                                    X_tr_lstm, y_tr_lstm = X_lstm_all[tr_m], y_lstm_all[tr_m]
-                                    X_va_lstm, y_va_lstm = X_lstm_all[va_m], y_lstm_all[va_m]
-                                    tr_dates_lstm = lstm_dates[tr_m]
-                                else:
-                                    split_idx = int(len(X_lstm_all) * 0.8)
-                                    X_tr_lstm, y_tr_lstm = X_lstm_all[:split_idx], y_lstm_all[:split_idx]
-                                    X_va_lstm, y_va_lstm = X_lstm_all[split_idx:], y_lstm_all[split_idx:]
-                                    tr_dates_lstm = lstm_dates[:split_idx]
-                            else:
-                                split_idx = int(len(X_lstm_all) * 0.8)
-                                X_tr_lstm, y_tr_lstm = X_lstm_all[:split_idx], y_lstm_all[:split_idx]
-                                X_va_lstm, y_va_lstm = X_lstm_all[split_idx:], y_lstm_all[split_idx:]
-                                tr_dates_lstm = None
+                        if lstm_dates is not None and len(lstm_dates) != len(X_lstm_all):
+                            lstm_dates = None
+                        train_ix, valid_ix = _lstm_validation_indices(lstm_dates, h)
+                        X_tr_lstm, y_tr_lstm = X_lstm_all[train_ix], y_lstm_all[train_ix]
+                        X_va_lstm, y_va_lstm = X_lstm_all[valid_ix], y_lstm_all[valid_ix]
+                        tr_dates_lstm = lstm_dates[train_ix] if lstm_dates is not None else None
 
                         if len(X_tr_lstm) >= 5 and len(X_va_lstm) >= 3:
                             n_lstm_va = len(X_va_lstm)
@@ -2524,7 +2532,7 @@ class OnDevicePredictionModel:
                     logger.warning(f"LSTM training skipped for {market} {h}d: {_l_err}")
 
             # ── Ensemble weights from walk-forward averaged Rank IC and MSE ─────────────
-            use_lstm = mse_lstm < 1e5
+            use_lstm = n_lstm_va >= 3 and mse_lstm < 1e5
 
             # Rank IC exponential scaling (tau=5.0) to favor models with superior cross-sectional ranking ability
             ic_xgb_clamped = max(-0.1, min(0.5, avg_ic_xgb))
@@ -2555,30 +2563,18 @@ class OnDevicePredictionModel:
             else:
                 w_xgb, w_lgb, w_cat, w_lstm = 0.33, 0.33, 0.34, 0.0
 
-            # Evaluate final model on last fold's val set (only if WF ran)
+            # Record strictly Out-Of-Fold walk-forward metrics (never re-score full-data refit on last fold!)
             if market not in self.validation_metrics["regression"]:
                 self.validation_metrics["regression"][market] = {}
-            if use_wf and tscv_h is not None:
-                splits_list = list(tscv_h.split(df_h))
-                if splits_list:
-                    last_tr_idx, last_va_idx = splits_list[-1]
-                    X_eval = X_all.iloc[last_va_idx]
-                    y_eval = y_all.iloc[last_va_idx]
-                    self.validation_metrics["regression"][market][h] = {
-                        "xgb": {"wf_mse": avg_mse_xgb, "mae": float(mean_absolute_error(y_eval, model_xgb.predict(X_eval)))},
-                        "lgb": {"wf_mse": avg_mse_lgb, "mae": float(mean_absolute_error(y_eval, model_lgb.predict(X_eval)))},
-                        "cat": {"wf_mse": avg_mse_cat, "mae": float(mean_absolute_error(y_eval, model_cat.predict(X_eval))) if model_cat is not None else None},
-                        "lstm": {"mse": mse_lstm, "mae": mae_lstm},
-                        "n_folds": n_splits,
-                    }
-                else:
-                    self.validation_metrics["regression"][market][h] = {
-                        "xgb": {"wf_mse": None, "mae": None},
-                        "lgb": {"wf_mse": None, "mae": None},
-                        "cat": {"wf_mse": None, "mae": None},
-                        "lstm": {"mse": mse_lstm, "mae": mae_lstm},
-                        "n_folds": 0,
-                    }
+            if use_wf and fold_mse_xgb:
+                self.validation_metrics["regression"][market][h] = {
+                    "xgb": {"wf_mse": avg_mse_xgb, "mae": avg_mae_xgb},
+                    "lgb": {"wf_mse": avg_mse_lgb, "mae": avg_mae_lgb},
+                    "cat": {"wf_mse": avg_mse_cat, "mae": avg_mae_cat if model_cat is not None else None},
+                    "lstm": {"mse": mse_lstm, "mae": mae_lstm},
+                    "n_folds": len(fold_mse_xgb),
+                    "metrics_status": "OOF_WALK_FORWARD",
+                }
             else:
                 self.validation_metrics["regression"][market][h] = {
                     "xgb": {"wf_mse": None, "mae": None},
@@ -2586,6 +2582,7 @@ class OnDevicePredictionModel:
                     "cat": {"wf_mse": None, "mae": None},
                     "lstm": {"mse": mse_lstm, "mae": mae_lstm},
                     "n_folds": 0,
+                    "metrics_status": "INSUFFICIENT_WF_FOLDS" if use_wf else "NO_WALK_FORWARD",
                 }
 
             if "regression" not in self.ensemble_weights:
@@ -2674,8 +2671,8 @@ class OnDevicePredictionModel:
     def train_surge(self, df_train: pd.DataFrame, market: str = "sp500", save_after: bool = True, n_jobs: Optional[int] = None, **kwargs):
         """Train XGBoost, LightGBM, and CatBoost classifiers for surge detection.
 
-        Validation strategy: 5-fold Walk-Forward (TimeSeriesSplit with 20-day gap).
-        AUC is averaged across folds to derive stable ensemble weights.
+        Walk forward over dates with at least 20 dates of embargo. Separate
+        out-of-fold dates for model weights, calibration and threshold selection.
         The final model is retrained on the full dataset.
         """
         if df_train.empty:
@@ -2716,7 +2713,6 @@ class OnDevicePredictionModel:
             df_train = df_train.sort_values('date').reset_index(drop=True)
 
         # Walk-Forward setup
-        from sklearn.model_selection import TimeSeriesSplit
         _n = len(df_train)
         if _n >= 500:
             n_splits, gap = 5, 20
@@ -2724,7 +2720,6 @@ class OnDevicePredictionModel:
             n_splits, gap = 0, 0
 
         use_wf = n_splits >= 2
-        tscv_surge = TimeSeriesSplit(n_splits=n_splits, gap=gap) if use_wf else None
         if use_wf:
             logger.info(f"{market} surge: Walk-Forward {n_splits}-fold (gap={gap}) on {_n} rows.")
         else:
@@ -2741,6 +2736,7 @@ class OnDevicePredictionModel:
         from sklearn.metrics import roc_auc_score, f1_score
 
         horizon_thresholds = dict(SURGE_HORIZON_THRESHOLDS)
+        configured_weight_cap = kw_xgb.get('scale_pos_weight', 20.0)
         for h in self.surge_horizons:
             embargo_gap = max(gap, h)
             tscv_surge = DateAwareTimeSeriesSplit(n_splits=n_splits, gap=embargo_gap) if (use_wf and len(df_train) >= 200) else None
@@ -2752,10 +2748,9 @@ class OnDevicePredictionModel:
                 elif 'Close' in df_train.columns and 'symbol' in df_train.columns:
                     logger.info(f"Computing {raw_target_col} from Close (Open[t+1] entry if available) for surge training")
                     if 'Open' in df_train.columns:
-                        def _calc_open_ret(grp: pd.DataFrame) -> pd.Series:
-                            entry_p = grp['Open'].shift(-1).replace(0, np.nan)
-                            return (grp['Close'].shift(-h) / entry_p - 1.0).replace([np.inf, -np.inf], np.nan)
-                        df_train[raw_target_col] = df_train.groupby('symbol', group_keys=False).apply(_calc_open_ret)
+                        by_symbol = df_train.groupby('symbol')
+                        entry_p = by_symbol['Open'].shift(-1).replace(0, np.nan)
+                        df_train[raw_target_col] = (by_symbol['Close'].shift(-h) / entry_p - 1).replace([np.inf, -np.inf], np.nan)
                     else:
                         df_train[raw_target_col] = df_train.groupby('symbol')['Close'].transform(
                             lambda x: x.shift(-h) / x - 1
@@ -2779,12 +2774,14 @@ class OnDevicePredictionModel:
             logger.info(f"Training surge model (XGB/LGB/Cat) for {market} {h}d horizon (thresh={eff_thresh*100:.1f}%, standardized={is_standardized_target})...")
             X = df_h_surge[features]
             s_raw = df_h_surge[raw_target_col]
+            quantile_source: Optional[pd.Series] = None
             target_task_name = "raw_return_surge"
             if set(s_raw.unique()).issubset({0, 1, 0.0, 1.0}) and len(s_raw.unique()) >= 2:
                 target = s_raw.astype(int)
                 target_task_name = "binary_surge_event"
             elif is_standardized_target:
                 # Use top-decile quantile task name instead of comparing Sharpe-scaled target against raw % threshold
+                quantile_source = s_raw
                 q_val = float(s_raw.quantile(0.90))
                 target = (s_raw > q_val).astype(int)
                 target_task_name = "standardized_quantile_top10"
@@ -2801,6 +2798,7 @@ class OnDevicePredictionModel:
                             target = s_c.astype(int)
                             pos_count = target.sum()
                             target_task_name = f"binary_fallback_{col}"
+                            quantile_source = None
                             break
                         q_val = float(s_c.quantile(0.90))
                         cand_target = (s_c > q_val).astype(int)
@@ -2808,6 +2806,7 @@ class OnDevicePredictionModel:
                             target = cand_target
                             pos_count = target.sum()
                             target_task_name = f"quantile_top10_fallback_{col}"
+                            quantile_source = s_c
                             break
 
             neg_count = len(target) - pos_count
@@ -2816,7 +2815,7 @@ class OnDevicePredictionModel:
                 logger.warning(f"No surge samples for {market} {h}d, skipping")
                 continue
 
-            spw_cap = kw_xgb.get('scale_pos_weight', 20.0)
+            spw_cap = configured_weight_cap
             try:
                 spw_cap = min(float(spw_cap), 20.0) if (spw_cap is not None and float(spw_cap) > 0) else 20.0
             except (TypeError, ValueError):
@@ -2836,62 +2835,65 @@ class OnDevicePredictionModel:
             oof_dt_list: List[np.ndarray] = []
             has_date_col = 'date' in df_h_surge.columns
             surge_splits = []
-            if tscv_surge is not None:
+            # A single-class fallback was selected using the full label distribution.
+            # Do not report a walk-forward estimate for this alternative task.
+            if (tscv_surge is not None and "fallback_" not in target_task_name
+                    and has_date_col and df_h_surge['date'].notna().all()
+                    and df_h_surge['date'].nunique() > embargo_gap + n_splits):
                 try:
                     surge_splits = list(tscv_surge.split(df_h_surge))
                 except (ValueError, Exception):
                     surge_splits = []
             if surge_splits:
                 for fold_idx, (tr_idx, va_idx) in enumerate(surge_splits):
-                    X_tr, y_tr = X.iloc[tr_idx], target.iloc[tr_idx]
-                    X_va, y_va = X.iloc[va_idx], target.iloc[va_idx]
-                    if y_tr.sum() == 0 or y_va.sum() == 0:
-                        logger.debug(f"{market} {h}d fold {fold_idx+1}: no positive samples in split, skipping.")
+                    X_tr, X_va = X.iloc[tr_idx], X.iloc[va_idx]
+                    y_tr, y_va = _surge_fold_labels(target, quantile_source, tr_idx, va_idx)
+                    if y_tr.nunique() < 2:
+                        logger.debug(f"{market} {h}d fold {fold_idx+1}: single-class training sample.")
                         continue
 
-                    kw_no_es = {k: v for k, v in kw_xgb.items() if k != 'early_stopping_rounds'}
-                    _m_xgb = xgb.XGBClassifier(**kw_xgb)
+                    # No validation labels in class weights or early stopping.
+                    fold_scale = min((len(y_tr) - y_tr.sum()) / y_tr.sum(), spw_cap)
+                    xgb_fold, lgb_fold, cat_fold = [
+                        {**{k: v for k, v in params.items() if k != 'early_stopping_rounds'},
+                         'scale_pos_weight': float(fold_scale)}
+                        for params in (kw_xgb, kw_lgb, kw_cat)
+                    ]
+                    _m_xgb = xgb.XGBClassifier(**xgb_fold)
                     try:
-                        _m_xgb.fit(X_tr, y_tr, eval_set=[(X_va, y_va)], verbose=False)
-                    except Exception:
-                        _m_xgb = xgb.XGBClassifier(**kw_no_es)
+                        _m_xgb.fit(X_tr, y_tr)
+                    except Exception as ex:
+                        if not _is_gpu_error(ex):
+                            raise
+                        _m_xgb = xgb.XGBClassifier(**{k: v for k, v in xgb_fold.items()
+                                                    if k not in ('device', 'device_type', 'tree_method')})
                         _m_xgb.fit(X_tr, y_tr)
                     p_va_xgb = _m_xgb.predict_proba(X_va)[:, 1]
-                    try:
-                        fold_auc_xgb.append(float(roc_auc_score(y_va, p_va_xgb)))
-                    except Exception:
-                        fold_auc_xgb.append(0.5)
 
-                    _m_lgb = lgb.LGBMClassifier(**kw_lgb)
+                    _m_lgb = lgb.LGBMClassifier(**lgb_fold)
                     try:
-                        _m_lgb.fit(X_tr, y_tr, eval_set=[(X_va, y_va)],
-                                   eval_metric='auc', callbacks=[lgb.early_stopping(50, verbose=False)])
+                        _m_lgb.fit(X_tr, y_tr)
                     except Exception as ex:
-                        if _is_gpu_error(ex):
-                            kw_lgb_cpu = {k: v for k, v in kw_lgb.items() if k != 'device_type'}
-                            _m_lgb = lgb.LGBMClassifier(**kw_lgb_cpu)
+                        if not _is_gpu_error(ex):
+                            raise
+                        _m_lgb = lgb.LGBMClassifier(**{k: v for k, v in lgb_fold.items() if k != 'device_type'})
                         _m_lgb.fit(X_tr, y_tr)
                     p_va_lgb = _m_lgb.predict_proba(X_va)[:, 1]  # type: ignore[call-overload]
-                    try:
-                        fold_auc_lgb.append(float(roc_auc_score(y_va, p_va_lgb)))
-                    except Exception:
-                        fold_auc_lgb.append(0.5)
 
                     try:
-                        _m_cat = cb.CatBoostClassifier(**kw_cat, early_stopping_rounds=50)
-                        _m_cat.fit(X_tr, y_tr, eval_set=[(X_va, y_va)], verbose=False)
+                        _m_cat = cb.CatBoostClassifier(**cat_fold)
+                        _m_cat.fit(X_tr, y_tr, verbose=False)
                     except Exception as ex:
-                        if _is_gpu_error(ex):
-                            kw_cat_cpu = {k: v for k, v in kw_cat.items() if k != 'task_type'}
-                            _m_cat = cb.CatBoostClassifier(**kw_cat_cpu)
-                        else:
-                            _m_cat = cb.CatBoostClassifier(**kw_cat)
+                        if not _is_gpu_error(ex):
+                            raise
+                        _m_cat = cb.CatBoostClassifier(**{k: v for k, v in cat_fold.items() if k != 'task_type'})
                         _m_cat.fit(X_tr, y_tr, verbose=False)
                     p_va_cat = _m_cat.predict_proba(X_va)[:, 1]
-                    try:
+                    # Keep single-class validation dates for calibration. AUC is undefined on them.
+                    if y_va.nunique() == 2:
+                        fold_auc_xgb.append(float(roc_auc_score(y_va, p_va_xgb)))
+                        fold_auc_lgb.append(float(roc_auc_score(y_va, p_va_lgb)))
                         fold_auc_cat.append(float(roc_auc_score(y_va, p_va_cat)))
-                    except Exception:
-                        fold_auc_cat.append(0.5)
 
                     # Store strictly out-of-fold probabilities BEFORE final full-data refit (§8.3)
                     oof_p_xgb_list.append(np.asarray(p_va_xgb, dtype=np.float64))
@@ -2904,10 +2906,6 @@ class OnDevicePredictionModel:
                         else np.asarray(va_idx, dtype=np.int64)
                     )
 
-                    logger.debug(
-                        f"{market} {h}d surge fold {fold_idx+1}/{n_splits}: "
-                        f"XGB={fold_auc_xgb[-1]:.4f} LGB={fold_auc_lgb[-1]:.4f} Cat={fold_auc_cat[-1]:.4f}"
-                    )
 
             avg_auc_xgb = float(np.mean(fold_auc_xgb)) if fold_auc_xgb else 0.5
             avg_auc_lgb = float(np.mean(fold_auc_lgb)) if fold_auc_lgb else 0.5
@@ -2923,7 +2921,7 @@ class OnDevicePredictionModel:
                 model_xgb.fit(X, target)
             except Exception as ex:
                 if _is_gpu_error(ex):
-                    kw_xgb_cpu = {k: v for k, v in kw_xgb.items() if k not in ('device', 'device_type', 'tree_method')}
+                    kw_xgb_cpu = {k: v for k, v in kw_no_es.items() if k not in ('device', 'device_type', 'tree_method')}
                     model_xgb = xgb.XGBClassifier(**kw_xgb_cpu)
                     model_xgb.fit(X, target)
                 else:
@@ -2954,19 +2952,8 @@ class OnDevicePredictionModel:
                     raise ex
             self.surge_cat_models[market][h] = model_cat
 
-            # Ensemble weights from walk-forward averaged AUC
-            def norm_auc(a: float) -> float:
-                return max(a - 0.45, 0.05)
-
-            w_xgb_s = norm_auc(avg_auc_xgb)
-            w_lgb_s = norm_auc(avg_auc_lgb)
-            w_cat_s = norm_auc(avg_auc_cat)
-            sum_w = w_xgb_s + w_lgb_s + w_cat_s
-            w_xgb_s /= sum_w
-            w_lgb_s /= sum_w
-            w_cat_s /= sum_w
-
-            # Strictly Out-Of-Fold calibration & threshold selection (unique-date split; never refit in-sample!)
+            # Only earlier, purged dates may set blend weights for the later calibration rows.
+            w_xgb_s = w_lgb_s = w_cat_s = 1.0 / 3.0
             has_oof = bool(oof_y_list)
             calibration_status = "UNAVAILABLE_NO_OOF"
             brier_oof: Optional[float] = None
@@ -2979,48 +2966,25 @@ class OnDevicePredictionModel:
             best_th = 0.20
             best_f1 = -1.0
             if has_oof:
-                oof_xgb_all = np.concatenate(oof_p_xgb_list)
-                oof_lgb_all = np.concatenate(oof_p_lgb_list)
-                oof_cat_all = np.concatenate(oof_p_cat_list)
-                oof_y_all = np.concatenate(oof_y_list)
-                oof_dt_all = np.concatenate(oof_dt_list)
-                order_oof = np.argsort(oof_dt_all, kind="mergesort")
-                oof_blend_all = (
-                    w_xgb_s * oof_xgb_all[order_oof]
-                    + w_lgb_s * oof_lgb_all[order_oof]
-                    + w_cat_s * oof_cat_all[order_oof]
-                )
-                oof_y_ord = oof_y_all[order_oof]
-                oof_dt_ord = oof_dt_all[order_oof]
-                # Disjoint split strictly by unique date boundary (calibration BEFORE threshold tuning!)
-                u_oof_dates = np.unique(oof_dt_ord)
-                if len(u_oof_dates) >= 4:
-                    split_d = u_oof_dates[len(u_oof_dates) // 2]
-                    cal_mask = oof_dt_ord < split_d
-                    tune_mask = oof_dt_ord >= split_d
-                    if (
-                        cal_mask.sum() >= 20
-                        and tune_mask.sum() >= 20
-                        and len(np.unique(oof_y_ord[cal_mask])) > 1
-                        and len(np.unique(oof_y_ord[tune_mask])) > 1
-                    ):
-                        blend_probs_fit = oof_blend_all[cal_mask]
-                        y_fit_th = oof_y_ord[cal_mask]
-                        blend_probs_tune = oof_blend_all[tune_mask]
-                        y_tune_th = oof_y_ord[tune_mask]
-                        calibration_status = "OOF_DISJOINT_DATE_SPLIT"
-                    else:
-                        blend_probs_fit = np.array([], dtype=np.float64)
-                        y_fit_th = np.array([], dtype=np.int64)
-                        blend_probs_tune = oof_blend_all
-                        y_tune_th = oof_y_ord
-                        calibration_status = "INSUFFICIENT_OOF_POS_FOR_SPLIT"
+                values = np.column_stack([np.concatenate(parts) for parts in
+                                         (oof_p_xgb_list, oof_p_lgb_list, oof_p_cat_list)])
+                labels = np.concatenate(oof_y_list)
+                blend_mask, cal_mask, tune_mask = _surge_oof_masks(np.concatenate(oof_dt_list), h)
+                if blend_mask.sum() >= 20 and np.unique(labels[blend_mask]).size == 2:
+                    strengths = np.array([
+                        max(0.05, float(roc_auc_score(labels[blend_mask], col[blend_mask])) - 0.45)
+                        for col in values.T
+                    ])
+                    w_xgb_s, w_lgb_s, w_cat_s = (strengths / strengths.sum()).tolist()
+                blend = values @ np.array([w_xgb_s, w_lgb_s, w_cat_s])
+                blend_probs_tune, y_tune_th = blend[tune_mask], labels[tune_mask]
+                if cal_mask.sum() >= 20 and np.unique(labels[cal_mask]).size == 2:
+                    blend_probs_fit, y_fit_th = blend[cal_mask], labels[cal_mask]
+                    calibration_status = "OOF_DISJOINT_DATE_SPLIT"
                 else:
                     blend_probs_fit = np.array([], dtype=np.float64)
                     y_fit_th = np.array([], dtype=np.int64)
-                    blend_probs_tune = oof_blend_all
-                    y_tune_th = oof_y_ord
-                    calibration_status = "INSUFFICIENT_OOF_DATES"
+                    calibration_status = "INSUFFICIENT_OOF_FOR_CALIBRATION"
 
                 if len(blend_probs_fit) >= 20 and len(np.unique(y_fit_th)) > 1:
                     pos_cases = int(np.sum(y_fit_th == 1))
@@ -3077,10 +3041,18 @@ class OnDevicePredictionModel:
                 "xgb": {"wf_auc": avg_auc_xgb},
                 "lgb": {"wf_auc": avg_auc_lgb},
                 "cat": {"wf_auc": avg_auc_cat},
-                "n_folds": n_splits,
+                "n_folds": len(oof_y_list),
+                "n_auc_folds": len(fold_auc_xgb),
+                "oof_gap_dates": int(h),
                 "task_name": target_task_name,
                 "calibration_status": calibration_status,
                 "oof_brier_score": brier_oof,
+                "oof_brier_status": (
+                    "DIAGNOSTIC_ON_THRESHOLD_TUNING_SPLIT"
+                    if brier_oof is not None
+                    else "UNAVAILABLE"
+                ),
+                "label_end_at_column_present": bool("label_end_at" in df_h_surge.columns),
             }
 
             if "surge" not in self.ensemble_weights:
@@ -3091,6 +3063,8 @@ class OnDevicePredictionModel:
                 "xgb": w_xgb_s, "lgb": w_lgb_s, "cat": w_cat_s
             }
 
+            # A new model must not reuse the old calibration if its sample was insufficient.
+            self.ensemble_weights.get("calibration", {}).get(market, {}).pop(str(h), None)
             if calibration_model is not None:
                 if "calibration" not in self.ensemble_weights:
                     self.ensemble_weights["calibration"] = {}

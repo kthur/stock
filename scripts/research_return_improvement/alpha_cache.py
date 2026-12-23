@@ -1,7 +1,7 @@
 """Self-contained tracked causal alpha cache wrapper with strategy ablation support."""
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Set
+from typing import Any, Dict, Optional, Set, Tuple
 
 import numpy as np
 import pandas as pd
@@ -22,6 +22,9 @@ def patch_backtester_alpha_with_cache(
     bt: HistoricalStockUniverseBacktester,
     factor_cache: Dict[str, pd.DataFrame],
     drop_strategies: Optional[Set[str]] = None,
+    *,
+    tilts: Optional[Dict[Tuple[int, str, str], Dict[str, float]]] = None,
+    weight_audit: Optional[Dict[Tuple[str, str], Set[str]]] = None,
 ) -> None:
     """Wrap compute_alpha_scores with optional drop_strategies ablation and shared factor_cache."""
     drop_set = set(drop_strategies or ())
@@ -238,19 +241,32 @@ def patch_backtester_alpha_with_cache(
             # All strategies dropped or zero-weighted: explicit no-signal (never reassign equal weights!)
             return {}
 
-        nw_tracker = getattr(bt, "_nonzero_weight_counts", None)
-        if not isinstance(nw_tracker, dict):
-            nw_tracker = {}
-            bt._nonzero_weight_counts = nw_tracker  # type: ignore[attr-defined]
-        for idx_c, s_name in enumerate(strat_names):
-            if w_vec[idx_c] > 1e-12:
-                nw_tracker[s_name] = nw_tracker.get(s_name, 0) + 1
+        if weight_audit is not None:
+            weight_audit[(cur_date.strftime("%Y-%m-%d"), str(regime))] = {
+                name for j, name in enumerate(strat_names)
+                if w_vec[j] > 1e-12 and valid_mask[:, j].any()
+            }
 
         S_norm = np.nan_to_num(df_norm[strat_cols].to_numpy(dtype=np.float64, copy=False), nan=0.0)
         S_ortho = np.nan_to_num(df_ortho[strat_cols].to_numpy(dtype=np.float64, copy=False), nan=0.0)
         S_mat = 0.75 * S_norm + 0.25 * S_ortho
         cov_vec = valid_mask.astype(np.float64) @ w_vec
         num_vec = (S_mat * valid_mask) @ w_vec
+        # Research-only adjustment, after exclusions. A zero weight stays zero.
+        if tilts and not probs_in and "CRISIS" not in reg_upper:
+            markets = df_factors["symbol"].map(p.market_map)
+            for market in markets.dropna().unique():
+                scale = tilts.get((cur_date.year, market, _map_rk(regime)))
+                if not scale:
+                    continue
+                mult = np.array([scale.get(name, 1.0) for name in strat_names], dtype=float)
+                if not np.all(np.isfinite(mult) & (mult >= 0.8) & (mult <= 1.2)):
+                    raise ValueError("Invalid strategy adjustment")
+                weights = w_vec * mult
+                weights /= weights.sum()
+                rows = markets.eq(market).to_numpy()
+                cov_vec[rows] = valid_mask[rows] @ weights
+                num_vec[rows] = (S_mat[rows] * valid_mask[rows]) @ weights
         raw_alpha_vec = np.where(cov_vec > 1e-8, num_vec / np.maximum(cov_vec, 1e-8), 0.50)
         cs_mean = float(np.mean(raw_alpha_vec)) if len(raw_alpha_vec) > 0 else 0.50
 

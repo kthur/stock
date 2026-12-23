@@ -267,7 +267,10 @@ def build_strategy_provenance_table(
             "prod_catalog_registered": True,
             "stock_bt_column": bt_col,
             "stock_bt_implementation_type": impl_type,
-            "stock_bt_called": bt_col is not None,
+            "stock_bt_column_registered": bt_col is not None,
+            # Only the factor scan observes calculated columns. It cannot verify a live model call.
+            "stock_bt_called": key in vr_map if factor_valid_rates is not None else None,
+            "live_model_called": None,
             "valid_signal_rate": round(float(vr_map[key]), 4) if key in vr_map else None,
             "nonzero_weight_events": int(nw_map[key]) if key in nw_map else None,
             "lookahead_check_status": str(la_map.get(key, "NOT_RUN")),

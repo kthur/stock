@@ -514,6 +514,84 @@ def _resolve_eligible_buckets(cfg: ExperimentConfig) -> Tuple[str, ...]:
     return cfg.eligible_buckets
 
 
+def _fill_pnl_and_marks(
+    previous: np.ndarray,
+    target: np.ndarray,
+    close_return: np.ndarray,
+    gap: np.ndarray,
+    intraday: np.ndarray,
+    has_open: np.ndarray,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Split retained, closed and opened lots. Realized PnL belongs to cash, never to sold lots."""
+    retained = np.where(
+        previous * target > 0.0,
+        np.sign(previous) * np.minimum(np.abs(previous), np.abs(target)),
+        0.0,
+    )
+    closed, opened = previous - retained, target - retained
+    exit_return = np.where(has_open, gap, close_return)
+    entry_return = np.where(has_open, intraday, 0.0)
+    held_pnl = retained * close_return + opened * entry_return
+    return held_pnl + closed * exit_return, target + held_pnl
+
+
+def _pair_swaps(
+    targets: Dict[str, float],
+    requested: Dict[str, Dict[str, float]],
+    holdings: Dict[str, float],
+    sources: Dict[str, Dict[str, float]],
+    scores: Dict[str, float],
+    locked: Set[str],
+    gain_scale: float,
+    swap_cost: float,
+) -> int:
+    """Compare within each source only. Holding a name cannot increase its exposure."""
+    original = set(targets)
+    count = 0
+    for bucket, planned in requested.items():
+        existing = sources.get(bucket, {})
+        outgoing = sorted(
+            (s for s in existing if s in holdings and s not in original and s not in locked and s in scores),
+            key=lambda s: (-scores[s], s),
+        )
+        incoming = sorted(
+            (s for s in planned if s in original and s not in holdings and s in scores),
+            key=lambda s: (scores[s], s),
+        )
+        for new, old in zip(incoming, outgoing):
+            if (scores[new] - scores[old]) * gain_scale > swap_cost:
+                continue
+            # Return any excess of the requested swap to its original ETF.
+            keep = min(planned[new], existing[old], holdings[old] - targets.get(old, 0.0))
+            if keep <= 1e-8:
+                continue
+            targets[new] -= planned.pop(new)
+            if targets[new] <= 1e-8:
+                targets.pop(new)
+            planned[old] = keep
+            targets[old] = targets.get(old, 0.0) + keep
+            count += 1
+    return count
+
+
+def _adaptive_fraction(history: List[float], limit: float) -> float:
+    if len(history) < 3:
+        return 0.0
+    recent = np.asarray(history[-24:], dtype=np.float64)
+    mu = float(np.mean(recent))
+    if not math.isfinite(mu) or mu <= 0.0:
+        return 0.0
+    se = float(np.std(recent, ddof=1) / math.sqrt(len(recent)))
+    return limit if mu > se else 0.5 * limit
+
+
+def _basket_return(
+    returns: np.ndarray, first_return: np.ndarray, start: int, end: int, col: int,
+) -> float:
+    """Open on the execution bar (or close fallback), mark at a completed close."""
+    return float((1.0 + first_return[col]) * np.prod(1.0 + returns[start + 1:end + 1, col]) - 1.0)
+
+
 def run_unified_experiment(
     cfg: ExperimentConfig,
     pipe_ma: HistoricalDataPipeline,
@@ -599,25 +677,18 @@ def run_unified_experiment(
     all_oc_mat = np.hstack([ma_oc_mat, stk_oc_mat]) if n_stk > 0 else ma_oc_mat
     all_has_open = np.hstack([ma_has_open, stk_has_open]) if n_stk > 0 else ma_has_open
 
+    # Daily FX is marked at the close. Use the KRW close return to maintain
+    # (1 + gap) * (1 + entry return) == (1 + close return) on each open.
+    if cfg.use_open_gap_timing:
+        all_oc_mat = np.divide(1.0 + all_rets, 1.0 + all_gap_mat,
+                               out=np.ones_like(all_rets), where=all_has_open) - 1.0
+
     eligible_buckets = _resolve_eligible_buckets(cfg)
     # Causal E2 adaptive substitution history: completed bucket net excess returns ONLY!
     e2_bucket_hist: Dict[str, List[float]] = {b: [] for b in eligible_buckets}
     e2_open_baskets: Dict[str, Dict[str, Any]] = {}
-
-    def _effective_bucket_subst_frac(bm: str) -> float:
-        base_f = float(cfg.substitution_fraction)
-        if not cfg.e2_adaptive_subst or base_f <= 1e-6:
-            return base_f
-        hist = e2_bucket_hist.get(bm, [])
-        if len(hist) < 3:
-            return 0.0
-        arr_h = np.asarray(hist[-24:], dtype=np.float64)
-        mu = float(np.mean(arr_h))
-        se = float(np.std(arr_h, ddof=1) / math.sqrt(len(arr_h))) if len(arr_h) > 1 else 0.0
-        lower = mu - 1.0 * se
-        if mu <= 0.0:
-            return 0.0
-        return base_f if lower > 0.0 else (0.5 * base_f)
+    e2_shadow: Dict[str, Dict[str, Any]] = {}
+    e2_choices: Dict[str, int] = {"zero": 0, "half": 0, "full": 0}
 
     vols_cache_by_date: Dict[pd.Timestamp, Dict[str, float]] = {}
 
@@ -732,6 +803,7 @@ def run_unified_experiment(
         regime: str,
         is_crisis: bool,
         w_ma_exec: Dict[str, float],
+        shadow: Dict[str, Dict[str, float]],
     ) -> Tuple[Dict[str, float], Dict[str, Dict[str, float]], Dict[str, float], float]:
         if cfg.substitution_fraction <= 1e-6 or not eligible_buckets or alpha_resolver is None or n_stk == 0 or is_crisis:
             return dict(w_ma_exec), {}, {}, 0.0
@@ -750,7 +822,21 @@ def run_unified_experiment(
         tot_shortfall = 0.0
         for bm in eligible_buckets:
             wm = float(w_ma_exec.get(bm, 0.0))
-            eff_sf = _effective_bucket_subst_frac(bm)
+            eff_sf = float(cfg.substitution_fraction)
+            if wm > 1e-4 and cfg.e2_adaptive_subst:
+                # Continue observing eligible alternatives after a losing sample too.
+                watch, _ = allocate_stock_weights_in_bucket(
+                    alphas_d, bm, wm * eff_sf, sig_date, panel, vol_row,
+                    drop_incomplete_without_redistribute=cfg.drop_incomplete_without_redistribute,
+                    history_ok_syms=hist_ok, weight_scheme=cfg.e4_weight_scheme, tradable_syms=tradable_now,
+                )
+                if watch:
+                    shadow[bm] = watch
+                    fraction = _adaptive_fraction(e2_bucket_hist[bm], eff_sf)
+                    e2_choices["zero" if not fraction else "full" if fraction == eff_sf else "half"] += 1
+                    eff_sf = fraction
+                else:
+                    eff_sf = 0.0
             if wm > 1e-4 and eff_sf > 1e-6:
                 slice_w = wm * eff_sf
                 s_w, sf = allocate_stock_weights_in_bucket(
@@ -813,24 +899,10 @@ def run_unified_experiment(
                         tradable_tgt_stk.pop(s, None)
                         hurdle_skipped_cnt += 1
             elif eff_h_mode == "B1":
-                # Pairwise swap check: if new stock fails net-gain hurdle vs a tradable outgoing stock, keep outgoing stock!
-                out_cands = sorted(
-                    [s for s in curr_stk_dict if s not in tradable_tgt_stk and s not in locked_syms and status_mat[exec_bar_idx, sym_to_idx[s]] == 0],
-                    key=lambda s: float(alphas_sig.get(s, 0.5)),
-                    reverse=True,
+                hurdle_skipped_cnt = _pair_swaps(
+                    tradable_tgt_stk, tgt_stk_by_bucket, curr_stk_dict, stk_buckets,
+                    alphas_sig, locked_syms, 0.16 * h_scale, 0.0027 * cfg.total_friction_multiplier,
                 )
-                in_cands = sorted(
-                    [s for s in tradable_tgt_stk if s not in curr_stk_dict],
-                    key=lambda s: float(alphas_sig.get(s, 0.5)),
-                )
-                for s_in, s_out in zip(in_cands, out_cands):
-                    exp_gain = (float(alphas_sig.get(s_in, 0.5)) - float(alphas_sig.get(s_out, 0.5))) * 0.16 * h_scale
-                    # Estimate roundtrip swap cost = 9bp sell + 11bp buy + 7bp future extra scaled uniformly
-                    swap_cost = 0.0027 * cfg.total_friction_multiplier
-                    if exp_gain <= swap_cost:
-                        w_swap = tradable_tgt_stk.pop(s_in)
-                        tradable_tgt_stk[s_out] = w_swap
-                        hurdle_skipped_cnt += 1
             elif eff_h_mode == "B2":
                 # 3-way basket choice per bucket: new basket vs existing basket vs stay in ETF!
                 for bm, new_b in list(tgt_stk_by_bucket.items()):
@@ -1077,28 +1149,36 @@ def run_unified_experiment(
     held_sym_counts: Dict[str, int] = {}
     e5_half_step_pending = False
 
-    def _close_e2_baskets(bar_i: int, dt_i: pd.Timestamp) -> None:
-        if not e2_open_baskets:
-            return
-        for bm, info in list(e2_open_baskets.items()):
+    def _close_baskets(book: Dict[str, Dict[str, Any]], bar_i: int, *, shadow: bool) -> None:
+        dt_i = dates[bar_i]
+        for bm, info in list(book.items()):
             start_i = info["start_bar"]
+            book.pop(bm)
             if bar_i <= start_i:
                 continue
             b_weights = info["weights"]
             b_tot = sum(b_weights.values())
             if b_tot <= 1e-8 or bm not in active_mkts:
-                e2_open_baskets.pop(bm, None)
                 continue
             bm_idx = active_mkts.index(bm)
-            # Compute cumulative equal-budget basket vs originating ETF return from start_i..bar_i
-            r_etf = float(np.prod(1.0 + ma_rets[start_i:bar_i + 1, bm_idx]) - 1.0)
+            # Only post-fill PnL on the first bar. A close fill earns zero that day.
+            first = all_oc_mat[start_i] if cfg.use_open_gap_timing else all_rets[start_i]
+            r_etf = _basket_return(all_rets, first, start_i, bar_i, bm_idx)
             r_bsk = 0.0
             for s, sw in b_weights.items():
                 sj = sym_to_idx.get(s)
                 if sj is not None:
-                    r_s = float(np.prod(1.0 + all_rets[start_i:bar_i + 1, n_ma + sj]) - 1.0)
+                    r_s = _basket_return(all_rets, first, start_i, bar_i, n_ma + sj)
+                    if sj in delist_bar_by_idx:
+                        bar, mult, *_ = delist_bar_by_idx[sj]
+                        if start_i < bar <= bar_i:
+                            r_s = (1.0 + r_s) * mult - 1.0
                     r_bsk += (sw / b_tot) * r_s
             net_exc = r_bsk - r_etf - 0.0020 * cfg.total_friction_multiplier
+            if shadow:
+                if math.isfinite(net_exc):
+                    e2_bucket_hist[bm].append(net_exc)
+                continue
             if capture_substitution_ledger:
                 substitution_events.append({
                     "bucket": bm,
@@ -1111,9 +1191,6 @@ def run_unified_experiment(
                     "net_excess_pct": round(net_exc * 100.0, 4),
                     "net_excess_krw": round(net_exc * b_tot * info["entry_equity"], 2),
                 })
-            if cfg.e2_adaptive_subst:
-                e2_bucket_hist.setdefault(bm, []).append(net_exc)
-            e2_open_baskets.pop(bm, None)
 
     bt._inside_simulation = True
     try:
@@ -1150,8 +1227,14 @@ def run_unified_experiment(
         friction_bps_today = 0.0
         while pending_queue and pending_queue[0]["exec_bar"] <= i:
             item = pending_queue.pop(0)
-            if capture_substitution_ledger or cfg.e2_adaptive_subst:
-                _close_e2_baskets(i - 1, dates[i - 1])
+            if capture_substitution_ledger:
+                _close_baskets(e2_open_baskets, i - 1, shadow=False)
+            if cfg.e2_adaptive_subst:
+                _close_baskets(e2_shadow, i - 1, shadow=True)
+                for bm, watch in item.get("shadow", {}).items():
+                    tradable = {s: w for s, w in watch.items() if status_mat[i, sym_to_idx[s]] == 0}
+                    if tradable:
+                        e2_shadow[bm] = {"start_bar": i, "weights": tradable}
             fx_h_mode = str(cfg.e6_fx_hedge_mode or "DYNAMIC").upper()
             if fx_h_mode == "UNHEDGED":
                 active_fx_hedge_ratio = 0.0
@@ -1167,7 +1250,7 @@ def run_unified_experiment(
             )
             current_holdings_arr = tgt_arr
             stk_buckets = {bm: dict(bd) for bm, bd in new_bkts.items()}
-            if (capture_substitution_ledger or cfg.e2_adaptive_subst) and new_bkts:
+            if capture_substitution_ledger and new_bkts:
                 for bm, bd in new_bkts.items():
                     if bd:
                         e2_open_baskets[bm] = {"start_bar": i, "weights": dict(bd), "entry_equity": float(current_equity)}
@@ -1304,7 +1387,10 @@ def run_unified_experiment(
                 })
 
             next_hedge = float(bt._last_quadrant_telemetry.get("fx_hedge_ratio", 0.0))
-            w_ma_int, tgt_bkts, tgt_all, sf = _compute_signal_targets(cur_date, i, regime, is_crisis, w_ma_exec)
+            shadow_targets: Dict[str, Dict[str, float]] = {}
+            w_ma_int, tgt_bkts, tgt_all, sf = _compute_signal_targets(
+                cur_date, i, regime, is_crisis, w_ma_exec, shadow_targets,
+            )
             cap_stats["etf_shortfall_sum"] += sf
             need_alphas_sig = (cfg.enable_net_gain_replacement_hurdle or str(cfg.e3_hurdle_mode).upper() != "NONE")
             alphas_stk_sig = (
@@ -1317,6 +1403,7 @@ def run_unified_experiment(
                 "exec_bar": i + int(cfg.execution_lag) + int(cfg.extra_exec_lag_bars),
                 "regime": regime,
                 "is_crisis": is_crisis,
+                "shadow": shadow_targets,
                 "w_ma_intent": w_ma_int,
                 "tgt_stk_by_bucket": tgt_bkts,
                 "tgt_stk_all": tgt_all,
@@ -1363,21 +1450,10 @@ def run_unified_experiment(
         row_r = all_rets[i]
         # In V3 open-gap timing, avoid O(N) Python loop when no open prices match changed entries
         if cfg.use_open_gap_timing and filled_today:
-            dw_arr = current_holdings_arr - prev_holdings_before_fill
-            asset_contrib = prev_holdings_before_fill * row_r
-            changed_idx = np.flatnonzero(np.abs(dw_arr) > 1e-12)
-            for k in changed_idx:
-                wp = float(prev_holdings_before_fill[k])
-                wn = float(current_holdings_arr[k])
-                dw = float(dw_arr[k])
-                r_cc = float(row_r[k])
-                if all_has_open[i, k]:
-                    if dw > 0.0:
-                        asset_contrib[k] = wp * r_cc + dw * float(all_oc_mat[i, k])
-                    else:
-                        asset_contrib[k] = wn * r_cc + (-dw) * float(all_gap_mat[i, k])
-                else:
-                    asset_contrib[k] = wp * r_cc
+            asset_contrib, fill_marks = _fill_pnl_and_marks(
+                prev_holdings_before_fill, current_holdings_arr, row_r,
+                all_gap_mat[i], all_oc_mat[i], all_has_open[i],
+            )
             ma_ret_day = float(np.sum(asset_contrib[:n_ma]))
             stk_ret_day = float(np.sum(asset_contrib[n_ma:])) if n_stk > 0 else 0.0
         else:
@@ -1446,7 +1522,7 @@ def run_unified_experiment(
         # 4) Next-day weight drift (exact NAV denominator in V3 mode!)
         if np.any(np.abs(current_holdings_arr) > 0.0):
             if cfg.use_open_gap_timing and filled_today:
-                drifted_vals = current_holdings_arr + asset_contrib
+                drifted_vals = fill_marks
             else:
                 drifted_vals = current_holdings_arr * (1.0 + row_r)
             if cfg.use_unified_delisting_and_nav or debt_w > 0.0 or short_w > 0.0:
@@ -1454,18 +1530,24 @@ def run_unified_experiment(
             else:
                 tot_drifted = float(np.sum(drifted_vals)) + cash_w * (1.0 + rf_daily_bar)
                 inv_tot = (1.0 / tot_drifted) if tot_drifted > 0 else 1.0
+            pre_mark = current_holdings_arr
             current_holdings_arr = drifted_vals * inv_tot
             if stk_buckets:
                 for bm, bd in list(stk_buckets.items()):
                     for sym, sw in list(bd.items()):
                         s_idx = sym_to_idx.get(sym)
                         if s_idx is not None:
-                            bd[sym] = sw * (1.0 + float(row_r[n_ma + s_idx])) * inv_tot
+                            pos = n_ma + s_idx
+                            if cfg.use_open_gap_timing and filled_today:
+                                # Keep aggregate source exposure equal to the marked position.
+                                bd[sym] = sw * current_holdings_arr[pos] / pre_mark[pos] if pre_mark[pos] else 0.0
+                            else:
+                                bd[sym] = sw * (1.0 + float(row_r[pos])) * inv_tot
     finally:
         bt._inside_simulation = False
 
-    if capture_substitution_ledger or cfg.e2_adaptive_subst:
-        _close_e2_baskets(n_bars - 1, dates[-1])
+    if capture_substitution_ledger:
+        _close_baskets(e2_open_baskets, n_bars - 1, shadow=False)
 
     cap_stats["post_end_unfilled_orders"] = len(pending_queue)
 
@@ -1517,6 +1599,8 @@ def run_unified_experiment(
             "stock_fill_rate": round(exec_n / req_n, 4) if req_n > 1.0 else None,
         },
         "held_sym_counts": held_sym_counts,
+        "adaptive_choices": e2_choices,
+        "adaptive_observations": {k: len(v) for k, v in e2_bucket_hist.items()},
         "daily_targets_saved": daily_targets_saved if capture_daily_targets else None,
         "substitution_events": substitution_events if capture_substitution_ledger else None,
         "risk_down_events": risk_down_events if capture_risk_down_events else None,
