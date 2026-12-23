@@ -55,7 +55,15 @@ def patch_backtester_alpha_with_cache(
                 bt.REGIME_HORIZON_WEIGHTS.get(_dom_r_key, bt.REGIME_HORIZON_WEIGHTS["SIDEWAYS_LOW_VOL"])
             )
 
-        c_key = f"{cur_date.strftime('%Y-%m-%d')}_{target_horizon}"
+        if target_horizon is not None:
+            hw_sig = f"H{target_horizon}"
+        elif eff_horizon_weights:
+            hw_sig = "W" + "_".join(
+                f"{k}:{round(float(v), 6)}" for k, v in sorted(eff_horizon_weights.items(), key=lambda kv: str(kv[0]))
+            )
+        else:
+            hw_sig = "NONE"
+        c_key = f"{cur_date.strftime('%Y-%m-%d')}_{hw_sig}"
         if c_key in factor_cache:
             df_factors = factor_cache[c_key]
         else:
@@ -227,7 +235,16 @@ def patch_backtester_alpha_with_cache(
         if w_sum > 1e-12:
             w_vec /= w_sum
         else:
-            w_vec[:] = 1.0 / max(1, len(strat_cols))
+            # All strategies dropped or zero-weighted: explicit no-signal (never reassign equal weights!)
+            return {}
+
+        nw_tracker = getattr(bt, "_nonzero_weight_counts", None)
+        if not isinstance(nw_tracker, dict):
+            nw_tracker = {}
+            bt._nonzero_weight_counts = nw_tracker  # type: ignore[attr-defined]
+        for idx_c, s_name in enumerate(strat_names):
+            if w_vec[idx_c] > 1e-12:
+                nw_tracker[s_name] = nw_tracker.get(s_name, 0) + 1
 
         S_norm = np.nan_to_num(df_norm[strat_cols].to_numpy(dtype=np.float64, copy=False), nan=0.0)
         S_ortho = np.nan_to_num(df_ortho[strat_cols].to_numpy(dtype=np.float64, copy=False), nan=0.0)

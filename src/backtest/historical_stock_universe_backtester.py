@@ -3587,24 +3587,8 @@ class HistoricalStockUniverseBacktester:
     def _delisting_value_multiplier(
         symbol: str, meta: Any, panel: MultiStockPanel, prior_date: pd.Timestamp,
     ) -> float:
-        if meta.merger_acquirer is None:
-            return 1.0 + meta.terminal_loss_pct
-
-        def raw_close(ticker: str, date: pd.Timestamp, *, exact: bool) -> float:
-            frame = panel.price_tensor.get(ticker)
-            if frame is None or "unadjusted_close" not in frame:
-                raise ValueError(f"{symbol} merger requires unadjusted close for {ticker}")
-            closes = frame.loc[frame.index == date if exact else frame.index <= date, "unadjusted_close"]
-            close = float(closes.iloc[-1]) if not closes.empty else float("nan")
-            if not math.isfinite(close) or close <= 0.0:
-                raise ValueError(f"{symbol} merger lacks a valid unadjusted close for {ticker} at {date.date()}")
-            return close
-
-        # Value the stock consideration at the effective-date close. The target
-        # position is still marked at the preceding close in the opening book.
-        target_close = raw_close(symbol, prior_date, exact=False)
-        acquirer_close = raw_close(meta.merger_acquirer, meta.delisting_date, exact=True)
-        return meta.merger_share_ratio * acquirer_close / target_close
+        from src.backtest.corporate_actions import resolve_delisting_value_multiplier
+        return resolve_delisting_value_multiplier(symbol, meta, panel, prior_date)
 
     def run_backtest(
         self,
@@ -4490,12 +4474,46 @@ class HistoricalStockUniverseBacktester:
 
         max_adv_obs = 0.0
         adv_breaches = 0
+        cap_values: List[float] = []
+        cap_constrained_rebalances = 0
         for r in rebalance_records:
-            part = float(r.get("adv_participation_rate", 0.0))
+            part = float(r.get("adv_participation_rate", 0.0) or 0.0)
             if part > max_adv_obs:
                 max_adv_obs = part
             if part > self.max_adv_participation + 1e-5:
                 adv_breaches += 1
+            if bool(r.get("capacity_constrained", False)) or (
+                self.max_adv_participation > 0.0 and part >= self.max_adv_participation - 1e-9
+            ):
+                cap_constrained_rebalances += 1
+            raw_cap = r.get("universe_daily_adv_capacity_krw")
+            if raw_cap is not None:
+                try:
+                    cap_f = float(raw_cap)
+                    if math.isfinite(cap_f) and cap_f > 0.0:
+                        cap_values.append(cap_f)
+                except (TypeError, ValueError):
+                    pass
+
+        peak_equity_val = float(equity_curve.max()) if not equity_curve.empty else final_equity
+        median_adv_cap = float(np.median(cap_values)) if cap_values else None
+        peak_to_adv_ratio = (
+            round(peak_equity_val / median_adv_cap, 6)
+            if (median_adv_cap is not None and median_adv_cap > 0.0)
+            else None
+        )
+        capacity_audit = {
+            "max_deployable_aum_krw": getattr(self, "max_deployable_aum_krw", None),
+            "max_adv_participation_limit": float(self.max_adv_participation),
+            "median_universe_daily_adv_capacity_krw": round(median_adv_cap, 2) if median_adv_cap is not None else None,
+            "capacity_constrained_rebalances": int(cap_constrained_rebalances),
+            "peak_equity_krw": round(peak_equity_val, 2),
+            "peak_equity_to_daily_adv_capacity_ratio": peak_to_adv_ratio,
+            "definition": (
+                "Rebalance-level ADV participation vs configured limit and universe daily ADV capacity; "
+                "cross-check against W5 notional stock_fill_rate."
+            ),
+        }
 
         return {
             "initial_capital": init_cap,
@@ -4527,6 +4545,7 @@ class HistoricalStockUniverseBacktester:
             "single_stock_cap_breaches": stock_breaches,
             "single_sector_cap_breaches": sec_breaches,
             "adv_cap_breaches": adv_breaches,
+            "capacity_audit": capacity_audit,
         }
 
     def _build_annual_distribution_df(
@@ -4769,12 +4788,17 @@ class HistoricalStockUniverseBacktester:
         ]
         daily_rets = getattr(result, "daily_returns", pd.Series(dtype=np.float64))
         reg_ser = getattr(result, "regime_series", None)
+        if reg_ser is None:
+            dc_obj = getattr(result, "daily_curve", None)
+            if isinstance(dc_obj, pd.DataFrame) and "regime" in dc_obj.columns:
+                reg_ser = dc_obj["regime"]
         if reg_ser is None and isinstance(getattr(result, "summary", None), dict):
             reg_ser = result.summary.get("regime_series")
 
         has_regime_tags = reg_ser is not None and len(reg_ser) > 0 and daily_rets is not None and len(daily_rets) > 0
         total_obs = int(len(daily_rets)) if daily_rets is not None else 0
         min_sample = 20
+        top_source = "empirical_regime_slices" if has_regime_tags else "no_regime_tags"
         regimes: Dict[str, Dict[str, Any]] = {}
         for r_id, r_name, mult, hurdle, t_sh, t_so, t_mdd, t_wr in regime_specs:
             realized_cagr: Optional[float] = None
@@ -4782,6 +4806,7 @@ class HistoricalStockUniverseBacktester:
             obs_days = 0
             dwell_pct: Optional[float] = None
             status = "NO_DATA"
+            slice_source = "unobserved_regime_fallback" if has_regime_tags else "no_regime_tags"
             if has_regime_tags:
                 aligned_r = pd.Series(reg_ser, index=getattr(reg_ser, "index", daily_rets.index)).reindex(daily_rets.index)
                 mask = aligned_r.astype(str).str.upper() == r_id
@@ -4789,6 +4814,7 @@ class HistoricalStockUniverseBacktester:
                 obs_days = int(len(r_slice))
                 dwell_pct = round(100.0 * obs_days / max(1, total_obs), 2)
                 if obs_days > 0:
+                    slice_source = "empirical_regime_slices"
                     comp_val = float((1.0 + r_slice).prod())
                     comp_contrib_pct = round((comp_val - 1.0) * 100.0, 2)
                     if obs_days >= min_sample and comp_val > 0.0:
@@ -4809,11 +4835,13 @@ class HistoricalStockUniverseBacktester:
                 "realized_cagr_pct": realized_cagr,
                 "compounded_contribution_pct": comp_contrib_pct,
                 "obs_days": obs_days,
+                "observed_days": obs_days,
                 "historical_dwell_pct": dwell_pct,
                 "target_sharpe": t_sh,
                 "target_sortino": t_so,
                 "max_mdd_pct": t_mdd,
                 "active_win_rate_pct": t_wr,
+                "metrics_source": slice_source,
                 "status": status,
             }
 
@@ -4823,8 +4851,11 @@ class HistoricalStockUniverseBacktester:
             "regime_count": len(regimes),
             "min_sample_days": min_sample,
             "regime_tags_available": has_regime_tags,
+            "metrics_source": top_source,
             "regimes": regimes,
         }
+        for r_id, r_val in regimes.items():
+            out[r_id] = r_val
         return out
 
     def export_summary_json(

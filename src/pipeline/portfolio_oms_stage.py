@@ -93,10 +93,15 @@ def run_portfolio_and_oms_stage(
                 logger.warning(f"[Pipeline] Failed to load current holdings from ExecutionOMSEngine: {_oms_e}")
                 holdings_snapshot = {"ok": False, "error": str(_oms_e), "holdings": {}}
 
+        _alloc_cap = (
+            float(holdings_snapshot["nav"])
+            if (holdings_snapshot is not None and holdings_snapshot.get("ok", False) and holdings_snapshot.get("nav") is not None and float(holdings_snapshot["nav"]) > 0)
+            else float(getattr(cfg, 'portfolio_capital_krw', 100_000_000.0))
+        )
         unified_alloc_df = unified_allocator.allocate(
             predictions_df=ensemble_df_merged,
             prices_dict=infer_data_dict,
-            total_portfolio_value=getattr(cfg, 'portfolio_capital_krw', 100_000_000.0),
+            total_portfolio_value=_alloc_cap,
             regime=(_probs_2d if _probs_2d else (current_2d_regime if 'current_2d_regime' in locals() else "BULL_LOW_VOL")),
             regime_probs=_probs_2d,
             current_holdings=curr_holdings_dict,
@@ -296,13 +301,33 @@ def run_portfolio_and_oms_stage(
         # UnifiedPortfolioAllocator already performed Leland dynamic buffer bands and regime/crisis scaling.
         # If unified allocator succeeded, disable redundant double-buffering and redundant OMS crisis multiplication.
         _applied_leland_in_alloc = ('unified_alloc_df' in locals() and not unified_alloc_df.empty)
+        _eff_usdkrw = float(usdkrw_report if 'usdkrw_report' in locals() and usdkrw_report else 1350.0)
+        _eff_account_id = getattr(cfg, "account_id", None) or getattr(oms_engine, "account_id", "DEFAULT_ACCOUNT")
+        _eff_avail_cash = None
+        if holdings_snapshot is not None and holdings_snapshot.get("ok", False) and holdings_snapshot.get("available_cash") is not None:
+            _eff_avail_cash = float(holdings_snapshot["available_cash"])
+        _eff_nav = (
+            float(holdings_snapshot["nav"])
+            if (holdings_snapshot is not None and holdings_snapshot.get("ok", False) and holdings_snapshot.get("nav") is not None and float(holdings_snapshot["nav"]) > 0)
+            else float(cfg.portfolio_capital_krw)
+        )
+        for _pick in top_picks_dicts:
+            if isinstance(_pick, dict) and _pick.get("fx_rate") is None:
+                _pccy = str(_pick.get("currency") or "").upper()
+                if _pccy == "KRW":
+                    _pick["fx_rate"] = 1.0
+                elif _pccy == "USD":
+                    _pick["fx_rate"] = _eff_usdkrw
         order_plans = oms_engine.generate_order_plan(
             top_picks_dicts, weight_dict,
-            total_capital=cfg.portfolio_capital_krw,
+            total_capital=_eff_nav,
+            available_cash=_eff_avail_cash,
+            account_id=_eff_account_id,
+            as_of=(holdings_snapshot.get("as_of") if (holdings_snapshot is not None and holdings_snapshot.get("ok", False)) else None),
             crisis_level=_crisis_lvl_str,
             regime_label=(current_2d_regime if 'current_2d_regime' in locals() else "BULL"),
             current_holdings=curr_holdings,
-            usdkrw_rate=float(usdkrw_report if 'usdkrw_report' in locals() and usdkrw_report else 1350.0),
+            usdkrw_rate=_eff_usdkrw,
             use_leland_buffer=(not _applied_leland_in_alloc),
             prices_dict=(infer_data_dict if 'infer_data_dict' in locals() else None),
             crisis_already_applied=_applied_leland_in_alloc,

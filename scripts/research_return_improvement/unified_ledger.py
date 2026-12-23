@@ -1,7 +1,8 @@
-"""Corrected unified single-ledger engine fixing P1-1, P1-2, P1-3 and supporting Experiments A/B/C."""
+"""Unified single-ledger engine (V2 exact reproduction + V3 P0-2/P0-3 fixes & P1 E1-E7 hooks)."""
 from __future__ import annotations
 
 import math
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
@@ -14,6 +15,7 @@ from scripts.research_return_improvement.config import (
     SEMI_TICKERS,
     ExperimentConfig,
 )
+from src.backtest.corporate_actions import resolve_delisting_settlement
 from src.backtest.historical_30yr_backtester import (
     BacktestSimulationResult,
     Historical30YrBacktester,
@@ -39,20 +41,28 @@ def build_stock_panel_calendar_and_delisting_arrays(
     panel: MultiStockPanel,
     ma_dates: pd.DatetimeIndex,
     base_currency: str = "KRW",
+    *,
+    use_raw_observations: bool = False,
+    use_unified_delisting: bool = False,
 ) -> Dict[str, Any]:
     """
-    P1-1: Builds strictly causal stock return arrays distinguishing ACTIVE, PRE_IPO,
-    DELISTED, MISSING_BAR, and HOLIDAY statuses — plus explicit one-time delisting
-    terminal loss settlement (never silently zeroed!).
+    Builds strictly causal stock return arrays distinguishing ACTIVE, PRE_IPO, DELISTED,
+    MISSING_BAR, and HOLIDAY statuses — plus open/close gap decomposition and unified
+    delisting settlement metadata.
+    When `use_raw_observations=False` and `use_unified_delisting=False`, preserves exact V2 behavior.
     """
     syms = list(panel.symbols)
     n_dates = len(ma_dates)
     n_stk = len(syms)
     rets_mat = np.zeros((n_dates, n_stk), dtype=np.float64)
+    loc_rets_mat = np.zeros((n_dates, n_stk), dtype=np.float64)
+    gap_rets_mat = np.zeros((n_dates, n_stk), dtype=np.float64)
+    oc_rets_mat = np.zeros((n_dates, n_stk), dtype=np.float64)
+    has_open_mat = np.zeros((n_dates, n_stk), dtype=bool)
     fx_rets_mat = np.zeros((n_dates, n_stk), dtype=np.float64)
-    # 0=ACTIVE, 1=PRE_IPO, 2=DELISTED, 3=MISSING_BAR, 4=HOLIDAY_NO_CLOSE
+    # 0=ACTIVE (raw positive close), 1=PRE_IPO, 2=DELISTED, 3=MISSING_BAR, 4=HOLIDAY_NO_CLOSE
     status_mat = np.full((n_dates, n_stk), 3, dtype=np.int8)
-    delist_bar_by_idx: Dict[int, Tuple[int, float]] = {}  # col_idx -> (ma_bar_idx, recovery_rate)
+    delist_bar_by_idx: Dict[int, Tuple[int, float, str]] = {}  # col_idx -> (ma_bar_idx, mult, settlement_status)
     history_bars_mat = np.zeros((n_dates, n_stk), dtype=np.int32)
     is_foreign = np.array([panel.get_symbol_currency(s) != base_currency for s in syms], dtype=bool)
     fx_missing_events: Dict[str, int] = {}
@@ -61,7 +71,7 @@ def build_stock_panel_calendar_and_delisting_arrays(
     fx_rets_all = pd.DataFrame(0.0, index=panel.dates, columns=syms)
     if raw_fx_df is not None and not raw_fx_df.empty:
         # Strictly causal ffill only (no bfill); first missing period recorded explicitly
-        fx_rets_all = raw_fx_df.pct_change(1).replace([np.inf, -np.inf], np.nan)
+        fx_rets_all = raw_fx_df.ffill().pct_change(1).replace([np.inf, -np.inf], np.nan)
         for s in syms:
             ccy_s = panel.get_symbol_currency(s)
             if ccy_s != base_currency and s in raw_fx_df.columns:
@@ -69,25 +79,48 @@ def build_stock_panel_calendar_and_delisting_arrays(
                 if n_miss > 0:
                     fx_missing_events[ccy_s] = max(fx_missing_events.get(ccy_s, 0), n_miss)
 
-    close_df = panel.get_close_matrix()
+    close_df_ff = panel.get_close_matrix()
     for j, sym in enumerate(syms):
         meta = panel.delisting_registry.get(sym)
-        if sym not in close_df.columns:
-            continue
-        c_ser = pd.to_numeric(close_df[sym], errors="coerce")
-        c_aligned = c_ser.reindex(ma_dates)
-        valid_mask = c_aligned.notna() & (c_aligned > 0.0)
-        # Re-open cumulative return computed directly from last valid close to current valid close (no missed gap!)
-        c_ffill = c_aligned.ffill()
+        pt_df = panel.price_tensor.get(sym)
+        if use_raw_observations:
+            if pt_df is None or pt_df.empty or "close" not in pt_df.columns:
+                continue
+            raw_c = pd.to_numeric(pt_df["close"], errors="coerce")
+            raw_c_aligned = raw_c.reindex(ma_dates)
+            raw_valid = (raw_c_aligned.notna() & (raw_c_aligned > 0.0)).to_numpy(dtype=bool)
+            # Mark price uses strictly causal forward fill of observed closes only (never bfill!)
+            c_mark = raw_c_aligned.where(raw_c_aligned > 0.0, np.nan).ffill()
+            valid_arr = raw_valid
+            c_ffill = c_mark
+            if "open" in pt_df.columns:
+                raw_o = pd.to_numeric(pt_df["open"], errors="coerce").reindex(ma_dates)
+                o_valid = (raw_o.notna() & (raw_o > 0.0) & raw_valid).to_numpy(dtype=bool)
+                prev_c = c_mark.shift(1)
+                gap_s = ((raw_o / prev_c) - 1.0).replace([np.inf, -np.inf], np.nan)
+                oc_s = ((raw_c_aligned / raw_o) - 1.0).replace([np.inf, -np.inf], np.nan)
+                has_open_mat[:, j] = o_valid & prev_c.notna().to_numpy(dtype=bool) & (prev_c.to_numpy(dtype=np.float64) > 0.0)
+                gap_rets_mat[:, j] = np.where(has_open_mat[:, j], np.nan_to_num(gap_s.to_numpy(dtype=np.float64), nan=0.0), 0.0)
+                oc_rets_mat[:, j] = np.where(has_open_mat[:, j], np.nan_to_num(oc_s.to_numpy(dtype=np.float64), nan=0.0), 0.0)
+        else:
+            if sym not in close_df_ff.columns:
+                continue
+            c_ser = pd.to_numeric(close_df_ff[sym], errors="coerce")
+            c_aligned = c_ser.reindex(ma_dates)
+            valid_mask = c_aligned.notna() & (c_aligned > 0.0)
+            c_ffill = c_aligned.ffill()
+            valid_arr = valid_mask.to_numpy(dtype=bool)
+
         loc_r = c_ffill.pct_change(1).replace([np.inf, -np.inf], np.nan)
         fx_ser = fx_rets_all[sym].reindex(ma_dates) if sym in fx_rets_all.columns else pd.Series(0.0, index=ma_dates)
         fx_r_arr = fx_ser.fillna(0.0).to_numpy(dtype=np.float64)
-        # Combine local and FX return strictly on observed valid bars
-        valid_arr = valid_mask.to_numpy(dtype=bool)
         loc_r_arr = np.where(valid_arr, np.nan_to_num(loc_r.to_numpy(dtype=np.float64), nan=0.0), 0.0)
-        comb_r = (1.0 + loc_r_arr) * (1.0 + np.where(valid_arr, fx_r_arr, 0.0)) - 1.0
 
-        # Cumulative valid trading bars observed strictly PRIOR to bar t (for Exp C history check)
+        # In V3 raw mode, held foreign positions continue marking FX changes even on market holidays!
+        fx_eff = fx_r_arr if use_raw_observations else np.where(valid_arr, fx_r_arr, 0.0)
+        comb_r = (1.0 + loc_r_arr) * (1.0 + fx_eff) - 1.0
+
+        # Cumulative strictly-prior valid observations (RAW positive closes in V3 mode!)
         cum_hist = np.cumsum(valid_arr.astype(np.int32))
         history_bars_mat[:, j] = np.concatenate(([0], cum_hist[:-1]))
 
@@ -99,32 +132,57 @@ def build_stock_panel_calendar_and_delisting_arrays(
             if list_ts is not None and dt < list_ts:
                 status_mat[i, j] = 1  # PRE_IPO
                 comb_r[i] = 0.0
-                fx_r_arr[i] = 0.0
+                loc_r_arr[i] = 0.0
+                fx_eff[i] = 0.0
+                has_open_mat[i, j] = False
+                gap_rets_mat[i, j] = 0.0
+                oc_rets_mat[i, j] = 0.0
             elif delist_ts is not None and dt >= delist_ts:
                 status_mat[i, j] = 2  # DELISTED
                 comb_r[i] = 0.0
-                fx_r_arr[i] = 0.0
+                loc_r_arr[i] = 0.0
+                fx_eff[i] = 0.0
+                has_open_mat[i, j] = False
+                gap_rets_mat[i, j] = 0.0
+                oc_rets_mat[i, j] = 0.0
             elif not valid_arr[i]:
-                # Distinguish holiday (no close in panel on that date) vs missing bar
+                # Holiday (no bar in panel) vs missing bar / halt
                 status_mat[i, j] = 4 if dt not in panel.dates else 3
-                comb_r[i] = 0.0
-                fx_r_arr[i] = 0.0
+                loc_r_arr[i] = 0.0
+                if use_raw_observations:
+                    comb_r[i] = fx_r_arr[i] if is_foreign[j] else 0.0
+                else:
+                    comb_r[i] = 0.0
+                    fx_eff[i] = 0.0
+                has_open_mat[i, j] = False
+                gap_rets_mat[i, j] = 0.0
+                oc_rets_mat[i, j] = 0.0
             else:
                 status_mat[i, j] = 0  # ACTIVE
 
         if delist_ts is not None:
             pos_d = int(np.searchsorted(ma_dates, delist_ts, side="left"))
             if 0 <= pos_d < n_dates:
-                rec_rate = float(getattr(meta, "recovery_rate", 0.0) if meta is not None else 0.0)
-                rec_rate = max(0.0, min(1.0, rec_rate))
-                delist_bar_by_idx[j] = (pos_d, rec_rate)
+                if use_unified_delisting:
+                    prior_dt = ma_dates[max(0, pos_d - 1)]
+                    d_info = resolve_delisting_settlement(sym, meta, panel, prior_dt)
+                    delist_bar_by_idx[j] = (pos_d, float(d_info["multiplier"]), str(d_info["settlement_status"]))
+                else:
+                    rec_rate = float(getattr(meta, "recovery_rate", 0.0) if meta is not None else 0.0)
+                    rec_rate = max(0.0, min(1.0, rec_rate))
+                    delist_bar_by_idx[j] = (pos_d, rec_rate, "IMMEDIATE_CASH")
 
         rets_mat[:, j] = comb_r
-        fx_rets_mat[:, j] = np.where(status_mat[:, j] == 0, fx_r_arr, 0.0)
+        loc_rets_mat[:, j] = loc_r_arr
+        fx_rets_mat[:, j] = fx_eff if use_raw_observations else np.where(status_mat[:, j] == 0, fx_r_arr, 0.0)
 
     return {
         "symbols": syms,
         "rets_mat": rets_mat,
+        "loc_rets_mat": loc_rets_mat,
+        "gap_rets_mat": gap_rets_mat,
+        "oc_rets_mat": oc_rets_mat,
+        "has_open_mat": has_open_mat,
         "fx_rets_mat": fx_rets_mat,
         "status_mat": status_mat,
         "delist_bar_by_idx": delist_bar_by_idx,
@@ -138,19 +196,18 @@ def apply_delisting_settlements(
     bar_idx: int,
     holdings_arr: np.ndarray,
     n_ma: int,
-    delist_bar_by_idx: Dict[int, Tuple[int, float]],
+    delist_bar_by_idx: Dict[int, Tuple[Any, ...]],
     already_settled: Set[int],
     stk_buckets: Dict[str, Dict[str, float]],
     stock_syms: List[str],
 ) -> Tuple[float, List[Dict[str, Any]]]:
-    """
-    P1-1: Applies one-time terminal delisting settlement on bar_idx.
-    If a 2% position delists at 0% recovery rate (100% loss), PnL drag is -2% once,
-    holdings drop to 0.0, and already_settled prevents duplicate loss!
-    """
+    """Applies one-time terminal delisting settlement on bar_idx (supports 2-tuple or 3-tuple values)."""
     total_drag = 0.0
     events: List[Dict[str, Any]] = []
-    for col_j, (d_bar, rec_rate) in delist_bar_by_idx.items():
+    for col_j, d_tuple in delist_bar_by_idx.items():
+        d_bar = int(d_tuple[0])
+        rec_rate = float(d_tuple[1])
+        s_status = str(d_tuple[2]) if len(d_tuple) >= 3 else "IMMEDIATE_CASH"
         if d_bar != bar_idx or col_j in already_settled:
             continue
         w_held = float(holdings_arr[n_ma + col_j])
@@ -167,9 +224,57 @@ def apply_delisting_settlements(
                 "bar_idx": bar_idx,
                 "weight_before": round(w_held, 6),
                 "recovery_rate": rec_rate,
+                "settlement_status": s_status,
                 "terminal_pnl_frac": round(loss_drag, 6),
             })
     return total_drag, events
+
+
+def build_ma_open_gap_arrays(
+    pipe_ma: HistoricalDataPipeline,
+    active_mkts: List[str],
+    ma_dates: pd.DatetimeIndex,
+    loc_mat_sim: Optional[np.ndarray],
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Extracts causal local open->close and prev_close->open gap returns for multi-asset panels."""
+    n_dates = len(ma_dates)
+    n_ma = len(active_mkts)
+    gap_mat = np.zeros((n_dates, n_ma), dtype=np.float64)
+    oc_mat = np.zeros((n_dates, n_ma), dtype=np.float64)
+    has_open = np.zeros((n_dates, n_ma), dtype=bool)
+    cache_dir = getattr(pipe_ma, "cache_dir", None)
+    if cache_dir is None:
+        return gap_mat, oc_mat, has_open
+    cache_path = Path(cache_dir)
+    for j, m in enumerate(active_mkts):
+        p_file = cache_path / f"{m.lower()}_panel.parquet"
+        if not p_file.is_file():
+            continue
+        try:
+            df = pd.read_parquet(p_file)
+            if "open" not in df.columns or "close" not in df.columns:
+                continue
+            if not isinstance(df.index, pd.DatetimeIndex):
+                if "date" in df.columns:
+                    df = df.set_index(pd.to_datetime(df["date"]))
+                else:
+                    continue
+            o_s = pd.to_numeric(df["open"], errors="coerce").reindex(ma_dates)
+            c_s = pd.to_numeric(df["close"], errors="coerce").reindex(ma_dates)
+            c_mark = c_s.where(c_s > 0.0, np.nan).ffill()
+            prev_c = c_mark.shift(1)
+            ok = (o_s.notna() & (o_s > 0.0) & c_s.notna() & (c_s > 0.0) & prev_c.notna() & (prev_c > 0.0)).to_numpy(dtype=bool)
+            if ok.any():
+                g_arr = ((o_s / prev_c) - 1.0).replace([np.inf, -np.inf], np.nan).to_numpy(dtype=np.float64)
+                oc_arr = ((c_s / o_s) - 1.0).replace([np.inf, -np.inf], np.nan).to_numpy(dtype=np.float64)
+                ok = ok & np.isfinite(g_arr) & np.isfinite(oc_arr) & (np.abs(g_arr) < 0.50) & (np.abs(oc_arr) < 0.50)
+                has_open[:, j] = ok
+                gap_mat[:, j] = np.where(ok, np.nan_to_num(g_arr, nan=0.0), 0.0)
+                oc_mat[:, j] = np.where(ok, np.nan_to_num(oc_arr, nan=0.0), 0.0)
+        except Exception:
+            continue
+    _ = loc_mat_sim
+    return gap_mat, oc_mat, has_open
 
 
 def build_causal_wf_pruning_schedule_purged20(
@@ -178,10 +283,7 @@ def build_causal_wf_pruning_schedule_purged20(
     factor_cache: Dict[str, pd.DataFrame],
     eval_calendar: Optional[pd.DatetimeIndex] = None,
 ) -> Dict[str, Any]:
-    """
-    P1-1 §6.3: Exact 20-trading-day purge before each evaluation year's FIRST eval trading day
-    (NOT calendar Dec 1). Logs exact last realized date and actual trading-day gap per year.
-    """
+    """Exact 20-trading-day purge before each evaluation year's FIRST eval trading day."""
     cal = eval_calendar if eval_calendar is not None else panel.dates
     cal_pos = {d: idx for idx, d in enumerate(cal)}
     krw_ret_1d = panel.get_returns_matrix(horizon=1, base_currency="KRW")
@@ -197,14 +299,20 @@ def build_causal_wf_pruning_schedule_purged20(
     total_bars_seen = 0
 
     for dt in rebal_dates:
-        c_key = f"{dt.strftime('%Y-%m-%d')}_None"
+        c_key = f"{dt.strftime('%Y-%m-%d')}_None_RAW"
+        legacy_key = f"{dt.strftime('%Y-%m-%d')}_None"
         if c_key not in factor_cache:
-            active_syms = panel.get_active_symbols(dt)
-            if not active_syms:
-                continue
-            factor_cache[c_key] = compute_cross_sectional_factor_scores(
-                panel, dt, symbols=active_syms, target_horizon=None, horizon_weights=None
-            )
+            if legacy_key in factor_cache:
+                factor_cache[c_key] = factor_cache[legacy_key]
+            else:
+                active_syms = panel.get_active_symbols(dt)
+                if not active_syms:
+                    continue
+                df_comp = compute_cross_sectional_factor_scores(
+                    panel, dt, symbols=active_syms, target_horizon=None, horizon_weights=None
+                )
+                factor_cache[c_key] = df_comp
+                factor_cache[legacy_key] = df_comp
         df_f = factor_cache[c_key]
         if df_f is None or df_f.empty or dt not in date_pos:
             continue
@@ -243,7 +351,6 @@ def build_causal_wf_pruning_schedule_purged20(
             return set(), {"n_train_bars": 0, "purge_gap_trading_days": None, "drops": []}
         first_eval_dt = yr_bars[0]
         first_pos = cal_pos[first_eval_dt]
-        # Exact 20 trading days strictly BEFORE first_eval_dt
         purge_idx = max(0, first_pos - 20)
         purge_cutoff_dt = cal[purge_idx]
         train_bars = [b for b in bar_records if b["realized_date"] < purge_cutoff_dt]
@@ -346,17 +453,16 @@ def allocate_stock_weights_in_bucket(
     *,
     drop_incomplete_without_redistribute: bool = False,
     history_ok_syms: Optional[Set[str]] = None,
+    weight_scheme: str = "POW15",  # POW15 | LINEAR | EQUAL
+    tradable_syms: Optional[Set[str]] = None,
 ) -> Tuple[Dict[str, float], float]:
-    """
-    Allocates `target_slice_w` inside `bucket`.
-    For Experiment C (`drop_incomplete_without_redistribute=True`), incomplete tickers
-    lose ONLY their intended share, which stays in the originating ETF (never redistributed
-    to the remaining few tickers!).
-    Returns (weights_dict, shortfall_kept_in_etf).
-    """
+    """Allocates `target_slice_w` inside `bucket` with optional E4 weighting schemes."""
     if target_slice_w <= 1e-6:
         return {}, 0.0
-    all_syms = [s for s in compute_bucket_active_symbols(panel, bucket, date) if s in alpha_scores]
+    all_syms = [
+        s for s in compute_bucket_active_symbols(panel, bucket, date)
+        if s in alpha_scores and (tradable_syms is None or s in tradable_syms)
+    ]
     if len(all_syms) < 2:
         return {}, target_slice_w
 
@@ -364,7 +470,13 @@ def allocate_stock_weights_in_bucket(
     top_n = max(2, min(6, len(ranked) // 2 + (1 if len(ranked) >= 3 else 0)))
     chosen = ranked[:min(len(ranked), top_n)]
     scores_pos = [max(0.05, float(alpha_scores[s]) - 0.35) for s in chosen]
-    raw_w = [(sp ** 1.5) / max(0.12, float(stock_vol_map.get(s, 0.25))) for s, sp in zip(chosen, scores_pos)]
+    ws_u = str(weight_scheme or "POW15").upper()
+    if ws_u == "EQUAL":
+        raw_w = [1.0 for _ in chosen]
+    elif ws_u == "LINEAR":
+        raw_w = [sp / max(0.12, float(stock_vol_map.get(s, 0.25))) for s, sp in zip(chosen, scores_pos)]
+    else:
+        raw_w = [(sp ** 1.5) / max(0.12, float(stock_vol_map.get(s, 0.25))) for s, sp in zip(chosen, scores_pos)]
     tot_r = sum(raw_w)
     if tot_r <= 1e-12:
         return {}, target_slice_w
@@ -391,6 +503,17 @@ def allocate_stock_weights_in_bucket(
     return weights, shortfall
 
 
+def _resolve_eligible_buckets(cfg: ExperimentConfig) -> Tuple[str, ...]:
+    m = str(cfg.e1_bucket_mode or "BOTH").upper()
+    if m == "NONE":
+        return ()
+    if m == "CORE_5":
+        return CORE_5
+    if m == "SECTORS_6":
+        return tuple(SECTOR_BUCKET_RULES.keys())
+    return cfg.eligible_buckets
+
+
 def run_unified_experiment(
     cfg: ExperimentConfig,
     pipe_ma: HistoricalDataPipeline,
@@ -401,29 +524,33 @@ def run_unified_experiment(
     alpha_resolver: Optional[Any],
     *,
     capture_daily_targets: bool = False,
+    capture_substitution_ledger: bool = False,
+    capture_risk_down_events: bool = False,
+    capture_pnl_series: bool = False,
     legacy_w3_cohort: bool = False,
     start_date: str = "1996-01-01",
     end_date: str = "2026-08-31",
 ) -> Tuple[BacktestSimulationResult, Dict[str, Any]]:
     """
-    Runs one reproducible single-ledger simulation bound strictly to `ExperimentConfig`.
-    Implements:
-    - P1-1: Delisting terminal loss settlement (one-time) + observation-status tracking
-    - P1-2: Uniform `total_friction_multiplier`, execution-day re-pricing & cap checks for +1d lag,
-            post-end-date pending orders left unfilled (0 turnover / 0 cost)
-    - Exp A: KRW PnL attribution components (selection, FX/hedge, cash/borrow, friction, delisting)
-    - Exp B: Net-positive expected-gain replacement hurdle (never blocks risk-down/caps/liquidations)
-    - Exp C: Incomplete-ticker exclusion without redistribution (leaving shortfall in ETF)
+    Unified single-ledger simulation supporting:
+    - Exact V2 reproduction (when v3 flags are False)
+    - V3 P0-2: open-gap execution timing, raw tradability/history, locked untradable holdings, unified delisting
+    - V3 P0-3: exact NAV denominator parity, per-order post-scale friction, component cost multipliers, separate unfilled buys/sells
+    - V3 P1: E1 bucket scopes, E2 adaptive substitution, E3 B0/B1/B2 replacement hurdles, E4 weighting schemes,
+             E5 re-entry rules, E6 cash/FX hedge/leverage modes, E7 cohort offsets & capital scales
     """
+    eff_mults = cfg.effective_cost_multipliers()
     bt = Historical30YrBacktester(
         data_pipeline=pipe_ma,
         start_date=start_date,
         end_date=end_date,
         rebalance_freq_days=24,
+        rebalance_offset=int(cfg.rebalance_offset_bars),
         base_currency="KRW",
         markets="MULTI_ASSET",
-        max_gross_leverage=1.45,
-        enable_dynamic_fx_hedge=True,
+        initial_capital=float(cfg.initial_capital_krw),
+        max_gross_leverage=float(cfg.max_gross_leverage),
+        enable_dynamic_fx_hedge=(str(cfg.e6_fx_hedge_mode).upper() != "UNHEDGED"),
         slippage_multiplier=cfg.slippage_multiplier,
         total_friction_multiplier=cfg.total_friction_multiplier,
     )
@@ -445,6 +572,11 @@ def run_unified_experiment(
                 ma_fx_rets[:, j] = bt._np_fx_rets[:, ci]
 
     loc_mat_sim = bt._np_local_prices if bt._np_local_prices is not None else bt._np_prices
+    ma_gap_mat, ma_oc_mat, ma_has_open = (
+        build_ma_open_gap_arrays(pipe_ma, active_mkts, dates, loc_mat_sim)
+        if cfg.use_open_gap_timing
+        else (np.zeros((n_bars, n_ma)), np.zeros((n_bars, n_ma)), np.zeros((n_bars, n_ma), dtype=bool))
+    )
     ma_is_foreign = np.array([
         (MARKET_CURRENCY_MAP.get(m, "USD") != bt.base_currency) and (asset_to_sleeve(m) != "FX")
         for m in active_mkts
@@ -456,10 +588,36 @@ def run_unified_experiment(
     sym_to_idx = {s: idx for idx, s in enumerate(stock_syms)}
     status_mat: np.ndarray = stock_arrays["status_mat"]
     history_bars_mat: np.ndarray = stock_arrays["history_bars_mat"]
-    delist_bar_by_idx: Dict[int, Tuple[int, float]] = stock_arrays["delist_bar_by_idx"]
+    delist_bar_by_idx: Dict[int, Tuple[Any, ...]] = stock_arrays["delist_bar_by_idx"]
     all_rets = np.hstack([ma_rets, stock_arrays["rets_mat"]]) if n_stk > 0 else ma_rets
     all_fx_rets = np.hstack([ma_fx_rets, stock_arrays["fx_rets_mat"]]) if n_stk > 0 else ma_fx_rets
     all_is_foreign = np.concatenate([ma_is_foreign, stock_arrays["is_foreign"]]) if n_stk > 0 else ma_is_foreign
+    stk_gap_mat = stock_arrays.get("gap_rets_mat", np.zeros((n_bars, n_stk)))
+    stk_oc_mat = stock_arrays.get("oc_rets_mat", np.zeros((n_bars, n_stk)))
+    stk_has_open = stock_arrays.get("has_open_mat", np.zeros((n_bars, n_stk), dtype=bool))
+    all_gap_mat = np.hstack([ma_gap_mat, stk_gap_mat]) if n_stk > 0 else ma_gap_mat
+    all_oc_mat = np.hstack([ma_oc_mat, stk_oc_mat]) if n_stk > 0 else ma_oc_mat
+    all_has_open = np.hstack([ma_has_open, stk_has_open]) if n_stk > 0 else ma_has_open
+
+    eligible_buckets = _resolve_eligible_buckets(cfg)
+    # Causal E2 adaptive substitution history: completed bucket net excess returns ONLY!
+    e2_bucket_hist: Dict[str, List[float]] = {b: [] for b in eligible_buckets}
+    e2_open_baskets: Dict[str, Dict[str, Any]] = {}
+
+    def _effective_bucket_subst_frac(bm: str) -> float:
+        base_f = float(cfg.substitution_fraction)
+        if not cfg.e2_adaptive_subst or base_f <= 1e-6:
+            return base_f
+        hist = e2_bucket_hist.get(bm, [])
+        if len(hist) < 3:
+            return 0.0
+        arr_h = np.asarray(hist[-24:], dtype=np.float64)
+        mu = float(np.mean(arr_h))
+        se = float(np.std(arr_h, ddof=1) / math.sqrt(len(arr_h))) if len(arr_h) > 1 else 0.0
+        lower = mu - 1.0 * se
+        if mu <= 0.0:
+            return 0.0
+        return base_f if lower > 0.0 else (0.5 * base_f)
 
     vols_cache_by_date: Dict[pd.Timestamp, Dict[str, float]] = {}
 
@@ -469,15 +627,62 @@ def run_unified_experiment(
             vols_cache_by_date[dt_v] = {m: float(ann_vols_m[idx]) for idx, m in enumerate(active_mkts)}
         return vols_cache_by_date[dt_v]
 
+    # Pre-index causal adv_20d arrays for fast O(log N) lookup inside per-order friction calculation
+    _adv_idx_cache: Dict[str, Tuple[np.ndarray, np.ndarray]] = {}
+    for _sym_a in stock_syms:
+        _pt_a = panel.price_tensor.get(_sym_a)
+        if _pt_a is not None and not _pt_a.empty and "adv_20d" in _pt_a.columns:
+            _a_vals = pd.to_numeric(_pt_a["adv_20d"], errors="coerce").to_numpy(dtype=np.float64)
+            _ok_a = np.isfinite(_a_vals) & (_a_vals > 0.0)
+            if _ok_a.any():
+                _adv_idx_cache[_sym_a] = (_pt_a.index.to_numpy()[_ok_a], _a_vals[_ok_a])
+
+    _usdkrw_arr_fast = bt._ext_macro_arrays.get("usdkrw") if (bt._ext_macro_arrays and "usdkrw" in bt._ext_macro_arrays) else None
+
+    def _compute_stock_order_cost_breakdown(
+        sym: str,
+        change_w: float,
+        exec_dt: pd.Timestamp,
+        port_val: float,
+    ) -> Dict[str, float]:
+        if abs(change_w) <= 1e-12:
+            return {"fee": 0.0, "tax": 0.0, "spread": 0.0, "impact": 0.0, "total": 0.0}
+        notional = abs(change_w) * port_val
+        adv_local = 1e9
+        _a_pair = _adv_idx_cache.get(sym)
+        if _a_pair is not None:
+            _a_dts, _a_vals_arr = _a_pair
+            _pos_a = int(np.searchsorted(_a_dts, np.datetime64(exec_dt), side="left")) - 1
+            if _pos_a >= 0:
+                adv_local = float(_a_vals_arr[_pos_a])
+        is_krx = panel.get_symbol_currency(sym) == "KRW"
+        fx_to_krw = 1.0
+        if not is_krx and _usdkrw_arr_fast is not None:
+            pos_dt = int(np.searchsorted(dates, exec_dt, side="left"))
+            fx_to_krw = max(500.0, float(_usdkrw_arr_fast[min(pos_dt, len(_usdkrw_arr_fast) - 1)]))
+        adv_krw = max(100.0, adv_local * fx_to_krw)
+        fric_cfg = bt_stock._get_stock_friction_config(sym, panel.market_map.get(sym, "SP500")) if hasattr(bt_stock, "_get_stock_friction_config") else {
+            "brokerage_fee_rate": 0.00015 if is_krx else 0.0002,
+            "sell_stt_rate": 0.0018 if is_krx else 0.0000278,
+            "base_half_spread": 0.0005 if is_krx else 0.0003,
+            "base_volatility": 0.25,
+        }
+        fee = notional * float(fric_cfg.get("brokerage_fee_rate", 0.0002)) * eff_mults["fee"]
+        tax = (notional * float(fric_cfg.get("sell_stt_rate", 0.0)) * eff_mults["tax"]) if change_w < 0.0 else 0.0
+        spread = notional * float(fric_cfg.get("base_half_spread", 0.0004)) * eff_mults["spread"]
+        impact = notional * float(bt_stock.gatheral_kappa) * float(fric_cfg.get("base_volatility", 0.25)) * ((notional / adv_krw) ** 1.5) * eff_mults["impact"]
+        return {"fee": fee, "tax": tax, "spread": spread, "impact": impact, "total": fee + tax + spread + impact}
+
     n_cohorts = max(1, int(bt.staggered_cohorts))
     cohort_step = max(3, bt.rebalance_freq_days // n_cohorts)
     cohort_targets: List[Optional[Dict[str, float]]] = [None] * n_cohorts
     cohort_hedges: List[float] = [0.0] * n_cohorts
     cohort_ptr = 0
     smoothed_target: Optional[Dict[str, float]] = None
+    in_post_risk_down_reentry = False
 
     def _cohort_blend(raw_w: Dict[str, float], crisis_flag: bool, hedge_val: float) -> Tuple[Dict[str, float], float]:
-        nonlocal cohort_ptr, smoothed_target
+        nonlocal cohort_ptr, smoothed_target, in_post_risk_down_reentry
         raw_eq = sum(float(v) for k, v in raw_w.items() if bt._is_multi_asset_equity_like(k) and v > 0)
         raw_gross = sum(abs(float(v)) for v in raw_w.values())
         prev_eq = sum(float(v) for k, v in smoothed_target.items() if bt._is_multi_asset_equity_like(k) and v > 0) if smoothed_target is not None else raw_eq
@@ -489,6 +694,8 @@ def run_unified_experiment(
         else:
             risk_down = (smoothed_target is not None) and (raw_eq < prev_eq - 0.12)
         if crisis_flag or is_thrust or risk_down or all(c is None for c in cohort_targets):
+            if risk_down or crisis_flag:
+                in_post_risk_down_reentry = True
             for c_idx in range(n_cohorts):
                 cohort_targets[c_idx] = dict(raw_w)
                 cohort_hedges[c_idx] = float(hedge_val)
@@ -526,11 +733,13 @@ def run_unified_experiment(
         is_crisis: bool,
         w_ma_exec: Dict[str, float],
     ) -> Tuple[Dict[str, float], Dict[str, Dict[str, float]], Dict[str, float], float]:
-        """Signal-day intent ONLY (never prices execution or charges cost prematurely)."""
-        if cfg.substitution_fraction <= 1e-6 or alpha_resolver is None or n_stk == 0 or is_crisis:
+        if cfg.substitution_fraction <= 1e-6 or not eligible_buckets or alpha_resolver is None or n_stk == 0 or is_crisis:
             return dict(w_ma_exec), {}, {}, 0.0
         alphas_d = alpha_resolver.get(sig_date, regime)
+        if not alphas_d:
+            return dict(w_ma_exec), {}, {}, 0.0
         vol_row = stock_vols_df.loc[sig_date].to_dict() if (stock_vols_df is not None and sig_date in stock_vols_df.index) else {}
+        tradable_now = {stock_syms[j] for j in range(n_stk) if status_mat[sig_bar_idx, j] == 0} if cfg.use_raw_tradable_and_history else None
         hist_ok = {
             stock_syms[j]
             for j in range(n_stk)
@@ -539,14 +748,17 @@ def run_unified_experiment(
         tgt_stk_by_bucket: Dict[str, Dict[str, float]] = {}
         tgt_stk_all: Dict[str, float] = {}
         tot_shortfall = 0.0
-        for bm in cfg.eligible_buckets:
+        for bm in eligible_buckets:
             wm = float(w_ma_exec.get(bm, 0.0))
-            if wm > 1e-4:
-                slice_w = wm * float(cfg.substitution_fraction)
+            eff_sf = _effective_bucket_subst_frac(bm)
+            if wm > 1e-4 and eff_sf > 1e-6:
+                slice_w = wm * eff_sf
                 s_w, sf = allocate_stock_weights_in_bucket(
                     alphas_d, bm, slice_w, sig_date, panel, vol_row,
                     drop_incomplete_without_redistribute=cfg.drop_incomplete_without_redistribute,
                     history_ok_syms=hist_ok,
+                    weight_scheme=cfg.e4_weight_scheme,
+                    tradable_syms=tradable_now,
                 )
                 tot_shortfall += sf
                 if s_w:
@@ -566,36 +778,105 @@ def run_unified_experiment(
         curr_arr: np.ndarray,
         equity_now: float,
     ) -> Tuple[np.ndarray, Dict[str, Dict[str, float]], float, float, float, float, Dict[str, Any]]:
-        """
-        P1-2: Recomputes executable qty, ADV caps, gross scaling, and friction on the
-        ACTUAL execution bar using current holdings and final confirmed delta!
-        """
         curr_ma_dict = {m: float(curr_arr[idx]) for idx, m in enumerate(active_mkts)}
         curr_stk_dict = {stock_syms[idx]: float(curr_arr[n_ma + idx]) for idx in range(n_stk) if abs(curr_arr[n_ma + idx]) > 1e-8}
 
-        # Filter out delisted / non-active stocks at execution bar (cannot buy halted/delisted)
+        # Filter untradable targets AND lock untradable existing holdings!
         tradable_tgt_stk: Dict[str, float] = {}
         for s, w in tgt_stk_all.items():
             sj = sym_to_idx.get(s)
             if sj is not None and status_mat[exec_bar_idx, sj] == 0:
                 tradable_tgt_stk[s] = w
+        locked_syms: Set[str] = set()
+        if cfg.lock_untradable_holdings:
+            for s, cw in curr_stk_dict.items():
+                sj = sym_to_idx.get(s)
+                if sj is not None and abs(cw) > 1e-8 and status_mat[exec_bar_idx, sj] != 0:
+                    locked_syms.add(s)
 
-        # Experiment B: Net-positive-expected-gain replacement hurdle (never blocks risk-down/caps/crisis exits)
+        # E3 / Experiment B replacement hurdle modes (never blocks crisis exits or locked holds)
         hurdle_skipped_cnt = 0
-        if cfg.enable_net_gain_replacement_hurdle and not is_crisis_sig and tradable_tgt_stk and curr_stk_dict:
-            eff_cost_est = 0.0020 * cfg.total_friction_multiplier  # conservative ~20 bps roundtrip hurdle scaled uniformly
+        eff_h_mode = str(cfg.e3_hurdle_mode or "NONE").upper()
+        if eff_h_mode == "NONE" and cfg.enable_net_gain_replacement_hurdle:
+            eff_h_mode = "B0"
+        if eff_h_mode != "NONE" and not is_crisis_sig and tradable_tgt_stk and curr_stk_dict:
+            eff_cost_est = 0.0020 * cfg.total_friction_multiplier
             h_scale = float(cfg.replacement_horizon_days) / 252.0
-            kept_curr_alphas = [alphas_sig.get(s, 0.5) for s in curr_stk_dict if s not in tradable_tgt_stk]
+            kept_curr_alphas = [alphas_sig.get(s, 0.5) for s in curr_stk_dict if s not in tradable_tgt_stk and s not in locked_syms]
             mean_curr_a = float(np.mean(kept_curr_alphas)) if kept_curr_alphas else 0.5
-            for s, w in list(tradable_tgt_stk.items()):
-                if s in curr_stk_dict:
-                    continue
-                exp_gain = (float(alphas_sig.get(s, 0.5)) - mean_curr_a) * 0.16 * h_scale
-                if exp_gain <= eff_cost_est:
-                    tradable_tgt_stk.pop(s, None)
-                    hurdle_skipped_cnt += 1
+            if eff_h_mode == "B0":
+                for s in list(tradable_tgt_stk.keys()):
+                    if s in curr_stk_dict:
+                        continue
+                    exp_gain = (float(alphas_sig.get(s, 0.5)) - mean_curr_a) * 0.16 * h_scale
+                    if exp_gain <= eff_cost_est:
+                        tradable_tgt_stk.pop(s, None)
+                        hurdle_skipped_cnt += 1
+            elif eff_h_mode == "B1":
+                # Pairwise swap check: if new stock fails net-gain hurdle vs a tradable outgoing stock, keep outgoing stock!
+                out_cands = sorted(
+                    [s for s in curr_stk_dict if s not in tradable_tgt_stk and s not in locked_syms and status_mat[exec_bar_idx, sym_to_idx[s]] == 0],
+                    key=lambda s: float(alphas_sig.get(s, 0.5)),
+                    reverse=True,
+                )
+                in_cands = sorted(
+                    [s for s in tradable_tgt_stk if s not in curr_stk_dict],
+                    key=lambda s: float(alphas_sig.get(s, 0.5)),
+                )
+                for s_in, s_out in zip(in_cands, out_cands):
+                    exp_gain = (float(alphas_sig.get(s_in, 0.5)) - float(alphas_sig.get(s_out, 0.5))) * 0.16 * h_scale
+                    # Estimate roundtrip swap cost = 9bp sell + 11bp buy + 7bp future extra scaled uniformly
+                    swap_cost = 0.0027 * cfg.total_friction_multiplier
+                    if exp_gain <= swap_cost:
+                        w_swap = tradable_tgt_stk.pop(s_in)
+                        tradable_tgt_stk[s_out] = w_swap
+                        hurdle_skipped_cnt += 1
+            elif eff_h_mode == "B2":
+                # 3-way basket choice per bucket: new basket vs existing basket vs stay in ETF!
+                for bm, new_b in list(tgt_stk_by_bucket.items()):
+                    old_b = {s: float(w) for s, w in stk_buckets.get(bm, {}).items() if s not in locked_syms and status_mat[exec_bar_idx, sym_to_idx[s]] == 0}
+                    b_budget = sum(new_b.values())
+                    if b_budget <= 1e-6:
+                        continue
+                    new_a = sum(float(alphas_sig.get(s, 0.5)) * w for s, w in new_b.items()) / b_budget
+                    old_tot = sum(old_b.values())
+                    old_a = (sum(float(alphas_sig.get(s, 0.5)) * w for s, w in old_b.items()) / old_tot) if old_tot > 1e-6 else 0.5
+                    turn_new = sum(abs(new_b.get(s, 0.0) - old_b.get(s, 0.0)) for s in set(new_b) | set(old_b)) / max(1e-6, b_budget)
+                    net_new = (new_a - 0.5) * 0.16 * h_scale - turn_new * 0.0011 * cfg.total_friction_multiplier
+                    net_old = (old_a - 0.5) * 0.16 * h_scale if old_tot > 1e-6 else -1.0
+                    net_etf = 0.0
+                    best = max(("NEW", net_new), ("OLD", net_old), ("ETF", net_etf), key=lambda x: x[1])[0]
+                    if best == "OLD" and old_tot > 1e-6:
+                        sc = b_budget / old_tot
+                        for s in list(new_b.keys()):
+                            tradable_tgt_stk[s] = max(0.0, tradable_tgt_stk.get(s, 0.0) - new_b[s])
+                            if tradable_tgt_stk[s] <= 1e-6:
+                                tradable_tgt_stk.pop(s, None)
+                        tgt_stk_by_bucket[bm] = {s: w * sc for s, w in old_b.items()}
+                        for s, w in tgt_stk_by_bucket[bm].items():
+                            tradable_tgt_stk[s] = tradable_tgt_stk.get(s, 0.0) + w
+                        hurdle_skipped_cnt += 1
+                    elif best == "ETF":
+                        for s in list(new_b.keys()):
+                            tradable_tgt_stk[s] = max(0.0, tradable_tgt_stk.get(s, 0.0) - new_b[s])
+                            if tradable_tgt_stk[s] <= 1e-6:
+                                tradable_tgt_stk.pop(s, None)
+                        tgt_stk_by_bucket[bm] = {}
+                        hurdle_skipped_cnt += 1
 
-        req_stk_notional = sum(abs(tradable_tgt_stk.get(s, 0.0) - curr_stk_dict.get(s, 0.0)) for s in set(tradable_tgt_stk) | set(curr_stk_dict)) * equity_now
+        # Separate requested buy & sell notionals (per-order, never net unexpected sell vs unfilled buy!)
+        req_buy_notional = 0.0
+        req_sell_notional = 0.0
+        for s in set(tradable_tgt_stk) | set(curr_stk_dict):
+            if s in locked_syms:
+                continue
+            dw = tradable_tgt_stk.get(s, 0.0) - curr_stk_dict.get(s, 0.0)
+            if dw > 0:
+                req_buy_notional += dw * equity_now
+            elif dw < 0:
+                req_sell_notional += (-dw) * equity_now
+        req_stk_notional = req_buy_notional + req_sell_notional
+
         stk_exec_dict: Dict[str, float] = {}
         stk_fric_bps_adj = 0.0
         if tradable_tgt_stk or curr_stk_dict:
@@ -605,14 +886,27 @@ def run_unified_experiment(
                 date=exec_date,
                 portfolio_value=equity_now,
                 panel=panel,
+                locked_symbols=locked_syms if cfg.lock_untradable_holdings else None,
             )
             stk_fric_bps_adj = float(stk_fric_bps) * float(cfg.total_friction_multiplier)
+        # Ensure locked holdings remain untouched even if downstream clipped anything
+        if cfg.lock_untradable_holdings:
+            for ls in locked_syms:
+                stk_exec_dict[ls] = curr_stk_dict[ls]
 
         new_buckets: Dict[str, Dict[str, float]] = {}
         for sym, w_s in stk_exec_dict.items():
             if abs(w_s) <= 1e-8:
                 continue
             src_total = float(tradable_tgt_stk.get(sym, 0.0))
+            if sym in locked_syms:
+                prev_tot = sum(float(bd.get(sym, 0.0)) for bd in stk_buckets.values())
+                if prev_tot > 1e-8:
+                    for bm, bd in stk_buckets.items():
+                        pbw = float(bd.get(sym, 0.0))
+                        if pbw > 1e-8:
+                            new_buckets.setdefault(bm, {})[sym] = float(w_s) * (pbw / prev_tot)
+                    continue
             if src_total > 1e-8:
                 for bm, bdict in tgt_stk_by_bucket.items():
                     bw_req = float(bdict.get(sym, 0.0))
@@ -630,7 +924,7 @@ def run_unified_experiment(
 
         ma_exec_final = dict(w_ma_intent)
         if not is_crisis_sig and cfg.substitution_fraction > 1e-6:
-            for bm in cfg.eligible_buckets:
+            for bm in eligible_buckets:
                 wm = float(w_ma_intent.get(bm, 0.0))
                 filled_bm = sum(new_buckets.get(bm, {}).values())
                 if wm > 1e-4 and filled_bm > 0.0:
@@ -643,32 +937,80 @@ def run_unified_experiment(
             if sym in sym_to_idx:
                 tgt_arr[n_ma + sym_to_idx[sym]] = float(w_s)
 
-        # Gross leverage cap scaling FIRST, then recompute final friction ONLY on confirmed executed delta!
+        # Gross leverage cap scaling FIRST (preserving locked untradable holdings intact!)
         tot_g = float(np.sum(np.abs(tgt_arr)))
         scaled_factor = 1.0
         if tot_g > bt.max_gross_leverage + 1e-4:
-            scaled_factor = bt.max_gross_leverage / tot_g
-            tgt_arr *= scaled_factor
+            if cfg.lock_untradable_holdings and locked_syms:
+                locked_mask = np.zeros(len(tgt_arr), dtype=bool)
+                for ls in locked_syms:
+                    locked_mask[n_ma + sym_to_idx[ls]] = True
+                locked_gross = float(np.sum(np.abs(tgt_arr[locked_mask])))
+                unlocked_gross = float(np.sum(np.abs(tgt_arr[~locked_mask])))
+                room = max(0.0, bt.max_gross_leverage - locked_gross)
+                if unlocked_gross > 1e-9:
+                    scaled_factor = min(1.0, room / unlocked_gross)
+                    tgt_arr[~locked_mask] *= scaled_factor
+            else:
+                scaled_factor = bt.max_gross_leverage / tot_g
+                tgt_arr *= scaled_factor
             ma_exec_final = {m: float(tgt_arr[idx]) for idx, m in enumerate(active_mkts)}
             for bm in list(new_buckets.keys()):
-                new_buckets[bm] = {s: v * scaled_factor for s, v in new_buckets[bm].items()}
-            if stk_exec_dict:
-                # Recompute stock friction on post-scale delta ratio so charged cost matches final traded volume
-                pre_delta = sum(abs(stk_exec_dict.get(s, 0.0) - curr_stk_dict.get(s, 0.0)) for s in set(stk_exec_dict) | set(curr_stk_dict))
-                post_delta = float(np.sum(np.abs(tgt_arr[n_ma:] - curr_arr[n_ma:])))
-                if pre_delta > 1e-8:
-                    stk_fric_bps_adj *= (post_delta / pre_delta)
+                new_buckets[bm] = {
+                    s: (v if (cfg.lock_untradable_holdings and s in locked_syms) else v * scaled_factor)
+                    for s, v in new_buckets[bm].items()
+                }
 
-        exec_stk_notional = float(np.sum(np.abs(tgt_arr[n_ma:] - curr_arr[n_ma:]))) * equity_now
+        # Recompute stock friction on FINAL executed delta (per-order in V3 mode!)
+        cost_bd = {"fee": 0.0, "tax": 0.0, "spread": 0.0, "impact": 0.0, "total": 0.0}
+        if cfg.use_per_order_post_scale_friction:
+            for j in range(n_stk):
+                sym_j = stock_syms[j]
+                dw_final = float(tgt_arr[n_ma + j] - curr_arr[n_ma + j])
+                if abs(dw_final) > 1e-9 and sym_j not in locked_syms:
+                    bd_j = _compute_stock_order_cost_breakdown(sym_j, dw_final, exec_date, equity_now)
+                    for ck in cost_bd:
+                        cost_bd[ck] += bd_j[ck]
+            stk_fric_bps_adj = (cost_bd["total"] / max(1.0, equity_now)) * 10_000.0
+        elif scaled_factor < 1.0 - 1e-6 and stk_exec_dict:
+            pre_delta = sum(abs(stk_exec_dict.get(s, 0.0) - curr_stk_dict.get(s, 0.0)) for s in set(stk_exec_dict) | set(curr_stk_dict))
+            post_delta = float(np.sum(np.abs(tgt_arr[n_ma:] - curr_arr[n_ma:])))
+            if pre_delta > 1e-8:
+                stk_fric_bps_adj *= (post_delta / pre_delta)
+
+        # Per-order unfilled tracking (never net unexpected sell of B against unfilled buy of A!)
+        exec_stk_notional = 0.0
+        unfilled_buy_notional = 0.0
+        unfilled_sell_notional = 0.0
+        for s in set(tradable_tgt_stk) | set(curr_stk_dict):
+            if s in locked_syms:
+                continue
+            sj = sym_to_idx[s]
+            req_dw = tradable_tgt_stk.get(s, 0.0) - curr_stk_dict.get(s, 0.0)
+            fin_dw = float(tgt_arr[n_ma + sj]) - curr_stk_dict.get(s, 0.0)
+            exec_stk_notional += abs(fin_dw) * equity_now
+            if req_dw > 1e-9:
+                filled_same_dir = max(0.0, min(req_dw, fin_dw))
+                unfilled_buy_notional += (req_dw - filled_same_dir) * equity_now
+            elif req_dw < -1e-9:
+                filled_same_dir = max(0.0, min(-req_dw, -fin_dw))
+                unfilled_sell_notional += ((-req_dw) - filled_same_dir) * equity_now
+
         vols_dict_m = _get_ma_vols(exec_date)
         _, ma_fric_bps = bt.calculate_execution_frictions(curr_ma_dict, ma_exec_final, equity_now, vols_dict_m)
         tot_turn = 0.5 * float(np.sum(np.abs(tgt_arr - curr_arr)))
         cap_info = {
             "req_stk_notional": req_stk_notional,
+            "req_buy_notional": req_buy_notional,
+            "req_sell_notional": req_sell_notional,
             "exec_stk_notional": exec_stk_notional,
-            "unfilled_stk_notional": max(0.0, req_stk_notional - exec_stk_notional),
+            "unfilled_stk_notional": unfilled_buy_notional + unfilled_sell_notional,
+            "unfilled_buy_notional": unfilled_buy_notional,
+            "unfilled_sell_notional": unfilled_sell_notional,
             "gross_scaled": scaled_factor < 1.0 - 1e-6,
             "hurdle_skipped": hurdle_skipped_cnt,
+            "locked_count": len(locked_syms),
+            "stock_cost_breakdown_krw": cost_bd,
         }
         return tgt_arr, new_buckets, tot_turn, float(ma_fric_bps) + stk_fric_bps_adj, float(ma_fric_bps), stk_fric_bps_adj, cap_info
 
@@ -681,7 +1023,6 @@ def run_unified_experiment(
     bt._rolling_drawdown_state = 0.0
     already_delist_settled: Set[int] = set()
 
-    # Pending queue stores SIGNAL INTENT (never precomputed pend_bps!)
     pending_queue: List[Dict[str, Any]] = []
     last_rebalance_bar = -999
     last_crisis_rotation_bar = -999
@@ -699,8 +1040,9 @@ def run_unified_experiment(
     rebalance_log: List[Dict[str, Any]] = []
     delist_events: List[Dict[str, Any]] = []
     daily_targets_saved: Dict[str, Dict[str, float]] = {}
+    substitution_events: List[Dict[str, Any]] = []
+    risk_down_events: List[Dict[str, Any]] = []
 
-    # KRW PnL attribution accumulators (Exp A)
     pnl_attr_krw = {
         "ma_price_fx_krw": 0.0,
         "stock_price_fx_krw": 0.0,
@@ -710,20 +1052,68 @@ def run_unified_experiment(
         "friction_krw": 0.0,
         "delisting_loss_krw": 0.0,
     }
+    daily_pnl_rows: List[Dict[str, Any]] = []
     cap_stats = {
         "req_stk_notional_krw": 0.0,
+        "req_buy_notional_krw": 0.0,
+        "req_sell_notional_krw": 0.0,
         "exec_stk_notional_krw": 0.0,
         "unfilled_stk_notional_krw": 0.0,
+        "unfilled_buy_notional_krw": 0.0,
+        "unfilled_sell_notional_krw": 0.0,
         "capped_rebalances": 0,
         "hurdle_skipped_entries": 0,
         "etf_shortfall_sum": 0.0,
         "post_end_unfilled_orders": 0,
+        "open_fills": 0,
+        "close_fallback_fills": 0,
+        "locked_hold_events": 0,
     }
+    stock_cost_totals_krw = {"fee": 0.0, "tax": 0.0, "spread": 0.0, "impact": 0.0}
     tot_ma_fric_bps = 0.0
     tot_stk_fric_bps = 0.0
     avg_subst_weight_sum = 0.0
     n_subst_bars = 0
     held_sym_counts: Dict[str, int] = {}
+    e5_half_step_pending = False
+
+    def _close_e2_baskets(bar_i: int, dt_i: pd.Timestamp) -> None:
+        if not e2_open_baskets:
+            return
+        for bm, info in list(e2_open_baskets.items()):
+            start_i = info["start_bar"]
+            if bar_i <= start_i:
+                continue
+            b_weights = info["weights"]
+            b_tot = sum(b_weights.values())
+            if b_tot <= 1e-8 or bm not in active_mkts:
+                e2_open_baskets.pop(bm, None)
+                continue
+            bm_idx = active_mkts.index(bm)
+            # Compute cumulative equal-budget basket vs originating ETF return from start_i..bar_i
+            r_etf = float(np.prod(1.0 + ma_rets[start_i:bar_i + 1, bm_idx]) - 1.0)
+            r_bsk = 0.0
+            for s, sw in b_weights.items():
+                sj = sym_to_idx.get(s)
+                if sj is not None:
+                    r_s = float(np.prod(1.0 + all_rets[start_i:bar_i + 1, n_ma + sj]) - 1.0)
+                    r_bsk += (sw / b_tot) * r_s
+            net_exc = r_bsk - r_etf - 0.0020 * cfg.total_friction_multiplier
+            if capture_substitution_ledger:
+                substitution_events.append({
+                    "bucket": bm,
+                    "start_date": dates[start_i].strftime("%Y-%m-%d"),
+                    "end_date": dt_i.strftime("%Y-%m-%d"),
+                    "hold_bars": int(bar_i - start_i + 1),
+                    "budget_weight": round(b_tot, 6),
+                    "basket_ret_pct": round(r_bsk * 100.0, 4),
+                    "etf_ret_pct": round(r_etf * 100.0, 4),
+                    "net_excess_pct": round(net_exc * 100.0, 4),
+                    "net_excess_krw": round(net_exc * b_tot * info["entry_equity"], 2),
+                })
+            if cfg.e2_adaptive_subst:
+                e2_bucket_hist.setdefault(bm, []).append(net_exc)
+            e2_open_baskets.pop(bm, None)
 
     bt._inside_simulation = True
     try:
@@ -737,7 +1127,13 @@ def run_unified_experiment(
             v_rf = float(us3m_arr[i - 1])
             if math.isfinite(v_rf) and v_rf >= 0.0:
                 us3m_prev_dec = float(np.clip(v_rf / 100.0, 0.0, 0.15))
-        rf_daily_bar = (us3m_prev_dec / 252.0) if bt.enable_dynamic_rf else (bt.risk_free_rate / 252.0)
+        cash_mode = str(cfg.e6_cash_mode or "DYNAMIC_RF").upper()
+        if cash_mode == "ZERO":
+            rf_daily_bar = 0.0
+        elif cash_mode == "SHORT_ETF_PROXY":
+            rf_daily_bar = max(0.0, us3m_prev_dec - 0.0015) / 252.0
+        else:
+            rf_daily_bar = (us3m_prev_dec / 252.0) if bt.enable_dynamic_rf else (bt.risk_free_rate / 252.0)
 
         # 1) Settle one-time delisting losses BEFORE evaluating day's return
         delist_drag, d_evs = apply_delisting_settlements(
@@ -746,13 +1142,24 @@ def run_unified_experiment(
         if d_evs:
             delist_events.extend(d_evs)
 
-        # 2) Execute matured pending orders ON execution bar with execution-day re-pricing & cap checks
+        # 2) Execute matured pending orders ON execution bar
+        prev_holdings_before_fill = current_holdings_arr.copy()
+        filled_today = False
         turnover_today = 0.0
         friction_currency_today = 0.0
         friction_bps_today = 0.0
         while pending_queue and pending_queue[0]["exec_bar"] <= i:
             item = pending_queue.pop(0)
-            active_fx_hedge_ratio = float(item["next_hedge"])
+            if capture_substitution_ledger or cfg.e2_adaptive_subst:
+                _close_e2_baskets(i - 1, dates[i - 1])
+            fx_h_mode = str(cfg.e6_fx_hedge_mode or "DYNAMIC").upper()
+            if fx_h_mode == "UNHEDGED":
+                active_fx_hedge_ratio = 0.0
+            elif fx_h_mode == "FIXED_50":
+                active_fx_hedge_ratio = 0.50
+            else:
+                active_fx_hedge_ratio = float(item["next_hedge"])
+
             tgt_arr, new_bkts, turn_u, bps_u, ma_bps, stk_bps, c_info = _execute_on_fill_bar(
                 cur_date, i, bool(item["is_crisis"]), item["w_ma_intent"],
                 item["tgt_stk_by_bucket"], item["tgt_stk_all"], item["alphas_sig"],
@@ -760,24 +1167,44 @@ def run_unified_experiment(
             )
             current_holdings_arr = tgt_arr
             stk_buckets = {bm: dict(bd) for bm, bd in new_bkts.items()}
+            if (capture_substitution_ledger or cfg.e2_adaptive_subst) and new_bkts:
+                for bm, bd in new_bkts.items():
+                    if bd:
+                        e2_open_baskets[bm] = {"start_bar": i, "weights": dict(bd), "entry_equity": float(current_equity)}
+            filled_today = True
             turnover_today += turn_u
             friction_bps_today += bps_u
             friction_currency_today += (bps_u / 10_000.0) * current_equity
             tot_ma_fric_bps += ma_bps
             tot_stk_fric_bps += stk_bps
             cap_stats["req_stk_notional_krw"] += c_info["req_stk_notional"]
+            cap_stats["req_buy_notional_krw"] += c_info["req_buy_notional"]
+            cap_stats["req_sell_notional_krw"] += c_info["req_sell_notional"]
             cap_stats["exec_stk_notional_krw"] += c_info["exec_stk_notional"]
             cap_stats["unfilled_stk_notional_krw"] += c_info["unfilled_stk_notional"]
+            cap_stats["unfilled_buy_notional_krw"] += c_info["unfilled_buy_notional"]
+            cap_stats["unfilled_sell_notional_krw"] += c_info["unfilled_sell_notional"]
+            cap_stats["locked_hold_events"] += int(c_info["locked_count"])
+            for ck, cv in c_info["stock_cost_breakdown_krw"].items():
+                if ck in stock_cost_totals_krw:
+                    stock_cost_totals_krw[ck] += float(cv)
             if c_info["unfilled_stk_notional"] > 1.0 or c_info["gross_scaled"]:
                 cap_stats["capped_rebalances"] += 1
             cap_stats["hurdle_skipped_entries"] += int(c_info["hurdle_skipped"])
             for j in range(n_stk):
                 if abs(current_holdings_arr[n_ma + j]) > 1e-6:
                     held_sym_counts[stock_syms[j]] = held_sym_counts.get(stock_syms[j], 0) + 1
+            has_any_open = bool(np.any(all_has_open[i])) if cfg.use_open_gap_timing else False
+            if cfg.use_open_gap_timing:
+                if has_any_open:
+                    cap_stats["open_fills"] += 1
+                else:
+                    cap_stats["close_fallback_fills"] += 1
             rebalance_log.append({
                 "signal_date": item["signal_date"],
                 "tradable_date": dates[min(n_bars - 1, item["exec_bar"])].strftime("%Y-%m-%d"),
                 "fill_date": cur_date.strftime("%Y-%m-%d"),
+                "fill_price_basis": ("OPEN" if has_any_open else "CLOSE_FALLBACK") if cfg.use_open_gap_timing else "CLOSE_V2_LEGACY",
                 "return_start_date": cur_date.strftime("%Y-%m-%d"),
                 "bar_index": i,
                 "regime": item["regime"],
@@ -811,6 +1238,7 @@ def run_unified_experiment(
 
         if is_rebalance_bar:
             regime, is_crisis, macro_state = bt.classify_2d_regime(cur_date)
+            g_breadth = 0.5
             if not is_crisis and i > 260 and loc_mat_sim is not None:
                 above_cnt = 0
                 started_cnt = 0
@@ -835,20 +1263,53 @@ def run_unified_experiment(
                 current_weights=v_curr_ma, alphas=alphas,
                 portfolio_value=current_equity, cohort_blend_fn=_cohort_blend,
             )
-            if cfg.no_delay_risk_only and not legacy_w3_cohort:
-                curr_eq_s = sum(float(v) for k, v in v_curr_ma.items() if bt._is_multi_asset_equity_like(k) and v > 0)
-                tgt_eq_s = sum(float(v) for k, v in raw_target.items() if bt._is_multi_asset_equity_like(k) and v > 0)
-                if tgt_eq_s < curr_eq_s - 0.02:
+            curr_eq_s = sum(float(v) for k, v in v_curr_ma.items() if bt._is_multi_asset_equity_like(k) and v > 0)
+            tgt_eq_s = sum(float(v) for k, v in raw_target.items() if bt._is_multi_asset_equity_like(k) and v > 0)
+            exec_eq_s = sum(float(v) for k, v in w_ma_exec.items() if bt._is_multi_asset_equity_like(k) and v > 0)
+            triggered_rd = False
+            if cfg.no_delay_risk_only and not legacy_w3_cohort and tgt_eq_s < curr_eq_s - 0.02:
+                triggered_rd = True
+                for m in active_mkts:
+                    if bt._is_multi_asset_equity_like(m) and raw_target.get(m, 0.0) < v_curr_ma.get(m, 0.0) - 1e-6:
+                        w_ma_exec[m] = round(float(raw_target.get(m, 0.0)), 4)
+            # E5: Post-risk-down re-entry gating
+            e5_mode = str(cfg.e5_reentry_mode or "BASE").upper()
+            if triggered_rd or is_crisis:
+                e5_half_step_pending = True
+            elif e5_mode in ("HALF_STEP", "BREADTH_VOL_CONFIRM") and e5_half_step_pending and exec_eq_s > curr_eq_s + 0.02 and not is_crisis:
+                vix_now = float(macro_state.get("vix", 18.0))
+                allow_full = (e5_mode == "HALF_STEP") or (g_breadth >= 0.55 and vix_now < 24.0)
+                if e5_mode == "HALF_STEP":
                     for m in active_mkts:
-                        if bt._is_multi_asset_equity_like(m) and raw_target.get(m, 0.0) < v_curr_ma.get(m, 0.0) - 1e-6:
-                            w_ma_exec[m] = round(float(raw_target.get(m, 0.0)), 4)
+                        if bt._is_multi_asset_equity_like(m) and w_ma_exec.get(m, 0.0) > v_curr_ma.get(m, 0.0) + 1e-6:
+                            w_ma_exec[m] = round(v_curr_ma.get(m, 0.0) + 0.5 * (w_ma_exec[m] - v_curr_ma.get(m, 0.0)), 4)
+                    e5_half_step_pending = False
+                elif allow_full:
+                    e5_half_step_pending = False
+                else:
+                    for m in active_mkts:
+                        if bt._is_multi_asset_equity_like(m) and w_ma_exec.get(m, 0.0) > v_curr_ma.get(m, 0.0) + 1e-6:
+                            w_ma_exec[m] = round(v_curr_ma.get(m, 0.0) + 0.5 * (w_ma_exec[m] - v_curr_ma.get(m, 0.0)), 4)
+
+            if capture_risk_down_events and (triggered_rd or is_crisis):
+                risk_down_events.append({
+                    "date": cur_date.strftime("%Y-%m-%d"),
+                    "bar_idx": i,
+                    "regime": regime,
+                    "is_crisis": bool(is_crisis),
+                    "prev_eq": round(curr_eq_s, 4),
+                    "new_eq": round(sum(float(v) for k, v in w_ma_exec.items() if bt._is_multi_asset_equity_like(k) and v > 0), 4),
+                    "vix": round(float(macro_state.get("vix", 0.0)), 2),
+                    "breadth": round(g_breadth, 3),
+                })
 
             next_hedge = float(bt._last_quadrant_telemetry.get("fx_hedge_ratio", 0.0))
             w_ma_int, tgt_bkts, tgt_all, sf = _compute_signal_targets(cur_date, i, regime, is_crisis, w_ma_exec)
             cap_stats["etf_shortfall_sum"] += sf
+            need_alphas_sig = (cfg.enable_net_gain_replacement_hurdle or str(cfg.e3_hurdle_mode).upper() != "NONE")
             alphas_stk_sig = (
                 alpha_resolver.get(cur_date, regime)
-                if (cfg.enable_net_gain_replacement_hurdle and alpha_resolver is not None and not is_crisis and cfg.substitution_fraction > 1e-6)
+                if (need_alphas_sig and alpha_resolver is not None and not is_crisis and cfg.substitution_fraction > 1e-6)
                 else {}
             )
             pending_queue.append({
@@ -878,7 +1339,7 @@ def run_unified_experiment(
                         cohort_targets[c_idx] = dict(exec_c)
                         cohort_hedges[c_idx] = 0.0
                     smoothed_target = dict(exec_c)
-                    # Crisis overrides any unexecuted risk-increasing pending orders (P1-2)
+                    e5_half_step_pending = True
                     pending_queue.clear()
                     pending_queue.append({
                         "signal_date": cur_date.strftime("%Y-%m-%d"),
@@ -897,19 +1358,39 @@ def run_unified_experiment(
         avg_subst_weight_sum += float(np.sum(np.abs(current_holdings_arr[n_ma:])))
         n_subst_bars += 1
 
-        # 3) Evaluate today's returns across ONE unified vector + KRW PnL attribution
+        # 3) Evaluate today's returns (with open-gap separation when cfg.use_open_gap_timing=True!)
         eq_open = current_equity
         row_r = all_rets[i]
-        ma_ret_day = float(np.dot(current_holdings_arr[:n_ma], row_r[:n_ma]))
-        stk_ret_day = float(np.dot(current_holdings_arr[n_ma:], row_r[n_ma:])) if n_stk > 0 else 0.0
+        # In V3 open-gap timing, avoid O(N) Python loop when no open prices match changed entries
+        if cfg.use_open_gap_timing and filled_today:
+            dw_arr = current_holdings_arr - prev_holdings_before_fill
+            asset_contrib = prev_holdings_before_fill * row_r
+            changed_idx = np.flatnonzero(np.abs(dw_arr) > 1e-12)
+            for k in changed_idx:
+                wp = float(prev_holdings_before_fill[k])
+                wn = float(current_holdings_arr[k])
+                dw = float(dw_arr[k])
+                r_cc = float(row_r[k])
+                if all_has_open[i, k]:
+                    if dw > 0.0:
+                        asset_contrib[k] = wp * r_cc + dw * float(all_oc_mat[i, k])
+                    else:
+                        asset_contrib[k] = wn * r_cc + (-dw) * float(all_gap_mat[i, k])
+                else:
+                    asset_contrib[k] = wp * r_cc
+            ma_ret_day = float(np.sum(asset_contrib[:n_ma]))
+            stk_ret_day = float(np.sum(asset_contrib[n_ma:])) if n_stk > 0 else 0.0
+        else:
+            ma_ret_day = float(np.dot(current_holdings_arr[:n_ma], row_r[:n_ma]))
+            stk_ret_day = float(np.dot(current_holdings_arr[n_ma:], row_r[n_ma:])) if n_stk > 0 else 0.0
         gross_day_ret = ma_ret_day + stk_ret_day + delist_drag
 
         fx_hedge_net = 0.0
-        if bt.enable_dynamic_fx_hedge and active_fx_hedge_ratio > 1e-4:
+        if str(cfg.e6_fx_hedge_mode).upper() != "UNHEDGED" and bt.enable_dynamic_fx_hedge and active_fx_hedge_ratio > 1e-4:
             row_fx_r = all_fx_rets[i]
             hedged_foreign_w = float(np.sum(current_holdings_arr[all_is_foreign])) * active_fx_hedge_ratio
             fx_pnl = -active_fx_hedge_ratio * float(np.dot(current_holdings_arr[all_is_foreign], row_fx_r[all_is_foreign]))
-            swap_drag_annual = max(0.0, us3m_prev_dec - 0.025) + (bt.fx_hedge_cost_bps_annual / 10_000.0)
+            swap_drag_annual = (max(0.0, us3m_prev_dec - 0.025) + (bt.fx_hedge_cost_bps_annual / 10_000.0)) * eff_mults["hedge"]
             fx_hedge_net = fx_pnl - hedged_foreign_w * (swap_drag_annual / 252.0)
             gross_day_ret += fx_hedge_net
 
@@ -924,7 +1405,7 @@ def run_unified_experiment(
         borrow_cost_drag = (
             debt_w * ((us3m_prev_dec + (eff_borrow_spread_bps / 10_000.0)) / 252.0)
             + short_w * ((bt.short_borrow_bps / 10_000.0) / 252.0)
-        )
+        ) * eff_mults["borrow"]
         financing_bps_today = borrow_cost_drag * 10_000.0
         friction_drag = (friction_currency_today / max(1.0, eq_open)) if eq_open > 0 else 0.0
         net_day_ret = gross_day_ret - friction_drag - borrow_cost_drag
@@ -937,6 +1418,20 @@ def run_unified_experiment(
         pnl_attr_krw["friction_krw"] -= friction_currency_today
         pnl_attr_krw["delisting_loss_krw"] += eq_open * delist_drag
 
+        if capture_pnl_series:
+            daily_pnl_rows.append({
+                "date": cur_date.strftime("%Y-%m-%d"),
+                "eq_open": eq_open,
+                "ma_ret": ma_ret_day,
+                "stk_ret": stk_ret_day,
+                "fx_hedge_ret": fx_hedge_net,
+                "cash_ret": cash_day_ret,
+                "borrow_drag": -borrow_cost_drag,
+                "friction_drag": -friction_drag,
+                "delist_drag": delist_drag,
+                "net_ret": net_day_ret,
+            })
+
         gross_equity *= (1.0 + gross_day_ret)
         current_equity *= (1.0 + net_day_ret)
         daily_net_equities.append(current_equity)
@@ -948,9 +1443,13 @@ def run_unified_experiment(
         friction_bps_records.append(friction_bps_today)
         financing_bps_records.append(financing_bps_today)
 
+        # 4) Next-day weight drift (exact NAV denominator in V3 mode!)
         if np.any(np.abs(current_holdings_arr) > 0.0):
-            drifted_vals = current_holdings_arr * (1.0 + row_r)
-            if debt_w > 0.0 or short_w > 0.0:
+            if cfg.use_open_gap_timing and filled_today:
+                drifted_vals = current_holdings_arr + asset_contrib
+            else:
+                drifted_vals = current_holdings_arr * (1.0 + row_r)
+            if cfg.use_unified_delisting_and_nav or debt_w > 0.0 or short_w > 0.0:
                 inv_tot = 1.0 / max(1e-6, 1.0 + net_day_ret)
             else:
                 tot_drifted = float(np.sum(drifted_vals)) + cash_w * (1.0 + rf_daily_bar)
@@ -965,8 +1464,20 @@ def run_unified_experiment(
     finally:
         bt._inside_simulation = False
 
-    # Post-end-date pending orders stay UNFILLED (zero turnover, zero cost)
+    if capture_substitution_ledger or cfg.e2_adaptive_subst:
+        _close_e2_baskets(n_bars - 1, dates[-1])
+
     cap_stats["post_end_unfilled_orders"] = len(pending_queue)
+
+    # Compute forward 5/20/60d avoided-loss/missed-rally stats for E5 risk-down events
+    if capture_risk_down_events and risk_down_events:
+        nr_arr = np.asarray(daily_net_returns, dtype=np.float64)
+        for ev in risk_down_events:
+            bi = int(ev["bar_idx"])
+            for h_rd in (5, 20, 60):
+                end_i = min(len(nr_arr), bi + h_rd)
+                if end_i > bi:
+                    ev[f"fwd_{h_rd}d_port_pct"] = round((float(np.prod(1.0 + nr_arr[bi:end_i])) - 1.0) * 100.0, 3)
 
     equity_series = pd.Series(daily_net_equities, index=dates)
     gross_equity_series = pd.Series(daily_gross_equities, index=dates)
@@ -992,8 +1503,10 @@ def run_unified_experiment(
     telemetry = {
         "config": cfg.to_dict(),
         "config_hash": cfg.config_hash(),
+        "cost_multipliers_applied": eff_mults,
         "ma_friction_bps": round(tot_ma_fric_bps, 2),
         "stock_friction_bps": round(tot_stk_fric_bps, 2),
+        "stock_cost_totals_krw": {k: round(v, 2) for k, v in stock_cost_totals_krw.items()},
         "avg_stock_weight_sum": round(avg_subst_weight_sum / max(1, n_subst_bars), 4),
         "pnl_attribution_krw": {k: round(v, 2) for k, v in pnl_attr_krw.items()},
         "pnl_attribution_check_diff_krw": round((current_equity - bt.initial_capital) - sum(pnl_attr_krw.values()), 2),
@@ -1005,6 +1518,9 @@ def run_unified_experiment(
         },
         "held_sym_counts": held_sym_counts,
         "daily_targets_saved": daily_targets_saved if capture_daily_targets else None,
+        "substitution_events": substitution_events if capture_substitution_ledger else None,
+        "risk_down_events": risk_down_events if capture_risk_down_events else None,
+        "daily_pnl_rows": daily_pnl_rows if capture_pnl_series else None,
     }
     return res, telemetry
 
@@ -1014,7 +1530,7 @@ def find_first_diverging_date(
     res_b: BacktestSimulationResult,
     tol: float = 1e-8,
 ) -> Dict[str, Any]:
-    """Pinpoints exact first diverging date between two return series (e.g. W3 vs W5)."""
+    """Pinpoints exact first diverging date between two return series."""
     idx = res_a.daily_returns.index.intersection(res_b.daily_returns.index)
     ra = res_a.daily_returns.reindex(idx)
     rb = res_b.daily_returns.reindex(idx)
@@ -1033,17 +1549,25 @@ def find_first_diverging_date(
     }
 
 
-def make_experiment_configs() -> List[ExperimentConfig]:
+def make_experiment_configs(*, v3_fixes: bool = False) -> List[ExperimentConfig]:
     """Standard pre-specified Experiment A (2x2), B, and C configurations."""
+    v3_kw = {
+        "use_open_gap_timing": v3_fixes,
+        "use_raw_tradable_and_history": v3_fixes,
+        "lock_untradable_holdings": v3_fixes,
+        "use_unified_delisting_and_nav": v3_fixes,
+        "use_per_order_post_scale_friction": v3_fixes,
+    }
     return [
-        ExperimentConfig(candidate_id="EXP_A_00_BASE"),
-        ExperimentConfig(candidate_id="EXP_A_10_NODELAY_0", no_delay_risk_only=True),
+        ExperimentConfig(candidate_id="EXP_A_00_BASE", **v3_kw),
+        ExperimentConfig(candidate_id="EXP_A_10_NODELAY_0", no_delay_risk_only=True, **v3_kw),
         ExperimentConfig(
             candidate_id="EXP_A_01_DELAY_50",
             substitution_fraction=0.50,
             eligible_buckets=CORE_5_AND_SECTORS,
             pruning_schedule_id="WF_EXPANDING_PURGE20",
             no_delay_risk_only=False,
+            **v3_kw,
         ),
         ExperimentConfig(
             candidate_id="EXP_A_11_NODELAY_50",
@@ -1051,6 +1575,7 @@ def make_experiment_configs() -> List[ExperimentConfig]:
             eligible_buckets=CORE_5_AND_SECTORS,
             pruning_schedule_id="WF_EXPANDING_PURGE20",
             no_delay_risk_only=True,
+            **v3_kw,
         ),
         ExperimentConfig(
             candidate_id="EXP_B_NET_GAIN_HURDLE",
@@ -1060,6 +1585,7 @@ def make_experiment_configs() -> List[ExperimentConfig]:
             no_delay_risk_only=True,
             enable_net_gain_replacement_hurdle=True,
             replacement_horizon_days=24,
+            **v3_kw,
         ),
         ExperimentConfig(
             candidate_id="EXP_C_NO_REDISTRIB_INCOMPLETE",
@@ -1069,5 +1595,6 @@ def make_experiment_configs() -> List[ExperimentConfig]:
             no_delay_risk_only=True,
             drop_incomplete_without_redistribute=True,
             min_ticker_history_bars=252,
+            **v3_kw,
         ),
     ]

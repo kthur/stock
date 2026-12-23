@@ -2461,16 +2461,31 @@ class OnDevicePredictionModel:
                             X_va_lstm, y_va_lstm = X_lstm_all[va_mask], y_lstm_all[va_mask]
                             tr_dates_lstm = lstm_dates[tr_mask]
                         else:
-                            # Chronological index fallback when date column is absent
+                            # Chronological unique-date fallback (prevents same-date cross-symbol split leakage)
                             if lstm_dates is not None and len(lstm_dates) == len(X_lstm_all):
                                 order = np.argsort(lstm_dates)
                                 X_lstm_all = X_lstm_all[order]
                                 y_lstm_all = y_lstm_all[order]
                                 lstm_dates = lstm_dates[order]
-                            split_idx = int(len(X_lstm_all) * 0.8)
-                            X_tr_lstm, y_tr_lstm = X_lstm_all[:split_idx], y_lstm_all[:split_idx]
-                            X_va_lstm, y_va_lstm = X_lstm_all[split_idx:], y_lstm_all[split_idx:]
-                            tr_dates_lstm = lstm_dates[:split_idx] if lstm_dates is not None else None
+                                u_d_fb = np.sort(np.unique(lstm_dates))
+                                if len(u_d_fb) >= 4:
+                                    sp_d = max(1, int(len(u_d_fb) * 0.8))
+                                    tr_end = u_d_fb[sp_d]
+                                    tr_m = lstm_dates < tr_end
+                                    va_m = lstm_dates >= tr_end
+                                    X_tr_lstm, y_tr_lstm = X_lstm_all[tr_m], y_lstm_all[tr_m]
+                                    X_va_lstm, y_va_lstm = X_lstm_all[va_m], y_lstm_all[va_m]
+                                    tr_dates_lstm = lstm_dates[tr_m]
+                                else:
+                                    split_idx = int(len(X_lstm_all) * 0.8)
+                                    X_tr_lstm, y_tr_lstm = X_lstm_all[:split_idx], y_lstm_all[:split_idx]
+                                    X_va_lstm, y_va_lstm = X_lstm_all[split_idx:], y_lstm_all[split_idx:]
+                                    tr_dates_lstm = lstm_dates[:split_idx]
+                            else:
+                                split_idx = int(len(X_lstm_all) * 0.8)
+                                X_tr_lstm, y_tr_lstm = X_lstm_all[:split_idx], y_lstm_all[:split_idx]
+                                X_va_lstm, y_va_lstm = X_lstm_all[split_idx:], y_lstm_all[split_idx:]
+                                tr_dates_lstm = None
 
                         if len(X_tr_lstm) >= 5 and len(X_va_lstm) >= 3:
                             n_lstm_va = len(X_va_lstm)
@@ -2730,18 +2745,30 @@ class OnDevicePredictionModel:
             embargo_gap = max(gap, h)
             tscv_surge = DateAwareTimeSeriesSplit(n_splits=n_splits, gap=embargo_gap) if (use_wf and len(df_train) >= 200) else None
             raw_target_col = f'raw_surge_target_{h}d'
+            is_standardized_target = False
             if raw_target_col not in df_train.columns:
                 if f'target_surge_{h}d' in df_train.columns:
                     raw_target_col = f'target_surge_{h}d'
-                elif f'target_{h}d' in df_train.columns:
-                    raw_target_col = f'target_{h}d'
                 elif 'Close' in df_train.columns and 'symbol' in df_train.columns:
-                    logger.info(f"Computing {raw_target_col} from Close for surge training")
-                    df_train[raw_target_col] = df_train.groupby('symbol')['Close'].transform(
-                        lambda x: x.shift(-h) / x - 1
-                    ).replace([np.inf, -np.inf], np.nan)
-                else:
+                    logger.info(f"Computing {raw_target_col} from Close (Open[t+1] entry if available) for surge training")
+                    if 'Open' in df_train.columns:
+                        def _calc_open_ret(grp: pd.DataFrame) -> pd.Series:
+                            entry_p = grp['Open'].shift(-1).replace(0, np.nan)
+                            return (grp['Close'].shift(-h) / entry_p - 1.0).replace([np.inf, -np.inf], np.nan)
+                        df_train[raw_target_col] = df_train.groupby('symbol', group_keys=False).apply(_calc_open_ret)
+                    else:
+                        df_train[raw_target_col] = df_train.groupby('symbol')['Close'].transform(
+                            lambda x: x.shift(-h) / x - 1
+                        ).replace([np.inf, -np.inf], np.nan)
+                elif 'Close' in df_train.columns:
                     df_train[raw_target_col] = df_train['Close'].pct_change(h).shift(-h).replace([np.inf, -np.inf], np.nan)
+                elif f'target_{h}d' in df_train.columns:
+                    # Explicitly mark standardized fallback so raw return threshold is NEVER applied to Sharpe-scaled values!
+                    raw_target_col = f'target_{h}d'
+                    is_standardized_target = True
+                else:
+                    logger.warning(f"No valid surge target column for {market} {h}d horizon, skipping")
+                    continue
 
             df_h_surge = df_train.dropna(subset=[raw_target_col]).reset_index(drop=True)
             if df_h_surge.empty:
@@ -2749,30 +2776,38 @@ class OnDevicePredictionModel:
                 continue
 
             eff_thresh = horizon_thresholds.get(h, self.surge_threshold)
-            logger.info(f"Training surge model (XGB/LGB/Cat) for {market} {h}d horizon (thresh={eff_thresh*100:.1f}%)...")
+            logger.info(f"Training surge model (XGB/LGB/Cat) for {market} {h}d horizon (thresh={eff_thresh*100:.1f}%, standardized={is_standardized_target})...")
             X = df_h_surge[features]
-            # Surge label uses raw return thresholded (not Sharpe-scaled)
             s_raw = df_h_surge[raw_target_col]
+            target_task_name = "raw_return_surge"
             if set(s_raw.unique()).issubset({0, 1, 0.0, 1.0}) and len(s_raw.unique()) >= 2:
                 target = s_raw.astype(int)
+                target_task_name = "binary_surge_event"
+            elif is_standardized_target:
+                # Use top-decile quantile task name instead of comparing Sharpe-scaled target against raw % threshold
+                q_val = float(s_raw.quantile(0.90))
+                target = (s_raw > q_val).astype(int)
+                target_task_name = "standardized_quantile_top10"
             else:
                 target = (s_raw >= eff_thresh).astype(int)
             pos_count = target.sum()
 
-            # If single-class target, find a 2-class quantile split across candidate target columns
+            # If single-class target, explicitly label quantile fallback task (never silent raw-threshold swap)
             if len(np.unique(target)) < 2:
-                for col in [f'target_{h}d', f'raw_surge_target_{h}d', f'target_surge_{h}d']:
+                for col in [f'raw_surge_target_{h}d', f'target_surge_{h}d', f'target_{h}d']:
                     if col in df_h_surge.columns:
                         s_c = df_h_surge[col]
                         if set(s_c.unique()).issubset({0, 1, 0.0, 1.0}) and len(s_c.unique()) >= 2:
                             target = s_c.astype(int)
                             pos_count = target.sum()
+                            target_task_name = f"binary_fallback_{col}"
                             break
                         q_val = float(s_c.quantile(0.90))
                         cand_target = (s_c > q_val).astype(int)
                         if len(np.unique(cand_target)) >= 2:
                             target = cand_target
                             pos_count = target.sum()
+                            target_task_name = f"quantile_top10_fallback_{col}"
                             break
 
             neg_count = len(target) - pos_count
@@ -2792,8 +2827,14 @@ class OnDevicePredictionModel:
             kw_cat['scale_pos_weight'] = scale_pos_weight
             logger.info(f"Surge {market} {h}d: {pos_count} positive / {neg_count} negative (scale={scale_pos_weight:.1f})")
 
-            # Walk-Forward cross-validation (with embargo gap >= h)
+            # Walk-Forward cross-validation (with embargo gap >= h) collecting strictly OOF predictions!
             fold_auc_xgb, fold_auc_lgb, fold_auc_cat = [], [], []
+            oof_p_xgb_list: List[np.ndarray] = []
+            oof_p_lgb_list: List[np.ndarray] = []
+            oof_p_cat_list: List[np.ndarray] = []
+            oof_y_list: List[np.ndarray] = []
+            oof_dt_list: List[np.ndarray] = []
+            has_date_col = 'date' in df_h_surge.columns
             surge_splits = []
             if tscv_surge is not None:
                 try:
@@ -2815,8 +2856,9 @@ class OnDevicePredictionModel:
                     except Exception:
                         _m_xgb = xgb.XGBClassifier(**kw_no_es)
                         _m_xgb.fit(X_tr, y_tr)
+                    p_va_xgb = _m_xgb.predict_proba(X_va)[:, 1]
                     try:
-                        fold_auc_xgb.append(float(roc_auc_score(y_va, _m_xgb.predict_proba(X_va)[:, 1])))
+                        fold_auc_xgb.append(float(roc_auc_score(y_va, p_va_xgb)))
                     except Exception:
                         fold_auc_xgb.append(0.5)
 
@@ -2829,8 +2871,9 @@ class OnDevicePredictionModel:
                             kw_lgb_cpu = {k: v for k, v in kw_lgb.items() if k != 'device_type'}
                             _m_lgb = lgb.LGBMClassifier(**kw_lgb_cpu)
                         _m_lgb.fit(X_tr, y_tr)
+                    p_va_lgb = _m_lgb.predict_proba(X_va)[:, 1]  # type: ignore[call-overload]
                     try:
-                        fold_auc_lgb.append(float(roc_auc_score(y_va, _m_lgb.predict_proba(X_va)[:, 1])))  # type: ignore[call-overload]
+                        fold_auc_lgb.append(float(roc_auc_score(y_va, p_va_lgb)))
                     except Exception:
                         fold_auc_lgb.append(0.5)
 
@@ -2844,10 +2887,22 @@ class OnDevicePredictionModel:
                         else:
                             _m_cat = cb.CatBoostClassifier(**kw_cat)
                         _m_cat.fit(X_tr, y_tr, verbose=False)
+                    p_va_cat = _m_cat.predict_proba(X_va)[:, 1]
                     try:
-                        fold_auc_cat.append(float(roc_auc_score(y_va, _m_cat.predict_proba(X_va)[:, 1])))
+                        fold_auc_cat.append(float(roc_auc_score(y_va, p_va_cat)))
                     except Exception:
                         fold_auc_cat.append(0.5)
+
+                    # Store strictly out-of-fold probabilities BEFORE final full-data refit (§8.3)
+                    oof_p_xgb_list.append(np.asarray(p_va_xgb, dtype=np.float64))
+                    oof_p_lgb_list.append(np.asarray(p_va_lgb, dtype=np.float64))
+                    oof_p_cat_list.append(np.asarray(p_va_cat, dtype=np.float64))
+                    oof_y_list.append(np.asarray(y_va, dtype=np.int64))
+                    oof_dt_list.append(
+                        pd.to_datetime(df_h_surge['date'].iloc[va_idx]).to_numpy()
+                        if has_date_col
+                        else np.asarray(va_idx, dtype=np.int64)
+                    )
 
                     logger.debug(
                         f"{market} {h}d surge fold {fold_idx+1}/{n_splits}: "
@@ -2911,15 +2966,110 @@ class OnDevicePredictionModel:
             w_lgb_s /= sum_w
             w_cat_s /= sum_w
 
-            # Calibration & threshold on last fold's val set
-            splits_surge_list = list(tscv_surge.split(df_h_surge)) if tscv_surge is not None else []
-            if splits_surge_list:
-                last_tr_idx, last_va_idx = splits_surge_list[-1]
-                X_calib_eval = X.iloc[last_va_idx]
-                y_calib_eval = target.iloc[last_va_idx]
+            # Strictly Out-Of-Fold calibration & threshold selection (unique-date split; never refit in-sample!)
+            has_oof = bool(oof_y_list)
+            calibration_status = "UNAVAILABLE_NO_OOF"
+            brier_oof: Optional[float] = None
+            from sklearn.isotonic import IsotonicRegression
+            from sklearn.linear_model import LogisticRegression
+            from sklearn.metrics import brier_score_loss
+
+            calibration_model = None
+            is_isotonic = False
+            best_th = 0.20
+            best_f1 = -1.0
+            if has_oof:
+                oof_xgb_all = np.concatenate(oof_p_xgb_list)
+                oof_lgb_all = np.concatenate(oof_p_lgb_list)
+                oof_cat_all = np.concatenate(oof_p_cat_list)
+                oof_y_all = np.concatenate(oof_y_list)
+                oof_dt_all = np.concatenate(oof_dt_list)
+                order_oof = np.argsort(oof_dt_all, kind="mergesort")
+                oof_blend_all = (
+                    w_xgb_s * oof_xgb_all[order_oof]
+                    + w_lgb_s * oof_lgb_all[order_oof]
+                    + w_cat_s * oof_cat_all[order_oof]
+                )
+                oof_y_ord = oof_y_all[order_oof]
+                oof_dt_ord = oof_dt_all[order_oof]
+                # Disjoint split strictly by unique date boundary (calibration BEFORE threshold tuning!)
+                u_oof_dates = np.unique(oof_dt_ord)
+                if len(u_oof_dates) >= 4:
+                    split_d = u_oof_dates[len(u_oof_dates) // 2]
+                    cal_mask = oof_dt_ord < split_d
+                    tune_mask = oof_dt_ord >= split_d
+                    if (
+                        cal_mask.sum() >= 20
+                        and tune_mask.sum() >= 20
+                        and len(np.unique(oof_y_ord[cal_mask])) > 1
+                        and len(np.unique(oof_y_ord[tune_mask])) > 1
+                    ):
+                        blend_probs_fit = oof_blend_all[cal_mask]
+                        y_fit_th = oof_y_ord[cal_mask]
+                        blend_probs_tune = oof_blend_all[tune_mask]
+                        y_tune_th = oof_y_ord[tune_mask]
+                        calibration_status = "OOF_DISJOINT_DATE_SPLIT"
+                    else:
+                        blend_probs_fit = np.array([], dtype=np.float64)
+                        y_fit_th = np.array([], dtype=np.int64)
+                        blend_probs_tune = oof_blend_all
+                        y_tune_th = oof_y_ord
+                        calibration_status = "INSUFFICIENT_OOF_POS_FOR_SPLIT"
+                else:
+                    blend_probs_fit = np.array([], dtype=np.float64)
+                    y_fit_th = np.array([], dtype=np.int64)
+                    blend_probs_tune = oof_blend_all
+                    y_tune_th = oof_y_ord
+                    calibration_status = "INSUFFICIENT_OOF_DATES"
+
+                if len(blend_probs_fit) >= 20 and len(np.unique(y_fit_th)) > 1:
+                    pos_cases = int(np.sum(y_fit_th == 1))
+                    prefer_platt = len(blend_probs_fit) < 150 or pos_cases < 20
+                    is_isotonic = not prefer_platt
+                    try:
+                        if not prefer_platt:
+                            calibration_model = IsotonicRegression(out_of_bounds='clip', y_min=0.0, y_max=1.0)
+                            calibration_model.fit(blend_probs_fit, y_fit_th)
+                            logger.info(f"OOF Isotonic calibration fitted for {market} {h}d (N={len(blend_probs_fit)}, pos={pos_cases}).")
+                        else:
+                            calibration_model = LogisticRegression(C=1.0, solver='lbfgs', random_state=42)
+                            calibration_model.fit(blend_probs_fit.reshape(-1, 1), y_fit_th)
+                            is_isotonic = False
+                            logger.info(f"OOF Platt calibration fitted for {market} {h}d (N={len(blend_probs_fit)}, pos={pos_cases}).")
+                    except Exception as first_calib_err:
+                        try:
+                            calibration_model = LogisticRegression(C=1.0, solver='lbfgs', random_state=42)
+                            calibration_model.fit(blend_probs_fit.reshape(-1, 1), y_fit_th)
+                            is_isotonic = False
+                            logger.info(f"OOF Platt calibration fallback fitted for {market} {h}d: {first_calib_err}")
+                        except Exception as calib_err:
+                            logger.warning(f"Calibration fitting failed: {calib_err}. Marking uncalibrated.")
+                            calibration_model = None
+                            calibration_status = "CALIBRATION_FIT_FAILED"
+
+                if calibration_model is not None:
+                    if is_isotonic:
+                        calibrated_probs_tune = calibration_model.predict(blend_probs_tune)
+                    else:
+                        calibrated_probs_tune = calibration_model.predict_proba(blend_probs_tune.reshape(-1, 1))[:, 1]
+                else:
+                    calibrated_probs_tune = blend_probs_tune
+
+                try:
+                    brier_oof = float(brier_score_loss(y_tune_th, np.clip(calibrated_probs_tune, 0.0, 1.0)))
+                except Exception:
+                    brier_oof = None
+
+                if len(y_tune_th) >= 10 and len(np.unique(y_tune_th)) > 1:
+                    for th in [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6]:
+                        pred_binary = (calibrated_probs_tune >= th).astype(int)
+                        score_f1 = f1_score(y_tune_th, pred_binary, zero_division=0)
+                        if score_f1 > best_f1:
+                            best_f1 = score_f1
+                            best_th = th
             else:
-                X_calib_eval = X
-                y_calib_eval = target
+                blend_probs_fit = np.array([], dtype=np.float64)
+                y_fit_th = np.array([], dtype=np.int64)
 
             if market not in self.validation_metrics["surge"]:
                 self.validation_metrics["surge"][market] = {}
@@ -2928,6 +3078,9 @@ class OnDevicePredictionModel:
                 "lgb": {"wf_auc": avg_auc_lgb},
                 "cat": {"wf_auc": avg_auc_cat},
                 "n_folds": n_splits,
+                "task_name": target_task_name,
+                "calibration_status": calibration_status,
+                "oof_brier_score": brier_oof,
             }
 
             if "surge" not in self.ensemble_weights:
@@ -2938,73 +3091,27 @@ class OnDevicePredictionModel:
                 "xgb": w_xgb_s, "lgb": w_lgb_s, "cat": w_cat_s
             }
 
-            # Platt Scaling Calibration & threshold tuning on last fold's val set (Nested Split to prevent double-dipping)
-            n_eval = len(X_calib_eval)
-            half_eval = n_eval // 2
-            if half_eval >= 20 and len(np.unique(y_calib_eval.iloc[:half_eval])) > 1 and len(np.unique(y_calib_eval.iloc[half_eval:])) > 1:
-                X_fit_th, y_fit_th = X_calib_eval.iloc[:half_eval], y_calib_eval.iloc[:half_eval]
-                X_tune_th, y_tune_th = X_calib_eval.iloc[half_eval:], y_calib_eval.iloc[half_eval:]
-            else:
-                X_fit_th, y_fit_th = X_calib_eval, y_calib_eval
-                X_tune_th, y_tune_th = X_calib_eval, y_calib_eval
-
-            probs_xgb_fit = model_xgb.predict_proba(X_fit_th)[:, 1]
-            probs_lgb_fit = model_lgb.predict_proba(X_fit_th)[:, 1]  # type: ignore[call-overload]
-            probs_cat_fit = model_cat.predict_proba(X_fit_th)[:, 1]
-            blend_probs_fit = w_xgb_s * probs_xgb_fit + w_lgb_s * probs_lgb_fit + w_cat_s * probs_cat_fit
-
-            from sklearn.isotonic import IsotonicRegression
-            from sklearn.linear_model import LogisticRegression
-            calibration_model = None
-            # Adaptive calibration selection: Isotonic regression creates step plateaus
-            # on small sample sizes (destroying cross-sectional ranking). Use Platt
-            # (LogisticRegression) when N < 150 or positive cases < 20 for smooth monotonic calibration.
-            pos_cases = int(np.sum(y_fit_th == 1)) if len(y_fit_th) > 0 else 0
-            prefer_platt = len(blend_probs_fit) < 150 or pos_cases < 20
-            is_isotonic = not prefer_platt
-            try:
-                if not prefer_platt:
-                    calibration_model = IsotonicRegression(out_of_bounds='clip', y_min=0.0, y_max=1.0)
-                    calibration_model.fit(blend_probs_fit, y_fit_th)
-                    logger.info(f"Isotonic calibration fitted for {market} {h}d (N={len(blend_probs_fit)}, pos={pos_cases}).")
-                else:
-                    calibration_model = LogisticRegression(C=1.0, solver='lbfgs', random_state=42)
-                    calibration_model.fit(blend_probs_fit.reshape(-1, 1), y_fit_th)
-                    is_isotonic = False
-                    logger.info(f"Smooth Platt calibration fitted for {market} {h}d (N={len(blend_probs_fit)}, pos={pos_cases}).")
-            except Exception as first_calib_err:
-                try:
-                    calibration_model = LogisticRegression(C=1.0, solver='lbfgs', random_state=42)
-                    calibration_model.fit(blend_probs_fit.reshape(-1, 1), y_fit_th)
-                    is_isotonic = False
-                    logger.info(f"Platt calibration fallback fitted for {market} {h}d: {first_calib_err}")
-                except Exception as calib_err:
-                    logger.warning(f"Calibration fitting failed: {calib_err}. Using uncalibrated probs.")
-                    calibration_model = None
-
             if calibration_model is not None:
                 if "calibration" not in self.ensemble_weights:
                     self.ensemble_weights["calibration"] = {}
                 if market not in self.ensemble_weights["calibration"]:
                     self.ensemble_weights["calibration"][market] = {}
                 if is_isotonic:
-                    # Store isotonic piece-wise linear interpolator checkpoints
                     x_th = getattr(calibration_model, 'X_thresholds_', None)
                     y_th = getattr(calibration_model, 'y_thresholds_', None)
                     if x_th is not None and y_th is not None:
                         self.ensemble_weights["calibration"][market][str(h)] = {
                             "type": "isotonic",
                             "x_thresholds": [float(x) for x in x_th],
-                            "y_thresholds": [float(y) for y in y_th]
+                            "y_thresholds": [float(y) for y in y_th],
                         }
                     else:
-                        # Fallback to Platt
                         try:
                             platt = LogisticRegression(C=1.0, solver='lbfgs', random_state=42).fit(blend_probs_fit.reshape(-1, 1), y_fit_th)
                             self.ensemble_weights["calibration"][market][str(h)] = {
                                 "type": "platt",
                                 "coef": float(platt.coef_[0][0]),
-                                "intercept": float(platt.intercept_[0])
+                                "intercept": float(platt.intercept_[0]),
                             }
                         except Exception:
                             pass
@@ -3012,29 +3119,8 @@ class OnDevicePredictionModel:
                     self.ensemble_weights["calibration"][market][str(h)] = {
                         "type": "platt",
                         "coef": float(calibration_model.coef_[0][0]),
-                        "intercept": float(calibration_model.intercept_[0])
+                        "intercept": float(calibration_model.intercept_[0]),
                     }
-
-            probs_xgb_tune = model_xgb.predict_proba(X_tune_th)[:, 1]
-            probs_lgb_tune = model_lgb.predict_proba(X_tune_th)[:, 1]  # type: ignore[call-overload]
-            probs_cat_tune = model_cat.predict_proba(X_tune_th)[:, 1]
-            blend_probs_tune = w_xgb_s * probs_xgb_tune + w_lgb_s * probs_lgb_tune + w_cat_s * probs_cat_tune
-            if calibration_model is not None:
-                if is_isotonic:
-                    calibrated_probs_tune = calibration_model.predict(blend_probs_tune)
-                else:
-                    calibrated_probs_tune = calibration_model.predict_proba(blend_probs_tune.reshape(-1, 1))[:, 1]
-            else:
-                calibrated_probs_tune = blend_probs_tune
-
-            best_th = 0.20
-            best_f1 = -1.0
-            for th in [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6]:
-                pred_binary = (calibrated_probs_tune >= th).astype(int)
-                score_f1 = f1_score(y_tune_th, pred_binary, zero_division=0)
-                if score_f1 > best_f1:
-                    best_f1 = score_f1
-                    best_th = th
 
             if market not in self.optimal_thresholds:
                 self.optimal_thresholds[market] = {}

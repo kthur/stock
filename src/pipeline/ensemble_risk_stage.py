@@ -677,16 +677,25 @@ def run_ensemble_and_risk_stage(state: Dict[str, Any]) -> Dict[str, Any]:
             reversal_cols = [c for c in ['short_term_reversal', 'oversold_bounce', 'stat_arb'] if c in ensemble_df.columns]
             if reversal_cols:
                 reversal_mask = (ensemble_df[reversal_cols] > 0.65).any(axis=1)
-                ensemble_df.loc[~reversal_mask, 'ensemble_expected_return'] *= scale_factor
-                ensemble_df.loc[reversal_mask, 'ensemble_expected_return'] *= max(scale_factor, 0.50)
+                row_scale = np.where(reversal_mask, max(scale_factor, 0.50), scale_factor)
+                ensemble_df['ensemble_expected_return'] = ensemble_df['ensemble_expected_return'] * row_scale
+                if 'risk_scale' in ensemble_df.columns:
+                    ensemble_df['risk_scale'] = ensemble_df['risk_scale'] * row_scale
+                else:
+                    ensemble_df['risk_scale'] = row_scale
                 if crisis_lvl == CrisisLevel.SEVERE:
                     ensemble_df.loc[~reversal_mask, 'ensemble_score'] *= 0.10
             else:
                 ensemble_df['ensemble_expected_return'] *= scale_factor
+                ensemble_df['risk_scale'] = (ensemble_df['risk_scale'] * scale_factor) if 'risk_scale' in ensemble_df.columns else scale_factor
                 if crisis_lvl == CrisisLevel.SEVERE:
-                    ensemble_df['ensemble_score'] *= 0.10
+                    ensemble_df.loc[:, 'ensemble_score'] *= 0.10
+            # Keep all canonical return aliases strictly synchronized (§8.4)
+            ensemble_df['net_expected_return'] = ensemble_df['ensemble_expected_return']
             if 'expected_excess_return_bps' in ensemble_df.columns:
                 ensemble_df['expected_excess_return_bps'] = ensemble_df['ensemble_expected_return'] * 100.0
+            if 'net_expected_bps' in ensemble_df.columns:
+                ensemble_df['net_expected_bps'] = ensemble_df['ensemble_expected_return'] * 100.0
 
         # Intraday Microstructure Risk Evaluation
         if 'infer_data_dict' in locals() and infer_data_dict:
@@ -694,17 +703,27 @@ def run_ensemble_and_risk_stage(state: Dict[str, Any]) -> Dict[str, Any]:
             triggered_symbols = [sym for sym, res in intraday_results.items() if res.triggered]
             if triggered_symbols:
                 logger.warning(f"[INTRADAY RISK] Intraday stop-loss triggered for {len(triggered_symbols)} symbols: {triggered_symbols}")
-                ensemble_df.loc[ensemble_df['symbol'].isin(triggered_symbols), 'ensemble_expected_return'] = -0.99
-                ensemble_df.loc[ensemble_df['symbol'].isin(triggered_symbols), 'ensemble_score'] = 0.0
+                trig_mask = ensemble_df['symbol'].isin(triggered_symbols)
+                ensemble_df.loc[trig_mask, 'ensemble_expected_return'] = -0.99
+                ensemble_df.loc[trig_mask, 'net_expected_return'] = -0.99
+                ensemble_df.loc[trig_mask, 'ensemble_score'] = 0.0
                 if 'expected_excess_return_bps' in ensemble_df.columns:
-                    ensemble_df.loc[ensemble_df['symbol'].isin(triggered_symbols), 'expected_excess_return_bps'] = -99.0
+                    ensemble_df.loc[trig_mask, 'expected_excess_return_bps'] = -99.0
+                if 'net_expected_bps' in ensemble_df.columns:
+                    ensemble_df.loc[trig_mask, 'net_expected_bps'] = -99.0
+                if 'risk_scale' in ensemble_df.columns:
+                    ensemble_df.loc[trig_mask, 'risk_scale'] = 0.0
     except Exception as _rm_e:
         logger.warning(f"RiskManager evaluation failed: {_rm_e}. Applying conservative VIX crisis fallback (scaling expected returns by 0.50).")
         if 'ensemble_df' in locals() and ensemble_df is not None and not ensemble_df.empty:
             if 'ensemble_expected_return' in ensemble_df.columns:
                 ensemble_df['ensemble_expected_return'] = ensemble_df['ensemble_expected_return'] * 0.50
+                ensemble_df['net_expected_return'] = ensemble_df['ensemble_expected_return']
+                ensemble_df['risk_scale'] = (ensemble_df['risk_scale'] * 0.50) if 'risk_scale' in ensemble_df.columns else 0.50
                 if 'expected_excess_return_bps' in ensemble_df.columns:
                     ensemble_df['expected_excess_return_bps'] = ensemble_df['ensemble_expected_return'] * 100.0
+                if 'net_expected_bps' in ensemble_df.columns:
+                    ensemble_df['net_expected_bps'] = ensemble_df['ensemble_expected_return'] * 100.0
 
     # Milestone 3: CPCV & Historical Stress Testing Engine
     m3_report_str = ""

@@ -6976,7 +6976,14 @@ class EnsembleScoringEngine(_EnsemblePhaseCompatMixin, _EnsembleSynergyMixin):
             raw_exp_ret - friction_cost_pct,
         )
         merged['ensemble_expected_return'] = np.clip(net_exp_ret_raw, min_exp_ret, 50.0)
+        merged['net_expected_return'] = merged['ensemble_expected_return']
         merged['expected_excess_return_bps'] = merged['ensemble_expected_return'] * 100.0
+        # Canonical V3 §8.4 return/cost contract columns (explicit bps, single source of truth)
+        merged['horizon_days'] = np.asarray(horizon_days_eff, dtype=np.float64)
+        merged['gross_expected_bps'] = np.where(np.abs(abs_centered) < 1e-12, 0.0, raw_exp_ret * 100.0)
+        merged['incremental_cost_bps'] = np.where(np.abs(abs_centered) < 1e-12, 0.0, friction_cost_pct * 100.0)
+        merged['net_expected_bps'] = merged['ensemble_expected_return'] * 100.0
+        merged['risk_scale'] = 1.0
 
         # Feature F494 (Phase 104): Realistic Annualized Return Calibration & Ensemble Bridge
         if str(eff_us_reg) == str(eff_kr_reg):

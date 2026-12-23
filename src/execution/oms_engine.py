@@ -577,6 +577,12 @@ class ExecutionOMSEngine:
                         cursor.execute("ALTER TABLE execution_logs ADD COLUMN fee REAL DEFAULT 0.0")
                     if el_cols and "tax" not in el_cols:
                         cursor.execute("ALTER TABLE execution_logs ADD COLUMN tax REAL DEFAULT 0.0")
+                    if el_cols and "fx_rate" not in el_cols:
+                        cursor.execute("ALTER TABLE execution_logs ADD COLUMN fx_rate REAL DEFAULT 1.0")
+                    if el_cols and "currency" not in el_cols:
+                        cursor.execute("ALTER TABLE execution_logs ADD COLUMN currency TEXT DEFAULT 'KRW'")
+                    if el_cols and "multiplier" not in el_cols:
+                        cursor.execute("ALTER TABLE execution_logs ADD COLUMN multiplier REAL DEFAULT 1.0")
                     cursor.execute("""
                         CREATE UNIQUE INDEX IF NOT EXISTS idx_execution_logs_unique_fill
                         ON execution_logs(account_id, broker, fill_id)
@@ -1469,25 +1475,53 @@ class ExecutionOMSEngine:
                 except Exception as _ge:
                     logger.debug(f"[OMS GATE 7] Gap filter exception for {sym}: {_ge}")
 
-                # Calculate currency translation
-                # Determine currency (auto-detect USD for US markets)
-                curr_iso = pred.get("currency") if isinstance(pred, dict) else None
+                # Calculate currency translation (never substitute USD/KRW for non-USD third currencies!)
+                curr_iso = str(pred.get("currency")).upper().strip() if (isinstance(pred, dict) and pred.get("currency")) else ""
                 if not curr_iso:
                     curr_iso = "KRW" if is_krx else "USD"
+                skip_reasons_out = kwargs.get("skip_reasons_out")
+                require_explicit_non_usd_fx = bool(kwargs.get("require_explicit_non_usd_fx", True))
 
                 fx_rate_item = 1.0
                 effective_target_amount = target_amount
                 if curr_iso != "KRW" and curr_iso != "UNK":
-                    try:
-                        fx_val = pred.get("fx_rate") if isinstance(pred, dict) else None
-                        if fx_val is not None and float(fx_val) > 0.01:
-                            fx_rate_item = float(fx_val)
-                        elif fx_rate > 0.01:
-                            fx_rate_item = fx_rate
+                    fx_val = pred.get("fx_rate") if isinstance(pred, dict) else None
+                    fx_valid = False
+                    if fx_val is not None:
+                        try:
+                            fx_f = float(fx_val)
+                            if math.isfinite(fx_f) and fx_f > 0.01:
+                                fx_rate_item = fx_f
+                                fx_valid = True
+                        except (TypeError, ValueError):
+                            fx_valid = False
+                    if not fx_valid:
+                        if curr_iso == "USD" or not require_explicit_non_usd_fx:
+                            fx_rate_item = fx_rate if (math.isfinite(fx_rate) and fx_rate > 0.01) else 1350.0
                         else:
-                            fx_rate_item = 1350.0
-                    except Exception:
-                        fx_rate_item = fx_rate if fx_rate > 0.01 else 1350.0
+                            reason_msg = f"MISSING_FX_RATE({curr_iso}->KRW)"
+                            logger.warning(f"[OMS FX GATE] Blocking {sym}: {reason_msg} (never substituting USD/KRW)")
+                            try:
+                                cursor.execute(
+                                    "INSERT INTO oms_gate_audit_logs (created_at, order_id, symbol, action, status, failed_gates, reason, details) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                                    (now_str, "", sym, action, "SKIPPED_FX", json.dumps(["MISSING_FX_RATE"]), reason_msg, json.dumps({"currency": curr_iso, "target_weight": weight})),
+                                )
+                            except Exception:
+                                pass
+                            if isinstance(skip_reasons_out, list):
+                                skip_reasons_out.append({
+                                    "symbol": sym,
+                                    "stage": "FX_TRANSLATION",
+                                    "reason": reason_msg,
+                                    "currency": curr_iso,
+                                    "target_weight": float(weight),
+                                    "target_amount_krw": float(target_amount),
+                                    "target_price": float(target_price),
+                                    "fx_rate": None,
+                                    "raw_target_qty": None,
+                                    "lot_size": None,
+                                })
+                            continue
 
                     if np.isfinite(fx_rate_item) and fx_rate_item > 0.01:
                         rate_to_krw = fx_rate_item
@@ -1550,7 +1584,21 @@ class ExecutionOMSEngine:
 
                 # Leland Buffer Hold / Zero-Delta Rebalance Gating
                 if current_holdings is not None and delta_shares == 0:
-                    logger.info(f"[OMS DELTA REBALANCE] {sym}: Target shares ({target_shares}) == current shares ({curr_shares}) -> ΔQ=0, skipping order (HOLD)")
+                    skip_tag = "BELOW_LOT_SIZE" if (curr_shares == 0 and raw_target_qty == 0 and target_amount > 0) else "ZERO_DELTA_HOLD"
+                    if isinstance(skip_reasons_out, list):
+                        skip_reasons_out.append({
+                            "symbol": sym,
+                            "stage": "LOT_FLOOR_DELTA",
+                            "reason": f"{skip_tag}(raw_qty={effective_target_amount / max(target_price, 1e-9):.4f},lot={lot_size},curr={curr_shares})",
+                            "currency": curr_iso,
+                            "target_weight": float(weight),
+                            "target_amount_krw": float(target_amount),
+                            "target_price": float(target_price),
+                            "fx_rate": float(fx_rate_item),
+                            "raw_target_qty": float(effective_target_amount / max(target_price, 1e-9)) if target_price > 0 else 0.0,
+                            "lot_size": int(lot_size),
+                        })
+                    logger.info(f"[OMS DELTA REBALANCE] {sym}: Target shares ({target_shares}) == current shares ({curr_shares}) -> ΔQ=0, skipping order ({skip_tag})")
                     continue
 
                 # Determine Action and Trade Quantity from ΔQ
@@ -1578,6 +1626,19 @@ class ExecutionOMSEngine:
                     if effective_target_amount >= 0.50 * min_order_cost and min_order_cost <= (float(tot_cap) * 0.25):
                         quantity = int(min_order_qty)
                     else:
+                        if isinstance(skip_reasons_out, list):
+                            skip_reasons_out.append({
+                                "symbol": sym,
+                                "stage": "MIN_LOT_ROUND_DOWN",
+                                "reason": f"MIN_LOT_EXCEEDS_TARGET(amt={effective_target_amount:.2f},lot_cost={min_order_cost:.2f})",
+                                "currency": curr_iso,
+                                "target_weight": float(weight),
+                                "target_amount_krw": float(target_amount),
+                                "target_price": float(target_price),
+                                "fx_rate": float(fx_rate_item),
+                                "raw_target_qty": float(effective_target_amount / max(target_price, 1e-9)) if target_price > 0 else 0.0,
+                                "lot_size": int(lot_size),
+                            })
                         logger.info(f"[OMS MIN LOT] {sym} target amount {effective_target_amount:,.0f} < 1 lot ({min_order_cost:,.0f}), skipping order.")
                         if status != "HEDGE_FLAG":
                             continue
@@ -2237,21 +2298,62 @@ class ExecutionOMSEngine:
             # P0-2 Final Pre-Save 12-Gate Batch Validation (every tranche slice + sequential cash reservation)
             if bool(enforce_12_safety_gates) and order_plans:
                 explicit_cash = available_cash is not None
+                reserve_already_deducted = bool(kwargs.get("reserve_already_deducted", explicit_cash))
                 running_avail_cash = float(available_cash) if explicit_cash else float(base_portfolio_cap)
-                min_res_ratio = 0.0 if explicit_cash else float((policy_config or {}).get("min_reserve_ratio", 0.0))
+                min_res_ratio = 0.0 if reserve_already_deducted else float((policy_config or {}).get("min_reserve_ratio", 0.0))
+                ext_sector_map = kwargs.get("sector_map") if isinstance(kwargs.get("sector_map"), dict) else {}
                 sector_totals: Dict[str, float] = {}
+                # Include existing holdings and open pending BUY orders (never assume pending sells free sector room)
+                batch_syms = {str(_op.get("symbol") or "") for _op in order_plans}
+                if isinstance(current_holdings, dict):
+                    for _hs, _hv in current_holdings.items():
+                        if str(_hs) in batch_syms:
+                            continue
+                        _hw = float(_hv.get("weight", 0.0)) if isinstance(_hv, dict) else float(_hv or 0.0)
+                        _hsec = str((_hv.get("sector") if isinstance(_hv, dict) else None) or ext_sector_map.get(str(_hs)) or "")
+                        if _hw > 0.0 and _hsec:
+                            sector_totals[_hsec] = sector_totals.get(_hsec, 0.0) + _hw
+                try:
+                    _pending_buys = cursor.execute(
+                        "SELECT symbol, target_weight, market FROM order_plans WHERE account_id = ? AND status IN ('PENDING', 'PARTIALLY_FILLED') AND UPPER(action) LIKE 'BUY%'",
+                        (eff_account_id,),
+                    ).fetchall()
+                    for _ps, _pw, _pm in _pending_buys:
+                        if str(_ps) in batch_syms:
+                            continue
+                        _psec = str(ext_sector_map.get(str(_ps)) or "")
+                        if float(_pw or 0.0) > 0.0 and _psec:
+                            sector_totals[_psec] = sector_totals.get(_psec, 0.0) + float(_pw)
+                except Exception:
+                    pass
                 for _op in order_plans:
-                    if self._normalize_side(_op.get("action")) == "BUY":
+                    if self._normalize_side(_op.get("action")) == "BUY" and str(_op.get("action", "")).upper() not in ("BUY_HEDGE", "CASH_OVERLAY"):
                         _sec_k = str(_op.get("sector") or "")
                         if _sec_k:
                             sector_totals[_sec_k] = sector_totals.get(_sec_k, 0.0) + float(_op.get("target_weight", 0.0) or 0.0)
                 _rejected_ids: set = set()
+                _skip_reasons_batch = kwargs.get("skip_reasons_out")
                 for _op in order_plans:
                     _oid = str(_op.get("order_id", ""))
                     _sym = str(_op.get("symbol", ""))
                     _act = str(_op.get("action", "BUY")).upper()
                     _side = self._normalize_side(_act)
                     if _act in ("BUY_HEDGE", "CASH_OVERLAY") or _op.get("status") == "HEDGE_ACTIVE":
+                        # Still enforce price validity, positive qty, and cash reservation for hedge/cash overlays
+                        _h_px = float(_op.get("target_price", 0.0) or 0.0)
+                        _h_q = int(_op.get("quantity", 0) or 0)
+                        _h_ccy = str(_op.get("currency") or "KRW").upper()
+                        _h_fx = 1.0 if _h_ccy in ("KRW", "UNK") else float(_op.get("fx_rate") or fx_rate)
+                        _h_val = _h_px * _h_q * _h_fx
+                        if _h_px <= 0.0 or _h_q <= 0 or (explicit_cash and _act == "BUY_HEDGE" and _h_val > running_avail_cash + 1e-6):
+                            _rejected_ids.add(_oid)
+                            cursor.execute("DELETE FROM order_plans WHERE order_id = ?", (_oid,))
+                            cursor.execute(
+                                "INSERT INTO oms_gate_audit_logs (created_at, order_id, symbol, action, status, failed_gates, reason, details) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                                (now_str, _oid, _sym, _act, "REJECTED_GATE", json.dumps(["HEDGE_BASIC_CHECK"]), f"Invalid hedge price/qty/cash (px={_h_px}, q={_h_q}, val={_h_val:.0f}, avail={running_avail_cash:.0f})", json.dumps({})),
+                            )
+                        elif _act == "BUY_HEDGE":
+                            running_avail_cash = max(0.0, running_avail_cash - _h_val)
                         continue
                     _pol = OMSSafetyGatekeeper.resolve_asset_policy(
                         asset_class=str(_op.get("asset_class") or ""),
@@ -2354,6 +2456,19 @@ class ExecutionOMSEngine:
                         _fail_reasons.append(f"GATE7_BATCH_CASH_EXCEEDED(req={_op_order_val_krw:,.0f}>avail={running_avail_cash:,.0f})")
                     if _op_failed:
                         _rejected_ids.add(_oid)
+                        if isinstance(_skip_reasons_batch, list):
+                            _skip_reasons_batch.append({
+                                "symbol": _sym,
+                                "stage": "GATE_12_BATCH",
+                                "reason": "; ".join(sorted(set(_fail_reasons))),
+                                "currency": _ccy,
+                                "target_weight": float(_op.get("target_weight", 0.0) or 0.0),
+                                "target_amount_krw": float(_op_order_val_krw),
+                                "target_price": float(_op.get("target_price", 0.0) or 0.0),
+                                "fx_rate": float(_fx_op),
+                                "raw_target_qty": float(_parent_q),
+                                "lot_size": int(_op.get("lot_size", 1) or 1),
+                            })
                         try:
                             cursor.execute("DELETE FROM order_plans WHERE order_id = ?", (_oid,))
                             cursor.execute(
@@ -2521,6 +2636,9 @@ class ExecutionOMSEngine:
         executed_at: Optional[str] = None,
         fee: float = 0.0,
         tax: float = 0.0,
+        fx_rate: Optional[float] = None,
+        currency: Optional[str] = None,
+        multiplier: float = 1.0,
         strict_order_check: bool = True,
     ) -> Dict[str, Any]:
         """
@@ -2623,13 +2741,16 @@ class ExecutionOMSEngine:
                     raw_slip = side_sign * ((pe - pt) / pt) * 10000.0
                     slippage_bps = raw_slip if math.isfinite(raw_slip) else 0.0
 
+                eff_fx_fill = float(fx_rate) if (fx_rate is not None and math.isfinite(float(fx_rate)) and float(fx_rate) > 0.0) else 1.0
+                eff_ccy_fill = str(currency or "KRW").upper().strip()
+                eff_mult_fill = float(multiplier) if (math.isfinite(float(multiplier)) and float(multiplier) > 0.0) else 1.0
                 cursor.execute(
                     """
                     INSERT INTO execution_logs
-                    (order_id, symbol, target_price, executed_price, slippage_bps, executed_volume, executed_at, account_id, broker, fill_id, side, fee, tax)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (order_id, symbol, target_price, executed_price, slippage_bps, executed_volume, executed_at, account_id, broker, fill_id, side, fee, tax, fx_rate, currency, multiplier)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
-                    (order_id, str(symbol), pt, pe, round(slippage_bps, 2), q_vol, now_str, acct, brk, str(fill_id) if fill_id is not None else None, norm_ord_side, fee_f, tax_f),
+                    (order_id, str(symbol), pt, pe, round(slippage_bps, 2), q_vol, now_str, acct, brk, str(fill_id) if fill_id is not None else None, norm_ord_side, fee_f, tax_f, eff_fx_fill, eff_ccy_fill, eff_mult_fill),
                 )
 
                 total_executed = total_executed_before + q_vol
@@ -2672,6 +2793,9 @@ class ExecutionOMSEngine:
             "status": new_status,
             "fee": fee_f,
             "tax": tax_f,
+            "fx_rate": eff_fx_fill,
+            "currency": eff_ccy_fill,
+            "multiplier": eff_mult_fill,
             "executed_at": now_str,
             "duplicate": False,
         }
