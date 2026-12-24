@@ -52,6 +52,7 @@
 | [PORTFOLIO_RETURN_IMPROVEMENT_V10_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V10_RESULTS.md) | V10 실행·검증 결과: P0-1~P0-3(재시도 11/11·UTC 16/16·현금 원장 10/10·FX 3/3·세션 16/16 PASS), 완결 전환 창 18/16, `defer_cap` 4조건 양수(`+24.31/+42.79/+71.64/+75.27bp`, `SHADOW_ONLY` 유지) |
 | [PORTFOLIO_RETURN_IMPROVEMENT_V11.md](./PORTFOLIO_RETURN_IMPROVEMENT_V11.md) | V10 재검증과 V11 계획. 감액·체결 경합과 계좌 평가, 위험 상한의 전환 18개년·신뢰구간·반올림 대안, 시장별 전략 실험 |
 | [PORTFOLIO_RETURN_IMPROVEMENT_V11_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V11_RESULTS.md) | V11 실행·검증 결과: P0(주문 16·평가 12·FX 3·세션 20·경계 4 PASS), `largest_remainder_1bp` 상한 초과 `0/267`, 전환 18개년 무상한 대비 `0/18`(`REJECTED_DO_NOT_PROMOTE`), `SHADOW_ONLY` 유지 |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V12_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V12_RESULTS.md) | V12 후속 우선순위 실행 결과: 실시간 `usdkrw_received_at` 연동, 로컬 감사(ETF8/FX5/상폐11 `0`, `008400` 격리), 78칸 CI 완성(`112/112`, 오차 `0.0049bp`), 규모 `162+54`행(`0/3,403` 초과, `SHADOW_ONLY` 유지) |
 
 ---
 

@@ -1117,6 +1117,8 @@ def fetch_indicator_history(start_date: str, price_db: Optional[StockPriceDB] = 
 
         cached_df = None
         df = None
+        live_fetched_index = None
+        live_received_at_utc: Optional[str] = None
         if price_db is not None:
             stale = True if freshness_days >= 0 else False
             if freshness_days >= 0:
@@ -1140,6 +1142,8 @@ def fetch_indicator_history(start_date: str, price_db: Optional[StockPriceDB] = 
                         new_df = _rp_ref('_download_indicator_network', _download_indicator_network)(ticker, latest_date_str)
                         if new_df is not None and not new_df.empty:
                             new_df.columns = [str(c).capitalize() if str(c).lower() in ['open', 'high', 'low', 'close', 'volume'] else str(c) for c in new_df.columns]
+                            live_received_at_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+                            live_fetched_index = pd.Index(new_df.index)
                             price_db.update_prices(ticker, new_df)
                             df = pd.concat([cached_df, new_df])
                             df = df[~df.index.duplicated(keep='last')].sort_index()
@@ -1154,6 +1158,8 @@ def fetch_indicator_history(start_date: str, price_db: Optional[StockPriceDB] = 
                 df = _rp_ref('_download_indicator_network', _download_indicator_network)(ticker, start_date)
                 if df is not None and not df.empty:
                     df.columns = [str(c).capitalize() if str(c).lower() in ['open', 'high', 'low', 'close', 'volume'] else str(c) for c in df.columns]
+                    live_received_at_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+                    live_fetched_index = pd.Index(df.index)
                     if price_db is not None:
                         try:
                             price_db.update_prices(ticker, df)
@@ -1171,6 +1177,11 @@ def fetch_indicator_history(start_date: str, price_db: Optional[StockPriceDB] = 
             if col_name == 'vix_change':
                 return (col_name, df['Close'].pct_change().fillna(0.0) * 100, 'vix_raw', df['Close'].ffill())
             elif col_name == 'usdkrw_change':
+                # Record real UTC receipt timestamp ONLY on actual live network fetches (never backfill cached rows!).
+                if live_received_at_utc is not None and live_fetched_index is not None:
+                    rec_ser = pd.Series(pd.NA, index=df.index, dtype="object")
+                    rec_ser.loc[rec_ser.index.isin(live_fetched_index)] = live_received_at_utc
+                    return (col_name, df['Close'].pct_change().fillna(0.0) * 100, 'usdkrw_raw', df['Close'].ffill(), 'usdkrw_received_at', rec_ser)
                 return (col_name, df['Close'].pct_change().fillna(0.0) * 100, 'usdkrw_raw', df['Close'].ffill())
             elif col_name == 'wti_change':
                 return (col_name, df['Close'].pct_change().fillna(0.0) * 100, 'wti_raw', df['Close'].ffill())
@@ -1219,7 +1230,11 @@ def fetch_indicator_history(start_date: str, price_db: Optional[StockPriceDB] = 
         for f in as_completed(futures):
             try:
                 res = f.result()
-                if len(res) == 4:
+                if len(res) == 6:
+                    combined[res[0]] = res[1]
+                    combined[res[2]] = res[3]
+                    combined[res[4]] = res[5]
+                elif len(res) == 4:
                     combined[res[0]] = res[1]
                     combined[res[2]] = res[3]
                 else:
