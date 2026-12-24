@@ -39,6 +39,7 @@ from scripts.research_return_improvement import v6_strategy_review as v6  # noqa
 from scripts.research_return_improvement.config import ExperimentConfig  # noqa: E402
 from scripts.research_return_improvement.market_adaptation import (  # noqa: E402
     mark_breadth_stability,
+    run_local_state_machine,
 )
 from scripts.research_return_improvement.week6_replay import (  # noqa: E402
     IndependentPaperBroker,
@@ -280,6 +281,7 @@ def run_order_eligibility_and_sqlite_proof(out_dir: Path) -> Dict[str, Any]:
                 _trade_db_path=str(fake_db),
                 crisis_lvl=None,
                 indicator_infer=pd.DataFrame(),
+                strict_order_fx=False,
             )
         blocked = captured.get("non_tradable", set())
         trailing = captured.get("trailing_syms", set())
@@ -999,72 +1001,23 @@ def guarded_annual_scales(
     confirm_bars: int = 2,
     skip_unstable: bool = True,
     reset_on_unknown: bool = True,
+    strict: bool = False,
 ) -> Dict[Tuple[str, str], Dict[str, float]]:
-    """Apply V7 §4.4 guards (leave-one-out stability, 2-session confirmation, UNKNOWN release) to annual rules."""
+    """Apply V7 §4.4 / V9 §5.1 guards via shared session-deduped `run_local_state_machine`."""
     chosen = annual_df[annual_df["discount"].eq(True) & annual_df["strategy"].eq(strategy_key)]
     if chosen.empty:
         return {}
     discount_keys = {(int(r.year), str(r.market), str(r.local_trend)) for r in chosen.itertuples(index=False)}
-    src = mark_breadth_stability(breadth_stab) if (skip_unstable and "unstable" not in breadth_stab.columns) else breadth_stab
-    ordered = src.sort_values(["market", "date"], kind="mergesort")
-    need = max(1, int(confirm_bars))
-    state_by_market: Dict[str, Tuple[bool, int]] = {}
-    last_session: Dict[str, pd.Timestamp] = {}
-    last_year: Dict[str, int] = {}
-    result: Dict[Tuple[str, str], Dict[str, float]] = {}
-    for r in ordered.itertuples(index=False):
-        mkt = str(r.market)
-        trend = str(r.local_trend)
-        is_unknown = trend not in {"BULL", "BEAR", "SIDEWAYS"} or pd.isna(r.n_symbols) or int(r.n_symbols) < 5
-        if is_unknown:
-            if reset_on_unknown:
-                state_by_market[mkt] = (False, 0)
-            continue
-        dt = pd.Timestamp(r.date)
-        prev = pd.Timestamp(r.local_asof) if pd.notna(r.local_asof) else pd.NaT
-        # V8 §6.1: missing / same-day / future / backwards local_asof MUST reset confirmation state (never skip while keeping streak!)
-        if pd.isna(prev) or prev >= dt:
-            state_by_market[mkt] = (False, 0)
-            continue
-        if dt.year < 2006:
-            continue
-        if dt - prev > pd.Timedelta(days=7):
-            if reset_on_unknown:
-                state_by_market[mkt] = (False, 0)
-            continue
-        last = last_session.get(mkt)
-        if last is not None and prev < last:
-            state_by_market[mkt] = (False, 0)
-            continue
-        if last_year.get(mkt) is not None and int(dt.year) != last_year[mkt]:
-            # New calendar year rule version: reset streak before applying new year's table.
-            state_by_market[mkt] = (False, 0)
-        last_year[mkt] = int(dt.year)
-        active, streak = state_by_market.get(mkt, (False, 0))
-        if skip_unstable and bool(getattr(r, "unstable", False)) and not active:
-            state_by_market[mkt] = (False, 0)
-            continue
-        want = (int(dt.year), mkt, trend) in discount_keys
-        if prev == last:
-            # Valid repeated local session (e.g. local holiday): hold active state, never advance streak.
-            if active:
-                result[(dt.strftime("%Y-%m-%d"), mkt)] = {strategy_key: float(factor)}
-            continue
-        if last is not None and prev - last > pd.Timedelta(days=7) and reset_on_unknown:
-            active, streak = False, 0
-        last_session[mkt] = prev
-        if need == 1:
-            active, streak = want, 0
-        elif want != active:
-            streak += 1
-            if streak >= need:
-                active, streak = want, 0
-        else:
-            streak = 0
-        state_by_market[mkt] = (active, streak)
-        if active:
-            result[(dt.strftime("%Y-%m-%d"), mkt)] = {strategy_key: float(factor)}
-    return result
+    return run_local_state_machine(
+        breadth_stab,
+        strategy_key,
+        lambda yr, mkt, trend: (yr, mkt, trend) in discount_keys,
+        factor=factor,
+        confirm_bars=confirm_bars,
+        skip_unstable=skip_unstable,
+        reset_on_unknown=reset_on_unknown,
+        strict=strict,
+    )
 
 
 def run_isolated_strategy_effects(

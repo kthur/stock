@@ -59,6 +59,12 @@ def _norm_pair(pair: Any) -> str:
     return str(pair or "").upper().replace("/", "").replace("-", "").replace("_", "").replace("=X", "").strip()
 
 
+ALLOWED_ISO_CURRENCIES = frozenset({
+    "KRW", "USD", "JPY", "EUR", "GBP", "HKD", "CNY", "TWD",
+    "SGD", "CAD", "BRL", "AUD", "CHF", "VND",
+})
+
+
 def validate_order_fx_record(
     *,
     currency: str,
@@ -68,14 +74,18 @@ def validate_order_fx_record(
     max_age_days: float = 7.0,
     require_timestamps: bool = True,
     allowed_sources: Optional[set[str]] = None,
+    reject_caller_direct: bool = False,
+    strict_decision_tz: bool = False,
+    reference_rate: Optional[float] = None,
+    max_deviation_ratio: float = 0.20,
 ) -> Dict[str, Any]:
-    """Single ordered validation for order-eligible FX quotes (V8 §3.2 #3).
+    """Single ordered validation for order-eligible FX quotes (V8 §3.2 #3, V9 §2.2).
 
     Order:
-      1) Currency / base currency identity (only same-currency returns 1.0)
-      2) Meta presence, non-fallback flag, non-fallback source
+      1) Currency / base currency identity & ISO allowlist (only same-currency returns 1.0)
+      2) Meta presence, non-empty source, non-fallback flag/source, optional source whitelist
       3) Currency pair and direction match (rejects inverted or cross-currency mismatch)
-      4) Positive finite rate and quote unit normalization (supports JPY 100-unit quotes)
+      4) Positive finite rate, quote unit normalization (supports JPY 100-unit quotes), sanity deviation check
       5) Strict UTC timestamp ordering: observed_at <= received_at <= decision_at & age <= max_age_days
     """
     ccy = str(currency or "").upper().strip()
@@ -99,6 +109,8 @@ def validate_order_fx_record(
 
     if not ccy or ccy == "UNK":
         return _fail("UNKNOWN_CURRENCY")
+    if ccy not in ALLOWED_ISO_CURRENCIES or base not in ALLOWED_ISO_CURRENCIES:
+        return _fail(f"UNSUPPORTED_CURRENCY({ccy}->{base})")
     if ccy == base:
         return {
             "ok": True,
@@ -123,6 +135,8 @@ def validate_order_fx_record(
         return _fail(f"FALLBACK_FX_RATE_REJECTED({ccy}->{base})", source=source, is_fb=True)
     if is_fb is None:
         return _fail(f"AMBIGUOUS_FX_FALLBACK_FLAG({ccy}->{base})", source=source, is_fb=True)
+    if reject_caller_direct and (not source or src_u == "CALLER_DIRECT"):
+        return _fail(f"MISSING_OR_DIRECT_FX_SOURCE({ccy}->{base})", source=source)
     if allowed_sources is not None and source not in allowed_sources:
         return _fail(f"DISALLOWED_FX_SOURCE({ccy}->{base})", source=source)
 
@@ -155,12 +169,18 @@ def validate_order_fx_record(
     eff_rate = rate_f / q_unit
     if not math.isfinite(eff_rate) or eff_rate <= 0.01:
         return _fail(f"INVALID_FX_RATE({ccy}->{base})", pair=norm_pair or expected_pair, source=source)
+    if reference_rate is not None and math.isfinite(reference_rate) and reference_rate > 0.01:
+        if abs(eff_rate / float(reference_rate) - 1.0) > float(max_deviation_ratio):
+            return _fail(f"FX_SANITY_DEVIATION({ccy}->{base}:{eff_rate:.4f}!={reference_rate:.4f})", pair=norm_pair or expected_pair, source=source)
 
     obs_raw = meta.get("observed_at")
     rec_raw = meta.get("received_at")
     obs_dt = parse_utc_datetime(obs_raw, allow_naive_utc=False) if obs_raw not in (None, "") else None
     rec_dt = parse_utc_datetime(rec_raw, allow_naive_utc=False) if rec_raw not in (None, "") else None
-    dec_dt = parse_utc_datetime(decision_at, allow_naive_utc=True)
+    dec_dt = parse_utc_datetime(decision_at, allow_naive_utc=(not strict_decision_tz))
+
+    if strict_decision_tz and dec_dt is None:
+        return _fail(f"DECISION_TZ_UNKNOWN({ccy}->{base})", pair=norm_pair or expected_pair, source=source)
 
     if require_timestamps:
         if obs_raw in (None, ""):

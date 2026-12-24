@@ -45,7 +45,8 @@
 | [PORTFOLIO_RETURN_IMPROVEMENT_V8.md](./PORTFOLIO_RETURN_IMPROVEMENT_V8.md) | v7 코드 검토, 주문 환율·계좌 우회 반례 11건, 복귀 노출 재정의, `confirm_b1_same` 1차 가설 및 44개 전략 검증 순서 |
 | [PORTFOLIO_RETURN_IMPROVEMENT_V8_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V8_RESULTS.md) | V8 실행·검증 결과: 공통 환율 검증기·이중 계좌 11/11 PASS, 보유 정수 수량 절사 수정, `confirm_b1_same` 4조건 양수(단 변동성·MDD·CI로 `SHADOW_ONLY` 유지), 정합 복귀율 재현 |
 | [PORTFOLIO_RETURN_IMPROVEMENT_V8_TEST_REPORT.md](./PORTFOLIO_RETURN_IMPROVEMENT_V8_TEST_REPORT.md) | V8 테스트·검증 결과 보고서: pytest 83/83·ruff·bandit·SQLite OMS 11건·시장 폭 상태 머신 8건·미검증 범위 및 재현 명령 |
-| [PORTFOLIO_RETURN_IMPROVEMENT_V8.md](./PORTFOLIO_RETURN_IMPROVEMENT_V8.md) | v7 코드 검토와 v8 장기 순수익률 개선 계획. 주문 환율·계좌 오류 재현, 복귀율 재산출, 감액 분기 실험, 시장별 44개 전략 검증과 채택 기준 |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V9.md](./PORTFOLIO_RETURN_IMPROVEMENT_V9.md) | v8 테스트·실행 검토와 v9 계획. 계좌 가용액·통화 오류, 분기 2 누락과 교정 실험, 전환 시점 민감도 및 시장별 전략 검증 |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V9_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V9_RESULTS.md) | V9 실행·검증 결과: V8 `confirm_b1_same` 4/4 결론 철회(`−14.88/−16.41/+62.64/+59.66bp`), 계좌·환율 23건·통화 PIT 8행·시장 폭 16행 PASS, `switch_windows` 17개년 민감도(`SHADOW_ONLY` 유지) |
 
 ---
 

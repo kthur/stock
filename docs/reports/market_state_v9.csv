@@ -1,0 +1,17 @@
+case,engine,result
+normal,annual,"2025-02-05,2025-02-06,2025-02-07"
+normal,single,"2025-02-05,2025-02-06,2025-02-07"
+missing,annual,2025-02-07
+missing,single,ValueError Local session must be known before the signal
+backward,annual,2025-02-07
+backward,single,ValueError Local session moved backwards
+duplicate_date,annual,"2025-02-04,2025-02-06,2025-02-07"
+duplicate_date,single,ValueError Duplicate local market observation
+holiday,annual,"2025-02-06,2025-02-07"
+holiday,single,"2025-02-06,2025-02-07"
+two_records_one_day,annual,"2025-02-05,2025-02-06,2025-02-07"
+two_records_one_day,single,"2025-02-05,2025-02-06,2025-02-07"
+future,annual,2025-02-07
+future,single,ValueError Local session must be known before the signal
+active_unstable_exit,annual,"2025-02-05,2025-02-06"
+active_unstable_exit,single,"2025-02-05,2025-02-06"

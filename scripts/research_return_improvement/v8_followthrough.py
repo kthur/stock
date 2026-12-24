@@ -55,7 +55,7 @@ def run_v8_11case_oms_replay(out_dir: Path) -> Dict[str, Any]:
     """V8 §3.1: Execute all 11 real SQLite ExecutionOMSEngine + run_portfolio_and_oms_stage boundary cases."""
     tmp_dir = out_dir / "oms_v8_sqlite"
     tmp_dir.mkdir(parents=True, exist_ok=True)
-    as_of_str = "2026-12-24 15:30:00"
+    as_of_str = "2026-12-24T15:30:00+09:00"
     fresh_meta = {
         "currency_pair": "USDKRW",
         "rate": 1350.0,
@@ -173,18 +173,18 @@ def run_v8_11case_oms_replay(out_dir: Path) -> Dict[str, Any]:
     )
     qb = int(pb[0]["quantity"])
     fb = round(qb * 100.0 * 1350.0 * 0.0005, 2)
-    oms_b.record_execution(pb[0]["order_id"], "AAPL", 100.0, 100.0, qb, account_id="TEST_B", fill_id="V8_B_1", side="BUY", executed_at="2026-12-24 15:31:00", fee=fb, fx_rate=1350.0, currency="USD")
+    oms_b.record_execution(pb[0]["order_id"], "AAPL", 100.0, 100.0, qb, account_id="TEST_B", fill_id="V8_B_1", side="BUY", executed_at="2026-12-24T15:31:00+09:00", fee=fb, fx_rate=1350.0, currency="USD")
     broker_b.apply_fill(fill_id="V8_B_1", symbol="AAPL", side="BUY", qty=qb, price=100.0, fx_rate=1350.0, fee_krw=fb)
     # Restart & replay duplicate fill_id
     oms_b2 = ExecutionOMSEngine(db_path=str(db_rec), initial_capital=20_000_000.0, account_id="TEST_B")
-    oms_b2.record_execution(pb[0]["order_id"], "AAPL", 100.0, 100.0, qb, account_id="TEST_B", fill_id="V8_B_1", side="BUY", executed_at="2026-12-24 15:32:00", fee=fb, fx_rate=1350.0, currency="USD")
+    oms_b2.record_execution(pb[0]["order_id"], "AAPL", 100.0, 100.0, qb, account_id="TEST_B", fill_id="V8_B_1", side="BUY", executed_at="2026-12-24T15:32:00+09:00", fee=fb, fx_rate=1350.0, currency="USD")
     broker_b.apply_fill(fill_id="V8_B_1", symbol="AAPL", side="BUY", qty=qb, price=100.0, fx_rate=1350.0, fee_krw=fb)
     rec = reconcile_oms_vs_broker(
         oms_b2, broker_b, {"AAPL": 100.0}, {"AAPL": 1350.0, "USD": 1350.0},
-        as_of="2026-12-24 15:40:00", account_id="TEST_B", currency_map={"AAPL": "USD"},
+        as_of="2026-12-24T15:40:00+09:00", account_id="TEST_B", currency_map={"AAPL": "USD"},
     )
-    snap_def = oms_b2.get_account_holdings_snapshot(account_id="DEFAULT_ACCOUNT", as_of="2026-12-24 15:40:00")
-    snap_b = oms_b2.get_account_holdings_snapshot(account_id="TEST_B", prices={"AAPL": 100.0}, fx_rates={"AAPL": 1350.0, "USD": 1350.0}, as_of="2026-12-24 15:40:00")
+    snap_def = oms_b2.get_account_holdings_snapshot(account_id="DEFAULT_ACCOUNT", as_of="2026-12-24T15:40:00+09:00")
+    snap_b = oms_b2.get_account_holdings_snapshot(account_id="TEST_B", prices={"AAPL": 100.0}, fx_rates={"AAPL": 1350.0, "USD": 1350.0}, as_of="2026-12-24T15:40:00+09:00")
     rec_rows = [{
         "account_id": "TEST_B",
         "test_b_qty": int(snap_b["holdings"]["AAPL"]["quantity"]),

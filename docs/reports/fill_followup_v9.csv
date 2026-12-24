@@ -1,0 +1,17 @@
+case,variant,bar,n,cut,applied_noncrisis,follow20,follow60,follow65
+base,both,1,42,26,24,8,13,13
+base,confirm_b1_same,1,43,20,14,2,5,5
+base,b2_immediate,1,43,20,16,3,5,5
+base,switch_2006,1,43,20,16,3,5,5
+cost,both,1,42,25,23,6,11,11
+cost,confirm_b1_same,1,43,19,14,2,5,5
+cost,b2_immediate,1,43,19,16,3,5,5
+cost,switch_2006,1,43,19,16,3,5,5
+delay,both,2,42,25,25,10,15,15
+delay,confirm_b1_same,2,42,17,14,2,5,5
+delay,b2_immediate,2,42,17,15,2,5,5
+delay,switch_2006,2,42,17,15,2,5,5
+combined,both,2,41,25,25,10,14,14
+combined,confirm_b1_same,2,42,17,14,2,5,5
+combined,b2_immediate,2,42,17,16,2,6,6
+combined,switch_2006,2,42,17,16,2,5,5

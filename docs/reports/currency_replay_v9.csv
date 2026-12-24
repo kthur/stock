@@ -1,0 +1,9 @@
+symbol,phase,as_of,plan_qty,price,input_ccy,fx,planned_notional,reserved,held,holding_ccy,mv,nav_reliable
+7203.T,past_while_open,2026-12-01 09:00:00,100,2500.0,JPY,9.0,2250000.0,337500000.0,0,,0.0,True
+7203.T,at_order,2026-12-24 15:30:00,100,2500.0,JPY,9.0,2250000.0,337500000.0,0,,0.0,True
+7203.T,at_order_after_fill,2026-12-24 15:30:00,100,2500.0,JPY,9.0,2250000.0,0.0,0,,0.0,True
+7203.T,after_fill,2026-12-24 15:40:00,100,2500.0,JPY,9.0,2250000.0,0.0,100,USD,337500000.0,True
+AAPL,past_while_open,2026-12-01 09:00:00,14,200.0,USD,1350.0,3780000.0,3780000.0,0,,0.0,True
+AAPL,at_order,2026-12-24 15:30:00,14,200.0,USD,1350.0,3780000.0,3780000.0,0,,0.0,True
+AAPL,at_order_after_fill,2026-12-24 15:30:00,14,200.0,USD,1350.0,3780000.0,0.0,0,,0.0,True
+AAPL,after_fill,2026-12-24 15:40:00,14,200.0,USD,1350.0,3780000.0,0.0,14,USD,3780000.0,True

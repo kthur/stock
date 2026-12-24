@@ -137,6 +137,7 @@ def test_portfolio_oms_stage_passes_non_tradable_and_blocks_forced_sale(tmp_path
             _trade_db_path=str(fake_db),
             crisis_lvl=None,
             indicator_infer=pd.DataFrame(),
+            strict_order_fx=False,
         )
 
     assert "HALTED_HOLD" in captured["non_tradable"]

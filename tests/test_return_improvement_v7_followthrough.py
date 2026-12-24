@@ -147,6 +147,7 @@ def test_ensemble_risk_stage_emits_fx_fallback_meta(tmp_path: Path) -> None:
             _trade_db_path=str(fake_db),
             crisis_lvl=None,
             indicator_infer=pd.DataFrame(),
+            strict_order_fx=False,
         )
     assert len(elig) == 1 and elig[0]["reason"] == "FALLBACK_FX_RATE_REJECTED(USD->KRW)"
 

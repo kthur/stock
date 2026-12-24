@@ -514,6 +514,45 @@ def _resolve_eligible_buckets(cfg: ExperimentConfig) -> Tuple[str, ...]:
     return cfg.eligible_buckets
 
 
+# Declarative risk-down mode table (V9 §3.4): single source of truth replacing scattered mode sets.
+# Maps mode -> (b1_action, b1_require_same, b2_action); actions in {"immediate", "confirm", "off"}.
+RD_MODE_TABLE: Dict[str, Tuple[str, bool, str]] = {
+    "both": ("immediate", False, "immediate"),
+    "drop_branch1": ("off", False, "immediate"),
+    "drop_branch2": ("immediate", False, "off"),
+    "none": ("off", False, "off"),
+    "confirm_2": ("confirm", False, "confirm"),
+    "confirm_b1": ("confirm", False, "immediate"),
+    "confirm_b1_same": ("confirm", True, "immediate"),
+    "confirm_same": ("confirm", True, "confirm"),
+}
+
+
+def _resolve_rd_mode_contract(
+    rd_mode: str,
+    *,
+    no_delay_risk_only: bool,
+    legacy_w3_cohort: bool = False,
+    rd_b1_confirm_start_year: Optional[int] = None,
+) -> Dict[str, Any]:
+    norm = str(rd_mode or "both").strip().lower()
+    if norm not in RD_MODE_TABLE:
+        raise ValueError(f"Unsupported rd_mode: {rd_mode}")
+    raw_b1, req_same, raw_b2 = RD_MODE_TABLE[norm]
+    b1_eff = raw_b1 if no_delay_risk_only else "off"
+    b2_eff = raw_b2 if (no_delay_risk_only and not legacy_w3_cohort) else "off"
+    return {
+        "rd_mode": norm,
+        "b1_action": b1_eff,
+        "b1_require_same": bool(req_same and b1_eff == "confirm"),
+        "b2_action": b2_eff,
+        "no_delay_risk_only": bool(no_delay_risk_only),
+        "legacy_w3_cohort": bool(legacy_w3_cohort),
+        "rd_b1_confirm_start_year": int(rd_b1_confirm_start_year) if rd_b1_confirm_start_year is not None else None,
+        "priority_order": ["crisis_protection", "large_cut_12pct", "suppress_risk_down_bars", "mode_table"],
+    }
+
+
 def _fill_pnl_and_marks(
     previous: np.ndarray,
     target: np.ndarray,
@@ -608,7 +647,8 @@ def run_unified_experiment(
     capture_pnl_series: bool = False,
     capture_daily_eq_weights: bool = False,
     suppress_risk_down_bars: Optional[Set[int]] = None,
-    rd_mode: str = "both",  # both | drop_branch1 | drop_branch2 | none | confirm_2
+    rd_mode: str = "both",  # see RD_MODE_TABLE
+    rd_b1_confirm_start_year: Optional[int] = None,
     stop_after_bar: Optional[int] = None,
     legacy_w3_cohort: bool = False,
     start_date: str = "1996-01-01",
@@ -761,22 +801,19 @@ def run_unified_experiment(
     last_cohort_rd = False
     daily_eq_weights_rows: List[Dict[str, Any]] = []
 
-    rd_mode_norm = str(rd_mode or "both").strip().lower()
-    _valid_rd_modes = {
-        "both", "drop_branch1", "drop_branch2", "none",
-        "confirm_2", "confirm_b1", "confirm_b1_same", "confirm_same",
-    }
-    if rd_mode_norm not in _valid_rd_modes:
-        raise ValueError(f"Unsupported rd_mode: {rd_mode}")
-    rd_b1_active = bool(cfg.no_delay_risk_only) and rd_mode_norm in {
-        "both", "drop_branch2", "confirm_2", "confirm_b1", "confirm_b1_same", "confirm_same",
-    }
-    rd_b2_active = bool(cfg.no_delay_risk_only) and rd_mode_norm in {
-        "both", "drop_branch1", "confirm_2", "confirm_same",
-    }
-    rd_b1_confirm_mode = rd_mode_norm in {"confirm_2", "confirm_b1", "confirm_b1_same", "confirm_same"}
-    rd_b1_require_same = rd_mode_norm in {"confirm_b1_same", "confirm_same"}
-    rd_b2_confirm_mode = rd_mode_norm in {"confirm_2", "confirm_same"}
+    rd_contract = _resolve_rd_mode_contract(
+        rd_mode,
+        no_delay_risk_only=bool(cfg.no_delay_risk_only),
+        legacy_w3_cohort=bool(legacy_w3_cohort),
+        rd_b1_confirm_start_year=rd_b1_confirm_start_year,
+    )
+    rd_mode_norm = rd_contract["rd_mode"]
+    rd_b1_active = rd_contract["b1_action"] != "off"
+    rd_b2_active = rd_contract["b2_action"] != "off"
+    rd_b1_confirm_mode = rd_contract["b1_action"] == "confirm"
+    rd_b1_require_same = bool(rd_contract["b1_require_same"])
+    rd_b2_confirm_mode = rd_contract["b2_action"] == "confirm"
+    current_bar_year = 0
     rd_b1_pending = False
     rd_b1_pending_bar: Optional[int] = None
     rd_b1_pending_reasons: Set[str] = set()
@@ -824,7 +861,10 @@ def run_unified_experiment(
             rd_b1_expires_bar = None
         elif rd_b1_active and (current_bar_i not in suppress_rd_set):
             early_b1_want = bool(cur_b1_reasons)
-            if rd_b1_confirm_mode:
+            use_b1_confirm = rd_b1_confirm_mode and (
+                rd_b1_confirm_start_year is None or current_bar_year >= int(rd_b1_confirm_start_year)
+            )
+            if use_b1_confirm:
                 if rd_normal_12:
                     risk_down = True
                     rd_b1_pending = False
@@ -1312,6 +1352,7 @@ def run_unified_experiment(
             break
         current_bar_i = i
         cur_date = dates[i]
+        current_bar_year = int(cur_date.year)
         peak_equity = max(peak_equity, current_equity)
         bt._rolling_drawdown_state = max(0.0, 1.0 - (current_equity / max(1.0, peak_equity)))
 
@@ -1540,6 +1581,7 @@ def run_unified_experiment(
                     "rd_b2_applied": bool(triggered_rd),
                     "rd_b2_deferred": bool(b2_deferred),
                     "rd_b2_confirmed": bool(b2_confirmed),
+                    "defer_new_target_up_gt1pp": bool(last_rd_flags.get("rd_b1_deferred", False) and (tgt_eq_s > curr_eq_s + 0.01)),
                     "any_early_signal": bool(
                         last_rd_flags.get("rd_branch_cohort_eq", False)
                         or last_rd_flags.get("rd_branch_cohort_gross", False)
@@ -1797,6 +1839,7 @@ def run_unified_experiment(
     telemetry = {
         "config": cfg.to_dict(),
         "config_hash": cfg.config_hash(),
+        "rd_mode_contract": rd_contract,
         "cost_multipliers_applied": eff_mults,
         "ma_friction_bps": round(tot_ma_fric_bps, 2),
         "stock_friction_bps": round(tot_stk_fric_bps, 2),

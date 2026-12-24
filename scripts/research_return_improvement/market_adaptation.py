@@ -128,79 +128,103 @@ def mark_breadth_stability(breadth: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def single_strategy_local_adjustments(
+def _session_date_str(val: Any) -> str:
+    """Normalize date/timestamp (including intraday strings or TZ-aware ISO) to YYYY-MM-DD session key."""
+    ts = pd.Timestamp(val)
+    if pd.isna(ts):
+        return ""
+    return ts.strftime("%Y-%m-%d")
+
+
+def _check_duplicate_session_market(breadth: pd.DataFrame) -> None:
+    if breadth.empty:
+        return
+    d_keys = breadth["date"].map(_session_date_str)
+    m_keys = breadth["market"].astype(str)
+    dup_df = pd.DataFrame({"_d": d_keys, "_m": m_keys})
+    if dup_df.duplicated(["_d", "_m"]).any():
+        raise ValueError("Duplicate local market observation")
+
+
+def run_local_state_machine(
     breadth: pd.DataFrame,
     strategy_key: str,
+    want_fn: Any,
     *,
     factor: float = 0.8,
     confirm_bars: int = 1,
     skip_unstable: bool = False,
     reset_on_unknown: bool = False,
+    strict: bool = True,
 ) -> dict[tuple[str, str], dict[str, float]]:
-    """One-at-a-time local-regime discount with symmetric confirmation hysteresis (V5 §7.2 #2-#3, V7 §4.4).
+    """Shared session-deduped state machine for both single-strategy and annual rules (V9 §5.1).
 
-    - `UNKNOWN`, `n_symbols < 5`, or stale (`date - local_asof > 7d`) observations do NOT trigger
-      a new discount and do NOT advance the confirmation streak (and release back to R3 when `reset_on_unknown=True`).
-    - When `skip_unstable=True`, leave-one-symbol-out unstable observations do NOT start a new discount.
-    - When `confirm_bars >= 2`, both entering and exiting the discounted state require
-      `confirm_bars` distinct observed local sessions opposing the current state.
-      Repeated holiday marks hold the confirmed state and never advance the streak.
+    - Rejects duplicate `(session_date(date), market)` across both callers.
+    - Deduplicates intraday `local_asof` timestamps sharing the same local session date so two
+      intraday observations (e.g. 10:00 and 15:00) count as ONE session, never two confirmation bars.
+    - Standardizes corrupt-timestamp handling (`strict=True` raises ValueError; `strict=False`
+      resets market state to `(False, 0)` and halts new adjustment until re-confirmed).
     """
-    if strategy_key not in SINGLE_STRATEGY_LOCAL_RULES:
-        raise ValueError(f"Unsupported single-strategy local rule: {strategy_key}")
     if not np.isfinite(factor) or factor < 0.8 or factor > 1.2:
         raise ValueError(f"Adjustment factor out of [0.8, 1.2]: {factor}")
     if not isinstance(confirm_bars, (int, np.integer)) or confirm_bars < 1:
         raise ValueError(f"confirm_bars must be >= 1: {confirm_bars}")
-    if breadth.duplicated(["date", "market"]).any():
-        raise ValueError("Duplicate local market observation")
+    _check_duplicate_session_market(breadth)
     need = int(confirm_bars)
-    discount_when = set(SINGLE_STRATEGY_LOCAL_RULES[strategy_key]["discount_when"])
     src = mark_breadth_stability(breadth) if (skip_unstable and "unstable" not in breadth.columns) else breadth
-    ordered = src.sort_values(["market", "date"], kind="mergesort")
+    ordered = src.assign(_sort_dt=pd.to_datetime(src["date"], errors="coerce")).sort_values(
+        ["market", "_sort_dt", "date"], kind="mergesort"
+    )
     state_by_market: dict[str, tuple[bool, int]] = {}
     last_session: dict[str, pd.Timestamp] = {}
     last_year: dict[str, int] = {}
     result: dict[tuple[str, str], dict[str, float]] = {}
-    for r in ordered.itertuples():
-        is_unknown = r.local_trend not in {"BULL", "BEAR", "SIDEWAYS"} or pd.isna(r.n_symbols) or r.n_symbols < 5
+    for r in ordered.itertuples(index=False):
+        mkt = str(r.market)
+        trend = str(r.local_trend)
+        is_unknown = trend not in {"BULL", "BEAR", "SIDEWAYS"} or pd.isna(r.n_symbols) or int(r.n_symbols) < 5
         if is_unknown:
             if reset_on_unknown:
-                state_by_market[r.market] = (False, 0)
+                state_by_market[mkt] = (False, 0)
             continue
-        dt, prev = pd.Timestamp(r.date), pd.Timestamp(r.local_asof)
+        dt = pd.Timestamp(r.date)
+        prev = pd.Timestamp(r.local_asof) if pd.notna(r.local_asof) else pd.NaT
+        dt_key = dt.strftime("%Y-%m-%d")
         if pd.isna(prev) or prev >= dt:
-            if reset_on_unknown:
-                state_by_market[r.market] = (False, 0)
-            raise ValueError("Local session must be known before the signal")
+            state_by_market[mkt] = (False, 0)
+            if strict:
+                raise ValueError("Local session must be known before the signal")
+            continue
         if dt.year < 2006:
             continue
         if dt - prev > pd.Timedelta(days=7):
             if reset_on_unknown:
-                state_by_market[r.market] = (False, 0)
+                state_by_market[mkt] = (False, 0)
             continue
-        if last_year.get(r.market) is not None and int(dt.year) != last_year[r.market]:
+        prev_session = prev.normalize()
+        last = last_session.get(mkt)
+        if last is not None and prev_session < last:
+            state_by_market[mkt] = (False, 0)
+            if strict:
+                raise ValueError("Local session moved backwards")
+            continue
+        if last_year.get(mkt) is not None and int(dt.year) != last_year[mkt]:
             # New calendar year rule boundary: reset confirmation streak.
-            state_by_market[r.market] = (False, 0)
-        last_year[r.market] = int(dt.year)
-        active, streak = state_by_market.get(r.market, (False, 0))
+            state_by_market[mkt] = (False, 0)
+        last_year[mkt] = int(dt.year)
+        active, streak = state_by_market.get(mkt, (False, 0))
         if skip_unstable and bool(getattr(r, "unstable", False)) and not active:
-            # V7 §4.4 #3: do not start a new adjustment on a leave-one-out unstable observation.
-            state_by_market[r.market] = (False, 0)
+            state_by_market[mkt] = (False, 0)
             continue
-        want = r.local_trend in discount_when
-        last = last_session.get(r.market)
-        if last is not None and prev < last:
-            if reset_on_unknown:
-                state_by_market[r.market] = (False, 0)
-            raise ValueError("Local session moved backwards")
-        if prev == last:
+        want = bool(want_fn(int(dt.year), mkt, trend))
+        if last is not None and prev_session == last:
+            # Same local session (holiday repeat or multiple intraday timestamps): hold state, never advance streak.
             if active and abs(float(factor) - 1.0) > 1e-12:
-                result[(dt.strftime("%Y-%m-%d"), r.market)] = {strategy_key: float(factor)}
+                result[(dt_key, mkt)] = {strategy_key: float(factor)}
             continue
-        if last is not None and prev - last > pd.Timedelta(days=7):
+        if last is not None and prev_session - last > pd.Timedelta(days=7):
             active, streak = False, 0
-        last_session[r.market] = prev
+        last_session[mkt] = prev_session
         if need == 1:
             active, streak = want, 0
         elif want != active:
@@ -209,7 +233,37 @@ def single_strategy_local_adjustments(
                 active, streak = want, 0
         else:
             streak = 0
-        state_by_market[r.market] = (active, streak)
+        state_by_market[mkt] = (active, streak)
         if active and abs(float(factor) - 1.0) > 1e-12:
-            result[(dt.strftime("%Y-%m-%d"), r.market)] = {strategy_key: float(factor)}
+            result[(dt_key, mkt)] = {strategy_key: float(factor)}
     return result
+
+
+def single_strategy_local_adjustments(
+    breadth: pd.DataFrame,
+    strategy_key: str,
+    *,
+    factor: float = 0.8,
+    confirm_bars: int = 1,
+    skip_unstable: bool = False,
+    reset_on_unknown: bool = False,
+    strict: bool = True,
+) -> dict[tuple[str, str], dict[str, float]]:
+    """One-at-a-time local-regime discount with symmetric confirmation hysteresis (V5 §7.2 #2-#3, V7 §4.4, V9 §5.1).
+
+    - Delegates to `run_local_state_machine` so single-strategy and annual rules share identical
+      session-ID deduplication, duplicate rejection, and corrupt-timestamp handling.
+    """
+    if strategy_key not in SINGLE_STRATEGY_LOCAL_RULES:
+        raise ValueError(f"Unsupported single-strategy local rule: {strategy_key}")
+    discount_when = set(SINGLE_STRATEGY_LOCAL_RULES[strategy_key]["discount_when"])
+    return run_local_state_machine(
+        breadth,
+        strategy_key,
+        lambda _yr, _mkt, trend: trend in discount_when,
+        factor=factor,
+        confirm_bars=confirm_bars,
+        skip_unstable=skip_unstable,
+        reset_on_unknown=reset_on_unknown,
+        strict=strict,
+    )

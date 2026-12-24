@@ -18,6 +18,29 @@ from typing import Dict, List, Any, Optional, Tuple, Union
 
 logger = logging.getLogger(__name__)
 
+
+def _normalize_event_ts_utc(ts_val: Any) -> str:
+    """Normalize event timestamp to consistent naive UTC 'YYYY-MM-DD HH:MM:SS' when TZ-aware."""
+    if ts_val is None:
+        return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    if isinstance(ts_val, datetime.datetime):
+        if ts_val.tzinfo is not None and ts_val.utcoffset() is not None:
+            return ts_val.astimezone(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        return ts_val.strftime("%Y-%m-%d %H:%M:%S")
+    s_raw = str(ts_val).strip()
+    if not s_raw:
+        return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    try:
+        dt_p = datetime.datetime.fromisoformat(s_raw.replace("Z", "+00:00"))
+        if dt_p.tzinfo is not None and dt_p.utcoffset() is not None:
+            return dt_p.astimezone(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        return dt_p.strftime("%Y-%m-%d %H:%M:%S")
+    except ValueError:
+        try:
+            return datetime.datetime.fromisoformat(s_raw.split(".")[0].replace("Z", "")).strftime("%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            return s_raw
+
 from .oms_safety_gates import (
     OMSSafetyGatekeeper,
     _is_invalid_or_nonpositive_price,
@@ -542,6 +565,14 @@ class ExecutionOMSEngine:
                         cursor.execute("ALTER TABLE order_plans ADD COLUMN rejected_reason TEXT")
                     if cols and "policy_version" not in cols:
                         cursor.execute("ALTER TABLE order_plans ADD COLUMN policy_version TEXT")
+                    if cols and "currency" not in cols:
+                        cursor.execute("ALTER TABLE order_plans ADD COLUMN currency TEXT")
+                    if cols and "fx_rate" not in cols:
+                        cursor.execute("ALTER TABLE order_plans ADD COLUMN fx_rate REAL")
+                    if cols and "quote_unit" not in cols:
+                        cursor.execute("ALTER TABLE order_plans ADD COLUMN quote_unit REAL DEFAULT 1.0")
+                    if cols and "cancelled_at" not in cols:
+                        cursor.execute("ALTER TABLE order_plans ADD COLUMN cancelled_at TEXT")
                 except Exception as _mig_e:
                     logger.debug(f"[OMS DB MIGRATION] Schema upgrade check skipped: {_mig_e}")
                 cursor.execute("""
@@ -849,13 +880,7 @@ class ExecutionOMSEngine:
           meaningless orders if a broker ever consumes these rows).
         """
         order_plans: List[Dict[str, Any]] = OrderPlanList()
-        if as_of is not None:
-            if isinstance(as_of, datetime.datetime):
-                now_str = as_of.strftime("%Y-%m-%d %H:%M:%S")
-            else:
-                now_str = datetime.datetime.fromisoformat(str(as_of).split(".")[0].replace("Z", "")).strftime("%Y-%m-%d %H:%M:%S")
-        else:
-            now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        now_str = _normalize_event_ts_utc(as_of)
 
         single_plan_mode = False
         if "symbol" in kwargs or (top_predictions is not None and isinstance(top_predictions, dict) and "symbol" in top_predictions):
@@ -927,10 +952,7 @@ class ExecutionOMSEngine:
         eff_buffer_applied = (not bool(use_leland_buffer)) if buffer_applied is None else bool(buffer_applied)
         eff_use_leland = bool(use_leland_buffer) and (not eff_buffer_applied)
         if as_of is not None:
-            try:
-                now_str = datetime.datetime.fromisoformat(str(as_of).split(".")[0].replace("Z", "")).strftime("%Y-%m-%d %H:%M:%S")
-            except Exception:
-                now_str = str(as_of)
+            now_str = _normalize_event_ts_utc(as_of)
 
         cl_raw = crisis_level.value if hasattr(crisis_level, "value") else str(crisis_level)
         cl_upper = str(cl_raw).upper()
@@ -981,6 +1003,7 @@ class ExecutionOMSEngine:
         from src.execution.fx_validation import validate_order_fx_record
 
         require_valid_fx_rate = bool(kwargs.get("require_valid_fx_rate", False))
+        strict_order_fx = bool(kwargs.get("strict_order_fx", False))
         usdkrw_meta = kwargs.get("usdkrw_meta") if isinstance(kwargs.get("usdkrw_meta"), dict) else None
         try:
             max_fx_age_days = float(kwargs.get("max_fx_age_days", 7.0))
@@ -989,7 +1012,8 @@ class ExecutionOMSEngine:
 
         fx_dec_at = as_of if as_of is not None else now_str
         fx_global_require_ts = bool(
-            usdkrw_meta is not None and str(usdkrw_meta.get("source") or "") != "CALLER_DIRECT"
+            strict_order_fx
+            or (usdkrw_meta is not None and str(usdkrw_meta.get("source") or "") != "CALLER_DIRECT")
         )
         fx_global_res: Optional[Dict[str, Any]] = None
         fx_global_reason: Optional[str] = None
@@ -998,7 +1022,7 @@ class ExecutionOMSEngine:
         except (ValueError, TypeError):
             _fx_g_raw = float("nan")
 
-        if require_valid_fx_rate:
+        if require_valid_fx_rate or strict_order_fx:
             if usdkrw_meta is not None:
                 _g_meta = dict(usdkrw_meta)
                 if _g_meta.get("rate") is None and math.isfinite(_fx_g_raw) and _fx_g_raw > 0.0:
@@ -1010,12 +1034,17 @@ class ExecutionOMSEngine:
                     decision_at=fx_dec_at,
                     max_age_days=max_fx_age_days,
                     require_timestamps=fx_global_require_ts,
+                    reject_caller_direct=strict_order_fx,
+                    strict_decision_tz=strict_order_fx,
                 )
                 if fx_global_res["ok"]:
                     fx_rate = float(fx_global_res["rate"])
                 else:
                     fx_rate = float("nan")
                     fx_global_reason = str(fx_global_res["reason"])
+            elif strict_order_fx:
+                fx_rate = float("nan")
+                fx_global_reason = "MISSING_FX_META(USD->KRW)"
             elif math.isfinite(_fx_g_raw) and _fx_g_raw > 0.01:
                 fx_rate = _fx_g_raw
             else:
@@ -1536,9 +1565,11 @@ class ExecutionOMSEngine:
                     fx_block_reason: Optional[str] = None
                     if pick_fx_meta is not None:
                         _p_req_ts = bool(
-                            str(pick_fx_meta.get("source") or "") != "CALLER_DIRECT"
+                            strict_order_fx
+                            or str(pick_fx_meta.get("source") or "") != "CALLER_DIRECT"
                             or fx_global_require_ts
                         )
+                        _ref_fx = fx_rate if (curr_iso == "USD" and math.isfinite(fx_rate) and fx_rate > 0.01) else None
                         _p_res = validate_order_fx_record(
                             currency=curr_iso,
                             base_currency="KRW",
@@ -1546,6 +1577,9 @@ class ExecutionOMSEngine:
                             decision_at=fx_dec_at,
                             max_age_days=max_fx_age_days,
                             require_timestamps=_p_req_ts,
+                            reject_caller_direct=strict_order_fx,
+                            strict_decision_tz=strict_order_fx,
+                            reference_rate=_ref_fx,
                         )
                         if _p_res["ok"]:
                             fx_rate_item = float(_p_res["rate"])
@@ -1553,7 +1587,36 @@ class ExecutionOMSEngine:
                         else:
                             fx_block_reason = str(_p_res["reason"])
                     elif fx_val is not None:
-                        if require_valid_fx_rate and isinstance(pred, dict):
+                        if strict_order_fx:
+                            # V9 §2.2: bare numeric fx_rate cannot bypass provenance/timestamp/sanity validation.
+                            _has_ts_fields = True
+                            _syn_meta = {
+                                "rate": fx_val,
+                                "currency_pair": pred.get("fx_currency_pair") or f"{curr_iso}KRW",
+                                "quote_unit": pred.get("fx_quote_unit", 1.0),
+                                "observed_at": pred.get("fx_observed_at"),
+                                "received_at": pred.get("fx_received_at"),
+                                "source": pred.get("fx_source") or "",
+                                "is_fallback": pred.get("fx_is_fallback", False),
+                            }
+                            _ref_fx = fx_rate if (curr_iso == "USD" and math.isfinite(fx_rate) and fx_rate > 0.01) else None
+                            _p_res = validate_order_fx_record(
+                                currency=curr_iso,
+                                base_currency="KRW",
+                                meta=_syn_meta,
+                                decision_at=fx_dec_at,
+                                max_age_days=max_fx_age_days,
+                                require_timestamps=_has_ts_fields,
+                                reject_caller_direct=True,
+                                strict_decision_tz=True,
+                                reference_rate=_ref_fx,
+                            )
+                            if _p_res["ok"]:
+                                fx_rate_item = float(_p_res["rate"])
+                                fx_valid = True
+                            else:
+                                fx_block_reason = str(_p_res["reason"])
+                        elif require_valid_fx_rate and isinstance(pred, dict):
                             _has_ts_fields = any(
                                 pred.get(k) not in (None, "")
                                 for k in ("fx_observed_at", "fx_received_at", "fx_currency_pair", "fx_source")
@@ -2153,24 +2216,37 @@ class ExecutionOMSEngine:
 
                 tranches_json = json.dumps(tranches) if tranches else "[]"
                 sor_routing_json = json.dumps(sor_routing) if sor_routing else "{}"
-                if has_sor_col and has_tranches_col:
-                    cursor.execute("""
-                        INSERT OR REPLACE INTO order_plans
-                        (order_id, symbol, name, market, action, target_weight, target_amount, target_price, quantity, execution_strategy, slice_count, sleeve_type, target_take_profit, target_stop_loss, status, created_at, tranches, sor_routing, expected_cost_saving_bps)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, (order_id, sym, name, market, action, round(weight, 4), round(target_amount, 2), round(target_price, 2), quantity, exec_strategy, slice_count, sleeve_type, target_take_profit, target_stop_loss, status, now_str, tranches_json, sor_routing_json, round(expected_saving_bps, 2)))
-                elif has_tranches_col:
-                    cursor.execute("""
-                        INSERT OR REPLACE INTO order_plans
-                        (order_id, symbol, name, market, action, target_weight, target_amount, target_price, quantity, execution_strategy, slice_count, sleeve_type, target_take_profit, target_stop_loss, status, created_at, tranches)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, (order_id, sym, name, market, action, round(weight, 4), round(target_amount, 2), round(target_price, 2), quantity, exec_strategy, slice_count, sleeve_type, target_take_profit, target_stop_loss, status, now_str, tranches_json))
-                else:
-                    cursor.execute("""
-                        INSERT OR REPLACE INTO order_plans
-                        (order_id, symbol, name, market, action, target_weight, target_amount, target_price, quantity, execution_strategy, slice_count, sleeve_type, target_take_profit, target_stop_loss, status, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, (order_id, sym, name, market, action, round(weight, 4), round(target_amount, 2), round(target_price, 2), quantity, exec_strategy, slice_count, sleeve_type, target_take_profit, target_stop_loss, status, now_str))
+                _op_cols_avail = {r[1] for r in cursor.execute("PRAGMA table_info(order_plans)").fetchall()}
+                _ins_cols = [
+                    "order_id", "symbol", "name", "market", "action", "target_weight", "target_amount",
+                    "target_price", "quantity", "execution_strategy", "slice_count", "sleeve_type",
+                    "target_take_profit", "target_stop_loss", "status", "created_at",
+                ]
+                _ins_vals: List[Any] = [
+                    order_id, sym, name, market, action, round(weight, 4), round(target_amount, 2),
+                    round(target_price, 2), quantity, exec_strategy, slice_count, sleeve_type,
+                    target_take_profit, target_stop_loss, status, now_str,
+                ]
+                if has_tranches_col:
+                    _ins_cols.append("tranches")
+                    _ins_vals.append(tranches_json)
+                if has_sor_col:
+                    _ins_cols.extend(["sor_routing", "expected_cost_saving_bps"])
+                    _ins_vals.extend([sor_routing_json, round(expected_saving_bps, 2)])
+                for _opt_c, _opt_v in (
+                    ("account_id", eff_account_id),
+                    ("currency", curr_iso),
+                    ("fx_rate", float(fx_rate_item)),
+                    ("quote_unit", 1.0),
+                ):
+                    if _opt_c in _op_cols_avail:
+                        _ins_cols.append(_opt_c)
+                        _ins_vals.append(_opt_v)
+                _ph = ", ".join(["?"] * len(_ins_cols))
+                cursor.execute(
+                    f"INSERT OR REPLACE INTO order_plans ({', '.join(_ins_cols)}) VALUES ({_ph})",  # nosec B608
+                    tuple(_ins_vals),
+                )
 
             # Gate 8: Synthetic Beta Inverse Hedge Overlay (Bear / Crisis regime)
             # V8-HIGH-03 Fix: Multi-market decomposed inverse hedging (KRX vs US independent hedges)
@@ -2671,9 +2747,17 @@ class ExecutionOMSEngine:
                     conn.close()
         return {"account_id": acct, "symbol": str(symbol), "quantity": qty_i, "avg_cost": cost_f, "opened_at": ts}
 
-    def cancel_order(self, order_id: str, reason: str = "USER_CANCEL", *, account_id: Optional[str] = None) -> Dict[str, Any]:
+    def cancel_order(
+        self,
+        order_id: str,
+        reason: str = "USER_CANCEL",
+        *,
+        account_id: Optional[str] = None,
+        cancelled_at: Optional[Any] = None,
+    ) -> Dict[str, Any]:
         """Cancels only the unfilled remainder of an open order, preserving all prior fills."""
         acct = str(account_id or self.account_id or "DEFAULT_ACCOUNT")
+        cancel_ts = _normalize_event_ts_utc(cancelled_at)
         with self._db_lock:
             conn = self._get_conn()
             try:
@@ -2698,10 +2782,17 @@ class ExecutionOMSEngine:
                 )
                 rem_cancel = max(0, int(target_qty or 0) - filled_qty)
                 new_status = "CANCELLED" if filled_qty == 0 else "PARTIALLY_FILLED_CANCELLED"
-                cur.execute(
-                    "UPDATE order_plans SET status = ?, cancelled_qty = ?, rejected_reason = ? WHERE order_id = ?",
-                    (new_status, rem_cancel, str(reason), order_id),
-                )
+                _op_cols_c = {r[1] for r in cur.execute("PRAGMA table_info(order_plans)").fetchall()}
+                if "cancelled_at" in _op_cols_c:
+                    cur.execute(
+                        "UPDATE order_plans SET status = ?, cancelled_qty = ?, rejected_reason = ?, cancelled_at = ? WHERE order_id = ?",
+                        (new_status, rem_cancel, str(reason), cancel_ts, order_id),
+                    )
+                else:
+                    cur.execute(
+                        "UPDATE order_plans SET status = ?, cancelled_qty = ?, rejected_reason = ? WHERE order_id = ?",
+                        (new_status, rem_cancel, str(reason), order_id),
+                    )
                 conn.commit()
             except Exception:
                 try:
@@ -2745,7 +2836,7 @@ class ExecutionOMSEngine:
         Records trade execution atomically with idempotency, order/symbol/side checks,
         cumulative overfill prevention, and exact partial-fill status tracking.
         """
-        now_str = str(executed_at or datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+        now_str = _normalize_event_ts_utc(executed_at)
         acct = str(account_id or self.account_id or "DEFAULT_ACCOUNT")
         brk = str(broker or "PAPER").upper().strip()
         try:
@@ -2797,10 +2888,15 @@ class ExecutionOMSEngine:
                             "duplicate": True,
                         }
 
+                _op_cols_re = {r[1] for r in cursor.execute("PRAGMA table_info(order_plans)").fetchall()}
+                _re_ccy_sel = "o.currency" if "currency" in _op_cols_re else "NULL"
+                _re_fx_sel = "o.fx_rate" if "fx_rate" in _op_cols_re else "NULL"
                 ord_row = cursor.execute(
-                    "SELECT symbol, action, quantity, COALESCE(account_id, 'DEFAULT_ACCOUNT'), COALESCE(cancelled_qty, 0), status FROM order_plans WHERE order_id = ?",
+                    f"SELECT o.symbol, o.action, o.quantity, COALESCE(o.account_id, 'DEFAULT_ACCOUNT'), COALESCE(o.cancelled_qty, 0), o.status, {_re_ccy_sel}, {_re_fx_sel} FROM order_plans o WHERE o.order_id = ?",  # nosec B608
                     (order_id,),
                 ).fetchone()
+                ord_ccy_rec: Optional[str] = None
+                ord_fx_rec: Optional[float] = None
                 if ord_row is None:
                     if strict_order_check:
                         raise ValueError(f"Unknown order_id in order_plans: {order_id}")
@@ -2809,7 +2905,7 @@ class ExecutionOMSEngine:
                     target_qty = 0
                     cancelled_qty = 0
                 else:
-                    ord_sym, raw_act, raw_tqty, ord_acct, raw_cqty, _ = ord_row
+                    ord_sym, raw_act, raw_tqty, ord_acct, raw_cqty, _, ord_ccy_rec, ord_fx_rec = ord_row
                     if account_id is not None and str(ord_acct) != acct:
                         raise ValueError(f"Account mismatch for {order_id}: expected {ord_acct}, got {acct}")
                     if str(ord_sym) != str(symbol):
@@ -2841,8 +2937,10 @@ class ExecutionOMSEngine:
                     raw_slip = side_sign * ((pe - pt) / pt) * 10000.0
                     slippage_bps = raw_slip if math.isfinite(raw_slip) else 0.0
 
-                eff_fx_fill = float(fx_rate) if (fx_rate is not None and math.isfinite(float(fx_rate)) and float(fx_rate) > 0.0) else 1.0
-                eff_ccy_fill = str(currency or "KRW").upper().strip()
+                eff_fx_src = fx_rate if fx_rate is not None else ord_fx_rec
+                eff_fx_fill = float(eff_fx_src) if (eff_fx_src is not None and math.isfinite(float(eff_fx_src)) and float(eff_fx_src) > 0.0) else 1.0
+                eff_ccy_src = currency if (currency is not None and str(currency).strip() != "") else (ord_ccy_rec or "KRW")
+                eff_ccy_fill = str(eff_ccy_src).upper().strip()
                 eff_mult_fill = float(multiplier) if (math.isfinite(float(multiplier)) and float(multiplier) > 0.0) else 1.0
                 cursor.execute(
                     """
@@ -2936,21 +3034,42 @@ class ExecutionOMSEngine:
         prices: Optional[Dict[str, float]] = None,
         fx_rates: Optional[Dict[str, float]] = None,
         usdkrw_rate: float = 1350.0,
+        usdkrw_is_fallback: bool = False,
+        usdkrw_reliable: bool = True,
         nav: Optional[float] = None,
         as_of: Optional[Any] = None,
+        revision: int = 0,
         include_unverified_legacy: bool = True,
     ) -> Dict[str, Any]:
         """
-        Single-as-of-time holdings, average cost, reservation, and legacy-audit snapshot
-        computed from opening_positions + execution_logs (never PENDING plans).
+        Single-as-of-time holdings, average cost, reservation, cash, and legacy-audit snapshot
+        computed strictly from events known at or before `as_of` (V9 §2.1-2.3).
         """
         acct = str(account_id or self.account_id or "DEFAULT_ACCOUNT")
         if as_of is None:
             as_of_dt = datetime.datetime.now()
+            as_of_utc_str = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         elif isinstance(as_of, datetime.datetime):
             as_of_dt = as_of
+            as_of_utc_str = (
+                as_of.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                if as_of.tzinfo is not None
+                else as_of.replace(tzinfo=datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            )
         else:
-            as_of_dt = datetime.datetime.fromisoformat(str(as_of).split(".")[0].replace("Z", ""))
+            _s_ao = str(as_of).strip()
+            try:
+                _parsed_ao = datetime.datetime.fromisoformat(_s_ao.replace("Z", "+00:00"))
+                if _parsed_ao.tzinfo is not None:
+                    _parsed_utc = _parsed_ao.astimezone(datetime.timezone.utc)
+                    as_of_dt = _parsed_utc.replace(tzinfo=None)
+                    as_of_utc_str = _parsed_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+                else:
+                    as_of_dt = _parsed_ao
+                    as_of_utc_str = _parsed_ao.replace(tzinfo=datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            except ValueError:
+                as_of_dt = datetime.datetime.fromisoformat(_s_ao.split(".")[0].replace("Z", ""))
+                as_of_utc_str = as_of_dt.replace(tzinfo=datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
         eff_nav = float(nav if (nav is not None and math.isfinite(float(nav)) and float(nav) > 0) else self.initial_capital)
         px_map = prices or {}
@@ -2997,33 +3116,40 @@ class ExecutionOMSEngine:
                         "last_price": float(avg_cost or 0.0), "unverified_legacy": False,
                     }
 
-            # 2) Executed fills ordered chronologically (strict BUY - SELL netting)
+            # 2) Executed fills ordered chronologically (preserve recorded currency; never assume USD for third currencies!)
+            _op_cols_q = {r[1] for r in cur.execute("PRAGMA table_info(order_plans)").fetchall()}
+            _el_cols_q = {r[1] for r in cur.execute("PRAGMA table_info(execution_logs)").fetchall()}
+            _ccy_expr = (
+                "COALESCE(NULLIF(UPPER(e.currency), ''), NULLIF(UPPER(o.currency), ''))"
+                if ("currency" in _el_cols_q and "currency" in _op_cols_q)
+                else ("NULLIF(UPPER(e.currency), '')" if "currency" in _el_cols_q else "NULL")
+            )
             if as_of is not None:
                 fill_rows = cur.execute(
-                    """
+                    f"""
                     SELECT e.symbol, COALESCE(e.side, o.action, 'BUY'), e.executed_volume, e.executed_price,
-                           e.executed_at, COALESCE(o.market, ''), COALESCE(o.sleeve_type, 'CORE')
+                           e.executed_at, COALESCE(o.market, ''), COALESCE(o.sleeve_type, 'CORE'), {_ccy_expr}
                     FROM execution_logs e
                     LEFT JOIN order_plans o ON e.order_id = o.order_id
                     WHERE COALESCE(e.account_id, COALESCE(o.account_id, 'DEFAULT_ACCOUNT')) = ?
                       AND e.executed_at <= ?
                     ORDER BY e.executed_at ASC, e.execution_id ASC
-                    """,
+                    """,  # nosec B608
                     (acct, as_of_str),
                 ).fetchall()
             else:
                 fill_rows = cur.execute(
-                    """
+                    f"""
                     SELECT e.symbol, COALESCE(e.side, o.action, 'BUY'), e.executed_volume, e.executed_price,
-                           e.executed_at, COALESCE(o.market, ''), COALESCE(o.sleeve_type, 'CORE')
+                           e.executed_at, COALESCE(o.market, ''), COALESCE(o.sleeve_type, 'CORE'), {_ccy_expr}
                     FROM execution_logs e
                     LEFT JOIN order_plans o ON e.order_id = o.order_id
                     WHERE COALESCE(e.account_id, COALESCE(o.account_id, 'DEFAULT_ACCOUNT')) = ?
                     ORDER BY e.executed_at ASC, e.execution_id ASC
-                    """,
+                    """,  # nosec B608
                     (acct,),
                 ).fetchall()
-            for sym, raw_side, vol, px, ts, mkt, sleeve in fill_rows:
+            for sym, raw_side, vol, px, ts, mkt, sleeve, rec_ccy in fill_rows:
                 s_sym = str(sym)
                 ledger_syms.add(s_sym)
                 q_f = int(vol or 0)
@@ -3032,12 +3158,25 @@ class ExecutionOMSEngine:
                     continue
                 side_n = self._normalize_side(raw_side)
                 is_krx_s = str(mkt).upper() in ("KOSPI", "KOSDAQ", "KRX") or s_sym.isdigit() or s_sym.endswith((".KS", ".KQ"))
+                mkt_u = str(mkt or "").upper()
+                if rec_ccy:
+                    fill_ccy = str(rec_ccy).upper().strip()
+                elif is_krx_s:
+                    fill_ccy = "KRW"
+                elif mkt_u in ("JAPAN_TSE", "TSE") or s_sym.endswith(".T"):
+                    fill_ccy = "JPY"
+                elif mkt_u in ("SP500", "NASDAQ", "RUSSELL2000", "NYSE", "US"):
+                    fill_ccy = "USD"
+                else:
+                    fill_ccy = "UNK"
                 st = pos_state.setdefault(s_sym, {
-                    "quantity": 0, "avg_cost": 0.0, "currency": "KRW" if is_krx_s else "USD",
+                    "quantity": 0, "avg_cost": 0.0, "currency": fill_ccy,
                     "market": str(mkt or ("KOSPI" if is_krx_s else "US")),
                     "sleeve_type": str(sleeve or "CORE"), "first_fill_at": str(ts),
                     "last_price": p_f, "unverified_legacy": False,
                 })
+                if st["currency"] in ("", "UNK") and fill_ccy not in ("", "UNK"):
+                    st["currency"] = fill_ccy
                 if p_f > 0:
                     st["last_price"] = p_f
                 if side_n == "BUY":
@@ -3057,19 +3196,35 @@ class ExecutionOMSEngine:
                         st["first_fill_at"] = ""
 
             # 3) Legacy EXECUTED order_plans without execution_logs (audit always; net only when enabled)
-            legacy_rows = cur.execute(
-                """
-                SELECT o.order_id, o.symbol, o.action, o.quantity, o.target_price, o.target_weight,
-                       o.market, o.sleeve_type, o.created_at
-                FROM order_plans o
-                LEFT JOIN (SELECT DISTINCT order_id FROM execution_logs) e ON o.order_id = e.order_id
-                WHERE o.status = 'EXECUTED'
-                  AND COALESCE(o.account_id, 'DEFAULT_ACCOUNT') = ?
-                  AND e.order_id IS NULL
-                ORDER BY o.created_at ASC, o.rowid ASC
-                """,
-                (acct,),
-            ).fetchall()
+            if as_of is not None:
+                legacy_rows = cur.execute(
+                    """
+                    SELECT o.order_id, o.symbol, o.action, o.quantity, o.target_price, o.target_weight,
+                           o.market, o.sleeve_type, o.created_at
+                    FROM order_plans o
+                    LEFT JOIN (SELECT DISTINCT order_id FROM execution_logs) e ON o.order_id = e.order_id
+                    WHERE o.status = 'EXECUTED'
+                      AND COALESCE(o.account_id, 'DEFAULT_ACCOUNT') = ?
+                      AND o.created_at <= ?
+                      AND e.order_id IS NULL
+                    ORDER BY o.created_at ASC, o.rowid ASC
+                    """,
+                    (acct, as_of_str),
+                ).fetchall()
+            else:
+                legacy_rows = cur.execute(
+                    """
+                    SELECT o.order_id, o.symbol, o.action, o.quantity, o.target_price, o.target_weight,
+                           o.market, o.sleeve_type, o.created_at
+                    FROM order_plans o
+                    LEFT JOIN (SELECT DISTINCT order_id FROM execution_logs) e ON o.order_id = e.order_id
+                    WHERE o.status = 'EXECUTED'
+                      AND COALESCE(o.account_id, 'DEFAULT_ACCOUNT') = ?
+                      AND e.order_id IS NULL
+                    ORDER BY o.created_at ASC, o.rowid ASC
+                    """,
+                    (acct,),
+                ).fetchall()
             legacy_net: Dict[str, Dict[str, Any]] = {}
             for oid, sym, raw_act, qty, tpx, tw, mkt, sleeve, ts in legacy_rows:
                 s_sym = str(sym)
@@ -3104,23 +3259,45 @@ class ExecutionOMSEngine:
                 if lst["quantity"] > 0:
                     pos_state[s_sym] = lst
 
-            # 4) Open reservations from PENDING / PARTIALLY_FILLED orders
+            # 4) Point-in-time open reservations strictly as of `as_of_str` (V9 §2.3!)
             reserved_buy_qty: Dict[str, int] = {}
             reserved_sell_qty: Dict[str, int] = {}
             reserved_cash_krw = 0.0
-            open_rows = cur.execute(
-                """
-                SELECT o.order_id, o.symbol, o.action, o.quantity, o.target_price, o.market,
-                       COALESCE(o.cancelled_qty, 0),
-                       COALESCE((SELECT SUM(executed_volume) FROM execution_logs e WHERE e.order_id = o.order_id), 0)
-                FROM order_plans o
-                WHERE o.status IN ('PENDING', 'PARTIALLY_FILLED')
-                  AND COALESCE(o.account_id, 'DEFAULT_ACCOUNT') = ?
-                """,
-                (acct,),
-            ).fetchall()
-            for _, sym, raw_act, qty, tpx, mkt, cqty, fqty in open_rows:
-                rem = max(0, int(qty or 0) - int(fqty or 0) - int(cqty or 0))
+            nav_reliable = True
+            unreliable_reasons: List[str] = []
+            _o_ccy_sel = "COALESCE(NULLIF(UPPER(o.currency), ''), '')" if "currency" in _op_cols_q else "''"
+            _o_fx_sel = "o.fx_rate" if "fx_rate" in _op_cols_q else "NULL"
+            _o_cat_sel = "o.cancelled_at" if "cancelled_at" in _op_cols_q else "NULL"
+            if as_of is not None:
+                open_rows = cur.execute(
+                    f"""
+                    SELECT o.order_id, o.symbol, o.action, o.quantity, o.target_price, o.market,
+                           COALESCE(o.cancelled_qty, 0), {_o_cat_sel},
+                           COALESCE((SELECT SUM(e.executed_volume) FROM execution_logs e WHERE e.order_id = o.order_id AND e.executed_at <= ?), 0),
+                           {_o_ccy_sel}, {_o_fx_sel}
+                    FROM order_plans o
+                    WHERE COALESCE(o.account_id, 'DEFAULT_ACCOUNT') = ?
+                      AND o.created_at <= ?
+                      AND o.status IN ('PENDING', 'PARTIALLY_FILLED', 'EXECUTED', 'PARTIALLY_FILLED_CANCELLED', 'CANCELLED')
+                    """,  # nosec B608
+                    (as_of_str, acct, as_of_str),
+                ).fetchall()
+            else:
+                open_rows = cur.execute(
+                    f"""
+                    SELECT o.order_id, o.symbol, o.action, o.quantity, o.target_price, o.market,
+                           COALESCE(o.cancelled_qty, 0), {_o_cat_sel},
+                           COALESCE((SELECT SUM(e.executed_volume) FROM execution_logs e WHERE e.order_id = o.order_id), 0),
+                           {_o_ccy_sel}, {_o_fx_sel}
+                    FROM order_plans o
+                    WHERE COALESCE(o.account_id, 'DEFAULT_ACCOUNT') = ?
+                      AND o.status IN ('PENDING', 'PARTIALLY_FILLED')
+                    """,  # nosec B608
+                    (acct,),
+                ).fetchall()
+            for _, sym, raw_act, qty, tpx, mkt, cqty, c_at, fqty, o_ccy, o_fx in open_rows:
+                eff_cqty = int(cqty or 0) if (as_of is None or c_at is None or str(c_at) <= as_of_str) else 0
+                rem = max(0, int(qty or 0) - int(fqty or 0) - eff_cqty)
                 if rem <= 0:
                     continue
                 s_sym = str(sym)
@@ -3128,16 +3305,32 @@ class ExecutionOMSEngine:
                 if side_n == "BUY":
                     reserved_buy_qty[s_sym] = reserved_buy_qty.get(s_sym, 0) + rem
                     is_krx_s = str(mkt).upper() in ("KOSPI", "KOSDAQ", "KRX") or s_sym.isdigit() or s_sym.endswith((".KS", ".KQ"))
-                    fx_item = 1.0 if is_krx_s else float(fx_map.get(s_sym, fx_map.get("USD", usdkrw_rate)))
-                    reserved_cash_krw += rem * float(tpx or 0.0) * fx_item
+                    mkt_u = str(mkt or "").upper()
+                    r_ccy = str(o_ccy or "").upper().strip() or (
+                        "KRW" if is_krx_s else ("JPY" if (mkt_u in ("JAPAN_TSE", "TSE") or s_sym.endswith(".T")) else ("USD" if mkt_u in ("SP500", "NASDAQ", "RUSSELL2000", "NYSE", "US") else "UNK"))
+                    )
+                    if r_ccy == "KRW":
+                        fx_item_r: Optional[float] = 1.0
+                    elif o_fx is not None and math.isfinite(float(o_fx)) and float(o_fx) > 0.01:
+                        fx_item_r = float(o_fx)
+                    elif s_sym in fx_map:
+                        fx_item_r = float(fx_map[s_sym])
+                    elif r_ccy in fx_map:
+                        fx_item_r = float(fx_map[r_ccy])
+                    elif r_ccy == "USD" and math.isfinite(float(usdkrw_rate or 0.0)) and float(usdkrw_rate or 0.0) > 0.01:
+                        fx_item_r = float(usdkrw_rate)
+                    else:
+                        fx_item_r = None
+                        nav_reliable = False
+                        unreliable_reasons.append(f"{s_sym}:MISSING_RESERVED_FX({r_ccy})")
+                    if fx_item_r is not None:
+                        reserved_cash_krw += rem * float(tpx or 0.0) * fx_item_r
                 elif side_n == "SELL":
                     reserved_sell_qty[s_sym] = reserved_sell_qty.get(s_sym, 0) + rem
 
-            # 5) Value holdings at single as_of timestamp (NEVER substitute USDKRW for third currencies!)
+            # 5) Value holdings at single as_of timestamp (NEVER substitute USDKRW for third currencies or mark fallback reliable!)
             holdings_out: Dict[str, Dict[str, Any]] = {}
             total_mkt_val_krw = 0.0
-            nav_reliable = True
-            unreliable_reasons: List[str] = []
             for s_sym, st in pos_state.items():
                 q_now = int(st["quantity"])
                 if q_now <= 0:
@@ -3145,6 +3338,7 @@ class ExecutionOMSEngine:
                 mkt_px = float(px_map.get(s_sym, st["last_price"] or st["avg_cost"] or 1.0))
                 ccy = str(st["currency"]).upper()
                 val_fx_missing = False
+                val_fx_provisional = False
                 if ccy == "KRW":
                     fx_item: Optional[float] = 1.0
                     val_fx_src = "IDENTITY_KRW"
@@ -3157,9 +3351,14 @@ class ExecutionOMSEngine:
                 elif ccy == "USD" and math.isfinite(float(usdkrw_rate or 0.0)) and float(usdkrw_rate or 0.0) > 0.01:
                     fx_item = float(usdkrw_rate)
                     val_fx_src = "USDKRW_VALUATION_ONLY"
+                    if usdkrw_is_fallback or not usdkrw_reliable:
+                        val_fx_provisional = True
+                        nav_reliable = False
+                        unreliable_reasons.append(f"{s_sym}:PROVISIONAL_USDKRW_VALUATION")
                 else:
                     fx_item = None
                     val_fx_missing = True
+                    val_fx_provisional = True
                     val_fx_src = f"MISSING_FX({ccy})"
                     nav_reliable = False
                     unreliable_reasons.append(f"{s_sym}:MISSING_FX({ccy})")
@@ -3187,7 +3386,7 @@ class ExecutionOMSEngine:
                     "valuation_fx_rate": fx_item,
                     "valuation_fx_source": val_fx_src,
                     "valuation_fx_missing": bool(val_fx_missing),
-                    "valuation_fx_is_provisional": bool(val_fx_missing),
+                    "valuation_fx_is_provisional": bool(val_fx_provisional),
                     "market": st["market"],
                     "market_value_krw": round(mv_krw, 2) if not val_fx_missing else None,
                     "weight": round(w_now, 6),
@@ -3200,18 +3399,26 @@ class ExecutionOMSEngine:
                     "unverified_legacy": bool(st["unverified_legacy"]),
                     "enable_3tier_tp": True,
                 }
+            cash_val = round(max(0.0, eff_nav - total_mkt_val_krw), 2)
+            res_cash_val = round(reserved_cash_krw, 2)
+            avail_cash_val = round(max(0.0, cash_val - res_cash_val), 2)
             return {
                 "ok": True,
                 "error": None,
                 "account_id": acct,
                 "as_of": as_of_dt.strftime("%Y-%m-%d %H:%M:%S"),
+                "as_of_utc": as_of_utc_str,
+                "revision": int(revision),
                 "nav_krw": eff_nav,
                 "nav_reliable": bool(nav_reliable),
+                "valuation_status": "VERIFIED" if nav_reliable else "PROVISIONAL",
                 "nav_unreliable_reasons": unreliable_reasons,
                 "holdings": holdings_out,
                 "total_market_value_krw": round(total_mkt_val_krw, 2),
-                "cash_krw": round(max(0.0, eff_nav - total_mkt_val_krw), 2),
-                "reserved_cash_krw": round(reserved_cash_krw, 2),
+                "settled_cash_krw": cash_val,
+                "cash_krw": cash_val,
+                "reserved_cash_krw": res_cash_val,
+                "available_cash_krw": avail_cash_val,
                 "reserved_buy_qty": reserved_buy_qty,
                 "reserved_sell_qty": reserved_sell_qty,
                 "unverified_legacy_orders": unverified_legacy,
