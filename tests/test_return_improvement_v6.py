@@ -37,10 +37,11 @@ def test_held_but_untradable_is_never_an_implicit_sell(tmp_path, missing, stage)
 
 
 def _breadth():
+    dates = [d.strftime("%Y-%m-%d") for d in pd.bdate_range("2023-01-03", periods=7)]
     return pd.DataFrame({
-        "date": [f"2023-01-{i:02d}" for i in range(3, 10)],
+        "date": dates,
         "local_asof": ["2023-01-02", "2023-01-02", "2023-01-04", "2023-01-05",
-                       "2023-01-05", "2023-01-05", "2023-01-08"],
+                       "2023-01-05", "2023-01-05", "2023-01-09"],
         "market": "KOSPI", "n_symbols": 10,
         "local_trend": ["BEAR", "BEAR", "BEAR", "BULL", "BULL", "BULL", "BULL"],
     })

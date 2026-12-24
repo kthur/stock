@@ -1,0 +1,5 @@
+case,deferred,capped,exec_gt0bp,exec_gt1bp,exec_max_bp,exec_gt100bp,bar_filled,bar_above100bp,bar_above0bp,bar_up_max_bp,bar_up_min_bp,b2_and_cap
+base,96,68,41,10,1.84476,0,68,0,41,1.84476,-1.494057,0
+cost,97,66,40,7,2.098985,0,66,0,40,2.098985,-1.868162,0
+delay,96,68,46,8,1.845897,0,67,0,45,38.779739,-1.683471,0
+combined,95,65,38,10,2.096275,0,64,0,38,40.125389,-1.022546,0

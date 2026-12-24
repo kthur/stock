@@ -403,14 +403,24 @@ def run_portfolio_and_oms_stage(
                 if hasattr(_temp_oms, "get_account_holdings_snapshot"):
                     _snap_px_map: Dict[str, float] = {}
                     if isinstance(infer_data_dict, dict):
+                        _dec_dt_snap = parse_utc_datetime(_eff_as_of, allow_naive_utc=True) if _eff_as_of is not None else None
                         for _ps_k, _ps_df in infer_data_dict.items():
                             try:
-                                _cl_s = _ps_df["Close"]
+                                _sdf_use = _ps_df
+                                if _dec_dt_snap is not None and isinstance(_ps_df, pd.DataFrame) and isinstance(_ps_df.index, pd.DatetimeIndex):
+                                    if _ps_df.index.tz is not None:
+                                        _cut_ts = pd.Timestamp(_dec_dt_snap)
+                                        _sdf_use = _ps_df.loc[_ps_df.index.tz_convert("UTC") <= _cut_ts]
+                                    else:
+                                        _cut_date = pd.Timestamp(_dec_dt_snap.date())
+                                        _sdf_use = _ps_df.loc[_ps_df.index.normalize() <= _cut_date]
+                                if _sdf_use is None or _sdf_use.empty:
+                                    continue
+                                _cl_s = _sdf_use["Close"]
                                 if isinstance(_cl_s, pd.DataFrame):
                                     _cl_s = _cl_s.iloc[:, 0]
                                 _v_px = float(_cl_s.iloc[-1])
-                                if np.isfinite(_v_px) and _v_px > 0.0:
-                                    _snap_px_map[str(_ps_k)] = _v_px
+                                _snap_px_map[str(_ps_k)] = _v_px
                             except Exception:
                                 continue
                     holdings_snapshot = _temp_oms.get_account_holdings_snapshot(
@@ -569,9 +579,18 @@ def run_portfolio_and_oms_stage(
         # carry a real reference price (never the 1.0 fallback).
         _last_close_map = {}
         if 'infer_data_dict' in locals() and infer_data_dict:
+            _dec_dt_lc = parse_utc_datetime(_eff_as_of, allow_naive_utc=True) if _eff_as_of is not None else None
             for _sym, _sdf in infer_data_dict.items():
                 try:
-                    _cl = _sdf['Close']
+                    _sdf_lc = _sdf
+                    if _dec_dt_lc is not None and isinstance(_sdf, pd.DataFrame) and isinstance(_sdf.index, pd.DatetimeIndex):
+                        if _sdf.index.tz is not None:
+                            _sdf_lc = _sdf.loc[_sdf.index.tz_convert("UTC") <= pd.Timestamp(_dec_dt_lc)]
+                        else:
+                            _sdf_lc = _sdf.loc[_sdf.index.normalize() <= pd.Timestamp(_dec_dt_lc.date())]
+                    if _sdf_lc is None or _sdf_lc.empty:
+                        continue
+                    _cl = _sdf_lc['Close']
                     if isinstance(_cl, pd.DataFrame):
                         _cl = _cl.iloc[:, 0]
                     _last_close_map[str(_sym)] = float(_cl.iloc[-1])
@@ -811,6 +830,10 @@ def run_portfolio_and_oms_stage(
                     logger.info(f"[OMS ENGINE] Evaluated {len(tradable_detailed)} tradable holdings: Generated {len(trailing_stop_plans)} trailing stop / 3-Tier profit taking plans")
         except Exception as _ts_e:
             logger.debug(f"[OMS ENGINE] Trailing stop calculation skipped: {_ts_e}")
+    except ValueError as _oms_ve:
+        if "IDEMPOTENCY_CONFLICT" in str(_oms_ve):
+            raise
+        logger.warning(f"[OMS ENGINE] Order plan generation skipped: {_oms_ve}")
     except Exception as _oms_e:
         logger.warning(f"[OMS ENGINE] Order plan generation skipped: {_oms_e}")
     return (

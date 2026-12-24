@@ -37,7 +37,7 @@ def test_shared_fx_validator_edge_cases() -> None:
     assert validate_order_fx_record(currency="KRW", meta=None, decision_at=dec)["rate"] == 1.0
 
     # JPY 100-unit quote normalization: 900 KRW per 100 JPY == 9.0 KRW per 1 JPY
-    jpy_100 = {**base_ok, "currency_pair": "JPYKRW", "rate": 900.0, "quote_unit": 100.0}
+    jpy_100 = {**base_ok, "currency_pair": "JPYKRW", "source": "JPYKRW=X", "rate": 900.0, "quote_unit": 100.0}
     r_jpy = validate_order_fx_record(currency="JPY", meta=jpy_100, decision_at=dec)
     assert r_jpy["ok"] is True and abs(r_jpy["rate"] - 9.0) < 1e-12
 

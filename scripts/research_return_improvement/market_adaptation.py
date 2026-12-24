@@ -280,6 +280,54 @@ def run_local_state_machine(
         dt_year = int(dt_key[:4])
         if dt_year < 2006:
             continue
+        # V11 §3.2: reject non-trading weekend sessions (Sat/Sun) in exchange-local calendar.
+        try:
+            if pd.Timestamp(prev_key).weekday() >= 5:
+                state_by_market[mkt] = (False, 0)
+                if strict:
+                    raise ValueError(f"Non-trading weekend session: {prev_key}")
+                continue
+        except ValueError:
+            raise
+        except Exception:
+            state_by_market[mkt] = (False, 0)
+            if strict:
+                raise ValueError("Unparseable local session date")
+            continue
+        # V11 §3.2: enforce received_at <= decision_at when receipt timestamp column is supplied.
+        rec_raw = getattr(r, "local_received_at", None)
+        if rec_raw is None:
+            rec_raw = getattr(r, "received_at", None)
+        if rec_raw is not None and not (isinstance(rec_raw, float) and np.isnan(rec_raw)) and str(rec_raw).strip() != "":
+            ok_rec, aw_rec, rec_ts, rec_key = _parse_session_ts(rec_raw, market=mkt)
+            if not ok_rec or rec_ts is None:
+                state_by_market[mkt] = (False, 0)
+                if strict:
+                    raise ValueError("Unparseable observation received_at")
+                continue
+            if aw_rec and aw_dt:
+                if rec_ts > dt_ts:
+                    state_by_market[mkt] = (False, 0)
+                    if strict:
+                        raise ValueError("Observation received after decision")
+                    continue
+            elif (not aw_rec) and (not aw_dt):
+                if rec_ts > dt_ts:
+                    state_by_market[mkt] = (False, 0)
+                    if strict:
+                        raise ValueError("Observation received after decision")
+                    continue
+            elif aw_rec and not aw_dt:
+                if pd.Timestamp(rec_key) > pd.Timestamp(dt_key):
+                    state_by_market[mkt] = (False, 0)
+                    if strict:
+                        raise ValueError("Observation received after decision")
+                    continue
+            else:
+                state_by_market[mkt] = (False, 0)
+                if strict:
+                    raise ValueError("Mixed naive and timezone-aware received_at")
+                continue
         if age_delta > pd.Timedelta(days=7):
             if reset_on_unknown:
                 state_by_market[mkt] = (False, 0)

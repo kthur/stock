@@ -439,9 +439,10 @@ def replay_saved_targets_60d(
             if len(tradable_px_syms) >= 2:
                 s_part = tradable_px_syms[1]
                 fx_pt = 1.0 if ccy_map.get(s_part, "KRW") == "KRW" else float(fx_map.get(s_part, fx_map.get("USD", 1350.0)))
+                cur_w_pt = (int(broker.shares.get(s_part, 0)) * prices[s_part] * fx_pt) / max(1.0, broker_nav)
                 p_part = oms.generate_order_plan(
                     [{"symbol": s_part, "market": asset_meta.get(s_part, {}).get("market", "SP500"), "currency": ccy_map.get(s_part, "USD"), "fx_rate": fx_pt, "close_price": prices[s_part], "adv": float(adv_today.get(s_part, 1e12))}],
-                    {s_part: 0.03},
+                    {s_part: min(0.95, cur_w_pt + 0.03)},
                     total_capital=broker_nav,
                     available_cash=max(0.0, broker.cash_krw),
                     as_of=as_of_str,
@@ -450,7 +451,7 @@ def replay_saved_targets_60d(
                     use_leland_buffer=False,
                     usdkrw_rate=float(fx_map.get("USD", 1350.0)),
                 )
-                if p_part and int(p_part[0].get("quantity", 0)) >= 2:
+                if p_part and str(p_part[0].get("action", "BUY")).upper() == "BUY" and int(p_part[0].get("quantity", 0)) >= 2:
                     oid_pt = p_part[0]["order_id"]
                     q_tot = int(p_part[0]["quantity"])
                     q_fill = max(1, q_tot // 2)

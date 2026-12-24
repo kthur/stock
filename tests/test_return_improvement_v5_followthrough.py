@@ -30,7 +30,7 @@ def _make_breadth(trends: list[str], market: str = "KOSPI", start: str = "2020-0
     rows = []
     cur = pd.Timestamp(start)
     for t in trends:
-        prev = cur - pd.Timedelta(days=1)
+        prev = cur - pd.tseries.offsets.BDay(1)
         rows.append({
             "date": cur.strftime("%Y-%m-%d"),
             "market": market,
@@ -39,7 +39,7 @@ def _make_breadth(trends: list[str], market: str = "KOSPI", start: str = "2020-0
             "local_trend": t,
             "n_symbols": 10 if t != "UNKNOWN" else 2,
         })
-        cur += pd.Timedelta(days=2)
+        cur += pd.tseries.offsets.BDay(1)
     return pd.DataFrame(rows)
 
 
@@ -102,9 +102,9 @@ def test_single_strategy_guards_invalid_factor_duplicate_and_lookahead() -> None
     bad.loc[0, "local_asof"] = bad.loc[0, "date"]
     with pytest.raises(ValueError, match="before"):
         single_strategy_local_adjustments(bad, "vcp_rule")
-    # Stale observation (> 7 days old) is skipped
+    # Stale observation (> 7 days old, weekday session) is skipped
     stale = df.copy()
-    stale.loc[1, "local_asof"] = (pd.Timestamp(stale.loc[1, "date"]) - pd.Timedelta(days=10)).strftime("%Y-%m-%d")
+    stale.loc[1, "local_asof"] = (pd.Timestamp(stale.loc[1, "date"]) - pd.tseries.offsets.BDay(10)).strftime("%Y-%m-%d")
     sc_stale = single_strategy_local_adjustments(stale, "vcp_rule", confirm_bars=1)
     assert (stale.loc[1, "date"], "KOSPI") not in sc_stale
 

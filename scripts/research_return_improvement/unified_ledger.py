@@ -528,6 +528,43 @@ RD_MODE_TABLE: Dict[str, Tuple[str, bool, str]] = {
 }
 
 
+def apply_b1_defer_cap_eq_weights(
+    w_ma_exec: Dict[str, float],
+    equity_keys: List[str],
+    curr_eq_s: float,
+    *,
+    rounding: str = "legacy",
+) -> Tuple[Dict[str, float], bool]:
+    """Caps positive equity-like weights so total equity never exceeds `curr_eq_s` (V10 §4.4, V11 §5.2).
+
+    With `rounding="largest_remainder_1bp"`, uses a sum-preserving floor-1bp budget
+    `floor(max(0, curr_eq_s) * 10_000)` and caps every individual key at its pre-cap
+    floor-1bp weight so branch-2 / crisis cuts are never undone by rounding.
+    """
+    out = dict(w_ma_exec)
+    eq_pos = sorted(m for m in equity_keys if float(out.get(m, 0.0)) > 0.0)
+    eq_exec_pre_cap = sum(float(out[m]) for m in eq_pos)
+    if eq_exec_pre_cap <= curr_eq_s + 1e-6 or not eq_pos:
+        return out, False
+    scale_cap = max(0.0, curr_eq_s) / max(eq_exec_pre_cap, 1e-9)
+    if str(rounding).strip().lower() == "largest_remainder_1bp":
+        budget_bp = max(0, int(math.floor(max(0.0, curr_eq_s) * 10_000.0 + 1e-12)))
+        scaled_bp = {m: float(out[m]) * scale_cap * 10_000.0 for m in eq_pos}
+        max_bp = {m: max(0, int(math.floor(float(out[m]) * 10_000.0 + 1e-12))) for m in eq_pos}
+        floors_bp = {m: min(max_bp[m], max(0, int(math.floor(scaled_bp[m] + 1e-12)))) for m in eq_pos}
+        rem_bp = max(0, budget_bp - sum(floors_bp.values()))
+        eligible_rem = [mk for mk in eq_pos if floors_bp[mk] < max_bp[mk]]
+        order_rem = sorted(eligible_rem, key=lambda mk: (-(scaled_bp[mk] - floors_bp[mk]), mk))
+        for mk in order_rem[:rem_bp]:
+            floors_bp[mk] += 1
+        for mk in eq_pos:
+            out[mk] = round(floors_bp[mk] / 10_000.0, 4)
+    else:
+        for mk in eq_pos:
+            out[mk] = round(float(out[mk]) * scale_cap, 4)
+    return out, True
+
+
 def _resolve_rd_mode_contract(
     rd_mode: str,
     *,
@@ -650,6 +687,7 @@ def run_unified_experiment(
     rd_mode: str = "both",  # see RD_MODE_TABLE
     rd_b1_confirm_start_year: Optional[int] = None,
     b1_defer_cap_eq_to_prev: bool = False,
+    b1_defer_cap_rounding: str = "legacy",  # legacy | largest_remainder_1bp
     stop_after_bar: Optional[int] = None,
     legacy_w3_cohort: bool = False,
     start_date: str = "1996-01-01",
@@ -1541,16 +1579,13 @@ def run_unified_experiment(
                 for m in active_mkts:
                     if bt._is_multi_asset_equity_like(m) and raw_target.get(m, 0.0) < v_curr_ma.get(m, 0.0) - 1e-6:
                         w_ma_exec[m] = round(float(raw_target.get(m, 0.0)), 4)
-            # V10 §4.4 #4 single-change hypothesis: cap ONLY equity increases while branch 1 defers (never block cuts/b2/crisis!).
+            # V10 §4.4 #4 / V11 §5.2: cap ONLY equity increases while branch 1 defers (never block cuts/b2/crisis!).
             b1_defer_capped = False
             if b1_defer_cap_eq_to_prev and (not is_crisis) and bool(last_rd_flags.get("rd_b1_deferred", False)):
-                eq_exec_pre_cap = sum(float(v) for k, v in w_ma_exec.items() if bt._is_multi_asset_equity_like(k) and v > 0)
-                if eq_exec_pre_cap > curr_eq_s + 1e-6:
-                    scale_cap = max(0.0, curr_eq_s) / max(eq_exec_pre_cap, 1e-9)
-                    for m in active_mkts:
-                        if bt._is_multi_asset_equity_like(m) and w_ma_exec.get(m, 0.0) > 0.0:
-                            w_ma_exec[m] = round(float(w_ma_exec[m]) * scale_cap, 4)
-                    b1_defer_capped = True
+                _eq_keys_cap = [m for m in active_mkts if bt._is_multi_asset_equity_like(m)]
+                w_ma_exec, b1_defer_capped = apply_b1_defer_cap_eq_weights(
+                    w_ma_exec, _eq_keys_cap, curr_eq_s, rounding=b1_defer_cap_rounding,
+                )
             # E5: Post-risk-down re-entry gating
             e5_mode = str(cfg.e5_reentry_mode or "BASE").upper()
             if triggered_rd or is_crisis:
