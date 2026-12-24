@@ -174,12 +174,20 @@ def _run_stage_case(
     snap_info: Dict[str, Any] = {}
     if db_p.exists():
         chk_oms = ExecutionOMSEngine(db_path=str(db_p), initial_capital=capital, account_id=acct)
+        from src.execution.fx_validation import validate_order_fx_record as _vfx_chk
+        _fx_chk_ok = False
+        if isinstance(fx_meta, dict):
+            _fx_chk_ok = bool(_vfx_chk(
+                currency="USD", base_currency="KRW", meta=fx_meta,
+                decision_at=as_of_str, reject_caller_direct=strict_order_fx,
+                strict_decision_tz=strict_order_fx, enforce_source_allowlist=strict_order_fx,
+            )["ok"])
         snap_info = chk_oms.get_account_holdings_snapshot(
             account_id=acct,
             as_of=as_of_str,
             usdkrw_rate=float(fx_rep) if isinstance(fx_rep, (int, float)) else 0.0,
             usdkrw_is_fallback=bool((fx_meta or {}).get("is_fallback", False)),
-            usdkrw_reliable=bool(fx_meta is not None and not (fx_meta or {}).get("is_fallback", False)),
+            usdkrw_reliable=_fx_chk_ok,
         )
         conn = chk_oms._get_conn()
         try:
@@ -697,8 +705,22 @@ def run_v9_capacity_actual_162(
                             "crises_passed": f"{ev_m['crises_passed']}/{ev_m['crises_total']}",
                         })
     df_cap = pd.DataFrame(rows)
-    if len(df_cap) != 162:
-        raise ValueError(f"Expected 162 capacity rows, got {len(df_cap)}")
+    expected_keys = {
+        (int(cap), off, lag, cost, m_n)
+        for cap in (10_000_000.0, 100_000_000.0, 1_000_000_000.0)
+        for off in (0, 4, 8)
+        for lag in (0, 1, 2)
+        for cost in (1.0, 1.5)
+        for m_n in ("A00", "R3", "confirm_b1_same")
+    }
+    actual_keys_list = [
+        (int(r.capital_krw), int(r.offset), int(r.extra_lag), float(r.friction_mult), str(r.model))
+        for r in df_cap.itertuples(index=False)
+    ]
+    if len(actual_keys_list) != len(set(actual_keys_list)):
+        raise ValueError("Duplicate keys detected in capacity_actual.csv")
+    if set(actual_keys_list) != expected_keys:
+        raise ValueError(f"Capacity key mismatch: missing={len(expected_keys - set(actual_keys_list))}, extra={len(set(actual_keys_list) - expected_keys)}")
     df_cap.to_csv(out_dir / "capacity_actual.csv", index=False)
     return {"rows": len(df_cap)}
 

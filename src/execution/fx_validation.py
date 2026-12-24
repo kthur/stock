@@ -64,6 +64,13 @@ ALLOWED_ISO_CURRENCIES = frozenset({
     "SGD", "CAD", "BRL", "AUD", "CHF", "VND",
 })
 
+DEFAULT_ALLOWED_ORDER_FX_SOURCES = frozenset({
+    "USDKRW=X", "JPYKRW=X", "EURKRW=X", "GBPKRW=X", "CNYKRW=X", "HKDKRW=X",
+    "TWDKRW=X", "SGDKRW=X", "CADKRW=X", "BRLKRW=X", "AUDKRW=X", "CHFKRW=X",
+    "VNDKRW=X", "YFINANCE", "MARKET_DATA_LOADER", "BROKER_FX", "IBKR_FX",
+    "ECB_FX", "FRED_FX", "PICK_FEED",
+})
+
 
 def validate_order_fx_record(
     *,
@@ -76,6 +83,7 @@ def validate_order_fx_record(
     allowed_sources: Optional[set[str]] = None,
     reject_caller_direct: bool = False,
     strict_decision_tz: bool = False,
+    enforce_source_allowlist: bool = False,
     reference_rate: Optional[float] = None,
     max_deviation_ratio: float = 0.20,
 ) -> Dict[str, Any]:
@@ -137,7 +145,10 @@ def validate_order_fx_record(
         return _fail(f"AMBIGUOUS_FX_FALLBACK_FLAG({ccy}->{base})", source=source, is_fb=True)
     if reject_caller_direct and (not source or src_u == "CALLER_DIRECT"):
         return _fail(f"MISSING_OR_DIRECT_FX_SOURCE({ccy}->{base})", source=source)
-    if allowed_sources is not None and source not in allowed_sources:
+    eff_allowed_sources = allowed_sources if allowed_sources is not None else (
+        DEFAULT_ALLOWED_ORDER_FX_SOURCES if enforce_source_allowlist else None
+    )
+    if eff_allowed_sources is not None and source not in eff_allowed_sources and src_u not in {s.upper() for s in eff_allowed_sources}:
         return _fail(f"DISALLOWED_FX_SOURCE({ccy}->{base})", source=source)
 
     raw_pair = meta.get("currency_pair")

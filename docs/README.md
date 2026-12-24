@@ -47,6 +47,10 @@
 | [PORTFOLIO_RETURN_IMPROVEMENT_V8_TEST_REPORT.md](./PORTFOLIO_RETURN_IMPROVEMENT_V8_TEST_REPORT.md) | V8 테스트·검증 결과 보고서: pytest 83/83·ruff·bandit·SQLite OMS 11건·시장 폭 상태 머신 8건·미검증 범위 및 재현 명령 |
 | [PORTFOLIO_RETURN_IMPROVEMENT_V9.md](./PORTFOLIO_RETURN_IMPROVEMENT_V9.md) | v8 테스트·실행 검토와 v9 계획. 계좌 가용액·통화 오류, 분기 2 누락과 교정 실험, 전환 시점 민감도 및 시장별 전략 검증 |
 | [PORTFOLIO_RETURN_IMPROVEMENT_V9_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V9_RESULTS.md) | V9 실행·검증 결과: V8 `confirm_b1_same` 4/4 결론 철회(`−14.88/−16.41/+62.64/+59.66bp`), 계좌·환율 23건·통화 PIT 8행·시장 폭 16행 PASS, `switch_windows` 17개년 민감도(`SHADOW_ONLY` 유지) |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V9_TEST_REPORT.md](./PORTFOLIO_RETURN_IMPROVEMENT_V9_TEST_REPORT.md) | V9 실행·검증 상세 보고서: pytest 100/100·ruff·bandit·계좌 6건·환율 23건·통화 PIT 8행·`mode_contract`·`paired_events`·`switch_windows` 17개년·`session_trace` 16행·SHA-256 해시 전문 |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V10.md](./PORTFOLIO_RETURN_IMPROVEMENT_V10.md) | V9 실행 검토와 V10 계획: 미체결 중복 예약, UTC `datetime` 시점 불일치, 원장 현금·수수료 분리, 환율 출처 허용 목록, 거래소 세션 ID, `b1_defer_cap_eq_to_prev` 가설 및 승인 기준 |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V10_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V10_RESULTS.md) | V10 실행·검증 결과: P0-1~P0-3(재시도 11/11·UTC 16/16·현금 원장 10/10·FX 3/3·세션 16/16 PASS), 완결 전환 창 18/16, `defer_cap` 4조건 양수(`+24.31/+42.79/+71.64/+75.27bp`, `SHADOW_ONLY` 유지) |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V10.md](./PORTFOLIO_RETURN_IMPROVEMENT_V10.md) | V9 재검증과 V10 개선 계획. 고유 테스트 97개 통과, 중복 주문·미래 체결 조회·현금 오류 재현, 전환 18개년과 전략별 검증 순서 |
 
 ---
 

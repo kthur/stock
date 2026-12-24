@@ -1,0 +1,17 @@
+case,obs1,obs2,engine,strict,observed
+control,2025-02-03T15:30:00+09:00,2025-02-03T15:30:00+09:00,single,False,NONE
+control,2025-02-03T15:30:00+09:00,2025-02-03T15:30:00+09:00,single,True,NONE
+control,2025-02-03T15:30:00+09:00,2025-02-03T15:30:00+09:00,annual,False,NONE
+control,2025-02-03T15:30:00+09:00,2025-02-03T15:30:00+09:00,annual,True,NONE
+same_instant_utc,2025-02-03T15:30:00+09:00,2025-02-03T06:30:00Z,single,False,2025-02-05
+same_instant_utc,2025-02-03T15:30:00+09:00,2025-02-03T06:30:00Z,single,True,2025-02-05
+same_instant_utc,2025-02-03T15:30:00+09:00,2025-02-03T06:30:00Z,annual,False,2025-02-05
+same_instant_utc,2025-02-03T15:30:00+09:00,2025-02-03T06:30:00Z,annual,True,2025-02-05
+mixed,2025-02-03,2025-02-03T15:30:00+09:00,single,False,TypeError
+mixed,2025-02-03,2025-02-03T15:30:00+09:00,single,True,TypeError
+mixed,2025-02-03,2025-02-03T15:30:00+09:00,annual,False,TypeError
+mixed,2025-02-03,2025-02-03T15:30:00+09:00,annual,True,TypeError
+bad_date,2025-02-03T15:30:00+09:00,not-a-time,single,False,DateParseError
+bad_date,2025-02-03T15:30:00+09:00,not-a-time,single,True,DateParseError
+bad_date,2025-02-03T15:30:00+09:00,not-a-time,annual,False,DateParseError
+bad_date,2025-02-03T15:30:00+09:00,not-a-time,annual,True,DateParseError

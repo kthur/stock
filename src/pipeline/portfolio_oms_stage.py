@@ -62,6 +62,7 @@ def _resolve_order_fx_meta(
             require_timestamps=(strict_order_fx or str(meta.get("source") or "") != "CALLER_DIRECT"),
             reject_caller_direct=strict_order_fx,
             strict_decision_tz=strict_order_fx,
+            enforce_source_allowlist=strict_order_fx,
         )
         if not res["ok"]:
             meta["is_fallback"] = bool(res["is_fallback"] or meta.get("is_fallback", False))
@@ -276,6 +277,7 @@ def _evaluate_order_eligibility(
                 require_timestamps=(strict_order_fx or str(m_fx_meta.get("source") or "") != "CALLER_DIRECT"),
                 reject_caller_direct=strict_order_fx,
                 strict_decision_tz=strict_order_fx,
+                enforce_source_allowlist=strict_order_fx,
                 reference_rate=_ref_fx,
             )
             if not _fx_r["ok"]:
@@ -304,6 +306,7 @@ def _evaluate_order_eligibility(
                 require_timestamps=bool(_has_ts_meta),
                 reject_caller_direct=strict_order_fx,
                 strict_decision_tz=strict_order_fx,
+                enforce_source_allowlist=strict_order_fx,
                 reference_rate=_ref_fx,
             )
             if not _fx_r["ok"]:
@@ -336,6 +339,7 @@ def run_portfolio_and_oms_stage(
     order_eligibility_out: Optional[List[Dict[str, Any]]] = None,
     as_of: Optional[Any] = None,
     strict_order_fx: bool = True,
+    idempotency_key: Optional[str] = None,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, Any, float, float, List[Dict[str, Any]]]:
     """Run UnifiedPortfolioAllocator, 4Q defensive overlay, and ExecutionOMSEngine."""
     # V8 §3.2 #5 / V9 §2.1: lock account_id and configured initial_capital ONCE at stage entry.
@@ -397,8 +401,21 @@ def run_portfolio_and_oms_stage(
                     account_id=_eff_account_id,
                 )
                 if hasattr(_temp_oms, "get_account_holdings_snapshot"):
+                    _snap_px_map: Dict[str, float] = {}
+                    if isinstance(infer_data_dict, dict):
+                        for _ps_k, _ps_df in infer_data_dict.items():
+                            try:
+                                _cl_s = _ps_df["Close"]
+                                if isinstance(_cl_s, pd.DataFrame):
+                                    _cl_s = _cl_s.iloc[:, 0]
+                                _v_px = float(_cl_s.iloc[-1])
+                                if np.isfinite(_v_px) and _v_px > 0.0:
+                                    _snap_px_map[str(_ps_k)] = _v_px
+                            except Exception:
+                                continue
                     holdings_snapshot = _temp_oms.get_account_holdings_snapshot(
                         account_id=_eff_account_id,
+                        prices=_snap_px_map or None,
                         as_of=_eff_as_of,
                         usdkrw_rate=_val_usdkrw_for_snapshot,
                         usdkrw_is_fallback=bool(_eff_usdkrw_meta.get("is_fallback", False)),
@@ -757,6 +774,7 @@ def run_portfolio_and_oms_stage(
             usdkrw_meta=_eff_usdkrw_meta,
             require_valid_fx_rate=True,
             strict_order_fx=strict_order_fx,
+            idempotency_key=idempotency_key,
             use_leland_buffer=(not _applied_leland_in_alloc),
             prices_dict=(infer_data_dict if 'infer_data_dict' in locals() else None),
             crisis_already_applied=_applied_leland_in_alloc,

@@ -2,11 +2,22 @@
 from __future__ import annotations
 
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
 
 from scripts.research_return_improvement.config import CORE_5
+
+MARKET_TIMEZONES: dict[str, str] = {
+    "KOSPI": "Asia/Seoul",
+    "KOSDAQ": "Asia/Seoul",
+    "KONEX": "Asia/Seoul",
+    "SP500": "America/New_York",
+    "NASDAQ": "America/New_York",
+    "RUSSELL2000": "America/New_York",
+    "JAPAN_TSE": "Asia/Tokyo",
+}
 
 TREND = ("vcp_rule", "mq_factor", "range_expansion_breakout")
 REVERSION = ("stat_arb", "short_term_reversal", "dual_correction")
@@ -128,18 +139,46 @@ def mark_breadth_stability(breadth: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def _session_date_str(val: Any) -> str:
-    """Normalize date/timestamp (including intraday strings or TZ-aware ISO) to YYYY-MM-DD session key."""
-    ts = pd.Timestamp(val)
+def _session_date_str(val: Any, *, market: str | None = None) -> str:
+    """Normalize date/timestamp to exchange-local YYYY-MM-DD session key (V10 §5.1)."""
+    if val is None or (isinstance(val, float) and np.isnan(val)):
+        return ""
+    try:
+        ts = pd.Timestamp(val)
+    except Exception:
+        return str(val).strip()
     if pd.isna(ts):
         return ""
+    if ts.tzinfo is not None and ts.utcoffset() is not None:
+        tz_name = MARKET_TIMEZONES.get(str(market or "").upper(), "UTC")
+        ts = ts.tz_convert(ZoneInfo(tz_name))
     return ts.strftime("%Y-%m-%d")
+
+
+def _parse_session_ts(val: Any, *, market: str) -> tuple[bool, bool, pd.Timestamp | None, str]:
+    """Parse observation/decision timestamp into (ok, is_tz_aware, cmp_ts, local_session_key)."""
+    if val is None or (isinstance(val, float) and np.isnan(val)):
+        return False, False, None, ""
+    if isinstance(val, str) and not val.strip():
+        return False, False, None, ""
+    try:
+        ts = pd.Timestamp(val)
+    except Exception:
+        return False, False, None, ""
+    if pd.isna(ts):
+        return False, False, None, ""
+    if ts.tzinfo is not None and ts.utcoffset() is not None:
+        ts_utc = ts.tz_convert("UTC")
+        tz_name = MARKET_TIMEZONES.get(str(market or "").upper(), "UTC")
+        local_key = ts_utc.tz_convert(ZoneInfo(tz_name)).strftime("%Y-%m-%d")
+        return True, True, ts_utc, local_key
+    return True, False, ts, ts.strftime("%Y-%m-%d")
 
 
 def _check_duplicate_session_market(breadth: pd.DataFrame) -> None:
     if breadth.empty:
         return
-    d_keys = breadth["date"].map(_session_date_str)
+    d_keys = [_session_date_str(d, market=str(m)) for d, m in zip(breadth["date"], breadth["market"])]
     m_keys = breadth["market"].astype(str)
     dup_df = pd.DataFrame({"_d": d_keys, "_m": m_keys})
     if dup_df.duplicated(["_d", "_m"]).any():
@@ -157,13 +196,13 @@ def run_local_state_machine(
     reset_on_unknown: bool = False,
     strict: bool = True,
 ) -> dict[tuple[str, str], dict[str, float]]:
-    """Shared session-deduped state machine for both single-strategy and annual rules (V9 §5.1).
+    """Shared exchange-session-deduped state machine (V9 §5.1, V10 §5.1).
 
-    - Rejects duplicate `(session_date(date), market)` across both callers.
-    - Deduplicates intraday `local_asof` timestamps sharing the same local session date so two
-      intraday observations (e.g. 10:00 and 15:00) count as ONE session, never two confirmation bars.
-    - Standardizes corrupt-timestamp handling (`strict=True` raises ValueError; `strict=False`
-      resets market state to `(False, 0)` and halts new adjustment until re-confirmed).
+    - Rejects duplicate `(exchange_session_date(date), market)` across both callers.
+    - Converts TZ-aware `local_asof` to exchange-local timezone before deriving session ID so
+      KST `15:30+09:00` and UTC `06:30Z` collapse to ONE session, never two confirmation bars.
+    - Rejects mixed naive/TZ-aware streams and unparseable timestamps without `TypeError`/`DateParseError`
+      (`strict=True` raises `ValueError`; `strict=False` resets state to `(False, 0)` and halts new adjustment).
     """
     if not np.isfinite(factor) or factor < 0.8 or factor > 1.2:
         raise ValueError(f"Adjustment factor out of [0.8, 1.2]: {factor}")
@@ -172,11 +211,20 @@ def run_local_state_machine(
     _check_duplicate_session_market(breadth)
     need = int(confirm_bars)
     src = mark_breadth_stability(breadth) if (skip_unstable and "unstable" not in breadth.columns) else breadth
-    ordered = src.assign(_sort_dt=pd.to_datetime(src["date"], errors="coerce")).sort_values(
+    sort_keys = []
+    for d_v, m_v in zip(src["date"], src["market"]):
+        ok_d, aw_d, ts_d, _ = _parse_session_ts(d_v, market=str(m_v))
+        if not ok_d or ts_d is None:
+            sort_keys.append(pd.NaT)
+        else:
+            sort_keys.append(ts_d.tz_convert("UTC").tz_localize(None) if aw_d else ts_d)
+    ordered = src.assign(_sort_dt=sort_keys).sort_values(
         ["market", "_sort_dt", "date"], kind="mergesort"
     )
     state_by_market: dict[str, tuple[bool, int]] = {}
-    last_session: dict[str, pd.Timestamp] = {}
+    last_session_key: dict[str, str] = {}
+    last_session_ts: dict[str, pd.Timestamp] = {}
+    last_tz_mode: dict[str, bool] = {}
     last_year: dict[str, int] = {}
     result: dict[tuple[str, str], dict[str, float]] = {}
     for r in ordered.itertuples(index=False):
@@ -187,44 +235,81 @@ def run_local_state_machine(
             if reset_on_unknown:
                 state_by_market[mkt] = (False, 0)
             continue
-        dt = pd.Timestamp(r.date)
-        prev = pd.Timestamp(r.local_asof) if pd.notna(r.local_asof) else pd.NaT
-        dt_key = dt.strftime("%Y-%m-%d")
-        if pd.isna(prev) or prev >= dt:
+        ok_dt, aw_dt, dt_ts, dt_key = _parse_session_ts(r.date, market=mkt)
+        if not ok_dt or dt_ts is None:
+            state_by_market[mkt] = (False, 0)
+            if strict:
+                raise ValueError("Unparseable decision date")
+            continue
+        ok_prev, aw_prev, prev_ts, prev_key = _parse_session_ts(r.local_asof, market=mkt)
+        if not ok_prev or prev_ts is None:
             state_by_market[mkt] = (False, 0)
             if strict:
                 raise ValueError("Local session must be known before the signal")
             continue
-        if dt.year < 2006:
+        if aw_dt != aw_prev:
+            # Mix of naive and TZ-aware between date and local_asof -> compare strictly in explicit schema or reset
+            if aw_dt and not aw_prev:
+                state_by_market[mkt] = (False, 0)
+                if strict:
+                    raise ValueError("Mixed naive and timezone-aware local session")
+                continue
+            # Naive decision date paired with TZ-aware local_asof: compare exchange-local date only if strictly earlier,
+            # otherwise never silently attach a timezone to the naive timestamp.
+            dt_cmp = pd.Timestamp(dt_key)
+            prev_cmp_date = pd.Timestamp(prev_key)
+            if prev_cmp_date >= dt_cmp:
+                state_by_market[mkt] = (False, 0)
+                if strict:
+                    raise ValueError("Local session must be known before the signal")
+                continue
+            age_delta = dt_cmp - prev_cmp_date
+        else:
+            if prev_ts >= dt_ts:
+                state_by_market[mkt] = (False, 0)
+                if strict:
+                    raise ValueError("Local session must be known before the signal")
+                continue
+            age_delta = dt_ts - prev_ts
+        prev_mode = last_tz_mode.get(mkt)
+        if prev_mode is not None and prev_mode != aw_prev:
+            state_by_market[mkt] = (False, 0)
+            if strict:
+                raise ValueError("Mixed naive and timezone-aware local session")
             continue
-        if dt - prev > pd.Timedelta(days=7):
+        dt_year = int(dt_key[:4])
+        if dt_year < 2006:
+            continue
+        if age_delta > pd.Timedelta(days=7):
             if reset_on_unknown:
                 state_by_market[mkt] = (False, 0)
             continue
-        prev_session = prev.normalize()
-        last = last_session.get(mkt)
-        if last is not None and prev_session < last:
+        last_key = last_session_key.get(mkt)
+        last_ts = last_session_ts.get(mkt)
+        if last_key is not None and prev_key < last_key:
             state_by_market[mkt] = (False, 0)
             if strict:
                 raise ValueError("Local session moved backwards")
             continue
-        if last_year.get(mkt) is not None and int(dt.year) != last_year[mkt]:
-            # New calendar year rule boundary: reset confirmation streak.
+        if last_year.get(mkt) is not None and dt_year != last_year[mkt]:
             state_by_market[mkt] = (False, 0)
-        last_year[mkt] = int(dt.year)
+        last_year[mkt] = dt_year
         active, streak = state_by_market.get(mkt, (False, 0))
         if skip_unstable and bool(getattr(r, "unstable", False)) and not active:
             state_by_market[mkt] = (False, 0)
             continue
-        want = bool(want_fn(int(dt.year), mkt, trend))
-        if last is not None and prev_session == last:
-            # Same local session (holiday repeat or multiple intraday timestamps): hold state, never advance streak.
+        want = bool(want_fn(dt_year, mkt, trend))
+        if last_key is not None and prev_key == last_key:
+            # Same exchange-local session (holiday repeat, intraday repeat, or KST/UTC equivalent instant): hold state.
+            last_tz_mode[mkt] = aw_prev
             if active and abs(float(factor) - 1.0) > 1e-12:
                 result[(dt_key, mkt)] = {strategy_key: float(factor)}
             continue
-        if last is not None and prev_session - last > pd.Timedelta(days=7):
+        if last_ts is not None and (pd.Timestamp(prev_key) - pd.Timestamp(last_key)) > pd.Timedelta(days=7):
             active, streak = False, 0
-        last_session[mkt] = prev_session
+        last_session_key[mkt] = prev_key
+        last_session_ts[mkt] = prev_ts
+        last_tz_mode[mkt] = aw_prev
         if need == 1:
             active, streak = want, 0
         elif want != active:

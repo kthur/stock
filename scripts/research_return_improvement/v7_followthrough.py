@@ -1191,7 +1191,7 @@ def fill_missing_78_cis(
             df_t.at[idx, f"{case}_high_pp"] = ci.get("ci_high_pp")
             df_t.at[idx, f"{case}_ci_source"] = "v7_followthrough"
             computed += 1
-        df_t.to_csv(out_dir / "strategy_trials_v7_complete.csv", index=False)
+        df_t.to_csv(out_dir / "strategy_trials_complete.csv", index=False)
         print(f"  [CI78] {row['experiment']} filled {len(need_cases)} ({computed}/78)", flush=True)
     return {"filled_cis": computed, "total_computed": int(sum((df_t[f"{c}_ci_source"] != "not_computed").sum() for c, _, _ in scenarios))}
 

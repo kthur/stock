@@ -649,6 +649,7 @@ def run_unified_experiment(
     suppress_risk_down_bars: Optional[Set[int]] = None,
     rd_mode: str = "both",  # see RD_MODE_TABLE
     rd_b1_confirm_start_year: Optional[int] = None,
+    b1_defer_cap_eq_to_prev: bool = False,
     stop_after_bar: Optional[int] = None,
     legacy_w3_cohort: bool = False,
     start_date: str = "1996-01-01",
@@ -1540,6 +1541,16 @@ def run_unified_experiment(
                 for m in active_mkts:
                     if bt._is_multi_asset_equity_like(m) and raw_target.get(m, 0.0) < v_curr_ma.get(m, 0.0) - 1e-6:
                         w_ma_exec[m] = round(float(raw_target.get(m, 0.0)), 4)
+            # V10 §4.4 #4 single-change hypothesis: cap ONLY equity increases while branch 1 defers (never block cuts/b2/crisis!).
+            b1_defer_capped = False
+            if b1_defer_cap_eq_to_prev and (not is_crisis) and bool(last_rd_flags.get("rd_b1_deferred", False)):
+                eq_exec_pre_cap = sum(float(v) for k, v in w_ma_exec.items() if bt._is_multi_asset_equity_like(k) and v > 0)
+                if eq_exec_pre_cap > curr_eq_s + 1e-6:
+                    scale_cap = max(0.0, curr_eq_s) / max(eq_exec_pre_cap, 1e-9)
+                    for m in active_mkts:
+                        if bt._is_multi_asset_equity_like(m) and w_ma_exec.get(m, 0.0) > 0.0:
+                            w_ma_exec[m] = round(float(w_ma_exec[m]) * scale_cap, 4)
+                    b1_defer_capped = True
             # E5: Post-risk-down re-entry gating
             e5_mode = str(cfg.e5_reentry_mode or "BASE").upper()
             if triggered_rd or is_crisis:
@@ -1582,6 +1593,11 @@ def run_unified_experiment(
                     "rd_b2_deferred": bool(b2_deferred),
                     "rd_b2_confirmed": bool(b2_confirmed),
                     "defer_new_target_up_gt1pp": bool(last_rd_flags.get("rd_b1_deferred", False) and (tgt_eq_s > curr_eq_s + 0.01)),
+                    "defer_raw_target_up_gt1pp": bool(last_rd_flags.get("rd_b1_deferred", False) and (tgt_eq_s > curr_eq_s + 0.01)),
+                    "defer_exec_target_up_gt1pp": bool(last_rd_flags.get("rd_b1_deferred", False) and (sum(float(v) for k, v in w_ma_exec.items() if bt._is_multi_asset_equity_like(k) and v > 0) > curr_eq_s + 0.01)),
+                    "b1_defer_capped": bool(b1_defer_capped),
+                    "raw_eq_exact": tgt_eq_s,
+                    "exec_eq_exact": sum(float(v) for k, v in w_ma_exec.items() if bt._is_multi_asset_equity_like(k) and v > 0),
                     "any_early_signal": bool(
                         last_rd_flags.get("rd_branch_cohort_eq", False)
                         or last_rd_flags.get("rd_branch_cohort_gross", False)
