@@ -55,6 +55,9 @@
 | [PORTFOLIO_RETURN_IMPROVEMENT_V12_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V12_RESULTS.md) | V12 후속 우선순위 실행 결과: 실시간 `usdkrw_received_at` 연동, 로컬 감사(ETF8/FX5/상폐11 `0`, `008400` 격리), 78칸 CI 완성(`112/112`, 오차 `0.0049bp`), 규모 `162+54`행(`0/3,403` 초과, `SHADOW_ONLY` 유지) |
 | [PORTFOLIO_RETURN_IMPROVEMENT_V13_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V13_RESULTS.md) | V13 재무·교체 비용 검증 결과: `STRICT_76` `2006~2020` `76/76` `0.12/0.10` 상수 채움·DB 분류(`51/4/21`, `filing_date` 부재), `4·34·14·37` `30,886`건 3경로 교체 비용(`1.5×` 비용 `4/4` 양수, CI 16/16 0 포함, `SHADOW_ONLY` 유지) |
 | [PORTFOLIO_RETURN_IMPROVEMENT_V14_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V14_RESULTS.md) | V14 단기 재검증·R3 교체 게이트 결과: `max_abs_diff=0.0` 인과 정합성 확보, `14`번 1·3일 `1.5×` 유의 개선(`ew` 대비 0 포함), `37`번 열세, `R3_REB34`(`0/4`)·`R3_ENS`(`1/4`) 기각(`SHADOW_ONLY` 유지) |
+| [PORTFOLIO_ANNUAL_BREAKDOWN_REPORT.md](./PORTFOLIO_ANNUAL_BREAKDOWN_REPORT.md) | 규모별(`1천만·1억·10억`) `2006~2026*` 연도별 순수익률 및 1억원 기준 분기·월별·연도별 손익 기여(멀티에셋·개별주·환헤지·현금·차입·마찰) 분해 보고서 |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V16_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V16_RESULTS.md) | V16 데이터 복구(ETF 17·FX 5·미국 SEC XBRL PIT 54/54·티커 재사용 6건 차단)·60일 매핑 점검(`R3` `43.32→100%`)·`R3` 위험 재진입(`V16_macro_defer_b1` 4스트레스 `13~14/20승`)·SEC PIT 대조(`−16~−23bp`, `SHADOW_ONLY`) |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V17_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V17_RESULTS.md) | V17 미완료 전수 처리: `oms_engine` DB 전량청산 버그 수정, 2단계 `SELL→BUY` 실상품 W6 **`0/60` 위반**, `V16_macro_defer_b1` `18전환연도(to25 18/18)`·`18규모격자(18/18 vs A00)`·`SEC PIT delay +72.36bp*`, `001310` 정정·OpenDART 수집기(`SHADOW_ONLY`) |
 
 ---
 

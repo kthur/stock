@@ -796,12 +796,13 @@ class PointInTimeStockUniverse:
             ("001490", "대우", "KOSPI", "Industrials", "1975-10-07", "2000-05-15", "BANKRUPTCY", -1.0),
             ("005300", "대우전자", "KOSPI", "Technology", "1973-10-23", "2001-08-30", "BANKRUPTCY", -1.0),
             ("002210", "동아건설", "KOSPI", "Industrials", "1971-06-15", "2001-05-11", "BANKRUPTCY", -1.0),
-            ("001720", "풍림산업", "KOSPI", "Industrials", "1978-08-01", "2013-04-30", "BANKRUPTCY", -1.0),
+            # Verified KRX code for 풍림산업 (final default 2012-05-03, delisted 2012-05-18); 001720 is 신영증권 (active).
+            ("001310", "풍림산업", "KOSPI", "Industrials", "1978-08-01", "2012-05-18", "BANKRUPTCY", -1.0),
             ("018310", "메디슨", "KOSDAQ", "Healthcare", "1996-07-01", "2002-04-10", "BANKRUPTCY", -1.0),
             ("032500", "한솔텔레콤", "KOSDAQ", "Communication", "1997-08-01", "2004-03-12", "BANKRUPTCY", -1.0),
             ("035610", "새롬기술", "KOSDAQ", "Technology", "1999-08-01", "2005-06-30", "RESTRUCTURING_CRASH", -0.95),
             ("042940", "씨엔씨엔터프라이즈", "KOSDAQ", "Technology", "2000-01-15", "2003-08-20", "BANKRUPTCY", -1.0),
-            ("038530", "골드뱅크", "KOSDAQ", "Financials", "1999-10-12", "2009-09-15", "BANKRUPTCY", -1.0),
+            # Removed misclassified 038530 (골드뱅크): survived via 골드퍼시픽 -> 케이바이오컴퍼니 -> 케이바이오랩스 (active KOSDAQ).
         ]
         for sym, name, mkt, sec, l_dt, d_dt, d_rs, loss in reference_only_kr:
             self.register_symbol(StockListingMetadata(

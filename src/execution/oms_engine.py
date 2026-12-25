@@ -1550,7 +1550,12 @@ class ExecutionOMSEngine:
 
                 raw_action = str(pred.get("action", "BUY") or "BUY").upper()
                 curr_holding_w = _get_holding_weight(current_holdings.get(sym)) if current_holdings is not None else 0.0
-                is_full_liquidation = (weight <= 0.0 and curr_holding_w > 0.0) or (raw_action == "SELL" and weight <= 0.0)
+                _db_ck_liq = _canonical_instrument_key(sym, pred.get("market", ""))
+                _db_held_liq = int(_db_settled_qty.get(_db_ck_liq, 0) or 0)
+                is_full_liquidation = (
+                    (weight <= 0.0 and (curr_holding_w > 0.0 or _db_held_liq > 0))
+                    or (raw_action == "SELL" and weight <= 0.0)
+                )
                 if is_full_liquidation:
                     raw_action = "SELL"
 

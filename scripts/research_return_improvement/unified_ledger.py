@@ -722,6 +722,7 @@ def run_unified_experiment(
     rd_b1_confirm_start_year: Optional[int] = None,
     b1_defer_cap_eq_to_prev: bool = False,
     b1_defer_cap_rounding: str = "legacy",  # legacy | largest_remainder_1bp
+    reentry_policy: str = "NONE",  # V16 opt-in post-risk-down re-entry / macro-gated defer policy
     swap_gate_fn: Optional[Any] = None,
     stop_after_bar: Optional[int] = None,
     legacy_w3_cohort: bool = False,
@@ -873,6 +874,9 @@ def run_unified_experiment(
     suppress_rd_set: Set[int] = set(suppress_risk_down_bars or ())
     current_bar_i = 0
     last_cohort_rd = False
+    reentry_policy_norm = str(reentry_policy or "NONE").strip().upper()
+    _cur_vix_cb = 18.0
+    _cur_breadth_cb = 0.5
     daily_eq_weights_rows: List[Dict[str, Any]] = []
 
     rd_contract = _resolve_rd_mode_contract(
@@ -938,6 +942,14 @@ def run_unified_experiment(
             use_b1_confirm = rd_b1_confirm_mode and (
                 rd_b1_confirm_start_year is None or current_bar_year >= int(rd_b1_confirm_start_year)
             )
+            if use_b1_confirm and reentry_policy_norm in ("MACRO_DEFER_B1", "COMBINED_MACRO_DEFER_THRUST"):
+                # V16: only defer minor branch-1 trims when macro stress is calm; cut immediately under stress!
+                if _cur_vix_cb >= 24.0 or _cur_breadth_cb < 0.50:
+                    use_b1_confirm = False
+                    rd_b1_pending = False
+                    rd_b1_pending_bar = None
+                    rd_b1_pending_reasons = set()
+                    rd_b1_expires_bar = None
             if use_b1_confirm:
                 if rd_normal_12:
                     risk_down = True
@@ -991,9 +1003,19 @@ def run_unified_experiment(
             "rd_b1_expires_bar": rd_b1_expires_bar,
             "is_thrust": bool(is_thrust),
         }
-        if crisis_flag or is_thrust or risk_down or all(c is None for c in cohort_targets):
+        fast_reentry_snap = False
+        if (not crisis_flag) and (not risk_down) and in_post_risk_down_reentry and raw_eq > prev_eq:
+            if reentry_policy_norm in ("FAST_THRUST_REENTRY", "COMBINED_MACRO_DEFER_THRUST"):
+                fast_reentry_snap = (raw_eq > prev_eq + 0.05) and (_cur_vix_cb < 22.0) and (_cur_breadth_cb >= 0.55)
+            elif reentry_policy_norm == "FAST_VIX_REENTRY":
+                fast_reentry_snap = (raw_eq > prev_eq + 0.03) and (_cur_vix_cb < 20.0)
+            elif reentry_policy_norm == "UNCOND_SNAP_UP_5PCT":
+                fast_reentry_snap = (raw_eq > prev_eq + 0.05)
+        if crisis_flag or is_thrust or fast_reentry_snap or risk_down or all(c is None for c in cohort_targets):
             if risk_down or crisis_flag:
                 in_post_risk_down_reentry = True
+            elif (fast_reentry_snap or is_thrust) and reentry_policy_norm != "NONE":
+                in_post_risk_down_reentry = False
             for c_idx in range(n_cohorts):
                 cohort_targets[c_idx] = dict(raw_w)
                 cohort_hedges[c_idx] = float(hedge_val)
@@ -1009,6 +1031,10 @@ def run_unified_experiment(
         bw = {mk: sum(float(c.get(mk, 0.0)) for c in active_slots) * inv_k for mk in active_mkts}
         bh = sum(cohort_hedges[:len(active_slots)]) * inv_k
         alpha_s = 1.0 if legacy_w3_cohort else float(bt.ewma_smooth_alpha)
+        if reentry_policy_norm == "EWMA_ALPHA_1_RECOVERY" and in_post_risk_down_reentry and raw_eq > prev_eq:
+            alpha_s = 1.0
+        elif reentry_policy_norm == "EWMA_ALPHA_1_RECOVERY" and in_post_risk_down_reentry and raw_eq <= prev_eq + 0.01:
+            in_post_risk_down_reentry = False
         if smoothed_target is None or alpha_s >= 0.999:
             smoothed_target = dict(bw)
         else:
@@ -1582,6 +1608,8 @@ def run_unified_experiment(
             v_curr_ma = _virtual_ma_holdings()
             triggered_rd = False
             last_cohort_rd = False
+            _cur_vix_cb = float(macro_state.get("vix", 18.0))
+            _cur_breadth_cb = float(g_breadth)
             raw_target, w_ma_exec, _, _ = bt.allocate_portfolio(
                 date=cur_date, regime=regime, is_crisis=is_crisis,
                 current_weights=v_curr_ma, alphas=alphas,
