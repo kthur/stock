@@ -611,6 +611,40 @@ def _fill_pnl_and_marks(
     return held_pnl + closed * exit_return, target + held_pnl
 
 
+def _pair_swaps_gated(
+    targets: Dict[str, float],
+    requested: Dict[str, Dict[str, float]],
+    holdings: Dict[str, float],
+    sources: Dict[str, Dict[str, float]],
+    locked: Set[str],
+    allow_swap_fn: Any,
+) -> int:
+    """Intra-bucket discretionary swap gate driven by caller predicate (returns True to allow swap)."""
+    original = set(targets)
+    count = 0
+    for bucket, planned in requested.items():
+        existing = sources.get(bucket, {})
+        outgoing = sorted(
+            (s for s in existing if s in holdings and s not in original and s not in locked),
+        )
+        incoming = sorted(
+            (s for s in planned if s in original and s not in holdings),
+        )
+        for new, old in zip(incoming, outgoing):
+            if allow_swap_fn(bucket, old, new):
+                continue
+            keep = min(planned[new], existing[old], holdings[old] - targets.get(old, 0.0))
+            if keep <= 1e-8:
+                continue
+            targets[new] -= planned.pop(new)
+            if targets[new] <= 1e-8:
+                targets.pop(new)
+            planned[old] = keep
+            targets[old] = targets.get(old, 0.0) + keep
+            count += 1
+    return count
+
+
 def _pair_swaps(
     targets: Dict[str, float],
     requested: Dict[str, Dict[str, float]],
@@ -688,6 +722,7 @@ def run_unified_experiment(
     rd_b1_confirm_start_year: Optional[int] = None,
     b1_defer_cap_eq_to_prev: bool = False,
     b1_defer_cap_rounding: str = "legacy",  # legacy | largest_remainder_1bp
+    swap_gate_fn: Optional[Any] = None,
     stop_after_bar: Optional[int] = None,
     legacy_w3_cohort: bool = False,
     start_date: str = "1996-01-01",
@@ -1077,7 +1112,15 @@ def run_unified_experiment(
         eff_h_mode = str(cfg.e3_hurdle_mode or "NONE").upper()
         if eff_h_mode == "NONE" and cfg.enable_net_gain_replacement_hurdle:
             eff_h_mode = "B0"
-        if eff_h_mode != "NONE" and not is_crisis_sig and tradable_tgt_stk and curr_stk_dict:
+        if swap_gate_fn is not None and not is_crisis_sig and tradable_tgt_stk and curr_stk_dict:
+            _sig_bar_q = int(item.get("sig_bar", max(0, exec_bar_idx - 1)))
+            _sig_dt_q = str(item.get("signal_date", ""))
+            _reg_q = str(item.get("regime", ""))
+            hurdle_skipped_cnt = _pair_swaps_gated(
+                tradable_tgt_stk, tgt_stk_by_bucket, curr_stk_dict, stk_buckets, locked_syms,
+                lambda bkt, old_s, new_s: bool(swap_gate_fn(_sig_bar_q, bkt, old_s, new_s, _sig_dt_q, _reg_q, alphas_sig)),
+            )
+        elif eff_h_mode != "NONE" and not is_crisis_sig and tradable_tgt_stk and curr_stk_dict:
             eff_cost_est = 0.0020 * cfg.total_friction_multiplier
             h_scale = float(cfg.replacement_horizon_days) / 252.0
             kept_curr_alphas = [alphas_sig.get(s, 0.5) for s in curr_stk_dict if s not in tradable_tgt_stk and s not in locked_syms]
@@ -1668,7 +1711,11 @@ def run_unified_experiment(
                 cur_date, i, regime, is_crisis, w_ma_exec, shadow_targets,
             )
             cap_stats["etf_shortfall_sum"] += sf
-            need_alphas_sig = (cfg.enable_net_gain_replacement_hurdle or str(cfg.e3_hurdle_mode).upper() != "NONE")
+            need_alphas_sig = (
+                (swap_gate_fn is not None)
+                or cfg.enable_net_gain_replacement_hurdle
+                or str(cfg.e3_hurdle_mode).upper() != "NONE"
+            )
             alphas_stk_sig = (
                 alpha_resolver.get(cur_date, regime)
                 if (need_alphas_sig and alpha_resolver is not None and not is_crisis and cfg.substitution_fraction > 1e-6)
@@ -1676,6 +1723,7 @@ def run_unified_experiment(
             )
             pending_queue.append({
                 "signal_date": cur_date.strftime("%Y-%m-%d"),
+                "sig_bar": i,
                 "exec_bar": i + int(cfg.execution_lag) + int(cfg.extra_exec_lag_bars),
                 "regime": regime,
                 "is_crisis": is_crisis,

@@ -53,6 +53,8 @@
 | [PORTFOLIO_RETURN_IMPROVEMENT_V11.md](./PORTFOLIO_RETURN_IMPROVEMENT_V11.md) | V10 재검증과 V11 계획. 감액·체결 경합과 계좌 평가, 위험 상한의 전환 18개년·신뢰구간·반올림 대안, 시장별 전략 실험 |
 | [PORTFOLIO_RETURN_IMPROVEMENT_V11_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V11_RESULTS.md) | V11 실행·검증 결과: P0(주문 16·평가 12·FX 3·세션 20·경계 4 PASS), `largest_remainder_1bp` 상한 초과 `0/267`, 전환 18개년 무상한 대비 `0/18`(`REJECTED_DO_NOT_PROMOTE`), `SHADOW_ONLY` 유지 |
 | [PORTFOLIO_RETURN_IMPROVEMENT_V12_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V12_RESULTS.md) | V12 후속 우선순위 실행 결과: 실시간 `usdkrw_received_at` 연동, 로컬 감사(ETF8/FX5/상폐11 `0`, `008400` 격리), 78칸 CI 완성(`112/112`, 오차 `0.0049bp`), 규모 `162+54`행(`0/3,403` 초과, `SHADOW_ONLY` 유지) |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V13_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V13_RESULTS.md) | V13 재무·교체 비용 검증 결과: `STRICT_76` `2006~2020` `76/76` `0.12/0.10` 상수 채움·DB 분류(`51/4/21`, `filing_date` 부재), `4·34·14·37` `30,886`건 3경로 교체 비용(`1.5×` 비용 `4/4` 양수, CI 16/16 0 포함, `SHADOW_ONLY` 유지) |
+| [PORTFOLIO_RETURN_IMPROVEMENT_V14_RESULTS.md](./PORTFOLIO_RETURN_IMPROVEMENT_V14_RESULTS.md) | V14 단기 재검증·R3 교체 게이트 결과: `max_abs_diff=0.0` 인과 정합성 확보, `14`번 1·3일 `1.5×` 유의 개선(`ew` 대비 0 포함), `37`번 열세, `R3_REB34`(`0/4`)·`R3_ENS`(`1/4`) 기각(`SHADOW_ONLY` 유지) |
 
 ---
 
