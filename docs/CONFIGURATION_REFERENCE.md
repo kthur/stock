@@ -140,6 +140,8 @@ TRAIN_SAMPLE_KRX=30%
 | `strategy_catalog.py` | `STRATEGY_CATALOG` | `44개 전략 (SSOT)` | 44대 등록 전략 메타데이터, 예측 horizon 계층(`slow`/`medium`/`fast`) 및 알파 반감기 단일 원천 |
 | `config.py` | `Cost Registries` | `18 Equity + 28 Multi-Asset` | `MARKET_COST_REGISTRY`(18개 주식 시장) 및 `MULTI_ASSET_COST_REGISTRY`(28개 멀티에셋) = 총 46개 자산 비용 레지스트리 |
 | `regime_detector.py` | `FourQuadrantMacroEngine` | `Q1~Q4 4사분면` | `Q1_GOLDILOCKS`, `Q2_REFLATION`, `Q3_STAGFLATION`, `Q4_DEFLATION_BUST` 및 7개 자산 슬리브 리스크 패리티 |
+| `multi_asset_engine.py` | `_apply_diversified_vol_waterfill` | `max_scale=1.38` | 비위기 저변동 콘탱고 국면 다각화 포트폴리오 목표 변동성 워터필 배분 (`13.46%` CAGR) |
+| `ensemble_scorer.py` | V3 §8.4 Explicit BPS Contract | `gross/cost/net_expected_bps` | `horizon_days`, `gross_expected_bps`, `incremental_cost_bps`, `net_expected_bps`, `net_expected_return`, `risk_scale` 단일 계약 출력 |
 | `ensemble_scorer.py` | 44대 전략 앙상블 | 44개 Factor/Model (`39~44` 신규 포함) | 44대 전략 동적 가중치 결합 (2D 레짐 가중치 합 strictly = 1.0000) |
 | `ensemble_scorer.py` | Missing Strategy Weight | `Dynamic Zero-Weight` | 미산출 전략 가중치 0 처리 및 활성 전략 가중치 재정규화 |
 | `ensemble_scorer.py` | Microstructure Cost | STT/SEC + Spread + Impact | KOSPI 0.15%, KOSDAQ 0.15%, US SEC 0.003%, 동적 스프레드, Kyle/Almgren 시장충격 |
@@ -150,7 +152,9 @@ TRAIN_SAMPLE_KRX=30%
 | `portfolio_allocator.py`| `HRP Ledoit-Wolf delta` | `0.15` | 공분산 행렬 수축 강도 |
 | `portfolio_allocator.py`| `Continuous Leland Bands` | `[0.5%, 5.0%]` | 연속 비례 No-Trade 버퍼 밴드 ($c \cdot \text{Cost}_i / \sigma_i$) |
 | `almgren_chriss.py` | `risk_aversion_lambda` | `1e-6` | 충격과 타이밍 리스크 절충 최적 집행 트랜치 파라미터 |
-| `oms_safety_gates.py` | `12 Safety Gates` | `12대 안전 게이트` | Gates 1~12: 슬라이스(2,000만원)/가격/비중(5%)/서킷(29.5%)/섹터(25%)/ADV(1.5%)/현금(+7.1~7.8)/Gate 8 헤지(+8.1, Safe-Haven 위기 우회)/Gate 9 자본 보존/Gate 10 역풍 충격/Gate 11 Hawkes-VPIN·IRR/Gate 12 결제·크라우딩 |
+| `oms_safety_gates.py` | `OMS_POLICY_VERSION` & `12 Gates` | `"2026.12.23-v1"` / `5%·15%·25%` | `resolve_asset_policy()`: 단일주 `5%`, 브로드ETF `15%`, 안전자산 `25%` 상한 + Gates 1~12 (슬라이스 2,000만원/가격/서킷 29.5%/섹터 25%/ADV 1.5%/현금/Gate 8 헤지·우회/Gate 9 자본보존/Gate 10 45bps·500ms/Gate 11 VPIN 0.82·IRR 0.70/Gate 12 결제·Z>=3.0) |
+| `fx_validation.py` | `validate_order_fx_record` | `max_age_days=7.0`, `dev=0.20` | 실주문용 ISO 통화·허용 소스·UTC 시점(`observed_at <= received_at <= decision_at`)·JPY 100단위 fail-closed 검증 (폴백 환율 차단) |
+| `corporate_actions.py` | `resolve_delisting_settlement` | `merger / recovery / terminal_loss` | 합병 주식교환비·회수율·지연 정산(receivable) 통합 상폐 정산 헬퍼 |
 | `smart_order_router.py` | `Global Venue & Futures-Repo` | `Multi-Venue + CME/CBOT` | 글로벌 거래소 라우팅, 2차 베뉴 페일오버 및 `select_optimal_execution_vehicle`(선물·레포 대용 차량 선택) |
 | `rl_execution_agent.py` | `Dynamic Order Slicing` | `Q-learning Policy` | 강화학습 기반 시장 충격 및 기회비용 최소화 최적 주문 분할 |
 | `fast_lob_engine.py` | `Zero-Copy Ring Buffer` | `65,536 entries` | GC 오버헤드 없는 마이크로초 단위 Level 3 호가 매칭 및 Hawkes 점 과정 강도 |

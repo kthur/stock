@@ -1,10 +1,10 @@
 # 📈 Stock Trading System — 통합 퀀트 예측·멀티에셋 배분·자율 실행 시스템
 
-> **기준일**: 2026-12-21  
-> **Architecture**: Single-Root `src/` (`451` Python modules, **0 SCCs / 0 upward layer violations**) | **44 Registered Strategies** (`src/core/strategy_catalog.py` SSOT)  
+> **기준일**: 2026-12-25  
+> **Architecture**: Single-Root `src/` (`453` Python modules, **0 SCCs / 0 upward layer violations**) | **44 Registered Strategies** (`src/core/strategy_catalog.py` SSOT)  
 > **30-Year Unscaled Global TAA (18 Indices, 8,132 Days)**: Net CAGR **9.09%**, Sharpe **0.59**, Sortino **0.73**, Calmar **0.40**, MDD **-22.50%**, Win Rate **61.77%**, Vol **12.68%** (`return_multiplier=1.0`, `synthetic_rows=0`, [summary](file:///d:/Finance/code/stock/benchmarks/30year_honest/backtest_30year_summary.json))  
-> **30-Year Multi-Asset 4Q Macro (46 Assets, 8,145 Days)**: Net CAGR **12.61%**, Sharpe **0.75**, Sortino **0.99**, Calmar **0.60**, MDD **-21.16%**, Win Rate **55.24%**, 5/5 Crises PASS (`+72.30%`, `+4.92%`, `+20.19%`, `+3.14%`, `+4.86%`, [summary](file:///d:/Finance/code/stock/benchmarks/30year_multi_asset/backtest_30year_summary.json))  
-> **Live Dashboard**: [https://kthur.github.io/stock/](https://kthur.github.io/stock/) (USD-Primary / KRW-Secondary, 7-Page Static Report)
+> **30-Year Multi-Asset 4Q Macro (46 Assets, 8,145 Days)**: Net CAGR **13.46%**, Sharpe **0.79**, Sortino **1.07**, Calmar **0.67**, MDD **-20.18%**, Win Rate **54.57%**, 5/5 Crises PASS (`+75.50%`, `+8.63%`, `+22.81%`, `+2.53%`, `+7.07%`, [summary](file:///d:/Finance/code/stock/benchmarks/30year_multi_asset/backtest_30year_summary.json))  
+> **Live Dashboard**: [https://kthur.github.io/stock/](https://kthur.github.io/stock/) (USD-Primary / KRW-Secondary, 7-Page Static Report) | **Policy & Shadow Status**: `OMS_POLICY_VERSION=2026.12.23-v1`, `SHADOW_CANDIDATE_PRIMARY=V16_macro_defer_b1` (`live_promotion=BLOCKED` pending `DART_API_KEY` & 60d forward shadow run)
 
 > ⚠️ **레거시 벤치마크 격리 안내**: 과거 "Verified Institutional Benchmark" (**104.49% CAGR / Sharpe 5.44**) 수치는 사후 연간 수익률 스케일링(post-hoc annual scaling)으로 산출된 레거시 스냅샷([`benchmarks/30year/status.json`](file:///d:/Finance/code/stock/benchmarks/30year/status.json))으로, 현재 **`QUARANTINED` (`verified=false`)** 상태입니다. 실전 배분이나 공식 성과 비교에는 반드시 위 무보정 시뮬레이션(`30year_honest`, `30year_multi_asset`, `comparison/`)을 사용하십시오.
 
@@ -16,8 +16,8 @@
 
 - **Single-Root `src/` & 0-SCC 단방향 레이어 DAG (`25bc22f9`, `63764159`)**: 과거 `trading_system/` 이중 트리 및 `dual_tree_parity.yml`을 은퇴시키고, `utils → config → persistence/data_layer → core → ai/analysis/risk → execution → pipeline/reporting` 단방향 의존성(`0` SCCs, `tests/test_architecture_boundaries.py` AST 강제)을 확립했습니다.
 - **44대 등록 전략 엔진 (`src/core/strategy_catalog.py` SSOT)**: ML/딥러닝, 통계적 차익거래, 펀더멘탈, 옵션/수급, 공급망/LLM, 거시 파급, 그리고 신규 팩터 `#38–#44`(크로스마켓 마이크로 모멘텀, 은밀 매집, VPIN 독성, 거시 스트레스 전이, SUE/SUR 기억감쇠, 수급 괴리, FCF 속도·가속도)를 3-Tier(`Slow` 14 · `Medium` 21 · `Fast` 9)로 병렬 스코어링합니다.
-- **4사분면 매크로 & 멀티에셋 리스크 패리티 (`FourQuadrantMacroEngine`, `multi_asset_engine.py`)**: `Q1_GOLDILOCKS`, `Q2_REFLATION`, `Q3_STAGFLATION`, `Q4_DEFLATION_BUST` 국면 판정에 따라 7개 자산 슬리브(`EQUITY`, `RATES`, `GOLD_METALS`, `COMMODITY`, `FX`, `SECTOR`, `CREDIT`) 비중을 동적 조정합니다.
-- **포트폴리오 최적화 & 12대 OMS 안전 게이트**: `UnifiedPortfolioAllocator`의 4-Model 블렌딩(Black-Litterman, HERC, Risk Parity, EVT-CVaR) + Gatheral 3/2승 시장충격 + Leland 버퍼 밴드를 거쳐 [`oms_safety_gates.py`](file:///d:/Finance/code/stock/src/execution/oms_safety_gates.py) 12대 게이트(Gate 8 인버스 헤지·Safe-Haven 위기 우회 최대 25%, Gate 9 `Net Equity <= Gross Equity`, Gate 10~12) 및 [`SmartOrderRouter`](file:///d:/Finance/code/stock/src/execution/smart_order_router.py) CME/CBOT Futures-Repo 실행 차량 선택으로 집행합니다.
+- **4사분면 매크로 & 멀티에셋 리스크 패리티 (`FourQuadrantMacroEngine`, `multi_asset_engine.py`)**: `Q1_GOLDILOCKS`, `Q2_REFLATION`, `Q3_STAGFLATION`, `Q4_DEFLATION_BUST` 국면 판정에 따라 7개 자산 슬리브(`EQUITY`, `RATES`, `GOLD_METALS`, `COMMODITY`, `FX`, `SECTOR`, `CREDIT`)와 calm contango 변동성 워터필(`_apply_diversified_vol_waterfill`)을 결합해 동적 배분합니다.
+- **포트폴리오 최적화, 12대 OMS 게이트 & FX/원장 무결성 (`3ae13ae3`..`9c8bc29a`)**: `UnifiedPortfolioAllocator`의 4-Model 블렌딩 + Leland 버퍼 밴드를 거쳐 [`oms_safety_gates.py`](file:///d:/Finance/code/stock/src/execution/oms_safety_gates.py) `resolve_asset_policy()` (`SINGLE_EQUITY<=5%`, `BROAD_ETF<=15%`, `SAFE_HAVEN<=25%`) 기반 12대 게이트, [`fx_validation.py`](file:///d:/Finance/code/stock/src/execution/fx_validation.py) fail-closed 환율·UTC 수신시각 검증, DB 원장 기반 전량 청산·2단계 `SELL→BUY` · 미체결 네팅([`oms_engine.py`](file:///d:/Finance/code/stock/src/execution/oms_engine.py)), 상폐 정산 헬퍼([`corporate_actions.py`](file:///d:/Finance/code/stock/src/backtest/corporate_actions.py)), [`SmartOrderRouter`](file:///d:/Finance/code/stock/src/execution/smart_order_router.py) CME/CBOT Futures-Repo 차량 선택으로 집행합니다.
 - **통화 이중 표기 (`fd0e32b9`)**: [`currency_display.py`](file:///d:/Finance/code/stock/src/utils/currency_display.py) 기반 **USD 우선 + KRW 보조** 표기를 전 파이프라인 및 7페이지 정적 웹 대시보드(`src/report_multipage.py`)에 일관 적용합니다.
 
 ---
@@ -54,7 +54,7 @@ flowchart TB
 
     subgraph ReportsBench ["5. 리포팅 & 비스케일 벤치마크 검증"]
         GenRep["src/reporting/ + src/report_multipage.py\n(7페이지 HTML 대시보드, USD-Primary)"]
-        Bench["30year_honest (9.09% CAGR)\n30year_multi_asset (12.61% CAGR)\ncomparison/ M1-M4 PIT (12.67% / 8.90%)"]
+        Bench["30year_honest (9.09% CAGR)\n30year_multi_asset (13.46% CAGR)\ncomparison/ M1-M4 PIT (12.67% / 8.90%)"]
     end
 
     Data --> Alpha --> RegimeNorm --> PortfolioOMS --> ReportsBench
@@ -83,7 +83,7 @@ flowchart TB
 | 벤치마크 트랙 | 범위 / 일수 | Net CAGR | Sharpe | Sortino | Calmar | MDD | Win Rate | 산출물 |
 |---|---|---|---|---|---|---|---|---|
 | **Global 18-Index TAA (`30year_honest`)** | 18개 지수, 8,132일 | **9.09%** | **0.59** | **0.73** | **0.40** | **-22.50%** | **61.77%** | [`backtest_30year_summary.json`](file:///d:/Finance/code/stock/benchmarks/30year_honest/backtest_30year_summary.json) |
-| **Multi-Asset 4Q Macro (`30year_multi_asset`)** | 46개 자산, 8,145일 | **12.61%** | **0.75** | **0.99** | **0.60** | **-21.16%** | **55.24%** | [`backtest_30year_summary.json`](file:///d:/Finance/code/stock/benchmarks/30year_multi_asset/backtest_30year_summary.json) |
+| **Multi-Asset 4Q Macro (`30year_multi_asset`)** | 46개 자산, 8,145일 | **13.46%** | **0.79** | **1.07** | **0.67** | **-20.18%** | **54.57%** | [`backtest_30year_summary.json`](file:///d:/Finance/code/stock/benchmarks/30year_multi_asset/backtest_30year_summary.json) |
 | **M1–M4 PIT Stock Universe (`after_metrics`)** | 106개 종목, 8,000일 | **12.67%** *(9.85%→)* | **1.16** *(0.88→)* | **1.52** | **0.95** | **-13.35%** | **65.08%** *(active)* | [`after_metrics.json`](file:///d:/Finance/code/stock/benchmarks/comparison/after_metrics.json) |
 | **M1–M4 5-Market TAA (`after_metrics`)** | 5개 지수, 8,089일 | **8.90%** *(7.90%→)* | **0.54** *(0.48→)* | **0.63** | **0.25** | **-36.29%** | **62.28%** | [`before_vs_after_30yr_comparison.md`](file:///d:/Finance/code/stock/benchmarks/comparison/before_vs_after_30yr_comparison.md) |
 
@@ -145,7 +145,9 @@ Copy-Item .env.example .env
 
 | 경로 | 유형 / 역할 | 설명 |
 |---|---|---|
-| [`docs/README.md`](file:///d:/Finance/code/stock/docs/README.md) | 문서 인덱스 | 살아있는 문서(Living Docs) vs 시점 보존 역사적 아카이브 분류 안내 |
+| [`docs/README.md`](file:///d:/Finance/code/stock/docs/README.md) | 문서 인덱스 | 살아있는 문서(V3~V17 개선 연구 보고서 포함) vs 역사적 아카이브 분류 안내 |
+| [`docs/PORTFOLIO_ISSUES_SUMMARY.md`](file:///d:/Finance/code/stock/docs/PORTFOLIO_ISSUES_SUMMARY.md) | 미해결/해결 요약 | V3~V17 실전 승격 차단 요건(`P0~P2`), Shadow 검증 현황 및 해결된 OMS/원장 결함 총정리 |
+| [`docs/PORTFOLIO_RETURN_IMPROVEMENT_V17_RESULTS.md`](file:///d:/Finance/code/stock/docs/PORTFOLIO_RETURN_IMPROVEMENT_V17_RESULTS.md) | 최신 V17 결과 | 2단계 `SELL→BUY` 실상품 W6 `0/60`, `oms_engine` DB 전량청산 수정, `V16_macro_defer_b1` 승인 게이트 검증 |
 | [`docs/SYSTEM_ARCHITECTURE.md`](file:///d:/Finance/code/stock/docs/SYSTEM_ARCHITECTURE.md) | 시스템 아키텍처 | 7계층 구조, 0-SCC 단방향 DAG, 4Q 매크로, 12대 OMS 게이트 명세 |
 | [`docs/CONFIGURATION_REFERENCE.md`](file:///d:/Finance/code/stock/docs/CONFIGURATION_REFERENCE.md) | 설정 참조 | `.env`, `DB_DIR`/`DATA_DIR`, 18+28 비용 레지스트리 및 퀀트 상수 일람 |
 | [`docs/OPERATIONS_RUNBOOK.md`](file:///d:/Finance/code/stock/docs/OPERATIONS_RUNBOOK.md) | 운영 런북 | 실매매 체크리스트, Kill Switch (`./KILL_SWITCH`), 장애 대응, 6종 GHA 워크플로우 |

@@ -252,7 +252,7 @@
 
 ### 10.1 UnifiedPortfolioAllocator 4대 최적화 블렌딩
 - **Black-Litterman (BL)**: 시장 균형 포트폴리오에 44대 등록 알파 신호를 합성.
-- **4사분면 매크로 & 46자산 리스크 패리티 (`FourQuadrantMacroEngine` / `src/backtest/multi_asset_engine.py`)**: `Q1_GOLDILOCKS`, `Q2_REFLATION`, `Q3_STAGFLATION`, `Q4_DEFLATION_BUST` 상태에 따라 7개 자산 슬리브(`EQUITY`, `RATES`, `GOLD_METALS`, `COMMODITY`, `FX`, `SECTOR`, `CREDIT`)와 46개 글로벌/멀티에셋(`18` 주식시장 + `28` 멀티에셋) 비중을 동적 배분.
+- **4사분면 매크로 & 46자산 리스크 패리티 (`FourQuadrantMacroEngine` / `src/backtest/multi_asset_engine.py`)**: `Q1_GOLDILOCKS`, `Q2_REFLATION`, `Q3_STAGFLATION`, `Q4_DEFLATION_BUST` 상태에 따라 7개 자산 슬리브(`EQUITY`, `RATES`, `GOLD_METALS`, `COMMODITY`, `FX`, `SECTOR`, `CREDIT`)와 46개 글로벌/멀티에셋(`18` 주식시장 + `28` 멀티에셋) 비중을 동적 배분하며, 비위기 저변동 콘탱고 국면에서는 `_apply_diversified_vol_waterfill` (`max_scale=1.38`)로 미상한 포지션에 목표 변동성 예산을 재분배(Net CAGR **13.46%**, Sharpe **0.79**).
 - **Hierarchical Equal Risk Contribution (HERC)**: 머신러닝 클러스터 트리 기반 다계층 위험 배분.
 - **Risk Parity (RP)**: 개별 자산의 위험 기여도 균등 배분.
 - **EVT-CVaR Tail Risk Optimizer**: Extreme Value Theory POT-GPD 기반 95% CVaR 최소화.
@@ -275,8 +275,9 @@ $$\min_w \; -\mu^T w + \frac{\lambda}{2} w^T \Sigma w + \gamma_{\text{impact}} \
 - **KOSDAQ**: 증권거래세 0.15% (2026 세제 개편 동기화 완료, 3 bps 알파 마찰 제거) + 브로커 수수료 0.03% + 동적 스프레드 $S_i$ + Kyle 시장 충격
 - **S&P 500 / NASDAQ**: SEC Fee 0.003% + 브로커 수수료 0.005% + 동적 스프레드 + 시장 충격
 
-### 11.2 슬리피지 피드백 루프
+### 11.2 슬리피지 피드백 루프 & V3 §8.4 명시적 비용/수익률 계약
 - `trade_logs.db`에 저장된 실체결 가격과 주문 시점 호가를 비교하여 비용 승수 $k_{\text{cost}}$ 및 시장충격 지수 $\alpha$를 자동 업데이트.
+- `ensemble_scorer.py` 출력 계약: `horizon_days`, `gross_expected_bps`, `incremental_cost_bps`, `net_expected_bps`, `net_expected_return`, `risk_scale`을 단일 진실 원천으로 제공.
 
 ---
 
@@ -284,7 +285,11 @@ $$\min_w \; -\mu^T w + \frac{\lambda}{2} w^T \Sigma w + \gamma_{\text{impact}} \
 
 ### 12.1 12대 안전 게이트 체계 (`src/execution/oms_safety_gates.py`)
 
-> **최신 아키텍처 기준 12대 게이트 요약**: Gate 1 슬라이스 상한(`<=20M KRW`), Gate 2 가격 이상치/비양수 차단, Gate 3 단일 종목 상한(`<=5.00%`), Gate 4 서킷브레이커(`>=29.5%`), Gate 5 섹터 한도(`<=25.00%`), Gate 6 ADV 유동성(`<=1.50%`), Gate 7 현금/마진 보전(+ 7.1~7.8 마이크로 게이트), Gate 8 합성 인버스 헤지(+ 8.1 스퀴즈/대차 차단 및 Safe-Haven 위기 우회 최대 25% 캡), Gate 9 물리적 자본 보존(`Net Equity <= Gross Equity`), Gate 10 역풍 충격(`<=45.0 bps`) 및 호가 지연(`<=500.0 ms`), Gate 11 L3 Hawkes/VPIN(`<=0.82`) & IRR(`>=0.70`), Gate 12 결제/담보 정합성 및 팩터 크라우딩(`Z>=3.0`).
+> **최신 아키텍처 기준 12대 게이트 및 원장·FX 계약 요약**:
+> - **자산군 정책 SSOT (`OMSSafetyGatekeeper.resolve_asset_policy`, `OMS_POLICY_VERSION = "2026.12.23-v1"`)**: 단일 주식 `<=5.00%`, 브로드 ETF(`SECTOR_*`/`CREDIT*`/`RATES`/`INDEX_ETF`) `<=15.00%`, 안전자산(`RATES_SHORT`/`LONG`/`TIPS`, `GOLD*`, `COMMODITY`, `FX_USD`) `<=25.00%`.
+> - **Fail-Closed FX (`src/execution/fx_validation.py`)**: `validate_order_fx_record()`가 ISO 통화·허용 소스·역방향 페어·UTC 순서(`observed_at <= received_at <= decision_at`) 검증 및 폴백 환율 차단.
+> - **원장 기반 집행 (`oms_engine.py`, `corporate_actions.py`)**: 미체결 네팅·멱등성(`order_id`/`fill_id`), `non_tradable_symbols` 청산 잠금, DB `_db_settled_qty` 전량청산 수정, 2단계 `SELL→BUY` 분리 및 상폐 정산 통합(`resolve_delisting_settlement`).
+> - **12대 게이트**: Gate 1 슬라이스 상한(`<=20M KRW`), Gate 2 가격 이상치/비양수 차단, Gate 3 자산군 정책 상한, Gate 4 서킷브레이커(`>=29.5%`), Gate 5 섹터 한도(`<=25.00%`), Gate 6 ADV 유동성(`<=1.50%`), Gate 7 현금/마진 보전(+ 7.1~7.8 마이크로 게이트), Gate 8 합성 인버스 헤지(+ 8.1 스퀴즈/대차 차단 및 Safe-Haven 위기 우회 최대 25% 캡), Gate 9 물리적 자본 보존(`Net Equity <= Gross Equity`), Gate 10 역풍 충격(`<=45.0 bps`) 및 호가 지연(`<=500.0 ms`), Gate 11 L3 Hawkes/VPIN(`<=0.82`) & IRR(`>=0.70`), Gate 12 결제/담보 정합성 및 팩터 크라우딩(`Z>=3.0`).
 > 아래는 기존 핵심 OMS 게이트 설명입니다:
 1. **Gate 1 (거시 위기 게이트)**: `CrisisLevel.SEVERE` 판정 시 신규 매수 주문 100% 차단.
 2. **Gate 2 (하드웨어 킬 스위치)**: `KILL_SWITCH` 파일 또는 환경변수 감지 시 모든 신규 주문 즉시 차단.

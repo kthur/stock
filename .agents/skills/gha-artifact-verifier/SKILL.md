@@ -44,4 +44,4 @@ Run inside `.venv` on Windows or Linux runners:
 
 - **Missing or `0.0%` strategy outputs**: Check `result/strategy_data_coverage_report.txt` and `logs/pipeline.log*`, then verify per-market outputs from `src/merge_predictions.py` / `src/pipeline/prediction_reporter.py`.
 - **`gh-pages/` missing or incomplete**: Re-run `.venv\Scripts\python -m src.generate_report` (delegates to `src/reporting/` & `src/report_multipage.py`).
-- **Benchmark mismatch**: Confirm no workflow reads quarantined `benchmarks/30year/status.json`; run `.venv\Scripts\python -m pytest tests/test_benchmark_honesty_regression.py -v` (noting `test_no_free_liquidation` is an existing code issue outside docs).
+- **Benchmark mismatch**: Confirm no workflow reads quarantined `benchmarks/30year/status.json`; run `.venv\Scripts\python -m pytest tests/test_benchmark_honesty_regression.py -v` (verifies `benchmarks/30year_honest/`, `30year_multi_asset/` `13.46%` CAGR, and quarantined `benchmarks/30year/status.json`).

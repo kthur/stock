@@ -1,7 +1,7 @@
-# Project: Single-Root Institutional Architecture, 44-Strategy Expansion, Multi-Asset 4Q Macro & Benchmark Integrity (2026-12-21)
+# Project: Single-Root Institutional Architecture, 44-Strategy Expansion, Multi-Asset 4Q Macro & Benchmark Integrity (2026-12-25)
 
 ## Architecture
-The system operates as an institutional multi-factor, multi-asset quantitative trading and execution platform covering **5 core markets (3,379 symbols across KOSPI, KOSDAQ, KONEX, S&P 500, NASDAQ, RUSSELL 2000)**, a **Top 20 global markets GHA workflow matrix**, and a **46-instrument Multi-Asset 4-Quadrant Macro engine (18 equity markets + 28 multi-asset sleeves)**. It runs in a **Single-Root `src/` architecture** (`451` Python modules, `0` SCCs / `0` upward DAG violations enforced by `tests/test_architecture_boundaries.py`), after retiring the legacy `trading_system/` dual-tree and `.github/workflows/dual_tree_parity.yml`:
+The system operates as an institutional multi-factor, multi-asset quantitative trading and execution platform covering **5 core markets (3,379 symbols across KOSPI, KOSDAQ, KONEX, S&P 500, NASDAQ, RUSSELL 2000)**, a **Top 20 global markets GHA workflow matrix**, and a **46-instrument Multi-Asset 4-Quadrant Macro engine (18 equity markets + 28 multi-asset sleeves)**. It runs in a **Single-Root `src/` architecture** (`453` Python modules, `0` SCCs / `0` upward DAG violations enforced by `tests/test_architecture_boundaries.py`), after retiring the legacy `trading_system/` dual-tree and `.github/workflows/dual_tree_parity.yml`:
 1. `src/core/strategy_catalog.py` & `src/core/`: Single Source of Truth (`STRATEGY_CATALOG`) managing 44 registered strategy engines, including the 6 expanded candidate alpha factor engines (`SM-01`, `MF-01`, `AD-04`, `FM-01`, `SM-05`, `FM-02`) subclassing `BaseStrategyEngine` and decorated with `@register_strategy(StrategyMeta(...))` producing continuous scores bounded in `[0.05, 0.95]` with neutral baseline `0.50`:
    - `SM-01`: `StealthAccumulationEngine` (`stealth_accumulation.py`, `stealth_accumulation_score`)
    - `MF-01`: `VPINToxicityEngine` (`vpin_toxicity.py`, `vpin_toxicity_score`)
@@ -13,7 +13,7 @@ The system operates as an institutional multi-factor, multi-asset quantitative t
 3. `src/ai/ensemble_scorer.py`: Strategy catalog expansion to 44 strategies, assignment to `ALPHA_HORIZON_TIERS`, recalibration of `REGIME_WEIGHTS` and `REGIME_2D_WEIGHTS` strictly summing to `1.0000` across all regimes, dynamic score normalization and PCA-ZCA whitening.
 4. `src/backtest/historical_stock_universe_backtester.py`: Integration of 44 canonical score columns, closed-form causal historical proxies using strictly past data ($T-1$), zero synthetic row injection (`synthetic_rows == 0`).
 5. Single-root consolidation & zero-cycle DAG (`25bc22f9`, `63764159`): Retired legacy `trading_system/` dual-tree and `.github/workflows/dual_tree_parity.yml`; decomposed pipeline (`src/pipeline/`) and reporting (`src/reporting/`, `src/report_multipage.py`), enforcing `0` SCCs via `tests/test_architecture_boundaries.py`.
-6. Multi-Asset 4-Quadrant Macro & CME/CBOT execution (`450a07be`, `e9cefe1a`): `FourQuadrantMacroEngine` (`Q1~Q4`, 7 sleeves, `46` instruments), CME/CBOT Futures-Repo vehicle routing (`SmartOrderRouter.select_optimal_execution_vehicle`), 12 OMS Safety Gates (`oms_safety_gates.py`, Safe-Haven crisis bypass `<= 25%`), and USD-primary / KRW-secondary currency formatting (`src/utils/currency_display.py`).
+6. Multi-Asset 4-Quadrant Macro & CME/CBOT execution (`450a07be`, `e9cefe1a`, `7452b475`, `3ae13ae3`~`9c8bc29a`): `FourQuadrantMacroEngine` (`Q1~Q4`, 7 sleeves, `46` instruments, `_apply_diversified_vol_waterfill`, `max_scale=1.38`), CME/CBOT Futures-Repo vehicle routing (`SmartOrderRouter.select_optimal_execution_vehicle`), 12 OMS Safety Gates (`oms_safety_gates.py`, `OMS_POLICY_VERSION="2026.12.23-v1"`, `resolve_asset_policy` 5%/15%/25%), fail-closed FX validation (`fx_validation.py`), corporate-action delisting settlement (`corporate_actions.py`), and USD-primary / KRW-secondary currency formatting (`src/utils/currency_display.py`).
 
 ## Feature Inventory
 | # | Feature | Description | Milestone | Source |
@@ -29,16 +29,17 @@ The system operates as an institutional multi-factor, multi-asset quantitative t
 | 9 | Ensemble Scorer & Regime Weights | 44 strategies across 3 horizon tiers, `REGIME_2D_WEIGHTS` summing strictly to 1.0000 | M1 | Architecture Survey |
 | 10 | Strategy Coverage & Orthogonalizer | Dynamic strategy discovery in `StrategyCoverageAnalyzer` and PCA-ZCA whitening | M1 | Architecture Survey |
 | 11 | 30-Year Backtester Causal Proxies | Closed-form causal proxies strictly up to $T-1$, `CANONICAL_37_COLUMNS` expanded to 44 | M1 | Architecture Survey |
-| 12 | 30-Year Benchmark Walk-Forward (Honest + Multi-Asset 4Q) | Official unscaled runs: Global 18-Index TAA (`benchmarks/30year_honest/`: Net CAGR `9.09%`, Sharpe `0.59`, MDD `-22.50%`), Multi-Asset 4Q (`benchmarks/30year_multi_asset/`: Net CAGR `12.61%`, Sharpe `0.75`, MDD `-21.16%`, 46 assets), M1–M4 PIT (`12.67%` / `8.90%`). *(Legacy scaled `benchmarks/30year/status.json` is `QUARANTINED`, `verified=false`.)* | M1–M5 | Benchmark Survey / Honesty Audit |
+| 12 | 30-Year Benchmark Walk-Forward (Honest + Multi-Asset 4Q) | Official unscaled runs: Global 18-Index TAA (`benchmarks/30year_honest/`: Net CAGR `9.09%`, Sharpe `0.59`, MDD `-22.50%`), Multi-Asset 4Q (`benchmarks/30year_multi_asset/`: Net CAGR `13.46%`, Sharpe `0.79`, Sortino `1.07`, Calmar `0.67`, MDD `-20.18%`, 46 assets, 8,145 days), M1–M4 PIT (`12.67%` / `8.90%`). *(Legacy scaled `benchmarks/30year/status.json` is `QUARANTINED`, `verified=false`.)* | M1–M6 | Benchmark Survey / Honesty Audit |
 | 13 | Single-Root `src/` & 0-SCC Monolith Decomposition | Retired `trading_system/` dual-tree and `dual_tree_parity.yml`; decomposed `src/pipeline/`, `src/reporting/`, `strategy_catalog.py` (44 SSOT), `0` SCCs enforced by AST boundary tests (`25bc22f9`, `63764159`) | M5 | Architecture Boundaries |
-| 14 | Global Top 20, 4Q Macro, CME/CBOT Routing & USD Display | Top 20 market matrix GHA (`daily_pipeline.yml`, `training.yml`), 12 OMS Safety Gates, CME/CBOT Futures-Repo routing, `currency_display.py` USD-primary (`fd0e32b9`, `450a07be`, `e9cefe1a`) | M5 | Global & Multi-Asset Expansion |
-| 15 | Unit, E2E, Honesty & Architecture Test Suites | `1,149` `test_*.py` suites + `52/52` `tests/e2e_r1_r2/` PASS (`test_architecture_boundaries.py`, `test_multi_asset_engine_unit.py`, `test_currency_display.py`, `test_benchmark_honesty_regression.py`, `test_p0..p2_*`) | M1–M5 | CI / Verification Suite |
+| 14 | Global Top 20, 4Q Macro, OMS/FX/Delisting Hardening & USD Display | Top 20 market matrix GHA (`daily_pipeline.yml`, `training.yml`), `_apply_diversified_vol_waterfill`, `resolve_asset_policy` (`2026.12.23-v1`: 5%/15%/25%), fail-closed FX (`fx_validation.py`), `corporate_actions.py`, 2-phase `SELL→BUY` W6 `0/60`, V3–V17 (`V16_macro_defer_b1` `SHADOW_ONLY`) | M5–M6 | Global, Multi-Asset & Execution Hardening |
+| 15 | Unit, E2E, Honesty, Return-Improvement & Architecture Suites | `1,155` `test_*.py` suites + `4` `tests/e2e_r1_r2/` modules (`ci.yml` + `duckdb`; `test_architecture_boundaries.py`, `test_multi_asset_engine_unit.py`, `test_benchmark_honesty_regression.py`, `test_return_improvement_v3..v17.py`, `test_p0..p2_*`) | M1–M6 | CI / Verification Suite |
 
 ## Milestones
 | # | Name | Scope | Dependencies | Status |
 |---|------|-------|-------------|--------|
 | M1 | 6 Candidate Alpha Factors Implementation, Integration & Causal Proxies | Full implementation of SM-01, MF-01, AD-04, FM-01, SM-05, FM-02, pipeline/ensemble integration (44 strategies), causal T-1 backtest proxies, and unit/E2E verification | none | DONE |
-| M5 | Single-Root Consolidation, Zero-Cycle DAG, Multi-Asset 4Q & Honest Benchmarks | Retired `trading_system/`, quarantined post-hoc scaled R186 (`81699552`), added 4Q Macro + 46-asset engine + CME/CBOT routing (`450a07be`), USD display (`fd0e32b9`), 0-SCC decomposition (`63764159`) | M1 | DONE |
+| M5 | Single-Root Consolidation, Zero-Cycle DAG, Multi-Asset 4Q & Honest Benchmarks | Retired `trading_system/`, quarantined post-hoc scaled R186 (`81699552`), added 4Q Macro + 46-asset engine (`13.46%` CAGR after `7452b475`) + CME/CBOT routing (`450a07be`), USD display (`fd0e32b9`), 0-SCC decomposition (`63764159`) | M1 | DONE |
+| M6 | V3–V17 Return Improvement, Fail-Closed OMS/FX, Delisting & PIT Universe | `fx_validation.py` + `market_data_loader.py` `usdkrw_received_at`, `corporate_actions.py`, `OMS_POLICY_VERSION="2026.12.23-v1"`, `oms_engine.py` `_db_settled_qty` / 2-phase `SELL→BUY` (W6 `0/60`), SEC US-54 (`54/54`), OpenDART collector, `36` research modules (`V16_macro_defer_b1`) | M5 | SHADOW_ONLY (`live_promotion=BLOCKED`) |
 
 ## Interface Contracts
 ### 1. Alpha Factor Engines (`src/core/`)
@@ -87,19 +88,26 @@ The system operates as an institutional multi-factor, multi-asset quantitative t
   - Net CAGR `9.09%`, Sharpe `0.59`, Sortino `0.73`, Calmar `0.40`, MDD `-22.50%`, Win Rate `61.77%` (`18` indices, `8,132` trading days)
 - **Authoritative Multi-Asset 4Q Macro (`benchmarks/30year_multi_asset/backtest_30year_summary.json`)**:
   - `46` instruments (`18` equity markets + `28` multi-asset sleeves), `8,145` trading days
-  - Net CAGR `12.61%`, Sharpe `0.75`, Sortino `0.99`, Calmar `0.60`, MDD `-21.16%`, `5/5` crisis checks PASS
+  - Net CAGR `13.46%`, Vol `14.80%`, Sharpe `0.79`, Sortino `1.07`, Calmar `0.67`, MDD `-20.18%`, Win Rate `54.57%`, `5/5` crisis checks PASS (`_apply_diversified_vol_waterfill`, `max_scale=1.38`)
 - **Quarantined Legacy (`benchmarks/30year/status.json`)**:
   - Marked `QUARANTINED` (`verified: false`) due to post-hoc annual scaling; **must not** be used for live allocation or official reporting.
+
+### 6. Execution, FX & Delisting Integrity Contracts (`3ae13ae3` ~ `9c8bc29a`)
+- `src/execution/fx_validation.py` (`validate_order_fx_record`): Fail-closed UTC ordering (`observed_at <= received_at <= decision_at`), `max_age_days=7.0`, `max_deviation_ratio=0.20`, JPY 100-unit quote handling; fed live `usdkrw_received_at` from `src/pipeline/market_data_loader.py`.
+- `src/execution/oms_safety_gates.py` (`OMSSafetyGatekeeper.resolve_asset_policy`): `OMS_POLICY_VERSION = "2026.12.23-v1"` separating Single Equity (`5%`), Broad ETF (`15%`), and Safe-Haven (`25%`) caps.
+- `src/execution/oms_engine.py`: Ledger-first DB cash/holdings, open-order netting, `_db_settled_qty` full-liquidation BUY-side bug fix, and 2-phase `SELL→BUY` execution (W6 `0/60` violations).
+- `src/backtest/corporate_actions.py` (`resolve_delisting_settlement`): Merger exchange ratios, `recovery_rate`, `terminal_loss_pct`, and `DELAYED_RECEIVABLE` modeling; `SHADOW_ONLY=True` / `live_promotion=BLOCKED` until `DART_API_KEY`, paid delisted OHLCV, and 60-day frozen shadow pass (`docs/V17_RESULTS.md`).
 
 ## Code Layout
 - `src/core/`: `strategy_catalog.py` (44-strategy SSOT) and quantitative feature engines (`cross_market_micro_momentum.py`, `stealth_accumulation.py`, `vpin_toxicity.py`, `macro_stress_spillover.py`, `sue_sur_decay.py`, `sentiment_divergence.py`, `fcf_velocity.py`, etc.)
 - `src/pipeline/`: Decomposed pipeline stages (`strategy_executor.py`, `prediction_reporter.py`, `market_data_loader.py`, `ensemble_risk_stage.py`, `portfolio_oms_stage.py`, `post_pipeline_reporting.py`, `system_factory.py`)
-- `src/ai/`: Ensemble engine (`ensemble_scorer.py`), cross-sectional normalizer (`score_normalizer.py`), factor orthogonalizer (`factor_orthogonalizer.py`)
+- `src/ai/`: Ensemble engine (`ensemble_scorer.py`, V3 §8.4 explicit bps contract), cross-sectional normalizer (`score_normalizer.py`), factor orthogonalizer (`factor_orthogonalizer.py`)
 - `src/analysis/`: 4Q macro regime engine (`regime_detector.py`), strategy coverage analyzer (`coverage_analyzer.py`), portfolio optimizer (`portfolio_optimizer.py`)
-- `src/backtest/`: Multi-asset 4Q engine (`multi_asset_engine.py`), 30-year backtester (`historical_stock_universe_backtester.py`, `historical_stock_universe_pipeline.py`)
-- `src/execution/`: `oms_engine.py`, `oms_safety_gates.py` (12 Safety Gates + Safe-Haven bypass), `smart_order_router.py` (CME/CBOT Futures-Repo routing)
+- `src/backtest/`: Multi-asset 4Q engine (`multi_asset_engine.py`), corporate-action delisting (`corporate_actions.py`), 30-year backtester (`historical_stock_universe_backtester.py`, `historical_stock_universe_pipeline.py`)
+- `src/execution/`: `oms_engine.py`, `oms_safety_gates.py` (`OMS_POLICY_VERSION="2026.12.23-v1"`), `fx_validation.py`, `smart_order_router.py` (CME/CBOT Futures-Repo routing)
 - `src/reporting/`: Modularized dashboard/benchmark generators (`benchmarks.py`, `context.py`, `parsers.py`, `scripts.py`, `styles.py`, `templates.py`, plus `src/report_multipage.py`)
 - `src/utils/`: Shared utilities including USD-primary / KRW-secondary formatting (`currency_display.py`)
+- `scripts/research_return_improvement/`: `36` modules covering Portfolio Return Improvement V3–V17 (`run_v16_multi_horizon.py`, `run_v17_audit.py`, `collect_dart_pit.py`, `collect_sec_edgar_pit.py`, `live_shadow_reconciliation.py`, etc.)
 - `benchmarks/`: `30year_honest/` (18-index TAA), `30year_multi_asset/` (46-asset 4Q Macro), `comparison/` (M1–M4 PIT), and quarantined legacy `30year/` (`QUARANTINED`)
 - `result/` & `gh-pages/`: Single-root production outputs and 7-page static dashboard (`index.html`)
-- `tests/`: Unified regression suites (`1,149` `test_*.py` modules + `tests/e2e_r1_r2/`, `test_architecture_boundaries.py`, `test_multi_asset_engine_unit.py`, `test_currency_display.py`, `test_benchmark_honesty_regression.py`, `test_p0..p2_*`)
+- `tests/`: Unified regression suites (`1,155` `test_*.py` modules + `4` `tests/e2e_r1_r2/` suites, `test_architecture_boundaries.py`, `test_multi_asset_engine_unit.py`, `test_currency_display.py`, `test_benchmark_honesty_regression.py`, `test_return_improvement_v3..v17.py`, `test_p0..p2_*`)

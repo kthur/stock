@@ -1,10 +1,10 @@
 # Stock Trading System
 
-> **Version**: v186+ (Single-Root Architecture, 44-Strategy SSOT & Multi-Asset 4Q Macro — 2026-12-21)  
-> **Status**: Production Ready — Single-Root `src/` (`451` modules, **0 SCCs / 0 upward violations**), `1,149` `tests/test_*.py` suites + `52/52` `tests/e2e_r1_r2/` PASS (`ci.yml`: `ruff`/`mypy`/`bandit`/`pip-audit` + AST boundary gates)  
+> **Version**: v186+ (Single-Root Architecture, 44-Strategy SSOT, Multi-Asset 4Q Macro & V3–V17 Hardening — 2026-12-25)  
+> **Status**: Production Ready — Single-Root `src/` (`453` modules, **0 SCCs / 0 upward violations**), `1,155` `tests/test_*.py` suites + `tests/e2e_r1_r2/` (`4` modules, `ci.yml`: `ruff`/`mypy`/`bandit`/`pip-audit`/`duckdb` + AST boundary gates); Return Improvement Program `SHADOW_ONLY` (`V16_macro_defer_b1` Shadow Primary, `live_promotion=BLOCKED`)  
 > **Coverage**: 5대 핵심 시장(`KOSPI`, `KOSDAQ`, `KONEX`, `SP500`, `NASDAQ`, `RUSSELL2000`, 3,379종목) + **Top 20 글로벌 마켓 매트릭스**(`daily_pipeline.yml`) + **46개 멀티에셋 유니버스**(`18` 주식시장 + `28` 멀티에셋 슬리브)  
 > **30-Year Global TAA (Honest Unscaled, `benchmarks/30year_honest/backtest_30year_summary.json`)**: Net CAGR **9.09%**, Sharpe **0.59**, Sortino **0.73**, Calmar **0.40**, MDD **-22.50%**, Win Rate **61.77%**, Volatility **12.68%**, 연 회전율 2.27, 총 마찰비용 5,810.9 bps (연 약 180 bps), 1억원 → 약 16.59억원 (1996-01-01~2026-08-31, 8,132일, 18개 지수, `return_multiplier: 1.0`, `return_provenance: raw_simulation_no_post_hoc_scaling`).  
-> **30-Year Multi-Asset 4Q Macro (`benchmarks/30year_multi_asset/backtest_30year_summary.json`)**: Net CAGR **12.61%**, Sharpe **0.75**, Sortino **0.99**, Calmar **0.60**, MDD **-21.16%**, Win Rate **55.24%**, 46개 자산, 8,145일, 5/5 주요 위기 PASS (`+72.30%`, `+4.92%`, `+20.19%`, `+3.14%`, `+4.86%`).  
+> **30-Year Multi-Asset 4Q Macro (`benchmarks/30year_multi_asset/backtest_30year_summary.json`)**: Net CAGR **13.46%**, Sharpe **0.79**, Sortino **1.07**, Calmar **0.67**, MDD **-20.18%**, Win Rate **54.57%**, Vol **14.80%**, 46개 자산, 8,145일, 5/5 주요 위기 PASS (`+75.50%`, `+8.63%`, `+22.81%`, `+2.53%`, `+7.07%`).  
 > **⚠️ 폐기된 수치**: 기존 "Verified Institutional Benchmark" CAGR 104.49% / Sharpe 5.44 / MDD -14.00%는 사후 연간 수익률 스케일링(post-hoc annual scaling)으로 만든 격리본(`benchmarks/30year/status.json`: QUARANTINED, verified=false)이며 의사결정·실전 비중에 사용 금지. 아래 변경 이력의 과거 벤치마크 수치들도 같은 이유로 현재 성과로 인용하지 말 것.  
 > **Live Dashboard**: [https://kthur.github.io/stock/](https://kthur.github.io/stock/) (USD-Primary / KRW-Secondary, 7-Page Static Report)  
 > **System Architecture**: [docs/SYSTEM_ARCHITECTURE.md](file:///d:/Finance/code/stock/docs/SYSTEM_ARCHITECTURE.md) | **Documentation Index**: [docs/README.md](file:///d:/Finance/code/stock/docs/README.md)
@@ -204,24 +204,28 @@ flowchart TB
 | `src/core/strategy_catalog.py` | **44대 등록 전략 단일 원천(SSOT)** (`STRATEGY_CATALOG`, 티어/반감기 정의) |
 | `src/pipeline/strategy_executor.py` | AlphaStrategyExecutor: 44대 다변화 전략 격리 병렬 실행 및 텔레메트리 엔진 |
 | `src/pipeline/prediction_reporter.py` | PredictionReporter: 표준화된 전략별 예측 리포트 생성 및 시장별 분할 저장기 |
-| `src/pipeline/portfolio_oms_stage.py` | Portfolio & Execution OMS 파이프라인 스테이지 오케스트레이터 |
+| `src/pipeline/market_data_loader.py` | 글로벌 시장 지표·가격 수집기 (실시간 `usdkrw_received_at` UTC 수신시각 캡처 포함) |
+| `src/pipeline/portfolio_oms_stage.py` | Portfolio & Execution OMS 파이프라인 스테이지 오케스트레이터 (주문 자격·환율·세션·계좌 원장 연동) |
 | `src/reporting/*` & `src/report_multipage.py` | 모듈화 HTML/벤치마크 리포팅 퍼사드 및 7페이지 정적 웹 대시보드 생성기 |
 | `src/utils/currency_display.py` | USD 우선 + KRW 보조 통화 이중 표기 포맷터 |
-| `src/ai/prediction_model.py` | OnDevicePredictionModel: 회귀 + surge + lead-lag + 동적 filing lag + 메모리 최적화 |
+| `src/ai/prediction_model.py` | OnDevicePredictionModel: 회귀 + surge + lead-lag + 동적 filing lag + 외부 val split & `label_end_at` 퍼징 |
 | `src/ai/score_normalizer.py` | CrossSectionalScoreNormalizer: Percentile Rank / Winsorized Gaussian CDF 횡단면 정규화 |
-| `src/ai/ensemble_scorer.py` | EnsembleScoringEngine: 44대 전략 앙상블 + 2D 레짐 + Decision Rationale + 순예상수익률 정렬 + 미시구조 거래비용 |
+| `src/ai/ensemble_scorer.py` | EnsembleScoringEngine: 44대 전략 앙상블 + 2D 레짐 + V3 §8.4 명시적 bps 계약(`gross_expected_bps`, `incremental_cost_bps`, `net_expected_bps`) + 미시구조 비용 |
 | `src/ai/historical_couplers.py` | Historical Couplers: 초고차 결합자 모듈화 및 하위 호환 재익스포트 |
 | `src/ai/factor_orthogonalizer.py` | FactorOrthogonalizerEngine: PCA-ZCA symmetric whitening & Gram-Schmidt decorrelation |
 | `src/ai/factor_suppression.py` | FactorSuppressionEngine: VIF & 2D 레짐 기반 팩터 노이즈 억제 |
 | `src/analysis/regime_detector.py` | `FourQuadrantMacroEngine` (`Q1~Q4`) & 2D 시장 레짐 판정기 |
 | `src/analysis/coverage_analyzer.py` | StrategyCoverageAnalyzer: 44대 전략 커버리지 및 최빈 데이터 결측(Missingness) 정밀 분석 |
 | `src/analysis/portfolio_optimizer.py` | PortfolioOptimizer: HRP (Hierarchical Risk Parity), Black-Litterman & Ledoit-Wolf 공분산 축소 |
-| `src/backtest/multi_asset_engine.py` | 4Q 매크로 기반 46개 글로벌/멀티에셋(18 주식 + 28 멀티에셋, 7-슬리브) 리스크 패리티 백테스터 |
+| `src/backtest/multi_asset_engine.py` | 4Q 매크로 기반 46개 글로벌/멀티에셋(18 주식 + 28 멀티에셋, 7-슬리브 + calm contango 워터필 `_apply_diversified_vol_waterfill`) 백테스터 |
+| `src/backtest/corporate_actions.py` | 통합 상장폐지·합병·분할 정산 헬퍼 (`resolve_delisting_settlement`) |
 | `src/risk/unified_portfolio_allocator.py` | UnifiedPortfolioAllocator: 레짐 적응형 4대 최적화(BL+HERC+RP+CVaR) 앙상블, 3/2승 시장충격 페널티, 12% 목표 변동성 & Leland 버퍼 |
 | `src/risk/portfolio_allocator.py` | PortfolioAllocator: EVT-CVaR 극단값 꼬리위험 예산 & Leland 동적 버퍼 밴드 |
 | `src/risk/risk_manager.py` | RiskManager & CrisisDetector: 거시 위기 단계 판정 및 VIX 속도/기간구조 기반 완충 제어 |
-| `src/execution/oms_engine.py` & `oms_safety_gates.py` | ExecutionOMSEngine: **12대 주문 안전 게이트** (Gate 8 인버스 헤지·Safe-Haven 우회 포함), Almgren-Chriss 트랜치 분할 & 주문 생성 |
+| `src/execution/oms_engine.py` & `oms_safety_gates.py` | ExecutionOMSEngine: **12대 주문 안전 게이트** (`OMS_POLICY_VERSION = "2026.12.23-v1"`, `resolve_asset_policy`: 5%/15%/25%), 미체결 네팅·멱등성·DB `_db_settled_qty` 전량청산·2단계 `SELL→BUY` |
+| `src/execution/fx_validation.py` | `validate_order_fx_record`: fail-closed 주문 환율·ISO 통화·UTC 시점(`observed_at <= received_at <= decision_at`) 단일 계약 |
 | `src/execution/smart_order_router.py` | SmartOrderRouter: 글로벌 멀티 베뉴 자동 라우팅, 페일오버 & **CME/CBOT Futures-Repo 차량 선택** |
+| `scripts/research_return_improvement/` | `36`개 재현형 순수익률 개선 연구/검증 스크립트 (`v3~v17`, OpenDART/SEC US-54 PIT, 실상품 W6 2단계 재생, `V16_macro_defer_b1`) |
 | `src/execution/rl_execution_agent.py` | RLExecutionAgent: 강화학습 기반 동적 최적 주문 슬라이싱 및 시장충격 최소화 에이전트 |
 | `src/core/fast_lob_engine.py` | FastLOBEngine: 마이크로초 제로카피 링버퍼, L3 오더북 매칭 & Hawkes 오더 도착 강도 모델 |
 | `src/broker/fix_protocol_engine.py` | FIXProtocolEngine: FIX 4.4 기관 직결 DMA 프로토콜 클라이언트 엔진 |
@@ -989,21 +993,23 @@ flowchart TB
 - **F943 (Asymmetric Power-Law Leland Runner Buffer Band Expansion 2.5x)**: `src/execution/leland_buffer_bands.py` 및 미러. 고확신 모멘텀 러너 종목에 대해 멱법칙 불감대 대역폭을 최대 2.5배까지 동적 확장함으로써 불필요한 리밸런싱 회전율 및 슬리피지 마찰 획기적 삭감.
 - **F944 (Smart Order Router 45% Midpoint Dark Pool Slicing & Friction Reduction)**: `src/execution/smart_order_router.py` 및 미러. 비선형 3/2승 시장 충격을 방지하기 위해 주문의 45%를 미드포인트 다크풀(Midpoint Dark Pool)로 선제 라우팅하여 호가 스프레드 및 슬리피지 마찰 최소화.
 - **F945 (12-Gate Institutional OMS Physical Capital Conservation & Inverse Hedge)**: `src/execution/oms_engine.py` 및 미러. 12대 주문 안전 게이트 전면 가동. Gate 8 위기 시 합성 인버스 ETF 오버레이 및 Gate 9 물리적 자본 보존 법칙($\text{Net Equity} \le \text{Gross Equity} + 10^{-4}$)을 절대 불변식으로 강제.
-- **F946 *[HISTORICAL / QUARANTINED LEGACY]*** (`benchmarks/30year/status.json`): 과거 R183 사후 연간 스케일링 벤치마크(`90.89%` CAGR) 기록. 현재 `QUARANTINED` (`verified: false`) 상태이며 공식 성과 비교는 `benchmarks/30year_honest/` (9.09% CAGR) 및 `benchmarks/30year_multi_asset/` (12.61% CAGR) 사용.
+- **F946 *[HISTORICAL / QUARANTINED LEGACY]*** (`benchmarks/30year/status.json`): 과거 R183 사후 연간 스케일링 벤치마크(`90.89%` CAGR) 기록. 현재 `QUARANTINED` (`verified: false`) 상태이며 공식 성과 비교는 `benchmarks/30year_honest/` (9.09% CAGR) 및 `benchmarks/30year_multi_asset/` (13.46% CAGR) 사용.
 - **F947 / F948 *[HISTORICAL — RETIRED IN `25bc22f9`]***: 과거 `trading_system/` 이중 트리 SHA-256 패리티 체계 기록. 현재는 단일 루트 `src/`로 통합되었으며 `dual_tree_parity.yml` 은퇴 후 `tests/test_architecture_boundaries.py`(0 SCC) 및 `tests/`·`ci.yml` 게이트로 대체됨.
 
 ### Production Operational Tracks & Current Architecture Verification
 
-- **Track 1 (Single-Root Integration & 0-SCC Layer DAG)**: `25bc22f9`에서 `trading_system/` 은퇴 후 단일 루트 `src/`(`451`개 모듈) 확정, `63764159`에서 12개 순환 의존성을 전면 제거해 `tests/test_architecture_boundaries.py` 기준 **0 SCCs / 0 upward violations** 달성.
-- **Track 2 (44-Strategy SSOT & 4-Quadrant Macro Multi-Asset)**: `src/core/strategy_catalog.py` 44대 등록 전략 SSOT, `FourQuadrantMacroEngine` (`Q1~Q4`, 7-슬리브) 및 `src/backtest/multi_asset_engine.py` 46개 자산(`18` 주식 + `28` 멀티에셋) 리스크 패리티 통합.
-- **Track 3 (Autonomous Paper Trading Daemon & 12 Safety Gates)**: `PaperTradingDaemon` 실시간 체결 파이프라인. `src/execution/oms_safety_gates.py` 12대 안전 게이트(Gate 8 인버스 헤지 & Safe-Haven 위기 우회 최대 25% 캡 포함), `SmartOrderRouter.select_optimal_execution_vehicle()` CME/CBOT Futures-Repo 차량 선택, $Net\ Equity \le Gross\ Equity$ 보존 및 `trade_logs.db` 감사 기록.
+- **Track 1 (Single-Root Integration & 0-SCC Layer DAG)**: `25bc22f9`에서 `trading_system/` 은퇴 후 단일 루트 `src/`(`453`개 모듈) 확정, `63764159`에서 12개 순환 의존성을 전면 제거해 `tests/test_architecture_boundaries.py` 기준 **0 SCCs / 0 upward violations** 달성.
+- **Track 2 (44-Strategy SSOT & 4-Quadrant Macro Multi-Asset)**: `src/core/strategy_catalog.py` 44대 등록 전략 SSOT, `FourQuadrantMacroEngine` (`Q1~Q4`, 7-슬리브) 및 `src/backtest/multi_asset_engine.py` 46개 자산(`18` 주식 + `28` 멀티에셋, `_apply_diversified_vol_waterfill` 적용) 리스크 패리티 통합.
+- **Track 3 (Autonomous Paper Trading Daemon, 12 Safety Gates & V3–V17 Hardening)**: `PaperTradingDaemon` 실시간 체결 파이프라인. `src/execution/oms_safety_gates.py` 12대 안전 게이트(`OMS_POLICY_VERSION = "2026.12.23-v1"`, `resolve_asset_policy()` 단일주 `<=5%` / 브로드ETF `<=15%` / 안전자산 `<=25%`), `fx_validation.py` fail-closed FX·UTC 수신시각(`usdkrw_received_at`) 검증, DB `_db_settled_qty` 전량청산·미체결 네팅·2단계 `SELL→BUY`(실상품 W6 `0/60` 위반, `bal_diff=0.00원`), `SmartOrderRouter.select_optimal_execution_vehicle()` CME/CBOT Futures-Repo 차량 선택, $Net\ Equity \le Gross\ Equity$ 보존 및 `trade_logs.db` 감사 기록.
 - **Track 4 (7-Page Web Dashboard, USD-Primary Display & Honest Unscaled Benchmarks)**: `src/generate_report.py` → `src/reporting/` 퍼사드 및 `src/report_multipage.py` 7페이지 정적 HTML 생성 (`src/utils/currency_display.py` USD 우선/KRW 보조 표기). 공식 무보정 30년 벤치마크:
   - **Global 18-Index TAA (`benchmarks/30year_honest/backtest_30year_summary.json`)**: Net CAGR **9.09%**, Sharpe **0.59**, Sortino **0.73**, Calmar **0.40**, MDD **-22.50%**, Win Rate **61.77%**, Volatility **12.68%**, `synthetic_rows == 0`, `return_multiplier == 1.0`.
-  - **Multi-Asset 4Q Macro (`benchmarks/30year_multi_asset/backtest_30year_summary.json`)**: 46개 자산, 8,145일, Net CAGR **12.61%**, Sharpe **0.75**, Sortino **0.99**, Calmar **0.60**, MDD **-21.16%**, Win Rate **55.24%**, 5/5 주요 위기 `PASS`.
+  - **Multi-Asset 4Q Macro (`benchmarks/30year_multi_asset/backtest_30year_summary.json`, `7452b475`)**: 46개 자산, 8,145일, Net CAGR **13.46%**, Sharpe **0.79**, Sortino **1.07**, Calmar **0.67**, MDD **-20.18%**, Win Rate **54.57%**, Vol **14.80%**, 5/5 주요 위기 `PASS` (`+75.50%`, `+8.63%`, `+22.81%`, `+2.53%`, `+7.07%`).
 - **M1–M4 Unscaled 30-Year PIT Return Comparison (`benchmarks/comparison/after_metrics.json`)**:
   - **PIT Stock Universe (`strict_pit=true`, 106종목, 8,000일)**: Net CAGR **9.85% -> 12.67%**, Net Return **+4,307.88%**, Sharpe **0.88 -> 1.16**, Sortino **1.52**, Calmar **0.95**, MDD **-13.94% -> -13.35%**, Active Win Rate **65.08%**, CAP 위반 `0`건, 5/5 위기 `PASS`, `synthetic_rows == 0`.
   - **5-Market TAA Index (`historical_30yr`, 8,089일)**: Net CAGR **7.90% -> 8.90%**, Net Return **+1,445.48%**, Sharpe **0.48 -> 0.54**, Sortino **0.63**, Calmar **0.25**, MDD **-36.52% -> -36.29%**, Win Rate **62.28%**, 5/5 위기 `PASS`, `synthetic_rows == 0`.
-- **2026-12-21 CI & Verification Gates**: `.github/workflows/ci.yml` (`ruff`, `mypy`, `bandit`, `pip-audit`, AST 경계 테스트), `1,149` `tests/test_*.py` 모듈 + `tests/e2e_r1_r2/` (`52/52` PASS), `daily_pipeline.yml` Top 20 글로벌 마켓 매트릭스 (`trading_system/`·`dual_tree_parity.yml` 은퇴 완료). *(비고: `tests/test_benchmark_honesty_regression.py::test_no_free_liquidation`은 별도 코드 점검이 필요한 미해결 기존 실패 항목.)*
+- **2026-12-25 Portfolio Return Improvement V3–V17 & CI Gates (`3ae13ae3`..`9c8bc29a`)**:
+  - **Shadow 검증 현황 (`docs/PORTFOLIO_RETURN_IMPROVEMENT_V17_RESULTS.md`, `docs/PORTFOLIO_ISSUES_SUMMARY.md`)**: `V16_macro_defer_b1`가 `18/18` 전환연도(`to-2025` vs `R3`/`A00`), `15/18` 규모격자(vs `R3`, `18/18` vs `A00`), SEC US-54 PIT(`54/54` 복구) 지연 스트레스 `+72.36bp` (`95% CI [+0.0651, +1.4127]%p`)를 통과해 **`SHADOW_CANDIDATE_PRIMARY`**로 지정됨. 단, 실전 승격은 `DART_API_KEY`(KRX 22종목 PIT)·유료 상폐 OHLCV·동결 설정 기반 신규 60거래일 전진 모의 완료 전까지 **`SHADOW_ONLY` (`live_promotion=BLOCKED`)** 유지.
+  - **CI & Verification Gates**: `.github/workflows/ci.yml` (`ruff`, `mypy`, `bandit`, `pip-audit`, `duckdb`, AST 경계 테스트), `1,155` `tests/test_*.py` 모듈 + `tests/e2e_r1_r2/` (`4`모듈), `daily_pipeline.yml` Top 20 글로벌 마켓 매트릭스.
 
 
 

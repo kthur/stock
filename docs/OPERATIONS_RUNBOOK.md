@@ -101,10 +101,12 @@ Remove-Item .\KILL_SWITCH
 - [ ] `MOCK_TRADING_ENABLED` 의도 확인
 - [ ] `REALTIME_MAX_ORDER_VALUE_KRW` 상한 확인
 - [ ] `KILL_SWITCH` 파일이 없어야 실거래 가능 (있으면 계획 생성 자체가 차단)
-- [ ] VIX/USDKRW 지표가 최근(7일 이내)인가 — 크라이시스 게이트 입력이므로
+- [ ] VIX/USDKRW 지표 및 수신 메타데이터가 최근(7일 이내)인가 — `usdkrw_received_at` 실시간 UTC 기록 및 `fx_validation.py` (`validate_order_fx_record`) fail-closed 검증 통과 여부 (폴백/역전 환율 실주문 차단)
 - [ ] 통화 변환 및 표기(`src/utils/currency_display.py`): USD 우선 + KRW 보조 표기 및 해외 주식 주문 시 USD 환산 단가 정상 여부
-- [ ] 주문수량: KRX 10주 단위 반올림, US 1주 단위. `quantity<=0`이면 계획 자체를 생성하지 않음
-- [ ] Gate 8 합성 인버스 헤지 및 Safe-Haven 위기 우회(최대 25% 캡) 상태 확인: 하락/위기 국면 진입 시 인버스/안전자산 헤지 비중 적정 여부 확인
+- [ ] 주문수량 및 원장 정합성(`oms_engine.py`): KRX 10주/US 1주 정수 절사(`floor`), `_db_settled_qty` 기반 전량 청산 및 미체결 네팅·2단계 `SELL→BUY` 순서 준수 확인
+- [ ] 자산군 정책 한도(`OMS_POLICY_VERSION = "2026.12.23-v1"`, `resolve_asset_policy`): 단일주 `<=5%`, 브로드ETF `<=15%`, 안전자산/Safe-Haven 우회 `<=25%` 캡 확인
+- [ ] 상장폐지·거래불가 종목 차단: `non_tradable_symbols` 주문/자동 청산 잠금 및 `corporate_actions.py` 정산 반영 여부 확인
+- [ ] Shadow vs 실계좌 승격 게이트: `PORTFOLIO_RETURN_IMPROVEMENT` 연구 후보(`V16_macro_defer_b1` 등)는 `SHADOW_ONLY=True` 상태이므로, `DART_API_KEY`·유료 상폐 OHLCV·신규 60거래일 전진 모의 통과 전 실거래 자동 승격 금지
 - [ ] 12대 OMS 게이트(Gate 9 `Net Equity <= Gross Equity`, Gate 10 `<=45 bps / 500 ms`, Gate 11 Hawkes/VPIN·IRR, Gate 12 결제·크라우딩) 통과 여부 점검
 - [ ] FIX 4.4 세션 점검: Heartbeat(30s) 정상 수신 및 TargetCompID/SenderCompID 일치 여부 확인
 - [ ] IBKR Gateway/TWS 상태 점검: API Port(7497/4002) 리스닝 및 클라이언트 ID 충돌 여부 확인

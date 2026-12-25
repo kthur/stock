@@ -1,7 +1,7 @@
 # System Test Readiness Summary
 
-> **Updated**: 2026-12-21  
-> **Status**: Single-Root `src/` Verified (`451` modules, `0` SCCs) | Benchmarks Honest-Unscaled & Multi-Asset 4Q Active  
+> **Updated**: 2026-12-25  
+> **Status**: Single-Root `src/` Verified (`453` modules, `0` SCCs) | Benchmarks Honest-Unscaled & Multi-Asset 4Q Active (`SHADOW_ONLY` / `V16_macro_defer_b1` Shadow Primary)  
 > **Detailed Guide**: [docs/TEST_GUIDE.md](file:///d:/Finance/code/stock/docs/TEST_GUIDE.md)
 
 ## Current Readiness Highlights
@@ -13,11 +13,12 @@
 
 2. **Active Authoritative Benchmarks (No Post-Hoc Scaling)**
    - **Global 18-Index TAA** (`benchmarks/30year_honest/backtest_30year_summary.json`): Net CAGR **9.09%**, Sharpe **0.59**, Sortino **0.73**, Calmar **0.40**, MDD **-22.50%**, `return_multiplier=1.0`.
-   - **Multi-Asset 4Q Macro** (`benchmarks/30year_multi_asset/backtest_30year_summary.json`): **46 instruments** (18 equity markets + 28 multi-asset), Net CAGR **12.61%**, Sharpe **0.75**, Sortino **0.99**, MDD **-21.16%**, 5/5 crisis checks PASS.
+   - **Multi-Asset 4Q Macro** (`benchmarks/30year_multi_asset/backtest_30year_summary.json`): **46 instruments** (18 equity markets + 28 multi-asset), Net CAGR **13.46%**, Sharpe **0.79**, Sortino **1.07**, Calmar **0.67**, MDD **-20.18%**, 5/5 crisis checks PASS (`+75.50%`, `+8.63%`, `+22.81%`, `+2.53%`, `+7.07%`).
    - **Legacy Notice**: `benchmarks/30year/status.json` (104.49% CAGR R185/R186) is **`QUARANTINED` (`verified: false`)** due to post-hoc annual scaling and must not be cited as live or expected performance.
 
-3. **Execution, Risk & Global Expansion**
-   - **12 OMS Safety Gates** (`src/execution/oms_safety_gates.py`), Safe-Haven crisis bypass (up to 25% cap), and CME/CBOT Futures-Repo vehicle selection (`SmartOrderRouter.select_optimal_execution_vehicle`).
+3. **Execution, FX/Ledger Hardening & Global Expansion**
+   - **12 OMS Safety Gates** (`src/execution/oms_safety_gates.py`, `OMS_POLICY_VERSION=2026.12.23-v1`): single-stock `5%`, broad-ETF `15%`, safe-haven `25%` policy caps via `resolve_asset_policy()`, Safe-Haven crisis bypass, and CME/CBOT Futures-Repo vehicle selection (`SmartOrderRouter.select_optimal_execution_vehicle`).
+   - **FX & Corporate-Action Integrity**: Fail-closed order FX & UTC timestamp validation (`src/execution/fx_validation.py`), live `usdkrw_received_at` tracking, ledger-first DB cash/holdings (`_db_settled_qty` full liquidation), and `src/backtest/corporate_actions.py`.
    - **Top 20 Global Markets** GHA workflow matrix (`daily_pipeline.yml`, `training.yml`, `preseed.yml`, `weekly_hpo.yml`).
    - **USD-Primary / KRW-Secondary** currency formatting (`src/utils/currency_display.py`).
 
