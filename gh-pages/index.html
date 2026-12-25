@@ -2707,7 +2707,7 @@ padding: 0 14px 24px 14px !important;
   <div class="sticky-nav-actions" style="display:flex; align-items:center; gap:8px;">
   <span id="live-market-status" class="market-status-pill" title="실시간 시장 거래 세션 상태">⚪ 장마감</span>
   <button class="btn-shortcuts-toggle" onclick="toggleShortcutsModal()" title="단축키 안내 (?)" style="background:var(--surface2); border:1px solid var(--border); color:var(--text-secondary); border-radius:6px; padding:3px 8px; font-size:0.75rem; cursor:pointer; font-weight:600;">⌨️ ?</button>
-  <span class="nav-update-time" style="font-size:0.78rem; color:var(--text-secondary);">🔄 2026-12-22 06:33 KST</span>
+  <span class="nav-update-time" style="font-size:0.78rem; color:var(--text-secondary);">🔄 2026-12-26 01:37 KST</span>
   </div>
   </div>
 </header>
@@ -2793,10 +2793,10 @@ function toggleShortcutsModal() {
   <span class="badge" style="color: #da3633; border-color: #da3633; background: #da363320;">🇺🇸 US: 🔴 BEAR_HIGH_VOL (고변동 약세)</span>
   <span class="badge" style="color: #3fb950; border-color: #3fb950; background: #3fb95020;">🇰🇷 KR: 🟢 BULL_HIGH_VOL (고변동 강세)</span>
   <span class="badge" style="color:#e3b341; border-color:#e3b341; background:#e3b34120;">⚡ Decoupled (DECOUPLING_KR_BULL_US_BEAR)</span>
-  <span class="badge market-hours-badge" id="krx-status-badge">🇰🇷 KRX <span class="pulse-dot closed" id="krx-pulse"></span> <span id="krx-status-text">장마감 (Closed)</span></span>
-  <span class="badge market-hours-badge" id="us-status-badge">🇺🇸 US <span class="pulse-dot pre" id="us-pulse"></span> <span id="us-status-text">After-Hours</span></span>
+  <span class="badge market-hours-badge" id="krx-status-badge">🇰🇷 KRX <span class="pulse-dot closed" id="krx-pulse"></span> <span id="krx-status-text">주말 휴장 (Closed)</span></span>
+  <span class="badge market-hours-badge" id="us-status-badge">🇺🇸 US <span class="pulse-dot open" id="us-pulse"></span> <span id="us-status-text">정규장 (Open)</span></span>
   <span class="badge badge-date">📅 2026-11-24 23:35 KST</span>
-  <span class="badge badge-updated">🔄 갱신: 2026-12-22 06:33 KST</span>
+  <span class="badge badge-updated">🔄 갱신: 2026-12-26 01:37 KST</span>
   </div>
 </div>
 
@@ -2815,7 +2815,7 @@ function toggleShortcutsModal() {
   <span class="badge" style="color:#e3b341; border-color:#e3b341; background:#e3b34120;">⚡ Decoupled (DECOUPLING_KR_BULL_US_BEAR)</span>
   <span class="badge badge-crisis-none" style="color: #d29922; border-color: rgba(210, 153, 34, 0.5); background: rgba(210, 153, 34, 0.15);">⚠️ Crisis: CAUTION</span>
   <span class="badge badge-date">📅 2026-11-24 23:35 KST</span>
-  <span class="badge badge-updated">🔄 2026-12-22 06:33 KST</span>
+  <span class="badge badge-updated">🔄 2026-12-26 01:37 KST</span>
   </div>
   </div>
 
@@ -3575,27 +3575,27 @@ function toggleShortcutsModal() {
   <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">
   <div>
   <div style="font-size:13px; font-weight:700; color:var(--text);">🌐 46종 Multi-Asset + 4Q Macro</div>
-  <div style="font-size:11px; color:var(--muted);">CME/CBOT 선물·안전자산·동적 FX헤지</div>
+  <div style="font-size:11px; color:var(--muted);">CME/CBOT 선물·안전자산·현금(CASH) 상관배분·동적 FX헤지</div>
   </div>
   <span class="badge" style="color:#2ea043; border-color:rgba(46,160,67,0.45); background:rgba(46,160,67,0.12); font-size:10.5px;">Crises 5/5 PASS</span>
   </div>
   <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:10px 0;">
   <div style="background:var(--surface2); border-radius:6px; padding:8px; text-align:center;">
   <div style="font-size:10.5px; color:var(--muted);">Net CAGR</div>
-  <div style="font-size:16px; font-weight:800; color:#2ea043;">13.46%</div>
+  <div style="font-size:16px; font-weight:800; color:#2ea043;">13.82%</div>
   </div>
   <div style="background:var(--surface2); border-radius:6px; padding:8px; text-align:center;">
   <div style="font-size:10.5px; color:var(--muted);">Sharpe / Sortino</div>
-  <div style="font-size:15px; font-weight:700; color:var(--text);">0.79 / 1.07</div>
+  <div style="font-size:15px; font-weight:700; color:var(--text);">0.80 / 1.10</div>
   </div>
   <div style="background:var(--surface2); border-radius:6px; padding:8px; text-align:center;">
   <div style="font-size:10.5px; color:var(--muted);">MDD</div>
-  <div style="font-size:15px; font-weight:700; color:#f85149;">-20.18%</div>
+  <div style="font-size:15px; font-weight:700; color:#f85149;">-17.07%</div>
   </div>
   </div>
   <div style="font-size:11px; color:var(--muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px;">
-  <span>누적순수익 +5831.8% ($4.42M (59.32억원))</span>
-  <span>승률 54.6% · 8,145거래일 · Mult 1.0</span>
+  <span>누적순수익 +6467.4% ($4.89M (65.67억원))</span>
+  <span>승률 54.7% · 8,145거래일 · Mult 1.0</span>
   </div>
   </div>
   <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px;">
@@ -3670,31 +3670,31 @@ function toggleShortcutsModal() {
   <tbody>
   <tr style="border-bottom:1px solid var(--border);">
   <td style="padding:8px 12px;"><strong>1997 Asian Financial Crisis (IMF)</strong> <span style="font-size:10.5px; color:var(--muted);">(1997-07-01 ~ 1998-12-31)</span></td>
-  <td style="text-align:right;"><span class="pos" style="font-weight:700;">+75.50%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -20.0% · PASS)</span></td>
+  <td style="text-align:right;"><span class="pos" style="font-weight:700;">+88.55%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -17.1% · PASS)</span></td>
   <td style="text-align:right;"><span class="pos" style="font-weight:700;">+7.42%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -2.5% · PASS)</span></td>
   <td style="text-align:right;"><span class="pos" style="font-weight:700;">+38.52%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -19.1% · PASS)</span></td>
   </tr>
   <tr style="border-bottom:1px solid var(--border);">
   <td style="padding:8px 12px;"><strong>2000 Dot-com Bubble Crash</strong> <span style="font-size:10.5px; color:var(--muted);">(2000-03-01 ~ 2002-10-31)</span></td>
-  <td style="text-align:right;"><span class="pos" style="font-weight:700;">+8.63%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -11.8% · PASS)</span></td>
+  <td style="text-align:right;"><span class="pos" style="font-weight:700;">+0.94%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -16.8% · PASS)</span></td>
   <td style="text-align:right;"><span class="pos" style="font-weight:700;">+24.32%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -2.7% · PASS)</span></td>
   <td style="text-align:right;"><span class="neg" style="font-weight:700;">-10.85%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -18.1% · PASS)</span></td>
   </tr>
   <tr style="border-bottom:1px solid var(--border);">
   <td style="padding:8px 12px;"><strong>2008 Global Financial Crisis (GFC)</strong> <span style="font-size:10.5px; color:var(--muted);">(2007-10-01 ~ 2009-03-31)</span></td>
-  <td style="text-align:right;"><span class="pos" style="font-weight:700;">+22.81%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -11.9% · PASS)</span></td>
+  <td style="text-align:right;"><span class="pos" style="font-weight:700;">+29.78%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -13.7% · PASS)</span></td>
   <td style="text-align:right;"><span class="neg" style="font-weight:700;">-6.37%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -12.6% · PASS)</span></td>
   <td style="text-align:right;"><span class="neg" style="font-weight:700;">-2.25%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -10.5% · PASS)</span></td>
   </tr>
   <tr style="border-bottom:1px solid var(--border);">
   <td style="padding:8px 12px;"><strong>2020 COVID-19 Shock</strong> <span style="font-size:10.5px; color:var(--muted);">(2020-02-01 ~ 2020-04-30)</span></td>
-  <td style="text-align:right;"><span class="pos" style="font-weight:700;">+2.53%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -5.4% · PASS)</span></td>
+  <td style="text-align:right;"><span class="pos" style="font-weight:700;">+4.02%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -4.9% · PASS)</span></td>
   <td style="text-align:right;"><span class="neg" style="font-weight:700;">-2.09%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -8.6% · PASS)</span></td>
   <td style="text-align:right;"><span class="neg" style="font-weight:700;">-0.59%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -5.2% · PASS)</span></td>
   </tr>
   <tr style="border-bottom:1px solid var(--border);">
   <td style="padding:8px 12px;"><strong>2022 Inflation &amp; Rate-Hike Bear Market</strong> <span style="font-size:10.5px; color:var(--muted);">(2022-01-01 ~ 2022-12-31)</span></td>
-  <td style="text-align:right;"><span class="pos" style="font-weight:700;">+7.07%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -9.9% · PASS)</span></td>
+  <td style="text-align:right;"><span class="pos" style="font-weight:700;">+3.71%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -11.2% · PASS)</span></td>
   <td style="text-align:right;"><span class="neg" style="font-weight:700;">-8.73%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -10.0% · PASS)</span></td>
   <td style="text-align:right;"><span class="neg" style="font-weight:700;">-11.20%</span> <span style="color:var(--muted); font-size:10.5px;">(MDD -11.9% · PASS)</span></td>
   </tr>
@@ -8281,7 +8281,7 @@ function toggleShortcutsModal() {
   <div class="weights-title">📊 37대 전략 · 30년 무배수 시뮬레이션 스위트 비교 (Raw Unscaled 1996~2026)</div>
   <div style="font-size: 12px; color: var(--muted); padding: 12px 14px 0; line-height: 1.5;">
   📌 <strong>검증 방식</strong>: KRX 45일 / SEC 40일 Dynamic Filing Lag, Next-Bar Open/Close 체결, 사후 스케일링 없음(<code>return_multiplier = 1.0</code>)<br>
-  📌 <strong>멀티에셋 확장</strong>: 4-Quadrant 거시 레짐(Q1~Q4) + 안전자산 ETF/CME 선물-Repo 라우팅 + 동적 USD/KRW FX 헤지 반영
+  📌 <strong>멀티에셋 확장</strong>: 4-Quadrant 거시 레짐(Q1~Q4) + 현금(CASH) 자산 포함 교차상관 배분 + 안전자산 ETF/CME 선물-Repo 라우팅 + 동적 USD/KRW FX 헤지 반영
   </div>
   <div class="table-wrap" style="padding: 12px 14px;">
   <table>
@@ -8291,7 +8291,7 @@ function toggleShortcutsModal() {
   </tr>
   </thead>
   <tbody>
-  <tr style="font-weight:700; background:rgba(56, 189, 248, 0.12); color:#38bdf8;"><td>🏆 37대 동적 앙상블 · 46종 Multi-Asset + 4Q Macro (Unscaled 30Y)</td><td class="pos">0.79</td><td class="neg">-20.18%</td><td>54.57%</td><td class="pos">+13.46%</td></tr>
+  <tr style="font-weight:700; background:rgba(56, 189, 248, 0.12); color:#38bdf8;"><td>🏆 37대 동적 앙상블 · 46종 Multi-Asset + 4Q Macro (Unscaled 30Y)</td><td class="pos">0.80</td><td class="neg">-17.07%</td><td>54.67%</td><td class="pos">+13.82%</td></tr>
 <tr style="font-weight:700; background:rgba(56, 189, 248, 0.12); color:#38bdf8;"><td>🧬 37대 동적 앙상블 · 106종 PIT 주식유니버스 (M1~M4 After)</td><td class="pos">1.16</td><td class="neg">-13.35%</td><td>57.16%</td><td class="pos">+12.67%</td></tr>
 <tr><td>🔬 106종 PIT 주식유니버스 Baseline (Before M1~M4)</td><td class="pos">0.88</td><td class="neg">-13.94%</td><td>66.62%</td><td class="pos">+9.85%</td></tr>
 <tr><td>📊 18개 글로벌 지수 Honest TAA (1996~2026 Unscaled)</td><td class="pos">0.59</td><td class="neg">-22.50%</td><td>61.77%</td><td class="pos">+9.09%</td></tr>
@@ -9522,10 +9522,10 @@ document.addEventListener('DOMContentLoaded', function() {
   const btCtx = document.getElementById('backtestReturnsChart');
   if (btCtx && typeof Chart !== 'undefined') {
   const btLabels = ["Start", "1996", "1997", "1998", "1999", "2000", "2001", "2002", "2003", "2004", "2005", "2006", "2007", "2008", "2009", "2010", "2011", "2012", "2013", "2014", "2015", "2016", "2017", "2018", "2019", "2020", "2021", "2022", "2023", "2024", "2025", "2026"];
-  const btEnsemble = [0.0, 19.62, 158.63, 154.0, 262.41, 284.19, 305.09, 302.98, 430.73, 393.21, 516.01, 617.35, 854.29, 1020.81, 1041.66, 1019.51, 1010.78, 978.34, 1271.87, 1545.69, 1433.79, 1507.72, 1609.64, 1550.32, 1873.78, 2102.54, 2754.94, 2963.63, 3163.08, 4062.05, 5212.03, 5831.94];
+  const btEnsemble = [0.0, 21.34, 176.49, 176.65, 296.39, 303.96, 311.96, 304.21, 423.13, 396.4, 525.26, 642.5, 905.86, 1126.85, 1158.01, 1186.07, 1122.41, 1087.69, 1388.77, 1690.84, 1631.21, 1727.81, 1841.86, 1697.58, 2078.13, 2334.5, 3035.14, 3151.46, 3513.34, 4523.27, 5810.86, 6467.55];
   const btSP500 = [0.0, 8.38, 13.4, 21.81, 27.78, 30.91, 43.6, 52.83, 76.75, 102.09, 154.6, 165.16, 232.91, 206.45, 306.41, 405.33, 403.26, 444.27, 558.3, 612.61, 703.96, 812.18, 1183.25, 1152.2, 1210.92, 1637.89, 2056.03, 1867.81, 2337.72, 2847.2, 3821.55, 4306.64];
   const btKOSPI = [0.0, 17.5, 125.92, 104.3, 199.05, 161.31, 152.14, 160.26, 238.31, 185.4, 247.01, 336.47, 490.5, 463.7, 561.27, 567.02, 509.26, 448.09, 545.32, 628.83, 632.11, 635.33, 678.56, 645.09, 710.8, 749.88, 935.07, 823.39, 868.73, 1065.48, 1310.81, 1558.97];
-  const btSeriesNames = ["🌐 46종 Multi-Asset 30Y 실측 (Net CAGR 12.61%)", "🧬 106종 PIT 주식유니버스 M3 (Net CAGR 12.67%)", "📊 18개 지수 Global TAA Honest (Net CAGR 9.09%)"];
+  const btSeriesNames = ["🌐 46종 Multi-Asset 30Y 실측 (Net CAGR 13.82%)", "🧬 106종 PIT 주식유니버스 M3 (Net CAGR 12.67%)", "📊 18개 지수 Global TAA Honest (Net CAGR 9.09%)"];
   if (btLabels && btLabels.length > 0) {
   new Chart(btCtx, {
   type: 'line',

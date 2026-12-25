@@ -44,6 +44,7 @@ from src.backtest.historical_30yr_backtester import (
     Historical30YrBacktester,
 )
 from src.analysis.historical_30yr_analytics import (
+    DEFAULT_4Q_CRISIS_POLICY,
     Historical30YrAnalytics,
 )
 from src.utils.currency_display import (
@@ -150,6 +151,7 @@ def run_30year_backtest(
     verify: bool = False,
     max_gross_leverage: float | None = None,
     execution_vehicle_mode: str = "cash_etf",
+    crisis_policy: Dict[str, Any] | None = None,
 ) -> int:
     """
     Executes the full 30-year historical backtest, computes analytics,
@@ -197,6 +199,7 @@ def run_30year_backtest(
         rebalance_freq_days=rebalance_days,
     )
 
+    eff_crisis_policy = crisis_policy if crisis_policy is not None else DEFAULT_4Q_CRISIS_POLICY
     summary_payload, annual_df, crisis_df = analytics.analyze_simulation_result(
         result=sim_result,
         start_date=start_date,
@@ -204,6 +207,7 @@ def run_30year_backtest(
         rebalance_freq_days=rebalance_days,
         target_volatility=target_vol,
         synthetic_rows=backtester.data_pipeline.get_synthetic_row_count(),
+        crisis_policy=eff_crisis_policy,
     )
 
     # 4. Export Structured Artifacts
@@ -294,7 +298,7 @@ def main() -> int:
         "--markets",
         type=str,
         default="ALL",
-        help="ALL (18 global indices), CORE_5, or comma-separated market list (default: ALL)",
+        help="ALL (18 global indices), CORE_5, MULTI_ASSET (46-asset 4Q macro), or comma-separated market list (default: ALL)",
     )
     parser.add_argument(
         "--verify",

@@ -1293,7 +1293,7 @@ def build_honest_30year_suite_html(fx_rate: Optional[float] = None) -> str:
 
     engine_cards = []
     specs = [
-        ("🌐 46종 Multi-Asset + 4Q Macro", "CME/CBOT 선물·안전자산·동적 FX헤지", ma_data, "benchmarks/30year_multi_asset"),
+        ("🌐 46종 Multi-Asset + 4Q Macro", "CME/CBOT 선물·안전자산·현금(CASH) 상관배분·동적 FX헤지", ma_data, "benchmarks/30year_multi_asset"),
         ("🧬 106종 PIT 주식유니버스 (M3)", "Dynamic Filing Lag + 37전략 OOS", su_data, "benchmarks/comparison/stock_universe_after_m3"),
         ("📊 18개 지수 Global TAA (Honest)", "KRX/US/유럽/아시아 무배수 전술적 배분", hn_data, "benchmarks/30year_honest"),
     ]

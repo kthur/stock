@@ -306,7 +306,7 @@ def main(args_list: Optional[list[str]] = None):
         return f"{(c_val if c_val is not None else default_pct):.2f}%"
 
     backtest_series_names = (
-        f"🌐 46종 Multi-Asset 30Y 실측 (Net CAGR {_series_cagr_text(MULTI_ASSET_30YEAR_BENCHMARK_PATH, 13.46)})",
+        f"🌐 46종 Multi-Asset 30Y 실측 (Net CAGR {_series_cagr_text(MULTI_ASSET_30YEAR_BENCHMARK_PATH, 13.82)})",
         f"🧬 106종 PIT 주식유니버스 M3 (Net CAGR {_series_cagr_text(STOCK_UNIVERSE_M3_BENCHMARK_PATH, 12.67)})",
         f"📊 18개 지수 Global TAA Honest (Net CAGR {_series_cagr_text(HONEST_30YEAR_BENCHMARK_PATH, 9.09)})",
     )

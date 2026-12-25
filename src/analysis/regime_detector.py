@@ -709,6 +709,11 @@ class MarketRegimeDetector:
                 "inflation_z": 0.0,
                 "rate_shock_z": 0.0,
                 "stress_z": 0.0,
+                "us3m_rate": 0.02,
+                "corr_eq_bond_60d": -0.25,
+                "corr_eq_cmdty_60d": 0.25,
+                "corr_eq_gold_60d": 0.05,
+                "mean_cross_corr": 0.20,
                 "base_3d": base_3d,
             }
 
@@ -758,6 +763,34 @@ class MarketRegimeDetector:
         exps = {k: float(np.exp(float(np.clip(v - max_l, -12.0, 0.0)))) for k, v in logits.items()}
         tot = sum(exps.values()) or 1.0
         q_probs = {k: round(float(v / tot), 6) for k, v in exps.items()}
+
+        def _corr_60(s1: Optional[pd.Series], s2: Optional[pd.Series], default: float) -> float:
+            if s1 is None or s2 is None:
+                return default
+            pair = pd.concat([s1, s2], axis=1).dropna().tail(60)
+            if len(pair) < 20 or float(pair.iloc[:, 0].std()) <= 1e-8 or float(pair.iloc[:, 1].std()) <= 1e-8:
+                return default
+            c = float(pair.iloc[:, 0].corr(pair.iloc[:, 1]))
+            return round(float(np.clip(c, -0.95, 0.95)), 4) if np.isfinite(c) else default
+
+        sp_ser = pd.to_numeric(df["sp500_change"], errors="coerce") / 100.0 if "sp500_change" in df.columns else None
+        bond_proxy = (-pd.to_numeric(df["us10y"], errors="coerce").diff()) if "us10y" in df.columns else None
+        wti_ser = pd.to_numeric(df["wti_change"], errors="coerce") / 100.0 if "wti_change" in df.columns else None
+        gold_ser = (
+            pd.to_numeric(df["gold_change"], errors="coerce") / 100.0
+            if "gold_change" in df.columns
+            else (
+                pd.to_numeric(df["gold"], errors="coerce").pct_change()
+                if "gold" in df.columns
+                else None
+            )
+        )
+        corr_eb = _corr_60(sp_ser, bond_proxy, -0.25)
+        corr_ec = _corr_60(sp_ser, wti_ser, 0.25)
+        corr_eg = _corr_60(sp_ser, gold_ser, 0.05)
+        corr_bc = _corr_60(bond_proxy, wti_ser, 0.15)
+        mean_cc = round(float(np.mean([corr_eb, corr_ec, corr_eg, corr_bc])), 4)
+
         return {
             "dominant_quadrant": max(q_probs, key=lambda k: q_probs[k]),
             "quadrant_probs": q_probs,
@@ -768,6 +801,10 @@ class MarketRegimeDetector:
             "us3m_rate": round(float(np.clip(us3m_now / 100.0, 0.0, 0.15)), 6),
             "us10y_level": round(us10y_now, 4),
             "yield_curve_10y3m": round(yc_slope, 4),
+            "corr_eq_bond_60d": corr_eb,
+            "corr_eq_cmdty_60d": corr_ec,
+            "corr_eq_gold_60d": corr_eg,
+            "mean_cross_corr": mean_cc,
             "base_3d": base_3d,
         }
 

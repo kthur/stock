@@ -12,7 +12,8 @@ For object-oriented risk wrapper, see `src.risk.portfolio_optimizer.PortfolioOpt
 """
 
 import logging
-from typing import Optional, Any, Union, List, Dict
+import math
+from typing import Optional, Any, Union, List, Dict, Tuple
 
 
 import numpy as np
@@ -1155,6 +1156,298 @@ def discretize_weights_to_lot_sizes(
         'total_allocated': final_total_alloc,
         'is_executable': is_executable
     }
+
+
+def _summarize_correlation_matrix(cmat: np.ndarray) -> Tuple[float, float]:
+    """
+    Summarizes an asset or sleeve correlation matrix into:
+      - mean_cross_corr: mean off-diagonal pairwise correlation
+      - absorption_ratio: largest eigenvalue share (systemic co-movement / contagion)
+    """
+    n_k = int(cmat.shape[0])
+    if n_k < 2:
+        return 0.20, 0.50
+    c_clean = np.clip(np.nan_to_num(np.asarray(cmat, dtype=np.float64), nan=0.0), -0.95, 0.95)
+    c_clean = 0.5 * (c_clean + c_clean.T)
+    np.fill_diagonal(c_clean, 1.0)
+    mean_c = (float(np.sum(c_clean)) - n_k) / max(1, n_k * (n_k - 1))
+    eigvals = np.linalg.eigvalsh(c_clean)
+    eig_pos = np.maximum(0.0, eigvals)
+    tot_eig = max(1.0, float(np.sum(eig_pos)))
+    ar = float(np.max(eig_pos)) / tot_eig
+    return float(np.clip(mean_c, -0.50, 0.95)), float(np.clip(ar, 0.20, 0.98))
+
+
+def compute_cross_asset_correlation_metrics_from_returns(
+    returns_matrix: Any,
+    lookback: int = 60,
+) -> Dict[str, float]:
+    """
+    Computes cross-asset correlation diagnostics (`mean_cross_corr`, `absorption_ratio`,
+    `avg_corr`) from a T x N matrix or DataFrame of asset/sleeve returns.
+    """
+    if returns_matrix is None:
+        return {"mean_cross_corr": 0.20, "absorption_ratio": 0.50, "n_assets": 0.0}
+    arr = np.asarray(returns_matrix, dtype=np.float64)
+    if arr.ndim != 2 or arr.shape[0] < 10 or arr.shape[1] < 2:
+        return {"mean_cross_corr": 0.20, "absorption_ratio": 0.50, "n_assets": float(arr.shape[1] if arr.ndim == 2 else 0)}
+    tail = arr[-min(arr.shape[0], max(15, int(lookback))):]
+    stds = np.nanstd(tail, axis=0)
+    live = np.where(np.isfinite(stds) & (stds > 1e-8))[0]
+    if len(live) < 2:
+        return {"mean_cross_corr": 0.20, "absorption_ratio": 0.50, "n_assets": float(len(live))}
+    sub = np.nan_to_num(tail[:, live], nan=0.0)
+    cmat = np.corrcoef(sub, rowvar=False)
+    mean_c, ar = _summarize_correlation_matrix(cmat)
+    return {
+        "mean_cross_corr": round(mean_c, 4),
+        "absorption_ratio": round(ar, 4),
+        "n_assets": float(len(live)),
+    }
+
+
+def compute_cross_asset_correlation_state(
+    sleeve_groups: Dict[str, List[str]],
+    p_valid_map: Dict[str, np.ndarray],
+    started_map: Dict[str, bool],
+    lookback: int = 60,
+) -> Dict[str, float]:
+    """
+    Computes causal cross-asset correlation structure across economic asset classes
+    (`EQUITY`, `RATES`, `GOLD`, `CMDTY`, `CREDIT`, `FX`) relative to risk-free zero-correlation CASH.
+    """
+    sl_rets: Dict[str, np.ndarray] = {}
+    win = max(20, int(lookback))
+    for sname, cols in sleeve_groups.items():
+        if not cols:
+            continue
+        series_list: List[np.ndarray] = []
+        for c in cols:
+            if not started_map.get(c, False):
+                continue
+            pa = p_valid_map.get(c)
+            if pa is None or len(pa) < win + 2:
+                continue
+            tail = pa[-(win + 1):]
+            rb = np.diff(tail) / np.maximum(1e-12, tail[:-1])
+            if np.all(np.isfinite(rb)) and float(np.std(rb)) > 1e-8:
+                series_list.append(rb)
+        if series_list:
+            sl_rets[sname] = np.mean(np.vstack(series_list), axis=0)
+
+    def _pair_corr(a: str, b: str, default: float) -> float:
+        if a in sl_rets and b in sl_rets:
+            sa, sb = sl_rets[a], sl_rets[b]
+            if float(np.std(sa)) > 1e-8 and float(np.std(sb)) > 1e-8:
+                c = float(np.corrcoef(sa, sb)[0, 1])
+                if math.isfinite(c):
+                    return float(np.clip(c, -0.95, 0.95))
+        return default
+
+    keys = [k for k in ("EQUITY", "RATES", "GOLD", "CMDTY", "CREDIT") if k in sl_rets]
+    if len(keys) >= 2:
+        cmat = np.corrcoef(np.vstack([sl_rets[k] for k in keys]))
+        mean_c, ar = _summarize_correlation_matrix(cmat)
+    else:
+        mean_c, ar = 0.20, 0.50
+
+    return {
+        "corr_eq_bond": _pair_corr("EQUITY", "RATES", -0.10),
+        "corr_eq_cmdty": _pair_corr("EQUITY", "CMDTY", 0.25),
+        "corr_eq_gold": _pair_corr("EQUITY", "GOLD", 0.05),
+        "corr_bond_cmdty": _pair_corr("RATES", "CMDTY", 0.15),
+        "corr_bond_gold": _pair_corr("RATES", "GOLD", 0.35),
+        "mean_cross_corr": mean_c,
+        "absorption_ratio": ar,
+    }
+
+
+def calculate_cash_inclusive_correlation_weights(
+    expected_returns: np.ndarray,
+    cov_annual: np.ndarray,
+    risk_free_rate: float = 0.02,
+    basis_matrix: Optional[np.ndarray] = None,
+    sleeve_names: Optional[List[str]] = None,
+    sleeve_caps: Optional[np.ndarray] = None,
+    asset_caps: Optional[np.ndarray] = None,
+    borrow_spread_dec: float = 0.0075,
+    max_gross_leverage: float = 1.45,
+    target_vol: float = 0.135,
+    tan_weight: float = 0.30,
+    cash_gamma: float = 2.6,
+    hedge_bonus_k: float = 0.35,
+    eq_corr_boost: float = 0.65,
+    absorption_ratio: float = 0.50,
+    min_risky_floor: float = 0.20,
+    max_risky_ceil: Optional[float] = None,
+) -> Tuple[np.ndarray, float, Dict[str, Any]]:
+    """
+    Solves Two-Fund Cash-Inclusive Cross-Asset Correlation Portfolio Optimization.
+
+    Models `CASH` as a zero-correlation, zero-variance-drag asset earning `risk_free_rate`.
+    Combines regularized Tangency excess-return directions with correlation-penalized
+    excess-Sharpe Risk Parity (`tan_weight` blend), and applies a two-tier hurdle:
+      - Up to 1.0x capital competes strictly against `CASH` (`expected_return - risk_free_rate`)
+      - Leverage > 1.0x only triggers when excess return clears `risk_free_rate + borrow_spread`
+        with positive risk-adjusted Sharpe, leaving uncompetitive capital in explicit `CASH`.
+
+    Returns:
+      (risky_asset_weights, explicit_cash_weight, diagnostics)
+    """
+    mu_raw = np.asarray(expected_returns, dtype=np.float64).ravel()
+    n_assets = int(mu_raw.shape[0])
+    cov_a = np.asarray(cov_annual, dtype=np.float64)
+    if n_assets == 0 or cov_a.shape != (n_assets, n_assets):
+        return np.zeros(max(0, n_assets), dtype=np.float64), 1.0, {
+            "cash_weight": 1.0,
+            "excess_sharpe": 0.0,
+            "diversification_ratio": 1.0,
+            "k_star": 0.0,
+        }
+
+    if basis_matrix is not None:
+        U = np.asarray(basis_matrix, dtype=np.float64)
+        n_units = int(U.shape[1])
+        Sigma_u = (U.T @ cov_a @ U)
+        mu_u = U.T @ mu_raw
+    else:
+        U = np.eye(n_assets, dtype=np.float64)
+        n_units = n_assets
+        Sigma_u = cov_a
+        mu_u = mu_raw
+
+    if n_units == 0:
+        return np.zeros(n_assets, dtype=np.float64), 1.0, {
+            "cash_weight": 1.0,
+            "excess_sharpe": 0.0,
+            "diversification_ratio": 1.0,
+            "k_star": 0.0,
+        }
+
+    Sigma_u = 0.5 * (Sigma_u + Sigma_u.T)
+    Sigma_u = np.nan_to_num(Sigma_u, nan=0.0)
+    unit_vols = np.sqrt(np.maximum(1e-4, np.diag(Sigma_u)))
+    corr_u = np.clip(np.nan_to_num(Sigma_u / np.outer(unit_vols, unit_vols), nan=0.0), -0.95, 0.95)
+    np.fill_diagonal(corr_u, 1.0)
+
+    rf = float(max(0.0, risk_free_rate))
+    mu_ex = np.clip(np.nan_to_num(mu_u, nan=0.0) - rf, -0.10, 0.34)
+    sr_u = mu_ex / np.maximum(0.05, unit_vols)
+
+    names = list(sleeve_names) if sleeve_names and len(sleeve_names) == n_units else [f"A_{i}" for i in range(n_units)]
+    eq_idx = names.index("EQUITY_BOOK") if "EQUITY_BOOK" in names else -1
+
+    keep_score = np.zeros(n_units, dtype=np.float64)
+    for i, sname in enumerate(names):
+        if basis_matrix is not None:
+            rho_with_eq = float(corr_u[i, eq_idx]) if (eq_idx >= 0 and i != eq_idx) else 0.35
+            hedge_val = max(0.0, 0.15 - rho_with_eq) * hedge_bonus_k if (eq_idx >= 0 and i != eq_idx) else 0.0
+            eff_sr = float(sr_u[i]) + hedge_val
+            if sname != "EQUITY_BOOK" and (eff_sr < 0.22 or (rho_with_eq > 0.25 and float(sr_u[i]) < 0.35)):
+                continue
+            if float(mu_ex[i]) <= 0.005 and hedge_val <= 0.02:
+                continue
+            keep_score[i] = max(0.02, eff_sr)
+        else:
+            peers = [j for j in range(n_units) if j != i]
+            avg_rho = float(np.mean([corr_u[i, j] for j in peers])) if peers else 0.0
+            hedge_val = max(0.0, 0.15 - avg_rho) * hedge_bonus_k
+            eff_sr = float(sr_u[i]) + hedge_val
+            if float(mu_ex[i]) <= 0.002 and hedge_val <= 0.03:
+                continue
+            if eff_sr <= 0.05:
+                continue
+            keep_score[i] = max(0.02, eff_sr)
+
+    if float(np.sum(keep_score)) <= 1e-9:
+        return np.zeros(n_assets, dtype=np.float64), 1.0, {
+            "cash_weight": 1.0,
+            "excess_sharpe": 0.0,
+            "diversification_ratio": 1.0,
+            "k_star": 0.0,
+        }
+
+    reg_cov = 0.72 * Sigma_u + 0.28 * np.diag(np.maximum(1e-4, np.diag(Sigma_u)))
+    evals, evecs = np.linalg.eigh(reg_cov)
+    inv_cov = evecs @ np.diag(1.0 / np.maximum(evals, 1e-4)) @ evecs.T
+
+    mu_pos = np.where(keep_score > 0.0, np.maximum(0.01, mu_ex), 0.0)
+    w_tan_raw = np.where(keep_score > 0.0, np.maximum(0.0, inv_cov @ mu_pos), 0.0)
+
+    avg_peer_corr = np.zeros(n_units, dtype=np.float64)
+    if n_units > 1:
+        for i in range(n_units):
+            peers = [j for j in range(n_units) if j != i and keep_score[j] > 0.0]
+            avg_peer_corr[i] = float(np.mean([corr_u[i, j] for j in peers])) if peers else 0.0
+    corr_div_factor = np.clip(1.20 - float(eq_corr_boost) * avg_peer_corr, 0.50, 1.55)
+    sr_tilt = np.power(np.maximum(0.05, keep_score), 1.35)
+    w_erc_raw = np.where(keep_score > 0.0, (sr_tilt * corr_div_factor) / np.maximum(0.06, unit_vols), 0.0)
+
+    u_tan = w_tan_raw / float(np.sum(w_tan_raw)) if float(np.sum(w_tan_raw)) > 1e-9 else np.zeros(n_units)
+    u_erc = w_erc_raw / float(np.sum(w_erc_raw)) if float(np.sum(w_erc_raw)) > 1e-9 else np.zeros(n_units)
+    tw = float(np.clip(tan_weight, 0.0, 1.0))
+    u_comb = tw * u_tan + (1.0 - tw) * u_erc
+    s_comb = float(np.sum(u_comb))
+    if s_comb <= 1e-9:
+        return np.zeros(n_assets, dtype=np.float64), 1.0, {
+            "cash_weight": 1.0,
+            "excess_sharpe": 0.0,
+            "diversification_ratio": 1.0,
+            "k_star": 0.0,
+        }
+    u_comb /= s_comb
+
+    if sleeve_caps is not None and len(sleeve_caps) == n_units:
+        caps = np.asarray(sleeve_caps, dtype=np.float64)
+        for _ in range(4):
+            over = u_comb > caps
+            if not np.any(over):
+                break
+            ex = float(np.sum(u_comb[over] - caps[over]))
+            u_comb[over] = caps[over]
+            under = (~over) & (keep_score > 0.0)
+            if np.any(under) and float(np.sum(u_comb[under])) > 1e-9:
+                u_comb[under] += ex * (u_comb[under] / float(np.sum(u_comb[under])))
+        if float(np.sum(u_comb)) > 1e-9:
+            u_comb /= float(np.sum(u_comb))
+
+    p_ex_mu_1x = float(np.dot(u_comb, mu_ex))
+    p_var = max(1e-5, float(u_comb @ Sigma_u @ u_comb))
+    p_vol = math.sqrt(p_var)
+    p_ex_sr = p_ex_mu_1x / max(0.04, p_vol)
+    div_r = float(np.dot(u_comb, unit_vols)) / max(1e-6, p_vol)
+
+    eff_max_g = float(max_gross_leverage) if max_risky_ceil is None else float(min(max_gross_leverage, max_risky_ceil))
+    gamma = max(0.5, float(cash_gamma))
+    kelly_1x = float(np.clip(max(0.0, p_ex_mu_1x) / (gamma * p_var), min_risky_floor, min(1.00, eff_max_g)))
+
+    k_lev_add = 0.0
+    p_ex_mu_lev = p_ex_mu_1x - max(0.0, float(borrow_spread_dec))
+    if eff_max_g > 1.001 and kelly_1x >= 0.99 and p_ex_mu_lev > 0.015 and p_ex_sr > 0.45:
+        kelly_full = max(0.0, p_ex_mu_lev / (gamma * p_var))
+        vol_cap_k = (float(target_vol) * 1.12) / max(0.04, p_vol)
+        k_lev_add = max(0.0, min(kelly_full, vol_cap_k, eff_max_g) - 1.00)
+
+    k_star = kelly_1x + k_lev_add
+    ar = float(absorption_ratio)
+    if ar > 0.74 and p_ex_sr < 0.35:
+        k_star *= max(0.65, 1.0 - 0.55 * ((ar - 0.74) / 0.20) * (1.0 - max(0.0, p_ex_sr) / 0.35))
+    k_star = float(np.clip(k_star, min_risky_floor, max(min_risky_floor, eff_max_g)))
+
+    w_assets = np.maximum(0.0, U @ (k_star * u_comb))
+    if asset_caps is not None and len(asset_caps) == n_assets:
+        w_assets = np.minimum(w_assets, np.asarray(asset_caps, dtype=np.float64))
+
+    tot_w = float(np.sum(w_assets))
+    cash_w = max(0.0, 1.0 - tot_w)
+    return w_assets, cash_w, {
+        "cash_weight": round(cash_w, 4),
+        "excess_sharpe": round(float(p_ex_sr), 4),
+        "diversification_ratio": round(float(div_r), 3),
+        "k_star": round(float(k_star), 4),
+        "absorption_ratio": round(ar, 4),
+    }
+
 
 
 

@@ -34,6 +34,14 @@ from typing import Dict, List, Optional, Set, Tuple, Any, Union
 import numpy as np
 import pandas as pd
 
+from src.data_layer.multi_asset_registry import (
+    get_asset_class_map,
+    get_market_tickers,
+    get_spliced_total_return_specs,
+    get_ticker_aliases,
+    get_universe_preset,
+)
+
 logger = logging.getLogger(__name__)
 
 # ==============================================================================
@@ -165,54 +173,13 @@ MULTI_ASSET_MARKETS: List[str] = (
     + MULTI_ASSET_CREDIT
 )
 
-ASSET_CLASS_MAP: Dict[str, str] = {
-    "SP500": "EQUITY_DM",
-    "NASDAQ": "EQUITY_DM",
-    "RUSSELL2000": "EQUITY_DM",
-    "EUROPE_STOXX": "EQUITY_DM",
-    "JAPAN_TSE": "EQUITY_DM",
-    "AUSTRALIA_ASX": "EQUITY_DM",
-    "CANADA_TSX": "EQUITY_DM",
-    "SINGAPORE_SGX": "EQUITY_DM",
-    "HKEX": "EQUITY_EM",
-    "TAIWAN_TWSE": "EQUITY_EM",
-    "KOSPI": "EQUITY_EM",
-    "KOSDAQ": "EQUITY_EM",
-    "CHINA_SSE": "EQUITY_EM",
-    "CHINA_SZSE": "EQUITY_EM",
-    "INDIA_NSE": "EQUITY_EM",
-    "INDIA_BSE": "EQUITY_EM",
-    "BRAZIL_B3": "EQUITY_EM",
-    "VIETNAM_HOSE": "EQUITY_EM",
-    "TBILL_US": "RATES_SHORT",
-    "SHY": "RATES_SHORT",
-    "IEF": "RATES_LONG",
-    "TLT": "RATES_LONG",
-    "KTB_10Y": "RATES_LONG",
-    "TIP": "RATES_TIPS",
-    "GOLD": "GOLD",
-    "SILVER": "GOLD",
-    "COMMODITY_DBC": "COMMODITY",
-    "COPPER": "COMMODITY",
-    "AGRI_DBA": "COMMODITY",
-    "DXY_USD": "FX",
-    "FX_JPY": "FX",
-    "FX_EUR": "FX",
-    "FX_AUD": "FX",
-    "SECTOR_TECH": "SECTOR_GROWTH",
-    "SECTOR_SEMIS": "SECTOR_GROWTH",
-    "SECTOR_ENERGY": "SECTOR_INFLATION",
-    "SECTOR_HEALTH": "SECTOR_DEFENSIVE",
-    "SECTOR_STAPLES": "SECTOR_DEFENSIVE",
-    "SECTOR_UTILITIES": "SECTOR_DEFENSIVE",
-    "SECTOR_FINANCIALS": "SECTOR_CYCLICAL",
-    "SECTOR_DEFENSE": "SECTOR_CYCLICAL",
-    "GOLD_MINERS": "GOLD",
-    "REIT_US": "SECTOR_INFLATION",
-    "CREDIT_HY": "CREDIT_RISK",
-    "CREDIT_IG": "RATES_CREDIT",
-    "CREDIT_EM": "CREDIT_RISK",
-}
+MULTI_ASSET_GICS50_MARKETS: List[str] = get_universe_preset("MULTI_ASSET_GICS50")
+NOVEL_ASSET_CLASS_8_MARKETS: List[str] = get_universe_preset("NOVEL_ASSET_CLASS_8")
+NOVEL_ASSET_CLASS_PLUS_MARKETS: List[str] = get_universe_preset("NOVEL_ASSET_CLASS_PLUS")
+NOVEL_SECTOR_11_MARKETS: List[str] = get_universe_preset("NOVEL_SECTOR_11")
+MULTI_ASSET_HYBRID_DEDUP_MARKETS: List[str] = get_universe_preset("MULTI_ASSET_HYBRID_DEDUP")
+
+ASSET_CLASS_MAP: Dict[str, str] = get_asset_class_map()
 
 NON_AMERICAS_MARKETS: Set[str] = {
     "KOSPI",
@@ -230,84 +197,11 @@ NON_AMERICAS_MARKETS: Set[str] = {
     "SINGAPORE_SGX",
 }
 
-MARKET_TICKERS: Dict[str, List[str]] = {
-    "SP500": ["S&P500", "^GSPC", "SP500"],
-    "NASDAQ": ["^IXIC", "NASDAQ", "IXIC"],
-    "RUSSELL2000": ["^RUT", "RUT", "RUSSELL2000"],
-    "KOSPI": ["KS11", "^KS11", "KOSPI"],
-    "KOSDAQ": ["KQ11", "^KQ11", "KOSDAQ"],
-    "CHINA_SSE": ["000001.SS", "SSEC"],
-    "CHINA_SZSE": ["399001.SZ"],
-    "JAPAN_TSE": ["^N225"],
-    "INDIA_NSE": ["^NSEI", "^CRSLDX"],
-    "INDIA_BSE": ["^BSESN"],
-    "EUROPE_STOXX": ["^GDAXI", "^STOXX", "^STOXX50E", "^FCHI"],
-    "VIETNAM_HOSE": ["E1VFVN30.VN", "FUEVFVND.VN", "VNM"],
-    "TAIWAN_TWSE": ["^TWII"],
-    "AUSTRALIA_ASX": ["^AXJO", "^AORD"],
-    "BRAZIL_B3": ["^BVSP"],
-    "HKEX": ["^HSI"],
-    "SINGAPORE_SGX": ["^STI"],
-    "CANADA_TSX": ["^GSPTSE"],
-    # Real Total-Return Market / Bond / Metal / Commodity / FX Instruments (no random synthesis)
-    "TBILL_US": ["BIL"],
-    "SHY": ["SHY", "VFISX"],
-    "IEF": ["IEF", "VFITX"],
-    "TLT": ["TLT", "VUSTX"],
-    "TIP": ["TIP", "VIPSX"],
-    "KTB_10Y": ["273130.KS"],
-    "GOLD": ["GLD", "GC=F"],
-    "SILVER": ["SLV", "SI=F"],
-    "COMMODITY_DBC": ["DBC", "PCRIX"],
-    "COPPER": ["HG=F"],
-    "AGRI_DBA": ["DBA"],
-    "DXY_USD": ["UUP", "DX-Y.NYB"],
-    "FX_JPY": ["FXY"],
-    "FX_EUR": ["FXE", "EURUSD=X"],
-    "FX_AUD": ["FXA"],
-    "SECTOR_TECH": ["XLK", "FSPTX"],
-    "SECTOR_SEMIS": ["SMH", "FSELX"],
-    "SECTOR_ENERGY": ["XLE", "VGENX"],
-    "SECTOR_HEALTH": ["XLV", "VGHCX"],
-    "GOLD_MINERS": ["GDX", "USERX"],
-    "REIT_US": ["VNQ", "VGSIX"],
-    "CREDIT_HY": ["HYG", "VWEHX"],
-    "CREDIT_IG": ["LQD", "VWESX"],
-    "CREDIT_EM": ["EMB", "FNMIX"],
-    "SECTOR_STAPLES": ["XLP", "FDFAX"],
-    "SECTOR_UTILITIES": ["XLU", "FSUTX"],
-    "SECTOR_FINANCIALS": ["XLF", "FIDSX"],
-    "SECTOR_DEFENSE": ["ITA", "FSDAX"],
-}
+MARKET_TICKERS: Dict[str, List[str]] = get_market_tickers()
 
 # Chronological total-return splice legs: (legacy_series, primary_series)
 # Returns are chained strictly forward in time so pre-ETF history never sees future levels.
-SPLICED_TOTAL_RETURN_SPECS: Dict[str, List[Tuple[str, str]]] = {
-    "SHY": [("yf", "VFISX"), ("yf", "SHY")],
-    "IEF": [("yf", "VFITX"), ("yf", "IEF")],
-    "TLT": [("yf", "VUSTX"), ("yf", "TLT")],
-    "TIP": [("yf", "VIPSX"), ("yf", "TIP")],
-    "GOLD": [("yf", "GC=F"), ("yf", "GLD")],
-    "SILVER": [("yf", "SI=F"), ("yf", "SLV")],
-    "GOLD_MINERS": [("yf", "USERX"), ("yf", "GDX")],
-    "COMMODITY_DBC": [("yf", "PCRIX"), ("yf", "DBC")],
-    "DXY_USD": [("yf", "DX-Y.NYB"), ("yf", "UUP")],
-    "FX_EUR": [("yf", "EURUSD=X"), ("yf", "FXE")],
-    "FX_JPY": [("yf_inv", "USDJPY=X"), ("yf", "FXY")],
-    "TBILL_US": [("yf_yield_irx", "^IRX"), ("yf", "BIL")],
-    "SECTOR_TECH": [("yf", "FSPTX"), ("yf", "XLK")],
-    "SECTOR_SEMIS": [("yf", "FSELX"), ("yf", "SMH")],
-    "SECTOR_ENERGY": [("yf", "VGENX"), ("yf", "XLE")],
-    "SECTOR_HEALTH": [("yf", "VGHCX"), ("yf", "XLV")],
-    "REIT_US": [("yf", "VGSIX"), ("yf", "VNQ")],
-    "CREDIT_HY": [("yf", "VWEHX"), ("yf", "HYG")],
-    "CREDIT_IG": [("yf", "VWESX"), ("yf", "LQD")],
-    "CREDIT_EM": [("yf", "FNMIX"), ("yf", "EMB")],
-    "SECTOR_STAPLES": [("yf", "FDFAX"), ("yf", "XLP")],
-    "SECTOR_UTILITIES": [("yf", "FSUTX"), ("yf", "XLU")],
-    "SECTOR_FINANCIALS": [("yf", "FIDSX"), ("yf", "XLF")],
-    "SECTOR_DEFENSE": [("yf", "FSDAX"), ("yf", "ITA")],
-}
+SPLICED_TOTAL_RETURN_SPECS: Dict[str, List[Tuple[str, str]]] = get_spliced_total_return_specs()
 
 MACRO_TICKERS: Dict[str, List[str]] = {
     "VIX": ["FRED:VIXCLS", "^VIX", "VIXCLS"],
@@ -490,6 +384,7 @@ class CaseInsensitiveDict(dict):
         "fxe": "FX_EUR",
         "fx_aud": "FX_AUD",
         "fxa": "FX_AUD",
+        **get_ticker_aliases(),
     }
 
     def _norm(self, key: Any) -> Any:

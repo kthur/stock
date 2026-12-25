@@ -488,19 +488,67 @@ jobs:
       - name: Install uv and Python 3.12
         uses: astral-sh/setup-uv@v5
 
+      - name: Get current date (KST)
+        id: date
+        run: echo "date=$(TZ='Asia/Seoul' date +'%Y-%m-%d')" >> $GITHUB_OUTPUT
+
+      - name: Cache isolated SHADOW_ONLY allocation ledger DB
+        uses: actions/cache@v4
+        with:
+          path: data/shadow/novel_allocation_shadow.db
+          key: novel-shadow-db-${{ steps.date.outputs.date }}-${{ github.run_id }}
+          restore-keys: |
+            novel-shadow-db-${{ steps.date.outputs.date }}-
+            novel-shadow-db-
+
+      - name: Set up Python venv for report & shadow allocation
+        timeout-minutes: 5
+        run: |
+          uv python install 3.12
+          uv venv --python 3.12 .venv
+          uv pip sync requirements.lock
+
+      - name: Refresh NOVEL_ASSET_CLASS_PLUS SHADOW_ONLY snapshot
+        id: shadow_alloc
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          FORCE_CPU: '1'
+          TZ: 'Asia/Seoul'
+        run: |
+          mkdir -p data/shadow benchmarks/allocation_ablation
+          .venv/bin/python scripts/run_novel_shadow_allocation.py \
+            --preset NOVEL_ASSET_CLASS_PLUS \
+            --mode SHADOW_ONLY \
+            --capital-usd 100000 \
+            --start-date 2007-06-01 \
+            --end-date "${{ steps.date.outputs.date }}" \
+            --allow-download
+
+      - name: Upload SHADOW_ONLY allocation artifact
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: novel-shadow-allocation
+          path: |
+            benchmarks/allocation_ablation/novel_plus_shadow_latest.json
+            data/shadow/novel_allocation_shadow.db
+          retention-days: 14
+
       - name: Generate HTML dashboard
         timeout-minutes: 5
         env:
           FORCE_CPU: '1'
         run: |
           mkdir -p gh-pages
-          uv python install 3.12
-          uv venv --python 3.12 .venv
-          # Install minimal deps required by generate_report.py
-          uv pip sync requirements.lock
           .venv/bin/python -m src.generate_report \
             --result-dir result \
             --out gh-pages/index.html
+          # Ensure allocation_quilt.html is always emitted even if generate_report ran with minimal context
+          if [ ! -s gh-pages/allocation_quilt.html ]; then
+            .venv/bin/python -c "from pathlib import Path; from datetime import datetime, timezone, timedelta; from src.reporting.quilt_report import build_allocation_quilt_html; from src.report_multipage import build_sticky_nav; now = datetime.now(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M KST'); nav = build_sticky_nav('quilt', now_kst=now); Path('gh-pages/allocation_quilt.html').write_text(build_allocation_quilt_html(now_kst=now, nav_html=nav), encoding='utf-8', newline='\n')"
+          fi
           # Copy any extra static assets if they exist
           cp result/pipeline_result.txt gh-pages/ 2>/dev/null || true
 

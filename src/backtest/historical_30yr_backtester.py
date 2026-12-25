@@ -59,6 +59,17 @@ from src.backtest.multi_asset_engine import (
     MultiAssetPortfolioEngine,
     asset_to_sleeve,
 )
+from src.data_layer.multi_asset_registry import (
+    DEFAULT_REGION_CLUSTER_CAPS,
+    PARENT_SECTOR_COMBINED_CAPS,
+    get_core_eligible_sectors,
+    get_duplicate_groups,
+    get_friction_config,
+    get_liquidity_caps,
+    get_parent_keys,
+    get_region_cluster_map,
+    get_universe_preset,
+)
 from src.backtest.historical_stock_universe_pipeline import (
     MARKET_CURRENCY_MAP,
     normalize_market,
@@ -183,377 +194,8 @@ class Historical30YrBacktester:
     GLOBAL_MARKETS: List[str] = list(PIPELINE_GLOBAL_MARKETS)
     MULTI_ASSET_MARKETS: List[str] = list(PIPELINE_MULTI_ASSET_MARKETS)
 
-    # Statutory Taxes, Fees, and Base Spreads per Market (aligned with MARKET_COST_REGISTRY across all 18 markets)
-    MARKET_FRICTION_CONFIG: Dict[str, Dict[str, float]] = {
-        "KOSPI": {
-            "sell_stt_rate": 0.0018,       # 18 bps STT tax
-            "brokerage_fee_rate": 0.0003,   # 3 bps brokerage
-            "base_spread_rate": 0.0006,    # 6 bps base bid-ask spread
-            "base_volatility": 0.020,
-            "impact_coeff": 0.75,          # KRX impact coefficient
-            "is_krx": 1.0,
-        },
-        "KOSDAQ": {
-            "sell_stt_rate": 0.0020,       # 20 bps STT tax
-            "brokerage_fee_rate": 0.0003,   # 3 bps brokerage
-            "base_spread_rate": 0.0010,    # 10 bps base bid-ask spread
-            "base_volatility": 0.025,
-            "impact_coeff": 0.75,          # KRX impact coefficient
-            "is_krx": 1.0,
-        },
-        "SP500": {
-            "sell_stt_rate": 0.00003,      # 0.3 bps SEC fee
-            "brokerage_fee_rate": 0.00005,  # 0.5 bps brokerage
-            "base_spread_rate": 0.0002,    # 2 bps base spread
-            "base_volatility": 0.015,
-            "impact_coeff": 0.50,          # US impact coefficient
-            "is_krx": 0.0,
-        },
-        "NASDAQ": {
-            "sell_stt_rate": 0.00003,      # 0.3 bps SEC fee
-            "brokerage_fee_rate": 0.00005,  # 0.5 bps brokerage
-            "base_spread_rate": 0.0003,    # 3 bps base spread
-            "base_volatility": 0.022,
-            "impact_coeff": 0.50,          # US impact coefficient
-            "is_krx": 0.0,
-        },
-        "RUSSELL2000": {
-            "sell_stt_rate": 0.00003,      # 0.3 bps SEC fee
-            "brokerage_fee_rate": 0.00005,  # 0.5 bps brokerage
-            "base_spread_rate": 0.0008,    # 8 bps base spread
-            "base_volatility": 0.024,
-            "impact_coeff": 0.50,          # US impact coefficient
-            "is_krx": 0.0,
-        },
-        "CHINA_SSE": {
-            "sell_stt_rate": 0.0005,
-            "brokerage_fee_rate": 0.0005,
-            "base_spread_rate": 0.0008,
-            "base_volatility": 0.022,
-            "impact_coeff": 0.70,
-            "is_krx": 0.0,
-        },
-        "CHINA_SZSE": {
-            "sell_stt_rate": 0.0005,
-            "brokerage_fee_rate": 0.0005,
-            "base_spread_rate": 0.0008,
-            "base_volatility": 0.024,
-            "impact_coeff": 0.75,
-            "is_krx": 0.0,
-        },
-        "JAPAN_TSE": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.0005,
-            "base_spread_rate": 0.0004,
-            "base_volatility": 0.018,
-            "impact_coeff": 0.55,
-            "is_krx": 0.0,
-        },
-        "INDIA_NSE": {
-            "sell_stt_rate": 0.0010,
-            "brokerage_fee_rate": 0.0005,
-            "base_spread_rate": 0.0008,
-            "base_volatility": 0.020,
-            "impact_coeff": 0.75,
-            "is_krx": 0.0,
-        },
-        "INDIA_BSE": {
-            "sell_stt_rate": 0.0010,
-            "brokerage_fee_rate": 0.0005,
-            "base_spread_rate": 0.0008,
-            "base_volatility": 0.021,
-            "impact_coeff": 0.75,
-            "is_krx": 0.0,
-        },
-        "EUROPE_STOXX": {
-            "sell_stt_rate": 0.0010,
-            "brokerage_fee_rate": 0.0005,
-            "base_spread_rate": 0.0005,
-            "base_volatility": 0.018,
-            "impact_coeff": 0.55,
-            "is_krx": 0.0,
-        },
-        "VIETNAM_HOSE": {
-            "sell_stt_rate": 0.0015,
-            "brokerage_fee_rate": 0.0010,
-            "base_spread_rate": 0.0020,
-            "base_volatility": 0.022,
-            "impact_coeff": 0.90,
-            "is_krx": 0.0,
-        },
-        "TAIWAN_TWSE": {
-            "sell_stt_rate": 0.0030,
-            "brokerage_fee_rate": 0.0005,
-            "base_spread_rate": 0.0006,
-            "base_volatility": 0.020,
-            "impact_coeff": 0.70,
-            "is_krx": 0.0,
-        },
-        "AUSTRALIA_ASX": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.0005,
-            "base_spread_rate": 0.0005,
-            "base_volatility": 0.015,
-            "impact_coeff": 0.55,
-            "is_krx": 0.0,
-        },
-        "BRAZIL_B3": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.0010,
-            "base_spread_rate": 0.0015,
-            "base_volatility": 0.026,
-            "impact_coeff": 0.85,
-            "is_krx": 0.0,
-        },
-        "HKEX": {
-            "sell_stt_rate": 0.0010,
-            "brokerage_fee_rate": 0.0005,
-            "base_spread_rate": 0.0006,
-            "base_volatility": 0.020,
-            "impact_coeff": 0.65,
-            "is_krx": 0.0,
-        },
-        "SINGAPORE_SGX": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.0005,
-            "base_spread_rate": 0.0006,
-            "base_volatility": 0.015,
-            "impact_coeff": 0.60,
-            "is_krx": 0.0,
-        },
-        "CANADA_TSX": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.0005,
-            "base_spread_rate": 0.0004,
-            "base_volatility": 0.016,
-            "impact_coeff": 0.55,
-            "is_krx": 0.0,
-        },
-        "GOLD": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.0005,
-            "base_spread_rate": 0.0004,
-            "base_volatility": 0.014,
-            "impact_coeff": 0.45,
-            "is_krx": 0.0,
-        },
-        "SILVER": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.0005,
-            "base_spread_rate": 0.0006,
-            "base_volatility": 0.022,
-            "impact_coeff": 0.55,
-            "is_krx": 0.0,
-        },
-        "TBILL_US": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00003,
-            "base_spread_rate": 0.0001,
-            "base_volatility": 0.002,
-            "impact_coeff": 0.15,
-            "is_krx": 0.0,
-        },
-        "SHY": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0002,
-            "base_volatility": 0.003,
-            "impact_coeff": 0.25,
-            "is_krx": 0.0,
-        },
-        "IEF": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0002,
-            "base_volatility": 0.006,
-            "impact_coeff": 0.35,
-            "is_krx": 0.0,
-        },
-        "TLT": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0002,
-            "base_volatility": 0.010,
-            "impact_coeff": 0.35,
-            "is_krx": 0.0,
-        },
-        "TIP": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0003,
-            "base_volatility": 0.006,
-            "impact_coeff": 0.40,
-            "is_krx": 0.0,
-        },
-        "KTB_10Y": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00015,
-            "base_spread_rate": 0.0003,
-            "base_volatility": 0.006,
-            "impact_coeff": 0.45,
-            "is_krx": 1.0,
-        },
-        "COMMODITY_DBC": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0005,
-            "base_volatility": 0.014,
-            "impact_coeff": 0.50,
-            "is_krx": 0.0,
-        },
-        "COPPER": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00010,
-            "base_spread_rate": 0.0005,
-            "base_volatility": 0.018,
-            "impact_coeff": 0.55,
-            "is_krx": 0.0,
-        },
-        "AGRI_DBA": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0006,
-            "base_volatility": 0.013,
-            "impact_coeff": 0.55,
-            "is_krx": 0.0,
-        },
-        "DXY_USD": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0002,
-            "base_volatility": 0.006,
-            "impact_coeff": 0.35,
-            "is_krx": 0.0,
-        },
-        "FX_JPY": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0003,
-            "base_volatility": 0.007,
-            "impact_coeff": 0.35,
-            "is_krx": 0.0,
-        },
-        "FX_EUR": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0003,
-            "base_volatility": 0.007,
-            "impact_coeff": 0.35,
-            "is_krx": 0.0,
-        },
-        "FX_AUD": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0004,
-            "base_volatility": 0.009,
-            "impact_coeff": 0.40,
-            "is_krx": 0.0,
-        },
-        "SECTOR_TECH": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0002,
-            "base_volatility": 0.014,
-            "impact_coeff": 0.35,
-            "is_krx": 0.0,
-        },
-        "SECTOR_SEMIS": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0003,
-            "base_volatility": 0.018,
-            "impact_coeff": 0.40,
-            "is_krx": 0.0,
-        },
-        "SECTOR_ENERGY": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0002,
-            "base_volatility": 0.015,
-            "impact_coeff": 0.35,
-            "is_krx": 0.0,
-        },
-        "SECTOR_HEALTH": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0002,
-            "base_volatility": 0.011,
-            "impact_coeff": 0.35,
-            "is_krx": 0.0,
-        },
-        "GOLD_MINERS": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0004,
-            "base_volatility": 0.021,
-            "impact_coeff": 0.45,
-            "is_krx": 0.0,
-        },
-        "REIT_US": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0003,
-            "base_volatility": 0.013,
-            "impact_coeff": 0.38,
-            "is_krx": 0.0,
-        },
-        "CREDIT_HY": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0003,
-            "base_volatility": 0.006,
-            "impact_coeff": 0.35,
-            "is_krx": 0.0,
-        },
-        "CREDIT_IG": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0002,
-            "base_volatility": 0.005,
-            "impact_coeff": 0.30,
-            "is_krx": 0.0,
-        },
-        "CREDIT_EM": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0004,
-            "base_volatility": 0.007,
-            "impact_coeff": 0.40,
-            "is_krx": 0.0,
-        },
-        "SECTOR_STAPLES": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0002,
-            "base_volatility": 0.010,
-            "impact_coeff": 0.35,
-            "is_krx": 0.0,
-        },
-        "SECTOR_UTILITIES": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0002,
-            "base_volatility": 0.011,
-            "impact_coeff": 0.35,
-            "is_krx": 0.0,
-        },
-        "SECTOR_FINANCIALS": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0002,
-            "base_volatility": 0.014,
-            "impact_coeff": 0.35,
-            "is_krx": 0.0,
-        },
-        "SECTOR_DEFENSE": {
-            "sell_stt_rate": 0.0,
-            "brokerage_fee_rate": 0.00005,
-            "base_spread_rate": 0.0003,
-            "base_volatility": 0.013,
-            "impact_coeff": 0.38,
-            "is_krx": 0.0,
-        },
-    }
+    # Statutory Taxes, Fees, and Base Spreads per Market (derived from SSOT multi_asset_registry)
+    MARKET_FRICTION_CONFIG: Dict[str, Dict[str, float]] = get_friction_config()
 
     REGIONAL_CLUSTER_MAP: Dict[str, str] = {
         "SP500": "US",
@@ -575,61 +217,14 @@ class Historical30YrBacktester:
         "IN": 0.22,
     }
 
-    COUNTRY_DUPLICATE_GROUPS: Dict[str, str] = {
-        "CHINA_SSE": "CN_A",
-        "CHINA_SZSE": "CN_A",
-        "INDIA_NSE": "IN_EQ",
-        "INDIA_BSE": "IN_EQ",
-    }
+    EXTENDED_REGION_CLUSTER_MAP: Dict[str, str] = get_region_cluster_map()
+    EXTENDED_REGION_CLUSTER_CAPS: Dict[str, float] = dict(DEFAULT_REGION_CLUSTER_CAPS)
+    PARENT_KEYS_MAP: Dict[str, str] = get_parent_keys()
+    PARENT_COMBINED_CAPS: Dict[str, float] = dict(PARENT_SECTOR_COMBINED_CAPS)
 
-    LIQUIDITY_TIER_CAPS: Dict[str, float] = {
-        "SP500": 0.50,
-        "NASDAQ": 0.50,
-        "EUROPE_STOXX": 0.32,
-        "JAPAN_TSE": 0.30,
-        "CANADA_TSX": 0.30,
-        "GOLD": 0.35,
-        "SILVER": 0.15,
-        "TBILL_US": 0.50,
-        "SHY": 0.60,
-        "IEF": 0.50,
-        "TLT": 0.35,
-        "TIP": 0.35,
-        "KTB_10Y": 0.25,
-        "COMMODITY_DBC": 0.30,
-        "COPPER": 0.20,
-        "AGRI_DBA": 0.20,
-        "DXY_USD": 0.30,
-        "FX_JPY": 0.25,
-        "FX_EUR": 0.20,
-        "FX_AUD": 0.15,
-        "SECTOR_TECH": 0.25,
-        "SECTOR_SEMIS": 0.18,
-        "SECTOR_ENERGY": 0.22,
-        "SECTOR_HEALTH": 0.22,
-        "GOLD_MINERS": 0.15,
-        "REIT_US": 0.20,
-        "CREDIT_HY": 0.28,
-        "CREDIT_IG": 0.32,
-        "CREDIT_EM": 0.20,
-        "SECTOR_STAPLES": 0.20,
-        "SECTOR_UTILITIES": 0.18,
-        "SECTOR_FINANCIALS": 0.20,
-        "SECTOR_DEFENSE": 0.18,
-        "AUSTRALIA_ASX": 0.28,
-        "RUSSELL2000": 0.25,
-        "KOSPI": 0.22,
-        "TAIWAN_TWSE": 0.22,
-        "INDIA_BSE": 0.22,
-        "INDIA_NSE": 0.22,
-        "HKEX": 0.18,
-        "SINGAPORE_SGX": 0.18,
-        "CHINA_SSE": 0.16,
-        "CHINA_SZSE": 0.16,
-        "BRAZIL_B3": 0.10,
-        "VIETNAM_HOSE": 0.10,
-        "KOSDAQ": 0.04,
-    }
+    COUNTRY_DUPLICATE_GROUPS: Dict[str, str] = get_duplicate_groups()
+
+    LIQUIDITY_TIER_CAPS: Dict[str, float] = get_liquidity_caps()
 
     # Regime Blending Weights across 4 Allocation Paradigms (BL, HERC, RP, CVaR)
     REGIME_OPTIMIZER_BLENDS: Dict[str, np.ndarray] = {
@@ -737,6 +332,8 @@ class Historical30YrBacktester:
         ewma_smooth_alpha: float = 0.90,
         short_borrow_bps: float = 95.0,
         execution_vehicle_mode: str = "cash_etf",
+        enforce_extended_caps: Optional[bool] = None,
+        enable_extended_sector_overlay: Optional[bool] = None,
     ) -> None:
         """
         Initializes 30-Year Historical Backtest Engine across global market indices.
@@ -778,6 +375,14 @@ class Historical30YrBacktester:
 
         # Multi-Asset Engine activation (auto-enabled whenever non-equity sleeves are present or explicitly set)
         _has_non_eq = any(m not in self.GLOBAL_MARKETS for m in self.markets)
+        _legacy_46_set = set(self.MULTI_ASSET_MARKETS)
+        _has_new_ssot = any(m not in _legacy_46_set for m in self.markets)
+        self._use_extended_caps: bool = (
+            bool(enforce_extended_caps) if enforce_extended_caps is not None else bool(_has_new_ssot)
+        )
+        self._enable_extended_sector_overlay: bool = (
+            bool(enable_extended_sector_overlay) if enable_extended_sector_overlay is not None else bool(_has_new_ssot)
+        )
         self.enable_multi_asset_engine: bool = (
             bool(enable_multi_asset_engine) if enable_multi_asset_engine is not None else bool(_has_non_eq)
         )
@@ -831,6 +436,8 @@ class Historical30YrBacktester:
             target_multi_asset_vol=self.target_multi_asset_vol,
             enable_dynamic_fx_hedge=self.enable_dynamic_fx_hedge,
             fx_hedge_cost_bps_annual=self.fx_hedge_cost_bps_annual,
+            borrow_spread_bps=(15.0 if self.execution_vehicle_mode == "futures_repo" else borrow_spread_bps),
+            enable_extended_sector_overlay=self._enable_extended_sector_overlay,
         )
         self._rolling_drawdown_state: float = 0.0
         self._last_quadrant_telemetry: Dict[str, Any] = {}
@@ -892,12 +499,13 @@ class Historical30YrBacktester:
         self._fx_ret_matrix: Optional[pd.DataFrame] = None
         self._np_fx_rets: Optional[np.ndarray] = None
 
-    _MA_EXTRA_EQUITY_SECTORS: Tuple[str, ...] = (
-        "SECTOR_DEFENSE",
-        "SECTOR_STAPLES",
-        "SECTOR_UTILITIES",
-        "SECTOR_FINANCIALS",
-    )
+    _MA_EXTRA_EQUITY_SECTORS: Tuple[str, ...] = get_core_eligible_sectors()
+
+    def _active_region_cluster_map(self) -> Dict[str, str]:
+        return self.EXTENDED_REGION_CLUSTER_MAP if self._use_extended_caps else self.REGIONAL_CLUSTER_MAP
+
+    def _active_region_cluster_caps(self) -> Dict[str, float]:
+        return self.EXTENDED_REGION_CLUSTER_CAPS if self._use_extended_caps else self.REGIONAL_CLUSTER_CAPS
 
     def _is_multi_asset_equity_like(self, market: str) -> bool:
         """Return True for core equity indices and multi-asset defensive/cyclical equity sectors."""
@@ -909,15 +517,20 @@ class Historical30YrBacktester:
     def _resolve_markets(cls, markets: Optional[Union[str, List[str], Tuple[str, ...]]]) -> List[str]:
         if markets is None:
             return list(cls.GLOBAL_MARKETS)
+        _presets = (
+            "MULTI_ASSET", "ALL_MULTI_ASSET", "MULTI_ASSET_33", "CORE_MULTI_ASSET",
+            "MULTI_ASSET_GICS50", "GICS50", "GRANULAR",
+            "NOVEL_ASSET_CLASS_8", "ASSET_CLASS_8", "COMPOSITE",
+            "NOVEL_ASSET_CLASS_PLUS", "ASSET_CLASS_PLUS", "COMPOSITE_PLUS",
+            "NOVEL_SECTOR_11", "SECTOR_11", "GICS_11",
+            "MULTI_ASSET_HYBRID_DEDUP", "HYBRID_DEDUP",
+        )
         if isinstance(markets, str):
             tok = markets.strip().upper()
             if tok in ("ALL", "GLOBAL", "*"):
                 return list(cls.GLOBAL_MARKETS)
-            if tok in ("MULTI_ASSET", "ALL_MULTI_ASSET"):
-                return list(cls.MULTI_ASSET_MARKETS)
-            if tok in ("MULTI_ASSET_33", "CORE_MULTI_ASSET"):
-                from src.backtest.historical_30yr_pipeline import CORE_MULTI_ASSET_MARKETS
-                return list(CORE_MULTI_ASSET_MARKETS)
+            if tok in _presets:
+                return get_universe_preset(tok)
             if tok in ("CORE_5", "CORE5", "DEFAULT"):
                 return list(cls.TARGET_MARKETS)
             raw_list = [x.strip() for x in markets.split(",") if x.strip()]
@@ -930,11 +543,8 @@ class Historical30YrBacktester:
             u = item.upper()
             if u in ("ALL", "GLOBAL", "*"):
                 return list(cls.GLOBAL_MARKETS)
-            if u in ("MULTI_ASSET", "ALL_MULTI_ASSET"):
-                return list(cls.MULTI_ASSET_MARKETS)
-            if u in ("MULTI_ASSET_33", "CORE_MULTI_ASSET"):
-                from src.backtest.historical_30yr_pipeline import CORE_MULTI_ASSET_MARKETS
-                return list(CORE_MULTI_ASSET_MARKETS)
+            if u in _presets:
+                return get_universe_preset(u)
             if u in ("CORE_5", "CORE5"):
                 for cm in cls.TARGET_MARKETS:
                     if cm not in resolved:
@@ -1877,7 +1487,8 @@ class Historical30YrBacktester:
 
         kq_cap = 0.02 if is_expansion else 0.04
         eff_tier_caps = dict(self.LIQUIDITY_TIER_CAPS)
-        eff_reg_caps = dict(self.REGIONAL_CLUSTER_CAPS)
+        active_reg_map = self._active_region_cluster_map()
+        eff_reg_caps = dict(self._active_region_cluster_caps())
         if cluster_sharpes and eq_is_multi:
             us_3y_sh = float(cluster_sharpes.get("US", 0.0))
             if is_expansion and us_3y_sh >= 0.75:
@@ -1896,13 +1507,26 @@ class Historical30YrBacktester:
         tier_map["KOSDAQ"] = min(tier_map.get("KOSDAQ", eff_max_single), kq_cap)
 
         if eq_is_multi:
+            _distinct_regions = {active_reg_map.get(m) for m in eq_markets if active_reg_map.get(m)}
+            _skip_single_region = (len(_distinct_regions) == 1)
             for cl_name, cl_cap in eff_reg_caps.items():
-                cl_mkts = [m for m in selected if self.REGIONAL_CLUSTER_MAP.get(m) == cl_name]
+                if _skip_single_region and cl_name in _distinct_regions:
+                    continue
+                cl_mkts = [m for m in selected if active_reg_map.get(m) == cl_name]
                 cl_sum = sum(w_eq[m] for m in cl_mkts)
                 if cl_sum > cl_cap and cl_sum > 1e-6:
                     sc_cl = cl_cap / cl_sum
                     for m in cl_mkts:
                         w_eq[m] *= sc_cl
+            if self._use_extended_caps:
+                # Enforce parent + subsector combined caps (e.g. XLK+SMH <= 0.25, XLI+ITA <= 0.22)
+                for p_key, p_cap in self.PARENT_COMBINED_CAPS.items():
+                    fam = [m for m in selected if m == p_key or self.PARENT_KEYS_MAP.get(m) == p_key]
+                    fam_sum = sum(w_eq[m] for m in fam)
+                    if fam_sum > p_cap and fam_sum > 1e-6:
+                        sc_p = p_cap / fam_sum
+                        for m in fam:
+                            w_eq[m] *= sc_p
 
         for _ in range(5):
             excess = sum(max(0.0, w_eq[m] - tier_map[m]) for m in selected)
@@ -1915,10 +1539,17 @@ class Historical30YrBacktester:
             uncapped = []
             for m in selected:
                 if w_eq[m] < tier_map[m] - 1e-4:
-                    if eq_is_multi and self.REGIONAL_CLUSTER_MAP.get(m) in self.REGIONAL_CLUSTER_CAPS:
-                        cln = self.REGIONAL_CLUSTER_MAP[m]
-                        if sum(w_eq[k] for k in selected if self.REGIONAL_CLUSTER_MAP.get(k) == cln) >= self.REGIONAL_CLUSTER_CAPS[cln] - 1e-4:
-                            continue
+                    if eq_is_multi and active_reg_map.get(m) in eff_reg_caps:
+                        cln = active_reg_map[m]
+                        if not (_skip_single_region and cln in _distinct_regions):
+                            if sum(w_eq[k] for k in selected if active_reg_map.get(k) == cln) >= eff_reg_caps[cln] - 1e-4:
+                                continue
+                    if self._use_extended_caps:
+                        p_ref = self.PARENT_KEYS_MAP.get(m, m if m in self.PARENT_COMBINED_CAPS else None)
+                        if p_ref is not None and p_ref in self.PARENT_COMBINED_CAPS:
+                            fam_sum = sum(w_eq[k] for k in selected if k == p_ref or self.PARENT_KEYS_MAP.get(k) == p_ref)
+                            if fam_sum >= self.PARENT_COMBINED_CAPS[p_ref] - 1e-4:
+                                continue
                     uncapped.append(m)
             if not uncapped:
                 break
@@ -2050,10 +1681,7 @@ class Historical30YrBacktester:
         eq_markets = [
             m for m in markets
             if asset_to_sleeve(m) == "EQUITY"
-            or (self.enable_multi_asset_engine and m in (
-                "SECTOR_TECH", "SECTOR_SEMIS", "SECTOR_ENERGY", "SECTOR_HEALTH", "REIT_US",
-                *self._MA_EXTRA_EQUITY_SECTORS,
-            ))
+            or (self.enable_multi_asset_engine and m in self._MA_EXTRA_EQUITY_SECTORS)
         ]
         eq_idx_list = [markets.index(m) for m in eq_markets]
         eq_cov = cov[np.ix_(eq_idx_list, eq_idx_list)] if (eq_idx_list and cov.shape[0] == len(markets)) else cov
@@ -2250,6 +1878,8 @@ class Historical30YrBacktester:
             ma_telemetry["us3m_rate"] = float(q_state.get("us3m_rate", self.risk_free_rate))
             ma_telemetry["breadth_thrust_10d"] = float(q_state.get("breadth_thrust_10d", 0.0))
             ma_telemetry["corr_eq_bond_60d"] = float(q_state.get("corr_eq_bond_60d", -0.25))
+            ma_telemetry["corr_eq_cmdty_60d"] = float(q_state.get("corr_eq_cmdty_60d", 0.25))
+            ma_telemetry["corr_eq_gold_60d"] = float(q_state.get("corr_eq_gold_60d", 0.05))
             ma_telemetry["vix_term_ratio"] = float(q_state.get("vix_term_ratio", 1.05))
             self._last_quadrant_telemetry = ma_telemetry
 

@@ -22,6 +22,8 @@ from src.analysis.portfolio_optimizer import (
     calculate_black_litterman_weights,
     calculate_herc_weights,
     calculate_hrp_weights,
+    calculate_cash_inclusive_correlation_weights,
+    compute_cross_asset_correlation_metrics_from_returns,
     shrink_covariance_matrix,
     apply_portfolio_constraints,
 )
@@ -1089,6 +1091,9 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
         self.max_sector_weight = float(max_sector_weight) if (max_sector_weight is not None and math.isfinite(float(max_sector_weight)) and float(max_sector_weight) > 0) else 0.35
         self.default_max_total_allocation = float(default_max_total_allocation) if (default_max_total_allocation is not None and math.isfinite(float(default_max_total_allocation)) and float(default_max_total_allocation) > 0) else 1.00
         self.risk_aversion = float(risk_aversion) if (risk_aversion is not None and math.isfinite(float(risk_aversion)) and float(risk_aversion) > 0) else 1.0
+        self.include_cash_asset = bool(kwargs.get("include_cash_asset", False))
+        self.risk_free_rate = float(kwargs.get("risk_free_rate", 0.02))
+        self.cash_corr_gamma = float(kwargs.get("cash_corr_gamma", 2.6))
         self.version = int(version)
         self.is_phase165 = (self.version >= 165)
         self.is_phase161 = (self.version >= 161) or self.is_phase165
@@ -7097,6 +7102,40 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
             returns_are_percentage=False,
         )
 
+        # Step 2b: Cross-Asset Correlation & Explicit Cash-as-Asset Competition
+        cross_corr_metrics = compute_cross_asset_correlation_metrics_from_returns(returns_df, lookback=60)
+        use_cash_asset = bool(kwargs.get("include_cash_asset", getattr(self, "include_cash_asset", False)))
+        rf_rate_ann = float(kwargs.get("risk_free_rate", getattr(self, "risk_free_rate", 0.02)))
+        reg_u_str = str(regime).upper() if not isinstance(regime, dict) else str(max(regime, key=lambda k: regime[k])).upper()
+        if use_cash_asset and "CRISIS" not in reg_u_str and len(valid_symbols) >= 1:
+            ann_scale = 252.0 / max(1.0, float(eff_h_alloc))
+            exp_rets_ann = np.asarray(pred_rets, dtype=np.float64) * ann_scale
+            caps_single = np.full(len(valid_symbols), float(self.max_single_weight), dtype=np.float64)
+            w_cash_corr, cash_w_opt, cash_diag = calculate_cash_inclusive_correlation_weights(
+                expected_returns=exp_rets_ann,
+                cov_annual=np.asarray(cov_matrix, dtype=np.float64) * 252.0,
+                risk_free_rate=rf_rate_ann,
+                asset_caps=caps_single,
+                max_gross_leverage=float(effective_alloc),
+                target_vol=float(self.target_volatility),
+                tan_weight=0.30,
+                cash_gamma=float(kwargs.get("cash_corr_gamma", getattr(self, "cash_corr_gamma", 2.6))),
+                absorption_ratio=float(cross_corr_metrics.get("absorption_ratio", 0.50)),
+                min_risky_floor=0.0,
+                max_risky_ceil=float(effective_alloc),
+            )
+            cross_corr_metrics["cash_solver_weight"] = float(cash_w_opt)
+            cross_corr_metrics["cash_solver_excess_sharpe"] = float(cash_diag.get("excess_sharpe", 0.0))
+            cross_corr_metrics["cash_solver_div_ratio"] = float(cash_diag.get("diversification_ratio", 1.0))
+            if len(w_cash_corr) == len(w_scaled):
+                cash_blend = float(np.clip(kwargs.get("cash_corr_blend", 0.50), 0.0, 1.0))
+                w_scaled = (1.0 - cash_blend) * w_scaled + cash_blend * w_cash_corr
+                tot_sc = float(np.sum(w_scaled))
+                max_investable = float(effective_alloc)
+                if tot_sc > max_investable + 1e-9 and tot_sc > 0:
+                    w_scaled = w_scaled * (max_investable / tot_sc)
+                effective_alloc = max(float(np.sum(w_scaled)), min(float(effective_alloc), 1.0))
+
         # Step 3: Asymmetric Leland Dynamic No-Trade Buffer
         vols = np.sqrt(np.maximum(np.diag(cov_matrix), 1e-6))
         unrealized_rets = np.zeros(len(valid_symbols))
@@ -7297,6 +7336,9 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
         cash_buffer_amount = cash_buffer_weight * total_portfolio_value
         df_candidates.attrs["cash_buffer_weight"] = cash_buffer_weight
         df_candidates.attrs["cash_buffer_amount"] = cash_buffer_amount
+        df_candidates.attrs["cash_asset_weight"] = cash_buffer_weight
+        df_candidates.attrs["include_cash_asset"] = use_cash_asset
+        df_candidates.attrs["cross_asset_corr_metrics"] = cross_corr_metrics
         df_candidates.attrs["total_invested_weight"] = tot_invested
         df_candidates.attrs["dynamic_leverage"] = float(dyn_leverage) if dyn_leverage is not None else 1.0
         df_candidates.attrs["effective_allocation"] = effective_alloc

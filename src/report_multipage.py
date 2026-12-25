@@ -1960,6 +1960,7 @@ def build_sticky_nav(
     pages = [
         ("index", "index.html", "🏠 메인 대시보드"),
         ("strategies", "strategies.html", "📚 전략 도감 (37)"),
+        ("quilt", "allocation_quilt.html", "🧩 자산·섹터 퀼트"),
     ]
     mkts = active_markets or ["KOSPI", "KOSDAQ", "SP500", "NASDAQ", "RUSSELL2000"]
     for m in mkts:
@@ -3431,6 +3432,18 @@ def build_all_pages(ctx: dict, out_dir: Path, out_path: Optional[Path] = None) -
         p_mkt = out_dir / f"market_{m.lower()}.html"
         p_mkt.write_text(build_market_html(m, ctx), encoding="utf-8", newline="\n")
         generated[m.lower()] = p_mkt
+
+    # 8. allocation_quilt.html (Novel Investor Asset Class & 11 GICS Sector Periodic Tables)
+    try:
+        from src.reporting.quilt_report import build_allocation_quilt_html
+
+        now_kst_val = str(ctx.get("now_kst") or ctx.get("generated_at") or "")
+        nav_q = build_sticky_nav("quilt", now_kst=now_kst_val, active_markets=list(_get_generated_markets(ctx)))
+        p_quilt = out_dir / "allocation_quilt.html"
+        p_quilt.write_text(build_allocation_quilt_html(now_kst=now_kst_val, nav_html=nav_q), encoding="utf-8", newline="\n")
+        generated["quilt"] = p_quilt
+    except Exception:
+        pass
 
     return generated
 

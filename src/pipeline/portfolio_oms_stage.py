@@ -458,6 +458,16 @@ def run_portfolio_and_oms_stage(
             _snap_nav = holdings_snapshot.get("nav_krw") if holdings_snapshot.get("nav_krw") is not None else holdings_snapshot.get("nav")
             if _snap_nav is not None and float(_snap_nav) > 0:
                 _alloc_cap = float(_snap_nav)
+        _live_rf_rate = 0.02
+        try:
+            _rf_src = indicator_infer if 'indicator_infer' in locals() and indicator_infer is not None else locals().get("macro_df")
+            if _rf_src is not None and not getattr(_rf_src, "empty", True) and "us3m" in _rf_src.columns:
+                _us3m_s = pd.to_numeric(_rf_src["us3m"], errors="coerce").dropna()
+                if not _us3m_s.empty:
+                    _live_rf_rate = float(np.clip(float(_us3m_s.iloc[-1]) / 100.0, 0.0, 0.15))
+        except Exception:
+            _live_rf_rate = 0.02
+
         unified_alloc_df = unified_allocator.allocate(
             predictions_df=ensemble_df_merged,
             prices_dict=infer_data_dict,
@@ -468,6 +478,8 @@ def run_portfolio_and_oms_stage(
             top_n=30,
             base_currency="KRW",
             usd_krw=float(usdkrw_report if 'usdkrw_report' in locals() and usdkrw_report else 1350.0),
+            include_cash_asset=bool(getattr(cfg, "include_cash_asset", True) if "cfg" in locals() and cfg is not None else True),
+            risk_free_rate=_live_rf_rate,
         )
         if not unified_alloc_df.empty:
             weight_map = dict(zip(unified_alloc_df['symbol'].astype(str), unified_alloc_df['weight'].astype(float)))
@@ -496,10 +508,8 @@ def run_portfolio_and_oms_stage(
         live_4q_state = _macro_det.classify_4q_macro_regime(_ind_src)
         _eq_weight_sum = float(ensemble_df_merged['portfolio_weight'].sum()) if 'portfolio_weight' in ensemble_df_merged.columns else 0.0
         _etf_prices: Dict[str, Any] = {}
-        _def_syms = (
-            "GLD", "IEF", "TLT", "SHY", "TIP", "DBC", "UUP", "273130.KS", "305720.KS",
-            "TBF", "XLK", "SMH", "XLE", "XLV", "HYG", "EMB", "XLP", "XLU", "XLF", "ITA",
-        )
+        from src.data_layer.multi_asset_registry import get_defensive_symbols
+        _def_syms = get_defensive_symbols()
         for _ds in _def_syms:
             if 'infer_data_dict' in locals() and isinstance(infer_data_dict, dict) and _ds in infer_data_dict:
                 _etf_prices[_ds] = infer_data_dict[_ds]
@@ -542,8 +552,11 @@ def run_portfolio_and_oms_stage(
             logger.info(
                 f"[MULTI-ASSET OVERLAY] Prepared {len(live_defensive_allocs)} defensive safe-haven allocations "
                 f"(quadrant={live_4q_state.get('dominant_quadrant')}, safe_weight={live_safe_haven_weight:.1%}, "
-                f"fx_hedge={live_fx_hedge_ratio:.0%})"
+                f"cash_weight={max(0.0, 1.0 - _eq_weight_sum - live_safe_haven_weight):.1%}, "
+                f"corr_eb={live_4q_state.get('corr_eq_bond_60d', -0.25):+.2f}, fx_hedge={live_fx_hedge_ratio:.0%})"
             )
+        if isinstance(live_4q_state, dict):
+            live_4q_state["cash_weight"] = round(max(0.0, 1.0 - _eq_weight_sum - live_safe_haven_weight), 4)
     except Exception as _ma_live_e:
         logger.warning(f"[MULTI-ASSET OVERLAY] Live defensive multi-asset integration skipped cleanly: {_ma_live_e}")
 

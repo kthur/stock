@@ -26,6 +26,11 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
+from src.analysis.portfolio_optimizer import (
+    calculate_cash_inclusive_correlation_weights,
+    compute_cross_asset_correlation_metrics_from_returns,
+    compute_cross_asset_correlation_state,
+)
 from src.backtest.historical_30yr_pipeline import (
     ASSET_CLASS_MAP,
     GLOBAL_MARKETS,
@@ -34,6 +39,11 @@ from src.backtest.historical_30yr_pipeline import (
     MULTI_ASSET_MARKETS,
     MULTI_ASSET_METALS,
     MULTI_ASSET_RATES,
+)
+from src.data_layer.multi_asset_registry import (
+    get_core_eligible_sectors,
+    get_live_etf_catalog,
+    get_spec,
 )
 
 logger = logging.getLogger("MultiAssetEngine")
@@ -139,6 +149,11 @@ class FourQuadrantMacroEngine:
                 "dxy_ret_20d": 0.0,
                 "wti_ret_60d": 0.0,
                 "corr_eq_bond_60d": -0.25,
+                "corr_eq_cmdty_60d": 0.25,
+                "corr_eq_gold_60d": 0.05,
+                "corr_bond_cmdty_60d": 0.15,
+                "corr_bond_gold_60d": 0.35,
+                "mean_cross_corr": 0.20,
                 "vix_term_ratio": 1.05,
                 "breadth_thrust_10d": 0.0,
                 "fx_ppp_z": 0.0,
@@ -251,25 +266,53 @@ class FourQuadrantMacroEngine:
             vix_sma252 = float(np.mean(vix_arr[-min(len(vix_arr), 252):])) if len(vix_arr) > 0 else 18.0
             vix_term_ratio = float(np.clip(math.sqrt(max(12.0, vix_sma252) / max(8.0, vix_now)), 0.65, 1.45))
 
-        # Causal Equity-Bond 60d correlation (SP500 vs IEF/TLT or -us10y yield proxy)
+        # Causal Cross-Asset 60d Correlations (Equity, Bond, Gold, Commodity relative to Cash=0)
         corr_eq_bond_60d = -0.25
+        corr_eq_cmdty_60d = 0.25
+        corr_eq_gold_60d = 0.05
+        corr_bond_cmdty_60d = 0.15
+        corr_bond_gold_60d = 0.35
+
+        def _corr_pair(r_a: np.ndarray, r_b: np.ndarray, default: float) -> float:
+            if len(r_a) >= 20 and len(r_b) == len(r_a) and float(np.std(r_a)) > 1e-8 and float(np.std(r_b)) > 1e-8:
+                c_v = float(np.corrcoef(r_a, r_b)[0, 1])
+                if math.isfinite(c_v):
+                    return float(np.clip(c_v, -0.95, 0.95))
+            return default
+
         bond_col_name = "IEF" if "IEF" in cols else ("TLT" if "TLT" in cols else None)
+        b_r60 = np.empty(0, dtype=np.float64)
+        g_r60 = np.empty(0, dtype=np.float64)
+        c_r60 = np.empty(0, dtype=np.float64)
         if len(sp_arr) >= 62:
             sp_r60 = np.diff(sp_arr[-61:]) / np.maximum(1e-12, sp_arr[-61:-1])
             if bond_col_name is not None:
                 b_arr = cls._last_valid(np_local_prices[:, cols.index(bond_col_name)], end_idx)
                 if len(b_arr) >= 61:
                     b_r60 = np.diff(b_arr[-61:]) / np.maximum(1e-12, b_arr[-61:-1])
-                    if np.std(sp_r60) > 1e-8 and np.std(b_r60) > 1e-8:
-                        c_val = float(np.corrcoef(sp_r60, b_r60)[0, 1])
-                        if math.isfinite(c_val):
-                            corr_eq_bond_60d = float(np.clip(c_val, -0.95, 0.95))
+                    corr_eq_bond_60d = _corr_pair(sp_r60, b_r60, corr_eq_bond_60d)
             elif len(us10y_arr) >= 61:
-                y_chg = -np.diff(us10y_arr[-61:])
-                if np.std(sp_r60) > 1e-8 and np.std(y_chg) > 1e-8:
-                    c_val = float(np.corrcoef(sp_r60, y_chg)[0, 1])
-                    if math.isfinite(c_val):
-                        corr_eq_bond_60d = float(np.clip(c_val, -0.95, 0.95))
+                b_r60 = -np.diff(us10y_arr[-61:])
+                corr_eq_bond_60d = _corr_pair(sp_r60, b_r60, corr_eq_bond_60d)
+            if "GOLD" in cols:
+                g_arr = cls._last_valid(np_local_prices[:, cols.index("GOLD")], end_idx)
+                if len(g_arr) >= 61:
+                    g_r60 = np.diff(g_arr[-61:]) / np.maximum(1e-12, g_arr[-61:-1])
+                    corr_eq_gold_60d = _corr_pair(sp_r60, g_r60, corr_eq_gold_60d)
+            if "COMMODITY_DBC" in cols:
+                cm_arr = cls._last_valid(np_local_prices[:, cols.index("COMMODITY_DBC")], end_idx)
+                if len(cm_arr) >= 61:
+                    c_r60 = np.diff(cm_arr[-61:]) / np.maximum(1e-12, cm_arr[-61:-1])
+                    corr_eq_cmdty_60d = _corr_pair(sp_r60, c_r60, corr_eq_cmdty_60d)
+            elif len(wti_arr) >= 61:
+                c_r60 = np.diff(wti_arr[-61:]) / np.maximum(1e-12, np.abs(wti_arr[-61:-1]))
+                corr_eq_cmdty_60d = _corr_pair(sp_r60, c_r60, corr_eq_cmdty_60d)
+            corr_bond_cmdty_60d = _corr_pair(b_r60, c_r60, corr_bond_cmdty_60d)
+            corr_bond_gold_60d = _corr_pair(b_r60, g_r60, corr_bond_gold_60d)
+
+        mean_cross_corr = float(np.mean([
+            corr_eq_bond_60d, corr_eq_cmdty_60d, corr_eq_gold_60d, corr_bond_cmdty_60d, corr_bond_gold_60d
+        ]))
 
         # Causal Zweig Breadth Thrust Score: oversold markets snapping up across >=55% indices + calming VIX
         vix_calming = (vix_now < vix_10d_ago * 0.90) or (vix_now < vix_5d_ago) or (vix_term_ratio > 1.03)
@@ -351,6 +394,11 @@ class FourQuadrantMacroEngine:
             "dxy_ret_20d": round(dxy_ret_20d, 4),
             "wti_ret_60d": round(wti_ret_60d, 4),
             "corr_eq_bond_60d": round(corr_eq_bond_60d, 4),
+            "corr_eq_cmdty_60d": round(corr_eq_cmdty_60d, 4),
+            "corr_eq_gold_60d": round(corr_eq_gold_60d, 4),
+            "corr_bond_cmdty_60d": round(corr_bond_cmdty_60d, 4),
+            "corr_bond_gold_60d": round(corr_bond_gold_60d, 4),
+            "mean_cross_corr": round(mean_cross_corr, 4),
             "vix_term_ratio": round(vix_term_ratio, 4),
             "vix_level": round(vix_now, 4),
             "yc_chg_20d": round(yc_chg_20d, 4),
@@ -374,6 +422,14 @@ class MultiAssetPortfolioEngine:
         target_multi_asset_vol: float = 0.135,
         enable_dynamic_fx_hedge: bool = True,
         fx_hedge_cost_bps_annual: float = 40.0,
+        enable_cash_corr_solver: bool = True,
+        cash_corr_blend: float = 0.50,
+        cash_corr_tan_weight: float = 0.30,
+        cash_corr_gamma: float = 2.6,
+        safe_cash_max_deploy: float = 0.68,
+        div_vol_boost: float = 1.10,
+        borrow_spread_bps: float = 75.0,
+        enable_extended_sector_overlay: bool = False,
     ) -> None:
         self.mom_lookback_days = int(mom_lookback_days)
         self.mom_skip_days = max(1, int(mom_skip_days))
@@ -382,6 +438,67 @@ class MultiAssetPortfolioEngine:
         self.target_multi_asset_vol = max(0.06, min(0.25, float(target_multi_asset_vol)))
         self.enable_dynamic_fx_hedge = bool(enable_dynamic_fx_hedge)
         self.fx_hedge_cost_bps_annual = float(fx_hedge_cost_bps_annual)
+        self.enable_cash_corr_solver = bool(enable_cash_corr_solver)
+        self.cash_corr_blend = float(np.clip(cash_corr_blend, 0.0, 1.0))
+        self.cash_corr_tan_weight = float(np.clip(cash_corr_tan_weight, 0.0, 1.0))
+        self.cash_corr_gamma = max(0.5, float(cash_corr_gamma))
+        self.safe_cash_max_deploy = float(np.clip(safe_cash_max_deploy, 0.50, 0.90))
+        self.div_vol_boost = float(np.clip(div_vol_boost, 1.00, 1.25))
+        self.borrow_spread_bps = max(0.0, float(borrow_spread_bps))
+        self.enable_extended_sector_overlay = bool(enable_extended_sector_overlay)
+
+    @staticmethod
+    def score_sector_candidate(
+        *,
+        market_key: str,
+        asset_class: str,
+        quadrant_state: Dict[str, Any],
+        sharpe_local: float,
+        sharpe_base: float,
+        blend_return: float,
+        ann_vol: float,
+        r20_local: float,
+        us3m_rate_dec: float,
+        cost_eff: float = 1.0,
+        is_crisis: bool = False,
+        stress_z: float = 0.0,
+        bull_overlay_mode: bool = True,
+        extended_sector_overlay: bool = False,
+    ) -> float:
+        """
+        Shared SSOT-driven sector scoring helper used by BOTH backtest (`allocate_multi_asset`)
+        and live (`build_live_defensive_allocations`) paths to prevent train-serve skew.
+        """
+        if is_crisis or stress_z >= 0.55:
+            return 0.0
+        q_probs = quadrant_state.get("quadrant_probs", {}) or {}
+        dom_q = str(quadrant_state.get("dominant_quadrant", "Q1_GOLDILOCKS")).upper()
+        p_q2 = float(q_probs.get("Q2_REFLATION", 0.25))
+        inflation_z = float(quadrant_state.get("inflation_z", 0.0))
+        spec = get_spec(market_key)
+        is_inf_sector = (market_key == "SECTOR_ENERGY") or (str(asset_class).upper() == "SECTOR_INFLATION")
+
+        if not extended_sector_overlay:
+            # Legacy 46-asset regression path: only SECTOR_ENERGY enters overlay
+            if market_key != "SECTOR_ENERGY":
+                return 0.0
+            if not ((p_q2 > 0.35 or inflation_z > 0.25) and sharpe_local >= 0.45 and sharpe_base >= 0.25 and blend_return > us3m_rate_dec + 0.035 and r20_local > 0.0):
+                return 0.0
+            return float(max(0.05, 0.85 * sharpe_local + 0.30 * sharpe_base) * 1.35 * cost_eff * ((0.18 / max(0.10, ann_vol)) ** 0.35))
+
+        # Unified SSOT path: all core/overlay-eligible GICS sectors weighted by causal 4Q affinity
+        if not bull_overlay_mode and dom_q != "Q2_REFLATION" and not (is_inf_sector and inflation_z > 0.25):
+            return 0.0
+        if sharpe_local < 0.25 or blend_return <= us3m_rate_dec + 0.025:
+            return 0.0
+        aff_map = spec.quadrant_affinities if spec is not None else {}
+        if aff_map and q_probs:
+            q_aff = sum(float(q_probs.get(qk, 0.25)) * float(aff_map.get(qk, 1.0)) for qk in ("Q1_GOLDILOCKS", "Q2_REFLATION", "Q3_STAGFLATION", "Q4_DEFLATION_BUST"))
+        elif aff_map:
+            q_aff = float(aff_map.get(dom_q, 1.0))
+        else:
+            q_aff = 1.20 if (is_inf_sector and (inflation_z > 0.25 or dom_q in ("Q2_REFLATION", "Q3_STAGFLATION"))) else 1.05
+        return float(max(0.05, 0.85 * sharpe_local + 0.30 * max(0.0, sharpe_base)) * q_aff * cost_eff * ((0.18 / max(0.10, ann_vol)) ** 0.35))
 
     @staticmethod
     def _asset_momentum_metrics(
@@ -529,14 +646,31 @@ class MultiAssetPortfolioEngine:
             and rolling_drawdown < 0.03
         )
         eff_max_gross_lev = self.max_gross_leverage
+        # Full cross-asset correlation state across economic asset classes relative to zero-corr CASH
+        ca_corr = compute_cross_asset_correlation_state(
+            sleeve_groups={
+                "EQUITY": [m for m in markets if asset_to_sleeve(m) == "EQUITY"],
+                "RATES": [m for m in markets if m in ("IEF", "TLT", "TIP", "SHY")],
+                "GOLD": [m for m in markets if m == "GOLD"],
+                "CMDTY": [m for m in markets if m in ("COMMODITY_DBC", "COPPER")],
+                "CREDIT": [m for m in markets if asset_to_sleeve(m) == "CREDIT"],
+            },
+            p_valid_map=p_valid_map,
+            started_map=started_map,
+            lookback=60,
+        )
+        c_eb = float(ca_corr.get("corr_eq_bond", corr_eq_bond))
+        ar_sys = float(ca_corr.get("absorption_ratio", 0.50))
+        mean_cc = float(ca_corr.get("mean_cross_corr", 0.20))
+
         # Adaptive bond correlation multiplier: boost negative-corr bonds, damp positive-corr bonds
         bond_corr_mult = (
-            min(1.30, 1.0 + 0.45 * max(0.0, -corr_eq_bond))
-            if corr_eq_bond < 0.05
-            else max(0.28, 1.0 - 1.45 * (corr_eq_bond - 0.05))
+            min(1.30, 1.0 + 0.45 * max(0.0, -c_eb))
+            if c_eb < 0.05
+            else max(0.28, 1.0 - 1.45 * (c_eb - 0.05))
         )
         # When bonds positively correlate with equities (inflationary regime), tilt real assets (Gold/Cmdty)
-        real_asset_corr_boost = 1.0 + (0.35 * min(0.75, max(0.0, corr_eq_bond - 0.10)))
+        real_asset_corr_boost = 1.0 + (0.35 * min(0.75, max(0.0, c_eb - 0.10)))
         p_q1 = float(q_probs.get("Q1_GOLDILOCKS", 0.25))
         p_q2 = float(q_probs.get("Q2_REFLATION", 0.25))
         p_q3 = float(q_probs.get("Q3_STAGFLATION", 0.25))
@@ -562,10 +696,7 @@ class MultiAssetPortfolioEngine:
             asset_metrics[m] = (mb[0], mb[1], mb[2], ml[2], ml[3], r20_b)  # (blend_b, vol_b, sh_b, sh_loc, r20_loc, r20_b)
 
         # 1. Core Equity & Sector Leadership Portfolio (Inherit Base18/Sector equity weights + Early Q3 Stagflation guard)
-        _sector_eq_set = {
-            "SECTOR_TECH", "SECTOR_SEMIS", "SECTOR_ENERGY", "SECTOR_HEALTH", "REIT_US",
-            "SECTOR_STAPLES", "SECTOR_UTILITIES", "SECTOR_FINANCIALS", "SECTOR_DEFENSE",
-        }
+        _sector_eq_set = set(get_core_eligible_sectors())
         w_eq: Dict[str, float] = {m: 0.0 for m in markets if asset_to_sleeve(m) == "EQUITY" or m in _sector_eq_set}
         if equity_core_weights is not None:
             for m, wv in equity_core_weights.items():
@@ -589,11 +720,21 @@ class MultiAssetPortfolioEngine:
         sector_scores: Dict[str, float] = {}
         gold_loc_sh = float(asset_metrics.get("GOLD", (0.0, 0.2, 0.0, 0.0, 0.0, 0.0))[3])
 
-        for m in markets:
+        w_eq_vec = np.array([w_eq.get(m, 0.0) for m in markets], dtype=np.float64)
+        eq_pvol = math.sqrt(max(0.0, float(w_eq_vec @ cov @ w_eq_vec) * 252.0))
+        cov_w_eq_all = ((cov @ w_eq_vec) * 252.0) if eq_pvol > 1e-6 else np.zeros(len(markets), dtype=np.float64)
+
+        for idx_m, m in enumerate(markets):
             slv = asset_to_sleeve(m)
             if slv == "EQUITY" or m not in asset_metrics:
                 continue
             blend_b, ann_v_b, sh_b, sh_loc, r20_loc, r20_b = asset_metrics[m]
+            rho_eq_m = (
+                float(np.clip(cov_w_eq_all[idx_m] / max(1e-8, float(ann_vols[idx_m]) * eq_pvol), -0.95, 0.95))
+                if eq_pvol > 1e-6
+                else 0.0
+            )
+            div_mult_m = float(np.clip(1.05 - 0.70 * rho_eq_m, 0.48, 1.42)) if self.enable_cash_corr_solver else 1.0
             is_held_m = abs(float(curr_w_map.get(m, 0.0))) > 0.02
             # Dual-currency confirmation: never hold unhedged USD safe havens while KRW appreciation is actively eroding Base returns!
             krw_ok = (sh_b > (-0.02 if is_held_m else 0.12)) and (r20_b > -0.015 or is_held_m)
@@ -606,16 +747,30 @@ class MultiAssetPortfolioEngine:
             if m in ("KTB_10Y", "AGRI_DBA", "FX_EUR", "FX_AUD", "FX_JPY"):
                 continue  # Prune low-Sharpe & FX-whipsaw currencies from risk-off safe-haven pool
             elif slv == "SECTOR":
-                # Sectors enter via Equity core or Energy Q2/Q3 inflation hedge ONLY (avoid raising overlay equity-corr above 0.40 MRC threshold)
-                if not is_crisis and krw_ok and float(w_eq.get(m, 0.0)) < 0.02 and m == "SECTOR_ENERGY" and (p_q2 > 0.35 or inflation_z > 0.25) and sh_loc >= 0.45 and sh_b >= 0.25 and blend_b > us3m_rate_dec + 0.035 and r20_loc > 0.0:
-                    ov_sc = max(0.05, 0.85 * sh_loc + 0.30 * sh_b) * 1.35 * cost_eff * ((0.18 / max(0.10, ann_v_b)) ** 0.35)
+                if krw_ok and float(w_eq.get(m, 0.0)) < 0.02:
+                    ov_sc = self.score_sector_candidate(
+                        market_key=m,
+                        asset_class=ASSET_CLASS_MAP.get(m, "SECTOR_CYCLICAL"),
+                        quadrant_state=quadrant_state,
+                        sharpe_local=sh_loc,
+                        sharpe_base=sh_b,
+                        blend_return=blend_b,
+                        ann_vol=ann_v_b,
+                        r20_local=r20_loc,
+                        us3m_rate_dec=us3m_rate_dec,
+                        cost_eff=cost_eff,
+                        is_crisis=is_crisis,
+                        stress_z=stress_z,
+                        bull_overlay_mode=True,
+                        extended_sector_overlay=self.enable_extended_sector_overlay,
+                    )
             elif slv == "CREDIT":
                 if not is_crisis and stress_z < 0.55 and krw_ok:
                     rate_ok_cred = (rate_shock_z < 0.15) if m == "CREDIT_IG" else (rate_shock_z < 0.40)
                     min_sh_c = 0.12 if is_held_m else 0.25
                     if rate_ok_cred and sh_loc >= min_sh_c and sh_b >= 0.10 and (r20_loc > -0.015 or is_held_m):
                         cred_boost = (1.15 if m == "CREDIT_HY" else (1.10 if m == "CREDIT_EM" else 1.00 * bond_corr_mult))
-                        if m == "CREDIT_IG" and corr_eq_bond > 0.18:
+                        if m == "CREDIT_IG" and c_eb > 0.18:
                             cred_boost *= 0.45
                         if m == "CREDIT_IG" or eq_sum >= 0.45:
                             sc = max(0.05, 0.18 + 0.85 * max(0.0, sh_loc) + 0.40 * max(0.0, sh_b)) * cred_boost * ((0.10 / max(0.04, ann_v_b)) ** 0.30) * cost_eff
@@ -628,7 +783,7 @@ class MultiAssetPortfolioEngine:
                         ov_sc = sc * 0.75
             elif m == "GOLD":
                 if (sh_loc >= (-0.02 if is_held_m else 0.12) and krw_ok) or (is_crisis and r20_b > 0.005):
-                    boost = (1.0 + 0.50 * max(0.0, inflation_z) + 0.45 * stress_z) * real_asset_corr_boost
+                    boost = (1.0 + 0.50 * max(0.0, inflation_z) + 0.45 * stress_z) * real_asset_corr_boost * div_mult_m
                     sc = max(0.05, 0.25 + 0.85 * max(0.0, sh_loc) + 0.45 * max(0.0, sh_b)) * boost * ((0.16 / max(0.08, ann_v_b)) ** 0.35)
                     if sh_loc >= (0.08 if is_held_m else 0.20) and sh_b >= 0.08 and blend_b > us3m_rate_dec + 0.015:
                         ov_sc = sc
@@ -639,19 +794,19 @@ class MultiAssetPortfolioEngine:
                 if not (rate_shock_z > 0.30 and r20_loc < 0.0) and krw_ok:
                     min_sh = 0.02 if is_held_m else 0.20
                     if sh_loc >= min_sh or (is_crisis and rate_shock_z < 0.15 and r20_b > 0.005):
-                        def_boost = (1.0 + 0.80 * max(0.0, -growth_z) + 0.50 * max(0.0, -rate_shock_z)) * bond_corr_mult
+                        def_boost = (1.0 + 0.80 * max(0.0, -growth_z) + 0.50 * max(0.0, -rate_shock_z)) * bond_corr_mult * div_mult_m
                         dur_w = 1.0 if ann_v_b <= 0.09 else (0.09 / ann_v_b) ** 0.40
                         sc = max(0.05, 0.22 + 0.90 * max(0.0, sh_loc) + 0.40 * max(0.0, sh_b)) * def_boost * dur_w * cost_eff
-                        if corr_eq_bond < 0.18 and sh_loc >= (0.12 if is_held_m else 0.28) and sh_b >= 0.10 and rate_shock_z < 0.10 and blend_b > us3m_rate_dec + 0.015:
+                        if c_eb < 0.18 and sh_loc >= (0.12 if is_held_m else 0.28) and sh_b >= 0.10 and rate_shock_z < 0.10 and blend_b > us3m_rate_dec + 0.015:
                             ov_sc = sc * 0.85
             elif m == "TIP":
-                if krw_ok and sh_loc >= (0.10 if is_held_m else 0.35) and (inflation_z > 0.25 or corr_eq_bond > 0.15 or is_crisis):
-                    sc = max(0.05, 0.18 + 0.85 * max(0.0, sh_loc)) * (1.0 + 0.65 * max(0.0, inflation_z)) * real_asset_corr_boost
+                if krw_ok and sh_loc >= (0.10 if is_held_m else 0.35) and (inflation_z > 0.25 or c_eb > 0.15 or is_crisis):
+                    sc = max(0.05, 0.18 + 0.85 * max(0.0, sh_loc)) * (1.0 + 0.65 * max(0.0, inflation_z)) * real_asset_corr_boost * div_mult_m
             elif m in ("COMMODITY_DBC", "COPPER"):
                 if m == "COPPER" and (growth_z < 0.0 or is_crisis):
                     continue
                 if krw_ok and sh_loc >= (0.10 if is_held_m else 0.38) and (is_held_m or r20_loc > 0.0):
-                    inf_b = (1.0 + 0.70 * max(0.0, inflation_z)) * real_asset_corr_boost
+                    inf_b = (1.0 + 0.70 * max(0.0, inflation_z)) * real_asset_corr_boost * div_mult_m
                     sc = max(0.04, 0.90 * max(0.0, sh_loc) + 0.40 * max(0.0, sh_b)) * inf_b * ((0.18 / max(0.08, ann_v_b)) ** 0.40) * cost_eff
                     if sh_loc >= (0.20 if is_held_m else 0.44) and sh_b >= 0.15 and (inflation_z > 0.25 or p_q2 > 0.45) and blend_b > us3m_rate_dec + 0.025:
                         ov_sc = sc * 0.80
@@ -716,12 +871,24 @@ class MultiAssetPortfolioEngine:
                 rem_b = max(0.0, new_rem)
                 pool = next_pool
 
-        # 3. Volatility-Budgeted Safe-Haven Deployment (Risk-Off / Bear / Crisis: keep >=45% risk-free base cash cushion!)
-        # In KRW base, dumping 100% into 16-20%-vol USD assets destroys risk parity when USD reverses (1998, 2009, 2012).
+        # 3. Volatility-Budgeted & Cash-Competing Safe-Haven Deployment
         free_room = max(0.0, 1.00 - eq_sum)
         if free_room > 0.02 and non_eq_scores:
-            # Target <= 8.5% defensive sleeve volatility -> ~52% max risk-off deployment + 48% KRW zero-vol cash anchor
-            safe_budget = min(free_room, 0.55 if is_crisis else 0.52 * free_room + 0.05)
+            if self.enable_cash_corr_solver:
+                tot_ne = sum(non_eq_scores.values())
+                ne_u = np.array([non_eq_scores.get(m, 0.0) / max(1e-12, tot_ne) for m in markets], dtype=np.float64)
+                ne_vol = math.sqrt(max(1e-6, float(ne_u @ cov @ ne_u) * 252.0))
+                ne_ret = float(sum((sv / max(1e-12, tot_ne)) * asset_blend_rets.get(mk, 0.0) for mk, sv in non_eq_scores.items()))
+                ne_ex_sr = (ne_ret - us3m_rate_dec) / max(0.04, ne_vol)
+                neg_corr_b = 0.12 * max(0.0, 0.05 - c_eb) / 0.30
+                sh_frac = float(np.clip(
+                    0.50 + 0.14 * float(np.clip(ne_ex_sr, -0.5, 1.0)) + neg_corr_b - 0.12 * max(0.0, ar_sys - 0.72),
+                    0.34,
+                    self.safe_cash_max_deploy,
+                ))
+                safe_budget = min(free_room, 0.55 if is_crisis else free_room * sh_frac)
+            else:
+                safe_budget = min(free_room, 0.55 if is_crisis else 0.52 * free_room + 0.05)
             _waterfill_add(non_eq_scores, safe_budget)
 
         base_gross = sum(w_tgt.values())
@@ -779,6 +946,69 @@ class MultiAssetPortfolioEngine:
                                 if w_tgt[mk] > w_base_m and free_room <= 0.02:
                                     w_tgt[mk] = w_base_m + (w_tgt[mk] - w_base_m) * excess_ratio
 
+        # 4b. Hierarchical 5-Sleeve Cross-Asset Correlation + Explicit CASH Asset Optimizer Blend
+        if not is_crisis and self.enable_cash_corr_solver and self.cash_corr_blend > 1e-4:
+            sleeve_defs = {
+                "EQUITY_BOOK": [m for m, v in w_eq.items() if v > 1e-5],
+                "RATES": [m for m in ("IEF", "TLT", "TIP", "SHY") if non_eq_scores.get(m, 0.0) > 0.0],
+                "GOLD": [m for m in ("GOLD", "SILVER") if non_eq_scores.get(m, 0.0) > 0.0],
+                "CMDTY": [m for m in ("COMMODITY_DBC", "COPPER", "SECTOR_ENERGY") if non_eq_scores.get(m, 0.0) > 0.0],
+                "CREDIT": [m for m in ("CREDIT_HY", "CREDIT_IG", "CREDIT_EM") if non_eq_scores.get(m, 0.0) > 0.0],
+            }
+            n_mkts = len(markets)
+            active_slvs: List[str] = []
+            u_vecs: List[np.ndarray] = []
+            slv_cap_map = {"EQUITY_BOOK": 0.92, "RATES": 0.36, "GOLD": 0.28, "CMDTY": 0.24, "CREDIT": 0.24}
+            slv_caps: List[float] = []
+            for sname, mk_list in sleeve_defs.items():
+                if not mk_list:
+                    continue
+                u = np.zeros(n_mkts, dtype=np.float64)
+                tot_u = sum(w_eq[m] for m in mk_list) if sname == "EQUITY_BOOK" else sum(non_eq_scores[m] for m in mk_list)
+                if tot_u <= 1e-8:
+                    continue
+                for mk in mk_list:
+                    u[markets.index(mk)] = (w_eq[mk] if sname == "EQUITY_BOOK" else non_eq_scores[mk]) / tot_u
+                u_vecs.append(u)
+                active_slvs.append(sname)
+                slv_caps.append(slv_cap_map.get(sname, 0.30))
+
+            if active_slvs:
+                exp_rets_arr = np.array(
+                    [float(np.clip(asset_blend_rets.get(m, 0.0), us3m_rate_dec - 0.10, us3m_rate_dec + 0.34)) for m in markets],
+                    dtype=np.float64,
+                )
+                asset_caps_arr = np.array(
+                    [
+                        min(float(liquidity_caps.get(m, 0.45)), 0.26)
+                        if m in ("GOLD", "IEF", "TLT", "COMMODITY_DBC", "DXY_USD", "CREDIT_HY", "CREDIT_IG", "CREDIT_EM")
+                        else float(liquidity_caps.get(m, 0.45))
+                        for m in markets
+                    ],
+                    dtype=np.float64,
+                )
+                w_slv_arr, _, _ = calculate_cash_inclusive_correlation_weights(
+                    expected_returns=exp_rets_arr,
+                    cov_annual=cov * 252.0,
+                    risk_free_rate=us3m_rate_dec,
+                    basis_matrix=np.column_stack(u_vecs),
+                    sleeve_names=active_slvs,
+                    sleeve_caps=np.array(slv_caps, dtype=np.float64),
+                    asset_caps=asset_caps_arr,
+                    borrow_spread_dec=self.borrow_spread_bps / 10_000.0,
+                    max_gross_leverage=eff_max_gross_lev,
+                    target_vol=float(self.target_multi_asset_vol),
+                    tan_weight=self.cash_corr_tan_weight,
+                    cash_gamma=self.cash_corr_gamma,
+                    hedge_bonus_k=0.35,
+                    eq_corr_boost=0.65,
+                    absorption_ratio=ar_sys,
+                )
+                if len(w_slv_arr) == len(markets):
+                    b_mix = self.cash_corr_blend
+                    for j_m, mk in enumerate(markets):
+                        w_tgt[mk] = (1.0 - b_mix) * w_tgt.get(mk, 0.0) + b_mix * float(w_slv_arr[j_m])
+
         # 5. Extended Managed-Futures CTA Trend Short Overlay (Rate-Shock Bonds + Deflation Commodities + Confirmed Bear Equities)
         cta_short_notional = 0.0
         gross_now = sum(abs(v) for v in w_tgt.values())
@@ -832,12 +1062,13 @@ class MultiAssetPortfolioEngine:
         # Calm diversified volatility-target water-fill: when single-asset caps prevent uniform scaling
         # despite ex-ante vol < target vol and high diversification in non-crisis low-stress markets,
         # water-fill remaining target risk budget proportionally into uncapped positive positions.
+        eff_target_vol = float(self.target_multi_asset_vol) * (self.div_vol_boost if (self.enable_cash_corr_solver and final_div >= 1.30) else 1.0)
         eff_vrp_scale = vrp_contango_mult if vrp_contango_mult >= 0.98 else 1.0
         if (
             not is_crisis
             and stress_z < 0.35
             and rolling_drawdown > -0.08
-            and 0.04 < final_vol < float(self.target_multi_asset_vol)
+            and 0.04 < final_vol < eff_target_vol
             and final_div >= 1.20
             and tot_gross > 0.30
             and eff_max_gross_lev > tot_gross + 1e-4
@@ -845,7 +1076,7 @@ class MultiAssetPortfolioEngine:
             w_tgt = self._apply_diversified_vol_waterfill(
                 weights=w_tgt,
                 ex_ante_vol=final_vol,
-                target_vol=float(self.target_multi_asset_vol),
+                target_vol=eff_target_vol,
                 vrp_contango_mult=eff_vrp_scale,
                 max_gross_leverage=eff_max_gross_lev,
                 liquidity_caps=liquidity_caps,
@@ -856,10 +1087,17 @@ class MultiAssetPortfolioEngine:
             final_wvol = float(np.dot(np.abs(w_final_vec), ann_vols))
             final_div = (final_wvol / max(1e-6, final_vol)) if final_vol > 1e-6 else 1.0
 
+        cash_weight = max(0.0, 1.0 - sum(v for v in w_tgt.values() if v > 0.0) - cta_short_notional)
         telemetry = {
             "ex_ante_vol_1x": round(final_vol, 4),
             "diversification_ratio": round(final_div, 3),
             "target_leverage": round(tot_gross, 4),
+            "cash_weight": round(cash_weight, 4),
+            "corr_eq_bond": round(c_eb, 4),
+            "corr_eq_cmdty": round(float(ca_corr.get("corr_eq_cmdty", 0.25)), 4),
+            "corr_eq_gold": round(float(ca_corr.get("corr_eq_gold", 0.05)), 4),
+            "mean_cross_corr": round(mean_cc, 4),
+            "absorption_ratio": round(ar_sys, 4),
             "cta_short_notional": round(cta_short_notional, 4),
             "vrp_contango_mult": round(vrp_contango_mult, 4),
             "dd_mult": round(1.0 - min(1.0, rolling_drawdown / 0.08), 3),
@@ -986,28 +1224,34 @@ class MultiAssetPortfolioEngine:
         if safe_budget <= 0.02:
             return [], float(fx_hedge_ratio), 0.0
 
-        _live_etf_catalog = {
-            "GLD": ("GOLD", "SPDR Gold Shares", "USD"),
-            "IEF": ("RATES_LONG", MULTI_ASSET_ETFS.get("IEF", "iShares 7-10Y Treasury"), "USD"),
-            "TLT": ("RATES_LONG", MULTI_ASSET_ETFS.get("TLT", "iShares 20+Y Treasury"), "USD"),
-            "SHY": ("RATES_SHORT", MULTI_ASSET_ETFS.get("SHY", "iShares 1-3Y Treasury"), "USD"),
-            "TIP": ("RATES_TIPS", MULTI_ASSET_ETFS.get("TIP", "iShares TIPS Bond ETF"), "USD"),
-            "DBC": ("COMMODITY", MULTI_ASSET_ETFS.get("DBC", "Invesco DB Commodity ETF"), "USD"),
-            "UUP": ("FX_USD", MULTI_ASSET_ETFS.get("UUP", "Invesco DB USD Index"), "USD"),
-            "273130.KS": ("RATES_LONG", MULTI_ASSET_ETFS.get("273130.KS", "KODEX KTB 10Y ETF"), "KRW"),
-            "305720.KS": ("RATES_SHORT", MULTI_ASSET_ETFS.get("305720.KS", "KODEX KTB 3Y ETF"), "KRW"),
-            "TBF": ("INVERSE_RATES_HEDGE", MULTI_ASSET_ETFS.get("TBF", "ProShares Short 20+ Year Treasury"), "USD"),
-            "XLK": ("SECTOR_GROWTH", MULTI_ASSET_ETFS.get("XLK", "Technology Select Sector SPDR"), "USD"),
-            "SMH": ("SECTOR_GROWTH", MULTI_ASSET_ETFS.get("SMH", "VanEck Semiconductor ETF"), "USD"),
-            "XLE": ("SECTOR_INFLATION", MULTI_ASSET_ETFS.get("XLE", "Energy Select Sector SPDR"), "USD"),
-            "XLV": ("SECTOR_DEFENSIVE", MULTI_ASSET_ETFS.get("XLV", "Health Care Select Sector SPDR"), "USD"),
-            "HYG": ("CREDIT_RISK", MULTI_ASSET_ETFS.get("HYG", "iShares High Yield Corporate Bond ETF"), "USD"),
-            "EMB": ("CREDIT_RISK", MULTI_ASSET_ETFS.get("EMB", "iShares J.P. Morgan USD EM Bond ETF"), "USD"),
-            "XLP": ("SECTOR_DEFENSIVE", MULTI_ASSET_ETFS.get("XLP", "Consumer Staples Select Sector SPDR"), "USD"),
-            "XLU": ("SECTOR_DEFENSIVE", MULTI_ASSET_ETFS.get("XLU", "Utilities Select Sector SPDR"), "USD"),
-            "XLF": ("SECTOR_CYCLICAL", MULTI_ASSET_ETFS.get("XLF", "Financial Select Sector SPDR"), "USD"),
-            "ITA": ("SECTOR_CYCLICAL", MULTI_ASSET_ETFS.get("ITA", "iShares Aerospace & Defense ETF"), "USD"),
+        _live_etf_catalog = get_live_etf_catalog()
+        _ticker_to_key = {
+            (get_spec(k).execution_ticker if get_spec(k) is not None else ""): k
+            for k in ASSET_CLASS_MAP
+            if get_spec(k) is not None and get_spec(k).execution_ticker
         }
+        # Check causal live cross-asset correlation & Cash excess-Sharpe competitiveness
+        live_corr_eq_bond = float(quadrant_state.get("corr_eq_bond_60d", -0.25))
+        live_ar = 0.50
+        live_ret_cols: Dict[str, np.ndarray] = {}
+        if isinstance(etf_prices, dict):
+            for sym_c, df_c in etf_prices.items():
+                if df_c is None or getattr(df_c, "empty", True):
+                    continue
+                c_name = "Close" if "Close" in df_c.columns else ("close" if "close" in df_c.columns else None)
+                if not c_name:
+                    continue
+                px_c = np.asarray(df_c[c_name].dropna(), dtype=np.float64)
+                px_c = px_c[np.isfinite(px_c) & (px_c > 0)]
+                if len(px_c) >= 62:
+                    r_c = np.diff(px_c[-61:]) / np.maximum(1e-12, px_c[-61:-1])
+                    if float(np.std(r_c)) > 1e-8:
+                        live_ret_cols[sym_c] = r_c
+        if len(live_ret_cols) >= 2:
+            ret_mat = np.column_stack(list(live_ret_cols.values()))
+            live_cc = compute_cross_asset_correlation_metrics_from_returns(ret_mat, lookback=60)
+            live_ar = float(live_cc.get("absorption_ratio", 0.50))
+
         # Check causal TLT downtrend before allowing TBF inverse CTA hedge
         tlt_downtrend = False
         if isinstance(etf_prices, dict) and "TLT" in etf_prices and etf_prices["TLT"] is not None:
@@ -1020,9 +1264,9 @@ class MultiAssetPortfolioEngine:
                     _, _, tsh, tr20, _ = self._asset_momentum_metrics(tpx, skip_days=5, lookback_days=252)
                     tlt_downtrend = (tsh < -0.22 and tr20 < -0.012)
 
-        scored: List[Tuple[str, float, float, float, float, str, bool]] = []
+        scored: List[Tuple[str, float, float, float, float, str, bool, float, Optional[str]]] = []
 
-        for sym, (ac_raw, sym_name, sym_ccy) in _live_etf_catalog.items():
+        for sym, (ac_raw, sym_name, sym_ccy, sym_gics, spec_is_sh) in _live_etf_catalog.items():
             df = etf_prices.get(sym) if isinstance(etf_prices, dict) else None
             if df is None or getattr(df, "empty", True):
                 continue
@@ -1036,6 +1280,7 @@ class MultiAssetPortfolioEngine:
 
             blend_ret, ann_v, sharpe, r20, r60 = self._asset_momentum_metrics(px, skip_days=5, lookback_days=252)
             ac = str(ac_raw).upper()
+            mkt_key = _ticker_to_key.get(sym, sym)
 
             if ac == "INVERSE_RATES_HEDGE":
                 cta_on = (
@@ -1051,17 +1296,40 @@ class MultiAssetPortfolioEngine:
                     continue
                 boost = 1.15 + 0.55 * min(1.5, max(0.0, rate_shock_z - 0.45))
                 is_sh_flag = True
-            elif ac.startswith("SECTOR") or ac == "CREDIT_RISK":
+                raw_score = max(0.04, 0.20 + 0.90 * max(0.0, sharpe)) * boost
+            elif ac.startswith("SECTOR"):
+                raw_score = self.score_sector_candidate(
+                    market_key=mkt_key,
+                    asset_class=ac,
+                    quadrant_state=quadrant_state,
+                    sharpe_local=sharpe,
+                    sharpe_base=sharpe,
+                    blend_return=blend_ret,
+                    ann_vol=ann_v,
+                    r20_local=r20,
+                    us3m_rate_dec=us3m_dec,
+                    cost_eff=1.0,
+                    is_crisis=is_crisis,
+                    stress_z=stress_z,
+                    bull_overlay_mode=bull_overlay_mode,
+                    extended_sector_overlay=True,
+                )
+                if raw_score <= 0.0:
+                    continue
+                is_sh_flag = False
+            elif ac in ("CREDIT_RISK", "RATES_CREDIT"):
                 if is_crisis or stress_z >= 0.50:
                     continue
-                if ac == "CREDIT_RISK" and rate_shock_z >= 0.40:
+                max_rs = 0.15 if ac == "RATES_CREDIT" else 0.40
+                if rate_shock_z >= max_rs:
                     continue
-                if not bull_overlay_mode and dom_q != "Q2_REFLATION":
+                if not bull_overlay_mode and dom_q != "Q2_REFLATION" and not (ac == "RATES_CREDIT" and dom_q == "Q4_DEFLATION_BUST"):
                     continue
-                if sharpe < 0.25 or blend_ret <= us3m_dec + 0.025:
+                if sharpe < 0.25 or blend_ret <= us3m_dec + (0.012 if ac == "RATES_CREDIT" else 0.025):
                     continue
-                boost = 1.20 if (ac == "SECTOR_INFLATION" and (inflation_z > 0.25 or dom_q in ("Q2_REFLATION", "Q3_STAGFLATION"))) else 1.05
-                is_sh_flag = False
+                boost = 1.05
+                is_sh_flag = bool(spec_is_sh)
+                raw_score = max(0.04, 0.20 + 0.90 * max(0.0, sharpe)) * boost
             else:
                 # Safe-haven defensive / sovereign core
                 if ac in ("RATES_LONG",) and rate_shock_z > 0.30 and r20 < 0.0:
@@ -1080,21 +1348,43 @@ class MultiAssetPortfolioEngine:
                     boost += 0.65 * max(0.0, inflation_z)
                 elif ac in ("FX_USD", "RATES_SHORT"):
                     boost += 0.45 * max(0.0, rate_shock_z) + 0.35 * stress_z
-                is_sh_flag = True
+                is_sh_flag = bool(spec_is_sh)
+                raw_score = max(0.04, 0.20 + 0.90 * max(0.0, sharpe)) * boost
 
-            score = max(0.04, 0.20 + 0.90 * max(0.0, sharpe)) * boost
+            peer_corr = 0.0
+            if sym in live_ret_cols and len(live_ret_cols) >= 2:
+                r_s = live_ret_cols[sym]
+                corrs = [
+                    float(np.corrcoef(r_s, r_p)[0, 1])
+                    for p_sym, r_p in live_ret_cols.items()
+                    if p_sym != sym
+                ]
+                corrs = [c for c in corrs if math.isfinite(c)]
+                if corrs:
+                    peer_corr = float(np.clip(np.mean(corrs), -0.95, 0.95))
+            div_mult = float(np.clip(1.08 - 0.35 * peer_corr, 0.75, 1.35))
+            score = raw_score * div_mult
             last_close = float(px[-1])
             vol_20d = float(np.std(np.diff(px[-min(len(px), 21):]) / np.maximum(1e-12, px[-min(len(px), 21):-1]), ddof=1)) if len(px) >= 10 else float(ann_v / math.sqrt(252.0))
             exp_ret_20d = float(np.clip(max(0.005, 0.25 * blend_ret + 0.50 * r60), 0.004, 0.18))
-            scored.append((sym, score, last_close, exp_ret_20d, max(0.002, vol_20d), ac, is_sh_flag))
+            ex_sr_live = (blend_ret - us3m_dec) / max(0.04, ann_v)
+            scored.append((sym, score, last_close, exp_ret_20d, max(0.002, vol_20d), ac, is_sh_flag, ex_sr_live, sym_gics))
 
         if not scored:
             return [], float(fx_hedge_ratio), 0.0
 
+        # Explicit Cash competition in live safe_budget (beyond bull_overlay_mode)
+        if not bull_overlay_mode and not is_crisis and free_room > 0.02:
+            tot_sc_tmp = sum(x[1] for x in scored)
+            avg_ex_sr = sum((x[1] / max(1e-12, tot_sc_tmp)) * x[7] for x in scored)
+            neg_corr_b = 0.12 * max(0.0, 0.05 - live_corr_eq_bond) / 0.30
+            sh_frac = float(np.clip(0.50 + 0.14 * float(np.clip(avg_ex_sr, -0.5, 1.0)) + neg_corr_b - 0.12 * max(0.0, live_ar - 0.72), 0.34, self.safe_cash_max_deploy))
+            safe_budget = min(max(free_room, 0.0), free_room * sh_frac)
+
         tot_sc = sum(x[1] for x in scored)
         allocs: List[Dict[str, Any]] = []
-        for sym, score, last_close, exp_ret_20d, vol_20d, ac, is_sh_flag in scored:
-            _, sym_name, sym_ccy = _live_etf_catalog[sym]
+        for sym, score, last_close, exp_ret_20d, vol_20d, ac, is_sh_flag, _, sym_gics in scored:
+            _, sym_name, sym_ccy, _, _ = _live_etf_catalog[sym]
             w = float(np.clip(safe_budget * (score / tot_sc), 0.01, 0.22))
             ccy = str(sym_ccy).upper()
             adv_def = 5_000_000_000.0 if ccy == "KRW" else 50_000_000.0
@@ -1103,6 +1393,7 @@ class MultiAssetPortfolioEngine:
                 "name": str(sym_name),
                 "market": "KOSPI" if sym.endswith(".KS") else "SP500",
                 "asset_class": ac,
+                "sector": str(sym_gics or ""),
                 "currency": ccy,
                 "is_safe_haven": bool(is_sh_flag),
                 "action": "BUY",

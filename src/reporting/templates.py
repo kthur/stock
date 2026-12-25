@@ -456,7 +456,7 @@ def render_index_body(
       <div class="weights-title">📊 37대 전략 · 30년 무배수 시뮬레이션 스위트 비교 (Raw Unscaled 1996~2026)</div>
       <div style="font-size: 12px; color: var(--muted); padding: 12px 14px 0; line-height: 1.5;">
         📌 <strong>검증 방식</strong>: KRX 45일 / SEC 40일 Dynamic Filing Lag, Next-Bar Open/Close 체결, 사후 스케일링 없음(<code>return_multiplier = 1.0</code>)<br>
-        📌 <strong>멀티에셋 확장</strong>: 4-Quadrant 거시 레짐(Q1~Q4) + 안전자산 ETF/CME 선물-Repo 라우팅 + 동적 USD/KRW FX 헤지 반영
+        📌 <strong>멀티에셋 확장</strong>: 4-Quadrant 거시 레짐(Q1~Q4) + 현금(CASH) 자산 포함 교차상관 배분 + 안전자산 ETF/CME 선물-Repo 라우팅 + 동적 USD/KRW FX 헤지 반영
       </div>
       <div class="table-wrap" style="padding: 12px 14px;">
         <table>

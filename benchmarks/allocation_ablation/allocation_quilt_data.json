@@ -1,0 +1,5843 @@
+{
+  "metadata": {
+    "generated_at": "2026-12-26 02:26:38 KST",
+    "start_date": "1996-01-01",
+    "end_date": "2026-08-31",
+    "currency": "USD",
+    "return_multiplier": 1.0,
+    "return_provenance": "raw_simulation_no_post_hoc_scaling",
+    "synthetic_rows": 0,
+    "inception_dates": {
+      "SP500": "1993-01-22",
+      "NASDAQ": "1999-03-10",
+      "RUSSELL2000": "2000-05-22",
+      "TBILL_US": "2007-05-30",
+      "SHY": "2002-07-26",
+      "IEF": "2002-07-26",
+      "TLT": "2002-07-26",
+      "TIP": "2003-12-05",
+      "GOLD": "2004-11-18",
+      "SILVER": "2006-04-28",
+      "GOLD_MINERS": "2006-05-22",
+      "COMMODITY_DBC": "2006-02-06",
+      "AGRI_DBA": "2007-01-05",
+      "DXY_USD": "2007-03-01",
+      "FX_JPY": "2007-02-13",
+      "FX_EUR": "2005-12-12",
+      "FX_AUD": "2006-06-26",
+      "SECTOR_TECH": "1998-12-22",
+      "SECTOR_SEMIS": "2000-06-05",
+      "SECTOR_ENERGY": "1998-12-22",
+      "SECTOR_HEALTH": "1998-12-22",
+      "REIT_US": "2004-09-29",
+      "SECTOR_STAPLES": "1998-12-22",
+      "SECTOR_UTILITIES": "1998-12-22",
+      "SECTOR_FINANCIALS": "1998-12-22",
+      "SECTOR_DEFENSE": "2006-05-05",
+      "CREDIT_HY": "2007-04-11",
+      "CREDIT_IG": "2002-07-26",
+      "CREDIT_EM": "2007-12-19",
+      "EFA_DM": "2001-08-14",
+      "EEM_EM": "2003-04-07",
+      "AGG_BOND": "2003-09-22",
+      "SECTOR_CONS_DISC": "1998-12-22",
+      "SECTOR_INDUSTRIALS": "1998-12-22",
+      "SECTOR_MATERIALS": "1998-12-22",
+      "SECTOR_COMM": "2018-06-18",
+      "SECTOR_REAL_ESTATE": "2015-10-07"
+    },
+    "novel_aa_weights": {
+      "SP500": 0.15,
+      "EFA_DM": 0.15,
+      "RUSSELL2000": 0.1,
+      "EEM_EM": 0.1,
+      "REIT_US": 0.1,
+      "AGG_BOND": 0.4
+    }
+  },
+  "asset_class_quilt": {
+    "years": [
+      1996,
+      1997,
+      1998,
+      1999,
+      2000,
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006,
+      2007,
+      2008,
+      2009,
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "is_partial_year": {
+      "1996": false,
+      "1997": false,
+      "1998": false,
+      "1999": false,
+      "2000": false,
+      "2001": false,
+      "2002": false,
+      "2003": false,
+      "2004": false,
+      "2005": false,
+      "2006": false,
+      "2007": false,
+      "2008": false,
+      "2009": false,
+      "2010": false,
+      "2011": false,
+      "2012": false,
+      "2013": false,
+      "2014": false,
+      "2015": false,
+      "2016": false,
+      "2017": false,
+      "2018": false,
+      "2019": false,
+      "2020": false,
+      "2021": false,
+      "2022": false,
+      "2023": false,
+      "2024": false,
+      "2025": false,
+      "2026": true
+    },
+    "columns_by_year": {
+      "1996": [
+        {
+          "rank": 1,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 30.15,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 21.2,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": 14.67,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 14.46,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 10.11,
+          "is_benchmark": true
+        },
+        {
+          "rank": 6,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 9.64,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 5.02,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 3.72,
+          "is_benchmark": false
+        }
+      ],
+      "1997": [
+        {
+          "rank": 1,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 33.48,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 20.52,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 18.6,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 13.0,
+          "is_benchmark": true
+        },
+        {
+          "rank": 5,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 11.97,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 9.48,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 5.07,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": -16.71,
+          "is_benchmark": false
+        }
+      ],
+      "1998": [
+        {
+          "rank": 1,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 28.69,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 8.64,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 5.71,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 4.81,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 4.66,
+          "is_benchmark": true
+        },
+        {
+          "rank": 6,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": -3.45,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": -16.34,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": -18.21,
+          "is_benchmark": false
+        }
+      ],
+      "1999": [
+        {
+          "rank": 1,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": 61.57,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 20.39,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 19.62,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 12.35,
+          "is_benchmark": true
+        },
+        {
+          "rank": 5,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 4.66,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 2.63,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": -0.72,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": -3.92,
+          "is_benchmark": false
+        }
+      ],
+      "2000": [
+        {
+          "rank": 1,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 26.34,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 11.44,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 5.98,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 0.43,
+          "is_benchmark": true
+        },
+        {
+          "rank": 5,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": -0.82,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": -4.2,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": -9.74,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": -14.28,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": -27.61,
+          "is_benchmark": false
+        }
+      ],
+      "2001": [
+        {
+          "rank": 1,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 12.33,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 8.39,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 3.4,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 2.98,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 1.03,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": -0.59,
+          "is_benchmark": true
+        },
+        {
+          "rank": 7,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": -2.97,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": -11.76,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": -21.45,
+          "is_benchmark": false
+        }
+      ],
+      "2002": [
+        {
+          "rank": 1,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 8.43,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 3.74,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 1.61,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 1.4,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": -4.7,
+          "is_benchmark": true
+        },
+        {
+          "rank": 6,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": -7.42,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": -15.42,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": -21.58,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": -21.58,
+          "is_benchmark": false
+        }
+      ],
+      "2003": [
+        {
+          "rank": 1,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": 64.02,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 45.37,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": 40.3,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 35.65,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 28.18,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 26.33,
+          "is_benchmark": true
+        },
+        {
+          "rank": 7,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 15.73,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 3.88,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 1.0,
+          "is_benchmark": false
+        }
+      ],
+      "2004": [
+        {
+          "rank": 1,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 30.8,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": 24.64,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": 18.96,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 17.0,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 13.21,
+          "is_benchmark": true
+        },
+        {
+          "rank": 6,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 10.7,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 8.56,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 3.78,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 1.37,
+          "is_benchmark": false
+        }
+      ],
+      "2005": [
+        {
+          "rank": 1,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": 32.63,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": 13.32,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 11.94,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 8.42,
+          "is_benchmark": true
+        },
+        {
+          "rank": 5,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 4.83,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 3.32,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 3.12,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 2.79,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 2.26,
+          "is_benchmark": false
+        }
+      ],
+      "2006": [
+        {
+          "rank": 1,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 35.28,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": 31.21,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": 25.81,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 17.0,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 16.16,
+          "is_benchmark": true
+        },
+        {
+          "rank": 6,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 15.85,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 8.28,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 4.77,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 3.9,
+          "is_benchmark": false
+        }
+      ],
+      "2007": [
+        {
+          "rank": 1,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": 33.33,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": 9.95,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 6.59,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 6.31,
+          "is_benchmark": true
+        },
+        {
+          "rank": 5,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 5.15,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 4.55,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 3.94,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": -2.75,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": -16.52,
+          "is_benchmark": false
+        }
+      ],
+      "2008": [
+        {
+          "rank": 1,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 7.9,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 1.59,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": -17.55,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": -20.58,
+          "is_benchmark": true
+        },
+        {
+          "rank": 5,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": -34.8,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": -36.79,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": -36.98,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": -41.03,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": -48.88,
+          "is_benchmark": false
+        }
+      ],
+      "2009": [
+        {
+          "rank": 1,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": 68.95,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 30.14,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 28.52,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": 26.99,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 26.35,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 25.22,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 21.62,
+          "is_benchmark": true
+        },
+        {
+          "rank": 8,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 2.97,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 0.27,
+          "is_benchmark": false
+        }
+      ],
+      "2010": [
+        {
+          "rank": 1,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 28.39,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 25.31,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": 16.52,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 15.06,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 13.05,
+          "is_benchmark": true
+        },
+        {
+          "rank": 6,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 11.91,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": 8.17,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 6.36,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": -0.04,
+          "is_benchmark": false
+        }
+      ],
+      "2011": [
+        {
+          "rank": 1,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 8.64,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 7.7,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 6.75,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 1.89,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": -0.03,
+          "is_benchmark": true
+        },
+        {
+          "rank": 6,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": -0.04,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": -5.45,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": -12.23,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": -18.79,
+          "is_benchmark": false
+        }
+      ],
+      "2012": [
+        {
+          "rank": 1,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": 19.05,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": 18.76,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 17.63,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 15.99,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 14.63,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 11.85,
+          "is_benchmark": true
+        },
+        {
+          "rank": 7,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 11.06,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 3.75,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": -0.04,
+          "is_benchmark": false
+        }
+      ],
+      "2013": [
+        {
+          "rank": 1,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 37.0,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 32.31,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": 21.44,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 10.84,
+          "is_benchmark": true
+        },
+        {
+          "rank": 5,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 5.75,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 2.3,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": -0.09,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": -1.98,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": -3.65,
+          "is_benchmark": false
+        }
+      ],
+      "2014": [
+        {
+          "rank": 1,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 30.4,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 13.46,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 6.49,
+          "is_benchmark": true
+        },
+        {
+          "rank": 4,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 6.0,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 3.53,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 1.89,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": -0.07,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": -3.9,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": -6.19,
+          "is_benchmark": false
+        }
+      ],
+      "2015": [
+        {
+          "rank": 1,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 2.43,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 1.23,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 0.48,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": -0.13,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": -0.99,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": -1.72,
+          "is_benchmark": true
+        },
+        {
+          "rank": 7,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": -5.02,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": -5.71,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": -16.17,
+          "is_benchmark": false
+        }
+      ],
+      "2016": [
+        {
+          "rank": 1,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 19.48,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 13.41,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 12.0,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": 10.87,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 8.57,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 6.86,
+          "is_benchmark": true
+        },
+        {
+          "rank": 7,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 2.41,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": 1.37,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 0.11,
+          "is_benchmark": false
+        }
+      ],
+      "2017": [
+        {
+          "rank": 1,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": 37.26,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": 25.08,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 21.71,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 13.97,
+          "is_benchmark": true
+        },
+        {
+          "rank": 5,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 13.14,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 6.07,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 4.9,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 3.55,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 0.69,
+          "is_benchmark": false
+        }
+      ],
+      "2018": [
+        {
+          "rank": 1,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 1.74,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 0.34,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": -2.02,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": -4.57,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": -5.97,
+          "is_benchmark": true
+        },
+        {
+          "rank": 6,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": -6.03,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": -12.18,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": -13.82,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": -15.31,
+          "is_benchmark": false
+        }
+      ],
+      "2019": [
+        {
+          "rank": 1,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 31.22,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 28.91,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 23.72,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": 22.04,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 18.46,
+          "is_benchmark": true
+        },
+        {
+          "rank": 6,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": 18.22,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 14.09,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 8.46,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 2.03,
+          "is_benchmark": false
+        }
+      ],
+      "2020": [
+        {
+          "rank": 1,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 18.36,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 18.33,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": 17.02,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 9.96,
+          "is_benchmark": true
+        },
+        {
+          "rank": 5,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": 7.6,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 7.48,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 4.47,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 0.4,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": -4.61,
+          "is_benchmark": false
+        }
+      ],
+      "2021": [
+        {
+          "rank": 1,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 40.54,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 28.73,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 13.69,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": 11.45,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 10.38,
+          "is_benchmark": true
+        },
+        {
+          "rank": 6,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 3.76,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": -0.1,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": -1.77,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": -3.63,
+          "is_benchmark": false
+        }
+      ],
+      "2022": [
+        {
+          "rank": 1,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 1.4,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": -10.98,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": -13.02,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": -14.39,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": -16.93,
+          "is_benchmark": true
+        },
+        {
+          "rank": 6,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": -18.18,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": -20.56,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": -21.56,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": -26.25,
+          "is_benchmark": false
+        }
+      ],
+      "2023": [
+        {
+          "rank": 1,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 26.18,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": 18.36,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 15.09,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 12.53,
+          "is_benchmark": true
+        },
+        {
+          "rank": 5,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 11.85,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 11.54,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": 8.95,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 5.66,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 4.94,
+          "is_benchmark": false
+        }
+      ],
+      "2024": [
+        {
+          "rank": 1,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 24.89,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 10.02,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 7.97,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 6.91,
+          "is_benchmark": true
+        },
+        {
+          "rank": 5,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": 6.49,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 5.19,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 4.81,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": 3.49,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 1.31,
+          "is_benchmark": false
+        }
+      ],
+      "2025": [
+        {
+          "rank": 1,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": 33.98,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": 31.55,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 17.72,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 15.12,
+          "is_benchmark": true
+        },
+        {
+          "rank": 5,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 11.29,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 8.59,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": 7.19,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 4.15,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 3.25,
+          "is_benchmark": false
+        }
+      ],
+      "2026": [
+        {
+          "rank": 1,
+          "key": "EEM_EM",
+          "label": "Emerging Markets",
+          "return_pct": 23.14,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "RUSSELL2000",
+          "label": "Small Cap",
+          "return_pct": 19.76,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "EFA_DM",
+          "label": "Int'l Developed",
+          "return_pct": 13.66,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SP500",
+          "label": "Large Cap (SPY TR)",
+          "return_pct": 13.08,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "REIT_US",
+          "label": "REITs",
+          "return_pct": 11.12,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "AA_PORTFOLIO",
+          "label": "AA Portfolio (TR)",
+          "return_pct": 9.34,
+          "is_benchmark": true
+        },
+        {
+          "rank": 7,
+          "key": "CREDIT_HY",
+          "label": "High Yield",
+          "return_pct": 2.45,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "TBILL_US",
+          "label": "Cash (T-Bill)",
+          "return_pct": 2.37,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "AGG_BOND",
+          "label": "High-Grade Bonds",
+          "return_pct": -0.18,
+          "is_benchmark": false
+        }
+      ]
+    },
+    "summary_by_asset": {
+      "SP500": {
+        "label": "Large Cap (SPY TR)",
+        "n_years": 30,
+        "ann_return_pct": 10.21,
+        "best_pct": 33.48,
+        "worst_pct": -36.79,
+        "median_pct": 15.92,
+        "std_pct": 17.66,
+        "positive_pct": 80.0,
+        "is_benchmark": false
+      },
+      "RUSSELL2000": {
+        "label": "Small Cap",
+        "n_years": 30,
+        "ann_return_pct": 7.1,
+        "best_pct": 45.37,
+        "worst_pct": -34.8,
+        "median_pct": 13.41,
+        "std_pct": 17.44,
+        "positive_pct": 70.0,
+        "is_benchmark": false
+      },
+      "EFA_DM": {
+        "label": "Int'l Developed",
+        "n_years": 26,
+        "ann_return_pct": 4.49,
+        "best_pct": 40.3,
+        "worst_pct": -41.03,
+        "median_pct": 9.06,
+        "std_pct": 19.3,
+        "positive_pct": 65.4,
+        "is_benchmark": false
+      },
+      "EEM_EM": {
+        "label": "Emerging Markets",
+        "n_years": 30,
+        "ann_return_pct": 6.29,
+        "best_pct": 68.95,
+        "worst_pct": -48.88,
+        "median_pct": 9.91,
+        "std_pct": 28.09,
+        "positive_pct": 56.7,
+        "is_benchmark": false
+      },
+      "REIT_US": {
+        "label": "REITs",
+        "n_years": 30,
+        "ann_return_pct": 8.77,
+        "best_pct": 40.54,
+        "worst_pct": -36.98,
+        "median_pct": 10.25,
+        "std_pct": 19.32,
+        "positive_pct": 76.7,
+        "is_benchmark": false
+      },
+      "AGG_BOND": {
+        "label": "High-Grade Bonds",
+        "n_years": 30,
+        "ann_return_pct": 4.04,
+        "best_pct": 11.44,
+        "worst_pct": -13.02,
+        "median_pct": 3.89,
+        "std_pct": 4.76,
+        "positive_pct": 86.7,
+        "is_benchmark": false
+      },
+      "CREDIT_HY": {
+        "label": "High Yield",
+        "n_years": 30,
+        "ann_return_pct": 5.44,
+        "best_pct": 28.52,
+        "worst_pct": -17.55,
+        "median_pct": 5.91,
+        "std_pct": 8.39,
+        "positive_pct": 83.3,
+        "is_benchmark": false
+      },
+      "TBILL_US": {
+        "label": "Cash (T-Bill)",
+        "n_years": 30,
+        "ann_return_pct": 2.22,
+        "best_pct": 5.98,
+        "worst_pct": -0.13,
+        "median_pct": 1.6,
+        "std_pct": 2.13,
+        "positive_pct": 76.7,
+        "is_benchmark": false
+      },
+      "AA_PORTFOLIO": {
+        "label": "AA Portfolio (TR)",
+        "n_years": 30,
+        "ann_return_pct": 6.78,
+        "best_pct": 26.33,
+        "worst_pct": -20.58,
+        "median_pct": 10.04,
+        "std_pct": 10.22,
+        "positive_pct": 76.7,
+        "is_benchmark": true
+      }
+    },
+    "persistence": {
+      "n_transitions": 29,
+      "avg_rank_autocorr": 0.086,
+      "winner_next_avg_rank": 4.24,
+      "loser_next_avg_rank": 4.9,
+      "interpretation": "ROTATIONAL_CHURN"
+    },
+    "dispersion_by_year": {
+      "1996": {
+        "best_pct": 30.15,
+        "worst_pct": 3.72,
+        "spread_pct": 26.43,
+        "median_pct": 14.46,
+        "std_pct": 9.3,
+        "n_assets": 7
+      },
+      "1997": {
+        "best_pct": 33.48,
+        "worst_pct": -16.71,
+        "spread_pct": 50.19,
+        "median_pct": 11.97,
+        "std_pct": 15.58,
+        "n_assets": 7
+      },
+      "1998": {
+        "best_pct": 28.69,
+        "worst_pct": -18.21,
+        "spread_pct": 46.9,
+        "median_pct": 4.81,
+        "std_pct": 16.07,
+        "n_assets": 7
+      },
+      "1999": {
+        "best_pct": 61.57,
+        "worst_pct": -3.92,
+        "spread_pct": 65.49,
+        "median_pct": 4.66,
+        "std_pct": 22.67,
+        "n_assets": 7
+      },
+      "2000": {
+        "best_pct": 26.34,
+        "worst_pct": -27.61,
+        "spread_pct": 53.95,
+        "median_pct": -2.51,
+        "std_pct": 16.56,
+        "n_assets": 8
+      },
+      "2001": {
+        "best_pct": 12.33,
+        "worst_pct": -21.45,
+        "spread_pct": 33.78,
+        "median_pct": 2.0,
+        "std_pct": 10.97,
+        "n_assets": 8
+      },
+      "2002": {
+        "best_pct": 8.43,
+        "worst_pct": -21.58,
+        "spread_pct": 30.01,
+        "median_pct": -3.01,
+        "std_pct": 11.9,
+        "n_assets": 8
+      },
+      "2003": {
+        "best_pct": 64.02,
+        "worst_pct": 1.0,
+        "spread_pct": 63.02,
+        "median_pct": 31.91,
+        "std_pct": 21.57,
+        "n_assets": 8
+      },
+      "2004": {
+        "best_pct": 30.8,
+        "worst_pct": 1.37,
+        "spread_pct": 29.43,
+        "median_pct": 13.85,
+        "std_pct": 10.22,
+        "n_assets": 8
+      },
+      "2005": {
+        "best_pct": 32.63,
+        "worst_pct": 2.26,
+        "spread_pct": 30.37,
+        "median_pct": 4.08,
+        "std_pct": 10.37,
+        "n_assets": 8
+      },
+      "2006": {
+        "best_pct": 35.28,
+        "worst_pct": 3.9,
+        "spread_pct": 31.38,
+        "median_pct": 16.43,
+        "std_pct": 12.0,
+        "n_assets": 8
+      },
+      "2007": {
+        "best_pct": 33.33,
+        "worst_pct": -16.52,
+        "spread_pct": 49.85,
+        "median_pct": 4.85,
+        "std_pct": 13.9,
+        "n_assets": 8
+      },
+      "2008": {
+        "best_pct": 7.9,
+        "worst_pct": -48.88,
+        "spread_pct": 56.78,
+        "median_pct": -35.8,
+        "std_pct": 20.86,
+        "n_assets": 8
+      },
+      "2009": {
+        "best_pct": 68.95,
+        "worst_pct": 0.27,
+        "spread_pct": 68.68,
+        "median_pct": 26.67,
+        "std_pct": 20.92,
+        "n_assets": 8
+      },
+      "2010": {
+        "best_pct": 28.39,
+        "worst_pct": -0.04,
+        "spread_pct": 28.43,
+        "median_pct": 13.48,
+        "std_pct": 9.53,
+        "n_assets": 8
+      },
+      "2011": {
+        "best_pct": 8.64,
+        "worst_pct": -18.79,
+        "spread_pct": 27.43,
+        "median_pct": 0.92,
+        "std_pct": 9.99,
+        "n_assets": 8
+      },
+      "2012": {
+        "best_pct": 19.05,
+        "worst_pct": -0.04,
+        "spread_pct": 19.09,
+        "median_pct": 15.31,
+        "std_pct": 7.18,
+        "n_assets": 8
+      },
+      "2013": {
+        "best_pct": 37.0,
+        "worst_pct": -3.65,
+        "spread_pct": 40.65,
+        "median_pct": 4.03,
+        "std_pct": 16.24,
+        "n_assets": 8
+      },
+      "2014": {
+        "best_pct": 30.4,
+        "worst_pct": -6.19,
+        "spread_pct": 36.59,
+        "median_pct": 2.71,
+        "std_pct": 11.69,
+        "n_assets": 8
+      },
+      "2015": {
+        "best_pct": 2.43,
+        "worst_pct": -16.17,
+        "spread_pct": 18.6,
+        "median_pct": -0.56,
+        "std_pct": 6.05,
+        "n_assets": 8
+      },
+      "2016": {
+        "best_pct": 19.48,
+        "worst_pct": 0.11,
+        "spread_pct": 19.37,
+        "median_pct": 9.72,
+        "std_pct": 6.77,
+        "n_assets": 8
+      },
+      "2017": {
+        "best_pct": 37.26,
+        "worst_pct": 0.69,
+        "spread_pct": 36.57,
+        "median_pct": 9.61,
+        "std_pct": 12.85,
+        "n_assets": 8
+      },
+      "2018": {
+        "best_pct": 1.74,
+        "worst_pct": -15.31,
+        "spread_pct": 17.05,
+        "median_pct": -5.3,
+        "std_pct": 6.57,
+        "n_assets": 8
+      },
+      "2019": {
+        "best_pct": 31.22,
+        "worst_pct": 2.03,
+        "spread_pct": 29.19,
+        "median_pct": 20.13,
+        "std_pct": 10.01,
+        "n_assets": 8
+      },
+      "2020": {
+        "best_pct": 18.36,
+        "worst_pct": -4.61,
+        "spread_pct": 22.97,
+        "median_pct": 7.54,
+        "std_pct": 8.63,
+        "n_assets": 8
+      },
+      "2021": {
+        "best_pct": 40.54,
+        "worst_pct": -3.63,
+        "spread_pct": 44.17,
+        "median_pct": 7.6,
+        "std_pct": 15.79,
+        "n_assets": 8
+      },
+      "2022": {
+        "best_pct": 1.4,
+        "worst_pct": -26.25,
+        "spread_pct": 27.65,
+        "median_pct": -16.29,
+        "std_pct": 8.44,
+        "n_assets": 8
+      },
+      "2023": {
+        "best_pct": 26.18,
+        "worst_pct": 4.94,
+        "spread_pct": 21.24,
+        "median_pct": 11.7,
+        "std_pct": 7.02,
+        "n_assets": 8
+      },
+      "2024": {
+        "best_pct": 24.89,
+        "worst_pct": 1.31,
+        "spread_pct": 23.58,
+        "median_pct": 5.84,
+        "std_pct": 7.32,
+        "n_assets": 8
+      },
+      "2025": {
+        "best_pct": 33.98,
+        "worst_pct": 3.25,
+        "spread_pct": 30.73,
+        "median_pct": 9.94,
+        "std_pct": 12.03,
+        "n_assets": 8
+      },
+      "2026": {
+        "best_pct": 23.14,
+        "worst_pct": -0.18,
+        "spread_pct": 23.32,
+        "median_pct": 12.1,
+        "std_pct": 8.51,
+        "n_assets": 8
+      }
+    }
+  },
+  "sector_11_quilt": {
+    "years": [
+      1996,
+      1997,
+      1998,
+      1999,
+      2000,
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006,
+      2007,
+      2008,
+      2009,
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "is_partial_year": {
+      "1996": false,
+      "1997": false,
+      "1998": false,
+      "1999": false,
+      "2000": false,
+      "2001": false,
+      "2002": false,
+      "2003": false,
+      "2004": false,
+      "2005": false,
+      "2006": false,
+      "2007": false,
+      "2008": false,
+      "2009": false,
+      "2010": false,
+      "2011": false,
+      "2012": false,
+      "2013": false,
+      "2014": false,
+      "2015": false,
+      "2016": false,
+      "2017": false,
+      "2018": false,
+      "2019": false,
+      "2020": false,
+      "2021": false,
+      "2022": false,
+      "2023": false,
+      "2024": false,
+      "2025": false,
+      "2026": true
+    },
+    "columns_by_year": {
+      "1996": [
+        {
+          "rank": 1,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 33.74,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 31.42,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 30.15,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 21.65,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 21.2,
+          "is_benchmark": true
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 15.16,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 13.36,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 13.15,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 12.31,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 10.62,
+          "is_benchmark": false
+        }
+      ],
+      "1997": [
+        {
+          "rank": 1,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 42.01,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 37.94,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 33.48,
+          "is_benchmark": true
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 30.31,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 30.3,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 28.53,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 18.6,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 14.82,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 10.21,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 1.7,
+          "is_benchmark": false
+        }
+      ],
+      "1998": [
+        {
+          "rank": 1,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 71.86,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 40.14,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 37.94,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 28.69,
+          "is_benchmark": true
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 25.6,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 16.59,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 12.29,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": -10.04,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": -16.34,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": -22.74,
+          "is_benchmark": false
+        }
+      ],
+      "1999": [
+        {
+          "rank": 1,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 65.14,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 22.92,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 21.86,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 20.39,
+          "is_benchmark": true
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 19.51,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 19.51,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 17.95,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 2.67,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": -3.92,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": -4.41,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": -14.26,
+          "is_benchmark": false
+        }
+      ],
+      "2000": [
+        {
+          "rank": 1,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 26.34,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 25.86,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 25.54,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 24.4,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 22.48,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 6.71,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": -9.74,
+          "is_benchmark": true
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": -11.77,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": -16.22,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": -16.87,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": -41.88,
+          "is_benchmark": false
+        }
+      ],
+      "2001": [
+        {
+          "rank": 1,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 12.73,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 12.33,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 2.14,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": -0.83,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": -9.43,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": -9.93,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": -10.54,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": -11.76,
+          "is_benchmark": true
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": -13.01,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": -18.13,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": -23.35,
+          "is_benchmark": false
+        }
+      ],
+      "2002": [
+        {
+          "rank": 1,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 3.74,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": -0.74,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": -5.33,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": -14.68,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": -14.74,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": -18.66,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": -20.09,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": -21.58,
+          "is_benchmark": true
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": -24.57,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": -28.78,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": -38.17,
+          "is_benchmark": false
+        }
+      ],
+      "2003": [
+        {
+          "rank": 1,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 38.68,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 37.41,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 37.2,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 35.65,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 31.86,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 30.49,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 28.18,
+          "is_benchmark": true
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 26.47,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 25.81,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 14.93,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 11.17,
+          "is_benchmark": false
+        }
+      ],
+      "2004": [
+        {
+          "rank": 1,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 33.94,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 30.71,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 23.59,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 17.75,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 13.49,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 12.88,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 10.86,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 10.7,
+          "is_benchmark": true
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 7.65,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 5.64,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 1.27,
+          "is_benchmark": false
+        }
+      ],
+      "2005": [
+        {
+          "rank": 1,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 40.18,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 16.39,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 11.95,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 6.42,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 6.2,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 4.83,
+          "is_benchmark": true
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 4.08,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 2.84,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 2.75,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": 2.01,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": -0.32,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": -6.57,
+          "is_benchmark": false
+        }
+      ],
+      "2006": [
+        {
+          "rank": 1,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": 36.69,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 35.05,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 20.89,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 18.89,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 18.41,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 18.36,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 18.07,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 15.85,
+          "is_benchmark": true
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 14.49,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 13.52,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 12.16,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 7.05,
+          "is_benchmark": false
+        }
+      ],
+      "2007": [
+        {
+          "rank": 1,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 36.89,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 22.09,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 18.42,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 15.46,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 13.49,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 12.69,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 7.16,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 5.15,
+          "is_benchmark": true
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": 5.11,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": -13.67,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": -16.45,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": -19.18,
+          "is_benchmark": false
+        }
+      ],
+      "2008": [
+        {
+          "rank": 1,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": -15.02,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": -23.31,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": -28.91,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": -32.97,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": -36.79,
+          "is_benchmark": true
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": -37.06,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": -38.57,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": -38.73,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": -38.96,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": -41.51,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": -44.05,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": -54.9,
+          "is_benchmark": false
+        }
+      ],
+      "2009": [
+        {
+          "rank": 1,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 51.32,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 48.16,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 40.57,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": 29.49,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 29.35,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 26.35,
+          "is_benchmark": true
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 22.03,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 21.76,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 19.52,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 17.57,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 14.28,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 11.71,
+          "is_benchmark": false
+        }
+      ],
+      "2010": [
+        {
+          "rank": 1,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 28.28,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 27.82,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 27.46,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 21.78,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 20.55,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": 19.54,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 15.06,
+          "is_benchmark": true
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 13.78,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 11.9,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 11.39,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 5.31,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 3.3,
+          "is_benchmark": false
+        }
+      ],
+      "2011": [
+        {
+          "rank": 1,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 19.64,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 14.09,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 12.4,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 8.44,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 5.99,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 2.84,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 2.61,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 1.89,
+          "is_benchmark": true
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": -1.1,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": -2.16,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": -10.92,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": -17.14,
+          "is_benchmark": false
+        }
+      ],
+      "2012": [
+        {
+          "rank": 1,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 28.42,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 23.6,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 17.53,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 17.37,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": 16.56,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 15.99,
+          "is_benchmark": true
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 15.3,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 14.92,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 14.69,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 10.73,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 5.21,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 1.04,
+          "is_benchmark": false
+        }
+      ],
+      "2013": [
+        {
+          "rank": 1,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 42.73,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 41.41,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 40.55,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 35.53,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 32.31,
+          "is_benchmark": true
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 26.31,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 26.25,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 26.24,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 25.99,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": 24.28,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 13.07,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 2.3,
+          "is_benchmark": false
+        }
+      ],
+      "2014": [
+        {
+          "rank": 1,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 31.86,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 28.75,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 25.14,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 17.84,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 15.72,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 15.05,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 13.46,
+          "is_benchmark": true
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 10.37,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 9.46,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 7.18,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": 1.27,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": -8.68,
+          "is_benchmark": false
+        }
+      ],
+      "2015": [
+        {
+          "rank": 1,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 9.9,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 6.87,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 6.83,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 5.47,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 4.42,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": 2.7,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 1.23,
+          "is_benchmark": true
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": -1.77,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": -4.32,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": -4.93,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": -8.69,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": -21.5,
+          "is_benchmark": false
+        }
+      ],
+      "2016": [
+        {
+          "rank": 1,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 28.03,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": 22.78,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 22.42,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 20.01,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 16.8,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 16.08,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 15.01,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 12.0,
+          "is_benchmark": true
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 5.97,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 4.98,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 2.76,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": -2.76,
+          "is_benchmark": false
+        }
+      ],
+      "2017": [
+        {
+          "rank": 1,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 34.26,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 24.01,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 23.98,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 22.82,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 22.0,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 21.77,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 21.71,
+          "is_benchmark": true
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 12.98,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 12.05,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 10.7,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": -0.89,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": -5.5,
+          "is_benchmark": false
+        }
+      ],
+      "2018": [
+        {
+          "rank": 1,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 6.28,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 3.94,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 1.58,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": -1.68,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": -2.39,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": -4.57,
+          "is_benchmark": true
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": -8.07,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": -13.05,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": -13.25,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": -14.88,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": -18.22,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": -19.96,
+          "is_benchmark": false
+        }
+      ],
+      "2019": [
+        {
+          "rank": 1,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 49.86,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 31.87,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 31.22,
+          "is_benchmark": true
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": 31.05,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 29.08,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 28.68,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 28.39,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 27.43,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 25.93,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 24.13,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 20.45,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 11.74,
+          "is_benchmark": false
+        }
+      ],
+      "2020": [
+        {
+          "rank": 1,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 43.62,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 29.63,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": 26.9,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 20.46,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 18.33,
+          "is_benchmark": true
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 13.3,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 10.9,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 10.11,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 0.51,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": -1.74,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": -2.19,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": -32.67,
+          "is_benchmark": false
+        }
+      ],
+      "2021": [
+        {
+          "rank": 1,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 53.28,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 46.1,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 34.8,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 34.74,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 28.73,
+          "is_benchmark": true
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 27.93,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 27.44,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 26.04,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 21.08,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 17.7,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 17.21,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": 15.96,
+          "is_benchmark": false
+        }
+      ],
+      "2022": [
+        {
+          "rank": 1,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 64.32,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 1.44,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": -0.81,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": -2.08,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": -5.57,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": -10.59,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": -12.3,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": -18.18,
+          "is_benchmark": true
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": -26.25,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": -27.73,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": -36.27,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": -37.63,
+          "is_benchmark": false
+        }
+      ],
+      "2023": [
+        {
+          "rank": 1,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 56.02,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": 52.82,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 39.64,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 26.18,
+          "is_benchmark": true
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 18.13,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 12.46,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 12.36,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 12.03,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 2.07,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": -0.63,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": -0.82,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": -7.17,
+          "is_benchmark": false
+        }
+      ],
+      "2024": [
+        {
+          "rank": 1,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": 34.71,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 30.56,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 26.51,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 24.89,
+          "is_benchmark": true
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 23.31,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 21.63,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 17.31,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 12.2,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 5.56,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 5.09,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 2.47,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 0.15,
+          "is_benchmark": false
+        }
+      ],
+      "2025": [
+        {
+          "rank": 1,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 24.61,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": 23.08,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 19.35,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 17.72,
+          "is_benchmark": true
+        },
+        {
+          "rank": 5,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 16.02,
+          "is_benchmark": false
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 14.9,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 14.5,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 9.94,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 7.88,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": 7.37,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 2.63,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 1.52,
+          "is_benchmark": false
+        }
+      ],
+      "2026": [
+        {
+          "rank": 1,
+          "key": "SECTOR_ENERGY",
+          "label": "ENRS (XLE)",
+          "return_pct": 45.03,
+          "is_benchmark": false
+        },
+        {
+          "rank": 2,
+          "key": "SECTOR_TECH",
+          "label": "INFT (XLK)",
+          "return_pct": 29.86,
+          "is_benchmark": false
+        },
+        {
+          "rank": 3,
+          "key": "SECTOR_MATERIALS",
+          "label": "MATR (XLB)",
+          "return_pct": 17.14,
+          "is_benchmark": false
+        },
+        {
+          "rank": 4,
+          "key": "SECTOR_INDUSTRIALS",
+          "label": "INDU (XLI)",
+          "return_pct": 13.5,
+          "is_benchmark": false
+        },
+        {
+          "rank": 5,
+          "key": "SPY_TR",
+          "label": "S&P 500 (SPY TR)",
+          "return_pct": 13.08,
+          "is_benchmark": true
+        },
+        {
+          "rank": 6,
+          "key": "SECTOR_HEALTH",
+          "label": "HLTH (XLV)",
+          "return_pct": 11.11,
+          "is_benchmark": false
+        },
+        {
+          "rank": 7,
+          "key": "SECTOR_REAL_ESTATE",
+          "label": "REAL (XLRE)",
+          "return_pct": 11.02,
+          "is_benchmark": false
+        },
+        {
+          "rank": 8,
+          "key": "SECTOR_STAPLES",
+          "label": "CONS (XLP)",
+          "return_pct": 10.78,
+          "is_benchmark": false
+        },
+        {
+          "rank": 9,
+          "key": "SECTOR_FINANCIALS",
+          "label": "FINL (XLF)",
+          "return_pct": 6.28,
+          "is_benchmark": false
+        },
+        {
+          "rank": 10,
+          "key": "SECTOR_UTILITIES",
+          "label": "UTIL (XLU)",
+          "return_pct": 0.25,
+          "is_benchmark": false
+        },
+        {
+          "rank": 11,
+          "key": "SECTOR_CONS_DISC",
+          "label": "COND (XLY)",
+          "return_pct": -1.97,
+          "is_benchmark": false
+        },
+        {
+          "rank": 12,
+          "key": "SECTOR_COMM",
+          "label": "TELS (XLC)",
+          "return_pct": -4.77,
+          "is_benchmark": false
+        }
+      ]
+    },
+    "summary_by_asset": {
+      "SECTOR_TECH": {
+        "label": "INFT (XLK)",
+        "n_years": 30,
+        "ann_return_pct": 11.45,
+        "best_pct": 71.86,
+        "worst_pct": -41.88,
+        "median_pct": 15.23,
+        "std_pct": 29.83,
+        "positive_pct": 76.7,
+        "is_benchmark": false
+      },
+      "SECTOR_HEALTH": {
+        "label": "HLTH (XLV)",
+        "n_years": 30,
+        "ann_return_pct": 10.38,
+        "best_pct": 41.41,
+        "worst_pct": -23.31,
+        "median_pct": 9.78,
+        "std_pct": 14.11,
+        "positive_pct": 80.0,
+        "is_benchmark": false
+      },
+      "SECTOR_FINANCIALS": {
+        "label": "FINL (XLF)",
+        "n_years": 30,
+        "ann_return_pct": 8.04,
+        "best_pct": 42.01,
+        "worst_pct": -54.9,
+        "median_pct": 13.59,
+        "std_pct": 21.37,
+        "positive_pct": 70.0,
+        "is_benchmark": false
+      },
+      "SECTOR_ENERGY": {
+        "label": "ENRS (XLE)",
+        "n_years": 30,
+        "ann_return_pct": 7.66,
+        "best_pct": 64.32,
+        "worst_pct": -38.96,
+        "median_pct": 13.28,
+        "std_pct": 25.07,
+        "positive_pct": 66.7,
+        "is_benchmark": false
+      },
+      "SECTOR_STAPLES": {
+        "label": "CONS (XLP)",
+        "n_years": 30,
+        "ann_return_pct": 7.68,
+        "best_pct": 30.31,
+        "worst_pct": -20.09,
+        "median_pct": 11.68,
+        "std_pct": 12.62,
+        "positive_pct": 76.7,
+        "is_benchmark": false
+      },
+      "SECTOR_UTILITIES": {
+        "label": "UTIL (XLU)",
+        "n_years": 30,
+        "ann_return_pct": 9.26,
+        "best_pct": 37.94,
+        "worst_pct": -28.91,
+        "median_pct": 14.54,
+        "std_pct": 16.22,
+        "positive_pct": 80.0,
+        "is_benchmark": false
+      },
+      "SECTOR_REAL_ESTATE": {
+        "label": "REAL (XLRE)",
+        "n_years": 30,
+        "ann_return_pct": 9.19,
+        "best_pct": 46.1,
+        "worst_pct": -37.06,
+        "median_pct": 11.32,
+        "std_pct": 19.5,
+        "positive_pct": 76.7,
+        "is_benchmark": false
+      },
+      "SECTOR_CONS_DISC": {
+        "label": "COND (XLY)",
+        "n_years": 30,
+        "ann_return_pct": 11.22,
+        "best_pct": 42.73,
+        "worst_pct": -36.27,
+        "median_pct": 15.78,
+        "std_pct": 21.12,
+        "positive_pct": 80.0,
+        "is_benchmark": false
+      },
+      "SECTOR_INDUSTRIALS": {
+        "label": "INDU (XLI)",
+        "n_years": 27,
+        "ann_return_pct": 8.97,
+        "best_pct": 40.55,
+        "worst_pct": -38.73,
+        "median_pct": 14.92,
+        "std_pct": 17.84,
+        "positive_pct": 74.1,
+        "is_benchmark": false
+      },
+      "SECTOR_MATERIALS": {
+        "label": "MATR (XLB)",
+        "n_years": 30,
+        "ann_return_pct": 7.08,
+        "best_pct": 48.16,
+        "worst_pct": -44.05,
+        "median_pct": 12.91,
+        "std_pct": 18.79,
+        "positive_pct": 73.3,
+        "is_benchmark": false
+      },
+      "SECTOR_COMM": {
+        "label": "TELS (XLC)",
+        "n_years": 21,
+        "ann_return_pct": 8.74,
+        "best_pct": 52.82,
+        "worst_pct": -38.57,
+        "median_pct": 16.56,
+        "std_pct": 23.51,
+        "positive_pct": 76.2,
+        "is_benchmark": false
+      },
+      "SPY_TR": {
+        "label": "S&P 500 (SPY TR)",
+        "n_years": 30,
+        "ann_return_pct": 10.21,
+        "best_pct": 33.48,
+        "worst_pct": -36.79,
+        "median_pct": 15.92,
+        "std_pct": 17.66,
+        "positive_pct": 80.0,
+        "is_benchmark": true
+      }
+    },
+    "persistence": {
+      "n_transitions": 29,
+      "avg_rank_autocorr": -0.023,
+      "winner_next_avg_rank": 6.0,
+      "loser_next_avg_rank": 6.1,
+      "interpretation": "ROTATIONAL_CHURN"
+    },
+    "dispersion_by_year": {
+      "1996": {
+        "best_pct": 33.74,
+        "worst_pct": 10.62,
+        "spread_pct": 23.12,
+        "median_pct": 15.16,
+        "std_pct": 9.26,
+        "n_assets": 9
+      },
+      "1997": {
+        "best_pct": 42.01,
+        "worst_pct": 1.7,
+        "spread_pct": 40.31,
+        "median_pct": 28.53,
+        "std_pct": 13.32,
+        "n_assets": 9
+      },
+      "1998": {
+        "best_pct": 71.86,
+        "worst_pct": -22.74,
+        "spread_pct": 94.6,
+        "median_pct": 16.59,
+        "std_pct": 30.62,
+        "n_assets": 9
+      },
+      "1999": {
+        "best_pct": 65.14,
+        "worst_pct": -14.26,
+        "spread_pct": 79.4,
+        "median_pct": 18.73,
+        "std_pct": 22.15,
+        "n_assets": 10
+      },
+      "2000": {
+        "best_pct": 26.34,
+        "worst_pct": -41.88,
+        "spread_pct": 68.22,
+        "median_pct": 14.6,
+        "std_pct": 24.5,
+        "n_assets": 10
+      },
+      "2001": {
+        "best_pct": 12.73,
+        "worst_pct": -23.35,
+        "spread_pct": 36.08,
+        "median_pct": -9.68,
+        "std_pct": 12.13,
+        "n_assets": 10
+      },
+      "2002": {
+        "best_pct": 3.74,
+        "worst_pct": -38.17,
+        "spread_pct": 41.91,
+        "median_pct": -16.7,
+        "std_pct": 12.87,
+        "n_assets": 10
+      },
+      "2003": {
+        "best_pct": 38.68,
+        "worst_pct": 11.17,
+        "spread_pct": 27.51,
+        "median_pct": 31.17,
+        "std_pct": 9.54,
+        "n_assets": 10
+      },
+      "2004": {
+        "best_pct": 33.94,
+        "worst_pct": 1.27,
+        "spread_pct": 32.67,
+        "median_pct": 13.19,
+        "std_pct": 10.72,
+        "n_assets": 10
+      },
+      "2005": {
+        "best_pct": 40.18,
+        "worst_pct": -6.57,
+        "spread_pct": 46.75,
+        "median_pct": 4.08,
+        "std_pct": 12.3,
+        "n_assets": 11
+      },
+      "2006": {
+        "best_pct": 36.69,
+        "worst_pct": 7.05,
+        "spread_pct": 29.64,
+        "median_pct": 18.36,
+        "std_pct": 9.02,
+        "n_assets": 11
+      },
+      "2007": {
+        "best_pct": 36.89,
+        "worst_pct": -19.18,
+        "spread_pct": 56.07,
+        "median_pct": 12.69,
+        "std_pct": 17.5,
+        "n_assets": 11
+      },
+      "2008": {
+        "best_pct": -15.02,
+        "worst_pct": -54.9,
+        "spread_pct": 39.88,
+        "median_pct": -38.57,
+        "std_pct": 10.66,
+        "n_assets": 11
+      },
+      "2009": {
+        "best_pct": 51.32,
+        "worst_pct": 11.71,
+        "spread_pct": 39.61,
+        "median_pct": 22.03,
+        "std_pct": 13.49,
+        "n_assets": 11
+      },
+      "2010": {
+        "best_pct": 28.28,
+        "worst_pct": 3.3,
+        "spread_pct": 24.98,
+        "median_pct": 19.54,
+        "std_pct": 8.87,
+        "n_assets": 11
+      },
+      "2011": {
+        "best_pct": 19.64,
+        "worst_pct": -17.14,
+        "spread_pct": 36.78,
+        "median_pct": 2.84,
+        "std_pct": 10.81,
+        "n_assets": 11
+      },
+      "2012": {
+        "best_pct": 28.42,
+        "worst_pct": 1.04,
+        "spread_pct": 27.38,
+        "median_pct": 15.3,
+        "std_pct": 7.6,
+        "n_assets": 11
+      },
+      "2013": {
+        "best_pct": 42.73,
+        "worst_pct": 2.3,
+        "spread_pct": 40.43,
+        "median_pct": 26.25,
+        "std_pct": 12.33,
+        "n_assets": 11
+      },
+      "2014": {
+        "best_pct": 31.86,
+        "worst_pct": -8.68,
+        "spread_pct": 40.54,
+        "median_pct": 15.05,
+        "std_pct": 11.98,
+        "n_assets": 11
+      },
+      "2015": {
+        "best_pct": 9.9,
+        "worst_pct": -21.5,
+        "spread_pct": 31.4,
+        "median_pct": 2.7,
+        "std_pct": 9.11,
+        "n_assets": 11
+      },
+      "2016": {
+        "best_pct": 28.03,
+        "worst_pct": -2.76,
+        "spread_pct": 30.79,
+        "median_pct": 16.08,
+        "std_pct": 9.73,
+        "n_assets": 11
+      },
+      "2017": {
+        "best_pct": 34.26,
+        "worst_pct": -5.5,
+        "spread_pct": 39.76,
+        "median_pct": 21.77,
+        "std_pct": 11.73,
+        "n_assets": 11
+      },
+      "2018": {
+        "best_pct": 6.28,
+        "worst_pct": -19.96,
+        "spread_pct": 26.24,
+        "median_pct": -8.07,
+        "std_pct": 9.23,
+        "n_assets": 11
+      },
+      "2019": {
+        "best_pct": 49.86,
+        "worst_pct": 11.74,
+        "spread_pct": 38.12,
+        "median_pct": 28.39,
+        "std_pct": 9.19,
+        "n_assets": 11
+      },
+      "2020": {
+        "best_pct": 43.62,
+        "worst_pct": -32.67,
+        "spread_pct": 76.29,
+        "median_pct": 10.9,
+        "std_pct": 20.28,
+        "n_assets": 11
+      },
+      "2021": {
+        "best_pct": 53.28,
+        "worst_pct": 15.96,
+        "spread_pct": 37.32,
+        "median_pct": 27.44,
+        "std_pct": 12.08,
+        "n_assets": 11
+      },
+      "2022": {
+        "best_pct": 64.32,
+        "worst_pct": -37.63,
+        "spread_pct": 101.95,
+        "median_pct": -10.59,
+        "std_pct": 27.99,
+        "n_assets": 11
+      },
+      "2023": {
+        "best_pct": 56.02,
+        "worst_pct": -7.17,
+        "spread_pct": 63.19,
+        "median_pct": 12.36,
+        "std_pct": 21.94,
+        "n_assets": 11
+      },
+      "2024": {
+        "best_pct": 34.71,
+        "worst_pct": 0.15,
+        "spread_pct": 34.56,
+        "median_pct": 17.31,
+        "std_pct": 11.98,
+        "n_assets": 11
+      },
+      "2025": {
+        "best_pct": 24.61,
+        "worst_pct": 1.52,
+        "spread_pct": 23.09,
+        "median_pct": 14.5,
+        "std_pct": 7.73,
+        "n_assets": 11
+      },
+      "2026": {
+        "best_pct": 45.03,
+        "worst_pct": -4.77,
+        "spread_pct": 49.8,
+        "median_pct": 11.02,
+        "std_pct": 14.44,
+        "n_assets": 11
+      }
+    }
+  },
+  "baselines": {
+    "AA_STATIC_TR_2000": {
+      "start_date": "2000-01-03",
+      "end_date": "2026-08-31",
+      "obs_days": 6705,
+      "cagr_pct": 6.5,
+      "ann_vol_pct": 11.68,
+      "sharpe": 0.43,
+      "sortino": 0.41,
+      "calmar": 0.17,
+      "mdd_pct": -37.9,
+      "total_return_pct": 436.08,
+      "return_multiplier": 1.0
+    },
+    "AA_STATIC_TR_2007": {
+      "start_date": "2007-06-01",
+      "end_date": "2026-08-31",
+      "obs_days": 4843,
+      "cagr_pct": 5.77,
+      "ann_vol_pct": 12.62,
+      "sharpe": 0.35,
+      "sortino": 0.33,
+      "calmar": 0.15,
+      "mdd_pct": -37.9,
+      "total_return_pct": 194.16,
+      "return_multiplier": 1.0
+    },
+    "EW_ASSET_CLASS_8_TR_2007": {
+      "start_date": "2007-06-01",
+      "end_date": "2026-08-31",
+      "obs_days": 4843,
+      "cagr_pct": 5.71,
+      "ann_vol_pct": 14.31,
+      "sharpe": 0.32,
+      "sortino": 0.31,
+      "calmar": 0.13,
+      "mdd_pct": -44.0,
+      "total_return_pct": 191.43,
+      "return_multiplier": 1.0
+    },
+    "SPY_TR_BH_1999": {
+      "start_date": "1999-01-04",
+      "end_date": "2026-08-31",
+      "obs_days": 6957,
+      "cagr_pct": 8.7,
+      "ann_vol_pct": 19.23,
+      "sharpe": 0.43,
+      "sortino": 0.41,
+      "calmar": 0.16,
+      "mdd_pct": -55.19,
+      "total_return_pct": 905.67,
+      "return_multiplier": 1.0
+    },
+    "SPY_TR_BH_2000": {
+      "start_date": "2000-01-03",
+      "end_date": "2026-08-31",
+      "obs_days": 6705,
+      "cagr_pct": 8.32,
+      "ann_vol_pct": 19.27,
+      "sharpe": 0.41,
+      "sortino": 0.39,
+      "calmar": 0.15,
+      "mdd_pct": -55.19,
+      "total_return_pct": 741.68,
+      "return_multiplier": 1.0
+    },
+    "SPY_TR_BH_2007": {
+      "start_date": "2007-06-01",
+      "end_date": "2026-08-31",
+      "obs_days": 4843,
+      "cagr_pct": 10.71,
+      "ann_vol_pct": 19.72,
+      "sharpe": 0.51,
+      "sortino": 0.49,
+      "calmar": 0.19,
+      "mdd_pct": -55.19,
+      "total_return_pct": 609.01,
+      "return_multiplier": 1.0
+    },
+    "SPY_TR_BH_2018": {
+      "start_date": "2018-07-02",
+      "end_date": "2026-08-31",
+      "obs_days": 2052,
+      "cagr_pct": 15.25,
+      "ann_vol_pct": 19.22,
+      "sharpe": 0.73,
+      "sortino": 0.69,
+      "calmar": 0.45,
+      "mdd_pct": -33.72,
+      "total_return_pct": 218.68,
+      "return_multiplier": 1.0
+    },
+    "EW_SECTOR_11_TR_2018": {
+      "start_date": "2018-07-02",
+      "end_date": "2026-08-31",
+      "obs_days": 2052,
+      "cagr_pct": 12.95,
+      "ann_vol_pct": 17.81,
+      "sharpe": 0.66,
+      "sortino": 0.62,
+      "calmar": 0.36,
+      "mdd_pct": -35.76,
+      "total_return_pct": 170.22,
+      "return_multiplier": 1.0
+    },
+    "SP500_PRICE_BH_1999": {
+      "start_date": "1999-01-04",
+      "end_date": "2026-08-28",
+      "obs_days": 6956,
+      "cagr_pct": 6.87,
+      "ann_vol_pct": 19.2,
+      "sharpe": 0.34,
+      "sortino": 0.33,
+      "calmar": 0.12,
+      "mdd_pct": -56.78,
+      "total_return_pct": 527.94,
+      "return_multiplier": 1.0
+    },
+    "SP500_PRICE_BH_2007": {
+      "start_date": "2007-06-01",
+      "end_date": "2026-08-28",
+      "obs_days": 4842,
+      "cagr_pct": 8.75,
+      "ann_vol_pct": 19.83,
+      "sharpe": 0.42,
+      "sortino": 0.4,
+      "calmar": 0.15,
+      "mdd_pct": -56.78,
+      "total_return_pct": 401.96,
+      "return_multiplier": 1.0
+    },
+    "SP500_PRICE_BH_2018": {
+      "start_date": "2018-07-02",
+      "end_date": "2026-08-28",
+      "obs_days": 2051,
+      "cagr_pct": 13.6,
+      "ann_vol_pct": 19.36,
+      "sharpe": 0.65,
+      "sortino": 0.62,
+      "calmar": 0.4,
+      "mdd_pct": -33.92,
+      "total_return_pct": 182.82,
+      "return_multiplier": 1.0
+    }
+  },
+  "ablations": [
+    {
+      "preset": "MULTI_ASSET",
+      "n_assets": 46,
+      "start_date": "1996-01-01",
+      "end_date": "2026-08-31",
+      "base_currency": "KRW",
+      "max_gross_leverage": 1.45,
+      "return_multiplier": 1.0,
+      "return_provenance": "raw_simulation_no_post_hoc_scaling",
+      "cagr_pct": 13.38,
+      "ann_vol_pct": 15.07,
+      "sharpe": 0.78,
+      "sortino": 1.06,
+      "calmar": 0.74,
+      "mdd_pct": -17.98,
+      "win_rate_pct": 54.27,
+      "annualized_turnover": 2.98,
+      "total_friction_bps": 3741.7,
+      "synthetic_rows": 0
+    },
+    {
+      "preset": "MULTI_ASSET_GICS50",
+      "n_assets": 50,
+      "start_date": "1996-01-01",
+      "end_date": "2026-08-31",
+      "base_currency": "KRW",
+      "max_gross_leverage": 1.45,
+      "return_multiplier": 1.0,
+      "return_provenance": "raw_simulation_no_post_hoc_scaling",
+      "cagr_pct": 12.85,
+      "ann_vol_pct": 14.99,
+      "sharpe": 0.75,
+      "sortino": 1.02,
+      "calmar": 0.6,
+      "mdd_pct": -21.26,
+      "win_rate_pct": 54.28,
+      "annualized_turnover": 3.04,
+      "total_friction_bps": 3630.2,
+      "synthetic_rows": 0
+    },
+    {
+      "preset": "MULTI_ASSET_HYBRID_DEDUP",
+      "n_assets": 54,
+      "start_date": "1996-01-01",
+      "end_date": "2026-08-31",
+      "base_currency": "KRW",
+      "max_gross_leverage": 1.45,
+      "return_multiplier": 1.0,
+      "return_provenance": "raw_simulation_no_post_hoc_scaling",
+      "cagr_pct": 12.61,
+      "ann_vol_pct": 15.0,
+      "sharpe": 0.73,
+      "sortino": 1.0,
+      "calmar": 0.6,
+      "mdd_pct": -20.91,
+      "win_rate_pct": 54.19,
+      "annualized_turnover": 3.17,
+      "total_friction_bps": 3640.9,
+      "synthetic_rows": 0
+    },
+    {
+      "preset": "NOVEL_ASSET_CLASS_8",
+      "n_assets": 8,
+      "start_date": "2000-01-01",
+      "end_date": "2026-08-31",
+      "base_currency": "USD",
+      "max_gross_leverage": 1.0,
+      "return_multiplier": 1.0,
+      "return_provenance": "raw_simulation_no_post_hoc_scaling",
+      "cagr_pct": 5.23,
+      "ann_vol_pct": 9.23,
+      "sharpe": 0.38,
+      "sortino": 0.44,
+      "calmar": 0.36,
+      "mdd_pct": -14.7,
+      "win_rate_pct": 59.28,
+      "annualized_turnover": 1.91,
+      "total_friction_bps": 1589.7,
+      "synthetic_rows": 0
+    },
+    {
+      "preset": "NOVEL_ASSET_CLASS_8",
+      "n_assets": 8,
+      "start_date": "2007-06-01",
+      "end_date": "2026-08-31",
+      "base_currency": "USD",
+      "max_gross_leverage": 1.0,
+      "return_multiplier": 1.0,
+      "return_provenance": "raw_simulation_no_post_hoc_scaling",
+      "cagr_pct": 3.96,
+      "ann_vol_pct": 9.21,
+      "sharpe": 0.25,
+      "sortino": 0.29,
+      "calmar": 0.3,
+      "mdd_pct": -13.07,
+      "win_rate_pct": 59.09,
+      "annualized_turnover": 1.94,
+      "total_friction_bps": 1168.6,
+      "synthetic_rows": 0
+    },
+    {
+      "preset": "NOVEL_ASSET_CLASS_PLUS",
+      "n_assets": 12,
+      "start_date": "2000-01-01",
+      "end_date": "2026-08-31",
+      "base_currency": "USD",
+      "max_gross_leverage": 1.0,
+      "return_multiplier": 1.0,
+      "return_provenance": "raw_simulation_no_post_hoc_scaling",
+      "cagr_pct": 7.25,
+      "ann_vol_pct": 9.52,
+      "sharpe": 0.57,
+      "sortino": 0.73,
+      "calmar": 0.45,
+      "mdd_pct": -16.14,
+      "win_rate_pct": 55.41,
+      "annualized_turnover": 2.11,
+      "total_friction_bps": 1683.8,
+      "synthetic_rows": 0
+    },
+    {
+      "preset": "NOVEL_ASSET_CLASS_PLUS",
+      "n_assets": 12,
+      "start_date": "2007-06-01",
+      "end_date": "2026-08-31",
+      "base_currency": "USD",
+      "max_gross_leverage": 1.0,
+      "return_multiplier": 1.0,
+      "return_provenance": "raw_simulation_no_post_hoc_scaling",
+      "cagr_pct": 6.95,
+      "ann_vol_pct": 9.63,
+      "sharpe": 0.54,
+      "sortino": 0.69,
+      "calmar": 0.43,
+      "mdd_pct": -16.07,
+      "win_rate_pct": 55.46,
+      "annualized_turnover": 2.13,
+      "total_friction_bps": 1251.8,
+      "synthetic_rows": 0
+    },
+    {
+      "preset": "NOVEL_SECTOR_11",
+      "n_assets": 11,
+      "start_date": "1999-01-01",
+      "end_date": "2026-08-31",
+      "base_currency": "USD",
+      "max_gross_leverage": 1.0,
+      "return_multiplier": 1.0,
+      "return_provenance": "raw_simulation_no_post_hoc_scaling",
+      "cagr_pct": 7.18,
+      "ann_vol_pct": 8.55,
+      "sharpe": 0.62,
+      "sortino": 0.7,
+      "calmar": 0.47,
+      "mdd_pct": -15.23,
+      "win_rate_pct": 63.11,
+      "annualized_turnover": 2.05,
+      "total_friction_bps": 984.1,
+      "synthetic_rows": 0
+    },
+    {
+      "preset": "NOVEL_SECTOR_11",
+      "n_assets": 11,
+      "start_date": "2018-07-01",
+      "end_date": "2026-08-31",
+      "base_currency": "USD",
+      "max_gross_leverage": 1.0,
+      "return_multiplier": 1.0,
+      "return_provenance": "raw_simulation_no_post_hoc_scaling",
+      "cagr_pct": 6.62,
+      "ann_vol_pct": 8.4,
+      "sharpe": 0.57,
+      "sortino": 0.63,
+      "calmar": 0.68,
+      "mdd_pct": -9.71,
+      "win_rate_pct": 61.92,
+      "annualized_turnover": 2.42,
+      "total_friction_bps": 311.1,
+      "synthetic_rows": 0
+    }
+  ]
+}
