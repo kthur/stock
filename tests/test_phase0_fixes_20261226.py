@@ -97,7 +97,122 @@ def test_backtester_drops_weekend_bars_and_gross_crisis_check() -> None:
 
 
 def test_shadow_allocation_blocks_missing_exec_ticker_price(tmp_path: Path) -> None:
+    from src.backtest.historical_30yr_pipeline import HistoricalDataPipeline
+    from src.data_layer.multi_asset_registry import get_universe_preset
     from src.pipeline.allocation_shadow_stage import run_novel_shadow_allocation
+
+    real_cache = REPO_ROOT / "data" / "cache" / "historical_30yr"
+    req_keys = get_universe_preset("NOVEL_ASSET_CLASS_PLUS")
+    prov_path = real_cache / "cache_provenance.json"
+    real_missing = (
+        any(not (real_cache / f"{m.lower()}_panel.parquet").exists() for m in req_keys)
+        or not (real_cache / "macro_extended_series.parquet").exists()
+    )
+    if not real_missing and prov_path.exists():
+        try:
+            _prov = json.loads(prov_path.read_text(encoding="utf-8"))
+            _msyn = _prov.get("market_synthetic_rows") or {}
+            if (
+                int(_prov.get("macro_synthetic_rows", 0) or 0) > 0
+                or int(_prov.get("panel_total_synthetic_rows", 0) or 0) > 0
+                or any(int(_msyn.get(m, 0) or 0) > 0 for m in req_keys)
+            ):
+                real_missing = True
+        except Exception:
+            pass
+
+    shadow_pipe = None
+    if real_missing:
+        fix_dir = tmp_path / "shadow_cache_fixture"
+        fix_dir.mkdir(parents=True, exist_ok=True)
+        idx = pd.bdate_range("2007-05-01", "2026-08-31")
+        n = len(idx)
+        macro_df = pd.DataFrame(
+            {
+                "vix": np.full(n, 18.0),
+                "us10y": np.full(n, 3.8),
+                "usdkrw": np.full(n, 1320.0),
+                "wti": np.full(n, 70.0),
+                "sox": np.linspace(1500.0, 4500.0, n),
+                "vix_change": np.zeros(n),
+                "us10y_change": np.zeros(n),
+                "usdkrw_change": np.zeros(n),
+                "wti_change": np.zeros(n),
+                "sox_change": np.full(n, 0.0005),
+                "VIX": np.full(n, 18.0),
+                "US10Y": np.full(n, 3.8),
+                "USDKRW": np.full(n, 1320.0),
+                "WTI": np.full(n, 70.0),
+                "SOX": np.linspace(1500.0, 4500.0, n),
+                "us3m": np.full(n, 4.0),
+                "us5y": np.full(n, 3.9),
+                "us30y": np.full(n, 4.2),
+                "dxy": np.full(n, 102.0),
+                "copper": np.full(n, 4.0),
+                "gold_macro": np.full(n, 2200.0),
+                "tips_fund": np.full(n, 108.0),
+                "nom_bond_fund": np.full(n, 98.0),
+                "vix3m": np.full(n, 20.0),
+                "yield_curve_10y3m": np.full(n, -0.2),
+                "yield_curve_10y5y": np.full(n, -0.1),
+                "copper_gold_ratio": np.full(n, 1.8),
+                "tips_nom_ratio": np.full(n, 110.2),
+                "vix_term_ratio": np.full(n, 1.11),
+            },
+            index=idx,
+        )
+        macro_df.to_parquet(fix_dir / "macro_series.parquet")
+        macro_df.to_parquet(fix_dir / "macro_extended_series.parquet")
+        for i_k, m_key in enumerate(req_keys):
+            rng = np.random.default_rng(100 + i_k)
+            rets = rng.normal(0.0004, 0.009, size=n)
+            closes = 100.0 * np.cumprod(1.0 + rets)
+            pdf = pd.DataFrame(
+                {
+                    "Open": closes * 0.999,
+                    "High": closes * 1.005,
+                    "Low": closes * 0.995,
+                    "Close": closes,
+                    "Volume": np.full(n, 1_000_000.0),
+                    "open": closes * 0.999,
+                    "high": closes * 1.005,
+                    "low": closes * 0.995,
+                    "close": closes,
+                    "volume": np.full(n, 1_000_000.0),
+                    "return_1d": rets,
+                    "return_5d": pd.Series(closes, index=idx).pct_change(5).fillna(0.0).to_numpy(),
+                    "return_20d": pd.Series(closes, index=idx).pct_change(20).fillna(0.0).to_numpy(),
+                    "vix": macro_df["vix"].to_numpy(),
+                    "us10y": macro_df["us10y"].to_numpy(),
+                    "usdkrw": macro_df["usdkrw"].to_numpy(),
+                    "wti": macro_df["wti"].to_numpy(),
+                    "sox": macro_df["sox"].to_numpy(),
+                },
+                index=idx,
+            )
+            pdf["close_lag1"] = pdf["Close"].shift(1).bfill()
+            pdf["open_lag1"] = pdf["Open"].shift(1).bfill()
+            pdf["high_lag1"] = pdf["High"].shift(1).bfill()
+            pdf["low_lag1"] = pdf["Low"].shift(1).bfill()
+            pdf["volume_lag1"] = pdf["Volume"].shift(1).bfill()
+            pdf["return_lag1"] = pdf["return_1d"].shift(1).fillna(0.0)
+            pdf["return_5d_lag1"] = pdf["return_5d"].shift(1).fillna(0.0)
+            pdf["return_20d_lag1"] = pdf["return_20d"].shift(1).fillna(0.0)
+            pdf["volatility_20d_lag1"] = pdf["return_lag1"].rolling(20, min_periods=5).std().fillna(0.12) * np.sqrt(252.0)
+            pdf["momentum_20d_lag1"] = pdf["return_20d_lag1"]
+            pdf.to_parquet(fix_dir / f"{m_key.lower()}_panel.parquet")
+        (fix_dir / "cache_provenance.json").write_text(
+            json.dumps(
+                {
+                    "macro_synthetic_rows": 0,
+                    "panel_synthetic_rows": 0,
+                    "panel_total_synthetic_rows": 0,
+                    "market_synthetic_rows": {m: 0 for m in req_keys},
+                }
+            ),
+            encoding="utf-8",
+        )
+        shadow_pipe = HistoricalDataPipeline(cache_dir=str(fix_dir), use_cache=True, auto_download=False)
 
     snap_path = tmp_path / "snap.json"
     db_path = tmp_path / "shadow.db"
@@ -106,6 +221,7 @@ def test_shadow_allocation_blocks_missing_exec_ticker_price(tmp_path: Path) -> N
         mode="SHADOW_ONLY",
         db_path=db_path,
         snapshot_path=snap_path,
+        pipe=shadow_pipe,
         allow_download=False,
     )
     by_sym = {t["symbol"]: t for t in snap["tickets"]}
@@ -121,6 +237,7 @@ def test_shadow_allocation_blocks_missing_exec_ticker_price(tmp_path: Path) -> N
         mode="SHADOW_ONLY",
         db_path=tmp_path / "shadow2.db",
         snapshot_path=tmp_path / "snap2.json",
+        pipe=shadow_pipe,
         allow_download=False,
         exec_prices={"SPY": 650.25},
     )
