@@ -334,6 +334,7 @@ class Historical30YrBacktester:
         execution_vehicle_mode: str = "cash_etf",
         enforce_extended_caps: Optional[bool] = None,
         enable_extended_sector_overlay: Optional[bool] = None,
+        damp_rel_drift_bypass: float = 0.0,
     ) -> None:
         """
         Initializes 30-Year Historical Backtest Engine across global market indices.
@@ -427,6 +428,7 @@ class Historical30YrBacktester:
         )
         self.ewma_smooth_alpha: float = float(np.clip(ewma_smooth_alpha, 0.25, 1.0))
         self.short_borrow_bps: float = max(0.0, float(short_borrow_bps))
+        self.damp_rel_drift_bypass: float = float(np.clip(damp_rel_drift_bypass, 0.0, 0.90))
         self.execution_vehicle_mode: str = str(execution_vehicle_mode or "cash_etf").strip().lower()
         self.multi_asset_engine = MultiAssetPortfolioEngine(
             mom_lookback_days=self.mom_lookback_days,
@@ -742,6 +744,26 @@ class Historical30YrBacktester:
         else:
             self._ext_macro_arrays = {}
 
+        # Phase 2: Load real FRED Korea 3-Month Interbank/CD91 rate (causal date_available <= bar_date)
+        _krw_cd_path = Path("data/cache/historical_30yr/krw_cd91_fred.parquet")
+        if _krw_cd_path.exists() and len(idx_dt) > 0:
+            try:
+                _krw_df = pd.read_parquet(_krw_cd_path)
+                if "date_available" in _krw_df.columns and "krw_cd91" in _krw_df.columns:
+                    _krw_s = (
+                        _krw_df[["date_available", "krw_cd91"]]
+                        .assign(date_available=pd.to_datetime(_krw_df["date_available"]).dt.normalize())
+                        .dropna()
+                        .sort_values("date_available")
+                    )
+                    _bars_df = pd.DataFrame({"bar_date": pd.to_datetime(idx_dt).normalize()}).sort_values("bar_date")
+                    _merged = pd.merge_asof(_bars_df, _krw_s, left_on="bar_date", right_on="date_available", direction="backward")
+                    _arr_kr = pd.to_numeric(_merged["krw_cd91"], errors="coerce").to_numpy(dtype=np.float64)
+                    if np.any(np.isfinite(_arr_kr)):
+                        self._ext_macro_arrays["krw_cd91"] = _arr_kr
+            except Exception as _kr_err:
+                logger.debug(f"Could not align cached FRED KRW CD91 series: {_kr_err}")
+
         if self._fx_ret_matrix is not None and tuple(self._fx_ret_matrix.columns) == self._np_cols and len(self._fx_ret_matrix) == d_len:
             self._np_fx_rets = self._fx_ret_matrix.to_numpy(dtype=np.float64, copy=False)
         else:
@@ -769,6 +791,17 @@ class Historical30YrBacktester:
             all_timestamps.update(df.index)
 
         unified_index = pd.DatetimeIndex(sorted(all_timestamps))
+        # Phase 0 fix: drop phantom weekend bars (e.g., 1996-1998 KRX Saturday rows)
+        # so non-KRX markets do not accumulate zero-return weekend bars and distorted n_years.
+        _weekday_mask = unified_index.dayofweek < 5
+        _dropped_weekend = int((~_weekday_mask).sum())
+        if _dropped_weekend > 0:
+            logger.info(
+                "Dropped %d weekend timestamps from unified calendar (e.g., pre-1999 KRX Saturday sessions).",
+                _dropped_weekend,
+            )
+            unified_index = unified_index[_weekday_mask]
+        self._weekend_bars_dropped = _dropped_weekend
         self._aligned_dates = unified_index
 
         fx_aligned: Optional[pd.DataFrame] = None
@@ -1920,15 +1953,25 @@ class Historical30YrBacktester:
             try:
                 if ma_max_exec > 1.01 and tot_tgt > 1.001:
                     self.unified_allocator.enable_dynamic_regime_leverage = True
+                # Wire self.leland_cost_bps proportionally onto SSOT per-market cost bps (20.0 = 1.0x parity)
+                _cost_scale = float(self.leland_cost_bps) / 20.0
+                _asset_costs = None
+                if abs(_cost_scale - 1.0) > 1e-6:
+                    _asset_costs = np.array([
+                        float(self.unified_allocator.resolve_market_cost_bps(symbol=None, market=m, default_cost_bps=self.leland_cost_bps, config=self.config)) * _cost_scale
+                        for m in markets
+                    ], dtype=float)
                 leland_res = self.unified_allocator.apply_leland_no_trade_buffers(
                     target_weights=target_arr,
                     current_weights=curr_arr,
                     volatilities=ann_vols,
                     rebalance_mode="boundary",
                     use_asymmetric_bands=True,
+                    asset_cost_bps=_asset_costs,
                     markets=markets,
                     max_total_allocation=ma_max_exec,
                     leverage=max(1.0, tot_tgt),
+                    damp_rel_drift_bypass=self.damp_rel_drift_bypass,
                 )
             finally:
                 self.unified_allocator.enable_dynamic_regime_leverage = orig_dyn_lev
@@ -1965,6 +2008,17 @@ class Historical30YrBacktester:
                 w_exec = {m: round(v * sc, 4) for m, v in w_exec.items()}
 
             turnover = 0.5 * sum(abs(w_exec.get(m, 0.0) - current_weights.get(m, 0.0)) for m in markets)
+            # Wire self.turnover_threshold_pct as portfolio-level no-trade hurdle for interior churn only
+            # (never suppresses crisis de-risking, full liquidations, fresh entries, or sign flips).
+            _has_structural_shift = any(
+                (abs(float(current_weights.get(m, 0.0))) > 1e-4 and abs(float(w_tgt_leland.get(m, 0.0))) <= 1e-6)
+                or (abs(float(current_weights.get(m, 0.0))) <= 1e-4 and abs(float(w_tgt_leland.get(m, 0.0))) > 1e-4)
+                or (float(current_weights.get(m, 0.0)) * float(w_tgt_leland.get(m, 0.0)) < 0.0)
+                for m in markets
+            )
+            if not is_crisis and not _has_structural_shift and turnover < float(self.turnover_threshold_pct):
+                w_exec = {m: float(current_weights.get(m, 0.0)) for m in markets}
+                turnover = 0.0
             vols_dict = {m: float(ann_vols[markets.index(m)]) for m in markets}
             _, friction_bps = self.calculate_execution_frictions(
                 current_weights=current_weights,
@@ -2104,7 +2158,8 @@ class Historical30YrBacktester:
             half_spread = 0.5 * dynamic_spread
 
             # Market impact (Square-root index participation + block congestion + Gatheral 3/2 capacity penalty)
-            adv_index = 1_000_000_000_000.0  # 1 Trillion KRW daily liquidity for index baskets
+            # Phase 0 fix: currency-tag index ADV denominator so USD runs do not assume $1T/day liquidity.
+            adv_index = 1_000_000_000_000.0 if self.base_currency == "KRW" else 1_000_000_000.0
             participation = traded_val / adv_index
             impact_rate = cfg["impact_coeff"] * vol * math.sqrt(max(participation, 1e-12))
             if delta_w > 0.05:
@@ -2181,6 +2236,24 @@ class Historical30YrBacktester:
         active_fx_hedge_ratio = 0.0
         rf_daily = self.risk_free_rate / 252.0
         us3m_arr = self._ext_macro_arrays.get("us3m") if self._ext_macro_arrays else None
+        krw_rf_arr = None
+        if self._ext_macro_arrays:
+            for _kr_k in ("krw_cd91", "kr_3m", "krw_rf", "bok_rate"):
+                if _kr_k in self._ext_macro_arrays:
+                    krw_rf_arr = self._ext_macro_arrays[_kr_k]
+                    break
+        if not self.enable_dynamic_rf:
+            _cash_rate_basis = "FIXED_RISK_FREE_RATE"
+        elif self.base_currency == "KRW":
+            _cash_rate_basis = "KRW_SHORT_RATE" if krw_rf_arr is not None else "US_3M_PROXY_NO_KRW_SHORT_RATE"
+        else:
+            _cash_rate_basis = "US_3M_TBILL"
+        self._cash_rate_basis = _cash_rate_basis
+        self._cash_rate_warning = (
+            "KRW uninvested cash and borrow drag use US 3M T-Bill (^IRX) proxy because no historical KRW CD91/call series is cached."
+            if _cash_rate_basis == "US_3M_PROXY_NO_KRW_SHORT_RATE"
+            else None
+        )
         is_foreign_non_fx = np.array([
             (MARKET_CURRENCY_MAP.get(m, "USD") != self.base_currency) and (asset_to_sleeve(m) != "FX")
             for m in active_mkts
@@ -2251,13 +2324,19 @@ class Historical30YrBacktester:
             peak_equity = max(peak_equity, current_equity)
             self._rolling_drawdown_state = max(0.0, 1.0 - (current_equity / max(1.0, peak_equity)))
 
-            # Causal 3-month T-Bill rate strictly from T-1
+            # Causal short-term rates strictly from T-1 (US 3M T-Bill + real FRED KRW CD91 when cached)
             us3m_prev_dec = self.risk_free_rate
             if self.enable_dynamic_rf and us3m_arr is not None and i > 0:
                 v_rf = float(us3m_arr[i - 1])
                 if math.isfinite(v_rf) and v_rf >= 0.0:
                     us3m_prev_dec = float(np.clip(v_rf / 100.0, 0.0, 0.15))
-            rf_daily_bar = (us3m_prev_dec / 252.0) if self.enable_dynamic_rf else rf_daily
+            krw_prev_dec: Optional[float] = None
+            if self.enable_dynamic_rf and krw_rf_arr is not None and i > 0:
+                v_kr = float(krw_rf_arr[i - 1])
+                if math.isfinite(v_kr) and v_kr >= 0.0:
+                    krw_prev_dec = float(np.clip(v_kr / 100.0, 0.0, 0.30))
+            rf_prev_dec = (krw_prev_dec if (self.base_currency == "KRW" and krw_prev_dec is not None) else us3m_prev_dec)
+            rf_daily_bar = (rf_prev_dec / 252.0) if self.enable_dynamic_rf else rf_daily
 
             # 1. Check if Rebalancing is due (every cohort_step/rebalance_freq_days or initial warmup bar)
             if is_multi_global and n_bars > 60:
@@ -2343,8 +2422,8 @@ class Historical30YrBacktester:
                     "execution_bar_index": i + 1,
                     "alphas": {m: round(alphas.get(m, 0.0), 4) for m in active_mkts},
                 })
-            elif is_multi_global and sum(current_holdings.values()) > 0.05:
-                # Causal intra-period emergency crisis de-risking
+            elif is_multi_global and sum(abs(v) for v in current_holdings.values()) > 0.05:
+                # Causal intra-period emergency crisis de-risking (gross exposure, never signed net sum)
                 _, is_crisis_now, _ = self.classify_2d_regime(cur_date)
                 if is_crisis_now:
                     if self.enable_multi_asset_engine:
@@ -2403,8 +2482,9 @@ class Historical30YrBacktester:
                 row_fx_r = np_fx_rets_active[i]
                 hedged_foreign_w = float(np.sum(w_arr[is_foreign_non_fx])) * active_fx_hedge_ratio
                 fx_pnl = -active_fx_hedge_ratio * float(np.dot(w_arr[is_foreign_non_fx], row_fx_r[is_foreign_non_fx]))
-                # Swap point carry drag when USD rate > KR 3% proxy + annual roll cost
-                swap_drag_annual = max(0.0, us3m_prev_dec - 0.025) + (self.fx_hedge_cost_bps_annual / 10_000.0)
+                # Swap point carry drag: real US-KR short-rate differential when FRED CD91 is available
+                kr_swap_ref = krw_prev_dec if krw_prev_dec is not None else 0.025
+                swap_drag_annual = max(0.0, us3m_prev_dec - kr_swap_ref) + (self.fx_hedge_cost_bps_annual / 10_000.0)
                 fx_hedge_net = fx_pnl - hedged_foreign_w * (swap_drag_annual / 252.0)
                 gross_day_ret += fx_hedge_net
 
@@ -2418,7 +2498,7 @@ class Historical30YrBacktester:
             gross_day_ret += cash_w * rf_daily_bar
 
             borrow_cost_drag = (
-                debt_w * ((us3m_prev_dec + (eff_borrow_spread_bps / 10_000.0)) / 252.0)
+                debt_w * ((rf_prev_dec + (eff_borrow_spread_bps / 10_000.0)) / 252.0)
                 + short_w * ((self.short_borrow_bps / 10_000.0) / 252.0)
             )
             financing_bps_today = borrow_cost_drag * 10_000.0
@@ -2474,6 +2554,10 @@ class Historical30YrBacktester:
         metrics["total_financing_bps"] = round(float(sum(financing_bps_records)), 1)
         metrics["multi_asset_engine"] = bool(self.enable_multi_asset_engine)
         metrics["max_gross_leverage"] = float(self.max_gross_leverage)
+        metrics["base_currency"] = str(self.base_currency).upper()
+        metrics["weekend_bars_dropped"] = int(getattr(self, "_weekend_bars_dropped", 0))
+        metrics["cash_rate_basis"] = str(getattr(self, "_cash_rate_basis", "FIXED_RISK_FREE_RATE"))
+        metrics["cash_rate_warning"] = getattr(self, "_cash_rate_warning", None)
 
         result = BacktestSimulationResult(
             equity_curve=equity_series,
@@ -2646,6 +2730,10 @@ class Historical30YrBacktester:
                 "regulatory_filing_lag_enforced": True,
                 "lookahead_check_status": "NOT_RUN",
                 "lookahead_bias_detected": None,
+                "base_currency": str(self.base_currency).upper(),
+                "weekend_bars_dropped": int(result.metrics.get("weekend_bars_dropped", 0)),
+                "cash_rate_basis": str(result.metrics.get("cash_rate_basis", "FIXED_RISK_FREE_RATE")),
+                "cash_rate_warning": result.metrics.get("cash_rate_warning"),
                 "slippage_multiplier": self.slippage_multiplier,
                 "slippage_multiplier_scope": "spread_and_block_congestion_only",
                 "total_friction_multiplier": self.total_friction_multiplier,
@@ -2675,6 +2763,7 @@ class Historical30YrBacktester:
                 "win_rate_pct": result.win_rate_pct,
                 "profit_factor": result.profit_factor,
                 "total_friction_bps": result.total_friction_bps,
+                "total_financing_bps": result.metrics.get("total_financing_bps", 0.0),
                 "total_slippage_bps": None,
                 "slippage_model_estimate_bps": result.metrics.get("slippage_model_estimate_bps", round(result.total_friction_bps * 0.4, 1)),
                 "slippage_source": "not_separately_measured",

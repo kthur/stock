@@ -1,0 +1,169 @@
+{
+  "generated_by": "scripts/evaluate_phase3_promotion_gates.py",
+  "live_promotion": "BLOCKED",
+  "gates": [
+    {
+      "gate": "G1_BASELINE_REPRODUCIBILITY_AND_CAUSALITY",
+      "status": "PASS",
+      "lookahead_check_status": "PASS",
+      "total_return_index_note": "Equity sleeves remain price-return indices (~1.83%p/yr dividend gap pending paid TR vendor feeds).",
+      "baselines": {
+        "USD_1X": {
+          "cash_rate_basis": "US_3M_TBILL",
+          "cash_rate_warning": null,
+          "cagr_pct": 9.71,
+          "ex_1997_cagr_pct": 9.48,
+          "since_2000_cagr_pct": 8.76,
+          "since_2007_cagr_pct": 7.41,
+          "ann_vol_pct": 9.01,
+          "sharpe": 0.85,
+          "mdd_pct": -15.8,
+          "friction_bps": 2045.3,
+          "financing_bps": 17.7
+        },
+        "NOFX_1X": {
+          "cash_rate_basis": "KRW_SHORT_RATE",
+          "cash_rate_warning": null,
+          "cagr_pct": 9.84,
+          "ex_1997_cagr_pct": 9.6,
+          "since_2000_cagr_pct": 8.65,
+          "since_2007_cagr_pct": 7.46,
+          "ann_vol_pct": 8.96,
+          "sharpe": 0.87,
+          "mdd_pct": -17.27,
+          "friction_bps": 2205.2,
+          "financing_bps": 18.4
+        },
+        "KRW_1_45X_CD91": {
+          "cash_rate_basis": "KRW_SHORT_RATE",
+          "cash_rate_warning": null,
+          "cagr_pct": 12.76,
+          "ex_1997_cagr_pct": 10.58,
+          "since_2000_cagr_pct": 9.93,
+          "since_2007_cagr_pct": 10.54,
+          "ann_vol_pct": 15.01,
+          "sharpe": 0.74,
+          "mdd_pct": -21.04,
+          "friction_bps": 3396.7,
+          "financing_bps": 1416.9
+        }
+      }
+    },
+    {
+      "gate": "G2_AA_STATIC_SIGNIFICANCE_1_5X_COST",
+      "status": "FAIL",
+      "results": {
+        "USD_1X": {
+          "aa_static_1_5x_friction_bps": 181.23,
+          "full_period": {
+            "n_obs": 8000,
+            "n_boot": 2000,
+            "block_len": 21,
+            "sharpe_strategy": 0.8222,
+            "sharpe_aa_static": 0.5521,
+            "sharpe_diff_point": 0.2702,
+            "ci_95_low": -0.086,
+            "ci_95_high": 0.6312,
+            "prob_diff_gt_0": 0.9235,
+            "significant_gt_0": false
+          },
+          "since_2007": {
+            "n_obs": 5131,
+            "n_boot": 2000,
+            "block_len": 21,
+            "sharpe_strategy": 0.6638,
+            "sharpe_aa_static": 0.5727,
+            "sharpe_diff_point": 0.091,
+            "ci_95_low": -0.3821,
+            "ci_95_high": 0.574,
+            "prob_diff_gt_0": 0.648,
+            "significant_gt_0": false
+          }
+        },
+        "KRW_1_45X_CD91": {
+          "aa_static_1_5x_friction_bps": 181.57,
+          "full_period": {
+            "n_obs": 8000,
+            "n_boot": 2000,
+            "block_len": 21,
+            "sharpe_strategy": 0.712,
+            "sharpe_aa_static": 0.5783,
+            "sharpe_diff_point": 0.1337,
+            "ci_95_low": -0.1084,
+            "ci_95_high": 0.3799,
+            "prob_diff_gt_0": 0.857,
+            "significant_gt_0": false
+          },
+          "since_2007": {
+            "n_obs": 5131,
+            "n_boot": 2000,
+            "block_len": 21,
+            "sharpe_strategy": 0.6458,
+            "sharpe_aa_static": 0.6296,
+            "sharpe_diff_point": 0.0161,
+            "ci_95_low": -0.296,
+            "ci_95_high": 0.3293,
+            "prob_diff_gt_0": 0.5365,
+            "significant_gt_0": false
+          }
+        }
+      }
+    },
+    {
+      "gate": "G3_DATA_PIT_COMPLETENESS",
+      "status": "FAIL_BLOCKED_EXTERNAL",
+      "dart_api_key_present": false,
+      "dart_api_key_is_placeholder": true,
+      "krw_cd91_fred_cached": true,
+      "local_db_has_pit_cols": true,
+      "local_db_has_history_table": true,
+      "stock_fundamentals_rows": 15369,
+      "legacy_exact_zero_counts": {
+        "net_income": 2225,
+        "eps": 2315,
+        "shares_outstanding": 521,
+        "dividend_per_share": 7876,
+        "book_value": 14979,
+        "bps": 14995,
+        "total_debt": 14980,
+        "cash_equivalents": 14978
+      },
+      "paid_delisted_ohlcv_vendor": false,
+      "note": "Local DB PIT schema status audited honestly (including legacy exact-0.0 counts prior to re-ingestion). Real DART_API_KEY (non-placeholder) and paid delisted OHLCV vendor remain absent."
+    },
+    {
+      "gate": "G4_OMS_LEDGER_AND_LIVE_BROKER",
+      "status": "FAIL_BLOCKED_EXTERNAL",
+      "kill_switch_path_valid": true,
+      "kis_adapter_wired": true,
+      "kis_credentials_present": false,
+      "live_reconciliation_verified": false,
+      "note": "KISBrokerConnector wired fail-closed into MultiBrokerManager.enable_live_kis_adapter(); awaiting live/VTS credentials and restart reconciliation test."
+    },
+    {
+      "gate": "G5_FORWARD_60D_SHADOW",
+      "status": "IN_PROGRESS",
+      "observed_shadow_days": 0,
+      "required_shadow_days": 60,
+      "pre_phase0_legacy_runs_excluded": 1,
+      "shadow_db_exists": true,
+      "phase0_cutoff": "2026-12-26 14:00:00",
+      "note": "Reads data/shadow/novel_allocation_shadow.db strictly for post-Phase-0 SHADOW_ONLY runs (pre-Phase-0 runs with ETF/index mismatch excluded). Workflow retention raised to 90d + cache persistence."
+    },
+    {
+      "gate": "G6_CI_SECURITY_OPS",
+      "status": "PARTIAL_LIVE_DRILL_PENDING",
+      "total_active_dir_test_files": 311,
+      "archived_legacy_test_files": 849,
+      "remaining_legacy_test_phase_files": 0,
+      "remaining_adv_chal_e2e_ignored_files": 26,
+      "ci_ignore_directives": 12,
+      "est_non_phase_pct": 100.0,
+      "est_ci_active_pct": 91.6,
+      "deploy_pages_strict": true,
+      "kill_switch_sim_drill_passed": true,
+      "kill_switch_live_drill_verified": false,
+      "note": "Active CI directory coverage reached 91.6% (>= 90%; 849 legacy files archived in tests/legacy_archived), deploy-pages is strict, and offline kill-switch sim drill passed; live VTS kill-switch drill still pending."
+    }
+  ]
+}

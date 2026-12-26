@@ -125,13 +125,18 @@ def test_oms_synthetic_beta_hedge_order_generation(tmp_path):
     ]
     weights = {"005930": 0.20}
 
-    # Generate order plans under BEAR_HIGH_VOL regime
+    # Generate order plans under BEAR_HIGH_VOL regime with live/cached market price for 114800
+    prices_dict = {
+        "005930": pd.DataFrame({"Close": [70000.0] * 5}),
+        "114800": pd.DataFrame({"Close": [5000.0] * 5}),
+    }
     plans = oms.generate_order_plan(
         top_predictions=predictions,
         portfolio_weights=weights,
         total_capital=100_000_000.0,
         crisis_level="WATCH",
-        regime_label="BEAR_HIGH_VOL"
+        regime_label="BEAR_HIGH_VOL",
+        prices_dict=prices_dict,
     )
 
     hedge_plans = [p for p in plans if "HEDGE" in p.get('action', '') or "HEDGE" in p.get('status', '')]
@@ -148,7 +153,7 @@ def test_ensemble_multi_frequency_alpha_decoupling():
         'rim_score': [0.85, 0.90],             # Slow
         'accruals_quality_score': [0.80, 0.75], # Slow
         'vcp_ml_score': [0.70, 0.65],           # Medium
-        'microstructure_score': [0.95, 0.40]    # Fast
+        'order_flow_score': [0.95, 0.40],      # Active Fast strategy (not quarantined)
     })
 
     combined = scorer.combine_predictions(df_sample)

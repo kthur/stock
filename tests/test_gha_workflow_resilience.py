@@ -75,7 +75,7 @@ class TestDailyPipelineDeployPagesStability:
         deploy_step = next((s for s in steps if "actions/deploy-pages" in s.get("uses", "")), None)
         assert deploy_step is not None, f"actions/deploy-pages step missing in {filename}"
 
-        assert deploy_step.get("continue-on-error") is True, f"deploy-pages step must have continue-on-error: true in {filename}"
+        assert deploy_step.get("continue-on-error") is not True, f"deploy-pages step must fail closed (not continue-on-error: true) in {filename}"
         step_with = deploy_step.get("with", {})
         assert step_with.get("timeout") >= 600000, f"deploy-pages timeout must be >= 10m (600000ms) in {filename}"
 

@@ -339,6 +339,7 @@ class TestF945InstitutionalOMS12Gates:
             "price": 50000.0,
             "quantity": 20,
             "weight": 0.01,
+            "adv": 1_000_000.0,
             "action": "BUY",
             "market": "KOSPI",
         }
@@ -351,7 +352,7 @@ class TestF945InstitutionalOMS12Gates:
 
     def test_f945_17_gate9_physical_capital_conservation_pass(self, oms: ExecutionOMSEngine) -> None:
         """TC17: Verify Gate 9 passes when Net Equity <= Gross Equity within 1e-4 tolerance."""
-        cand = {"symbol": "005930", "price": 50000.0, "quantity": 10, "weight": 0.02, "market": "KOSPI"}
+        cand = {"symbol": "005930", "price": 50000.0, "quantity": 10, "weight": 0.02, "adv": 1_000_000.0, "action": "BUY", "market": "KOSPI"}
         res = oms.evaluate_12_safety_gates(
             cand,
             context={
@@ -597,7 +598,7 @@ class TestMilestone3InvariantsAndEdgeCases:
 
     def test_m3_34_missing_context_keys_graceful_evaluation(self, oms: ExecutionOMSEngine) -> None:
         """TC34: Verify evaluate_12_safety_gates handles empty or None context without crashing."""
-        cand = {"symbol": "005930", "price": 50000.0, "quantity": 10, "weight": 0.02, "market": "KOSPI"}
+        cand = {"symbol": "005930", "price": 50000.0, "quantity": 10, "weight": 0.02, "adv": 1_000_000.0, "action": "BUY", "market": "KOSPI"}
         res_none = oms.evaluate_12_safety_gates(cand, context=None)
         assert res_none["passed"] is True
         assert res_none["status"] == "APPROVED"

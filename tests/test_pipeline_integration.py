@@ -135,7 +135,8 @@ class TestPipelineIntegration(unittest.TestCase):
             _seed_oms = ExecutionOMSEngine(db_path=test_trade_db)
             del _seed_oms
 
-            dates = pd.bdate_range("2025-01-02", periods=80)
+            dates = pd.bdate_range(end=pd.Timestamp.now("UTC").date(), periods=80)
+            ind_dates = dates.tz_localize("UTC")
             rng = np.random.default_rng(42)
             symbols = ["005930", "000660", "AAPL", "MSFT"]
             markets = {"005930": "KOSPI", "000660": "KOSPI", "AAPL": "SP500", "MSFT": "SP500"}
@@ -167,6 +168,7 @@ class TestPipelineIntegration(unittest.TestCase):
                     "kr10y": np.full(len(dates), 3.4),
                     "usdkrw": np.full(len(dates), 1420.5),
                     "usdkrw_raw": np.full(len(dates), 1420.5),
+                    "usdkrw_received_at": [pd.Timestamp.now("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")] * len(dates),
                     "wti": np.full(len(dates), 72.0),
                     "wti_raw": np.full(len(dates), 72.0),
                     "gold": np.full(len(dates), 230.0),
@@ -174,7 +176,7 @@ class TestPipelineIntegration(unittest.TestCase):
                     "sp500": np.linspace(5000.0, 4700.0, len(dates)),
                     "kospi": np.linspace(2600.0, 2450.0, len(dates)),
                 },
-                index=dates,
+                index=ind_dates,
             )
 
             reg_df = pd.DataFrame(
@@ -203,6 +205,7 @@ class TestPipelineIntegration(unittest.TestCase):
             fake_summary = {
                 "vix": 28.5, "us10y": 4.2, "kr10y": 3.4, "usdkrw": 1420.5,
                 "wti": 72.0, "gold": 2300.0, "sp500": 4700.0, "kospi": 2450.0,
+                "updated_at": pd.Timestamp.now("UTC").strftime("%Y-%m-%dT%H:%M:%SZ"),
             }
 
             class _FakeUPA:

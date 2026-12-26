@@ -195,7 +195,7 @@ class MarketRegimeDetector:
           0: BEAR
         """
         if indicator_df.empty:
-            return 2  # Default to BULL if no data
+            return 1  # Phase 2 fail-neutral: SIDEWAYS when no data (never fail-open to BULL)
 
         # Fast VIX / Shock Override: Check for extreme volatility or rapid drawdowns
         try:
@@ -369,11 +369,14 @@ class MarketRegimeDetector:
         """Rule-based fallback detector when GMM is not fitted or fails."""
         try:
             if 'sp500_change' not in indicator_df.columns:
-                return 2  # default to BULL
+                return 1  # Phase 2 fail-neutral: SIDEWAYS when missing index series
 
-            sp500 = indicator_df['sp500_change']
-            cum_ret_20d = float(sp500.tail(20).sum()) if len(sp500) >= 20 else float(sp500.sum())
-            float(sp500.tail(20).std()) if len(sp500) >= 2 else 1.0
+            sp500 = pd.to_numeric(indicator_df['sp500_change'], errors='coerce').dropna()
+            if sp500.empty:
+                return 1
+            tail_s = sp500.tail(20) if len(sp500) >= 20 else sp500
+            # Compound daily percentage-point returns accurately instead of simple summation
+            cum_ret_20d = float((np.prod(1.0 + np.clip(tail_s.values, -50.0, 50.0) / 100.0) - 1.0) * 100.0)
 
             if cum_ret_20d < -2.0:
                 return 0  # BEAR
@@ -381,7 +384,7 @@ class MarketRegimeDetector:
                 return 2  # BULL
             return 1  # SIDEWAYS
         except Exception:
-            return 2  # Default to BULL
+            return 1  # Phase 2 fail-neutral: SIDEWAYS on error
 
     def predict_2d_regime(self, indicator_df: pd.DataFrame) -> dict:
         """
@@ -401,7 +404,7 @@ class MarketRegimeDetector:
                 if sp_col:
                     sp_series = pd.to_numeric(indicator_df[sp_col], errors='coerce').dropna()
                     if len(sp_series) >= 3:
-                        ret_3d = float(sp_series.tail(3).sum())
+                        ret_3d = float((np.prod(1.0 + np.clip(sp_series.tail(3).values, -50.0, 50.0) / 100.0) - 1.0) * 100.0)
                         vix_col = next((c for c in ['vix', 'vix_raw', 'vix_close', 'vix_change'] if c in indicator_df.columns), None)
                         vix_drop = False
                         if vix_col:
@@ -440,7 +443,9 @@ class MarketRegimeDetector:
                 if len(sp500) >= self.rolling_window:
                     recent_vol = float(sp500.tail(self.rolling_window).std())
                     hist_vols = sp500.rolling(self.rolling_window).std().dropna()
-                    hist_vol_median = float(hist_vols.median()) if not hist_vols.empty else 1.0
+                    # Phase 2 causal fix: exclude current bar and cap to trailing 252d median
+                    causal_hist = hist_vols.iloc[:-1].tail(252) if len(hist_vols) > 1 else hist_vols
+                    hist_vol_median = float(causal_hist.median()) if not causal_hist.empty else 1.0
                     if recent_vol > hist_vol_median:
                         is_high_vol = True
 
@@ -567,19 +572,27 @@ class MarketRegimeDetector:
                 vix_val = float(indicator_df[vix_col].dropna().iloc[-1]) if (vix_col and not indicator_df[vix_col].dropna().empty) else (
                     float(indicator_df['vix_change'].dropna().iloc[-1]) if ('vix_change' in indicator_df.columns and not indicator_df['vix_change'].dropna().empty) else 0.0
                 )
-                tnx_val = float(indicator_df['us10y'].iloc[-1]) if 'us10y' in indicator_df.columns else 4.0
-                ktb_spread = float(indicator_df['ktb_spread'].iloc[-1]) if 'ktb_spread' in indicator_df.columns else 0.0
+                def _last_valid(col_name: str, default_val: float) -> float:
+                    if col_name not in indicator_df.columns:
+                        return default_val
+                    s_clean = pd.to_numeric(indicator_df[col_name], errors='coerce').dropna()
+                    return float(s_clean.iloc[-1]) if not s_clean.empty else default_val
+
+                tnx_val = _last_valid('us10y', 4.0)
+                ktb_spread = _last_valid('ktb_spread', 0.0)
 
                 # ── US10Y-US2Y 표준 장단기 금리 스프레드 (역전 감지) ─────────────────
                 # 1순위: US2Y, 2순위: US5Y Fallback
-                us2y_val = float(indicator_df['us2y'].iloc[-1]) if ('us2y' in indicator_df.columns and not indicator_df['us2y'].dropna().empty) \
-                    else (float(indicator_df['us5y'].iloc[-1]) if 'us5y' in indicator_df.columns else (tnx_val - 0.5))
+                us2y_val = _last_valid('us2y', _last_valid('us5y', tnx_val - 0.5))
                 us_spread = tnx_val - us2y_val
                 is_yield_inverted = us_spread < 0.0
 
                 # ── 인플레이션 충격: 유가 + 환율 동시 상승 ──────────────────────
-                inflation_shock = float(indicator_df['inflation_shock_index'].rolling(5, min_periods=1).mean().iloc[-1]) \
-                    if 'inflation_shock_index' in indicator_df.columns else 0.0
+                if 'inflation_shock_index' in indicator_df.columns:
+                    inf_s = pd.to_numeric(indicator_df['inflation_shock_index'], errors='coerce').dropna()
+                    inflation_shock = float(inf_s.rolling(5, min_periods=1).mean().iloc[-1]) if not inf_s.empty else 0.0
+                else:
+                    inflation_shock = 0.0
                 # 최근 5일 평균 유가+환율 동시 상승분 > 2.0% → 인플레이션 충격 감지
                 is_inflation_shock = inflation_shock > 2.0
 

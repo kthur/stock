@@ -144,13 +144,13 @@ def test_oms_blocks_all_plans_in_severe_crisis(tmp_path):
     weights = {"005930": 0.5, "AAPL": 0.5}
     unit_policy = {"max_weight": 0.60, "max_sector_weight": 1.0, "max_slice": 60_000_000.0}
 
-    plans_normal = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, crisis_level="NORMAL", policy_config=unit_policy)
+    plans_normal = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, crisis_level="NORMAL", policy_config=unit_policy, account_id="ACC_CRISIS_NORMAL")
     assert len(plans_normal) == 2
 
-    plans_severe = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, crisis_level="SEVERE", policy_config=unit_policy)
+    plans_severe = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, crisis_level="SEVERE", policy_config=unit_policy, account_id="ACC_CRISIS_SEVERE")
     assert plans_severe == []
 
-    plans_active = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, crisis_level="ACTIVE", policy_config=unit_policy)
+    plans_active = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, crisis_level="ACTIVE", policy_config=unit_policy, account_id="ACC_CRISIS_ACTIVE")
     assert len(plans_active) == 2
 
 
@@ -195,20 +195,20 @@ def test_oms_kill_switch_blocks_all_plans(tmp_path, monkeypatch):
     unit_policy = {"max_weight": 0.60, "max_sector_weight": 1.0, "max_slice": 60_000_000.0}
 
     assert not kill_switch.is_kill_switch_active()
-    plans_normal = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, policy_config=unit_policy)
+    plans_normal = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, policy_config=unit_policy, account_id="ACC_KS_BEFORE")
     assert len(plans_normal) == 2
 
     kill_switch.engage(reason="test")
     try:
         assert kill_switch.is_kill_switch_active()
-        plans_killed = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, policy_config=unit_policy)
+        plans_killed = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, policy_config=unit_policy, account_id="ACC_KS_ENGAGED")
         assert plans_killed == []
         assert kill_switch.get_state().get("status") == "engaged"
     finally:
         kill_switch.disengage()
 
     assert not kill_switch.is_kill_switch_active()
-    plans_again = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, policy_config=unit_policy)
+    plans_again = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, policy_config=unit_policy, account_id="ACC_KS_AFTER")
     assert len(plans_again) == 2
 
 

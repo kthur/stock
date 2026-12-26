@@ -226,13 +226,14 @@ class AlphaStrategyExecutor:
                     fund_dts = pd.to_datetime(fd['date'], errors='coerce')
                     if hasattr(fund_dts, 'dt') and hasattr(fund_dts.dt, 'tz') and fund_dts.dt.tz is not None:
                         fund_dts = fund_dts.dt.tz_localize(None)
-                    annual_days = 90 if is_krx else 60
-                    quarter_days = 45 if is_krx else 40
+                    annual_days = 90  # Conservative statutory ceiling (KRX & non-accelerated SEC 10-K)
+                    quarter_days = 45  # Conservative statutory ceiling (KRX & non-accelerated SEC 10-Q)
                     lag_days = np.where(fund_dts.dt.month == 12, annual_days, quarter_days)
                     lags = pd.Series(pd.to_timedelta(lag_days, unit='D'), index=fund_dts.index)
                     fd_valid = fd[(fund_dts + lags) <= cur_dt]
                 else:
-                    fd_valid = fd
+                    # Phase 1 PIT fix: fail closed when neither date_available nor date is present
+                    fd_valid = fd.iloc[0:0]
 
                 if fd_valid.empty:
                     continue

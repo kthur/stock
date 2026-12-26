@@ -13,6 +13,7 @@ import hashlib
 import logging
 import json
 import threading
+import uuid
 import numpy as np
 import pandas as pd
 from typing import Dict, List, Any, Optional, Tuple, Union
@@ -79,6 +80,7 @@ def _normalize_event_ts_utc(ts_val: Any) -> str:
 
 from .oms_safety_gates import (
     OMSSafetyGatekeeper,
+    SAFE_HAVEN_ASSET_CLASSES,
     _is_invalid_or_nonpositive_price,
     check_gate11_idiosyncratic_risk_ratio,
     check_gate12_factor_crowding_shock,
@@ -740,29 +742,56 @@ class ExecutionOMSEngine:
         market: str = "KOSPI",
         filled_at: Optional[str] = None,
         **kwargs,
-    ) -> None:
+    ) -> Dict[str, Any]:
         """
-        [Feature F938]: Logs execution fills directly into SQLite trade_fills and execution_logs.
+        [Feature F938]: Phase 0 hardened fill logger delegating validation, UTC normalization,
+        idempotency, overfill prevention, and order status updates to ``record_execution``,
+        while mirroring the fill into ``trade_fills`` for backward compatibility.
         """
-        now_str = filled_at or datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        with self._db_lock:
-            conn = self._get_conn()
-            try:
-                cursor = conn.cursor()
-                cursor.execute("""
-                    INSERT INTO trade_fills
-                    (order_id, symbol, side, fill_price, fill_quantity, expected_price, slippage_bps, market, filled_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, (order_id, symbol, side, float(fill_price), int(fill_quantity), float(expected_price), float(slippage_bps), market, now_str))
-                cursor.execute("""
-                    INSERT INTO execution_logs
-                    (order_id, symbol, target_price, executed_price, slippage_bps, executed_volume, executed_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                """, (order_id, symbol, float(expected_price), float(fill_price), float(slippage_bps), int(fill_quantity), now_str))
-                conn.commit()
-            finally:
-                if self.db_path != ":memory:":
-                    conn.close()
+        norm_utc = _normalize_event_ts_utc(filled_at)
+        exec_res = self.record_execution(
+            order_id=order_id,
+            symbol=symbol,
+            target_price=expected_price,
+            executed_price=fill_price,
+            executed_volume=fill_quantity,
+            account_id=kwargs.get("account_id"),
+            broker=str(kwargs.get("broker", "PAPER")),
+            fill_id=kwargs.get("fill_id"),
+            side=side,
+            executed_at=norm_utc,
+            fee=float(kwargs.get("fee", 0.0) or 0.0),
+            tax=float(kwargs.get("tax", 0.0) or 0.0),
+            fx_rate=kwargs.get("fx_rate"),
+            currency=kwargs.get("currency"),
+            multiplier=float(kwargs.get("multiplier", 1.0) or 1.0),
+            strict_order_check=bool(kwargs.get("strict_order_check", False)),
+        )
+        if not exec_res.get("duplicate", False):
+            with self._db_lock:
+                conn = self._get_conn()
+                try:
+                    cursor = conn.cursor()
+                    cursor.execute("""
+                        INSERT INTO trade_fills
+                        (order_id, symbol, side, fill_price, fill_quantity, expected_price, slippage_bps, market, filled_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, (
+                        order_id,
+                        str(symbol),
+                        str(exec_res.get("side", side)),
+                        float(fill_price),
+                        int(fill_quantity),
+                        float(expected_price),
+                        float(exec_res.get("slippage_bps", slippage_bps)),
+                        market,
+                        exec_res.get("executed_at", norm_utc),
+                    ))
+                    conn.commit()
+                finally:
+                    if self.db_path != ":memory:":
+                        conn.close()
+        return exec_res
 
     @staticmethod
     def round_to_tick_size(price: float, market: str = "KOSPI") -> float:
@@ -965,9 +994,22 @@ class ExecutionOMSEngine:
             portfolio_weights = {}
 
         from src.execution.kill_switch import is_kill_switch_active
+        _allow_force_liq = bool(kwargs.get("force_liquidate", False))
         if is_kill_switch_active():
-            logger.critical("[OMS ENGINE] KILL SWITCH ACTIVE - skipping ALL order plan generation.")
-            return order_plans
+            if not _allow_force_liq:
+                logger.critical("[OMS ENGINE] KILL SWITCH ACTIVE - skipping ALL order plan generation.")
+                return order_plans
+            # Restrict kill-switch bypass strictly to risk-reducing SELL / full-liquidation instructions
+            _preds_liq_only = [
+                p for p in (top_predictions or [])
+                if isinstance(p, dict) and self._normalize_side(p.get("action", "")) == "SELL"
+            ]
+            if not _preds_liq_only:
+                logger.critical("[OMS ENGINE] KILL SWITCH ACTIVE - force_liquidate=True supplied with no SELL orders; blocking.")
+                return order_plans
+            logger.warning("[OMS ENGINE] KILL SWITCH BYPASS permitted strictly for %d force_liquidate SELL order(s).", len(_preds_liq_only))
+            top_predictions = _preds_liq_only
+            portfolio_weights = {str(p.get("symbol", "")): 0.0 for p in _preds_liq_only if p.get("symbol")}
 
         # Gate 12 Factor Crowding Shock Circuit Breaker check
         effective_shock_z = factor_shock_z if factor_shock_z != 0.0 else crowding_shock_z
@@ -1335,14 +1377,15 @@ class ExecutionOMSEngine:
                     _fccy_u = str(_fccy or ("KRW" if _ck.startswith("KRX:") else "USD")).upper().strip()
                     if _fccy_u == "KRW":
                         _ffx_v = 1.0
-                    elif _fefx is not None and math.isfinite(float(_fefx)) and float(_fefx) > 0.0 and abs(float(_fefx) - 1.0) > 1e-12:
+                    elif _fefx is not None and math.isfinite(float(_fefx)) and float(_fefx) > 0.0 and (_fccy_u != "USD" or abs(float(_fefx) - 1.0) > 1e-12):
                         _ffx_v = float(_fefx)
                     elif _fofx is not None and math.isfinite(float(_fofx)) and float(_fofx) > 0.0:
                         _ffx_v = float(_fofx)
                     elif _fccy_u == "USD" and math.isfinite(fx_rate) and fx_rate > 0.01:
                         _ffx_v = float(fx_rate)
                     else:
-                        _ffx_v = 1.0
+                        _unpriced_fx_err = f"Unpriced FX for historical fill currency={_fccy_u} symbol={_fsym}"
+                        raise ValueError(_unpriced_fx_err)
                     _not_krw = _fq * float(_fpx or 0.0) * float(_fmult or 1.0) * _ffx_v
                     if _side_n == "BUY":
                         _db_fill_cash_flow_krw -= (_not_krw + float(_ffee or 0.0) + float(_ftax or 0.0))
@@ -1360,7 +1403,7 @@ class ExecutionOMSEngine:
                         FROM order_plans o
                         WHERE COALESCE(o.account_id, 'DEFAULT_ACCOUNT') = ?
                           AND o.created_at <= ?
-                          AND o.status IN ('PENDING', 'PARTIALLY_FILLED', 'CANCEL_REQUESTED', 'EXECUTED', 'PARTIALLY_FILLED_CANCELLED', 'CANCELLED')
+                          AND o.status IN ('PENDING', 'PARTIALLY_FILLED', 'CANCEL_REQUESTED', 'HEDGE_ACTIVE', 'EXECUTED', 'PARTIALLY_FILLED_CANCELLED', 'CANCELLED')
                         """,  # nosec B608
                         (now_str, eff_account_id, now_str),
                     ).fetchall()
@@ -1372,7 +1415,7 @@ class ExecutionOMSEngine:
                                {_occy_expr_tx}, {_ofx_tx}
                         FROM order_plans o
                         WHERE COALESCE(o.account_id, 'DEFAULT_ACCOUNT') = ?
-                          AND o.status IN ('PENDING', 'PARTIALLY_FILLED', 'CANCEL_REQUESTED')
+                          AND o.status IN ('PENDING', 'PARTIALLY_FILLED', 'CANCEL_REQUESTED', 'HEDGE_ACTIVE')
                         """,  # nosec B608
                         (eff_account_id,),
                     ).fetchall()
@@ -1394,11 +1437,14 @@ class ExecutionOMSEngine:
                         elif _rccy_u == "USD" and math.isfinite(fx_rate) and fx_rate > 0.01:
                             _rfx_v = float(fx_rate)
                         else:
-                            _rfx_v = 0.0
+                            _unpriced_fx_err = f"Unpriced FX for open BUY reservation currency={_rccy_u} symbol={_rsym}"
+                            raise ValueError(_unpriced_fx_err)
                         _db_reserved_cash_krw += _rem_q * float(_rtpx or 0.0) * _rfx_v
                     elif _rside == "SELL":
                         _live_open_sell[_ck] = _live_open_sell.get(_ck, 0) + _rem_q
             except Exception as _res_e:
+                if "Unpriced FX" in str(_res_e):
+                    raise
                 logger.warning(f"[OMS OPEN RES] Open reservation lookup failed: {_res_e}")
             _db_avail_cash_krw = max(0.0, float(self.initial_capital) - _db_opening_basis_krw + _db_fill_cash_flow_krw - _db_reserved_cash_krw)
 
@@ -1576,12 +1622,26 @@ class ExecutionOMSEngine:
                     except Exception as _aud_e:
                         logger.debug(f"[OMS AUDIT] Failed writing gate audit log: {_aud_e}")
 
+                # Phase 0 fix: validate safe-haven eligibility strictly against SSOT allowlist
+                # (never trust caller-supplied is_safe_haven boolean on arbitrary equities).
+                _ac_u = str(pred.get("asset_class", "")).upper().strip()
+                _sym_u = str(sym).upper().strip()
+                _sym_base = _sym_u.split(".")[0]
+                _ssot_safe_haven_syms = {"114800", "252670", "SH", "PSQ", "SQQQ", "TBF", "BIL", "SHY", "IEF", "TLT", "TIP", "GLD", "SLV", "DBC", "UUP"}
+                try:
+                    from src.data_layer.multi_asset_registry import MULTI_ASSET_INSTRUMENT_SPECS
+                    for _sp in MULTI_ASSET_INSTRUMENT_SPECS:
+                        if _sp.is_safe_haven:
+                            _ssot_safe_haven_syms.add(_sp.key.upper())
+                            if _sp.execution_ticker:
+                                _ssot_safe_haven_syms.add(_sp.execution_ticker.upper())
+                                _ssot_safe_haven_syms.add(_sp.execution_ticker.upper().split(".")[0])
+                except Exception:
+                    pass
                 _is_safe_haven = (
-                    bool(pred.get("is_safe_haven", False))
-                    or str(pred.get("asset_class", "")).upper() in (
-                        "RATES_SHORT", "RATES_LONG", "RATES_TIPS", "INVERSE_RATES_HEDGE",
-                        "GOLD", "GOLD_METALS", "COMMODITY", "FX_USD"
-                    )
+                    _ac_u in SAFE_HAVEN_ASSET_CLASSES
+                    or _sym_u in _ssot_safe_haven_syms
+                    or _sym_base in _ssot_safe_haven_syms
                 )
                 is_risk_increasing_buy = (raw_action in ("BUY", "LONG", "BUY_HEDGE")) and (weight > curr_holding_w + 1e-9 or curr_holding_w <= 0.0)
                 if is_severe and is_risk_increasing_buy:
@@ -1601,10 +1661,10 @@ class ExecutionOMSEngine:
                     )
                     if _is_safe_haven and weight > 0:
                         sh_cap = float((policy_config or {}).get("max_safe_haven_weight", 0.25))
-                        weight = float(np.clip(weight, 0.01, sh_cap))
+                        weight = float(min(weight, sh_cap))  # Phase 0 fix: never upsize sub-1% weights in crisis
                         logger.info(f"[OMS SAFE-HAVEN BUY] {sym}: Permitting defensive multi-asset entry in SEVERE crisis (Weight: {weight:.2%}, Max Cap: {sh_cap:.0%})")
                     elif is_capitulation_play and weight > 0:
-                        weight = float(np.clip(weight * 0.25, 0.01, 0.10))
+                        weight = float(min(weight * 0.25, 0.10))  # Phase 0 fix: never upsize sub-1% weights in crisis
                         logger.info(f"[OMS CAPITULATION BUY] {sym}: Explicit capitulation override in SEVERE crisis (Weight: {weight:.2%}, signal={max(cap_sig_vals):.2f})")
                     else:
                         _audit_gate_event(
@@ -1705,7 +1765,8 @@ class ExecutionOMSEngine:
                 if pred.get("micro_price") and float(pred.get("micro_price")) > 0:
                     target_price = float(pred["micro_price"])
                 target_price = self.round_to_tick_size(target_price, market=market)
-                order_id = f"ORD_{sym}_{datetime.datetime.now().strftime('%Y%m%d%H%M%S%f')[:17]}"
+                _oid_utc = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M%S%f")
+                order_id = f"ORD_{sym}_{_oid_utc}_{uuid.uuid4().hex[:8]}"
                 is_krx = str(market).upper() in ["KOSPI", "KOSDAQ"] or sym.isdigit() or sym.endswith((".KS", ".KQ"))
                 exec_strategy = "DIRECT"
                 slice_count = 1
@@ -2562,7 +2623,7 @@ class ExecutionOMSEngine:
                         _ins_vals.append(_opt_v)
                 _ph = ", ".join(["?"] * len(_ins_cols))
                 cursor.execute(
-                    f"INSERT OR REPLACE INTO order_plans ({', '.join(_ins_cols)}) VALUES ({_ph})",  # nosec B608
+                    f"INSERT INTO order_plans ({', '.join(_ins_cols)}) VALUES ({_ph})",  # nosec B608
                     tuple(_ins_vals),
                 )
 
@@ -2721,10 +2782,19 @@ class ExecutionOMSEngine:
                         h_sym = hedge_info["hedge_symbol"]
                         h_weight = float(np.clip(hedge_info["hedge_weight"], 0.0, 0.50))
                         h_amount = tot_cap * h_weight
-                        h_order_id = f"ORD_HEDGE_{h_sym}_{datetime.datetime.now().strftime('%Y%m%d%H%M%S%f')[:17]}"
+                        _h_oid_utc = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M%S%f")
+                        h_order_id = f"ORD_HEDGE_{h_sym}_{_h_oid_utc}_{uuid.uuid4().hex[:8]}"
                         hedge_price = self._get_latest_price(h_sym, prices_dict=prices_dict, top_predictions=top_predictions)
                         if hedge_price <= 0.0:
-                            hedge_price = 10000.0 if str(target_market).upper() in ["KOSPI", "KOSDAQ", "KRX"] or str(h_sym).isdigit() else 50.0
+                            logger.warning(f"[OMS HEDGE OVERLAY] Missing live/cached market price for {h_sym} ({target_market}); skipping hedge order (no hardcoded price).")
+                            try:
+                                cursor.execute(
+                                    "INSERT INTO oms_gate_audit_logs (created_at, order_id, symbol, action, status, failed_gates, reason, details) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                                    (now_str, h_order_id, h_sym, "BUY_HEDGE", "REJECTED_GATE", json.dumps(["HEDGE_MISSING_MARKET_PRICE"]), f"No valid market price for hedge {h_sym}", json.dumps({"market": target_market})),
+                                )
+                            except Exception:
+                                pass
+                            continue
                         hedge_price = self.round_to_tick_size(hedge_price, market=target_market)
 
                         is_krx_hedge = str(target_market).upper() in ["KOSPI", "KOSDAQ", "KRX"] or str(h_sym).isdigit() or str(h_sym).endswith((".KS", ".KQ"))
@@ -2770,19 +2840,19 @@ class ExecutionOMSEngine:
                         h_saving = float(h_entry["expected_cost_saving_bps"])
                         if has_sor_col and has_tranches_col:
                             cursor.execute("""
-                                INSERT OR REPLACE INTO order_plans
+                                INSERT INTO order_plans
                                 (order_id, symbol, name, market, action, target_weight, target_amount, target_price, quantity, execution_strategy, slice_count, sleeve_type, target_take_profit, target_stop_loss, status, created_at, tranches, sor_routing, expected_cost_saving_bps)
                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                             """, (h_order_id, h_sym, "INVERSE_HEDGE_OVERLAY", target_market, "BUY_HEDGE", round(h_weight, 4), round(h_amount_local, 2), h_entry["target_price"], h_entry["quantity"], "DIRECT", 1, "FAST", None, None, "HEDGE_ACTIVE", now_str, h_tranches_json, h_sor_json, h_saving))
                         elif has_tranches_col:
                             cursor.execute("""
-                                INSERT OR REPLACE INTO order_plans
+                                INSERT INTO order_plans
                                 (order_id, symbol, name, market, action, target_weight, target_amount, target_price, quantity, execution_strategy, slice_count, sleeve_type, target_take_profit, target_stop_loss, status, created_at, tranches)
                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                             """, (h_order_id, h_sym, "INVERSE_HEDGE_OVERLAY", target_market, "BUY_HEDGE", round(h_weight, 4), round(h_amount_local, 2), h_entry["target_price"], h_entry["quantity"], "DIRECT", 1, "FAST", None, None, "HEDGE_ACTIVE", now_str, h_tranches_json))
                         else:
                             cursor.execute("""
-                                INSERT OR REPLACE INTO order_plans
+                                INSERT INTO order_plans
                                 (order_id, symbol, name, market, action, target_weight, target_amount, target_price, quantity, execution_strategy, slice_count, sleeve_type, target_take_profit, target_stop_loss, status, created_at)
                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                             """, (h_order_id, h_sym, "INVERSE_HEDGE_OVERLAY", target_market, "BUY_HEDGE", round(h_weight, 4), round(h_amount_local, 2), h_entry["target_price"], h_entry["quantity"], "DIRECT", 1, "FAST", None, None, "HEDGE_ACTIVE", now_str))
@@ -2899,7 +2969,8 @@ class ExecutionOMSEngine:
                             "weight": float(_op.get("target_weight", 0.0) or 0.0),
                             "sector": str(_op.get("sector") or ""),
                             "sector_weight": float(sector_totals.get(str(_op.get("sector") or ""), 0.0)) if str(_op.get("sector") or "") else 0.0,
-                            "adv": _adv_sh_tot if _adv_sh_tot > 0 else max(float(_tq) * 100.0, 1.0),
+                            "adv": float(_adv_sh_tot) if _adv_sh_tot > 0 else 0.0,  # Phase 0 fix: never fabricate ADV = qty * 100
+                            "change_pct_unit": "decimal",
                             "action": _act,
                         }
                         for _opt_k in ("quote_age_ms", "expected_impact_bps", "vpin", "hawkes_intensity", "settlement_days", "collateral_ratio", "change_pct"):
@@ -2947,7 +3018,7 @@ class ExecutionOMSEngine:
                             _op_failed = True
                             _fail_gates.extend(_f_list)
                             _fail_reasons.extend(_gres.get("rejection_reasons", []))
-                    if not _op_failed and _side == "BUY" and explicit_cash and _op_order_val_krw > running_avail_cash + 1e-6:
+                    if not _op_failed and _side == "BUY" and _op_order_val_krw > running_avail_cash + 1e-6:
                         _op_failed = True
                         _fail_gates.append(7)
                         _fail_reasons.append(f"GATE7_BATCH_CASH_EXCEEDED(req={_op_order_val_krw:,.0f}>avail={running_avail_cash:,.0f})")
@@ -3013,7 +3084,8 @@ class ExecutionOMSEngine:
     def route_with_smart_order_router(
         self,
         order_plans: List[Dict[str, Any]],
-        ats_available: bool = True
+        ats_available: bool = True,
+        fx_rate: Optional[float] = None,
     ) -> List[Dict[str, Any]]:
         """
         Routes generated order plans through Multi-Venue SmartOrderRouter (SOR)
@@ -3025,10 +3097,20 @@ class ExecutionOMSEngine:
             routed_list = sor.route_batch(order_plans, ats_available=ats_available)
             # Propagate cost-optimal vehicle selection (CME Futures-Repo vs Cash ETF) onto routed plans
             for idx_p, plan in enumerate(order_plans):
+                _p_ccy = str(plan.get("currency", "KRW")).upper()
+                _p_amt = float(plan.get("target_amount", 0.0) or 0.0)
+                if _p_ccy == "KRW":
+                    _eff_fx = fx_rate if fx_rate is not None else plan.get("fx_rate")
+                    if _eff_fx is None or not (math.isfinite(float(_eff_fx)) and float(_eff_fx) > 0.01):
+                        logger.warning("[OMS SOR] Missing validated FX rate for KRW->USD vehicle selection on %s; skipping vehicle conversion.", plan.get("symbol"))
+                        continue
+                    _notional_usd = _p_amt / float(_eff_fx)
+                else:
+                    _notional_usd = _p_amt
                 vr = sor.select_optimal_execution_vehicle(
                     symbol=str(plan.get("symbol", "")),
                     market=plan.get("market"),
-                    order_notional_usd=float(plan.get("target_amount", 0.0) or 0.0) / 1380.0 if str(plan.get("currency", "KRW")).upper() == "KRW" else float(plan.get("target_amount", 0.0) or 0.0),
+                    order_notional_usd=_notional_usd,
                     prefer_futures_repo=True,
                 )
                 if isinstance(routed_list, list) and idx_p < len(routed_list) and isinstance(routed_list[idx_p], dict):

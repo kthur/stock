@@ -36,13 +36,17 @@ def test_compute_regulatory_filing_lag():
     kr_a = compute_regulatory_filing_lag("2025-12-31", "annual", is_krx=True)
     assert kr_a == "2026-03-31"
 
-    # SEC quarterly: 40 days
+    # SEC quarterly default (conservative non-accelerated/unknown filer): 45 days
     sec_q = compute_regulatory_filing_lag("2026-03-31", "quarterly", is_krx=False)
-    assert sec_q == "2026-05-10"
+    assert sec_q == "2026-05-15"
 
-    # SEC annual: 60 days
+    # SEC annual default (conservative non-accelerated/unknown filer): 90 days
     sec_a = compute_regulatory_filing_lag("2025-12-31", "annual", is_krx=False)
-    assert sec_a == "2026-03-01"
+    assert sec_a == "2026-03-31"
+
+    # SEC large accelerated filer (explicit opt-in): 40d quarterly / 60d annual
+    assert compute_regulatory_filing_lag("2026-03-31", "quarterly", is_krx=False, is_large_accelerated=True) == "2026-05-10"
+    assert compute_regulatory_filing_lag("2025-12-31", "annual", is_krx=False, is_large_accelerated=True) == "2026-03-01"
 
 
 def test_mock_fundamentals_network_shares_fallback():

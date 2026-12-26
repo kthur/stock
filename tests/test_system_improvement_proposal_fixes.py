@@ -37,12 +37,16 @@ class TestEarningsDataFixes(unittest.TestCase):
         lag_krx_a = compute_regulatory_filing_lag(dt_a, period_type='annual', is_krx=True)
         self.assertEqual(lag_krx_a, (pd.to_datetime(dt_a) + pd.Timedelta(days=90)).strftime('%Y-%m-%d'))
 
-        # US SEC 10-Q: 40 days
-        lag_us_q = compute_regulatory_filing_lag(dt_q, period_type='quarterly', is_krx=False)
+        # US SEC conservative default (45d / 90d) and Large Accelerated Filer (40d / 60d)
+        lag_us_q_default = compute_regulatory_filing_lag(dt_q, period_type='quarterly', is_krx=False)
+        self.assertEqual(lag_us_q_default, (pd.to_datetime(dt_q) + pd.Timedelta(days=45)).strftime('%Y-%m-%d'))
+        lag_us_a_default = compute_regulatory_filing_lag(dt_a, period_type='annual', is_krx=False)
+        self.assertEqual(lag_us_a_default, (pd.to_datetime(dt_a) + pd.Timedelta(days=90)).strftime('%Y-%m-%d'))
+
+        lag_us_q = compute_regulatory_filing_lag(dt_q, period_type='quarterly', is_krx=False, is_large_accelerated=True)
         self.assertEqual(lag_us_q, (pd.to_datetime(dt_q) + pd.Timedelta(days=40)).strftime('%Y-%m-%d'))
 
-        # US SEC 10-K: 60 days
-        lag_us_a = compute_regulatory_filing_lag(dt_a, period_type='annual', is_krx=False)
+        lag_us_a = compute_regulatory_filing_lag(dt_a, period_type='annual', is_krx=False, is_large_accelerated=True)
         self.assertEqual(lag_us_a, (pd.to_datetime(dt_a) + pd.Timedelta(days=60)).strftime('%Y-%m-%d'))
 
 

@@ -858,6 +858,13 @@ class LiveTradingDaemon:
         """
         Decomposes parent order into Almgren-Chriss tranches and dispatches slices.
         """
+        from src.execution.kill_switch import is_order_blocked
+        _act_chk = str(order_plan.get("action", "BUY")).strip().upper()
+        _force_liq = bool(order_plan.get("force_liquidate", False))
+        if is_order_blocked(side=_act_chk, force_liquidate=_force_liq):
+            logger.critical("Order submission rejected: KILL SWITCH ACTIVE (action=%s, force_liquidate=%s).", _act_chk, _force_liq)
+            return []
+
         with self._state_lock:
             if self._is_paused or self._session_state == DaemonSessionState.EMERGENCY_HALT:
                 logger.warning("Order submission rejected: System is paused or halted.")

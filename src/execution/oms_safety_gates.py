@@ -419,26 +419,45 @@ class OMSSafetyGatekeeper:
         market: str = "KRX",
         hedge_ratio: float = 0.30,
     ) -> dict:
-        """Feature F834: Dispatches synthetic inverse hedge order during crisis regime."""
+        """Feature F834: Builds a synthetic inverse hedge proposal (never fabricates broker dispatch)."""
         mkt = str(market).upper().strip()
-        ticker = "114800" if mkt in ("KRX", "KOSPI", "KOSDAQ") else "SH"
+        ticker = "114800" if mkt in ("KRX", "KOSPI", "KOSDAQ") else "PSQ"
         return {
             "ticker": ticker,
             "market": mkt,
             "hedge_ratio": hedge_ratio,
             "action": "BUY_HEDGE",
             "order_type": "MARKET",
-            "status": "DISPATCHED",
+            "dispatched": False,
+            "status": "PROPOSED_NOT_DISPATCHED",
         }
 
-    def check_circuit_breaker_gate(self, symbol: str, change_pct: float) -> bool:
+    def check_circuit_breaker_gate(
+        self,
+        symbol: str,
+        change_pct: float,
+        *,
+        is_decimal: Optional[bool] = None,
+    ) -> bool:
         """
         Gate 4: Circuit breaker price limit move rejection.
         Rejects orders for stocks reaching or locking at the daily price limit move (+/- 30% in KRX).
         Returns True if gate passed (normal move), False if rejected (limit move reached).
+
+        Phase 0 fix: avoid misclassifying a normal +0.5% percent-scale move (0.5) as a +/-30% lock.
+        Pass ``is_decimal=True`` for decimal ratios (0.30 == 30%) or ``is_decimal=False`` for percent
+        values (30.0 == 30%). When omitted (``None``), only unambiguous decimal limit bands
+        (0.295..0.35) and percent limit bands (>=29.5) are rejected.
         """
-        chg = abs(float(change_pct)) if (change_pct is not None and math.isfinite(float(change_pct))) else 0.0
-        if chg >= 29.5 or (0.295 <= chg <= 1.0 and chg >= 0.295):
+        if change_pct is None:
+            return True
+        raw = float(change_pct)
+        chg = abs(raw) if math.isfinite(raw) else 0.0
+        if is_decimal is True:
+            return chg < 0.295
+        if is_decimal is False:
+            return chg < 29.5
+        if chg >= 29.5 or (0.295 <= chg <= 0.35):
             return False
         return True
 
@@ -619,7 +638,16 @@ class OMSSafetyGatekeeper:
         weight = float(order_candidate.get("weight", order_candidate.get("target_weight", 0.0)))
         change_pct = float(order_candidate.get("change_pct", ctx.get("change_pct", 0.0)))
         sector_weight = float(order_candidate.get("sector_weight", ctx.get("sector_weight", 0.0)))
-        adv = float(order_candidate.get("adv", ctx.get("adv", 1_000_000.0)))
+        unverified_inputs: List[str] = []
+        if "adv" not in order_candidate and "adv" not in ctx:
+            unverified_inputs.append("adv")
+        _adv_raw = order_candidate.get("adv", ctx.get("adv"))
+        try:
+            adv = float(_adv_raw) if _adv_raw is not None else 0.0
+        except (TypeError, ValueError):
+            adv = 0.0
+        if not math.isfinite(adv):
+            adv = 0.0
         req_cash = float(order_candidate.get("required_cash", order_val))
         avail_cash = float(ctx.get("available_cash", 100_000_000.0))
         total_equity = float(ctx.get("total_equity", 100_000_000.0))
@@ -770,7 +798,16 @@ class OMSSafetyGatekeeper:
         weight = float(order_candidate.get("weight", order_candidate.get("target_weight", 0.0)))
         change_pct = float(order_candidate.get("change_pct", ctx.get("change_pct", 0.0)))
         sector_weight = float(order_candidate.get("sector_weight", ctx.get("sector_weight", 0.0)))
-        adv = float(order_candidate.get("adv", ctx.get("adv", 1_000_000.0)))
+        unverified_inputs: List[str] = []
+        if "adv" not in order_candidate and "adv" not in ctx:
+            unverified_inputs.append("adv")
+        _adv_raw = order_candidate.get("adv", ctx.get("adv"))
+        try:
+            adv = float(_adv_raw) if _adv_raw is not None else 0.0
+        except (TypeError, ValueError):
+            adv = 0.0
+        if not math.isfinite(adv):
+            adv = 0.0
         req_cash = float(order_candidate.get("required_cash", order_val))
         avail_cash = float(ctx.get("available_cash", 100_000_000.0))
         total_equity = float(ctx.get("total_equity", 100_000_000.0))
@@ -1019,7 +1056,16 @@ class OMSSafetyGatekeeper:
             sector_weight = float(ctx["sector_weight"])
         else:
             sector_weight = 0.0
-        adv = float(order_candidate.get("adv", ctx.get("adv", 1_000_000.0)))
+        unverified_inputs: List[str] = []
+        if "adv" not in order_candidate and "adv" not in ctx:
+            unverified_inputs.append("adv")
+        _adv_raw = order_candidate.get("adv", ctx.get("adv"))
+        try:
+            adv = float(_adv_raw) if _adv_raw is not None else 0.0
+        except (TypeError, ValueError):
+            adv = 0.0
+        if not math.isfinite(adv):
+            adv = 0.0
         req_cash = float(order_candidate.get("required_cash", order_val))
         avail_cash = float(ctx.get("available_cash", 100_000_000.0))
         total_equity = float(ctx.get("total_equity", ctx.get("portfolio_capital", 100_000_000.0)))
@@ -1030,7 +1076,6 @@ class OMSSafetyGatekeeper:
         fric = float(ctx.get("friction", order_candidate.get("friction", 0.0)))
 
         # Gate 10 inputs — track whether telemetry was actually supplied vs defaulted
-        unverified_inputs: List[str] = []
         raw_imp = order_candidate.get("expected_impact_bps", order_candidate.get("adverse_impact_bps", ctx.get("adverse_impact_bps", order_candidate.get("impact_bps"))))
         if raw_imp is None:
             unverified_inputs.append("expected_impact_bps")
@@ -1064,13 +1109,13 @@ class OMSSafetyGatekeeper:
         min_collateral_ratio = float(ctx.get("min_collateral_ratio", 1.0))
         currency_valid = bool(order_candidate.get("currency_valid", ctx.get("currency_valid", True)))
 
-        if "adv" not in order_candidate and "adv" not in ctx:
-            unverified_inputs.append("adv")
         max_adv_pct = float(ctx.get("max_adv_participation", 0.015))
         g1 = self.check_capital_slice_gate(order_val, max_slice=float(ctx.get("max_slice", 20_000_000.0)))
         g2 = not self._is_invalid_or_nonpositive_price(price)
         g3 = self.check_single_stock_weight_gate(weight, max_weight=float(ctx.get("max_weight", 0.05)))
-        g4 = self.check_circuit_breaker_gate(sym, change_pct)
+        _chg_unit = str(order_candidate.get("change_pct_unit", ctx.get("change_pct_unit", "")) or "").strip().lower()
+        _is_dec_unit: Optional[bool] = True if _chg_unit == "decimal" else (False if _chg_unit == "percent" else None)
+        g4 = self.check_circuit_breaker_gate(sym, change_pct, is_decimal=_is_dec_unit)
         g5 = self.check_sector_concentration_gate(sector_weight, max_sector_weight=float(ctx.get("max_sector_weight", 0.25)))
         raw_act_u = str(order_candidate.get("action", "")).upper()
         if (raw_act_u.startswith("SELL") or raw_act_u == "LIQUIDATE") and qty > 0 and adv > 0:
@@ -1119,7 +1164,12 @@ class OMSSafetyGatekeeper:
         gates = {1: g1, 2: g2, 3: g3, 4: g4, 5: g5, 6: g6, 7: g7, 8: g8, 9: g9, 10: g10, 11: g11, 12: g12}
         passed_gates = [k for k, v in gates.items() if v]
         failed_gates = [k for k, v in gates.items() if not v]
-        all_passed = len(failed_gates) == 0
+        _fail_closed_unverified = bool(
+            ctx.get("fail_closed_unverified", False)
+            or str(ctx.get("execution_mode", "")).strip().upper() == "LIVE"
+        )
+        _unverified_rejected = bool(_fail_closed_unverified and unverified_inputs)
+        all_passed = (len(failed_gates) == 0) and (not _unverified_rejected)
 
         rejection_reasons = []
         if not g1:
@@ -1156,6 +1206,8 @@ class OMSSafetyGatekeeper:
             if not g12_res.get("passed_currency", True):
                 rejection_reasons.append("GATE12_CURRENCY_CONVERSION_INVALID")
 
+        if _unverified_rejected:
+            rejection_reasons.append(f"UNVERIFIED_TELEMETRY:{','.join(unverified_inputs)}")
         rejection_reason_str = "; ".join(rejection_reasons) if rejection_reasons else ""
 
         return {
@@ -1184,6 +1236,8 @@ class OMSSafetyGatekeeper:
                 "gate12_settlement_collateral": g12_res,
             },
             "unverified_inputs": unverified_inputs,
+            "unverified_inputs_rejected": _unverified_rejected,
+            "fail_closed_unverified": _fail_closed_unverified,
             "policy_version": str(ctx.get("policy_version", OMS_POLICY_VERSION)),
             "synthetic_rows": 0,
         }

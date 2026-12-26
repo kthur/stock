@@ -170,12 +170,19 @@ class TestInstitutionalTier1AuditEnhancements(unittest.TestCase):
         ]
         weights = {"005930": 0.40, "000660": 0.40}
 
+        prices_dict = {
+            "005930": pd.DataFrame({"Close": [70000.0] * 5}),
+            "000660": pd.DataFrame({"Close": [180000.0] * 5}),
+            "114800": pd.DataFrame({"Close": [5000.0] * 5}),
+        }
         plans = self.oms.generate_order_plan(
             top_predictions=preds,
             portfolio_weights=weights,
             total_capital=100_000_000.0,
             regime_label="BEAR_HIGH_VOL",
-            max_adv_ratio=0.015
+            max_adv_ratio=0.015,
+            prices_dict=prices_dict,
+            policy_config={"max_weight": 0.45, "max_slice": 50_000_000.0},
         )
 
         self.assertGreater(len(plans), 0)

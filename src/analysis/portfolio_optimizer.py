@@ -214,13 +214,16 @@ def calculate_black_litterman_weights(
             logger.warning("Length of predicted_returns does not match cov_matrix. Using flat returns.")
             Q = np.zeros(n)
 
-        # V8-CRIT-02 Fix: Dynamic scale auto-detection & decimal alignment
+        # V8-CRIT-02 & Phase 2 Fix: Dynamic scale auto-detection via median non-zero magnitude
+        # (prevents a single outlier >= 1.0 from dividing all decimal views by 100)
         if returns_are_percentage is True:
             Q_decimal = Q / 100.0
         elif returns_are_percentage is False:
             Q_decimal = Q.copy()
         else:
-            if np.any(np.abs(Q) >= 1.0):
+            nz_abs = np.abs(Q[np.isfinite(Q) & (Q != 0.0)])
+            if len(nz_abs) > 0 and float(np.median(nz_abs)) >= 1.0:
+                logger.debug("Black-Litterman auto-scaled percentage views (median |Q| >= 1.0) by 1/100.")
                 Q_decimal = Q / 100.0
             else:
                 Q_decimal = Q.copy()
@@ -232,16 +235,15 @@ def calculate_black_litterman_weights(
         eff_horizon = max(int(view_horizon), 1)
         Q_daily = Q_decimal / float(eff_horizon)
 
-        # Uncertainty Omega (diagonal of covariance matrix scaled by dynamic meta conviction and horizon scaling)
-        # Phase 101 (F476): Black-Litterman View Uncertainty Horizon Scaling:
-        # Scale Omega diagonal by 1 / eff_horizon: Omega_ii = (Sigma_ii * omega_scale) / (conv_scale * eff_horizon)
-        eff_h_float = float(eff_horizon)
+        # Uncertainty Omega (diagonal covariance scaled by omega_scale / meta_conviction).
+        # Phase 2 fix: do NOT divide Omega by eff_horizon (which made 200d views 200x overconfident
+        # relative to prior tau * Sigma).
         if meta_convictions is not None and len(meta_convictions) == n:
             conv_scale = np.clip(np.asarray(meta_convictions, dtype=float), 0.10, 1.50)
-            diag_omega = (np.diag(horizon_cov) * omega_scale) / (conv_scale * eff_h_float)
+            diag_omega = (np.diag(horizon_cov) * omega_scale) / conv_scale
             Omega = np.diag(np.maximum(diag_omega, 1e-8))
         else:
-            diag_omega = (np.diag(horizon_cov) * omega_scale) / eff_h_float
+            diag_omega = np.diag(horizon_cov) * omega_scale
             Omega = np.diag(np.maximum(diag_omega, 1e-8))
 
         # Solve for posterior expected returns and covariance matrix
@@ -357,13 +359,33 @@ def shrink_covariance_matrix(
     if shrink_factor is not None:
         delta = float(np.clip(shrink_factor, 0.0, 1.0))
     else:
-        # Analytical Frobenius-norm Ledoit-Wolf Shrinkage Intensity Estimation scaled by observation count T
+        # Ledoit-Wolf (2004) Analytical Frobenius-norm Shrinkage Intensity Estimation:
+        # When returns_matrix is provided, use the exact 4th-moment asymptotic variance estimator
+        # pi_hat = (1 / T) * sum_t || z_t z_t^T - S ||_F^2, delta* = clip(pi_hat / (T * d^2), 0, 1).
         d2 = float(np.sum((cov_matrix - target) ** 2))
         if d2 < 1e-12:
             return cov_matrix
-        t_eff = max(2, int(n_samples)) if n_samples is not None else 60
-        asy_var = float(np.sum(cov_matrix ** 2)) / float(t_eff)
-        delta = float(np.clip(asy_var / max(d2 + asy_var, 1e-8), 0.0, 1.0))
+        if returns_matrix is not None and len(returns_matrix) >= 2:
+            x_arr = np.asarray(returns_matrix, dtype=np.float64)
+            x_arr = x_arr[np.all(np.isfinite(x_arr), axis=1)]
+            if len(x_arr) >= 2 and x_arr.shape[1] == n:
+                t_obs = float(len(x_arr))
+                x_centered = x_arr - np.mean(x_arr, axis=0, keepdims=True)
+                x2 = x_centered ** 2
+                # Efficient exact sum_t || z_t z_t^T - S ||_F^2 = sum_t (z_t^T z_t)^2 - T * ||S||_F^2
+                # where sample cov S = (x_centered.T @ x_centered) / t_obs
+                s_emp = (x_centered.T @ x_centered) / t_obs
+                norm_z_sq = np.sum(x2, axis=1)
+                pi_hat = max(0.0, float(np.mean(norm_z_sq ** 2) - np.sum(s_emp ** 2)))
+                delta = float(np.clip(pi_hat / max(t_obs * d2, 1e-12), 0.0, 1.0))
+            else:
+                t_eff = max(2, int(n_samples)) if n_samples is not None else 60
+                asy_var = float(np.sum(cov_matrix ** 2)) / float(t_eff)
+                delta = float(np.clip(asy_var / max(d2 + asy_var, 1e-8), 0.0, 1.0))
+        else:
+            t_eff = max(2, int(n_samples)) if n_samples is not None else 60
+            asy_var = float(np.sum(cov_matrix ** 2)) / float(t_eff)
+            delta = float(np.clip(asy_var / max(d2 + asy_var, 1e-8), 0.0, 1.0))
 
     shrunk_cov = (1.0 - delta) * cov_matrix + delta * target
 

@@ -943,7 +943,7 @@ class MultiAssetPortfolioEngine:
                             excess_ratio = max(0.0, (eff_port_cap - ex_ante_vol_1x) / max(1e-6, new_vol - ex_ante_vol_1x))
                             for mk in overlay_scores:
                                 w_base_m = float(w_eq.get(mk, 0.0))
-                                if w_tgt[mk] > w_base_m and free_room <= 0.02:
+                                if w_tgt[mk] > w_base_m:
                                     w_tgt[mk] = w_base_m + (w_tgt[mk] - w_base_m) * excess_ratio
 
         # 4b. Hierarchical 5-Sleeve Cross-Asset Correlation + Explicit CASH Asset Optimizer Blend
@@ -1067,7 +1067,7 @@ class MultiAssetPortfolioEngine:
         if (
             not is_crisis
             and stress_z < 0.35
-            and rolling_drawdown > -0.08
+            and rolling_drawdown < 0.08
             and 0.04 < final_vol < eff_target_vol
             and final_div >= 1.20
             and tot_gross > 0.30

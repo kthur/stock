@@ -6197,6 +6197,7 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
         downside_volatilities: Optional[Union[np.ndarray, List[float]]] = None,
         max_total_allocation: Optional[float] = None,
         leverage: Optional[float] = None,
+        damp_rel_drift_bypass: float = 0.0,
     ) -> np.ndarray:
         """
         Volatility-Normalized Asymmetric Leland Dynamic No-Trade Buffer Bands:
@@ -6285,7 +6286,11 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
             abs_drift = abs(curr_w - tgt_w)
             rel_drift_tgt = abs_drift / max(abs(tgt_w), 1e-6)
             if abs_drift >= 0.10 or rel_drift_tgt >= 0.50:
-                realized_w[i] = tgt_w
+                damp = float(np.clip(damp_rel_drift_bypass, 0.0, 0.90))
+                if damp > 0.0 and abs_drift < 0.10 and rel_drift_tgt >= 0.50:
+                    realized_w[i] = curr_w + (1.0 - damp) * (tgt_w - curr_w)
+                else:
+                    realized_w[i] = tgt_w
                 continue
 
             # Continuous volatility-normalized asymmetric multipliers

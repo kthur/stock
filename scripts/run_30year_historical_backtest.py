@@ -75,7 +75,7 @@ def print_executive_summary_table(summary_payload: Dict[str, Any]) -> None:
     print("\n" + "=" * 90)
     print("      30-YEAR HISTORICAL BACKTEST & QUANTITATIVE BENCHMARK (1996-2026)")
     print("      Execution Horizon: " + str(meta.get("simulation_period", "1996-01-01 ~ 2026-08-31")))
-    print("      Total Trading Days: " + f"{meta.get('total_trading_days', 0):,} bars | Multi-Factor Strategies: 37")
+    print("      Total Trading Days: " + f"{meta.get('total_trading_days', 0):,} bars | Asset Sleeves: {len(meta.get('markets', []))} | Catalog: {meta.get('registered_catalog_strategies_count', 44)}")
     print("=" * 90)
 
     print(f"\n{'PORTFOLIO OVERALL PERFORMANCE':^90}")
@@ -104,7 +104,10 @@ def print_executive_summary_table(summary_payload: Dict[str, Any]) -> None:
     print(f"  Calmar Ratio:           {overall.get('calmar_ratio', 0.0):>15.2f}      |  Maximum Drawdown:     {overall.get('max_drawdown_pct', 0.0):>15.2f} %")
     print(f"  Win Rate (Daily):       {overall.get('win_rate_pct', 0.0):>15.2f} %    |  Profit Factor:        {overall.get('profit_factor', 0.0):>15.2f}")
     print(f"  Total Turnover:         {overall.get('total_turnover', 0.0):>15.2f} x    |  Annual Turnover:      {overall.get('annualized_turnover', 0.0):>15.2f} x/yr")
-    print(f"  Total Friction:         {overall.get('total_friction_bps', 0.0):>15.1f} bps  |  Estimated Slippage:   {overall.get('total_slippage_bps', 0.0):>15.1f} bps")
+    _slip_val = overall.get("total_slippage_bps")
+    _slip_str = f"{float(_slip_val):>15.1f} bps" if _slip_val is not None else f"{'N/A (est ' + str(overall.get('slippage_model_estimate_bps', 0.0)) + ')':>19}"
+    print(f"  Total Friction:         {overall.get('total_friction_bps', 0.0):>15.1f} bps  |  Slippage:             {_slip_str}")
+    print(f"  Total Financing Cost:   {overall.get('total_financing_bps', 0.0):>15.1f} bps  |  Cash Basis:           {meta.get('cash_rate_basis', 'UNKNOWN')}")
     print(f"  Daily VaR (95%):        {overall.get('var_95_pct', 0.0):>15.2f} %    |  Daily CVaR (95%):     {overall.get('cvar_95_pct', 0.0):>15.2f} %")
     print("-" * 90)
 
@@ -115,9 +118,11 @@ def print_executive_summary_table(summary_payload: Dict[str, Any]) -> None:
     for c in crises:
         c_name = c.get("crisis_name", c.get("crisis_id", "Crisis"))[:35]
         p_ret = f"{c.get('net_return_pct', 0.0):+.2f}%"
-        b_ret = f"{c.get('benchmark_return_pct', 0.0):+.2f}%"
+        _rd_v = c.get("recovery_days")
+        rec = f"{int(_rd_v)}d" if _rd_v is not None else "N/A"
+        _bm_v = c.get("benchmark_return_pct")
+        b_ret = f"{float(_bm_v):+.2f}%" if _bm_v is not None else "N/A"
         mdd = f"{c.get('max_drawdown_pct', 0.0):.2f}%"
-        rec = f"{c.get('recovery_days', 0)}d"
         print(f"  {c_name:<35} | {p_ret:>13} | {b_ret:>10} | {mdd:>9} | {rec:>9}")
     print("-" * 90)
 
@@ -164,7 +169,7 @@ def run_30year_backtest(
     logger.info("Initializing 30-Year Historical Backtest Runner (1996–2026)")
     logger.info("  Start Date:      %s", start_date)
     logger.info("  End Date:        %s", end_date)
-    logger.info("  Initial Capital: %s KRW", f"{capital:,.0f}")
+    logger.info("  Initial Capital: %s %s", f"{capital:,.0f}", base_currency)
     logger.info("  Target Vol:      %.1f%%", target_vol * 100.0)
     logger.info("  Rebalance Freq:  %d trading days (~quarterly)", rebalance_days)
     logger.info("  Base Currency:   %s (FX=%s)", base_currency, use_fx_conversion)

@@ -57,6 +57,21 @@ def is_kill_switch_active() -> bool:
     return _file_engaged() or _env_engaged()
 
 
+def is_order_blocked(*, side: str = "BUY", force_liquidate: bool = False) -> bool:
+    """Return True if the kill switch blocks this order.
+
+    Only explicit risk-reducing SELL/LIQUIDATE orders with ``force_liquidate=True``
+    may bypass an engaged kill switch.
+    """
+    if not is_kill_switch_active():
+        return False
+    norm_side = str(side or "").strip().upper()
+    if bool(force_liquidate) and (norm_side in ("SELL", "LIQUIDATE", "CLOSE") or norm_side.startswith("SELL")):
+        logger.warning("KILL SWITCH BYPASS PERMITTED for emergency force_liquidate side=%s.", norm_side)
+        return False
+    return True
+
+
 def engage(reason: str = "") -> None:
     """프로그래밍 방식으로 킬 스위치를 켠다 (KILL_SWITCH 파일 생성)."""
     KILL_SWITCH_FILE.touch(exist_ok=True)

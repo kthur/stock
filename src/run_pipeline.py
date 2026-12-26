@@ -714,11 +714,16 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
             if not df_train.empty and len(df_train) > 1000:
                 model.compute_lead_lag(df_train, indicator_df=indicator_train, symbol_to_market=symbol_market)
 
-        # 7e. Fit Isotonic Regression calibrators on training data for score alignment
-        if not df_train.empty and 'Close' in df_train.columns:
+        # 7e. Legacy Isotonic Regression calibrator DISABLED (Phase 0 safety fix)
+        # Reason: models were just retrained on 100% of df_train (in-sample),
+        # predict_all() used unfiltered day-T bars paired with <=T-20 labels
+        # (temporal misalignment), and binary surge target (>=15%) was fitted
+        # for continuous regression. Keep disabled until purged OOF redesign.
+        _enable_legacy_calib = os.getenv("ENABLE_LEGACY_ISOTONIC_CALIBRATION", "false").strip().lower() in ("1", "true", "yes")
+        if _enable_legacy_calib and not df_train.empty and 'Close' in df_train.columns:
             try:
                 scorer_calib = EnsembleScoringEngine(config=cfg)
-                logger.info("Fitting Isotonic Regression calibrators on training dataset...")
+                logger.warning("Fitting LEGACY Isotonic calibrators (ENABLE_LEGACY_ISOTONIC_CALIBRATION=true; known in-sample/alignment risk).")
                 df_calib_base = df_train.copy()
                 if 'date' in df_calib_base.columns:
                     df_calib_base = df_calib_base.sort_values('date')
@@ -755,6 +760,8 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                         logger.info(f"Fitted and saved Isotonic calibrators on out-of-sample holdout ({len(common_syms)} symbols) to {calib_path}")
             except Exception as _calib_e:
                 logger.warning(f"Isotonic calibration fitting skipped: {_calib_e}")
+        else:
+            logger.warning("[7e] Legacy Isotonic calibrator fitting disabled (Phase 0 fix: pending purged OOF redesign).")
         del df_train
         gc.collect()
 
@@ -1283,9 +1290,13 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         logger.warning(f"[MILESTONE 4] Slippage feedback integration skipped: {_m4_e}")
         slippage_metrics = None
 
-    # ── Phase 5-B: Isotonic Calibrator load / fit ───────────────────────────
+    # ── Phase 5-B: Legacy Isotonic Calibrator load/fit DISABLED (Phase 0) ──
+    _enable_legacy_calib_5b = os.getenv("ENABLE_LEGACY_ISOTONIC_CALIBRATION", "false").strip().lower() in ("1", "true", "yes")
     _calibrator_path = Path(model.model_dir) / "calibrators.pkl"
-    if _calibrator_path.exists():
+    if not _enable_legacy_calib_5b:
+        scorer._calibrators = {}
+        logger.warning("[5-B] Legacy Isotonic calibrator load/fit disabled (Phase 0 fix: pending purged OOF redesign).")
+    elif _calibrator_path.exists():
         try:
             scorer._calibrators = joblib.load(str(_calibrator_path))
             logger.info(f"[5-B] Loaded Isotonic calibrators from {_calibrator_path}")
@@ -1312,7 +1323,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                     scorer.fit_calibrators(_strat_scores, _true_labels)
                     joblib.dump(scorer._calibrators, str(_calibrator_path))
                     logger.info(f"[5-B] Fitted and saved Isotonic calibrators "
-                                f"({len(_true_labels)} samples, {len(scorer._calibrators)} strategies) → {_calibrator_path}")
+                                f"({len(_true_labels)} samples, {len(_scorer_calibs := scorer._calibrators)} strategies) → {_calibrator_path}")
         except Exception as _cal_fit_e:
             logger.warning(f"[5-B] Calibrator fitting skipped: {_cal_fit_e}")
 
@@ -1641,6 +1652,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         usdkrw_report=usdkrw_report,
         usdkrw_report_meta=usdkrw_report_meta,
         _trade_db_path=_trade_db_path,
+        as_of=datetime.now(timezone.utc),
     )
 
     run_post_pipeline_reporting_stage(locals())

@@ -130,6 +130,7 @@ def run_novel_shadow_allocation(
     policy_override: Optional[Dict[str, Any]] = None,
     pipe: Optional[HistoricalDataPipeline] = None,
     allow_download: bool = False,
+    exec_prices: Optional[Dict[str, float]] = None,
 ) -> Dict[str, Any]:
     """
     Executes a causal SHADOW_ONLY target allocation run and logs tickets to an isolated SQLite DB.
@@ -225,6 +226,7 @@ def run_novel_shadow_allocation(
         corr_eb = float(q_state.get("corr_eq_bond_60d", 0.0))
 
         # Apply OMSSafetyGatekeeper.resolve_asset_policy to every ticket (respects AGG=25%, INDEX/SECTOR=15%, Safe-Haven=25%)
+        exec_px_override = exec_prices or {}
         tickets: List[Dict[str, Any]] = []
         policy_version = OMSSafetyGatekeeper.POLICY_VERSION
         for key in req_keys:
@@ -242,16 +244,55 @@ def run_novel_shadow_allocation(
             prev_w = float(prev_w_map.get(key, 0.0))
             delta_w = round(clipped_w - prev_w, 4)
 
-            close_px: Optional[float] = None
+            # Signal panel close is preserved separately for audit; NEVER stamp an index/spliced
+            # level onto an execution ETF ticker (Phase 0 safety fix).
+            signal_series_level: Optional[float] = None
             df_p = panels.get(key)
             if df_p is not None and not getattr(df_p, "empty", True) and "Close" in df_p.columns:
                 c_s = pd.to_numeric(df_p["Close"], errors="coerce").dropna()
                 if not c_s.empty and math.isfinite(float(c_s.iloc[-1])):
-                    close_px = round(float(c_s.iloc[-1]), 4)
+                    signal_series_level = round(float(c_s.iloc[-1]), 4)
+
+            close_px: Optional[float] = None
+            price_source = "UNAVAILABLE_EXECUTION_TICKER_PRICE"
+            raw_exec_px = exec_px_override.get(sym, exec_px_override.get(key))
+            if raw_exec_px is not None:
+                try:
+                    fp = float(raw_exec_px)
+                    if math.isfinite(fp) and fp > 0.0:
+                        close_px = round(fp, 4)
+                        price_source = "EXEC_PRICE_OVERRIDE"
+                except (TypeError, ValueError):
+                    pass
+            elif spec.execution_ticker is None and signal_series_level is not None and signal_series_level > 0.0:
+                close_px = signal_series_level
+                price_source = "DIRECT_PANEL_MATCH"
+            elif allow_download and spec.execution_ticker:
+                try:
+                    import yfinance as yf  # noqa: PLC0415
+                    hist_etf = yf.download(spec.execution_ticker, period="5d", progress=False, auto_adjust=False, timeout=10)
+                    if hist_etf is not None and not hist_etf.empty and "Close" in hist_etf.columns:
+                        c_etf = hist_etf["Close"]
+                        if hasattr(c_etf, "iloc") and getattr(c_etf, "ndim", 1) == 2:
+                            c_etf = c_etf.iloc[:, 0]
+                        c_etf = pd.to_numeric(c_etf, errors="coerce").dropna()
+                        if not c_etf.empty and math.isfinite(float(c_etf.iloc[-1])) and float(c_etf.iloc[-1]) > 0.0:
+                            close_px = round(float(c_etf.iloc[-1]), 4)
+                            price_source = "YFINANCE_EXECUTION_TICKER"
+                except Exception as _yf_px_e:
+                    logger.warning("[SHADOW ALLOCATION] Failed fetching execution ticker price for %s: %s", sym, _yf_px_e)
 
             tgt_usd = float(capital_usd) * clipped_w
             u_val, k_val = convert_to_usd_and_krw(tgt_usd, src_currency="USD", fx_rate=fx_rate_memo)
-            action = "BUY" if delta_w > 0.005 else ("SELL" if delta_w < -0.005 else "HOLD")
+            if delta_w > 0.005:
+                action = "BUY" if close_px is not None else "BLOCKED"
+            elif delta_w < -0.005:
+                action = "SELL" if close_px is not None else "BLOCKED"
+            else:
+                action = "HOLD"
+            order_status = "ORDER_ELIGIBLE_SHADOW" if (close_px is not None and action in ("BUY", "SELL")) else (
+                "ORDER_BLOCKED_MISSING_EXEC_PRICE" if close_px is None and action == "BLOCKED" else "NO_TRADE"
+            )
 
             tickets.append({
                 "market_key": key,
@@ -264,9 +305,13 @@ def run_novel_shadow_allocation(
                 "max_weight": round(max_w, 4),
                 "raw_target_weight": round(raw_w, 4),
                 "clipped_weight": round(clipped_w, 4),
+                "clipped_excess_weight": round(max(0.0, raw_w - clipped_w), 4),
                 "prev_clipped_weight": round(prev_w, 4),
                 "delta_weight": delta_w,
                 "close_price_usd": close_px,
+                "price_source": price_source,
+                "signal_series_level": signal_series_level,
+                "order_status": order_status,
                 "target_usd": round(float(u_val or 0.0), 2),
                 "target_krw_memo": round(float(k_val or 0.0), 0),
                 "action": action,
@@ -274,6 +319,8 @@ def run_novel_shadow_allocation(
             })
 
         gross_w = round(sum(t["clipped_weight"] for t in tickets), 4)
+        clipped_excess_total = round(sum(t["clipped_excess_weight"] for t in tickets), 4)
+        blocked_exec_price_count = sum(1 for t in tickets if t["order_status"] == "ORDER_BLOCKED_MISSING_EXEC_PRICE")
         cash_w = round(max(0.0, 1.0 - gross_w), 4)
         now_kst = datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S KST")
 
@@ -328,6 +375,8 @@ def run_novel_shadow_allocation(
         "regime_2d": str(regime_2d),
         "corr_eq_bond_60d": round(corr_eb, 4),
         "gross_weight": gross_w,
+        "clipped_excess_weight": clipped_excess_total,
+        "blocked_missing_exec_price_count": blocked_exec_price_count,
         "cash_weight": cash_w,
         "policy_version": policy_version,
         "fx_status": fx_status,

@@ -50,8 +50,8 @@ class TestV6Domain1Enhancements(unittest.TestCase):
         scorer = EnsembleScoringEngine()
 
         # Fast tier: microstructure (tau=0.5, alpha = 1 - exp(-ln2/0.5) = 0.75)
-        # Medium tier: stat_arb (tau=10.0, alpha = 1 - exp(-ln2/10) ≈ 0.066967)
-        # Slow tier: rim_valuation (tau=45.0, alpha = 1 - exp(-ln2/45) ≈ 0.015286)
+        # Medium tier: stat_arb (SSOT STRATEGY_CATALOG tau=7.0, alpha = 1 - exp(-ln2/7.0) ≈ 0.094276)
+        # Slow tier: rim_valuation (tau=60.0)
         # Metadata: close (should NOT be smoothed)
 
         prev_df = pd.DataFrame({
@@ -77,8 +77,9 @@ class TestV6Domain1Enhancements(unittest.TestCase):
         aapl_row = filtered_df[filtered_df['symbol'] == 'AAPL'].iloc[0]
         self.assertAlmostEqual(aapl_row['microstructure_score'], 0.65, places=3)
 
-        # Stat-Arb alpha ≈ 0.066967 -> 0.066967 * 0.7 + (1 - 0.066967) * 0.3 ≈ 0.32679
-        self.assertAlmostEqual(aapl_row['stat_arb_score'], 0.066967 * 0.7 + (1.0 - 0.066967) * 0.3, places=3)
+        # Stat-Arb SSOT tau=7.0 -> alpha ≈ 0.094276 -> alpha * 0.7 + (1 - alpha) * 0.3 ≈ 0.33771
+        expected_stat_arb_alpha = 1.0 - float(np.exp(-np.log(2.0) / 7.0))
+        self.assertAlmostEqual(aapl_row['stat_arb_score'], expected_stat_arb_alpha * 0.7 + (1.0 - expected_stat_arb_alpha) * 0.3, places=3)
 
         # Close price must remain untouched (110.0)
         self.assertEqual(aapl_row['close'], 110.0)

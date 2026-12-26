@@ -85,26 +85,27 @@ class TestRiskManagerUpgrades(unittest.TestCase):
         )
         self.assertEqual(qty_none, 1000)
 
-        # CrisisLevel WATCH: 0.75x risk_mult, 0.70x position_mult
+        # Phase 2: single crisis scaling via unified_scale (no double risk*position deflation)
+        # CrisisLevel WATCH: 0.70x position_mult -> 700 shares
         self.rm.crisis_detector.crisis_level = CrisisLevel.WATCH
         qty_watch = self.rm.calculate_position_sizing(
             "AAPL", entry_price=100.0, stop_loss_price=80.0, atr=0.0
         )
-        self.assertEqual(qty_watch, 525)
+        self.assertEqual(qty_watch, 700)
 
-        # CrisisLevel ACTIVE: 0.50x risk_mult, 0.40x position_mult
+        # CrisisLevel ACTIVE: 0.40x position_mult -> 400 shares
         self.rm.crisis_detector.crisis_level = CrisisLevel.ACTIVE
         qty_active = self.rm.calculate_position_sizing(
             "AAPL", entry_price=100.0, stop_loss_price=80.0, atr=0.0
         )
-        self.assertEqual(qty_active, 200)
+        self.assertEqual(qty_active, 400)
 
-        # CrisisLevel SEVERE: 0.25x risk_mult, 0.15x position_mult
+        # CrisisLevel SEVERE: 0.15x position_mult -> 150 shares
         self.rm.crisis_detector.crisis_level = CrisisLevel.SEVERE
         qty_severe = self.rm.calculate_position_sizing(
             "AAPL", entry_price=100.0, stop_loss_price=80.0, atr=0.0
         )
-        self.assertEqual(qty_severe, 37)
+        self.assertEqual(qty_severe, 150)
 
 
 if __name__ == "__main__":

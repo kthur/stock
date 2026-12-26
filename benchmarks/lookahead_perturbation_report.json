@@ -1,0 +1,78 @@
+{
+  "generated_by": "scripts/check_lookahead_perturbation.py",
+  "lookahead_check_status": "PASS",
+  "lookahead_bias_detected": false,
+  "shock_protocol": "alternating 2.5x / 0.4x multiplicative shock strictly on index > cutoff_date across panels, ext_macro_df, and fx_frame",
+  "modes": {
+    "USD_1X": {
+      "mode": "USD_1X",
+      "cash_rate_basis": "US_3M_TBILL",
+      "cash_rate_warning": null,
+      "base_cagr_pct": 9.7,
+      "base_sharpe": 0.85,
+      "base_mdd_pct": -15.8,
+      "all_cuts_passed": true,
+      "cuts": [
+        {
+          "cutoff_date": "2007-10-01",
+          "bars_checked": 3066,
+          "max_rel_equity_diff": 0.0,
+          "max_abs_daily_ret_diff": 0.0,
+          "first_violation_date": null,
+          "passed": true
+        },
+        {
+          "cutoff_date": "2020-02-03",
+          "bars_checked": 6286,
+          "max_rel_equity_diff": 0.0,
+          "max_abs_daily_ret_diff": 0.0,
+          "first_violation_date": null,
+          "passed": true
+        },
+        {
+          "cutoff_date": "2024-06-03",
+          "bars_checked": 7416,
+          "max_rel_equity_diff": 0.0,
+          "max_abs_daily_ret_diff": 0.0,
+          "first_violation_date": null,
+          "passed": true
+        }
+      ]
+    },
+    "KRW_1_45X": {
+      "mode": "KRW_1_45X",
+      "cash_rate_basis": "KRW_SHORT_RATE",
+      "cash_rate_warning": null,
+      "base_cagr_pct": 12.73,
+      "base_sharpe": 0.74,
+      "base_mdd_pct": -21.04,
+      "all_cuts_passed": true,
+      "cuts": [
+        {
+          "cutoff_date": "2007-10-01",
+          "bars_checked": 3066,
+          "max_rel_equity_diff": 0.0,
+          "max_abs_daily_ret_diff": 0.0,
+          "first_violation_date": null,
+          "passed": true
+        },
+        {
+          "cutoff_date": "2020-02-03",
+          "bars_checked": 6286,
+          "max_rel_equity_diff": 0.0,
+          "max_abs_daily_ret_diff": 0.0,
+          "first_violation_date": null,
+          "passed": true
+        },
+        {
+          "cutoff_date": "2024-06-03",
+          "bars_checked": 7416,
+          "max_rel_equity_diff": 0.0,
+          "max_abs_daily_ret_diff": 0.0,
+          "first_violation_date": null,
+          "passed": true
+        }
+      ]
+    }
+  }
+}

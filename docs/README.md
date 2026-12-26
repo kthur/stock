@@ -64,9 +64,13 @@
 ## 2. 벤치마크 산출물 (Verified Benchmarks vs Quarantined Legacy)
 
 - **공식 Global TAA 30년 (비스케일, 18개 지수, 8,132일)**: [benchmarks/30year_honest/backtest_30year_summary.json](file:///d:/Finance/code/stock/benchmarks/30year_honest/backtest_30year_summary.json) — Net CAGR **9.09%**, Sharpe **0.59**, MDD **-22.50%**, `return_multiplier=1.0`, `synthetic_rows=0`.
-- **공식 Multi-Asset 4Q 매크로 30년 (46개 자산, 8,145일)**: [benchmarks/30year_multi_asset/backtest_30year_summary.json](file:///d:/Finance/code/stock/benchmarks/30year_multi_asset/backtest_30year_summary.json) / [리포트](file:///d:/Finance/code/stock/benchmarks/30year_multi_asset/quant_benchmark_30year_backtest_report.md) — Net CAGR **13.46%**, Sharpe **0.79**, Sortino **1.07**, Calmar **0.67**, MDD **-20.18%**, 5/5 위기 PASS.
+- **공식 Multi-Asset 4Q 매크로 30년 (Post-Phase-0, 46개 자산, 8,000 평일봉, 주말 145봉 제거)**:
+  - KRW `1.45×`: [benchmarks/30year_multi_asset/backtest_30year_summary.json](file:///d:/Finance/code/stock/benchmarks/30year_multi_asset/backtest_30year_summary.json) / [리포트](file:///d:/Finance/code/stock/benchmarks/30year_multi_asset/quant_benchmark_30year_backtest_report.md) — Net CAGR **12.52%** (`ex_1997` **10.27%**), Sharpe **0.73**, Sortino **0.97**, Calmar **0.54**, MDD **-23.12%**, `lookahead_check_status: NOT_RUN`.
+  - USD `1.00×` (`$72,464`): [benchmarks/30year_multi_asset_usd1x/backtest_30year_summary.json](file:///d:/Finance/code/stock/benchmarks/30year_multi_asset_usd1x/backtest_30year_summary.json) — Net CAGR **9.70%** (`ex_1997` **9.47%**), Sharpe **0.85**, MDD **-15.80%**.
+  - 현지통화 No-FX `1.00×`: [benchmarks/30year_multi_asset_nofx/backtest_30year_summary.json](file:///d:/Finance/code/stock/benchmarks/30year_multi_asset_nofx/backtest_30year_summary.json) — Net CAGR **9.47%** (`ex_1997` **9.24%**), Sharpe **0.83**, MDD **-17.51%**.
+- **시스템 종합 진단 보고서 (Phase 0~3 & 잔여 과제 실행안 반영)**: [docs/SYSTEM_DIAGNOSTIC_REPORT_20261226.md](file:///d:/Finance/code/stock/docs/SYSTEM_DIAGNOSTIC_REPORT_20261226.md)
 - **M1–M4 PIT 무보정 전후 비교**: [benchmarks/comparison/before_vs_after_30yr_comparison.md](file:///d:/Finance/code/stock/benchmarks/comparison/before_vs_after_30yr_comparison.md) — `stock_universe`(106종목) Net CAGR **9.85% → 12.67%**, `historical_30yr`(5대 시장 TAA) **7.90% → 8.90%**.
-- ⚠️ **격리된 레거시 (사용 금지)**: [benchmarks/30year/status.json](file:///d:/Finance/code/stock/benchmarks/30year/status.json) — 과거 R185/R186 사후 연간 스케일링 스냅샷 (`104.49%` CAGR 등)은 **`QUARANTINED` (`verified: false`)** 상태로 의사결정·실전 기준 인용이 금지됩니다.
+- ⚠️ **물리 격리된 레거시 (사용 금지)**: [benchmarks/archived_quarantined/30year/](file:///d:/Finance/code/stock/benchmarks/archived_quarantined/30year/) (`benchmarks/30year/status.json` 최소 툼스톤만 유지, `QUARANTINED` / `verified: false`).
 
 ---
 

@@ -330,6 +330,14 @@ class KISBrokerConnector(BaseBrokerConnector):
         if account_number:
             self.account_number = account_number
 
+        # Phase 2 fail-closed: live/VTS mode requires explicit credentials (never silently simulate)
+        if not self.simulation_mode and not (self.app_key and self.app_secret and self.account_number):
+            self._connected_state.set_state(False)
+            self.logger.error(
+                "KISBrokerConnector fail-closed: simulation_mode=False requires KIS_APP_KEY, KIS_APP_SECRET, and KIS_ACCOUNT_NO."
+            )
+            return False
+
         success = self._issue_token()
         self._connected_state.set_state(success)
 
@@ -383,6 +391,16 @@ class KISBrokerConnector(BaseBrokerConnector):
         self._validate_order_safety(code=code, quantity=q, price=p, market_price=market_price)
 
         is_buy = actual_side in ("BUY", "매수")
+
+        # Phase 2 safety: enforce Kill Switch before dispatching any order (BUY blocked; SELL force-liquidate permitted)
+        try:
+            from src.execution.kill_switch import is_order_blocked
+            if is_order_blocked(side="BUY" if is_buy else "SELL", force_liquidate=bool(kwargs.get("force_liquidate", False))):
+                msg = f"Kill switch active: {'BUY' if is_buy else 'SELL'} order blocked for {code}"
+                self.logger.error(msg)
+                return BrokerResponse({"success": False, "error": msg, "status": "BLOCKED_KILL_SWITCH"})
+        except ImportError:
+            pass
 
         if self.simulation_mode:
             with self._sim_lock:

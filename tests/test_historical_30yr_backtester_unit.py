@@ -5,6 +5,8 @@ tests/test_historical_30yr_backtester_unit.py — Unit & Integration Tests for H
 from __future__ import annotations
 
 import math
+import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -24,6 +26,7 @@ from src.backtest.historical_30yr_backtester import (
     Historical30YrBacktester,
     BacktestSimulationResult,
 )
+from src.backtest.historical_30yr_pipeline import GLOBAL_MARKETS
 from scripts.verify_30year_backtest import Backtest30YearVerifier
 
 
@@ -32,7 +35,33 @@ class TestHistorical30YrBacktesterUnit(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
+        cache_dir = PROJECT_ROOT / "data" / "cache" / "historical_30yr"
+        is_offline = os.getenv("HISTORICAL_OFFLINE", "").lower() in ("1", "true", "yes")
+        prov_path = cache_dir / "cache_provenance.json"
+        prov_syn = False
+        if prov_path.exists():
+            try:
+                import json
+                prov = json.loads(prov_path.read_text(encoding="utf-8"))
+                mkt_syn = prov.get("market_synthetic_rows") or {}
+                prov_syn = (
+                    int(prov.get("panel_total_synthetic_rows", 0) or 0) > 0
+                    or int(prov.get("panel_synthetic_rows", 0) or 0) > 0
+                    or any(int(mkt_syn.get(m, 0) or 0) > 0 for m in GLOBAL_MARKETS)
+                )
+            except Exception:
+                prov_syn = False
+        missing_cache = any(not (cache_dir / f"{m.lower()}_panel.parquet").exists() for m in GLOBAL_MARKETS)
+        cls._real_cache_missing_offline = bool(is_offline and (missing_cache or prov_syn))
+        cls._tmp_cache_dir = None
+        data_pipeline = None
+        if cls._real_cache_missing_offline:
+            from src.backtest.historical_30yr_pipeline import HistoricalDataPipeline
+            cls._tmp_cache_dir = tempfile.mkdtemp(prefix="test_bt_unit_cache_")
+            data_pipeline = HistoricalDataPipeline(cache_dir=cls._tmp_cache_dir, use_cache=True, auto_download=False)
+
         cls.backtester = Historical30YrBacktester(
+            data_pipeline=data_pipeline,
             start_date="1996-01-01",
             end_date="2026-08-31",
             rebalance_freq_days=20,
@@ -41,6 +70,12 @@ class TestHistorical30YrBacktesterUnit(unittest.TestCase):
             base_currency="KRW",
         )
         cls.backtester.load_data()
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        tmp_cache = getattr(cls, "_tmp_cache_dir", None)
+        if tmp_cache and os.path.exists(tmp_cache):
+            shutil.rmtree(tmp_cache, ignore_errors=True)
 
     def test_backtester_initialization_defaults_and_custom(self) -> None:
         """Validates parameter assignment and clamping during initialization."""
@@ -215,19 +250,35 @@ class TestHistorical30YrBacktesterUnit(unittest.TestCase):
         self.assertGreater(len(result.rebalance_records), 300)
 
     def test_exported_artifacts_verifier_clean_pass(self) -> None:
-        """Exports artifacts and verifies 100% pass under Backtest30YearVerifier."""
+        """Exports artifacts and verifies Phase 1 honesty contract under Backtest30YearVerifier."""
+        if getattr(self, "_real_cache_missing_offline", False):
+            self.skipTest("HISTORICAL_OFFLINE=1 and local 18-market parquet cache is unavailable")
+
         temp_dir = tempfile.mkdtemp(prefix="test_bt_artifacts_")
-        result = self.backtester.run_simulation()
-        paths = self.backtester.export_artifacts(result, result_dir=temp_dir)
-        self.assertGreaterEqual(len(paths), 3)
+        try:
+            result = self.backtester.run_simulation()
+            paths = self.backtester.export_artifacts(result, result_dir=temp_dir)
+            self.assertGreaterEqual(len(paths), 3)
 
-        verifier = Backtest30YearVerifier(result_dir=temp_dir, strict=True)
-        summary = verifier.verify_all()
+            # Phase 1 honesty contract: NOT_RUN lookahead emits WARNING (never silent PASS in strict mode)
+            verifier_strict = Backtest30YearVerifier(result_dir=temp_dir, strict=True)
+            strict_summary = verifier_strict.verify_all()
+            self.assertFalse(strict_summary.passed)
+            self.assertEqual(strict_summary.failed_checks, 0)
+            self.assertEqual(strict_summary.warning_checks, 1)
+            self.assertTrue(any(
+                c.check_id == "GUARD-NO-LOOKAHEAD" and not c.passed and c.severity == "WARNING"
+                for c in strict_summary.checks
+            ))
 
-        self.assertTrue(summary.passed, f"Verification failed: {[c for c in summary.checks if not c.passed]}")
-        self.assertEqual(summary.failed_checks, 0)
-        self.assertEqual(summary.warning_checks, 0)
-        self.assertGreaterEqual(summary.total_checks, 20)
+            verifier_nonstrict = Backtest30YearVerifier(result_dir=temp_dir, strict=False)
+            summary = verifier_nonstrict.verify_all()
+            self.assertTrue(summary.passed, f"Verification failed: {[c for c in summary.checks if not c.passed]}")
+            self.assertEqual(summary.failed_checks, 0)
+            self.assertEqual(summary.warning_checks, 1)
+            self.assertGreaterEqual(summary.total_checks, 20)
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
 
     def test_m2_alpha_weights_high_conviction(self) -> None:
         """
@@ -314,6 +365,8 @@ class TestHistorical30YrBacktesterUnit(unittest.TestCase):
         aus_idx = panels["AUSTRALIA_ASX"].index
         self.assertEqual(int((aus_idx.weekday >= 5).sum()), 0)
 
+        if getattr(self, "_real_cache_missing_offline", False):
+            self.skipTest("HISTORICAL_OFFLINE=1 and local 18-market parquet cache is unavailable")
         cache_dir = PROJECT_ROOT / "data" / "cache" / "historical_30yr"
         is_offline = os.getenv("HISTORICAL_OFFLINE", "").lower() in ("1", "true", "yes")
         missing_cache = any(not (cache_dir / f"{m.lower()}_panel.parquet").exists() for m in GLOBAL_MARKETS)

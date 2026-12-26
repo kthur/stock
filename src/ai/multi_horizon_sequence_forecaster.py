@@ -402,16 +402,20 @@ class MultiHorizonSequenceForecaster:
             w_tr = np.asarray(sample_weights, dtype=np.float32).reshape(-1) if sample_weights is not None else np.ones(n_total, dtype=np.float32)
         elif n_total >= 20 and val_split > 0.0:
             n_val = max(5, int(n_total * val_split))
-            n_tr = n_total - n_val
+            # Phase 1 purge/embargo fix: drop max horizon overlap bars between train and validation
+            purge_gap = max((int(h) for h in targets_dict.keys()), default=0) if n_total > (n_val + max((int(h) for h in targets_dict.keys()), default=0) + 10) else 0
+            n_tr = n_total - n_val - purge_gap
             if n_tr < 5:
                 n_tr = n_total
                 n_val = 0
+                purge_gap = 0
             x_tr = x_all[:n_tr]
             y_tr_dict = {int(h): np.asarray(v, dtype=np.float32).reshape(-1)[:n_tr] for h, v in targets_dict.items()}
             w_tr = np.asarray(sample_weights, dtype=np.float32).reshape(-1)[:n_tr] if sample_weights is not None else np.ones(n_tr, dtype=np.float32)
             if n_val > 0:
-                x_val = x_all[n_tr:]
-                y_val_dict = {int(h): np.asarray(v, dtype=np.float32).reshape(-1)[n_tr:] for h, v in targets_dict.items()}
+                val_start = n_tr + purge_gap
+                x_val = x_all[val_start:]
+                y_val_dict = {int(h): np.asarray(v, dtype=np.float32).reshape(-1)[val_start:] for h, v in targets_dict.items()}
             else:
                 x_val = x_all
                 y_val_dict = y_tr_dict

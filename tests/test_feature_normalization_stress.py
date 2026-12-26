@@ -68,10 +68,11 @@ class TestFeatureNormalizationStress(unittest.TestCase):
         """Test normalization with extremely large/small values, NaN, and Inf."""
         dates = pd.date_range("2026-06-01", periods=1)
 
-        # 1. Overflow to Inf (extremely large prices)
+        # 1. Overflow to Inf (extremely large prices; supply explicit shares since Phase 1 removed fake defaults)
         df_huge = pd.DataFrame({
             "Close": [1e308],  # Near float max limit
-            "Volume": [100.0]
+            "Volume": [100.0],
+            "shares_outstanding": [1e10],
         }, index=dates)
 
         # Another stock in the same region
@@ -162,8 +163,8 @@ class TestFeatureNormalizationStress(unittest.TestCase):
         dates_a = pd.date_range("2026-06-01", periods=2)
         dates_b = pd.date_range("2026-06-03", periods=2)
 
-        df_a = pd.DataFrame({"Close": [10.0, 20.0], "Volume": [100.0, 200.0]}, index=dates_a)
-        df_b = pd.DataFrame({"Close": [30.0, 40.0], "Volume": [300.0, 400.0]}, index=dates_b)
+        df_a = pd.DataFrame({"Close": [10.0, 20.0], "Volume": [100.0, 200.0], "shares_outstanding": [1000.0, 1000.0]}, index=dates_a)
+        df_b = pd.DataFrame({"Close": [30.0, 40.0], "Volume": [300.0, 400.0], "shares_outstanding": [1000.0, 1000.0]}, index=dates_b)
 
         prices_dict = {"A": df_a, "B": df_b}
         res = self.model.apply_market_normalization(prices_dict)

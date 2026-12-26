@@ -20,8 +20,15 @@ def test_target_transform_horizon_scaling():
     assert np.allclose(ret_60d.values, ret_1d.values * np.sqrt(60.0), rtol=1e-5)
 
 
-def test_regime_2d_weights_coverage_and_sum():
-    """Verify all 6 2D regimes have non-zero weights for the 6 unblocked alpha engines and sum to 1.00."""
+def test_regime_2d_weights_coverage_and_sum(monkeypatch):
+    """Verify all 6 2D regimes enforce proxy quarantine by default and satisfy legacy 44-strategy bounds when proxies are enabled."""
+    engine_default = EnsembleScoringEngine()
+    for regime_name, w_dict in engine_default.REGIME_2D_WEIGHTS.items():
+        assert abs(sum(w_dict.values()) - 1.00) < 1e-4, f"{regime_name} default sum != 1.00"
+        for qs in engine_default.QUARANTINED_PROXY_STRATEGIES:
+            assert w_dict.get(qs, 0.0) == 0.0
+
+    monkeypatch.setenv("ENABLE_PROXY_STRATEGIES", "true")
     engine = EnsembleScoringEngine()
     weights_matrix = engine.REGIME_2D_WEIGHTS
 

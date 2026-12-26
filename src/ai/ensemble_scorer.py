@@ -3197,6 +3197,44 @@ class EnsembleScoringEngine(_EnsemblePhaseCompatMixin, _EnsembleSynergyMixin):
         self.REGIME_2D_WEIGHTS = {k: dict(v) for k, v in self.__class__.REGIME_2D_WEIGHTS.items()}
         self._load_tuned_regime_weights()
 
+        # Phase 1 alpha hygiene: quarantine 16 unbacked/proxy/duplicate/buggy strategies
+        # to weight=0.0 by default unless ENABLE_PROXY_STRATEGIES=true is explicitly set.
+        import os as _os
+        self.QUARANTINED_PROXY_STRATEGIES = frozenset({
+            "iv_skew",
+            "inst_foreign_sector",
+            "sentiment",
+            "microstructure",
+            "short_squeeze",
+            "gamma_squeeze",
+            "insider_buying",
+            "darkpool",
+            "earnings_tone_drift",
+            "cross_market_micro_momentum",
+            "stealth_accumulation",
+            "vpin_toxicity",
+            "macro_stress_spillover",
+            "sue_sur_decay",
+            "sentiment_divergence",
+            "fcf_velocity",
+        })
+        self.enable_proxy_strategies = bool(
+            getattr(config, "enable_proxy_strategies", False)
+            if config is not None and hasattr(config, "enable_proxy_strategies")
+            else _os.getenv("ENABLE_PROXY_STRATEGIES", "false").strip().lower() in ("1", "true", "yes")
+        )
+        if not self.enable_proxy_strategies:
+            for _reg_k, _w_map in self.REGIME_2D_WEIGHTS.items():
+                for _qs in self.QUARANTINED_PROXY_STRATEGIES:
+                    if _qs in _w_map:
+                        _w_map[_qs] = 0.0
+                _w_sum = sum(v for v in _w_map.values() if v > 0.0)
+                if _w_sum > 0.0:
+                    self.REGIME_2D_WEIGHTS[_reg_k] = {
+                        _sk: (float(_sv) / _w_sum if _sv > 0.0 else 0.0)
+                        for _sk, _sv in _w_map.items()
+                    }
+
         # Restore EMA weight continuity across pipeline runs (persisted below)
         self._load_prev_weights()
 
@@ -5889,19 +5927,9 @@ class EnsembleScoringEngine(_EnsemblePhaseCompatMixin, _EnsembleSynergyMixin):
                 cs_mean: Any = pd.Series(np.where(is_kr, cs_mean_kr, cs_mean_us), index=merged.index)
             else:
                 cs_mean = cs_mean_global
-            # Compute active factor dispersion across valid strategies per stock
-            valid_strat_cols = [sc for _, sc in strategy_cols if sc in merged.columns]
-            if valid_strat_cols:
-                import warnings
-                strat_df = merged[valid_strat_cols].apply(pd.to_numeric, errors='coerce')
-                strat_score_matrix = strat_df.to_numpy(dtype=float)
-                with warnings.catch_warnings():
-                    warnings.simplefilter('ignore', RuntimeWarning)
-                    valid_score_stds = np.nanstd(strat_score_matrix, axis=1)
-                consensus_relief = np.clip(1.0 - 5.0 * np.nan_to_num(valid_score_stds, nan=0.20), 0.0, 0.50)
-            else:
-                consensus_relief = 0.0
-            eff_cov_lambda = np.clip((valid_weight_series / 0.60) + consensus_relief, 0.0, 1.0)
+            # Phase 1 fix: remove diversity-penalizing consensus_relief so correlated proxies
+            # cannot masquerade as full strategy coverage on sparse-data symbols.
+            eff_cov_lambda = np.clip(valid_weight_series / 0.60, 0.0, 1.0)
             raw_linear_score = pd.Series(np.where(has_valid, eff_cov_lambda * raw_linear_score + (1.0 - eff_cov_lambda) * cs_mean, 0.0), index=merged.index)
         linear_score = raw_linear_score.copy()
 

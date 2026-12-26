@@ -1,0 +1,179 @@
+{
+  "generated_by": "scripts/audit_phase1_robustness.py",
+  "usd_1x": [
+    {
+      "mode": "USD_1X",
+      "rebalance_freq_days": 18,
+      "cagr_pct": 9.72,
+      "ex_1997_cagr_pct": 9.43,
+      "since_2007_cagr_pct": 7.25,
+      "ann_vol_pct": 9.22,
+      "sharpe": 0.84,
+      "mdd_pct": -18.26,
+      "friction_bps": 2322.4,
+      "financing_bps": 17.8,
+      "rebalance_events": 874
+    },
+    {
+      "mode": "USD_1X",
+      "rebalance_freq_days": 21,
+      "cagr_pct": 9.45,
+      "ex_1997_cagr_pct": 9.23,
+      "since_2007_cagr_pct": 7.23,
+      "ann_vol_pct": 9.19,
+      "sharpe": 0.81,
+      "mdd_pct": -19.72,
+      "friction_bps": 2246.3,
+      "financing_bps": 16.8,
+      "rebalance_events": 782
+    },
+    {
+      "mode": "USD_1X",
+      "rebalance_freq_days": 24,
+      "cagr_pct": 9.7,
+      "ex_1997_cagr_pct": 9.47,
+      "since_2007_cagr_pct": 7.39,
+      "ann_vol_pct": 9.03,
+      "sharpe": 0.85,
+      "mdd_pct": -15.8,
+      "friction_bps": 2055.6,
+      "financing_bps": 17.8,
+      "rebalance_events": 655
+    },
+    {
+      "mode": "USD_1X",
+      "rebalance_freq_days": 27,
+      "cagr_pct": 9.75,
+      "ex_1997_cagr_pct": 9.48,
+      "since_2007_cagr_pct": 7.13,
+      "ann_vol_pct": 9.22,
+      "sharpe": 0.84,
+      "mdd_pct": -21.86,
+      "friction_bps": 2081.3,
+      "financing_bps": 17.2,
+      "rebalance_events": 602
+    },
+    {
+      "mode": "USD_1X",
+      "rebalance_freq_days": 30,
+      "cagr_pct": 9.59,
+      "ex_1997_cagr_pct": 9.28,
+      "since_2007_cagr_pct": 6.54,
+      "ann_vol_pct": 9.21,
+      "sharpe": 0.82,
+      "mdd_pct": -23.48,
+      "friction_bps": 1928.5,
+      "financing_bps": 19.8,
+      "rebalance_events": 518
+    },
+    {
+      "mode": "USD_1X",
+      "rebalance_freq_days": 36,
+      "cagr_pct": 9.14,
+      "ex_1997_cagr_pct": 8.91,
+      "since_2007_cagr_pct": 6.4,
+      "ann_vol_pct": 8.86,
+      "sharpe": 0.81,
+      "mdd_pct": -19.01,
+      "friction_bps": 1731.6,
+      "financing_bps": 18.1,
+      "rebalance_events": 432
+    }
+  ],
+  "usd_1x_summary": {
+    "cagr_min": 9.14,
+    "cagr_max": 9.75,
+    "cagr_range_pp": 0.61,
+    "sharpe_min": 0.81,
+    "sharpe_max": 0.85,
+    "freq24_vs_21_27_avg_pp": 0.1
+  },
+  "krw_1_45x": [
+    {
+      "mode": "KRW_1_45X",
+      "rebalance_freq_days": 18,
+      "cagr_pct": 13.42,
+      "ex_1997_cagr_pct": 11.02,
+      "since_2007_cagr_pct": 10.5,
+      "ann_vol_pct": 15.02,
+      "sharpe": 0.78,
+      "mdd_pct": -23.42,
+      "friction_bps": 4013.6,
+      "financing_bps": 963.8,
+      "rebalance_events": 874
+    },
+    {
+      "mode": "KRW_1_45X",
+      "rebalance_freq_days": 21,
+      "cagr_pct": 13.68,
+      "ex_1997_cagr_pct": 11.18,
+      "since_2007_cagr_pct": 10.39,
+      "ann_vol_pct": 14.87,
+      "sharpe": 0.8,
+      "mdd_pct": -20.82,
+      "friction_bps": 3886.8,
+      "financing_bps": 917.5,
+      "rebalance_events": 782
+    },
+    {
+      "mode": "KRW_1_45X",
+      "rebalance_freq_days": 24,
+      "cagr_pct": 12.52,
+      "ex_1997_cagr_pct": 10.27,
+      "since_2007_cagr_pct": 10.43,
+      "ann_vol_pct": 15.0,
+      "sharpe": 0.73,
+      "mdd_pct": -23.12,
+      "friction_bps": 3353.8,
+      "financing_bps": 887.9,
+      "rebalance_events": 656
+    },
+    {
+      "mode": "KRW_1_45X",
+      "rebalance_freq_days": 27,
+      "cagr_pct": 14.22,
+      "ex_1997_cagr_pct": 11.96,
+      "since_2007_cagr_pct": 11.54,
+      "ann_vol_pct": 14.95,
+      "sharpe": 0.83,
+      "mdd_pct": -20.68,
+      "friction_bps": 3520.3,
+      "financing_bps": 938.3,
+      "rebalance_events": 602
+    },
+    {
+      "mode": "KRW_1_45X",
+      "rebalance_freq_days": 30,
+      "cagr_pct": 13.69,
+      "ex_1997_cagr_pct": 11.01,
+      "since_2007_cagr_pct": 10.01,
+      "ann_vol_pct": 15.29,
+      "sharpe": 0.79,
+      "mdd_pct": -24.29,
+      "friction_bps": 3335.9,
+      "financing_bps": 883.0,
+      "rebalance_events": 518
+    },
+    {
+      "mode": "KRW_1_45X",
+      "rebalance_freq_days": 36,
+      "cagr_pct": 12.19,
+      "ex_1997_cagr_pct": 9.68,
+      "since_2007_cagr_pct": 9.21,
+      "ann_vol_pct": 15.0,
+      "sharpe": 0.71,
+      "mdd_pct": -21.72,
+      "friction_bps": 2905.8,
+      "financing_bps": 894.3,
+      "rebalance_events": 433
+    }
+  ],
+  "krw_1_45x_summary": {
+    "cagr_min": 12.19,
+    "cagr_max": 14.22,
+    "cagr_range_pp": 2.03,
+    "sharpe_min": 0.71,
+    "sharpe_max": 0.83,
+    "freq24_vs_21_27_avg_pp": -1.43
+  }
+}

@@ -82,7 +82,7 @@ jobs:
       env:
         PYTHONPATH: .:src
       run: |
-        python -m pytest tests/test_architecture_boundaries.py tests/test_full_architecture_interfaces.py -v --tb=short
+        python -m pytest tests/test_architecture_boundaries.py tests/test_full_architecture_interfaces.py tests/test_phase0_fixes_20261226.py tests/test_phase1_fixes_20261226.py tests/test_phase2_phase3_20261226.py -v --tb=short
 
     - name: Dependency vulnerability audit (pip-audit)
       id: audit
@@ -115,7 +115,6 @@ jobs:
           --ignore-glob='tests/test_30year_*.py' \
           --ignore-glob='tests/*adversarial*.py' \
           --ignore-glob='tests/*challenger*.py' \
-          --ignore-glob='tests/test_phase*.py' \
           -k "not (test_r3_global_outperformer_screener or test_r4_dash_callbacks or test_optuna_tuning_runs_and_saves_params or test_tune_strategy_1_regression or test_market_specific_params_loading_all_5_markets or test_vcp_predictor_market_params_loading or test_training_saving_loading_prediction or test_prediction_model_unified_8d_lstm_mh_wiring_and_zero_mismatch_warnings or test_high_dimensional_scalability_and_latency or test_benchmark_orthogonalization_latency or test_optuna_purged_embargoed_gap or test_fundamentals_stress_edge_cases or test_screener_predictions_not_identical or test_bear_regime_ensemble or test_oms_gate7_krx_hurdle_and_price_limit or test_continuous_45_58_breadth_ramp_and_sustained_high_vol_classification or test_strict_pit_global_markets_zero_synthetic_and_multi_horizon_eval or test_m2_asset_level_alpha_hurdle_rule or test_m2_dynamic_us_tech_expansion_tilt_and_kosdaq_cap)" \
           --cov=src --cov-report=term --cov-report=xml:coverage.xml
 

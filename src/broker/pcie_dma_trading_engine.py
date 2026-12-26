@@ -56,6 +56,9 @@ Key Architecture & Subsystems:
 
 from __future__ import annotations
 
+IS_SIMULATOR_ONLY: bool = True
+BROKER_CAPABILITY_TIER: str = "RESEARCH_SIMULATOR_NO_LIVE_SOCKET"
+
 import collections
 import enum
 import logging

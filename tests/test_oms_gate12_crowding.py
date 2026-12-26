@@ -205,6 +205,7 @@ class TestOMSGate12FactorCrowdingShock(unittest.TestCase):
             portfolio_weights=weights,
             total_capital=100_000_000.0,
             factor_shock_z=0.0,
+            account_id="GATE12_NORMAL",
         )
         self.assertEqual(len(plans_normal), 1)
         order_norm = plans_normal[0]
@@ -216,6 +217,7 @@ class TestOMSGate12FactorCrowdingShock(unittest.TestCase):
             portfolio_weights=weights,
             total_capital=100_000_000.0,
             factor_shock_z=3.50,
+            account_id="GATE12_SHOCK",
         )
         self.assertEqual(len(plans_throttled), 1)
         order_th = plans_throttled[0]

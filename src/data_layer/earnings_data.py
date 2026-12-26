@@ -42,19 +42,24 @@ def is_empty_result(result):
 def compute_regulatory_filing_lag(
     period_end_date: Any,
     period_type: str = 'quarterly',
-    is_krx: bool = True
+    is_krx: bool = True,
+    is_large_accelerated: Optional[bool] = None,
 ) -> str:
     """
-    Computes precise statutory regulatory filing availability date without lookahead bias:
-    - KRX (KOSPI/KOSDAQ): 45 calendar days for quarterly reports (1Q/2Q/3Q), 90 calendar days for annual report.
-    - SEC (SP500/NASDAQ/RUSSELL2000): 40 calendar days for 10-Q quarterly, 60 calendar days for 10-K annual.
+    Computes conservative statutory regulatory filing availability date without lookahead bias:
+    - KRX (KOSPI/KOSDAQ): 45 calendar days (quarterly), 90 calendar days (annual).
+    - SEC large accelerated filers (explicit ``is_large_accelerated=True``): 40d (10-Q), 60d (10-K).
+    - SEC accelerated / non-accelerated / unknown (default ``None`` / ``False``):
+      45 calendar days (10-Q), 90 calendar days (10-K) — Phase 1 fix eliminating 15-30d lookahead.
     """
     ts = pd.to_datetime(period_end_date)
     is_year_end = (str(period_type).lower() == 'annual') or (ts.month == 12)
     if is_krx:
         lag_days = 90 if is_year_end else 45
-    else:
+    elif is_large_accelerated is True:
         lag_days = 60 if is_year_end else 40
+    else:
+        lag_days = 90 if is_year_end else 45
     return str((ts + pd.Timedelta(days=lag_days)).strftime('%Y-%m-%d'))
 
 
@@ -161,7 +166,8 @@ def _fetch_fundamentals_network(yf_sym: str) -> pd.DataFrame:
                         for r_idx in result.index:
                             r_date_str = r_idx.strftime('%Y-%m-%d') if hasattr(r_idx, 'strftime') else str(r_idx)
                             if r_date_str == date_str:
-                                result.loc[r_idx, 'operating_cash_flow'] = float(ocf_series[date_col]) if pd.notna(ocf_series[date_col]) else np.nan
+                                # Phase 1 fix: scale annual OCF to quarterly run-rate (matching rev/OI/NI/EPS)
+                                result.loc[r_idx, 'operating_cash_flow'] = (float(ocf_series[date_col]) * scale_factor) if pd.notna(ocf_series[date_col]) else np.nan
                     break
     except Exception as e:
         logger.debug(f"Cash flow fetch failed for {yf_sym}: {e}")
@@ -192,7 +198,10 @@ def _fetch_fundamentals_network(yf_sym: str) -> pd.DataFrame:
 
     div_yield = _to_safe_float(info.get('dividendYield', None), 0.0)
     div_rate = _to_safe_float(info.get('dividendRate', None), div_yield * current_price)
-    result['dividend_per_share'] = max(0.0, div_rate)
+    # Phase 1 PIT fix: never broadcast today's dividendRate onto historical quarters
+    result['dividend_per_share'] = np.nan
+    if len(result) > 0 and np.isfinite(div_rate) and div_rate >= 0.0:
+        result.iloc[-1, result.columns.get_loc('dividend_per_share')] = max(0.0, div_rate)
 
     # Fetch book value (Total Stockholder Equity) from balance sheet for RIM BPS calculation
     bs_t = pd.DataFrame()
@@ -254,21 +263,32 @@ def _fetch_fundamentals_network(yf_sym: str) -> pd.DataFrame:
         result['cash_equivalents'] = np.nan
         result['total_debt'] = np.nan
 
-    result['shares_outstanding'] = shares_outstanding
+    # Phase 1 PIT fix: use historical balance-sheet share counts per quarter; only stamp
+    # current snapshot shares_outstanding / bookValue on the latest row when missing.
+    hist_sh_series = None
+    if not bs_t.empty:
+        sh_cols_hist = [c for c in ['Ordinary Shares Number', 'Share Issued', 'Common Stock Shares Outstanding'] if c in bs_t.columns]
+        if sh_cols_hist:
+            hist_sh_series = pd.to_numeric(bs_t[sh_cols_hist[0]], errors='coerce').reindex(result.index).ffill()
+    if hist_sh_series is not None and hist_sh_series.notna().any():
+        result['shares_outstanding'] = hist_sh_series
+        if shares_outstanding > 0 and pd.isna(result['shares_outstanding'].iloc[-1]):
+            result.iloc[-1, result.columns.get_loc('shares_outstanding')] = shares_outstanding
+    else:
+        result['shares_outstanding'] = np.nan
+        if len(result) > 0 and shares_outstanding > 0:
+            result.iloc[-1, result.columns.get_loc('shares_outstanding')] = shares_outstanding
 
     bv_val = pd.to_numeric(result.get('book_value', np.nan), errors='coerce')
-    if shares_outstanding > 0:
-        bps_raw = np.where(bv_val.notna() & (bv_val > 0), bv_val / shares_outstanding, np.nan)
-        result['bps'] = np.where(np.isfinite(bps_raw), bps_raw, np.nan)
-    else:
-        # Fallback to info bookValue (which is BPS in Yahoo Finance)
+    sh_val = pd.to_numeric(result['shares_outstanding'], errors='coerce')
+    bps_raw = np.where(bv_val.notna() & (bv_val > 0) & sh_val.notna() & (sh_val > 0), bv_val / sh_val, np.nan)
+    result['bps'] = np.where(np.isfinite(bps_raw), bps_raw, np.nan)
+    if len(result) > 0 and pd.isna(result['bps'].iloc[-1]):
         bv_per_share = float(info.get('bookValue', 0.0) or 0.0)
         if bv_per_share > 0:
-            result['bps'] = bv_per_share
-            if bv_val.isna().all() or (bv_val.fillna(0.0) == 0.0).all():
-                result['book_value'] = bv_per_share
-        else:
-            result['bps'] = np.nan
+            result.iloc[-1, result.columns.get_loc('bps')] = bv_per_share
+            if pd.isna(result['book_value'].iloc[-1]) and pd.notna(sh_val.iloc[-1]) and sh_val.iloc[-1] > 0:
+                result.iloc[-1, result.columns.get_loc('book_value')] = bv_per_share * float(sh_val.iloc[-1])
 
     for col in ['revenue', 'operating_income', 'net_income', 'eps', 'book_value', 'bps', 'operating_cash_flow', 'cash_equivalents', 'total_debt']:
         if col in result.columns:
@@ -476,7 +496,8 @@ async def async_fetch_fundamentals(symbol: str, market: Optional[str] = None, se
                                         for r in rows:
                                             r_date_str = r.get('date_align', '').strftime('%Y-%m-%d') if hasattr(r.get('date_align', ''), 'strftime') else str(r.get('date_align', ''))
                                             if r_date_str == date_str:
-                                                r['operating_cash_flow'] = float(ocf_series[date_col]) if pd.notna(ocf_series[date_col]) else np.nan
+                                                # Phase 1 fix: scale annual OCF to quarterly run-rate
+                                                r['operating_cash_flow'] = (float(ocf_series[date_col]) * scale_factor) if pd.notna(ocf_series[date_col]) else np.nan
                                     break
                     except Exception as e:
                         logger.debug(f"Cash flow fetch failed for {symbol}: {e}")
@@ -517,53 +538,63 @@ async def async_fetch_fundamentals(symbol: str, market: Optional[str] = None, se
                         current_price = prev_close_obj.get("raw", 0.0) if isinstance(prev_close_obj, dict) else 0.0
                         div_rate = div_yield * current_price
 
-                    df['shares_outstanding'] = float(shares)
-                    df['dividend_per_share'] = float(max(0.0, div_rate if div_rate else 0.0))
-                    if np.isfinite(total_equity) and total_equity > 0:
-                        df['book_value'] = float(total_equity)
-                    elif np.isfinite(book_val) and shares > 0:
-                        df['book_value'] = float(book_val * shares)
-                    elif np.isfinite(book_val):
-                        df['book_value'] = float(book_val)
-                    else:
-                        df['book_value'] = np.nan
-                    df['bps'] = float(book_val) if np.isfinite(book_val) else np.nan
+                    # Phase 1 PIT fix: never broadcast current snapshot shares/div/bookValue/cash/debt onto past quarters
+                    df['shares_outstanding'] = np.nan
+                    df['dividend_per_share'] = np.nan
+                    df['book_value'] = np.nan
+                    df['bps'] = np.nan
+                    if len(df) > 0:
+                        if shares > 0:
+                            df.iloc[-1, df.columns.get_loc('shares_outstanding')] = float(shares)
+                        if div_rate is not None and np.isfinite(float(div_rate)) and float(div_rate) >= 0.0:
+                            df.iloc[-1, df.columns.get_loc('dividend_per_share')] = float(max(0.0, div_rate))
+                        if np.isfinite(total_equity) and total_equity > 0:
+                            df.iloc[-1, df.columns.get_loc('book_value')] = float(total_equity)
+                        elif np.isfinite(book_val) and shares > 0:
+                            df.iloc[-1, df.columns.get_loc('book_value')] = float(book_val * shares)
+                        elif np.isfinite(book_val):
+                            df.iloc[-1, df.columns.get_loc('book_value')] = float(book_val)
+                        if np.isfinite(book_val):
+                            df.iloc[-1, df.columns.get_loc('bps')] = float(book_val)
 
-                    # Extract cash and debt
-                    cash_equivalents = np.nan
-                    total_debt = np.nan
+                    # Extract cash and debt aligned per statement endDate (fallback to latest row only)
+                    df['cash_equivalents'] = np.nan
+                    df['total_debt'] = np.nan
                     bs_key = "balanceSheetHistoryQuarterly" if is_quarterly else "balanceSheetHistory"
                     bs_statements = data.get(bs_key, {}).get("balanceSheetStatements", [])
                     if not bs_statements:
                         bs_statements = data.get("balanceSheetHistory", {}).get("balanceSheetStatements", [])
-                    if bs_statements:
-                        latest_bs = bs_statements[0]
-                        cash_obj = latest_bs.get("cashAndCashEquivalents", latest_bs.get("cash", {}))
+                    for bs_item in bs_statements:
+                        bs_end = bs_item.get("endDate", {}).get("fmt")
+                        bs_cash = np.nan
+                        bs_debt = np.nan
+                        cash_obj = bs_item.get("cashAndCashEquivalents", bs_item.get("cash", {}))
                         if isinstance(cash_obj, dict) and cash_obj.get("raw") is not None:
-                            cash_equivalents = float(cash_obj["raw"])
-
-                        debt_obj = latest_bs.get("totalDebt", {})
+                            bs_cash = float(cash_obj["raw"])
+                        debt_obj = bs_item.get("totalDebt", {})
                         if debt_obj and isinstance(debt_obj, dict) and debt_obj.get("raw") is not None:
-                            total_debt = float(debt_obj["raw"])
+                            bs_debt = float(debt_obj["raw"])
                         else:
-                            lt_raw = latest_bs.get("longTermDebt", {}).get("raw") if isinstance(latest_bs.get("longTermDebt"), dict) else None
-                            st_raw = latest_bs.get("shortLongTermDebt", {}).get("raw") if isinstance(latest_bs.get("shortLongTermDebt"), dict) else None
+                            lt_raw = bs_item.get("longTermDebt", {}).get("raw") if isinstance(bs_item.get("longTermDebt"), dict) else None
+                            st_raw = bs_item.get("shortLongTermDebt", {}).get("raw") if isinstance(bs_item.get("shortLongTermDebt"), dict) else None
                             if lt_raw is not None or st_raw is not None:
-                                total_debt = float(lt_raw or 0.0) + float(st_raw or 0.0)
+                                bs_debt = float(lt_raw or 0.0) + float(st_raw or 0.0)
+                        if bs_end:
+                            bs_ts = pd.to_datetime(bs_end)
+                            if bs_ts in df.index:
+                                if np.isfinite(bs_cash):
+                                    df.loc[bs_ts, 'cash_equivalents'] = bs_cash
+                                if np.isfinite(bs_debt):
+                                    df.loc[bs_ts, 'total_debt'] = bs_debt
+                                bv_it = bs_item.get("totalStockholderEquity", {})
+                                if isinstance(bv_it, dict) and bv_it.get("raw") is not None and pd.isna(df.loc[bs_ts, 'book_value']):
+                                    df.loc[bs_ts, 'book_value'] = float(bv_it["raw"])
 
-                    df['cash_equivalents'] = cash_equivalents
-                    df['total_debt'] = total_debt
-
-                    for col in ['revenue', 'operating_income', 'net_income', 'eps', 'book_value', 'bps', 'operating_cash_flow', 'cash_equivalents', 'total_debt']:
+                    for col in ['revenue', 'operating_income', 'net_income', 'eps', 'book_value', 'bps', 'operating_cash_flow', 'cash_equivalents', 'total_debt', 'shares_outstanding', 'dividend_per_share']:
                         if col in df.columns:
                             df[col] = pd.to_numeric(df[col], errors='coerce').astype(float)
                         else:
                             df[col] = np.nan
-                    for col in ['shares_outstanding', 'dividend_per_share']:
-                        if col in df.columns:
-                            df[col] = pd.to_numeric(df[col], errors='coerce').fillna(0.0).astype(float)
-                        else:
-                            df[col] = 0.0
 
                     if is_quarterly and len(df) >= 1:
                         df['ttm_revenue'] = df['revenue'].rolling(4, min_periods=1).sum()

@@ -36,10 +36,20 @@ _IO_WORKERS: int = min(32, max(16, _CPU_WORKERS * 8))
 _PER_SYMBOL_TIMEOUT = 30
 
 
+_UNSET = object()
+
+
 def _rp_ref(name: str, default: Any) -> Any:
-    """Resolve symbol dynamically from src.run_pipeline to honor @patch mocks."""
+    """Resolve symbol dynamically from src.run_pipeline or module globals to honor @patch mocks on either."""
+    orig = _RP_ORIGINALS.get(name, _UNSET)
+    if orig is not _UNSET and default is not orig:
+        return default
     rp = sys.modules.get("src.run_pipeline")
-    return getattr(rp, name, default) if rp is not None else default
+    if rp is not None:
+        rp_val = getattr(rp, name, _UNSET)
+        if rp_val is not _UNSET and (orig is _UNSET or rp_val is not orig):
+            return rp_val
+    return default
 
 
 def detect_shared_series_corruption(vix_val, wti_val, gold_val, us10y_val) -> bool:
@@ -522,7 +532,7 @@ def _fetch_stooq_or_yahoo_direct(symbol: str, start_date: str) -> pd.DataFrame:
 )
 def _fetch_yf_primary(yf_symbol: str, start_date: str) -> pd.DataFrame:
     """Tier 1 yfinance primary fetch with automatic exponential backoff retries."""
-    df = _rp_ref('yf', yf).download(yf_symbol, start=start_date, progress=False, auto_adjust=True)
+    df = _rp_ref('yf', yf).download(yf_symbol, start=start_date, progress=False, auto_adjust=True, timeout=_PER_SYMBOL_TIMEOUT)
     if df is not None and not df.empty:
         if isinstance(df.columns, pd.MultiIndex):
             df.columns = df.columns.droplevel(1)
@@ -674,7 +684,7 @@ def prefetch_prices_batch(symbols: list, symbol_market: dict, start_date: str,
                 for attempt in range(1, max_attempts + 1):
                     try:
                         get_global_rate_limiter().wait()
-                        df_res = _rp_ref('yf', yf).download(tickers, start=start_dt, progress=False, auto_adjust=True, group_by='ticker')
+                        df_res = _rp_ref('yf', yf).download(tickers, start=start_dt, progress=False, auto_adjust=True, group_by='ticker', timeout=_PER_SYMBOL_TIMEOUT)
                         if df_res is not None and not df_res.empty:
                             return df_res
                         if len(tickers) > 1 and attempt < max_attempts:
@@ -958,7 +968,7 @@ _FRED_TO_ECOS_KEY = {
     reraise=True
 )
 def _download_indicator_yf(ticker: str, start_date: str) -> pd.DataFrame:
-    raw = _rp_ref('yf', yf).download(ticker, start=start_date, progress=False, auto_adjust=True)
+    raw = _rp_ref('yf', yf).download(ticker, start=start_date, progress=False, auto_adjust=True, timeout=_PER_SYMBOL_TIMEOUT)
     if raw is not None and not raw.empty:
         if isinstance(raw.columns, pd.MultiIndex):
             raw.columns = raw.columns.droplevel(1)
@@ -1443,3 +1453,18 @@ def _get_excluded_krx_symbols() -> set:
     except Exception as e:
         logger.warning(f"Error checking excluded KRX symbols: {e}")
     return excluded
+
+
+_RP_ORIGINALS = {
+    "DataValidator": DataValidator,
+    "_MARKET_SUFFIX_MAP": _MARKET_SUFFIX_MAP,
+    "fdr": fdr,
+    "yf": yf,
+    "_fetch_yf_primary": _fetch_yf_primary,
+    "_fetch_naver_direct": _fetch_naver_direct,
+    "_fetch_pykrx": _fetch_pykrx,
+    "_fetch_stooq_or_yahoo_direct": _fetch_stooq_or_yahoo_direct,
+    "_fetch_data_fdr_network": _fetch_data_fdr_network,
+    "_download_indicator_yf": _download_indicator_yf,
+    "_download_indicator_network": _download_indicator_network,
+}

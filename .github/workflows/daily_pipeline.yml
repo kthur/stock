@@ -128,9 +128,10 @@ jobs:
         id: db-cache
         with:
           path: stock_prices.db
-          key: stock-prices-db-${{ matrix.target }}-${{ steps.date.outputs.date }}-${{ github.run_id }}
+          key: daily-stock-prices-db-${{ matrix.target }}-${{ steps.date.outputs.date }}-${{ github.run_id }}
           restore-keys: |
-            stock-prices-db-${{ matrix.target }}-${{ steps.date.outputs.date }}-
+            daily-stock-prices-db-${{ matrix.target }}-${{ steps.date.outputs.date }}-
+            daily-stock-prices-db-${{ matrix.target }}-
             stock-prices-db-${{ matrix.target }}-
             stock-prices-db-
 
@@ -139,9 +140,10 @@ jobs:
         id: indicators-cache
         with:
           path: market_indicators.db
-          key: market-indicators-db-${{ matrix.target }}-${{ steps.date.outputs.date }}-${{ github.run_id }}
+          key: daily-market-indicators-db-${{ matrix.target }}-${{ steps.date.outputs.date }}-${{ github.run_id }}
           restore-keys: |
-            market-indicators-db-${{ matrix.target }}-${{ steps.date.outputs.date }}-
+            daily-market-indicators-db-${{ matrix.target }}-${{ steps.date.outputs.date }}-
+            daily-market-indicators-db-${{ matrix.target }}-
             market-indicators-db-${{ matrix.target }}-
             market-indicators-db-
 
@@ -222,14 +224,14 @@ jobs:
             echo "" >> $GITHUB_STEP_SUMMARY
           fi
 
-          STRATEGY_FILES=(ensemble_predictions.txt strategy_data_coverage_report.txt portfolio_allocation.txt pipeline_result.txt surge_predictions.txt lead_lag_predictions.txt vcp_patterns.txt vcp_ml_predictions.txt lstm_predictions.txt stat_arb_predictions.txt sector_predictions.txt rim_predictions.txt event_driven_predictions.txt mq_factor_predictions.txt iv_skew_predictions.txt order_flow_predictions.txt short_term_reversal_predictions.txt arm_factor_predictions.txt card_factor_predictions.txt latr_factor_predictions.txt inst_foreign_sector_predictions.txt supply_chain_predictions.txt sentiment_predictions.txt factor_neutralized_predictions.txt vol_target_predictions.txt microstructure_predictions.txt accruals_quality_predictions.txt short_squeeze_predictions.txt valueup_catalyst_predictions.txt trend_efficiency_predictions.txt gamma_squeeze_predictions.txt insider_buying_predictions.txt darkpool_predictions.txt earnings_tone_drift_predictions.txt cross_asset_spillover_predictions.txt supply_chain_gnn_predictions.txt range_expansion_predictions.txt dual_correction_predictions.txt index_rebalance_predictions.txt overnight_gap_predictions.txt cross_market_micro_momentum_predictions.txt hft_order_flow_predictions.txt pipeline_result.csv)
+          STRATEGY_FILES=(ensemble_predictions.txt strategy_data_coverage_report.txt portfolio_allocation.txt pipeline_result.txt surge_predictions.txt lead_lag_predictions.txt vcp_patterns.txt vcp_ml_predictions.txt lstm_predictions.txt stat_arb_predictions.txt sector_predictions.txt rim_predictions.txt event_driven_predictions.txt mq_factor_predictions.txt iv_skew_predictions.txt order_flow_predictions.txt short_term_reversal_predictions.txt arm_factor_predictions.txt card_factor_predictions.txt latr_factor_predictions.txt inst_foreign_sector_predictions.txt supply_chain_predictions.txt sentiment_predictions.txt factor_neutralized_predictions.txt vol_target_predictions.txt microstructure_predictions.txt accruals_quality_predictions.txt short_squeeze_predictions.txt valueup_catalyst_predictions.txt trend_efficiency_predictions.txt gamma_squeeze_predictions.txt insider_buying_predictions.txt darkpool_predictions.txt earnings_tone_drift_predictions.txt cross_asset_spillover_predictions.txt supply_chain_gnn_predictions.txt range_expansion_predictions.txt dual_correction_predictions.txt index_rebalance_predictions.txt overnight_gap_predictions.txt cross_market_micro_momentum_predictions.txt stealth_accumulation_predictions.txt vpin_toxicity_predictions.txt macro_stress_spillover_predictions.txt sue_sur_decay_predictions.txt sentiment_divergence_predictions.txt fcf_velocity_predictions.txt hft_order_flow_predictions.txt pipeline_result.csv)
           TOTAL_COUNT=${#STRATEGY_FILES[@]}
           EXIST_COUNT=0
           for f in "${STRATEGY_FILES[@]}"; do
             [ -f "result/$f" ] && ((EXIST_COUNT++)) || true
           done
 
-          echo "### 📊 38대 전략 산출물 요약" >> $GITHUB_STEP_SUMMARY
+          echo "### 📊 44대 전략 산출물 요약" >> $GITHUB_STEP_SUMMARY
           echo "| 구분 | 생성 파일 수 | 충족률 |" >> $GITHUB_STEP_SUMMARY
           echo "|:---|:---:|:---:|" >> $GITHUB_STEP_SUMMARY
           PCT=$(awk -v e="$EXIST_COUNT" -v t="$TOTAL_COUNT" 'BEGIN { printf "%.1f", (e/t)*100 }')
@@ -237,7 +239,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
 
           echo "<details>" >> $GITHUB_STEP_SUMMARY
-          echo "<summary><b>📁 38대 전략 출력 파일 상세 현황 (펼치기)</b></summary>" >> $GITHUB_STEP_SUMMARY
+          echo "<summary><b>📁 44대 전략 출력 파일 상세 현황 (펼치기)</b></summary>" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| 전략 / 파일명 | 크기 | 줄 수 |" >> $GITHUB_STEP_SUMMARY
           echo "|----------------|:---:|:---:|" >> $GITHUB_STEP_SUMMARY
@@ -256,7 +258,7 @@ jobs:
 
           if [ -f "result/ensemble_predictions.txt" ]; then
             echo "<details>" >> $GITHUB_STEP_SUMMARY
-            echo "<summary><b>📊 38대 전략 동적 앙상블 상세 추천 리스트 (펼치기)</b></summary>" >> $GITHUB_STEP_SUMMARY
+            echo "<summary><b>📊 44대 전략 동적 앙상블 상세 추천 리스트 (펼치기)</b></summary>" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
             echo '```text' >> $GITHUB_STEP_SUMMARY
             head -n 60 result/ensemble_predictions.txt >> $GITHUB_STEP_SUMMARY
@@ -508,6 +510,14 @@ jobs:
           uv venv --python 3.12 .venv
           uv pip sync requirements.lock
 
+      - name: Restore cumulative SHADOW_ONLY SQLite history
+        uses: actions/cache@v4
+        with:
+          path: data/shadow/novel_allocation_shadow.db
+          key: daily-shadow-db-${{ github.run_id }}
+          restore-keys: |
+            daily-shadow-db-
+
       - name: Refresh NOVEL_ASSET_CLASS_PLUS SHADOW_ONLY snapshot
         id: shadow_alloc
         continue-on-error: true
@@ -534,7 +544,7 @@ jobs:
           path: |
             benchmarks/allocation_ablation/novel_plus_shadow_latest.json
             data/shadow/novel_allocation_shadow.db
-          retention-days: 14
+          retention-days: 90
 
       - name: Generate HTML dashboard
         timeout-minutes: 5
@@ -577,7 +587,6 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-        continue-on-error: true
         with:
           timeout: 900000
           error_count: 10
@@ -589,7 +598,8 @@ jobs:
           if [ "${{ steps.deployment.outcome }}" = "success" ]; then
             echo "::notice::GitHub Pages deployment succeeded: ${{ steps.deployment.outputs.page_url }}"
           else
-            echo "::warning::GitHub Pages deployment was delayed or timed out in GitHub queue (outcome=${{ steps.deployment.outcome }}). The artifact remains valid and will be published on subsequent runs."
+            echo "::error::GitHub Pages deployment failed (outcome=${{ steps.deployment.outcome }})."
+            exit 1
           fi
 
       - name: Write GitHub Pages Deployment Step Summary

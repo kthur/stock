@@ -76,13 +76,16 @@ class TestSystemWideWorldClassImprovements(unittest.TestCase):
         ]
         port_weights = {"005930": 0.30}
 
-        # Generate orders in BEAR regime -> should trigger Gate 8 hedge
+        # Generate orders in BEAR regime -> should trigger Gate 8 hedge (with real cached price for 114800)
         order_plans = self.oms.generate_order_plans(
             top_predictions=top_preds,
             portfolio_weights=port_weights,
             total_capital=100_000_000.0,
             regime_label="BEAR_HIGH_VOL",
-            prices_dict={"005930": pd.DataFrame({"Close": [70000.0] * 20})}
+            prices_dict={
+                "005930": pd.DataFrame({"Close": [70000.0] * 20}),
+                "114800": pd.DataFrame({"Close": [5000.0] * 20}),
+            }
         )
 
         # Find the hedge order in generated order plans

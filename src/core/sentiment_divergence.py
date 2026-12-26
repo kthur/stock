@@ -154,12 +154,11 @@ class SentimentDivergenceEngine(BaseStrategyEngine):
                 z_spread = (spread_curr - mu_spread) / max(std_spread, 1e-4) if std_spread > 1e-6 else 0.0
                 z_spread = float(np.clip(z_spread, -3.0, 3.0))
 
-            # 2. 14-day RSI interaction
+            # 2. 14-day RSI interaction (Phase 1 sign-bug fix: contrarian dampening at extremes)
+            # Overbought RSI>50 penalizes bullish flow chase; oversold RSI<50 amplifies bullish absorption.
             rsi_val = self._compute_rsi14(c_raw)
-            rsi_dist = abs(rsi_val - 50.0) / 50.0  # [0.0, 1.0]
-
-            # DivAlpha_t = Z_spread * (1.0 + |RSI - 50| / 50)
-            div_alpha = z_spread * (1.0 + rsi_dist)
+            rsi_skew = (50.0 - rsi_val) / 50.0  # +1.0 oversold (RSI=0), -1.0 overbought (RSI=100)
+            div_alpha = z_spread * (1.0 + 0.5 * rsi_skew * np.sign(z_spread if abs(z_spread) > 1e-8 else 1.0))
 
             # Continuous logistic mapping [0.05, 0.95]
             logistic_val = 1.0 / (1.0 + math.exp(-max(-6.0, min(6.0, self.slope * div_alpha))))

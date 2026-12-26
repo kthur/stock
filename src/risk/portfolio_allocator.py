@@ -179,15 +179,24 @@ class PortfolioAllocator(_PAPhaseCompatMixin):
         exceedances = losses[losses > u] - u
         min_xi = float(xi_bounds[0]) if xi_bounds is not None else 0.05
         max_xi = float(xi_bounds[1]) if xi_bounds is not None else 0.45
-        if len(exceedances) >= 5:
-            xi_hat = float(max(min_xi, min(max_xi, np.mean(exceedances))))
-            beta_hat = float(max(0.005, np.std(exceedances) + 1e-4))
+        n_total = max(1, len(losses))
+        n_exc = len(exceedances)
+        if n_exc >= 5:
+            # Hosking-Wallis (1987) GPD Method of Moments:
+            # xi = 0.5 * (1 - m^2 / v), beta = 0.5 * m * (1 + m^2 / v)
+            m_exc = float(np.mean(exceedances))
+            v_exc = float(np.var(exceedances, ddof=1)) if n_exc > 1 else max(m_exc ** 2, 1e-8)
+            v_exc = max(v_exc, 1e-8)
+            m2_over_v = (m_exc ** 2) / v_exc
+            xi_hat = float(np.clip(0.5 * (1.0 - m2_over_v), min_xi, max_xi))
+            beta_hat = float(max(1e-4, 0.5 * m_exc * (1.0 + m2_over_v)))
         else:
             xi_hat = float(np.clip(0.20, min_xi, max_xi))
             beta_hat = 0.01
 
-        p = 0.01
-        evt_var = float(u + (beta_hat / xi_hat) * ((p) ** (-xi_hat) - 1.0))
+        p_tail = 0.01
+        tail_ratio = max(1.0, (n_exc / float(n_total)) / max(p_tail, 1e-6))
+        evt_var = float(u + (beta_hat / xi_hat) * (tail_ratio ** xi_hat - 1.0))
         evt_cvar = float(evt_var / (1.0 - xi_hat) + (beta_hat - xi_hat * u) / (1.0 - xi_hat))
 
         phi_weight = float(gamma * math.exp(gamma * (1.0 - alpha)) / (math.exp(gamma) - 1.0)) if gamma > 0 else 1.0
@@ -809,8 +818,11 @@ class PortfolioAllocator(_PAPhaseCompatMixin):
                 beta = float(beta)
                 if beta > 1e-8 and xi < 0.95 and np.isfinite(xi) and np.isfinite(beta):
                     xi_clamped = float(np.clip(xi, -0.50, 0.50))
-                    # Adjust tail probability for dependent clustered exceedances
-                    tail_ratio = min(0.999, (N / n_u) * ((1.0 - confidence) / max(0.25, theta_val)))
+                    # Marginal daily VaR/CVaR uses (N / n_u) * (1 - confidence).
+                    # Phase 2 fix: do NOT divide (1 - confidence) by Extremal Index theta_val
+                    # (that inflated tail probability up to 4x and severely underestimated tail risk).
+                    # theta_val remains recorded as a clustering diagnostic only.
+                    tail_ratio = float(np.clip((N / max(1, n_u)) * (1.0 - confidence), 1e-6, 0.999))
                     if abs(xi_clamped) < 1e-4:
                         var_evt = u - beta * np.log(tail_ratio)
                         cvar_evt = var_evt + beta

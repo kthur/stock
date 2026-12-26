@@ -64,7 +64,7 @@ class TestRegimeDetector(unittest.TestCase):
         self.assertEqual(self.detector.predict_regime_label(bull_df), "BULL")
 
         # Bear indicators fallback
-        bear_df = pd.DataFrame({'sp500_change': [-0.1] * 20})
+        bear_df = pd.DataFrame({'sp500_change': [-0.11] * 20})  # compounded -2.18% < -2.0%
         self.assertEqual(self.detector.predict_regime(bear_df), 0)
         self.assertEqual(self.detector.predict_regime_label(bear_df), "BEAR")
 

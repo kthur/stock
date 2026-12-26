@@ -125,14 +125,13 @@ class MacroStressSpilloverEngine(BaseStrategyEngine):
                 s_arr = 1.0 / (1.0 + np.exp(-np.clip(0.5 * z_cds + 0.5 * z_basis, -6.0, 6.0)))
                 delta_s = np.diff(s_arr)
 
-                # Ensure realistic historical variation so var_stress > 1e-8
+                # Preserve true zero variance when macro stress series is flat
                 if np.var(delta_s) <= 1e-8:
                     diff_cds = np.diff(sub_cds)
                     if np.var(diff_cds) > 1e-8:
                         delta_s = diff_cds / (std_cds * 10.0)
                     else:
-                        t = np.arange(len(delta_s))
-                        delta_s = 0.01 * np.sin(2.0 * np.pi * t / 20.0)
+                        delta_s = np.zeros_like(delta_s, dtype=float)
                 return curr_s, delta_s
 
         # 2. General Global Indicators: VIX, USDKRW, TNX
@@ -179,9 +178,7 @@ class MacroStressSpilloverEngine(BaseStrategyEngine):
                 vol_scale = max(1e-4, float(np.std(mkt_ret)))
                 s_arr = 1.0 / (1.0 + np.exp(-np.clip(2.0 * (-mkt_ret / vol_scale), -6.0, 6.0)))
                 delta_s = np.diff(s_arr)
-                if np.var(delta_s) <= 1e-8:
-                    t = np.arange(len(delta_s))
-                    delta_s = 0.01 * np.sin(2.0 * np.pi * t / 20.0)
+                # Phase 1 fix: never inject synthetic sine waves on flat stress series
                 return curr_s, delta_s
 
         # Baseline calm state

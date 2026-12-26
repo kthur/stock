@@ -61,8 +61,9 @@ class DarkPoolTrackerEngine:
             'symbol': symbol,
             'dark_pool_ratio': dp_ratio,
             'buy_bias': 0.55 if not is_dist else 0.35,
-            'block_trade_volume': 150000,
+            'block_trade_volume': None,  # Phase 1 fix: never fabricate 150,000 share block prints
             'block_trade_net_usd': net_usd,
+            'data_source': 'OHLCV_PROXY_NO_ATS_FEED',
             'is_accumulation': is_accum,
             'is_distribution': is_dist
         }

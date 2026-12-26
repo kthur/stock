@@ -41,11 +41,25 @@ def _is_offline_mode() -> bool:
 def _offline_missing_cache(markets=None, require_macro_ext: bool = False) -> bool:
     if not _is_offline_mode():
         return False
-    if require_macro_ext and not (CACHE_DIR / "macro_extended_series.parquet").exists():
+    prov_path = CACHE_DIR / "cache_provenance.json"
+    prov: dict = {}
+    if prov_path.exists():
+        try:
+            import json
+            prov = json.loads(prov_path.read_text(encoding="utf-8"))
+        except Exception:
+            prov = {}
+    mkt_syn = prov.get("market_synthetic_rows") or {}
+    if require_macro_ext and (
+        not (CACHE_DIR / "macro_extended_series.parquet").exists()
+        or int(prov.get("macro_synthetic_rows", 0) or 0) > 0
+    ):
         return True
     if markets:
+        if int(prov.get("panel_total_synthetic_rows", 0) or 0) > 0:
+            return True
         for m in markets:
-            if not (CACHE_DIR / f"{m.lower()}_panel.parquet").exists():
+            if not (CACHE_DIR / f"{m.lower()}_panel.parquet").exists() or int(mkt_syn.get(m, 0) or 0) > 0:
                 return True
     return False
 

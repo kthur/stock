@@ -98,7 +98,10 @@ class FCFVelocityEngine(BaseStrategyEngine):
             mcap = max(1e4, mcap)
 
             total_debt = _safe_float(data_dict.get("total_debt", data_dict.get("totalDebt")), 0.0)
-            cash_eq = _safe_float(data_dict.get("cash_and_equivalents", data_dict.get("cashAndCashEquivalents")), 0.0)
+            cash_eq = _safe_float(
+                data_dict.get("cash_equivalents", data_dict.get("cash_and_equivalents", data_dict.get("cashAndCashEquivalents"))),
+                0.0,
+            )
 
             # Strict Floored Enterprise Value: EV >= 0.20 * MarketCap
             raw_ev = mcap + total_debt - cash_eq

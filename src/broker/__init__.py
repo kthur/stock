@@ -12,6 +12,22 @@ Provides unified connectivity across domestic and global institutional brokers:
 
 from __future__ import annotations
 
+# Phase 2 explicit separation: modules below are in-memory research simulators (no live sockets/NIC drivers).
+# Only KISBrokerConnector / LSBrokerConnector implement real HTTP REST/WebSocket broker calls.
+SIMULATOR_ONLY_BROKER_MODULES: tuple[str, ...] = (
+    "ebpf_xdp_order_router",
+    "pcie_dma_trading_engine",
+    "sub_nano_dma_broker_gateway",
+    "kernel_bypass_transport",
+    "kernel_bypass_routing_gateway",
+    "synthetic_dark_pool",
+    "simulated_broker",
+)
+LIVE_REST_BROKER_MODULES: tuple[str, ...] = (
+    "kis_broker_connector",
+    "ls_broker_connector",
+)
+
 # Base Connector & Shared Data Models (Milestone 1 DIP Refactoring)
 from .base_connector import (
     AccountBalanceSnapshot,

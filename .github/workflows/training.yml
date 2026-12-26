@@ -111,8 +111,9 @@ jobs:
         id: db-cache
         with:
           path: stock_prices.db
-          key: stock-prices-db-${{ matrix.target }}-${{ steps.date.outputs.date }}
+          key: training-stock-prices-db-${{ matrix.target }}-${{ steps.date.outputs.date }}
           restore-keys: |
+            training-stock-prices-db-${{ matrix.target }}-
             stock-prices-db-${{ matrix.target }}-
             stock-prices-db-
 
@@ -121,8 +122,9 @@ jobs:
         id: indicators-cache
         with:
           path: market_indicators.db
-          key: market-indicators-db-${{ matrix.target }}-${{ steps.date.outputs.date }}
+          key: training-market-indicators-db-${{ matrix.target }}-${{ steps.date.outputs.date }}
           restore-keys: |
+            training-market-indicators-db-${{ matrix.target }}-
             market-indicators-db-${{ matrix.target }}-
             market-indicators-db-
 

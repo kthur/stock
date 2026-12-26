@@ -32,6 +32,12 @@ if str(ROOT) not in sys.path:
 
 OUT_DIR = ROOT / "scratch" / "return_improvement_v17" / "recovered_dart_pit"
 FILING_COV_CSV = ROOT / "scratch" / "return_improvement_v13" / "audit_rep_20261225_011620" / "filing_coverage.csv"
+# Exact 22 STRICT_76 KR symbols (9 KOSPI + 13 KOSDAQ) used when local scratch filing_coverage.csv is absent (e.g., clean CI).
+STRICT_76_KR_SYMBOLS = (
+    "005290", "018260", "032830", "034730", "035420", "035760", "035900", "036570",
+    "039030", "041510", "051910", "055550", "058470", "066970", "068270", "086520",
+    "091990", "095660", "105560", "196170", "247540", "278280",
+)
 REPORT_CODES: Tuple[Tuple[str, str], ...] = (
     ("11011", "FY"),
     ("11013", "Q1"),
@@ -94,8 +100,11 @@ def _parse_amt(val: Any) -> Optional[float]:
 
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    cov = pd.read_csv(FILING_COV_CSV)
-    kr_syms = sorted(cov[cov["market"].isin(["KOSPI", "KOSDAQ"])]["symbol"].astype(str).str.zfill(6).unique())
+    if FILING_COV_CSV.is_file():
+        cov = pd.read_csv(FILING_COV_CSV)
+        kr_syms = sorted(cov[cov["market"].isin(["KOSPI", "KOSDAQ"])]["symbol"].astype(str).str.zfill(6).unique())
+    else:
+        kr_syms = sorted(STRICT_76_KR_SYMBOLS)
     api_key = os.environ.get("DART_API_KEY", "").strip()
     if not api_key:
         status = {

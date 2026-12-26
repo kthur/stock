@@ -430,7 +430,7 @@ class CrisisDetector:
         roc_bonus = min(0.3, max(roc_candidates)) if roc_candidates else 0.0
         raw = max(0.0, (fv - 18.0) / 35.0)
 
-        # MED-11: VIX Term Structure Backwardation Gate (VIX / SMA60 > 1.15)
+        # MED-11 / Phase 2 label fix: VIX Spike Ratio vs 60d SMA (not futures term-structure backwardation)
         term_structure_bonus = 0.0
         if len(self._vix_history) >= 10:
             hist_sample = [x for x in list(self._vix_history)[-60:] if x is not None and isinstance(x, (int, float)) and np.isfinite(x) and x > 0]
@@ -497,7 +497,12 @@ class CrisisDetector:
             z = abs(curr - mean_val) / std_val if two_sided else (curr - mean_val) / std_val
             z_risk = float(np.clip((z - 1.0) / 2.5, 0.0, 1.0))
 
-            # Absolute level hurdle
+            # Phase 2 fix: once >= 20 valid history observations exist, score purely via rolling Z-score
+            # so hardcoded 2020s levels (1350, 80, 4.2, 103) do not anchor future macro regimes.
+            if len(valid_hist) >= 20:
+                return z_risk
+
+            # Cold-start absolute level hurdle (only when < 20 history samples exist)
             dev = abs(curr - neutral_level) if two_sided else max(0.0, curr - neutral_level)
             level_risk = float(np.clip(dev / max(level_scale, 1e-4), 0.0, 1.0))
             return 0.60 * z_risk + 0.40 * level_risk
@@ -1259,9 +1264,8 @@ class RiskManager:
             self.logger.warning("Invalid stop loss price")
             return 0
 
-        # Always enforce risk dollar budget per trade constraint
-        scaled_max_loss_pct = self.max_loss_per_trade_pct * self.crisis_detector.get_crisis_risk_multiplier()
-        max_risk_allowed_value = (self.portfolio_value * scaled_max_loss_pct) * (entry_price / max(risk_per_share, 1e-4))
+        # Phase 2 fix: apply crisis scaling once via unified_scale below (no double deflation here)
+        max_risk_allowed_value = (self.portfolio_value * self.max_loss_per_trade_pct) * (entry_price / max(risk_per_share, 1e-4))
 
         # Kelly 공식 적용 (정보가 있는 경우)
         if win_rate > 0 and win_loss_ratio > 0:

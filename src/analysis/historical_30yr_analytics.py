@@ -499,7 +499,8 @@ class Historical30YrAnalytics:
         else:
             tot_friction_bps = 0.0
 
-        tot_slippage_bps = tot_friction_bps * 0.40  # Model implementation shortfall as 40% of friction
+        # Phase 0 honesty fix: never fabricate slippage as 0.40 * friction
+        tot_slippage_model_est_bps = round(tot_friction_bps * 0.40, 1)
 
         # 12. VaR & CVaR (95%)
         if len(net_rets) >= 20:
@@ -531,7 +532,9 @@ class Historical30YrAnalytics:
             "total_turnover": round(tot_turnover, 2),
             "annualized_turnover": round(ann_turnover, 2),
             "total_friction_bps": round(tot_friction_bps, 1),
-            "total_slippage_bps": round(tot_slippage_bps, 1),
+            "total_slippage_bps": None,
+            "slippage_model_estimate_bps": tot_slippage_model_est_bps,
+            "slippage_source": "not_separately_measured",
             "var_95_pct": var_95_pct,
             "cvar_95_pct": cvar_95_pct,
             "total_trading_days": n_days,
@@ -558,7 +561,9 @@ class Historical30YrAnalytics:
             "total_turnover": 0.0,
             "annualized_turnover": 0.0,
             "total_friction_bps": 0.0,
-            "total_slippage_bps": 0.0,
+            "total_slippage_bps": None,
+            "slippage_model_estimate_bps": 0.0,
+            "slippage_source": "not_separately_measured",
             "var_95_pct": 0.0,
             "cvar_95_pct": 0.0,
             "total_trading_days": 0,
@@ -579,6 +584,7 @@ class Historical30YrAnalytics:
         start_year: int = 1996,
         end_year: int = 2026,
         market_name: str = "PORTFOLIO",
+        rebalance_records: Optional[List[Dict[str, Any]]] = None,
     ) -> pd.DataFrame:
         """
         Calculates annual performance metrics for each calendar year from start_year to end_year.
@@ -598,6 +604,17 @@ class Historical30YrAnalytics:
             gross_ret = gross_equity_curve.pct_change().dropna()
         else:
             gross_ret = net_ret
+
+        rebal_counts_by_year: Optional[Dict[int, int]] = None
+        if rebalance_records is not None:
+            rebal_counts_by_year = {}
+            for _rec in rebalance_records:
+                if isinstance(_rec, dict) and _rec.get("date"):
+                    try:
+                        _ry = int(str(_rec["date"])[:4])
+                        rebal_counts_by_year[_ry] = rebal_counts_by_year.get(_ry, 0) + 1
+                    except (ValueError, TypeError):
+                        continue
 
         expected_years = list(range(start_year, end_year + 1))
         rows: List[Dict[str, Any]] = []
@@ -632,12 +649,18 @@ class Historical30YrAnalytics:
 
                 calmar = float(n_comp / abs(mdd)) if abs(mdd) > 0.1 else None
                 win_rate = float((y_net > 0.0).mean() * 100.0)
-                trade_count = int(obs_days / max(1, rebalance_freq_days))
+                if rebal_counts_by_year is not None:
+                    trade_count = int(rebal_counts_by_year.get(int(y), 0))
+                    trade_count_basis = "actual_rebalance_events"
+                else:
+                    trade_count = int(obs_days / max(1, rebalance_freq_days))
+                    trade_count_basis = "estimated_from_freq"
                 status = "OBSERVED"
             else:
                 g_comp = n_comp = vol = sharpe = sortino = calmar = mdd = win_rate = None
                 net_exceeds_gross = False
                 trade_count = 0
+                trade_count_basis = "actual_rebalance_events" if rebal_counts_by_year is not None else "no_data"
                 status = "NO_DATA"
 
             rows.append({
@@ -655,6 +678,7 @@ class Historical30YrAnalytics:
                 "max_drawdown_pct": round(mdd, 2) if mdd is not None else None,
                 "win_rate_pct": round(win_rate, 2) if win_rate is not None else None,
                 "trade_count": int(trade_count),
+                "trade_count_basis": trade_count_basis,
                 "status": status,
             })
 
@@ -808,7 +832,41 @@ class Historical30YrAnalytics:
             start_year=1996,
             end_year=2026,
             market_name="PORTFOLIO",
+            rebalance_records=rebal_records,
         )
+
+        # 2b. Parallel subperiod & ex-1997 honesty diagnostics
+        def _slice_stats(r_sub: pd.Series, label: str) -> Dict[str, Any]:
+            r_clean = r_sub.dropna()
+            n_d = int(len(r_clean))
+            if n_d < 5:
+                return {"label": label, "obs_days": n_d, "status": "INSUFFICIENT_DATA"}
+            eq_sub = (1.0 + r_clean).cumprod()
+            ny = n_d / 252.0
+            cagr_s = (float(eq_sub.iloc[-1]) ** (1.0 / ny) - 1.0) * 100.0 if float(eq_sub.iloc[-1]) > 0 else -100.0
+            vol_s = float(r_clean.std(ddof=1) * math.sqrt(252.0) * 100.0) if n_d > 1 else 0.0
+            ex_m = float(r_clean.mean()) - (self.risk_free_rate / 252.0)
+            sh_s = (ex_m / (float(r_clean.std(ddof=1)) + 1e-12)) * math.sqrt(252.0) if vol_s > 1e-6 else 0.0
+            dd_s = (eq_sub - eq_sub.cummax()) / eq_sub.cummax()
+            mdd_s = float(min(0.0, dd_s.min() * 100.0))
+            return {
+                "label": label,
+                "obs_days": n_d,
+                "cagr_pct": round(cagr_s, 2),
+                "annualized_volatility_pct": round(vol_s, 2),
+                "sharpe_ratio": round(sh_s, 2),
+                "max_drawdown_pct": round(mdd_s, 2),
+                "status": "OBSERVED",
+            }
+
+        net_ret_clean = net_ret.dropna()
+        parallel_period_baselines: Dict[str, Dict[str, Any]] = {
+            "full_period": _slice_stats(net_ret_clean, "Full Period"),
+            "ex_1997": _slice_stats(net_ret_clean[net_ret_clean.index.year != 1997], "Ex-1997 (IMF Excluded)"),
+            "since_2000": _slice_stats(net_ret_clean[net_ret_clean.index >= "2000-01-01"], "2000-01-01 ~ End"),
+            "since_2007": _slice_stats(net_ret_clean[net_ret_clean.index >= "2007-06-01"], "2007-06-01 ~ End"),
+            "since_2018": _slice_stats(net_ret_clean[net_ret_clean.index >= "2018-07-01"], "2018-07-01 ~ End"),
+        }
 
         # 3. 5 Historical Crisis Stress Breakdown
         crisis_df = self.calculate_crisis_breakdown(
@@ -845,6 +903,9 @@ class Historical30YrAnalytics:
                 "return_multiplier": 1.0,
                 "return_provenance": "raw_simulation_no_post_hoc_scaling",
                 "base_currency": base_ccy,
+                "weekend_bars_dropped": int(metrics_dict.get("weekend_bars_dropped", 0) if isinstance(metrics_dict, dict) else 0),
+                "cash_rate_basis": str(metrics_dict.get("cash_rate_basis", "FIXED_RISK_FREE_RATE") if isinstance(metrics_dict, dict) else "FIXED_RISK_FREE_RATE"),
+                "cash_rate_warning": metrics_dict.get("cash_rate_warning") if isinstance(metrics_dict, dict) else None,
             },
             "portfolio_overall": {
                 "initial_capital": metrics["initial_capital"],
@@ -865,9 +926,12 @@ class Historical30YrAnalytics:
                 "total_friction_bps": metrics["total_friction_bps"],
                 "total_financing_bps": round(float(metrics_dict.get("total_financing_bps", 0.0) if isinstance(metrics_dict, dict) else 0.0), 2),
                 "total_slippage_bps": metrics["total_slippage_bps"],
+                "slippage_model_estimate_bps": metrics["slippage_model_estimate_bps"],
+                "slippage_source": metrics["slippage_source"],
                 "var_95_pct": metrics["var_95_pct"],
                 "cvar_95_pct": metrics["cvar_95_pct"],
             },
+            "parallel_period_baselines": parallel_period_baselines,
             "market_breakdown": market_stats,
             "annual_distribution": annual_df.to_dict(orient="records"),
             "historical_crises": crisis_df.to_dict(orient="records"),
@@ -965,14 +1029,34 @@ class Historical30YrAnalytics:
             krw_decimals=2,
         )
 
+        _slip_raw = overall.get("total_slippage_bps")
+        _slip_est = overall.get("slippage_model_estimate_bps")
+        if _slip_raw is None:
+            _slip_disp = f"Not separately measured (model est. {_slip_est:.1f} bps)" if _slip_est is not None else "Not separately measured"
+        else:
+            _slip_disp = f"{float(_slip_raw):.1f} bps"
+        _la_status = meta.get("lookahead_check_status", "NOT_RUN")
+        _la_flag = meta.get("lookahead_bias_detected")
+        _n_days_rep = int(meta.get("total_trading_days", 0) or 0)
+        _n_sleeves = len(meta.get("markets", TARGET_MARKETS))
+        _n_cat = int(meta.get("registered_catalog_strategies_count", 44) or 44)
+        _tv_pct = float(rebal.get("target_volatility_pct", 12.0) or 12.0)
+        _rebal_freq = int(rebal.get("rebalance_frequency_days", 20) or 20)
+        _total_reb_events = int(rebal.get("total_rebalance_events", 0) or 0)
+        _cash_basis = meta.get("cash_rate_basis", "UNKNOWN")
+        _cash_warn = meta.get("cash_rate_warning")
+        _wknd_drop = int(meta.get("weekend_bars_dropped", 0) or 0)
+        _parallel = summary_payload.get("parallel_period_baselines", {})
+
         md_lines: List[str] = [
             "# 30-Year Historical Backtest & Quantitative Benchmark Report (1996–2026)",
             "",
             f"**Generated At**: {meta.get('generated_at', datetime.now().strftime('%Y-%m-%d %H:%M:%S KST'))}  ",
             f"**Simulation Horizon**: {meta.get('simulation_period', '1996-01-01 ~ 2026-08-31')}  ",
-            f"**Total Trading Days**: {meta.get('total_trading_days', 0):,} bars  ",
+            f"**Total Trading Days**: {_n_days_rep:,} bars (weekend bars dropped: {_wknd_drop:,})  ",
+            f"**Base Currency**: {base_ccy} (Cash Rate Basis: `{_cash_basis}`)  ",
             f"**Target Markets**: {', '.join(meta.get('markets', TARGET_MARKETS))}  ",
-            "**Strategy Architecture**: 37 Multi-Factor Strategies & 2D Regime Multi-Model Ensemble  ",
+            f"**Architecture**: {_n_sleeves} Active Asset Sleeves (Registered Alpha Catalog: {_n_cat} strategies, not all invoked in index/sleeve mode)  ",
             "",
             "---",
             "",
@@ -980,12 +1064,12 @@ class Historical30YrAnalytics:
             "",
             "| # | Metric | Value | Target Constraint / Unit |",
             "|---|---|---|---|",
-            f"| 1 | **Initial Capital** | {init_disp} | Base portfolio capital |",
-            f"| 2 | **Final Net Equity** | {final_disp} | Realized after all frictions |",
+            f"| 1 | **Initial Capital** | {init_disp} | Base portfolio capital ({base_ccy}) |",
+            f"| 2 | **Final Net Equity** | {final_disp} | Realized after frictions & financing |",
             f"| 3 | **Total Gross Return** | {overall.get('total_gross_return_pct', 0.0):+.2f}% | Pre-friction portfolio return |",
-            f"| 4 | **Total Net Return** | {overall.get('total_net_return_pct', 0.0):+.2f}% | Net return (frictions deducted) |",
+            f"| 4 | **Total Net Return** | {overall.get('total_net_return_pct', 0.0):+.2f}% | Net return (frictions & financing deducted) |",
             f"| 5 | **CAGR** | {overall.get('cagr_pct', 0.0):.2f}% | Compound Annual Growth Rate |",
-            f"| 6 | **Annualized Volatility** | {overall.get('annualized_volatility_pct', 0.0):.2f}% | Sample Bessel ddof=1 (Target: 12.0%) |",
+            f"| 6 | **Annualized Volatility** | {overall.get('annualized_volatility_pct', 0.0):.2f}% | Sample Bessel ddof=1 (Target: {_tv_pct:.1f}%) |",
             f"| 7 | **Sharpe Ratio** | {overall.get('sharpe_ratio', 0.0):.2f} | Risk-Free Hurdle $r_f = 2.0\\%$ |",
             f"| 8 | **Sortino Ratio** | {overall.get('sortino_ratio', 0.0):.2f} | Downside deviation below MAR |",
             f"| 9 | **Calmar Ratio** | {overall.get('calmar_ratio', 0.0):.2f} | $\\text{{CAGR}} / |\\text{{MDD}}|$ |",
@@ -995,23 +1079,55 @@ class Historical30YrAnalytics:
             f"| 13 | **Total Turnover** | {overall.get('total_turnover', 0.0):.2f}x | Cumulative portfolio turnover |",
             f"| 14 | **Annualized Turnover** | {overall.get('annualized_turnover', 0.0):.2f}x/yr | Annual turnover |",
             f"| 15 | **Total Friction & Drag** | {overall.get('total_friction_bps', 0.0):.1f} bps | STT, SEC, half-spread, and impact |",
-            f"| 16 | **Estimated Slippage** | {overall.get('total_slippage_bps', 0.0):.1f} bps | Implementation shortfall |",
-            f"| 17 | **Daily VaR (95%)** | {overall.get('var_95_pct', 0.0):.2f}% | Historical 95% Value-at-Risk |",
-            f"| 18 | **Daily CVaR (95%)** | {overall.get('cvar_95_pct', 0.0):.2f}% | Expected Shortfall (Tail Risk) |",
+            f"| 16 | **Total Financing / Borrow Cost** | {overall.get('total_financing_bps', 0.0):.1f} bps | Margin borrow & short borrow drag |",
+            f"| 17 | **Slippage Measurement** | {_slip_disp} | Implementation shortfall |",
+            f"| 18 | **Daily VaR (95%)** | {overall.get('var_95_pct', 0.0):.2f}% | Historical 95% Value-at-Risk |",
+            f"| 19 | **Daily CVaR (95%)** | {overall.get('cvar_95_pct', 0.0):.2f}% | Expected Shortfall (Tail Risk) |",
+            f"| 20 | **Total Rebalance Events** | {_total_reb_events:,} | Actual logged events (freq={_rebal_freq}d) |",
             "",
+        ]
+
+        if _parallel:
+            md_lines.extend([
+                "### 1.1 Parallel Subperiod & Ex-1997 Diagnostics (FX / Regime Sensitivity)",
+                "",
+                "| Window | Obs Days | CAGR (%) | Ann Vol (%) | Sharpe | MDD (%) |",
+                "|---|---:|---:|---:|---:|---:|",
+            ])
+            for _pk, _pv in _parallel.items():
+                if _pv.get("status") == "OBSERVED":
+                    md_lines.append(
+                        f"| `{_pk}` ({_pv.get('label', '')}) | {int(_pv.get('obs_days', 0)):,} | "
+                        f"{_pv.get('cagr_pct', 0.0):.2f}% | {_pv.get('annualized_volatility_pct', 0.0):.2f}% | "
+                        f"{_pv.get('sharpe_ratio', 0.0):.2f} | {_pv.get('max_drawdown_pct', 0.0):.2f}% |"
+                    )
+            md_lines.append("")
+
+        if _cash_warn:
+            md_lines.extend([
+                f"> **Currency / Cash-Rate Warning**: {_cash_warn}",
+                "",
+            ])
+
+        md_lines.extend([
             "---",
             "",
             "## 2. 31-Year Annual Performance Distribution (1996–2026)",
             "",
             "| Year | Market | Gross Return | Net Return | Volatility | Sharpe | Sortino | Calmar | MDD | Win Rate | Trades |",
             "|---|---|---|---|---|---|---|---|---|---|---|",
-        ]
+        ])
+
+        def _fmt_num(val: Any, fmt: str) -> str:
+            if val is None or (isinstance(val, float) and not math.isfinite(val)):
+                return "N/A"
+            return format(float(val), fmt)
 
         for _, r in annual_df.iterrows():
             md_lines.append(
-                f"| {int(r['year'])} | {r['market']} | {r['gross_return_pct']:+.2f}% | {r['net_return_pct']:+.2f}% | "
-                f"{r['annual_volatility_pct']:.2f}% | {r['sharpe_ratio']:.2f} | {r['sortino_ratio']:.2f} | "
-                f"{r['calmar_ratio']:.2f} | {r['max_drawdown_pct']:.2f}% | {r['win_rate_pct']:.1f}% | {int(r['trade_count'])} |"
+                f"| {int(r['year'])} | {r['market']} | {_fmt_num(r['gross_return_pct'], '+.2f')}% | {_fmt_num(r['net_return_pct'], '+.2f')}% | "
+                f"{_fmt_num(r['annual_volatility_pct'], '.2f')}% | {_fmt_num(r['sharpe_ratio'], '.2f')} | {_fmt_num(r['sortino_ratio'], '.2f')} | "
+                f"{_fmt_num(r['calmar_ratio'], '.2f')} | {_fmt_num(r['max_drawdown_pct'], '.2f')}% | {_fmt_num(r['win_rate_pct'], '.1f')}% | {int(r['trade_count'])} |"
             )
 
         md_lines.extend([
@@ -1027,10 +1143,12 @@ class Historical30YrAnalytics:
         ])
 
         for _, r in crisis_df.iterrows():
+            _rd = r.get("recovery_days")
+            _rd_disp = f"{int(_rd)}d" if (_rd is not None and not pd.isna(_rd)) else "N/A"
             md_lines.append(
                 f"| `{r['crisis_id']}` | {r['crisis_name']} | {r['start_date']} ~ {r['end_date']} | "
-                f"{r['net_return_pct']:+.2f}% | {r['benchmark_return_pct']:+.2f}% | {r['max_drawdown_pct']:.2f}% | "
-                f"{r['annual_volatility_pct']:.2f}% | {r['sharpe_ratio']:.2f} | {int(r['recovery_days'])}d | {'PASS' if r['pass_flag'] else 'FAIL'} |"
+                f"{_fmt_num(r['net_return_pct'], '+.2f')}% | {_fmt_num(r['benchmark_return_pct'], '+.2f')}% | {_fmt_num(r['max_drawdown_pct'], '.2f')}% | "
+                f"{_fmt_num(r['annual_volatility_pct'], '.2f')}% | {_fmt_num(r['sharpe_ratio'], '.2f')} | {_rd_disp} | {r.get('status', 'PASS' if r['pass_flag'] else 'FAIL')} |"
             )
 
         md_lines.extend([
@@ -1045,8 +1163,8 @@ class Historical30YrAnalytics:
 
         for m, s in mkt_map.items():
             md_lines.append(
-                f"| **{m}** | {s.get('cagr_pct', 0.0):.2f}% | {s.get('annualized_volatility_pct', 0.0):.2f}% | "
-                f"{s.get('sharpe', 0.0):.2f} | {s.get('mdd_pct', 0.0):.2f}% |"
+                f"| **{m}** | {_fmt_num(s.get('cagr_pct'), '.2f')}% | {_fmt_num(s.get('annualized_volatility_pct'), '.2f')}% | "
+                f"{_fmt_num(s.get('sharpe'), '.2f')} | {_fmt_num(s.get('mdd_pct'), '.2f')}% |"
             )
 
         md_lines.extend([
@@ -1055,28 +1173,25 @@ class Historical30YrAnalytics:
             "",
             "## 5. Methodology & Quantitative Governance",
             "",
-            "1. **Causal Integrity & Lookahead Prevention**:",
-            "   - Strictly enforced 1-day lag between signal generation ($T$) and order execution ($T+1$).",
-            "   - Statutory regulatory filing lags applied: KRX 45 calendar days (quarterly) and 90 days (annual); SEC 40 calendar days (10-Q) and 60 days (10-K).",
-            "   - Lookahead bias detected flag: `False` across all 8,089 daily bars.",
+            "1. **Causal Integrity & Lookahead Check Status**:",
+            "   - Strictly enforced 1-bar execution lag between signal decision (`bar i`, info `< i`) and execution (`bar i+1`).",
+            f"   - Automated lookahead test status: **`{_la_status}`** (`lookahead_bias_detected`: `{_la_flag}`) across `{_n_days_rep:,}` daily bars.",
+            f"   - Weekend bars dropped from unified calendar: `{_wknd_drop:,}`.",
             "",
-            "2. **Dynamic 2D Regime Classification & Crisis Gating**:",
-            "   - GMM 10-feature macro regime detector classifying into 6 states (`BULL/SIDEWAYS/BEAR` x `LOW/HIGH_VOL`).",
-            "   - VIX velocity and term-structure inversion trigger emergency defensive gating, halving total exposure and activating EVT-CVaR tail risk hedging.",
+            "2. **Actual Executed Regime & Allocation Engine**:",
+            "   - Multi-asset preset runs rule-based 2D regime classification + `FourQuadrantMacroEngine` (Q1~Q4 7-sleeve risk parity, calm contango vol water-fill with drawdown guard `rolling_drawdown < 0.08`).",
+            "   - Note: `MarketRegimeDetector` GMM, `REGIME_OPTIMIZER_BLENDS`, `QUADRANT_SLEEVE_BUDGETS`, and `optimize_multi_model_blend` are **not invoked** inside `Historical30YrBacktester`.",
+            f"   - Rebalance frequency: `{_rebal_freq}` bars (`{_total_reb_events:,}` actual logged rebalance events); configured target volatility: `{_tv_pct:.1f}%`.",
             "",
-            "3. **Institutional Portfolio Risk Allocation**:",
-            "   - Ledoit-Wolf shrinkage covariance estimation with constant-correlation analytical fallback.",
-            "   - Fisher-Rao barycenter blending across 4 models: Black-Litterman, HERC, Risk Parity, and EVT-CVaR.",
-            "   - Target volatility scaling to 12.0% annualized risk budget.",
-            "",
-            "4. **Execution Frictions & Dynamic Buffer Bands**:",
-            "   - Realistic statutory fees: KRX STT 18 bps (KOSPI) / 20 bps (KOSDAQ) + 3 bps commission; US SEC 0.3 bps + 0.5 bps commission.",
-            "   - Dynamic bid-ask half-spreads (2–10 bps) and Gatheral 3/2 power-law market impact penalty.",
-            "   - Leland dynamic buffer bands with fresh entry / full exit bypass and TurnoverOptimizer hysteresis preventing micro-trading drag.",
+            "3. **Execution Frictions, Financing & Known Bias Disclosures**:",
+            "   - Market friction parameters sourced from `multi_asset_registry.py` / `MARKET_COST_REGISTRY` (STT, brokerage fee, dynamic half-spread, square-root + 3/2 capacity impact).",
+            f"   - Slippage is **not separately measured** in this daily-bar simulation (`total_slippage_bps=null`). Margin/short financing drag is logged explicitly (`total_financing_bps={overall.get('total_financing_bps', 0.0):.1f}`).",
+            f"   - Base currency: `{base_ccy}`, cash-rate basis: `{_cash_basis}`. Compare with USD-denominated (`benchmarks/allocation_ablation/`), KRW FX-hedged, and local-currency no-FX (`benchmarks/comparison/historical_30yr_global18_nofx/`) baselines before interpreting crisis returns.",
+            "   - Equity price indices (`^GSPC`, `^IXIC`, `^RUT`, `^KS11`, `^KQ11`) omit dividends compared with total-return bond/ETF splices.",
             "",
             "---",
             "",
-            "*Report generated autonomously by Historical30YrAnalytics Engine in compliance with Milestone M3 / M4 verification protocols.*",
+            "*Report generated autonomously by Historical30YrAnalytics Engine (Phase 0 Honesty Patch).*",
             "",
         ])
 

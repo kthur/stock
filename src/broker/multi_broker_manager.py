@@ -29,6 +29,7 @@ class BrokerType(Enum):
     LS = "ls"
     INTERACTIVE_BROKERS = "interactive_brokers"
     FIX_PROTOCOL = "fix_protocol"
+    KIS_OPENAPI = "kis_openapi"
 
 
 class MultiBrokerManager:
@@ -143,6 +144,83 @@ class MultiBrokerManager:
         self.brokers[BrokerType.FIX_PROTOCOL] = FIX44Engine()
 
         self.logger.info("MultiBrokerManager initialized with 9 brokers (including IBKR & FIX 4.4)")
+
+    def enable_live_kis_adapter(
+        self,
+        account_number: Optional[str] = None,
+        app_key: Optional[str] = None,
+        app_secret: Optional[str] = None,
+        use_mock: bool = True,
+        simulation_mode: Optional[bool] = False,
+        set_active: bool = True,
+    ) -> Any:
+        """
+        Register the real REST/WebSocket KISBrokerConnector as BrokerType.KIS_OPENAPI.
+        Phase 2 fail-closed: when simulation_mode=False, missing credentials raise RuntimeError
+        instead of silently switching to an in-memory simulator.
+        """
+        import os
+        from .kis_broker_connector import KISBrokerConnector
+
+        eff_key = app_key or os.getenv("KIS_APP_KEY")
+        eff_secret = app_secret or os.getenv("KIS_APP_SECRET")
+        eff_acct = account_number or os.getenv("KIS_ACCOUNT_NO")
+        eff_sim = False if simulation_mode is None else bool(simulation_mode)
+        if not eff_sim and not (eff_key and eff_secret and eff_acct):
+            raise RuntimeError(
+                "KIS live/VTS adapter requires KIS_APP_KEY, KIS_APP_SECRET, and KIS_ACCOUNT_NO when simulation_mode=False."
+            )
+        conn = KISBrokerConnector(
+            account_number=eff_acct,
+            app_key=eff_key,
+            app_secret=eff_secret,
+            use_mock=use_mock,
+            simulation_mode=eff_sim,
+        )
+        self.register_broker(BrokerType.KIS_OPENAPI, conn, set_active=set_active)
+        return conn
+
+    def reconcile_active_broker(
+        self,
+        internal_cash: float,
+        internal_positions: Dict[str, Any],
+        reconciliation_engine: Optional[Any] = None,
+    ) -> Dict[str, Any]:
+        """Compare active broker account snapshot against internal ledger via AccountReconciliationEngine."""
+        broker = self.get_active_broker()
+        if broker is None:
+            return {"status": "ERROR", "reason": "NO_ACTIVE_BROKER"}
+        acct = broker.get_account_info() if hasattr(broker, "get_account_info") else {}
+        if not isinstance(acct, dict) or acct.get("success") is False:
+            return {"status": "ERROR", "reason": "BROKER_ACCOUNT_FETCH_FAILED", "raw": acct}
+        if reconciliation_engine is not None and hasattr(reconciliation_engine, "reconcile_account"):
+            return reconciliation_engine.reconcile_account(
+                internal_cash=internal_cash,
+                internal_positions=internal_positions,
+                broker_snapshot=acct,
+            )
+        broker_cash = float(
+            acct.get("cash_balance")
+            if acct.get("cash_balance") is not None
+            else (
+                acct.get("balance")
+                if acct.get("balance") is not None
+                else (
+                    acct.get("cash")
+                    if acct.get("cash") is not None
+                    else (acct.get("total_cash") or 0.0)
+                )
+            )
+        )
+        cash_delta = broker_cash - float(internal_cash)
+        return {
+            "status": "OK" if abs(cash_delta) <= 1.0 else "DISCREPANCY",
+            "internal_cash": float(internal_cash),
+            "broker_cash": broker_cash,
+            "cash_delta": cash_delta,
+            "broker_positions_count": len(acct.get("positions", {}) or {}),
+            "internal_positions_count": len(internal_positions or {}),
+        }
 
     def connect(self, broker_type: Union[BrokerType, str], account_number: str) -> bool:
         """

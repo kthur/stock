@@ -83,12 +83,18 @@ class TestSprint3AlphaRefactor(unittest.TestCase):
         krx_q4 = compute_regulatory_filing_lag("2025-12-31", period_type="quarterly", is_krx=True)
         self.assertEqual(krx_q4, "2026-03-31")
 
-        # SEC 10-Q Q1 (March 31 -> May 10 = 40 days)
-        sec_q1 = compute_regulatory_filing_lag("2026-03-31", period_type="quarterly", is_krx=False)
+        # SEC conservative default (unclassified filer -> 45d 10-Q / 90d 10-K)
+        sec_q1_default = compute_regulatory_filing_lag("2026-03-31", period_type="quarterly", is_krx=False)
+        self.assertEqual(sec_q1_default, "2026-05-15")
+        sec_10k_default = compute_regulatory_filing_lag("2025-12-31", period_type="annual", is_krx=False)
+        self.assertEqual(sec_10k_default, "2026-03-31")
+
+        # SEC Large Accelerated Filer (March 31 -> May 10 = 40 days; Dec 31 -> March 1 = 60 days)
+        sec_q1 = compute_regulatory_filing_lag("2026-03-31", period_type="quarterly", is_krx=False, is_large_accelerated=True)
         self.assertEqual(sec_q1, "2026-05-10")
 
-        # SEC 10-K Annual (Dec 31 -> March 1 = 60 days)
-        sec_10k = compute_regulatory_filing_lag("2025-12-31", period_type="annual", is_krx=False)
+        # SEC 10-K Annual Large Accelerated Filer
+        sec_10k = compute_regulatory_filing_lag("2025-12-31", period_type="annual", is_krx=False, is_large_accelerated=True)
         self.assertEqual(sec_10k, "2026-03-01")
 
 

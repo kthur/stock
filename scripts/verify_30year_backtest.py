@@ -670,19 +670,32 @@ class Backtest30YearVerifier:
             details=f"signal_lag_days={sig_lag}",
         )
 
-        # 2. Lookahead Bias Detected Flag
-        lookahead_detected = (
-            meta.get("lookahead_bias_detected", False)
-            or integrity.get("lookahead_bias_detected", False)
-            or lookahead.get("lookahead_bias_detected", False)
-        )
-        self._add_check(
-            check_id="GUARD-NO-LOOKAHEAD",
-            category="LOOKAHEAD_GUARD",
-            description="No lookahead bias or future information leakage must be detected",
-            passed=not bool(lookahead_detected),
-            details=f"lookahead_bias_detected={lookahead_detected}",
-        )
+        # 2. Lookahead Bias Detected Flag (Phase 1 honesty fix: never report NOT_RUN/None as PASS)
+        la_status = str(meta.get("lookahead_check_status") or integrity.get("lookahead_check_status") or lookahead.get("lookahead_check_status") or "").upper().strip()
+        raw_la = meta.get("lookahead_bias_detected")
+        if raw_la is None:
+            raw_la = integrity.get("lookahead_bias_detected")
+        if raw_la is None:
+            raw_la = lookahead.get("lookahead_bias_detected")
+
+        if la_status == "NOT_RUN" or raw_la is None:
+            self._add_check(
+                check_id="GUARD-NO-LOOKAHEAD",
+                category="LOOKAHEAD_GUARD",
+                description="No lookahead bias or future information leakage must be detected",
+                passed=False,
+                severity="WARNING",
+                details=f"lookahead_check_status={la_status or 'NOT_RUN'}, lookahead_bias_detected={raw_la} (check NOT executed)",
+            )
+        else:
+            lookahead_detected = bool(raw_la)
+            self._add_check(
+                check_id="GUARD-NO-LOOKAHEAD",
+                category="LOOKAHEAD_GUARD",
+                description="No lookahead bias or future information leakage must be detected",
+                passed=not lookahead_detected,
+                details=f"lookahead_check_status={la_status or 'EXECUTED'}, lookahead_bias_detected={lookahead_detected}",
+            )
 
         # 3. Regulatory Filing Lag Guard
         krx_lag = None

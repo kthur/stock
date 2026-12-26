@@ -85,7 +85,7 @@ ignore = ["E501", "E402"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
-norecursedirs = [".venv", ".venv*", ".git", "build", "dist", "trading_system"]
+norecursedirs = [".venv", ".venv*", ".git", "build", "dist", "trading_system", "legacy_archived"]
 pythonpath = ["."]
 addopts = "-v --tb=short"
 markers = [

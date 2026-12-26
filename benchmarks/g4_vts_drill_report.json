@@ -1,0 +1,29 @@
+{
+  "generated_by": "scripts/run_kis_vts_reconciliation_drill.py",
+  "timestamp_utc": "2026-12-26T06:55:43.459899+00:00",
+  "mode": "SIMULATION_DRY_RUN",
+  "live_reconciliation_verified": false,
+  "all_steps_passed": true,
+  "steps": [
+    {
+      "step": "OAUTH_TOKEN",
+      "passed": true,
+      "detail": "connect=True, fail_closed_no_creds=True"
+    },
+    {
+      "step": "ORDER_SUBMIT_AND_CANCEL",
+      "passed": true,
+      "detail": "symbol=005930, price=86000.0, order_id=KIS_ORD_1001_1798268143444, cancelled=True"
+    },
+    {
+      "step": "KILL_SWITCH_GUARD",
+      "passed": true,
+      "detail": "buy_blocked=True, sell_force_liquidate_allowed=True"
+    },
+    {
+      "step": "RESTART_RECONCILIATION",
+      "passed": true,
+      "detail": "status=OK, cash_delta=0.0"
+    }
+  ]
+}

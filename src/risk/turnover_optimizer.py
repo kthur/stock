@@ -993,6 +993,7 @@ __all__ = [
     "AsymmetricLelandTurnoverOptimizerPhase182",
     "AsymmetricLelandBandsEngine",
     "LelandTurnoverOptimizer",
+    "_GLOBAL_MARKET_COST_BPS",
     "compute_asymmetric_leland_bands",
     "compute_asymmetric_leeland_bands",
     "is_zero_bypass_eligible",

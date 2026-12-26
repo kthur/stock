@@ -1205,16 +1205,15 @@ class OnDevicePredictionModel:
                     if default_shares is not None and pd.notna(default_shares) and default_shares > 0:
                         df_copy['market_cap'] = mcap_val.where(~fallback_mcap_mask, close * float(default_shares))
                     else:
-                        volume_ma20 = df_copy['Volume'].rolling(20, min_periods=1).mean().fillna(df_copy['Volume'])
-                        df_copy['market_cap'] = mcap_val.where(~fallback_mcap_mask, close * volume_ma20)
+                        # Phase 1 fix: never substitute dollar trading volume (close * volume_ma20) as market cap
+                        df_copy['market_cap'] = mcap_val.where(~fallback_mcap_mask, np.nan)
                 else:
                     if shares_out is None or pd.isna(shares_out) or shares_out <= 0:
                         default_shares = metadata.get('shares_outstanding')
                         if default_shares is not None and pd.notna(default_shares) and default_shares > 0:
                             df_copy['market_cap'] = close * float(default_shares)
                         else:
-                            volume_ma20 = df_copy['Volume'].rolling(20, min_periods=1).mean().fillna(df_copy['Volume'])
-                            df_copy['market_cap'] = close * volume_ma20
+                            df_copy['market_cap'] = np.nan
                     else:
                         df_copy['market_cap'] = close * float(shares_out)
 
@@ -1432,53 +1431,73 @@ class OnDevicePredictionModel:
                             except Exception:
                                 pass
 
-                # V8-CRIT-13: Apply market-aware dynamic filing lag (Annual: KRX 90d, US 60d; Quarterly: KRX 45d, US 40d)
+                # V8-CRIT-13 / Phase 1 PIT fix: Apply market-aware dynamic filing lag whenever
+                # 'date_available' is missing OR contains NULL/NaT values (e.g., legacy DB rows
+                # queried after adding nullable PIT columns).
                 df_fun_shifted = df_fun.copy()
+                is_krx = str(symbol).isdigit() or str(symbol).endswith(('.KS', '.KQ'))
+                fund_dates = pd.to_datetime(df_fun_shifted['date'], errors='coerce')
+
+                def _get_lag_delta(dt):
+                    try:
+                        if pd.isna(dt):
+                            return pd.NaT
+                        if hasattr(dt, 'month') and dt.month == 12:
+                            return pd.Timedelta(days=90 if is_krx else 60)
+                        return pd.Timedelta(days=45 if is_krx else 40)
+                    except Exception:
+                        return pd.Timedelta(days=45 if is_krx else 40)
+
                 if 'date_available' not in df_fun_shifted.columns:
-                    is_krx = str(symbol).isdigit() or str(symbol).endswith(('.KS', '.KQ'))
-                    fund_dates = pd.to_datetime(df_fun_shifted['date'])
-
-                    def _get_lag_delta(dt):
-                        try:
-                            if hasattr(dt, 'month') and dt.month == 12:
-                                return pd.Timedelta(days=90 if is_krx else 60)
-                            return pd.Timedelta(days=45 if is_krx else 40)
-                        except Exception:
-                            return pd.Timedelta(days=45 if is_krx else 40)
-
-                    df_fun_shifted['date_available'] = fund_dates + fund_dates.apply(_get_lag_delta)
-                df_fun_shifted['date_available'] = pd.to_datetime(df_fun_shifted['date_available']).dt.tz_localize(None).astype('datetime64[ns]')
-
-                if date_col:
-                    df['date_align'] = pd.to_datetime(df[date_col]).dt.tz_localize(None).astype('datetime64[ns]')
-                    # Merge on date_available so fundamentals become visible according to filing lag
-                    df = pd.merge_asof(
-                        df.sort_values('date_align'),
-                        df_fun_shifted.sort_values('date_available'),
-                        left_on='date_align',
-                        right_on='date_available',
-                        direction='backward',
-                        suffixes=('', '_fund')
-                    )
-                    df = df.drop(columns=['date_align', 'date_available', 'date_fund'], errors='ignore')
-                    df = df.set_index(date_col)
+                    df_fun_shifted['date_available'] = pd.NaT
                 else:
-                    df_idx_name = df.index.name or 'index_date'
-                    df_reset = df.reset_index()
-                    if df.index.name is None and 'index' in df_reset.columns:
-                        df_reset = df_reset.rename(columns={'index': df_idx_name})
-                    df_reset['date_align'] = pd.to_datetime(df_reset[df_idx_name]).dt.tz_localize(None).astype('datetime64[ns]')
-                    df_fun_shifted['date_available'] = pd.to_datetime(df_fun_shifted['date_available']).dt.tz_localize(None).astype('datetime64[ns]')
-                    df_merged = pd.merge_asof(
-                        df_reset.sort_values('date_align'),
-                        df_fun_shifted.sort_values('date_available'),
-                        left_on='date_align',
-                        right_on='date_available',
-                        direction='backward',
-                        suffixes=('', '_fund')
+                    df_fun_shifted['date_available'] = pd.to_datetime(
+                        df_fun_shifted['date_available'], errors='coerce'
                     )
-                    df_merged = df_merged.drop(columns=['date_align', 'date_available', 'date_fund'], errors='ignore')
-                    df = df_merged.set_index(df_idx_name)
+                missing_avail_mask = df_fun_shifted['date_available'].isna() & fund_dates.notna()
+                if missing_avail_mask.any():
+                    df_fun_shifted.loc[missing_avail_mask, 'date_available'] = (
+                        fund_dates[missing_avail_mask] + fund_dates[missing_avail_mask].apply(_get_lag_delta)
+                    )
+                df_fun_shifted['date_available'] = (
+                    pd.to_datetime(df_fun_shifted['date_available'], errors='coerce')
+                    .dt.tz_localize(None)
+                    .astype('datetime64[ns]')
+                )
+                df_fun_shifted = df_fun_shifted.dropna(subset=['date_available'])
+
+                if not df_fun_shifted.empty:
+                    if date_col:
+                        df['date_align'] = pd.to_datetime(df[date_col]).dt.tz_localize(None).astype('datetime64[ns]')
+                        # Merge on date_available so fundamentals become visible according to filing lag
+                        df = pd.merge_asof(
+                            df.sort_values('date_align'),
+                            df_fun_shifted.sort_values('date_available'),
+                            left_on='date_align',
+                            right_on='date_available',
+                            direction='backward',
+                            suffixes=('', '_fund')
+                        )
+                        df = df.drop(columns=['date_align', 'date_available', 'date_fund'], errors='ignore')
+                        df = df.set_index(date_col)
+                    else:
+                        df_idx_name = df.index.name or 'index_date'
+                        df_reset = df.reset_index()
+                        if df.index.name is None and 'index' in df_reset.columns:
+                            df_reset = df_reset.rename(columns={'index': df_idx_name})
+                        df_reset['date_align'] = pd.to_datetime(df_reset[df_idx_name]).dt.tz_localize(None).astype('datetime64[ns]')
+                        df_merged = pd.merge_asof(
+                            df_reset.sort_values('date_align'),
+                            df_fun_shifted.sort_values('date_available'),
+                            left_on='date_align',
+                            right_on='date_available',
+                            direction='backward',
+                            suffixes=('', '_fund')
+                        )
+                        df_merged = df_merged.drop(columns=['date_align', 'date_available', 'date_fund'], errors='ignore')
+                        df = df_merged.set_index(df_idx_name)
+                elif date_col:
+                    df = df.set_index(date_col)
             else:
                 meta = FALLBACK_METADATA[symbol]
                 for col in FUND_COLS:
@@ -2176,7 +2195,10 @@ class OnDevicePredictionModel:
         # pairwise ranking objectives that optimize relative stock ordering within
         # each date cross-section rather than absolute return prediction (MSE).
         # This aligns the loss directly with portfolio alpha generation.
-        use_ranking_objective = kwargs.get('use_ranking_objective', True)
+        # Phase 1 fix: default to continuous Sharpe regression so XGB/LGBM/CatBoost
+        # share identical output units for MSE evaluation and ensemble averaging.
+        # Ranking mode must be opted into explicitly (use_ranking_objective=True).
+        use_ranking_objective = kwargs.get('use_ranking_objective', False)
         has_date_groups = 'date' in df_train.columns and df_train['date'].nunique() >= 10
         if use_ranking_objective and has_date_groups:
             self._ranking_mode = True
@@ -2538,11 +2560,19 @@ class OnDevicePredictionModel:
             ic_cat_clamped = max(-0.1, min(0.5, avg_ic_cat))
             ic_lstm_clamped = max(-0.1, min(0.5, ic_lstm))
 
-            score_xgb = (1.0 / max(avg_mse_xgb, 1e-6)) * float(np.exp(5.0 * ic_xgb_clamped))
-            score_lgb = (1.0 / max(avg_mse_lgb, 1e-6)) * float(np.exp(5.0 * ic_lgb_clamped))
-            score_cat = ((1.0 / max(avg_mse_cat, 1e-6)) * float(np.exp(5.0 * ic_cat_clamped))) if model_cat is not None else 0.0
-            mse_lstm_eff = max(float(mse_lstm), 0.05)
-            score_lstm = (1.0 / mse_lstm_eff) * float(np.exp(5.0 * ic_lstm_clamped)) if use_lstm else 0.0
+            # Phase 1 fix: when ranking mode is explicitly enabled, never compare uncalibrated
+            # ranker margins against regressor MSE; score exclusively by cross-sectional RankIC.
+            if getattr(self, '_ranking_mode', False):
+                score_xgb = float(np.exp(5.0 * ic_xgb_clamped))
+                score_lgb = float(np.exp(5.0 * ic_lgb_clamped))
+                score_cat = float(np.exp(5.0 * ic_cat_clamped)) if model_cat is not None else 0.0
+                score_lstm = float(np.exp(5.0 * ic_lstm_clamped)) if use_lstm else 0.0
+            else:
+                score_xgb = (1.0 / max(avg_mse_xgb, 1e-6)) * float(np.exp(5.0 * ic_xgb_clamped))
+                score_lgb = (1.0 / max(avg_mse_lgb, 1e-6)) * float(np.exp(5.0 * ic_lgb_clamped))
+                score_cat = ((1.0 / max(avg_mse_cat, 1e-6)) * float(np.exp(5.0 * ic_cat_clamped))) if model_cat is not None else 0.0
+                mse_lstm_eff = max(float(mse_lstm), 0.05)
+                score_lstm = (1.0 / mse_lstm_eff) * float(np.exp(5.0 * ic_lstm_clamped)) if use_lstm else 0.0
 
             sum_scores = score_xgb + score_lgb + score_cat + score_lstm
             if sum_scores > 0:
@@ -2599,7 +2629,10 @@ class OnDevicePredictionModel:
 
         # Train MultiHorizonSequenceForecaster once per market across joint horizons (1, 5, 20, 60, 120)
         try:
-            from src.ai.feature_engineering import load_scaler as _load_mh_scaler
+            # Phase 2 fix: fit a strict train-only scaler for MultiHorizonSequenceForecaster
+            # (matching its purge_gap split) instead of loading a full-sample disk scaler.
+            from sklearn.preprocessing import StandardScaler as _MHStandardScaler
+            import joblib as _mh_joblib
             from src.ai.target_transform import transform_sharpe as _mh_transform_sharpe
             from src.ai.multi_horizon_sequence_forecaster import MultiHorizonSequenceForecaster
             mh_horizons = tuple(
@@ -2607,9 +2640,16 @@ class OnDevicePredictionModel:
             )
             if len(df_train) >= 30 and len(mh_horizons) >= 2:
                 anchor_h = 20 if 20 in mh_horizons else mh_horizons[0]
-                mh_scaler = _load_mh_scaler(str(self.model_dir), market, anchor_h)
-                X_mh_df = self._safe_apply_scaler(df_train, mh_scaler)
-                X_mh_arr = np.nan_to_num(X_mh_df.values, nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32)
+                n_mh_total = len(df_train)
+                n_mh_val = max(5, int(n_mh_total * 0.15))
+                max_mh_h = max(mh_horizons)
+                mh_purge = max_mh_h if n_mh_total > (n_mh_val + max_mh_h + 10) else 0
+                n_mh_tr = max(5, n_mh_total - n_mh_val - mh_purge)
+                raw_mh_cols = [c for c in self.ALL_FEATURES if c in df_train.columns]
+                X_mh_raw_df = df_train.reindex(columns=self.ALL_FEATURES, fill_value=0.0).apply(pd.to_numeric, errors='coerce').fillna(0.0)
+                mh_scaler = _MHStandardScaler()
+                mh_scaler.fit(np.nan_to_num(X_mh_raw_df.iloc[:n_mh_tr].values, nan=0.0, posinf=0.0, neginf=0.0))
+                X_mh_arr = np.nan_to_num(mh_scaler.transform(np.nan_to_num(X_mh_raw_df.values, nan=0.0, posinf=0.0, neginf=0.0)), nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32)
                 targets_mh: Dict[int, np.ndarray] = {}
                 for mh in mh_horizons:
                     raw_s = pd.to_numeric(df_train[f'target_{mh}d'], errors='coerce')
@@ -2634,11 +2674,17 @@ class OnDevicePredictionModel:
                     val_split=0.15,
                 )
                 if getattr(forecaster, 'is_trained', False):
+                    forecaster._train_only_scaler = mh_scaler
+                    try:
+                        self.model_dir.mkdir(parents=True, exist_ok=True)
+                        _mh_joblib.dump(mh_scaler, self.model_dir / f"mh_scaler_{market.lower()}.joblib")
+                    except Exception as _sc_err:
+                        logger.debug(f"Could not persist train-only mh_scaler for {market}: {_sc_err}")
                     for m_key in {market, market.lower(), market.upper()}:
                         self.sequence_forecasters[m_key] = forecaster
                     logger.info(
                         f"{market} MultiHorizonSequenceForecaster trained (horizons={mh_horizons}, "
-                        f"val_loss={mh_metrics.get('val_loss', 0.0):.4f})"
+                        f"val_loss={mh_metrics.get('val_loss', 0.0):.4f}, raw_cols={len(raw_mh_cols)}, n_scaler_tr={n_mh_tr})"
                     )
         except Exception as _mh_err:
             logger.warning(f"MultiHorizonSequenceForecaster training skipped for {market}: {_mh_err}")
@@ -3483,8 +3529,16 @@ class OnDevicePredictionModel:
                                 mh_f = case_insensitive_get(self.sequence_forecasters, 'krx', None)
                             if mh_f is not None and getattr(mh_f, 'is_trained', False):
                                 try:
-                                    anchor_h = 20 if 20 in self.horizons else self.horizons[0]
-                                    mh_scaler = load_scaler(str(self.model_dir), scaler_mkt, anchor_h)
+                                    # Phase 2 fix: prefer strict train-only mh_scaler saved with forecaster
+                                    mh_scaler = getattr(mh_f, '_train_only_scaler', None)
+                                    if mh_scaler is None:
+                                        _mh_sc_path = self.model_dir / f"mh_scaler_{mkt.lower()}.joblib"
+                                        if _mh_sc_path.exists():
+                                            import joblib as _mh_jb
+                                            mh_scaler = _mh_jb.load(_mh_sc_path)
+                                    if mh_scaler is None:
+                                        logger.debug(f"No train-only mh_scaler for {mkt}; skipping MultiHorizonSequenceForecaster inference.")
+                                        continue
                                     X_mh_in = self._safe_apply_scaler(X_mkt_raw, mh_scaler)
                                     mh_arr = np.nan_to_num(X_mh_in.values, nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32)
                                     if mh_arr.shape[1] == getattr(mh_f, 'd_model', mh_arr.shape[1]):

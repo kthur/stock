@@ -25,8 +25,16 @@ from src.ai.factor_orthogonalizer import FactorOrthogonalizerEngine
 # FEATURE F01: 7-State 2D Regime Matrix & Dedicated CRISIS Base Weights
 # =========================================================================
 
-def test_f01_crisis_regime_weights_specification():
-    """F01: Verify CRISIS exists in REGIME_2D_WEIGHTS, has 44 strategies, sum=1.0000, 39 active >= 0.0044, 5 speculative sleeves 0.0, and never falls back to SIDEWAYS_LOW_VOL."""
+def test_f01_crisis_regime_weights_specification(monkeypatch):
+    """F01: Verify CRISIS exists in REGIME_2D_WEIGHTS, enforces Phase 1 proxy quarantine by default, and satisfies full-44 crisis bounds when proxy strategies are enabled."""
+    scorer_default = EnsembleScoringEngine()
+    assert "CRISIS" in scorer_default.REGIME_2D_WEIGHTS, "'CRISIS' must be present in REGIME_2D_WEIGHTS"
+    assert len(scorer_default.REGIME_2D_WEIGHTS["CRISIS"]) == 44
+    for qs in scorer_default.QUARANTINED_PROXY_STRATEGIES:
+        assert scorer_default.REGIME_2D_WEIGHTS["CRISIS"].get(qs, 0.0) == 0.0
+    assert pytest.approx(sum(scorer_default.REGIME_2D_WEIGHTS["CRISIS"].values()), abs=1e-5) == 1.0
+
+    monkeypatch.setenv("ENABLE_PROXY_STRATEGIES", "true")
     scorer = EnsembleScoringEngine()
     assert "CRISIS" in scorer.REGIME_2D_WEIGHTS, "'CRISIS' must be present in REGIME_2D_WEIGHTS"
     crisis_w = scorer.REGIME_2D_WEIGHTS["CRISIS"]
@@ -68,15 +76,20 @@ def test_f01_crisis_regime_weights_specification():
 # FEATURE F02: Markov Posterior Regime Soft-Blending
 # =========================================================================
 
-def test_f02_markov_posterior_regime_soft_blending():
+def test_f02_markov_posterior_regime_soft_blending(monkeypatch):
     """F02: Verify Markov posterior probability vector produces accurate convex combination base weights."""
-    scorer = EnsembleScoringEngine()
-
     regime_probs = {
         "BULL_LOW_VOL": 0.60,
         "SIDEWAYS_LOW_VOL": 0.30,
         "CRISIS": 0.10
     }
+    scorer_default = EnsembleScoringEngine()
+    w_def = scorer_default.get_base_weights(regime_probs)
+    assert len([k for k, v in w_def.items() if v > 0]) == 28
+    assert pytest.approx(sum(w_def.values()), abs=1e-5) == 1.0
+
+    monkeypatch.setenv("ENABLE_PROXY_STRATEGIES", "true")
+    scorer = EnsembleScoringEngine()
     w_blended = scorer.get_base_weights(regime_probs)
 
     active_w = {k: v for k, v in w_blended.items() if v > 0}
