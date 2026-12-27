@@ -1183,7 +1183,10 @@ def fetch_indicator_history(start_date: str, price_db: Optional[StockPriceDB] = 
                     df = cached_df
 
         if df is not None and not df.empty:
+            if isinstance(df.columns, pd.MultiIndex):
+                df.columns = [c[0] for c in df.columns]
             df.columns = [str(c).capitalize() if str(c).lower() in ['open', 'high', 'low', 'close', 'volume'] else str(c) for c in df.columns]
+            df = df.loc[:, ~df.columns.duplicated(keep='last')]
             if col_name == 'vix_change':
                 return (col_name, df['Close'].pct_change().fillna(0.0) * 100, 'vix_raw', df['Close'].ffill())
             elif col_name == 'usdkrw_change':
@@ -1256,7 +1259,15 @@ def fetch_indicator_history(start_date: str, price_db: Optional[StockPriceDB] = 
         logger.warning("No indicator data fetched; returning empty DataFrame")
         return pd.DataFrame()
 
-    result = pd.concat(combined, axis=1)
+    # Coerce every entry to a 1-D Series to guard against duplicate 'close'/'Close' columns from cache+live merges
+    clean_combined: dict[str, pd.Series] = {}
+    for k_col, v_obj in combined.items():
+        if isinstance(v_obj, pd.DataFrame):
+            clean_combined[k_col] = v_obj.iloc[:, -1] if not v_obj.empty else pd.Series(dtype=float)
+        else:
+            clean_combined[k_col] = v_obj
+    result = pd.concat(clean_combined, axis=1)
+    result = result.loc[:, ~result.columns.duplicated(keep='last')]
     result.index = pd.to_datetime(result.index)
     result = result.sort_index()
 

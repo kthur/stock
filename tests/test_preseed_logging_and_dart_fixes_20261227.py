@@ -133,3 +133,32 @@ def test_yfinance_fundamentals_derives_missing_eps_without_zero_coercion(monkeyp
     df_nan = earnings_data._fetch_fundamentals_network("207940.KS")
     assert df_nan is not None and not df_nan.empty
     assert np.isnan(df_nan["eps"].iloc[-1])
+
+
+def test_fetch_indicator_history_handles_duplicate_close_columns(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Duplicate 'close'/'Close' columns from cache+live merges must never crash yield_curve_10y3m assignment."""
+    from src.pipeline import market_data_loader as mdl
+
+    idx = pd.bdate_range("2026-12-01", periods=5)
+    dup_df = pd.DataFrame(
+        [[42.0, 42.5], [42.1, 42.6], [42.2, 42.7], [42.3, 42.8], [42.4, 42.9]],
+        index=idx,
+        columns=["Close", "close"],
+    )
+    us3m_df = pd.DataFrame({"Close": [35.0, 35.1, 35.2, 35.3, 35.4]}, index=idx)
+
+    def _fake_download(ticker: str, _start: str) -> pd.DataFrame:
+        if ticker == "^TNX":
+            return dup_df.copy()
+        if ticker == "^IRX":
+            return us3m_df.copy()
+        return pd.DataFrame()
+
+    monkeypatch.setattr(mdl, "_INDICATOR_TICKERS", {"^TNX": "us10y", "^IRX": "us3m_yield"})
+    monkeypatch.setattr(mdl, "_ECOS_ONLY_TICKERS", {})
+    monkeypatch.setattr(mdl, "_download_indicator_network", _fake_download)
+
+    res = mdl.fetch_indicator_history("2026-12-01", price_db=None, freshness_days=0)
+    assert not res.empty
+    assert "yield_curve_10y3m" in res.columns
+    assert res["yield_curve_10y3m"].iloc[-1] == pytest.approx(4.29 - 3.54, abs=1e-6)
