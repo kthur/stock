@@ -5,17 +5,18 @@
 > **Diagnostic & Remediation Log**: [docs/SYSTEM_DIAGNOSTIC_REPORT_20261226.md](file:///d:/Finance/code/stock/docs/SYSTEM_DIAGNOSTIC_REPORT_20261226.md)  
 > **Promotion Status**: `SHADOW_ONLY` / `live_promotion=BLOCKED` (see [benchmarks/phase3_promotion_gates.json](file:///d:/Finance/code/stock/benchmarks/phase3_promotion_gates.json))
 
-## Current Verified Baselines (Post-Phase-0, Raw Unscaled `1.0×`, `8,000` Weekday Bars)
+## Current Verified Baselines (Raw Unscaled `1.0×`, `8,000` Weekday Bars, `lookahead_check_status=PASS` 9/9 Cuts)
 
 | Benchmark | Currency / Lev / Capital | Full CAGR | `ex_1997` | `since_2000` | `since_2007` | Vol | Sharpe | MDD |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| `benchmarks/30year_multi_asset_usd1x/` | USD `1.00×` / `$72,464` | **9.70%** | 9.47% | 8.72% | 7.39% | 9.03% | **0.85** | -15.80%* |
-| `benchmarks/30year_multi_asset_nofx/` | Local No-FX `1.00×` / 1억원 | **9.47%** | 9.24% | 8.44% | 7.29% | 8.98% | **0.83** | -17.51% |
-| `benchmarks/30year_multi_asset/` | KRW `1.45×` / 1억원 | **12.52%** | 10.27% | 9.84% | 10.43% | 15.00% | **0.73** | -23.12% |
+| `benchmarks/30year_multi_asset_usd1x/` | USD `1.00×` / `$72,464` | **10.82%** | 10.51% | 9.68% | 8.82% | 9.81% | **0.89** | -18.13%* |
+| `benchmarks/30year_multi_asset_nofx/` | Local No-FX `1.00×` / 1억원 | **11.04%** | 10.74% | 9.79% | 9.10% | 9.67% | **0.92** | -20.83% |
+| `benchmarks/30year_multi_asset/` | KRW `1.45×` / 1억원 (CD91) | **14.39%** | 12.08% | 11.30% | 11.88% | 15.93% | **0.80** | -23.28% |
 | `benchmarks/30year_honest/` | Equity TAA 18 mkts `1.00×` | **9.09%** | — | — | — | 12.68% | **0.59** | -22.50% |
 
-\* `freq=24` MDD `-15.80%` is a local window outlier across `freq ∈ [18, 21, 24, 27, 30, 36]` (neighboring MDDs `-18.26% ~ -23.48%`; see [benchmarks/phase1_robustness_audit.json](file:///d:/Finance/code/stock/benchmarks/phase1_robustness_audit.json)).  
-**KRW Short Rate**: Real FRED `IR3TIB01KRM156N` (Korea 3M Interbank/CD91, 1991–2026, causally lagged `month_end + 15d`) cached at `data/cache/historical_30yr/krw_cd91_fred.parquet` and wired into `historical_30yr_backtester.py`.
+\* `USD_1X` `freq=24` MDD `-18.13%` is slightly milder than neighboring frequencies across `freq ∈ [18, 21, 24, 27, 30, 36]` (`-18.88% ~ -24.12%`; see [benchmarks/phase1_robustness_audit.json](file:///d:/Finance/code/stock/benchmarks/phase1_robustness_audit.json)). All 3 multi-asset dirs pass `scripts/verify_30year_backtest.py --strict` (`26/26 PASS`, `lookahead_config_verified=True`), with `G2` 1.5× exact cost stress vs `AA_STATIC` remaining `FAIL` (`USD_1X`: `p=0.948` full / `0.7715` since_2007; `KRW_1_45X_CD91`: `p=0.928` / `0.6585`; `live_promotion=BLOCKED`). `multi_asset_engine.py` defaults `cash_corr_blend=1.00`, `cash_corr_gamma=1.2`, `include_credit_in_cash_corr_solver=False`, `safe_cash_max_deploy=0.68`; `historical_30yr_backtester.py` defaults `vol_parity_exp=0.0`, `damp_rel_drift_bypass=0.50`, `_is_dynamic_fx_hedge_active()` KRW+FX guard, strict leverage-cap scaling/skip guard, and full `rebalance_log` friction/crisis reconciliation.  
+**KRW Short Rate**: Real FRED `IR3TIB01KRM156N` (Korea 3M Interbank/CD91, 1991–2026, causally lagged `month_end + 15d`) cached at `data/cache/historical_30yr/krw_cd91_fred.parquet` and wired into `historical_30yr_backtester.py`.  
+**Primary Shadow Candidate**: **`LEGACY46` (`MULTI_ASSET`)** (confirmed dominant over `GLOBAL_20C` across clean TR ETF `2011–2026` / `2015–2026` comparisons in `benchmarks/boost_exp2b_v2.json`). `GLOBAL_20C` remains research-only (`SHADOW_ONLY`) with defaults `use_monthly_cov_for_step_bonds=True`, `monthly_cov_vol_scale_mode="horizon_matched"`, `unfunded_fx_carry_overlay=False`, and `BOND_IN_10Y` (`LTGILTBEES.NS`) spliced strictly from `2019-06-20` (removing the `167d` thin-market freeze). Execution-cost modeling aligns `SmartOrderRouter` conservative `25.0 bps` futures-repo default with backtest reference `15.0 bps` (`INSTITUTIONAL_FUTURES_REPO_SPREAD_BPS`), `exempt_index_stt`, and `GROSS_NOTIONAL` financing reporting (`estimated_gross_notional_repo_spread_bps`).
 
 > **Quarantined Legacy Numbers — DO NOT CITE**: Post-hoc scaled legacy `benchmarks/30year/` outputs are physically isolated under `benchmarks/archived_quarantined/30year/`. `benchmarks/30year/status.json` is a `QUARANTINED` tombstone only.
 

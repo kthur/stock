@@ -189,7 +189,7 @@ jobs:
             echo ">" >> $GITHUB_STEP_SUMMARY
             echo "> 실패 에러 로그 (최근 25줄):" >> $GITHUB_STEP_SUMMARY
             echo '```text' >> $GITHUB_STEP_SUMMARY
-            LOG_FILE=$(ls -t logs/*.log 2>/dev/null | head -1)
+            LOG_FILE=$(ls -t logs/*.log src/logs/pipeline.log 2>/dev/null | head -1)
             if [ -n "$LOG_FILE" ] && [ -f "$LOG_FILE" ]; then
               tail -n 25 "$LOG_FILE" >> $GITHUB_STEP_SUMMARY
             else
@@ -228,7 +228,7 @@ jobs:
           if [ -n "$TOKEN" ] && [ -n "$CHAT" ]; then
             RUN_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             ERR_SNIPPET=""
-            LOG_FILE=$(ls -t logs/*.log 2>/dev/null | head -1)
+            LOG_FILE=$(ls -t logs/*.log src/logs/pipeline.log 2>/dev/null | head -1)
             if [ -n "$LOG_FILE" ] && [ -f "$LOG_FILE" ]; then
               ERR_SNIPPET=$(tail -n 5 "$LOG_FILE" | tr '\n' ' ' | cut -c1-200)
             fi

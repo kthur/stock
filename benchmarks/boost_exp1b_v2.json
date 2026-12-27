@@ -1,0 +1,3013 @@
+{
+  "experiment": "EXP1B_FIXED_COST_AWARE_AND_FUT_STT_EXEMPT",
+  "results": [
+    {
+      "label": "LEGACY46_USD_1X__CASH_ETF_BASE",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 10.82,
+      "ann_vol_pct": 9.81,
+      "sharpe": 0.89,
+      "sortino": 1.12,
+      "mdd_pct": -18.13,
+      "turnover_ann": 2.23,
+      "rebalance_events": 682,
+      "friction_bps": 2022.9,
+      "financing_bps": 14.7,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 14.7,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 2037.6,
+      "avg_funded_gross": 0.8665,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 10.57,
+        "vol_pct": 9.9,
+        "sharpe": 0.86,
+        "mdd_pct": -18.13
+      },
+      "since_2000": {
+        "cagr_pct": 9.68,
+        "vol_pct": 9.7,
+        "sharpe": 0.8,
+        "mdd_pct": -18.13
+      },
+      "since_2007": {
+        "cagr_pct": 9.65,
+        "vol_pct": 9.71,
+        "sharpe": 0.79,
+        "mdd_pct": -16.5
+      },
+      "since_2008": {
+        "cagr_pct": 8.43,
+        "vol_pct": 9.48,
+        "sharpe": 0.69,
+        "mdd_pct": -16.5
+      },
+      "since_2012": {
+        "cagr_pct": 8.73,
+        "vol_pct": 9.25,
+        "sharpe": 0.73,
+        "mdd_pct": -16.5
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2388,
+        "RATES": 0.1659,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_USD_1X__FUT_REAL_15_10R_25S",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "futures_repo",
+      "eff_borrow_spread_bps": 15.0,
+      "cagr_pct": 10.83,
+      "ann_vol_pct": 9.81,
+      "sharpe": 0.89,
+      "sortino": 1.12,
+      "mdd_pct": -18.08,
+      "turnover_ann": 2.23,
+      "rebalance_events": 682,
+      "friction_bps": 1723.9,
+      "financing_bps": 276.2,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 3.9,
+      "futures_roll_bps": 272.3,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 2000.1,
+      "avg_funded_gross": 0.8665,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 10.58,
+        "vol_pct": 9.9,
+        "sharpe": 0.86,
+        "mdd_pct": -18.08
+      },
+      "since_2000": {
+        "cagr_pct": 9.7,
+        "vol_pct": 9.69,
+        "sharpe": 0.8,
+        "mdd_pct": -18.08
+      },
+      "since_2007": {
+        "cagr_pct": 9.67,
+        "vol_pct": 9.71,
+        "sharpe": 0.79,
+        "mdd_pct": -16.44
+      },
+      "since_2008": {
+        "cagr_pct": 8.45,
+        "vol_pct": 9.48,
+        "sharpe": 0.69,
+        "mdd_pct": -16.44
+      },
+      "since_2012": {
+        "cagr_pct": 8.74,
+        "vol_pct": 9.25,
+        "sharpe": 0.74,
+        "mdd_pct": -16.44
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2388,
+        "RATES": 0.1659,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_USD_1X__FUT_STTEX_15_10R_25S",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "futures_repo",
+      "eff_borrow_spread_bps": 15.0,
+      "cagr_pct": 10.86,
+      "ann_vol_pct": 9.81,
+      "sharpe": 0.9,
+      "sortino": 1.12,
+      "mdd_pct": -18.04,
+      "turnover_ann": 2.23,
+      "rebalance_events": 682,
+      "friction_bps": 1646.7,
+      "financing_bps": 276.2,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 3.9,
+      "futures_roll_bps": 272.3,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 1922.9,
+      "avg_funded_gross": 0.8665,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 10.61,
+        "vol_pct": 9.9,
+        "sharpe": 0.87,
+        "mdd_pct": -18.04
+      },
+      "since_2000": {
+        "cagr_pct": 9.73,
+        "vol_pct": 9.69,
+        "sharpe": 0.8,
+        "mdd_pct": -18.04
+      },
+      "since_2007": {
+        "cagr_pct": 9.69,
+        "vol_pct": 9.71,
+        "sharpe": 0.8,
+        "mdd_pct": -16.44
+      },
+      "since_2008": {
+        "cagr_pct": 8.47,
+        "vol_pct": 9.48,
+        "sharpe": 0.69,
+        "mdd_pct": -16.44
+      },
+      "since_2012": {
+        "cagr_pct": 8.76,
+        "vol_pct": 9.25,
+        "sharpe": 0.74,
+        "mdd_pct": -16.44
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2388,
+        "RATES": 0.1659,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_USD_1X__FUT_STTEX_GROSS_15_10R",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "futures_repo",
+      "eff_borrow_spread_bps": 15.0,
+      "cagr_pct": 10.72,
+      "ann_vol_pct": 9.81,
+      "sharpe": 0.88,
+      "sortino": 1.1,
+      "mdd_pct": -18.06,
+      "turnover_ann": 2.23,
+      "rebalance_events": 682,
+      "friction_bps": 1639.3,
+      "financing_bps": 684.7,
+      "funding_debt_bps": 408.5,
+      "short_borrow_bps": 3.9,
+      "futures_roll_bps": 272.3,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 2324.0,
+      "avg_funded_gross": 0.8664,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 10.47,
+        "vol_pct": 9.9,
+        "sharpe": 0.85,
+        "mdd_pct": -18.06
+      },
+      "since_2000": {
+        "cagr_pct": 9.58,
+        "vol_pct": 9.69,
+        "sharpe": 0.79,
+        "mdd_pct": -18.06
+      },
+      "since_2007": {
+        "cagr_pct": 9.55,
+        "vol_pct": 9.71,
+        "sharpe": 0.78,
+        "mdd_pct": -16.5
+      },
+      "since_2008": {
+        "cagr_pct": 8.33,
+        "vol_pct": 9.48,
+        "sharpe": 0.68,
+        "mdd_pct": -16.5
+      },
+      "since_2012": {
+        "cagr_pct": 8.62,
+        "vol_pct": 9.25,
+        "sharpe": 0.72,
+        "mdd_pct": -16.5
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2388,
+        "RATES": 0.1659,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_USD_1X__FUT_STTEX_GROSS_25_15R",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "futures_repo",
+      "eff_borrow_spread_bps": 25.0,
+      "cagr_pct": 10.58,
+      "ann_vol_pct": 9.81,
+      "sharpe": 0.87,
+      "sortino": 1.09,
+      "mdd_pct": -18.07,
+      "turnover_ann": 2.23,
+      "rebalance_events": 682,
+      "friction_bps": 1632.6,
+      "financing_bps": 1094.8,
+      "funding_debt_bps": 680.9,
+      "short_borrow_bps": 5.4,
+      "futures_roll_bps": 408.5,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 2727.4,
+      "avg_funded_gross": 0.8665,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 10.33,
+        "vol_pct": 9.9,
+        "sharpe": 0.84,
+        "mdd_pct": -18.07
+      },
+      "since_2000": {
+        "cagr_pct": 9.45,
+        "vol_pct": 9.69,
+        "sharpe": 0.77,
+        "mdd_pct": -18.07
+      },
+      "since_2007": {
+        "cagr_pct": 9.41,
+        "vol_pct": 9.71,
+        "sharpe": 0.77,
+        "mdd_pct": -16.56
+      },
+      "since_2008": {
+        "cagr_pct": 8.19,
+        "vol_pct": 9.48,
+        "sharpe": 0.67,
+        "mdd_pct": -16.56
+      },
+      "since_2012": {
+        "cagr_pct": 8.48,
+        "vol_pct": 9.25,
+        "sharpe": 0.71,
+        "mdd_pct": -16.56
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2388,
+        "RATES": 0.1659,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_USD_1X__CASH_COST_SOLVER_FIXED_H05",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 10.88,
+      "ann_vol_pct": 9.81,
+      "sharpe": 0.9,
+      "sortino": 1.12,
+      "mdd_pct": -18.13,
+      "turnover_ann": 2.23,
+      "rebalance_events": 682,
+      "friction_bps": 2017.3,
+      "financing_bps": 14.2,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 14.2,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 2031.5,
+      "avg_funded_gross": 0.8672,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 10.66,
+        "vol_pct": 9.89,
+        "sharpe": 0.87,
+        "mdd_pct": -18.13
+      },
+      "since_2000": {
+        "cagr_pct": 9.77,
+        "vol_pct": 9.68,
+        "sharpe": 0.81,
+        "mdd_pct": -18.13
+      },
+      "since_2007": {
+        "cagr_pct": 9.78,
+        "vol_pct": 9.69,
+        "sharpe": 0.81,
+        "mdd_pct": -16.31
+      },
+      "since_2008": {
+        "cagr_pct": 8.55,
+        "vol_pct": 9.46,
+        "sharpe": 0.7,
+        "mdd_pct": -16.31
+      },
+      "since_2012": {
+        "cagr_pct": 8.87,
+        "vol_pct": 9.24,
+        "sharpe": 0.75,
+        "mdd_pct": -16.31
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2391,
+        "RATES": 0.166,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_USD_1X__CASH_GP_HURDLE_KRWRF_R10",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 11.03,
+      "ann_vol_pct": 10.21,
+      "sharpe": 0.88,
+      "sortino": 1.09,
+      "mdd_pct": -19.81,
+      "turnover_ann": 2.23,
+      "rebalance_events": 682,
+      "friction_bps": 2166.9,
+      "financing_bps": 15.0,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 15.0,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 2181.9,
+      "avg_funded_gross": 0.8794,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 10.76,
+        "vol_pct": 10.31,
+        "sharpe": 0.85,
+        "mdd_pct": -19.81
+      },
+      "since_2000": {
+        "cagr_pct": 9.68,
+        "vol_pct": 10.09,
+        "sharpe": 0.77,
+        "mdd_pct": -19.81
+      },
+      "since_2007": {
+        "cagr_pct": 9.61,
+        "vol_pct": 10.05,
+        "sharpe": 0.76,
+        "mdd_pct": -19.28
+      },
+      "since_2008": {
+        "cagr_pct": 8.34,
+        "vol_pct": 9.77,
+        "sharpe": 0.66,
+        "mdd_pct": -19.28
+      },
+      "since_2012": {
+        "cagr_pct": 8.6,
+        "vol_pct": 9.55,
+        "sharpe": 0.7,
+        "mdd_pct": -19.28
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2487,
+        "RATES": 0.1624,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_USD_1X__CASH_GP_STACK_HYST_R10",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 10.99,
+      "ann_vol_pct": 10.04,
+      "sharpe": 0.89,
+      "sortino": 1.1,
+      "mdd_pct": -19.1,
+      "turnover_ann": 2.13,
+      "rebalance_events": 682,
+      "friction_bps": 1993.9,
+      "financing_bps": 14.9,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 14.9,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 2008.8,
+      "avg_funded_gross": 0.8671,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 10.8,
+        "vol_pct": 10.14,
+        "sharpe": 0.87,
+        "mdd_pct": -19.1
+      },
+      "since_2000": {
+        "cagr_pct": 9.89,
+        "vol_pct": 9.94,
+        "sharpe": 0.8,
+        "mdd_pct": -19.1
+      },
+      "since_2007": {
+        "cagr_pct": 9.84,
+        "vol_pct": 9.86,
+        "sharpe": 0.8,
+        "mdd_pct": -16.54
+      },
+      "since_2008": {
+        "cagr_pct": 8.69,
+        "vol_pct": 9.61,
+        "sharpe": 0.71,
+        "mdd_pct": -16.54
+      },
+      "since_2012": {
+        "cagr_pct": 9.02,
+        "vol_pct": 9.34,
+        "sharpe": 0.76,
+        "mdd_pct": -16.54
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2378,
+        "RATES": 0.1622,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_USD_1X__CASH_GP_STACK_HYST_R20",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 11.0,
+      "ann_vol_pct": 10.05,
+      "sharpe": 0.89,
+      "sortino": 1.1,
+      "mdd_pct": -19.14,
+      "turnover_ann": 2.12,
+      "rebalance_events": 682,
+      "friction_bps": 1980.8,
+      "financing_bps": 14.9,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 14.9,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 1995.7,
+      "avg_funded_gross": 0.8659,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 10.83,
+        "vol_pct": 10.15,
+        "sharpe": 0.87,
+        "mdd_pct": -19.14
+      },
+      "since_2000": {
+        "cagr_pct": 9.92,
+        "vol_pct": 9.95,
+        "sharpe": 0.8,
+        "mdd_pct": -19.14
+      },
+      "since_2007": {
+        "cagr_pct": 9.84,
+        "vol_pct": 9.85,
+        "sharpe": 0.8,
+        "mdd_pct": -16.54
+      },
+      "since_2008": {
+        "cagr_pct": 8.69,
+        "vol_pct": 9.61,
+        "sharpe": 0.71,
+        "mdd_pct": -16.54
+      },
+      "since_2012": {
+        "cagr_pct": 9.02,
+        "vol_pct": 9.35,
+        "sharpe": 0.76,
+        "mdd_pct": -16.54
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2376,
+        "RATES": 0.1621,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_USD_1X__CASH_GP_STACK_HYST_R50",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 10.88,
+      "ann_vol_pct": 10.05,
+      "sharpe": 0.88,
+      "sortino": 1.09,
+      "mdd_pct": -19.5,
+      "turnover_ann": 2.03,
+      "rebalance_events": 682,
+      "friction_bps": 1921.4,
+      "financing_bps": 14.9,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 14.9,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 1936.3,
+      "avg_funded_gross": 0.861,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 10.7,
+        "vol_pct": 10.15,
+        "sharpe": 0.86,
+        "mdd_pct": -19.5
+      },
+      "since_2000": {
+        "cagr_pct": 9.72,
+        "vol_pct": 9.9,
+        "sharpe": 0.78,
+        "mdd_pct": -19.5
+      },
+      "since_2007": {
+        "cagr_pct": 9.52,
+        "vol_pct": 9.75,
+        "sharpe": 0.78,
+        "mdd_pct": -16.26
+      },
+      "since_2008": {
+        "cagr_pct": 8.38,
+        "vol_pct": 9.51,
+        "sharpe": 0.68,
+        "mdd_pct": -16.26
+      },
+      "since_2012": {
+        "cagr_pct": 8.8,
+        "vol_pct": 9.23,
+        "sharpe": 0.74,
+        "mdd_pct": -16.26
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2336,
+        "RATES": 0.1602,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_USD_1X__FUT_STTEX_SOLV_STACK_R10",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "futures_repo",
+      "eff_borrow_spread_bps": 15.0,
+      "cagr_pct": 11.02,
+      "ann_vol_pct": 10.04,
+      "sharpe": 0.89,
+      "sortino": 1.11,
+      "mdd_pct": -19.12,
+      "turnover_ann": 2.13,
+      "rebalance_events": 682,
+      "friction_bps": 1625.9,
+      "financing_bps": 276.2,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 3.9,
+      "futures_roll_bps": 272.3,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 1902.1,
+      "avg_funded_gross": 0.8665,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 10.83,
+        "vol_pct": 10.15,
+        "sharpe": 0.87,
+        "mdd_pct": -19.12
+      },
+      "since_2000": {
+        "cagr_pct": 9.92,
+        "vol_pct": 9.94,
+        "sharpe": 0.8,
+        "mdd_pct": -19.12
+      },
+      "since_2007": {
+        "cagr_pct": 9.86,
+        "vol_pct": 9.86,
+        "sharpe": 0.8,
+        "mdd_pct": -16.4
+      },
+      "since_2008": {
+        "cagr_pct": 8.68,
+        "vol_pct": 9.62,
+        "sharpe": 0.71,
+        "mdd_pct": -16.4
+      },
+      "since_2012": {
+        "cagr_pct": 9.04,
+        "vol_pct": 9.37,
+        "sharpe": 0.76,
+        "mdd_pct": -16.4
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2375,
+        "RATES": 0.1625,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_KRW_1_45X__CASH_ETF_BASE",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 14.39,
+      "ann_vol_pct": 15.93,
+      "sharpe": 0.8,
+      "sortino": 1.07,
+      "mdd_pct": -23.28,
+      "turnover_ann": 2.67,
+      "rebalance_events": 683,
+      "friction_bps": 3691.8,
+      "financing_bps": 1530.9,
+      "funding_debt_bps": 1507.5,
+      "short_borrow_bps": 23.4,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 5222.7,
+      "avg_funded_gross": 0.9739,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 12.25,
+        "vol_pct": 14.97,
+        "sharpe": 0.71,
+        "mdd_pct": -19.49
+      },
+      "since_2000": {
+        "cagr_pct": 11.3,
+        "vol_pct": 14.93,
+        "sharpe": 0.66,
+        "mdd_pct": -19.49
+      },
+      "since_2007": {
+        "cagr_pct": 12.76,
+        "vol_pct": 15.09,
+        "sharpe": 0.74,
+        "mdd_pct": -16.78
+      },
+      "since_2008": {
+        "cagr_pct": 11.55,
+        "vol_pct": 14.82,
+        "sharpe": 0.68,
+        "mdd_pct": -16.78
+      },
+      "since_2012": {
+        "cagr_pct": 12.84,
+        "vol_pct": 14.37,
+        "sharpe": 0.77,
+        "mdd_pct": -16.78
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.319,
+        "RATES": 0.1323,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_KRW_1_45X__FUT_REAL_15_10R_25S",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "futures_repo",
+      "eff_borrow_spread_bps": 15.0,
+      "cagr_pct": 14.49,
+      "ann_vol_pct": 15.93,
+      "sharpe": 0.8,
+      "sortino": 1.08,
+      "mdd_pct": -23.28,
+      "turnover_ann": 2.67,
+      "rebalance_events": 683,
+      "friction_bps": 3297.7,
+      "financing_bps": 1634.8,
+      "funding_debt_bps": 1322.8,
+      "short_borrow_bps": 6.2,
+      "futures_roll_bps": 305.9,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 4932.5,
+      "avg_funded_gross": 0.9737,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 12.35,
+        "vol_pct": 14.96,
+        "sharpe": 0.72,
+        "mdd_pct": -19.44
+      },
+      "since_2000": {
+        "cagr_pct": 11.4,
+        "vol_pct": 14.93,
+        "sharpe": 0.66,
+        "mdd_pct": -19.44
+      },
+      "since_2007": {
+        "cagr_pct": 12.87,
+        "vol_pct": 15.08,
+        "sharpe": 0.75,
+        "mdd_pct": -16.66
+      },
+      "since_2008": {
+        "cagr_pct": 11.65,
+        "vol_pct": 14.82,
+        "sharpe": 0.68,
+        "mdd_pct": -16.66
+      },
+      "since_2012": {
+        "cagr_pct": 12.95,
+        "vol_pct": 14.36,
+        "sharpe": 0.78,
+        "mdd_pct": -16.66
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.319,
+        "RATES": 0.1323,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_KRW_1_45X__FUT_STTEX_15_10R_25S",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "futures_repo",
+      "eff_borrow_spread_bps": 15.0,
+      "cagr_pct": 14.51,
+      "ann_vol_pct": 15.93,
+      "sharpe": 0.8,
+      "sortino": 1.08,
+      "mdd_pct": -23.28,
+      "turnover_ann": 2.67,
+      "rebalance_events": 683,
+      "friction_bps": 3164.8,
+      "financing_bps": 1635.0,
+      "funding_debt_bps": 1322.8,
+      "short_borrow_bps": 6.2,
+      "futures_roll_bps": 306.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 4799.8,
+      "avg_funded_gross": 0.9741,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 12.37,
+        "vol_pct": 14.97,
+        "sharpe": 0.72,
+        "mdd_pct": -19.39
+      },
+      "since_2000": {
+        "cagr_pct": 11.42,
+        "vol_pct": 14.93,
+        "sharpe": 0.67,
+        "mdd_pct": -19.39
+      },
+      "since_2007": {
+        "cagr_pct": 12.88,
+        "vol_pct": 15.09,
+        "sharpe": 0.75,
+        "mdd_pct": -16.66
+      },
+      "since_2008": {
+        "cagr_pct": 11.66,
+        "vol_pct": 14.82,
+        "sharpe": 0.68,
+        "mdd_pct": -16.66
+      },
+      "since_2012": {
+        "cagr_pct": 12.94,
+        "vol_pct": 14.37,
+        "sharpe": 0.78,
+        "mdd_pct": -16.66
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3189,
+        "RATES": 0.1324,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_KRW_1_45X__FUT_STTEX_GROSS_15_10R",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "futures_repo",
+      "eff_borrow_spread_bps": 15.0,
+      "cagr_pct": 14.4,
+      "ann_vol_pct": 15.93,
+      "sharpe": 0.8,
+      "sortino": 1.07,
+      "mdd_pct": -23.28,
+      "turnover_ann": 2.67,
+      "rebalance_events": 683,
+      "friction_bps": 3145.6,
+      "financing_bps": 2049.6,
+      "funding_debt_bps": 1737.5,
+      "short_borrow_bps": 6.2,
+      "futures_roll_bps": 306.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 5195.2,
+      "avg_funded_gross": 0.9739,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 12.26,
+        "vol_pct": 14.96,
+        "sharpe": 0.71,
+        "mdd_pct": -19.44
+      },
+      "since_2000": {
+        "cagr_pct": 11.31,
+        "vol_pct": 14.93,
+        "sharpe": 0.66,
+        "mdd_pct": -19.44
+      },
+      "since_2007": {
+        "cagr_pct": 12.78,
+        "vol_pct": 15.08,
+        "sharpe": 0.74,
+        "mdd_pct": -16.75
+      },
+      "since_2008": {
+        "cagr_pct": 11.57,
+        "vol_pct": 14.82,
+        "sharpe": 0.68,
+        "mdd_pct": -16.75
+      },
+      "since_2012": {
+        "cagr_pct": 12.86,
+        "vol_pct": 14.36,
+        "sharpe": 0.77,
+        "mdd_pct": -16.75
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.319,
+        "RATES": 0.1323,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_KRW_1_45X__FUT_STTEX_GROSS_25_15R",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "futures_repo",
+      "eff_borrow_spread_bps": 25.0,
+      "cagr_pct": 14.25,
+      "ann_vol_pct": 15.93,
+      "sharpe": 0.79,
+      "sortino": 1.06,
+      "mdd_pct": -23.28,
+      "turnover_ann": 2.67,
+      "rebalance_events": 683,
+      "friction_bps": 3130.2,
+      "financing_bps": 2500.9,
+      "funding_debt_bps": 2033.8,
+      "short_borrow_bps": 8.6,
+      "futures_roll_bps": 458.4,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 5631.1,
+      "avg_funded_gross": 0.9727,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 12.12,
+        "vol_pct": 14.96,
+        "sharpe": 0.71,
+        "mdd_pct": -19.5
+      },
+      "since_2000": {
+        "cagr_pct": 11.17,
+        "vol_pct": 14.93,
+        "sharpe": 0.65,
+        "mdd_pct": -19.5
+      },
+      "since_2007": {
+        "cagr_pct": 12.6,
+        "vol_pct": 15.09,
+        "sharpe": 0.73,
+        "mdd_pct": -16.86
+      },
+      "since_2008": {
+        "cagr_pct": 11.38,
+        "vol_pct": 14.82,
+        "sharpe": 0.67,
+        "mdd_pct": -16.86
+      },
+      "since_2012": {
+        "cagr_pct": 12.66,
+        "vol_pct": 14.37,
+        "sharpe": 0.76,
+        "mdd_pct": -16.86
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3188,
+        "RATES": 0.1312,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_KRW_1_45X__CASH_COST_SOLVER_FIXED_H05",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 14.29,
+      "ann_vol_pct": 15.93,
+      "sharpe": 0.79,
+      "sortino": 1.06,
+      "mdd_pct": -23.28,
+      "turnover_ann": 2.67,
+      "rebalance_events": 683,
+      "friction_bps": 3667.8,
+      "financing_bps": 1524.2,
+      "funding_debt_bps": 1500.8,
+      "short_borrow_bps": 23.4,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 5192.0,
+      "avg_funded_gross": 0.9726,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 12.14,
+        "vol_pct": 14.96,
+        "sharpe": 0.71,
+        "mdd_pct": -19.49
+      },
+      "since_2000": {
+        "cagr_pct": 11.18,
+        "vol_pct": 14.93,
+        "sharpe": 0.65,
+        "mdd_pct": -19.49
+      },
+      "since_2007": {
+        "cagr_pct": 12.68,
+        "vol_pct": 15.08,
+        "sharpe": 0.73,
+        "mdd_pct": -16.95
+      },
+      "since_2008": {
+        "cagr_pct": 11.46,
+        "vol_pct": 14.82,
+        "sharpe": 0.67,
+        "mdd_pct": -16.95
+      },
+      "since_2012": {
+        "cagr_pct": 12.71,
+        "vol_pct": 14.35,
+        "sharpe": 0.77,
+        "mdd_pct": -16.95
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3177,
+        "RATES": 0.1326,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_KRW_1_45X__CASH_GP_HURDLE_KRWRF_R10",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 14.53,
+      "ann_vol_pct": 16.11,
+      "sharpe": 0.8,
+      "sortino": 1.06,
+      "mdd_pct": -22.38,
+      "turnover_ann": 2.65,
+      "rebalance_events": 683,
+      "friction_bps": 3834.8,
+      "financing_bps": 1517.9,
+      "funding_debt_bps": 1494.1,
+      "short_borrow_bps": 23.8,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 5352.7,
+      "avg_funded_gross": 0.9731,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 12.3,
+        "vol_pct": 15.22,
+        "sharpe": 0.71,
+        "mdd_pct": -20.84
+      },
+      "since_2000": {
+        "cagr_pct": 11.25,
+        "vol_pct": 15.18,
+        "sharpe": 0.65,
+        "mdd_pct": -20.84
+      },
+      "since_2007": {
+        "cagr_pct": 12.53,
+        "vol_pct": 15.38,
+        "sharpe": 0.71,
+        "mdd_pct": -18.59
+      },
+      "since_2008": {
+        "cagr_pct": 11.18,
+        "vol_pct": 15.09,
+        "sharpe": 0.65,
+        "mdd_pct": -18.59
+      },
+      "since_2012": {
+        "cagr_pct": 12.83,
+        "vol_pct": 14.64,
+        "sharpe": 0.76,
+        "mdd_pct": -18.59
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3226,
+        "RATES": 0.1283,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_KRW_1_45X__CASH_GP_STACK_HYST_R10",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 14.15,
+      "ann_vol_pct": 15.82,
+      "sharpe": 0.79,
+      "sortino": 1.05,
+      "mdd_pct": -21.55,
+      "turnover_ann": 2.55,
+      "rebalance_events": 683,
+      "friction_bps": 3558.2,
+      "financing_bps": 1370.4,
+      "funding_debt_bps": 1346.7,
+      "short_borrow_bps": 23.7,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 4928.6,
+      "avg_funded_gross": 0.9574,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 12.1,
+        "vol_pct": 15.04,
+        "sharpe": 0.7,
+        "mdd_pct": -19.24
+      },
+      "since_2000": {
+        "cagr_pct": 11.24,
+        "vol_pct": 15.04,
+        "sharpe": 0.65,
+        "mdd_pct": -19.24
+      },
+      "since_2007": {
+        "cagr_pct": 12.65,
+        "vol_pct": 15.29,
+        "sharpe": 0.73,
+        "mdd_pct": -17.47
+      },
+      "since_2008": {
+        "cagr_pct": 11.29,
+        "vol_pct": 14.98,
+        "sharpe": 0.66,
+        "mdd_pct": -17.47
+      },
+      "since_2012": {
+        "cagr_pct": 12.79,
+        "vol_pct": 14.54,
+        "sharpe": 0.76,
+        "mdd_pct": -17.47
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3114,
+        "RATES": 0.1287,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_KRW_1_45X__CASH_GP_STACK_HYST_R20",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 14.12,
+      "ann_vol_pct": 15.79,
+      "sharpe": 0.79,
+      "sortino": 1.05,
+      "mdd_pct": -21.97,
+      "turnover_ann": 2.53,
+      "rebalance_events": 683,
+      "friction_bps": 3514.9,
+      "financing_bps": 1354.2,
+      "funding_debt_bps": 1330.5,
+      "short_borrow_bps": 23.7,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 4869.1,
+      "avg_funded_gross": 0.952,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 12.06,
+        "vol_pct": 14.94,
+        "sharpe": 0.7,
+        "mdd_pct": -19.25
+      },
+      "since_2000": {
+        "cagr_pct": 11.21,
+        "vol_pct": 14.93,
+        "sharpe": 0.65,
+        "mdd_pct": -19.25
+      },
+      "since_2007": {
+        "cagr_pct": 12.66,
+        "vol_pct": 15.16,
+        "sharpe": 0.73,
+        "mdd_pct": -17.87
+      },
+      "since_2008": {
+        "cagr_pct": 11.3,
+        "vol_pct": 14.95,
+        "sharpe": 0.66,
+        "mdd_pct": -17.87
+      },
+      "since_2012": {
+        "cagr_pct": 13.0,
+        "vol_pct": 14.51,
+        "sharpe": 0.78,
+        "mdd_pct": -17.87
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3079,
+        "RATES": 0.1286,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_KRW_1_45X__CASH_GP_STACK_HYST_R50",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 13.48,
+      "ann_vol_pct": 15.68,
+      "sharpe": 0.76,
+      "sortino": 0.99,
+      "mdd_pct": -22.41,
+      "turnover_ann": 2.38,
+      "rebalance_events": 683,
+      "friction_bps": 3340.2,
+      "financing_bps": 1168.6,
+      "funding_debt_bps": 1145.0,
+      "short_borrow_bps": 23.6,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 4508.8,
+      "avg_funded_gross": 0.9236,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 11.42,
+        "vol_pct": 14.73,
+        "sharpe": 0.67,
+        "mdd_pct": -20.13
+      },
+      "since_2000": {
+        "cagr_pct": 10.59,
+        "vol_pct": 14.74,
+        "sharpe": 0.62,
+        "mdd_pct": -20.13
+      },
+      "since_2007": {
+        "cagr_pct": 12.02,
+        "vol_pct": 15.02,
+        "sharpe": 0.7,
+        "mdd_pct": -18.01
+      },
+      "since_2008": {
+        "cagr_pct": 10.8,
+        "vol_pct": 14.8,
+        "sharpe": 0.63,
+        "mdd_pct": -18.01
+      },
+      "since_2012": {
+        "cagr_pct": 12.11,
+        "vol_pct": 14.46,
+        "sharpe": 0.72,
+        "mdd_pct": -18.01
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2966,
+        "RATES": 0.1256,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "LEGACY46_KRW_1_45X__FUT_STTEX_SOLV_STACK_R10",
+      "n_sleeves": 46,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "futures_repo",
+      "eff_borrow_spread_bps": 15.0,
+      "cagr_pct": 14.22,
+      "ann_vol_pct": 15.81,
+      "sharpe": 0.79,
+      "sortino": 1.06,
+      "mdd_pct": -21.54,
+      "turnover_ann": 2.55,
+      "rebalance_events": 683,
+      "friction_bps": 3027.0,
+      "financing_bps": 1462.1,
+      "funding_debt_bps": 1155.5,
+      "short_borrow_bps": 6.2,
+      "futures_roll_bps": 300.4,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 4489.1,
+      "avg_funded_gross": 0.9556,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 12.16,
+        "vol_pct": 15.03,
+        "sharpe": 0.71,
+        "mdd_pct": -19.14
+      },
+      "since_2000": {
+        "cagr_pct": 11.3,
+        "vol_pct": 15.02,
+        "sharpe": 0.65,
+        "mdd_pct": -19.14
+      },
+      "since_2007": {
+        "cagr_pct": 12.83,
+        "vol_pct": 15.28,
+        "sharpe": 0.74,
+        "mdd_pct": -17.35
+      },
+      "since_2008": {
+        "cagr_pct": 11.47,
+        "vol_pct": 14.97,
+        "sharpe": 0.67,
+        "mdd_pct": -17.35
+      },
+      "since_2012": {
+        "cagr_pct": 12.92,
+        "vol_pct": 14.51,
+        "sharpe": 0.77,
+        "mdd_pct": -17.35
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3108,
+        "RATES": 0.1287,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "G20C_KRW_1_45X__CASH_ETF_BASE",
+      "n_sleeves": 88,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 13.51,
+      "ann_vol_pct": 13.47,
+      "sharpe": 0.86,
+      "sortino": 1.11,
+      "mdd_pct": -21.57,
+      "turnover_ann": 3.1,
+      "rebalance_events": 682,
+      "friction_bps": 3995.4,
+      "financing_bps": 2632.2,
+      "funding_debt_bps": 2481.7,
+      "short_borrow_bps": 20.5,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 130.0,
+      "total_drag_bps": 6627.6,
+      "avg_funded_gross": 1.0742,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 11.8,
+        "vol_pct": 12.42,
+        "sharpe": 0.8,
+        "mdd_pct": -20.95
+      },
+      "since_2000": {
+        "cagr_pct": 11.06,
+        "vol_pct": 12.39,
+        "sharpe": 0.75,
+        "mdd_pct": -20.95
+      },
+      "since_2007": {
+        "cagr_pct": 11.73,
+        "vol_pct": 12.52,
+        "sharpe": 0.79,
+        "mdd_pct": -20.95
+      },
+      "since_2008": {
+        "cagr_pct": 10.17,
+        "vol_pct": 12.34,
+        "sharpe": 0.68,
+        "mdd_pct": -20.95
+      },
+      "since_2012": {
+        "cagr_pct": 10.5,
+        "vol_pct": 12.13,
+        "sharpe": 0.72,
+        "mdd_pct": -20.95
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3265,
+        "RATES": 0.2485,
+        "BOND_20C": 0.2009,
+        "STEP_BONDS": 0.0782,
+        "FX_CARRY": 0.0727
+      }
+    },
+    {
+      "label": "G20C_KRW_1_45X__FUT_REAL_15_10R_25S",
+      "n_sleeves": 88,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "futures_repo",
+      "eff_borrow_spread_bps": 15.0,
+      "cagr_pct": 13.76,
+      "ann_vol_pct": 13.5,
+      "sharpe": 0.87,
+      "sortino": 1.12,
+      "mdd_pct": -21.57,
+      "turnover_ann": 3.1,
+      "rebalance_events": 682,
+      "friction_bps": 3464.3,
+      "financing_bps": 2613.6,
+      "funding_debt_bps": 2161.3,
+      "short_borrow_bps": 5.4,
+      "futures_roll_bps": 317.0,
+      "fx_carry_haircut_bps": 129.8,
+      "total_drag_bps": 6077.9,
+      "avg_funded_gross": 1.075,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 12.05,
+        "vol_pct": 12.46,
+        "sharpe": 0.82,
+        "mdd_pct": -20.73
+      },
+      "since_2000": {
+        "cagr_pct": 11.32,
+        "vol_pct": 12.43,
+        "sharpe": 0.76,
+        "mdd_pct": -20.73
+      },
+      "since_2007": {
+        "cagr_pct": 12.02,
+        "vol_pct": 12.57,
+        "sharpe": 0.81,
+        "mdd_pct": -20.73
+      },
+      "since_2008": {
+        "cagr_pct": 10.45,
+        "vol_pct": 12.4,
+        "sharpe": 0.7,
+        "mdd_pct": -20.73
+      },
+      "since_2012": {
+        "cagr_pct": 10.81,
+        "vol_pct": 12.2,
+        "sharpe": 0.74,
+        "mdd_pct": -20.73
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.327,
+        "RATES": 0.2484,
+        "BOND_20C": 0.2008,
+        "STEP_BONDS": 0.0782,
+        "FX_CARRY": 0.0727
+      }
+    },
+    {
+      "label": "G20C_KRW_1_45X__FUT_STTEX_15_10R_25S",
+      "n_sleeves": 88,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "futures_repo",
+      "eff_borrow_spread_bps": 15.0,
+      "cagr_pct": 13.93,
+      "ann_vol_pct": 13.53,
+      "sharpe": 0.88,
+      "sortino": 1.14,
+      "mdd_pct": -21.57,
+      "turnover_ann": 3.11,
+      "rebalance_events": 682,
+      "friction_bps": 3313.2,
+      "financing_bps": 2636.7,
+      "funding_debt_bps": 2183.9,
+      "short_borrow_bps": 5.4,
+      "futures_roll_bps": 317.4,
+      "fx_carry_haircut_bps": 130.0,
+      "total_drag_bps": 5949.9,
+      "avg_funded_gross": 1.0763,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 12.24,
+        "vol_pct": 12.49,
+        "sharpe": 0.83,
+        "mdd_pct": -20.69
+      },
+      "since_2000": {
+        "cagr_pct": 11.51,
+        "vol_pct": 12.46,
+        "sharpe": 0.78,
+        "mdd_pct": -20.69
+      },
+      "since_2007": {
+        "cagr_pct": 12.23,
+        "vol_pct": 12.61,
+        "sharpe": 0.82,
+        "mdd_pct": -20.69
+      },
+      "since_2008": {
+        "cagr_pct": 10.56,
+        "vol_pct": 12.41,
+        "sharpe": 0.71,
+        "mdd_pct": -20.69
+      },
+      "since_2012": {
+        "cagr_pct": 10.87,
+        "vol_pct": 12.2,
+        "sharpe": 0.74,
+        "mdd_pct": -20.69
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3275,
+        "RATES": 0.2484,
+        "BOND_20C": 0.2006,
+        "STEP_BONDS": 0.0781,
+        "FX_CARRY": 0.0728
+      }
+    },
+    {
+      "label": "G20C_KRW_1_45X__FUT_STTEX_GROSS_15_10R",
+      "n_sleeves": 88,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "futures_repo",
+      "eff_borrow_spread_bps": 15.0,
+      "cagr_pct": 13.64,
+      "ann_vol_pct": 13.47,
+      "sharpe": 0.87,
+      "sortino": 1.12,
+      "mdd_pct": -21.58,
+      "turnover_ann": 3.1,
+      "rebalance_events": 682,
+      "friction_bps": 3271.9,
+      "financing_bps": 3002.5,
+      "funding_debt_bps": 2550.4,
+      "short_borrow_bps": 5.4,
+      "futures_roll_bps": 316.7,
+      "fx_carry_haircut_bps": 130.0,
+      "total_drag_bps": 6274.4,
+      "avg_funded_gross": 1.074,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 11.93,
+        "vol_pct": 12.42,
+        "sharpe": 0.81,
+        "mdd_pct": -20.79
+      },
+      "since_2000": {
+        "cagr_pct": 11.2,
+        "vol_pct": 12.39,
+        "sharpe": 0.76,
+        "mdd_pct": -20.79
+      },
+      "since_2007": {
+        "cagr_pct": 11.88,
+        "vol_pct": 12.52,
+        "sharpe": 0.8,
+        "mdd_pct": -20.79
+      },
+      "since_2008": {
+        "cagr_pct": 10.31,
+        "vol_pct": 12.34,
+        "sharpe": 0.7,
+        "mdd_pct": -20.79
+      },
+      "since_2012": {
+        "cagr_pct": 10.64,
+        "vol_pct": 12.13,
+        "sharpe": 0.73,
+        "mdd_pct": -20.79
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3265,
+        "RATES": 0.2482,
+        "BOND_20C": 0.2006,
+        "STEP_BONDS": 0.0782,
+        "FX_CARRY": 0.0727
+      }
+    },
+    {
+      "label": "G20C_KRW_1_45X__FUT_STTEX_GROSS_25_15R",
+      "n_sleeves": 88,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "futures_repo",
+      "eff_borrow_spread_bps": 25.0,
+      "cagr_pct": 13.48,
+      "ann_vol_pct": 13.46,
+      "sharpe": 0.86,
+      "sortino": 1.11,
+      "mdd_pct": -21.54,
+      "turnover_ann": 3.09,
+      "rebalance_events": 682,
+      "friction_bps": 3241.8,
+      "financing_bps": 3480.2,
+      "funding_debt_bps": 2867.7,
+      "short_borrow_bps": 7.6,
+      "futures_roll_bps": 474.8,
+      "fx_carry_haircut_bps": 130.1,
+      "total_drag_bps": 6722.0,
+      "avg_funded_gross": 1.0736,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 11.77,
+        "vol_pct": 12.42,
+        "sharpe": 0.8,
+        "mdd_pct": -20.89
+      },
+      "since_2000": {
+        "cagr_pct": 11.04,
+        "vol_pct": 12.39,
+        "sharpe": 0.75,
+        "mdd_pct": -20.89
+      },
+      "since_2007": {
+        "cagr_pct": 11.72,
+        "vol_pct": 12.52,
+        "sharpe": 0.79,
+        "mdd_pct": -20.89
+      },
+      "since_2008": {
+        "cagr_pct": 10.16,
+        "vol_pct": 12.34,
+        "sharpe": 0.68,
+        "mdd_pct": -20.89
+      },
+      "since_2012": {
+        "cagr_pct": 10.49,
+        "vol_pct": 12.12,
+        "sharpe": 0.72,
+        "mdd_pct": -20.89
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3262,
+        "RATES": 0.2483,
+        "BOND_20C": 0.2011,
+        "STEP_BONDS": 0.0783,
+        "FX_CARRY": 0.073
+      }
+    },
+    {
+      "label": "G20C_KRW_1_45X__CASH_COST_SOLVER_FIXED_H05",
+      "n_sleeves": 88,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 13.5,
+      "ann_vol_pct": 13.45,
+      "sharpe": 0.86,
+      "sortino": 1.11,
+      "mdd_pct": -21.57,
+      "turnover_ann": 3.1,
+      "rebalance_events": 682,
+      "friction_bps": 3992.4,
+      "financing_bps": 2612.0,
+      "funding_debt_bps": 2462.6,
+      "short_borrow_bps": 20.5,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 128.9,
+      "total_drag_bps": 6604.4,
+      "avg_funded_gross": 1.0725,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 11.79,
+        "vol_pct": 12.4,
+        "sharpe": 0.8,
+        "mdd_pct": -20.71
+      },
+      "since_2000": {
+        "cagr_pct": 11.05,
+        "vol_pct": 12.37,
+        "sharpe": 0.75,
+        "mdd_pct": -20.71
+      },
+      "since_2007": {
+        "cagr_pct": 11.76,
+        "vol_pct": 12.5,
+        "sharpe": 0.79,
+        "mdd_pct": -20.71
+      },
+      "since_2008": {
+        "cagr_pct": 10.2,
+        "vol_pct": 12.32,
+        "sharpe": 0.69,
+        "mdd_pct": -20.71
+      },
+      "since_2012": {
+        "cagr_pct": 10.48,
+        "vol_pct": 12.09,
+        "sharpe": 0.72,
+        "mdd_pct": -20.71
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3267,
+        "RATES": 0.2483,
+        "BOND_20C": 0.2004,
+        "STEP_BONDS": 0.0776,
+        "FX_CARRY": 0.0722
+      }
+    },
+    {
+      "label": "G20C_KRW_1_45X__CASH_GP_HURDLE_KRWRF_R10",
+      "n_sleeves": 88,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 13.54,
+      "ann_vol_pct": 13.8,
+      "sharpe": 0.84,
+      "sortino": 1.08,
+      "mdd_pct": -22.21,
+      "turnover_ann": 3.17,
+      "rebalance_events": 682,
+      "friction_bps": 4184.3,
+      "financing_bps": 2876.5,
+      "funding_debt_bps": 2699.6,
+      "short_borrow_bps": 20.9,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 156.0,
+      "total_drag_bps": 7060.8,
+      "avg_funded_gross": 1.0975,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 11.76,
+        "vol_pct": 12.97,
+        "sharpe": 0.77,
+        "mdd_pct": -22.21
+      },
+      "since_2000": {
+        "cagr_pct": 10.97,
+        "vol_pct": 12.92,
+        "sharpe": 0.72,
+        "mdd_pct": -22.21
+      },
+      "since_2007": {
+        "cagr_pct": 11.81,
+        "vol_pct": 13.13,
+        "sharpe": 0.76,
+        "mdd_pct": -22.21
+      },
+      "since_2008": {
+        "cagr_pct": 9.74,
+        "vol_pct": 12.86,
+        "sharpe": 0.63,
+        "mdd_pct": -22.21
+      },
+      "since_2012": {
+        "cagr_pct": 10.35,
+        "vol_pct": 12.57,
+        "sharpe": 0.69,
+        "mdd_pct": -22.21
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3341,
+        "RATES": 0.2486,
+        "BOND_20C": 0.2006,
+        "STEP_BONDS": 0.0842,
+        "FX_CARRY": 0.0841
+      }
+    },
+    {
+      "label": "G20C_KRW_1_45X__CASH_GP_STACK_HYST_R10",
+      "n_sleeves": 88,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 13.45,
+      "ann_vol_pct": 13.62,
+      "sharpe": 0.85,
+      "sortino": 1.09,
+      "mdd_pct": -21.17,
+      "turnover_ann": 3.01,
+      "rebalance_events": 682,
+      "friction_bps": 3890.8,
+      "financing_bps": 2489.4,
+      "funding_debt_bps": 2337.0,
+      "short_borrow_bps": 20.6,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 131.8,
+      "total_drag_bps": 6380.2,
+      "avg_funded_gross": 1.0697,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 11.63,
+        "vol_pct": 12.62,
+        "sharpe": 0.78,
+        "mdd_pct": -21.08
+      },
+      "since_2000": {
+        "cagr_pct": 10.96,
+        "vol_pct": 12.63,
+        "sharpe": 0.73,
+        "mdd_pct": -21.08
+      },
+      "since_2007": {
+        "cagr_pct": 11.91,
+        "vol_pct": 12.83,
+        "sharpe": 0.79,
+        "mdd_pct": -21.08
+      },
+      "since_2008": {
+        "cagr_pct": 9.89,
+        "vol_pct": 12.59,
+        "sharpe": 0.65,
+        "mdd_pct": -21.08
+      },
+      "since_2012": {
+        "cagr_pct": 10.82,
+        "vol_pct": 12.41,
+        "sharpe": 0.73,
+        "mdd_pct": -21.08
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.323,
+        "RATES": 0.2466,
+        "BOND_20C": 0.1962,
+        "STEP_BONDS": 0.0776,
+        "FX_CARRY": 0.0733
+      }
+    },
+    {
+      "label": "G20C_KRW_1_45X__CASH_GP_STACK_HYST_R20",
+      "n_sleeves": 88,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 13.42,
+      "ann_vol_pct": 13.58,
+      "sharpe": 0.85,
+      "sortino": 1.09,
+      "mdd_pct": -21.17,
+      "turnover_ann": 2.97,
+      "rebalance_events": 682,
+      "friction_bps": 3847.1,
+      "financing_bps": 2470.7,
+      "funding_debt_bps": 2318.5,
+      "short_borrow_bps": 20.5,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 131.6,
+      "total_drag_bps": 6317.8,
+      "avg_funded_gross": 1.0666,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 11.61,
+        "vol_pct": 12.56,
+        "sharpe": 0.78,
+        "mdd_pct": -21.08
+      },
+      "since_2000": {
+        "cagr_pct": 10.94,
+        "vol_pct": 12.57,
+        "sharpe": 0.73,
+        "mdd_pct": -21.08
+      },
+      "since_2007": {
+        "cagr_pct": 11.88,
+        "vol_pct": 12.78,
+        "sharpe": 0.79,
+        "mdd_pct": -21.08
+      },
+      "since_2008": {
+        "cagr_pct": 9.86,
+        "vol_pct": 12.53,
+        "sharpe": 0.65,
+        "mdd_pct": -21.08
+      },
+      "since_2012": {
+        "cagr_pct": 10.76,
+        "vol_pct": 12.34,
+        "sharpe": 0.73,
+        "mdd_pct": -21.08
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3203,
+        "RATES": 0.2454,
+        "BOND_20C": 0.1963,
+        "STEP_BONDS": 0.0779,
+        "FX_CARRY": 0.0734
+      }
+    },
+    {
+      "label": "G20C_KRW_1_45X__CASH_GP_STACK_HYST_R50",
+      "n_sleeves": 88,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 13.27,
+      "ann_vol_pct": 13.32,
+      "sharpe": 0.85,
+      "sortino": 1.09,
+      "mdd_pct": -20.48,
+      "turnover_ann": 2.81,
+      "rebalance_events": 682,
+      "friction_bps": 3660.9,
+      "financing_bps": 2308.1,
+      "funding_debt_bps": 2157.7,
+      "short_borrow_bps": 20.7,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 129.7,
+      "total_drag_bps": 5969.0,
+      "avg_funded_gross": 1.0453,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 11.47,
+        "vol_pct": 12.36,
+        "sharpe": 0.78,
+        "mdd_pct": -18.71
+      },
+      "since_2000": {
+        "cagr_pct": 10.8,
+        "vol_pct": 12.37,
+        "sharpe": 0.73,
+        "mdd_pct": -18.71
+      },
+      "since_2007": {
+        "cagr_pct": 11.7,
+        "vol_pct": 12.48,
+        "sharpe": 0.79,
+        "mdd_pct": -18.19
+      },
+      "since_2008": {
+        "cagr_pct": 9.67,
+        "vol_pct": 12.19,
+        "sharpe": 0.65,
+        "mdd_pct": -18.19
+      },
+      "since_2012": {
+        "cagr_pct": 10.6,
+        "vol_pct": 11.91,
+        "sharpe": 0.74,
+        "mdd_pct": -18.19
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3058,
+        "RATES": 0.2443,
+        "BOND_20C": 0.1944,
+        "STEP_BONDS": 0.0762,
+        "FX_CARRY": 0.072
+      }
+    },
+    {
+      "label": "G20C_KRW_1_45X__FUT_STTEX_SOLV_STACK_R10",
+      "n_sleeves": 88,
+      "n_bars": 8000,
+      "start_date": "1996-01-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "futures_repo",
+      "eff_borrow_spread_bps": 15.0,
+      "cagr_pct": 13.59,
+      "ann_vol_pct": 13.58,
+      "sharpe": 0.86,
+      "sortino": 1.1,
+      "mdd_pct": -21.17,
+      "turnover_ann": 3.01,
+      "rebalance_events": 682,
+      "friction_bps": 3196.9,
+      "financing_bps": 2436.8,
+      "funding_debt_bps": 1984.0,
+      "short_borrow_bps": 5.4,
+      "futures_roll_bps": 314.3,
+      "fx_carry_haircut_bps": 133.1,
+      "total_drag_bps": 5633.7,
+      "avg_funded_gross": 1.0673,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 11.77,
+        "vol_pct": 12.57,
+        "sharpe": 0.79,
+        "mdd_pct": -21.17
+      },
+      "since_2000": {
+        "cagr_pct": 11.11,
+        "vol_pct": 12.58,
+        "sharpe": 0.74,
+        "mdd_pct": -21.17
+      },
+      "since_2007": {
+        "cagr_pct": 12.03,
+        "vol_pct": 12.76,
+        "sharpe": 0.8,
+        "mdd_pct": -21.17
+      },
+      "since_2008": {
+        "cagr_pct": 10.0,
+        "vol_pct": 12.51,
+        "sharpe": 0.66,
+        "mdd_pct": -21.17
+      },
+      "since_2012": {
+        "cagr_pct": 10.9,
+        "vol_pct": 12.32,
+        "sharpe": 0.74,
+        "mdd_pct": -21.17
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3222,
+        "RATES": 0.2468,
+        "BOND_20C": 0.1964,
+        "STEP_BONDS": 0.0775,
+        "FX_CARRY": 0.0738
+      }
+    }
+  ],
+  "g2_1_5x_stress": {
+    "LEGACY46_USD_1X__CASH_ETF_BASE": {
+      "aa_static_1_5x_friction_bps": 181.23,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8598,
+        "sharpe_aa_static": 0.5521,
+        "sharpe_diff_point": 0.3077,
+        "ci_95_low": -0.055,
+        "ci_95_high": 0.6845,
+        "prob_diff_gt_0": 0.948,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2007": {
+        "n_obs": 5131,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7563,
+        "sharpe_aa_static": 0.5727,
+        "sharpe_diff_point": 0.1836,
+        "ci_95_low": -0.3145,
+        "ci_95_high": 0.691,
+        "prob_diff_gt_0": 0.7715,
+        "significant_gt_0": false
+      }
+    },
+    "LEGACY46_USD_1X__FUT_REAL_15_10R_25S": {
+      "aa_static_1_5x_friction_bps": 181.23,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.866,
+        "sharpe_aa_static": 0.5521,
+        "sharpe_diff_point": 0.3139,
+        "ci_95_low": -0.0472,
+        "ci_95_high": 0.6901,
+        "prob_diff_gt_0": 0.95,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2007": {
+        "n_obs": 5131,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7629,
+        "sharpe_aa_static": 0.5727,
+        "sharpe_diff_point": 0.1902,
+        "ci_95_low": -0.3063,
+        "ci_95_high": 0.6971,
+        "prob_diff_gt_0": 0.78,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.866,
+        "sharpe_diff_point": 0.0062,
+        "ci_95_low": 0.0048,
+        "ci_95_high": 0.0077,
+        "prob_diff_gt_0": 1.0,
+        "significant_gt_0": true,
+        "sharpe_ref": 0.8598
+      }
+    },
+    "LEGACY46_USD_1X__FUT_STTEX_15_10R_25S": {
+      "aa_static_1_5x_friction_bps": 181.23,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8697,
+        "sharpe_aa_static": 0.5521,
+        "sharpe_diff_point": 0.3176,
+        "ci_95_low": -0.0434,
+        "ci_95_high": 0.6936,
+        "prob_diff_gt_0": 0.9525,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2007": {
+        "n_obs": 5131,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7664,
+        "sharpe_aa_static": 0.5727,
+        "sharpe_diff_point": 0.1936,
+        "ci_95_low": -0.3017,
+        "ci_95_high": 0.6992,
+        "prob_diff_gt_0": 0.7825,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8697,
+        "sharpe_diff_point": 0.01,
+        "ci_95_low": 0.0081,
+        "ci_95_high": 0.012,
+        "prob_diff_gt_0": 1.0,
+        "significant_gt_0": true,
+        "sharpe_ref": 0.8598
+      }
+    },
+    "LEGACY46_USD_1X__FUT_STTEX_GROSS_15_10R": {
+      "aa_static_1_5x_friction_bps": 181.23,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8569,
+        "sharpe_aa_static": 0.5521,
+        "sharpe_diff_point": 0.3049,
+        "ci_95_low": -0.057,
+        "ci_95_high": 0.6804,
+        "prob_diff_gt_0": 0.9475,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2007": {
+        "n_obs": 5131,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7534,
+        "sharpe_aa_static": 0.5727,
+        "sharpe_diff_point": 0.1807,
+        "ci_95_low": -0.3151,
+        "ci_95_high": 0.6864,
+        "prob_diff_gt_0": 0.7675,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8569,
+        "sharpe_diff_point": -0.0028,
+        "ci_95_low": -0.0052,
+        "ci_95_high": -0.0005,
+        "prob_diff_gt_0": 0.0085,
+        "significant_gt_0": false,
+        "sharpe_ref": 0.8598
+      }
+    },
+    "LEGACY46_USD_1X__CASH_COST_SOLVER_FIXED_H05": {
+      "aa_static_1_5x_friction_bps": 181.23,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8658,
+        "sharpe_aa_static": 0.5521,
+        "sharpe_diff_point": 0.3137,
+        "ci_95_low": -0.0467,
+        "ci_95_high": 0.6912,
+        "prob_diff_gt_0": 0.9505,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2007": {
+        "n_obs": 5131,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7698,
+        "sharpe_aa_static": 0.5727,
+        "sharpe_diff_point": 0.1971,
+        "ci_95_low": -0.2864,
+        "ci_95_high": 0.7009,
+        "prob_diff_gt_0": 0.79,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8658,
+        "sharpe_diff_point": 0.006,
+        "ci_95_low": -0.0064,
+        "ci_95_high": 0.0184,
+        "prob_diff_gt_0": 0.8285,
+        "significant_gt_0": false,
+        "sharpe_ref": 0.8598
+      }
+    },
+    "LEGACY46_USD_1X__CASH_GP_STACK_HYST_R10": {
+      "aa_static_1_5x_friction_bps": 181.23,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8589,
+        "sharpe_aa_static": 0.5521,
+        "sharpe_diff_point": 0.3068,
+        "ci_95_low": -0.0576,
+        "ci_95_high": 0.6814,
+        "prob_diff_gt_0": 0.944,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2007": {
+        "n_obs": 5131,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7643,
+        "sharpe_aa_static": 0.5727,
+        "sharpe_diff_point": 0.1916,
+        "ci_95_low": -0.3018,
+        "ci_95_high": 0.6939,
+        "prob_diff_gt_0": 0.78,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8589,
+        "sharpe_diff_point": -0.0009,
+        "ci_95_low": -0.0394,
+        "ci_95_high": 0.0369,
+        "prob_diff_gt_0": 0.505,
+        "significant_gt_0": false,
+        "sharpe_ref": 0.8598
+      }
+    },
+    "LEGACY46_USD_1X__CASH_GP_STACK_HYST_R50": {
+      "aa_static_1_5x_friction_bps": 181.23,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.849,
+        "sharpe_aa_static": 0.5521,
+        "sharpe_diff_point": 0.2969,
+        "ci_95_low": -0.0799,
+        "ci_95_high": 0.6772,
+        "prob_diff_gt_0": 0.939,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2007": {
+        "n_obs": 5131,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7433,
+        "sharpe_aa_static": 0.5727,
+        "sharpe_diff_point": 0.1706,
+        "ci_95_low": -0.3156,
+        "ci_95_high": 0.6789,
+        "prob_diff_gt_0": 0.753,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.849,
+        "sharpe_diff_point": -0.0108,
+        "ci_95_low": -0.065,
+        "ci_95_high": 0.0441,
+        "prob_diff_gt_0": 0.3565,
+        "significant_gt_0": false,
+        "sharpe_ref": 0.8598
+      }
+    },
+    "LEGACY46_USD_1X__FUT_STTEX_SOLV_STACK_R10": {
+      "aa_static_1_5x_friction_bps": 181.23,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8672,
+        "sharpe_aa_static": 0.5521,
+        "sharpe_diff_point": 0.3151,
+        "ci_95_low": -0.0498,
+        "ci_95_high": 0.6943,
+        "prob_diff_gt_0": 0.949,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2007": {
+        "n_obs": 5131,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7715,
+        "sharpe_aa_static": 0.5727,
+        "sharpe_diff_point": 0.1988,
+        "ci_95_low": -0.2884,
+        "ci_95_high": 0.7043,
+        "prob_diff_gt_0": 0.7865,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8672,
+        "sharpe_diff_point": 0.0074,
+        "ci_95_low": -0.0305,
+        "ci_95_high": 0.0457,
+        "prob_diff_gt_0": 0.682,
+        "significant_gt_0": false,
+        "sharpe_ref": 0.8598
+      }
+    },
+    "LEGACY46_KRW_1_45X__CASH_ETF_BASE": {
+      "aa_static_1_5x_friction_bps": 181.57,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7613,
+        "sharpe_aa_static": 0.5783,
+        "sharpe_diff_point": 0.183,
+        "ci_95_low": -0.0575,
+        "ci_95_high": 0.4345,
+        "prob_diff_gt_0": 0.928,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2007": {
+        "n_obs": 5131,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.6951,
+        "sharpe_aa_static": 0.6296,
+        "sharpe_diff_point": 0.0654,
+        "ci_95_low": -0.2444,
+        "ci_95_high": 0.3771,
+        "prob_diff_gt_0": 0.6585,
+        "significant_gt_0": false
+      }
+    },
+    "LEGACY46_KRW_1_45X__FUT_REAL_15_10R_25S": {
+      "aa_static_1_5x_friction_bps": 181.57,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7707,
+        "sharpe_aa_static": 0.5783,
+        "sharpe_diff_point": 0.1924,
+        "ci_95_low": -0.0474,
+        "ci_95_high": 0.4441,
+        "prob_diff_gt_0": 0.938,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2007": {
+        "n_obs": 5131,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7058,
+        "sharpe_aa_static": 0.6296,
+        "sharpe_diff_point": 0.0762,
+        "ci_95_low": -0.2333,
+        "ci_95_high": 0.3876,
+        "prob_diff_gt_0": 0.6845,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7707,
+        "sharpe_diff_point": 0.0094,
+        "ci_95_low": 0.0078,
+        "ci_95_high": 0.0111,
+        "prob_diff_gt_0": 1.0,
+        "significant_gt_0": true,
+        "sharpe_ref": 0.7613
+      }
+    },
+    "LEGACY46_KRW_1_45X__FUT_STTEX_15_10R_25S": {
+      "aa_static_1_5x_friction_bps": 181.57,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7733,
+        "sharpe_aa_static": 0.5783,
+        "sharpe_diff_point": 0.195,
+        "ci_95_low": -0.0455,
+        "ci_95_high": 0.4463,
+        "prob_diff_gt_0": 0.941,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2007": {
+        "n_obs": 5131,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7077,
+        "sharpe_aa_static": 0.6296,
+        "sharpe_diff_point": 0.0781,
+        "ci_95_low": -0.2335,
+        "ci_95_high": 0.3884,
+        "prob_diff_gt_0": 0.69,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7733,
+        "sharpe_diff_point": 0.012,
+        "ci_95_low": 0.0093,
+        "ci_95_high": 0.0149,
+        "prob_diff_gt_0": 1.0,
+        "significant_gt_0": true,
+        "sharpe_ref": 0.7613
+      }
+    },
+    "LEGACY46_KRW_1_45X__FUT_STTEX_GROSS_15_10R": {
+      "aa_static_1_5x_friction_bps": 181.57,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7674,
+        "sharpe_aa_static": 0.5783,
+        "sharpe_diff_point": 0.1891,
+        "ci_95_low": -0.0513,
+        "ci_95_high": 0.4407,
+        "prob_diff_gt_0": 0.9355,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2007": {
+        "n_obs": 5131,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7023,
+        "sharpe_aa_static": 0.6296,
+        "sharpe_diff_point": 0.0727,
+        "ci_95_low": -0.2368,
+        "ci_95_high": 0.3845,
+        "prob_diff_gt_0": 0.6775,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7674,
+        "sharpe_diff_point": 0.0061,
+        "ci_95_low": 0.0043,
+        "ci_95_high": 0.0082,
+        "prob_diff_gt_0": 1.0,
+        "significant_gt_0": true,
+        "sharpe_ref": 0.7613
+      }
+    },
+    "LEGACY46_KRW_1_45X__CASH_COST_SOLVER_FIXED_H05": {
+      "aa_static_1_5x_friction_bps": 181.57,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7563,
+        "sharpe_aa_static": 0.5783,
+        "sharpe_diff_point": 0.178,
+        "ci_95_low": -0.064,
+        "ci_95_high": 0.4331,
+        "prob_diff_gt_0": 0.92,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2007": {
+        "n_obs": 5131,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.6906,
+        "sharpe_aa_static": 0.6296,
+        "sharpe_diff_point": 0.061,
+        "ci_95_low": -0.2488,
+        "ci_95_high": 0.3733,
+        "prob_diff_gt_0": 0.655,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7563,
+        "sharpe_diff_point": -0.005,
+        "ci_95_low": -0.0134,
+        "ci_95_high": 0.0027,
+        "prob_diff_gt_0": 0.111,
+        "significant_gt_0": false,
+        "sharpe_ref": 0.7613
+      }
+    },
+    "LEGACY46_KRW_1_45X__CASH_GP_STACK_HYST_R10": {
+      "aa_static_1_5x_friction_bps": 181.57,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7539,
+        "sharpe_aa_static": 0.5783,
+        "sharpe_diff_point": 0.1755,
+        "ci_95_low": -0.0716,
+        "ci_95_high": 0.4291,
+        "prob_diff_gt_0": 0.9155,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2007": {
+        "n_obs": 5131,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.6825,
+        "sharpe_aa_static": 0.6296,
+        "sharpe_diff_point": 0.0529,
+        "ci_95_low": -0.2618,
+        "ci_95_high": 0.3736,
+        "prob_diff_gt_0": 0.63,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7539,
+        "sharpe_diff_point": -0.0074,
+        "ci_95_low": -0.0476,
+        "ci_95_high": 0.0306,
+        "prob_diff_gt_0": 0.33,
+        "significant_gt_0": false,
+        "sharpe_ref": 0.7613
+      }
+    },
+    "LEGACY46_KRW_1_45X__CASH_GP_STACK_HYST_R50": {
+      "aa_static_1_5x_friction_bps": 181.57,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.724,
+        "sharpe_aa_static": 0.5783,
+        "sharpe_diff_point": 0.1456,
+        "ci_95_low": -0.1084,
+        "ci_95_high": 0.3984,
+        "prob_diff_gt_0": 0.8755,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2007": {
+        "n_obs": 5131,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.6575,
+        "sharpe_aa_static": 0.6296,
+        "sharpe_diff_point": 0.0279,
+        "ci_95_low": -0.2881,
+        "ci_95_high": 0.3642,
+        "prob_diff_gt_0": 0.568,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.724,
+        "sharpe_diff_point": -0.0373,
+        "ci_95_low": -0.0975,
+        "ci_95_high": 0.0178,
+        "prob_diff_gt_0": 0.093,
+        "significant_gt_0": false,
+        "sharpe_ref": 0.7613
+      }
+    },
+    "LEGACY46_KRW_1_45X__FUT_STTEX_SOLV_STACK_R10": {
+      "aa_static_1_5x_friction_bps": 181.57,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7632,
+        "sharpe_aa_static": 0.5783,
+        "sharpe_diff_point": 0.1849,
+        "ci_95_low": -0.0553,
+        "ci_95_high": 0.4362,
+        "prob_diff_gt_0": 0.926,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2007": {
+        "n_obs": 5131,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.6992,
+        "sharpe_aa_static": 0.6296,
+        "sharpe_diff_point": 0.0695,
+        "ci_95_low": -0.2418,
+        "ci_95_high": 0.3871,
+        "prob_diff_gt_0": 0.6695,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.7632,
+        "sharpe_diff_point": 0.0019,
+        "ci_95_low": -0.0359,
+        "ci_95_high": 0.0391,
+        "prob_diff_gt_0": 0.5275,
+        "significant_gt_0": false,
+        "sharpe_ref": 0.7613
+      }
+    },
+    "G20C_KRW_1_45X__CASH_ETF_BASE": {
+      "aa_static_1_5x_friction_bps": 181.32,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8125,
+        "sharpe_aa_static": 0.6322,
+        "sharpe_diff_point": 0.1804,
+        "ci_95_low": -0.0839,
+        "ci_95_high": 0.461,
+        "prob_diff_gt_0": 0.9035,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2008": {
+        "n_obs": 4870,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.6248,
+        "sharpe_aa_static": 0.6871,
+        "sharpe_diff_point": -0.0623,
+        "ci_95_low": -0.4079,
+        "ci_95_high": 0.2913,
+        "prob_diff_gt_0": 0.374,
+        "significant_gt_0": false
+      }
+    },
+    "G20C_KRW_1_45X__FUT_REAL_15_10R_25S": {
+      "aa_static_1_5x_friction_bps": 181.32,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8334,
+        "sharpe_aa_static": 0.6322,
+        "sharpe_diff_point": 0.2013,
+        "ci_95_low": -0.06,
+        "ci_95_high": 0.4802,
+        "prob_diff_gt_0": 0.925,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2008": {
+        "n_obs": 4870,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.6507,
+        "sharpe_aa_static": 0.6871,
+        "sharpe_diff_point": -0.0364,
+        "ci_95_low": -0.3819,
+        "ci_95_high": 0.3163,
+        "prob_diff_gt_0": 0.434,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8334,
+        "sharpe_diff_point": 0.0209,
+        "ci_95_low": 0.0149,
+        "ci_95_high": 0.0267,
+        "prob_diff_gt_0": 1.0,
+        "significant_gt_0": true,
+        "sharpe_ref": 0.8125
+      }
+    },
+    "G20C_KRW_1_45X__FUT_STTEX_15_10R_25S": {
+      "aa_static_1_5x_friction_bps": 181.32,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8455,
+        "sharpe_aa_static": 0.6322,
+        "sharpe_diff_point": 0.2133,
+        "ci_95_low": -0.0508,
+        "ci_95_high": 0.4928,
+        "prob_diff_gt_0": 0.9355,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2008": {
+        "n_obs": 4870,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.6601,
+        "sharpe_aa_static": 0.6871,
+        "sharpe_diff_point": -0.027,
+        "ci_95_low": -0.3724,
+        "ci_95_high": 0.3249,
+        "prob_diff_gt_0": 0.4525,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8455,
+        "sharpe_diff_point": 0.033,
+        "ci_95_low": 0.0241,
+        "ci_95_high": 0.0425,
+        "prob_diff_gt_0": 1.0,
+        "significant_gt_0": true,
+        "sharpe_ref": 0.8125
+      }
+    },
+    "G20C_KRW_1_45X__FUT_STTEX_GROSS_15_10R": {
+      "aa_static_1_5x_friction_bps": 181.32,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8297,
+        "sharpe_aa_static": 0.6322,
+        "sharpe_diff_point": 0.1975,
+        "ci_95_low": -0.0643,
+        "ci_95_high": 0.4772,
+        "prob_diff_gt_0": 0.9195,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2008": {
+        "n_obs": 4870,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.6457,
+        "sharpe_aa_static": 0.6871,
+        "sharpe_diff_point": -0.0414,
+        "ci_95_low": -0.3855,
+        "ci_95_high": 0.3147,
+        "prob_diff_gt_0": 0.42,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8297,
+        "sharpe_diff_point": 0.0172,
+        "ci_95_low": 0.0137,
+        "ci_95_high": 0.0212,
+        "prob_diff_gt_0": 1.0,
+        "significant_gt_0": true,
+        "sharpe_ref": 0.8125
+      }
+    },
+    "G20C_KRW_1_45X__CASH_COST_SOLVER_FIXED_H05": {
+      "aa_static_1_5x_friction_bps": 181.32,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8131,
+        "sharpe_aa_static": 0.6322,
+        "sharpe_diff_point": 0.1809,
+        "ci_95_low": -0.0788,
+        "ci_95_high": 0.4613,
+        "prob_diff_gt_0": 0.9025,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2008": {
+        "n_obs": 4870,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.6284,
+        "sharpe_aa_static": 0.6871,
+        "sharpe_diff_point": -0.0587,
+        "ci_95_low": -0.4024,
+        "ci_95_high": 0.2953,
+        "prob_diff_gt_0": 0.3815,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8131,
+        "sharpe_diff_point": 0.0005,
+        "ci_95_low": -0.0046,
+        "ci_95_high": 0.0064,
+        "prob_diff_gt_0": 0.5705,
+        "significant_gt_0": false,
+        "sharpe_ref": 0.8125
+      }
+    },
+    "G20C_KRW_1_45X__CASH_GP_STACK_HYST_R10": {
+      "aa_static_1_5x_friction_bps": 181.32,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8023,
+        "sharpe_aa_static": 0.6322,
+        "sharpe_diff_point": 0.1702,
+        "ci_95_low": -0.0936,
+        "ci_95_high": 0.4401,
+        "prob_diff_gt_0": 0.887,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2008": {
+        "n_obs": 4870,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.5962,
+        "sharpe_aa_static": 0.6871,
+        "sharpe_diff_point": -0.0909,
+        "ci_95_low": -0.4334,
+        "ci_95_high": 0.2537,
+        "prob_diff_gt_0": 0.313,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8023,
+        "sharpe_diff_point": -0.0102,
+        "ci_95_low": -0.0705,
+        "ci_95_high": 0.0463,
+        "prob_diff_gt_0": 0.3615,
+        "significant_gt_0": false,
+        "sharpe_ref": 0.8125
+      }
+    },
+    "G20C_KRW_1_45X__CASH_GP_STACK_HYST_R50": {
+      "aa_static_1_5x_friction_bps": 181.32,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.809,
+        "sharpe_aa_static": 0.6322,
+        "sharpe_diff_point": 0.1768,
+        "ci_95_low": -0.102,
+        "ci_95_high": 0.4534,
+        "prob_diff_gt_0": 0.896,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2008": {
+        "n_obs": 4870,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.5988,
+        "sharpe_aa_static": 0.6871,
+        "sharpe_diff_point": -0.0883,
+        "ci_95_low": -0.4485,
+        "ci_95_high": 0.2782,
+        "prob_diff_gt_0": 0.3285,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.809,
+        "sharpe_diff_point": -0.0036,
+        "ci_95_low": -0.0743,
+        "ci_95_high": 0.0629,
+        "prob_diff_gt_0": 0.4675,
+        "significant_gt_0": false,
+        "sharpe_ref": 0.8125
+      }
+    },
+    "G20C_KRW_1_45X__FUT_STTEX_SOLV_STACK_R10": {
+      "aa_static_1_5x_friction_bps": 181.32,
+      "vs_aa_static_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8218,
+        "sharpe_aa_static": 0.6322,
+        "sharpe_diff_point": 0.1897,
+        "ci_95_low": -0.0752,
+        "ci_95_high": 0.4624,
+        "prob_diff_gt_0": 0.9145,
+        "significant_gt_0": false
+      },
+      "vs_aa_static_since_2008": {
+        "n_obs": 4870,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.6163,
+        "sharpe_aa_static": 0.6871,
+        "sharpe_diff_point": -0.0708,
+        "ci_95_low": -0.4118,
+        "ci_95_high": 0.2761,
+        "prob_diff_gt_0": 0.36,
+        "significant_gt_0": false
+      },
+      "vs_ref_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8218,
+        "sharpe_diff_point": 0.0093,
+        "ci_95_low": -0.0509,
+        "ci_95_high": 0.0652,
+        "prob_diff_gt_0": 0.6225,
+        "significant_gt_0": false,
+        "sharpe_ref": 0.8125
+      }
+    }
+  },
+  "lookahead": {
+    "mode": "EXP1B_LEGACY46_KRW_FUT_STTEX_SOLV_STACK_R10",
+    "all_cuts_passed": true,
+    "cuts": [
+      {
+        "cutoff_date": "2007-10-01",
+        "bars_checked": 3066,
+        "max_rel_equity_diff": 0.0,
+        "max_abs_daily_ret_diff": 0.0,
+        "passed": true
+      },
+      {
+        "cutoff_date": "2020-02-03",
+        "bars_checked": 6286,
+        "max_rel_equity_diff": 0.0,
+        "max_abs_daily_ret_diff": 0.0,
+        "passed": true
+      },
+      {
+        "cutoff_date": "2024-06-03",
+        "bars_checked": 7416,
+        "max_rel_equity_diff": 0.0,
+        "max_abs_daily_ret_diff": 0.0,
+        "passed": true
+      }
+    ]
+  }
+}

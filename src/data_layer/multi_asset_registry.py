@@ -586,9 +586,295 @@ MULTI_ASSET_INSTRUMENT_SPECS: Tuple[MultiAssetInstrumentSpec, ...] = (
         friction=_us_etf_friction(0.0003, 0.013, 0.38), liquidity_cap=0.20, novel_sector_code="REAL",
         quadrant_affinities={"Q1_GOLDILOCKS": 1.05, "Q2_REFLATION": 1.05, "Q3_STAGFLATION": 0.85, "Q4_DEFLATION_BUST": 0.85},
     ),
+
+    # ── NEW: Global 20-Country Sovereign Bonds (21 non-US + EM Local Basket; NOT in legacy 46) ──
+    MultiAssetInstrumentSpec(
+        key="BOND_DE_10Y", display_name="Germany 10Y Bund", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("IS0L.DE",), execution_ticker=None, currency="EUR", region_cluster="DM_EX_US",
+        is_safe_haven=True, is_live_defensive=False, inception_date="1999-01-15",
+        friction=_us_etf_friction(0.0003, 0.005, 0.35), liquidity_cap=0.08,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_GB_10Y", display_name="UK 10Y Gilt", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("IGLT.L",), execution_ticker=None, currency="GBP", region_cluster="DM_EX_US",
+        is_safe_haven=True, is_live_defensive=False, inception_date="1996-01-15",
+        friction=_us_etf_friction(0.0003, 0.006, 0.35), liquidity_cap=0.08,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_JP_10Y", display_name="Japan 10Y JGB", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("2561.T",), execution_ticker=None, currency="JPY", region_cluster="DM_EX_US",
+        is_safe_haven=True, is_live_defensive=False, inception_date="1996-01-15",
+        friction=_us_etf_friction(0.0003, 0.004, 0.35), liquidity_cap=0.08,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_FR_10Y", display_name="France 10Y OAT", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("IRLTLT01FRM156N",), execution_ticker=None, currency="EUR", region_cluster="DM_EX_US",
+        is_safe_haven=True, is_live_defensive=False, inception_date="1999-01-15",
+        friction=_us_etf_friction(0.0004, 0.005, 0.35), liquidity_cap=0.08,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_IT_10Y", display_name="Italy 10Y BTP", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("IRLTLT01ITM156N",), execution_ticker=None, currency="EUR", region_cluster="DM_EX_US",
+        is_safe_haven=False, is_live_defensive=False, inception_date="1999-01-15",
+        friction=_us_etf_friction(0.0005, 0.006, 0.40), liquidity_cap=0.06,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_ES_10Y", display_name="Spain 10Y Bono", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("IRLTLT01ESM156N",), execution_ticker=None, currency="EUR", region_cluster="DM_EX_US",
+        is_safe_haven=False, is_live_defensive=False, inception_date="1999-01-15",
+        friction=_us_etf_friction(0.0005, 0.006, 0.40), liquidity_cap=0.06,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_NL_10Y", display_name="Netherlands 10Y DSL", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("IRLTLT01NLM156N",), execution_ticker=None, currency="EUR", region_cluster="DM_EX_US",
+        is_safe_haven=True, is_live_defensive=False, inception_date="1999-01-15",
+        friction=_us_etf_friction(0.0004, 0.005, 0.35), liquidity_cap=0.08,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_CH_10Y", display_name="Switzerland 7-10Y Confederation", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("CSBGC7.SW",), execution_ticker=None, currency="CHF", region_cluster="DM_EX_US",
+        is_safe_haven=True, is_live_defensive=False, inception_date="1996-01-15",
+        friction=_us_etf_friction(0.0003, 0.004, 0.35), liquidity_cap=0.08,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_SE_10Y", display_name="Sweden 10Y Govt", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("IRLTLT01SEM156N",), execution_ticker=None, currency="SEK", region_cluster="DM_EX_US",
+        is_safe_haven=True, is_live_defensive=False, inception_date="1996-01-15",
+        friction=_us_etf_friction(0.0004, 0.005, 0.35), liquidity_cap=0.08,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_NO_10Y", display_name="Norway 10Y Govt", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("IRLTLT01NOM156N",), execution_ticker=None, currency="NOK", region_cluster="DM_EX_US",
+        is_safe_haven=True, is_live_defensive=False, inception_date="1996-01-15",
+        friction=_us_etf_friction(0.0004, 0.005, 0.35), liquidity_cap=0.08,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_CA_10Y", display_name="Canada 7-10Y Federal", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("ZFM.TO",), execution_ticker=None, currency="CAD", region_cluster="DM_EX_US",
+        is_safe_haven=True, is_live_defensive=False, inception_date="1996-01-15",
+        friction=_us_etf_friction(0.0003, 0.005, 0.35), liquidity_cap=0.08,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_AU_10Y", display_name="Australia 10Y Govt", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("VGB.AX",), execution_ticker=None, currency="AUD", region_cluster="DM_EX_US",
+        is_safe_haven=True, is_live_defensive=False, inception_date="1996-01-15",
+        friction=_us_etf_friction(0.0004, 0.006, 0.35), liquidity_cap=0.08,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_NZ_10Y", display_name="New Zealand 10Y Govt", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("NZB.NZ",), execution_ticker=None, currency="NZD", region_cluster="DM_EX_US",
+        is_safe_haven=True, is_live_defensive=False, inception_date="1996-01-15",
+        friction=_us_etf_friction(0.0005, 0.006, 0.40), liquidity_cap=0.06,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_KR_10Y", display_name="Korea 10Y KTB", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("148070.KS",), execution_ticker=None, currency="KRW", region_cluster="KR",
+        is_safe_haven=True, is_live_defensive=False, inception_date="2000-12-15",
+        friction={"sell_stt_rate": 0.0, "brokerage_fee_rate": 0.00015, "base_spread_rate": 0.0003, "base_volatility": 0.005, "impact_coeff": 0.45, "is_krx": 1.0},
+        liquidity_cap=0.08,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_SG_10Y", display_name="Singapore Govt Bond", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("A35.SI",), execution_ticker=None, currency="SGD", region_cluster="DM_EX_US",
+        is_safe_haven=True, is_live_defensive=False, inception_date="2015-05-01",
+        friction=_us_etf_friction(0.0005, 0.005, 0.40), liquidity_cap=0.08,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_PL_10Y", display_name="Poland 10Y Local Govt", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("IRLTLT01PLM156N",), execution_ticker=None, currency="PLN", region_cluster="EM",
+        is_safe_haven=False, is_live_defensive=False, inception_date="2003-12-15",
+        friction=_us_etf_friction(0.0008, 0.007, 0.50), liquidity_cap=0.06,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_MX_10Y", display_name="Mexico 10Y Local MBono", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("IRLTLT01MXM156N",), execution_ticker=None, currency="MXN", region_cluster="EM",
+        is_safe_haven=False, is_live_defensive=False, inception_date="2001-11-15",
+        friction=_us_etf_friction(0.0008, 0.009, 0.50), liquidity_cap=0.06,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_ZA_10Y", display_name="South Africa 10Y Local Govt", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("IRLTLT01ZAM156N",), execution_ticker=None, currency="ZAR", region_cluster="EM",
+        is_safe_haven=False, is_live_defensive=False, inception_date="1996-01-15",
+        friction=_us_etf_friction(0.0010, 0.009, 0.55), liquidity_cap=0.06,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_IN_10Y", display_name="India 8-13Y Local Gilt", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("LTGILTBEES.NS",), execution_ticker=None, currency="INR", region_cluster="IN",
+        is_safe_haven=False, is_live_defensive=False, inception_date="2012-02-15",
+        friction=_us_etf_friction(0.0008, 0.005, 0.50), liquidity_cap=0.06,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_CN_BOND", display_name="China Onshore Bond (CBON)", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("CBON",), execution_ticker=None, currency="USD", region_cluster="CN",
+        is_safe_haven=False, is_live_defensive=False, inception_date="2014-11-12",
+        friction=_us_etf_friction(0.0006, 0.005, 0.45), liquidity_cap=0.06,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_BR_INFL", display_name="Brazil IMA-B5+ Local Govt", asset_class="RATES_TIPS", sleeve="RATES",
+        tickers=("IB5M11.SA",), execution_ticker=None, currency="BRL", region_cluster="EM",
+        is_safe_haven=False, is_live_defensive=False, inception_date="2019-09-23",
+        friction=_us_etf_friction(0.0010, 0.007, 0.55), liquidity_cap=0.06,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BOND_EM_LOCAL", display_name="EM Local Currency Bond (EMLC)", asset_class="RATES_LONG", sleeve="RATES",
+        tickers=("EMLC",), execution_ticker=None, currency="USD", region_cluster="EM",
+        is_safe_haven=False, is_live_defensive=False, inception_date="2010-07-26",
+        friction=_us_etf_friction(0.0006, 0.007, 0.45), liquidity_cap=0.08,
+    ),
+
+    # ── NEW: 12 Individual Country Equity Indices (replaces regional EUROPE_STOXX) ──
+    MultiAssetInstrumentSpec(
+        key="EQ_DE_DAX", display_name="Germany DAX", asset_class="EQUITY_DM", sleeve="EQUITY",
+        tickers=("^GDAXI",), currency="EUR", region_cluster="DM_EX_US",
+        is_core_eligible=True, friction={"sell_stt_rate": 0.0, "brokerage_fee_rate": 0.0005, "base_spread_rate": 0.0004, "base_volatility": 0.018, "impact_coeff": 0.55, "is_krx": 0.0},
+        liquidity_cap=0.20, inception_date="1999-01-04",
+    ),
+    MultiAssetInstrumentSpec(
+        key="EQ_GB_FTSE", display_name="UK FTSE 100", asset_class="EQUITY_DM", sleeve="EQUITY",
+        tickers=("^FTSE",), currency="GBP", region_cluster="DM_EX_US",
+        is_core_eligible=True, friction={"sell_stt_rate": 0.0050, "brokerage_fee_rate": 0.0005, "base_spread_rate": 0.0004, "base_volatility": 0.016, "impact_coeff": 0.55, "is_krx": 0.0},
+        liquidity_cap=0.20, inception_date="1996-01-02",
+    ),
+    MultiAssetInstrumentSpec(
+        key="EQ_FR_CAC", display_name="France CAC 40", asset_class="EQUITY_DM", sleeve="EQUITY",
+        tickers=("^FCHI",), currency="EUR", region_cluster="DM_EX_US",
+        is_core_eligible=True, friction={"sell_stt_rate": 0.0030, "brokerage_fee_rate": 0.0005, "base_spread_rate": 0.0004, "base_volatility": 0.018, "impact_coeff": 0.55, "is_krx": 0.0},
+        liquidity_cap=0.18, inception_date="1999-01-04",
+    ),
+    MultiAssetInstrumentSpec(
+        key="EQ_CH_SMI", display_name="Switzerland SMI", asset_class="EQUITY_DM", sleeve="EQUITY",
+        tickers=("^SSMI",), currency="CHF", region_cluster="DM_EX_US",
+        is_core_eligible=True, friction={"sell_stt_rate": 0.0015, "brokerage_fee_rate": 0.0005, "base_spread_rate": 0.0004, "base_volatility": 0.015, "impact_coeff": 0.55, "is_krx": 0.0},
+        liquidity_cap=0.18, inception_date="1996-01-03",
+    ),
+    MultiAssetInstrumentSpec(
+        key="EQ_NL_AEX", display_name="Netherlands AEX", asset_class="EQUITY_DM", sleeve="EQUITY",
+        tickers=("^AEX",), currency="EUR", region_cluster="DM_EX_US",
+        is_core_eligible=True, friction={"sell_stt_rate": 0.0, "brokerage_fee_rate": 0.0005, "base_spread_rate": 0.0005, "base_volatility": 0.018, "impact_coeff": 0.55, "is_krx": 0.0},
+        liquidity_cap=0.16, inception_date="1999-01-04",
+    ),
+    MultiAssetInstrumentSpec(
+        key="EQ_IT_FTSEMIB", display_name="Italy FTSE MIB", asset_class="EQUITY_DM", sleeve="EQUITY",
+        tickers=("FTSEMIB.MI",), currency="EUR", region_cluster="DM_EX_US",
+        is_core_eligible=True, friction={"sell_stt_rate": 0.0010, "brokerage_fee_rate": 0.0005, "base_spread_rate": 0.0006, "base_volatility": 0.020, "impact_coeff": 0.60, "is_krx": 0.0},
+        liquidity_cap=0.15, inception_date="1999-01-04",
+    ),
+    MultiAssetInstrumentSpec(
+        key="EQ_ES_IBEX", display_name="Spain IBEX 35", asset_class="EQUITY_DM", sleeve="EQUITY",
+        tickers=("^IBEX",), currency="EUR", region_cluster="DM_EX_US",
+        is_core_eligible=True, friction={"sell_stt_rate": 0.0020, "brokerage_fee_rate": 0.0005, "base_spread_rate": 0.0006, "base_volatility": 0.019, "impact_coeff": 0.60, "is_krx": 0.0},
+        liquidity_cap=0.15, inception_date="1999-01-04",
+    ),
+    MultiAssetInstrumentSpec(
+        key="EQ_SE_OMX", display_name="Sweden OMXS30", asset_class="EQUITY_DM", sleeve="EQUITY",
+        tickers=("^OMX",), currency="SEK", region_cluster="DM_EX_US",
+        is_core_eligible=True, friction={"sell_stt_rate": 0.0, "brokerage_fee_rate": 0.0005, "base_spread_rate": 0.0006, "base_volatility": 0.018, "impact_coeff": 0.60, "is_krx": 0.0},
+        liquidity_cap=0.15, inception_date="2008-11-20",
+    ),
+    MultiAssetInstrumentSpec(
+        key="EQ_NZ_NZX50", display_name="New Zealand NZX 50", asset_class="EQUITY_DM", sleeve="EQUITY",
+        tickers=("^NZ50",), currency="NZD", region_cluster="DM_EX_US",
+        is_core_eligible=True, friction={"sell_stt_rate": 0.0, "brokerage_fee_rate": 0.0006, "base_spread_rate": 0.0008, "base_volatility": 0.014, "impact_coeff": 0.65, "is_krx": 0.0},
+        liquidity_cap=0.12, inception_date="2003-01-03",
+    ),
+    MultiAssetInstrumentSpec(
+        key="EQ_MX_IPC", display_name="Mexico IPC", asset_class="EQUITY_EM", sleeve="EQUITY",
+        tickers=("^MXX",), currency="MXN", region_cluster="EM",
+        is_core_eligible=True, friction={"sell_stt_rate": 0.0, "brokerage_fee_rate": 0.0008, "base_spread_rate": 0.0012, "base_volatility": 0.020, "impact_coeff": 0.75, "is_krx": 0.0},
+        liquidity_cap=0.12, inception_date="1996-01-02",
+    ),
+    MultiAssetInstrumentSpec(
+        key="EQ_ZA_TOP40", display_name="South Africa JSE All Share", asset_class="EQUITY_EM", sleeve="EQUITY",
+        tickers=("^J203.JO",), currency="ZAR", region_cluster="EM",
+        is_core_eligible=True, friction={"sell_stt_rate": 0.0025, "brokerage_fee_rate": 0.0008, "base_spread_rate": 0.0012, "base_volatility": 0.019, "impact_coeff": 0.75, "is_krx": 0.0},
+        liquidity_cap=0.12, inception_date="2012-02-08",
+    ),
+    MultiAssetInstrumentSpec(
+        key="EQ_MY_KLSE", display_name="Malaysia FTSE KLCI", asset_class="EQUITY_EM", sleeve="EQUITY",
+        tickers=("^KLSE",), currency="MYR", region_cluster="EM",
+        is_core_eligible=True, friction={"sell_stt_rate": 0.0010, "brokerage_fee_rate": 0.0008, "base_spread_rate": 0.0012, "base_volatility": 0.016, "impact_coeff": 0.75, "is_krx": 0.0},
+        liquidity_cap=0.12, inception_date="1996-01-02",
+    ),
+
+    # ── NEW: 13 Major & EM FX Carry Money-Market Sleeves (real FRED 3M + spot FX) ──
+    MultiAssetInstrumentSpec(
+        key="FX_CARRY_EUR", display_name="EUR 3M FX Carry", asset_class="FX", sleeve="FX",
+        tickers=("EURUSD=X",), currency="EUR", inception_date="1999-01-04",
+        friction=_us_etf_friction(0.0003, 0.007, 0.35), liquidity_cap=0.07,
+    ),
+    MultiAssetInstrumentSpec(
+        key="FX_CARRY_JPY", display_name="JPY 3M FX Carry", asset_class="FX", sleeve="FX",
+        tickers=("USDJPY=X",), currency="JPY", inception_date="1996-01-02",
+        friction=_us_etf_friction(0.0003, 0.007, 0.35), liquidity_cap=0.07,
+    ),
+    MultiAssetInstrumentSpec(
+        key="FX_CARRY_GBP", display_name="GBP 3M FX Carry", asset_class="FX", sleeve="FX",
+        tickers=("GBPUSD=X",), currency="GBP", inception_date="1996-01-02",
+        friction=_us_etf_friction(0.0003, 0.007, 0.35), liquidity_cap=0.07,
+    ),
+    MultiAssetInstrumentSpec(
+        key="FX_CARRY_CHF", display_name="CHF 3M FX Carry", asset_class="FX", sleeve="FX",
+        tickers=("USDCHF=X",), currency="CHF", inception_date="1996-01-02",
+        friction=_us_etf_friction(0.0003, 0.007, 0.35), liquidity_cap=0.07,
+    ),
+    MultiAssetInstrumentSpec(
+        key="FX_CARRY_CAD", display_name="CAD 3M FX Carry", asset_class="FX", sleeve="FX",
+        tickers=("USDCAD=X",), currency="CAD", inception_date="1996-01-02",
+        friction=_us_etf_friction(0.0003, 0.006, 0.35), liquidity_cap=0.07,
+    ),
+    MultiAssetInstrumentSpec(
+        key="FX_CARRY_AUD", display_name="AUD 3M FX Carry", asset_class="FX", sleeve="FX",
+        tickers=("AUDUSD=X",), currency="AUD", inception_date="1996-01-02",
+        friction=_us_etf_friction(0.0004, 0.008, 0.40), liquidity_cap=0.07,
+    ),
+    MultiAssetInstrumentSpec(
+        key="FX_CARRY_NZD", display_name="NZD 3M FX Carry", asset_class="FX", sleeve="FX",
+        tickers=("NZDUSD=X",), currency="NZD", inception_date="1996-01-02",
+        friction=_us_etf_friction(0.0005, 0.009, 0.40), liquidity_cap=0.07,
+    ),
+    MultiAssetInstrumentSpec(
+        key="FX_CARRY_SEK", display_name="SEK 3M FX Carry", asset_class="FX", sleeve="FX",
+        tickers=("USDSEK=X",), currency="SEK", inception_date="1996-01-02",
+        friction=_us_etf_friction(0.0005, 0.008, 0.40), liquidity_cap=0.06,
+    ),
+    MultiAssetInstrumentSpec(
+        key="FX_CARRY_NOK", display_name="NOK 3M FX Carry", asset_class="FX", sleeve="FX",
+        tickers=("USDNOK=X",), currency="NOK", inception_date="1996-01-02",
+        friction=_us_etf_friction(0.0005, 0.008, 0.40), liquidity_cap=0.06,
+    ),
+    MultiAssetInstrumentSpec(
+        key="FX_CARRY_KRW", display_name="KRW 3M FX Carry", asset_class="FX", sleeve="FX",
+        tickers=("USDKRW=X",), currency="KRW", inception_date="1996-01-02",
+        friction=_us_etf_friction(0.0006, 0.008, 0.45), liquidity_cap=0.06,
+    ),
+    MultiAssetInstrumentSpec(
+        key="FX_CARRY_MXN", display_name="MXN 3M FX Carry", asset_class="FX", sleeve="FX",
+        tickers=("USDMXN=X",), currency="MXN", inception_date="1996-01-02",
+        friction=_us_etf_friction(0.0008, 0.010, 0.50), liquidity_cap=0.05,
+    ),
+    MultiAssetInstrumentSpec(
+        key="FX_CARRY_BRL", display_name="BRL 3M FX Carry", asset_class="FX", sleeve="FX",
+        tickers=("USDBRL=X",), currency="BRL", inception_date="1996-01-02",
+        friction=_us_etf_friction(0.0010, 0.012, 0.55), liquidity_cap=0.05,
+    ),
+    MultiAssetInstrumentSpec(
+        key="FX_CARRY_ZAR", display_name="ZAR 3M FX Carry", asset_class="FX", sleeve="FX",
+        tickers=("USDZAR=X",), currency="ZAR", inception_date="1996-01-02",
+        friction=_us_etf_friction(0.0010, 0.012, 0.55), liquidity_cap=0.05,
+    ),
 )
 
 SPECS_BY_KEY: Dict[str, MultiAssetInstrumentSpec] = {s.key: s for s in MULTI_ASSET_INSTRUMENT_SPECS}
+
+GLOBAL_20C_BOND_KEYS: Tuple[str, ...] = tuple(
+    s.key for s in MULTI_ASSET_INSTRUMENT_SPECS if s.key.startswith("BOND_")
+)
+GLOBAL_20C_EQUITY_KEYS: Tuple[str, ...] = tuple(
+    s.key for s in MULTI_ASSET_INSTRUMENT_SPECS if s.key.startswith("EQ_")
+)
+GLOBAL_20C_FX_CARRY_KEYS: Tuple[str, ...] = tuple(
+    s.key for s in MULTI_ASSET_INSTRUMENT_SPECS if s.key.startswith("FX_CARRY_")
+)
 
 NEW_GICS_SECTOR_KEYS: Tuple[str, ...] = (
     "SECTOR_CONS_DISC",
@@ -663,6 +949,15 @@ def get_universe_preset(name: str) -> List[str]:
         return list(NOVEL_SECTOR_11_KEYS)
     if tok in ("MULTI_ASSET_HYBRID_DEDUP", "HYBRID_DEDUP"):
         out = list(legacy_46) + list(NEW_GICS_SECTOR_KEYS) + ["EFA_DM", "EEM_EM", "AGG_BOND", "SECTOR_REAL_ESTATE"]
+        return list(dict.fromkeys(out))
+    if tok in ("GLOBAL_20C_PLUS_BONDS",):
+        out = [m for m in legacy_46 if m != "KTB_10Y"] + list(GLOBAL_20C_BOND_KEYS)
+        return list(dict.fromkeys(out))
+    if tok in ("GLOBAL_20C_BONDS_EQ",):
+        out = [m for m in legacy_46 if m not in ("KTB_10Y", "EUROPE_STOXX")] + list(GLOBAL_20C_BOND_KEYS) + list(GLOBAL_20C_EQUITY_KEYS)
+        return list(dict.fromkeys(out))
+    if tok in ("GLOBAL_20C_MULTI_ASSET", "GLOBAL_20C"):
+        out = [m for m in legacy_46 if m not in ("KTB_10Y", "EUROPE_STOXX", "FX_JPY", "FX_EUR", "FX_AUD")] + list(GLOBAL_20C_BOND_KEYS) + list(GLOBAL_20C_EQUITY_KEYS) + list(GLOBAL_20C_FX_CARRY_KEYS)
         return list(dict.fromkeys(out))
     raise ValueError(f"Unknown multi-asset universe preset: {name!r}")
 

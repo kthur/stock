@@ -55,6 +55,46 @@ from .base_connector import (
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# KIS OpenAPI Credential Helpers
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _is_placeholder_kis_value(val: Optional[str]) -> bool:
+    if not val:
+        return True
+    low = str(val).strip().lower()
+    if not low:
+        return True
+    return any(tok in low for tok in ("your_", "placeholder", "xxx", "changeme", "example", "todo"))
+
+
+def resolve_kis_credentials(
+    app_key: Optional[str] = None,
+    app_secret: Optional[str] = None,
+    account_number: Optional[str] = None,
+    use_mock: bool = True,
+) -> tuple[Optional[str], Optional[str], Optional[str]]:
+    """
+    Resolve KIS OpenAPI credentials cleanly from explicit args or env vars.
+    When use_mock=True (VTS paper trading), falls back to .env's KIS_MOCK_* keys
+    if KIS_APP_KEY / KIS_APP_SECRET / KIS_ACCOUNT_NO are unset.
+    When use_mock=False (live production), NEVER falls back to KIS_MOCK_*.
+    """
+    if use_mock:
+        eff_key = app_key or os.getenv("KIS_APP_KEY") or os.getenv("KIS_MOCK_APP_KEY")
+        eff_secret = app_secret or os.getenv("KIS_APP_SECRET") or os.getenv("KIS_MOCK_APP_SECRET")
+        eff_acct = account_number or os.getenv("KIS_ACCOUNT_NO") or os.getenv("KIS_MOCK_ACCOUNT")
+    else:
+        eff_key = app_key or os.getenv("KIS_APP_KEY")
+        eff_secret = app_secret or os.getenv("KIS_APP_SECRET")
+        eff_acct = account_number or os.getenv("KIS_ACCOUNT_NO")
+    return (
+        eff_key.strip() if eff_key and eff_key.strip() else None,
+        eff_secret.strip() if eff_secret and eff_secret.strip() else None,
+        eff_acct.strip() if eff_acct and eff_acct.strip() else None,
+    )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # KIS OpenAPI Connector Implementation
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -88,17 +128,24 @@ class KISBrokerConnector(BaseBrokerConnector):
         )
 
         self.use_mock = bool(use_mock)
-        if not account_number:
-            account_number = os.getenv("KIS_ACCOUNT_NO")
-            self.account_number = account_number
-        self.app_key = app_key or os.getenv("KIS_APP_KEY")
-        self.app_secret = app_secret or os.getenv("KIS_APP_SECRET")
+        eff_key, eff_secret, eff_acct = resolve_kis_credentials(
+            app_key=app_key,
+            app_secret=app_secret,
+            account_number=account_number,
+            use_mock=self.use_mock,
+        )
+        self.account_number = eff_acct
+        self.app_key = eff_key
+        self.app_secret = eff_secret
 
-        # Auto-activate simulation mode if credentials are absent or explicitly requested
+        # Auto-activate simulation mode if credentials are absent/placeholders or explicitly requested
         if simulation_mode is not None:
             self.simulation_mode = bool(simulation_mode)
         else:
-            self.simulation_mode = not bool(self.app_key and self.app_secret)
+            self.simulation_mode = (
+                _is_placeholder_kis_value(self.app_key)
+                or _is_placeholder_kis_value(self.app_secret)
+            )
 
         self.rest_url = self.MOCK_REST_URL if (self.use_mock or self.simulation_mode) else self.PROD_REST_URL
         self.ws_url = self.MOCK_WS_URL if (self.use_mock or self.simulation_mode) else self.PROD_WS_URL

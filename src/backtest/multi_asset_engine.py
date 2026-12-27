@@ -50,6 +50,23 @@ logger = logging.getLogger("MultiAssetEngine")
 
 SLEEVE_NAMES: Tuple[str, ...] = ("EQUITY", "RATES", "GOLD_METALS", "COMMODITY", "FX", "SECTOR", "CREDIT")
 
+# Liquid equity-index futures markets exempt from cash-equity statutory STT/FTT/stamp duty
+# (modeled with conservative 0.2 bps exchange/clearing fee when futures_exempt_index_stt=True).
+INDEX_FUTURES_STT_EXEMPT_MARKETS: frozenset = frozenset({
+    "KOSPI",
+    "KOSDAQ",
+    "TAIWAN_TWSE",
+    "HKEX",
+    "EUROPE_STOXX",
+    "EQ_GB_FTSE",
+    "EQ_FR_CAC",
+    "EQ_ES_IBEX",
+    "EQ_IT_FTSEMIB",
+    "EQ_CH_SMI",
+    "EQ_ZA_TOP40",
+})
+INDEX_FUTURES_EXCHANGE_FEE_RATE: float = 0.00002
+
 # Quadrant-to-Sleeve Base Budgets (each quadrant sums to 1.00; idle sleeves cascade cleanly)
 QUADRANT_SLEEVE_BUDGETS: Dict[str, Dict[str, float]] = {
     "Q1_GOLDILOCKS": {
@@ -160,7 +177,7 @@ class FourQuadrantMacroEngine:
             }
 
         # 1. Global Equity Breadth & Zweig 10d Breadth Thrust across started equity indices up to T-1
-        eq_set = set(GLOBAL_MARKETS)
+        eq_set = set(GLOBAL_MARKETS) | {m for m in cols if m.startswith("EQ_")}
         above_120 = 0
         thrust_up = 0
         oversold_before = 0
@@ -423,13 +440,28 @@ class MultiAssetPortfolioEngine:
         enable_dynamic_fx_hedge: bool = True,
         fx_hedge_cost_bps_annual: float = 40.0,
         enable_cash_corr_solver: bool = True,
-        cash_corr_blend: float = 0.50,
+        cash_corr_blend: float = 1.00,
         cash_corr_tan_weight: float = 0.30,
-        cash_corr_gamma: float = 2.6,
+        cash_corr_gamma: float = 1.2,
+        include_credit_in_cash_corr_solver: bool = False,
         safe_cash_max_deploy: float = 0.68,
         div_vol_boost: float = 1.10,
         borrow_spread_bps: float = 75.0,
         enable_extended_sector_overlay: bool = False,
+        enable_global_20c_expansion: bool = False,
+        enable_fx_carry_shorts: bool = False,
+        enable_cost_aware_solver: bool = False,
+        cost_aware_horizon_years: float = 0.50,
+        cost_aware_penalty_mult: float = 1.0,
+        futures_roll_cost_bps_annual: float = 0.0,
+        veh_spread_mult: float = 1.0,
+        futures_exempt_index_stt: bool = False,
+        relax_step_only_div_cap: bool = False,
+        unfunded_fx_carry_overlay: bool = False,
+        fx_overlay_vol_budget: float = 0.03,
+        fx_overlay_max_gross: float = 0.30,
+        fx_overlay_margin_frac: float = 0.0,
+        fx_overlay_vol_target_mode: str = "additive",
     ) -> None:
         self.mom_lookback_days = int(mom_lookback_days)
         self.mom_skip_days = max(1, int(mom_skip_days))
@@ -442,10 +474,29 @@ class MultiAssetPortfolioEngine:
         self.cash_corr_blend = float(np.clip(cash_corr_blend, 0.0, 1.0))
         self.cash_corr_tan_weight = float(np.clip(cash_corr_tan_weight, 0.0, 1.0))
         self.cash_corr_gamma = max(0.5, float(cash_corr_gamma))
+        self.include_credit_in_cash_corr_solver = bool(include_credit_in_cash_corr_solver)
         self.safe_cash_max_deploy = float(np.clip(safe_cash_max_deploy, 0.50, 0.90))
         self.div_vol_boost = float(np.clip(div_vol_boost, 1.00, 1.25))
         self.borrow_spread_bps = max(0.0, float(borrow_spread_bps))
         self.enable_extended_sector_overlay = bool(enable_extended_sector_overlay)
+        self.enable_global_20c_expansion = bool(enable_global_20c_expansion)
+        self.enable_fx_carry_shorts = bool(enable_fx_carry_shorts)
+        self.enable_cost_aware_solver = bool(enable_cost_aware_solver)
+        self.cost_aware_horizon_years = max(0.10, float(cost_aware_horizon_years))
+        self.cost_aware_penalty_mult = max(0.0, float(cost_aware_penalty_mult))
+        self.futures_roll_cost_bps_annual = max(0.0, float(futures_roll_cost_bps_annual))
+        self.veh_spread_mult = max(0.1, float(veh_spread_mult))
+        self.futures_exempt_index_stt = bool(futures_exempt_index_stt)
+        self.relax_step_only_div_cap = bool(relax_step_only_div_cap)
+        self.unfunded_fx_carry_overlay = bool(unfunded_fx_carry_overlay)
+        self.fx_overlay_vol_budget = max(0.005, float(fx_overlay_vol_budget))
+        self.fx_overlay_max_gross = max(0.0, min(1.0, float(fx_overlay_max_gross)))
+        self.fx_overlay_margin_frac = float(np.clip(fx_overlay_margin_frac, 0.0, 0.50))
+        _vmode = str(fx_overlay_vol_target_mode or "additive").strip().lower()
+        self.fx_overlay_vol_target_mode = (
+            _vmode if _vmode in ("additive", "matched_funded_vol", "combined_target") else "additive"
+        )
+        self.last_asset_blend_rets: Dict[str, float] = {}
 
     @staticmethod
     def score_sector_candidate(
@@ -606,6 +657,8 @@ class MultiAssetPortfolioEngine:
         rolling_drawdown: float,
         current_weights: Optional[Dict[str, float]] = None,
         equity_core_weights: Optional[Dict[str, float]] = None,
+        short_rates_latest: Optional[Dict[str, float]] = None,
+        base_currency: str = "KRW",
     ) -> Tuple[Dict[str, float], Dict[str, float]]:
         """
         Core + Multi-Asset Tactical Overlay & Safe-Haven Rotation Engine:
@@ -647,10 +700,37 @@ class MultiAssetPortfolioEngine:
         )
         eff_max_gross_lev = self.max_gross_leverage
         # Full cross-asset correlation state across economic asset classes relative to zero-corr CASH
+        # Exclude monthly-step-only sovereign bonds (nz_frac < 0.25 over trailing 120 bars) from daily eq-bond corr
+        def _is_step_only_bond(mkt_key: str) -> bool:
+            if not mkt_key.startswith("BOND_"):
+                return False
+            arr_loc = loc_valid_map.get(mkt_key, np.empty(0, dtype=np.float64))
+            if len(arr_loc) < 30:
+                return True
+            tail_loc = arr_loc[-min(len(arr_loc), 120):]
+            rd_loc = np.diff(tail_loc) / np.maximum(1e-12, tail_loc[:-1])
+            return bool(np.mean(np.abs(rd_loc) > 1e-10) < 0.25)
+
+        step_only_bonds: Dict[str, bool] = {
+            m: _is_step_only_bond(m) for m in markets if m.startswith("BOND_")
+        } if self.enable_global_20c_expansion else {}
+
         ca_corr = compute_cross_asset_correlation_state(
             sleeve_groups={
                 "EQUITY": [m for m in markets if asset_to_sleeve(m) == "EQUITY"],
-                "RATES": [m for m in markets if m in ("IEF", "TLT", "TIP", "SHY")],
+                "RATES": (
+                    [
+                        m for m in markets
+                        if m in ("IEF", "TLT", "TIP", "SHY")
+                        or (
+                            m.startswith("BOND_")
+                            and not step_only_bonds.get(m, True)
+                            and bool(getattr(get_spec(m), "is_safe_haven", False))
+                        )
+                    ]
+                    if self.enable_global_20c_expansion
+                    else [m for m in markets if m in ("IEF", "TLT", "TIP", "SHY")]
+                ),
                 "GOLD": [m for m in markets if m == "GOLD"],
                 "CMDTY": [m for m in markets if m in ("COMMODITY_DBC", "COPPER")],
                 "CREDIT": [m for m in markets if asset_to_sleeve(m) == "CREDIT"],
@@ -716,6 +796,7 @@ class MultiAssetPortfolioEngine:
 
         # 2. Score Non-Equity Assets, Global Sectors/REITs, Credit & CTA Short Candidates Causally
         non_eq_scores: Dict[str, float] = {}
+        fx_ov_long_scores: Dict[str, float] = {}
         overlay_scores: Dict[str, float] = {}
         sector_scores: Dict[str, float] = {}
         gold_loc_sh = float(asset_metrics.get("GOLD", (0.0, 0.2, 0.0, 0.0, 0.0, 0.0))[3])
@@ -735,6 +816,9 @@ class MultiAssetPortfolioEngine:
                 else 0.0
             )
             div_mult_m = float(np.clip(1.05 - 0.70 * rho_eq_m, 0.48, 1.42)) if self.enable_cash_corr_solver else 1.0
+            if step_only_bonds.get(m, False) and not self.relax_step_only_div_cap:
+                # Monthly-step-only FRED bonds have mechanically ~0 daily equity correlation; prevent fake diversification bonus
+                div_mult_m = min(div_mult_m, 1.00)
             is_held_m = abs(float(curr_w_map.get(m, 0.0))) > 0.02
             # Dual-currency confirmation: never hold unhedged USD safe havens while KRW appreciation is actively eroding Base returns!
             krw_ok = (sh_b > (-0.02 if is_held_m else 0.12)) and (r20_b > -0.015 or is_held_m)
@@ -824,9 +908,52 @@ class MultiAssetPortfolioEngine:
             elif m == "DXY_USD":
                 if krw_ok and (rate_shock_z > 0.45 or stress_z > 0.70 or (is_crisis and r20_b > 0.01)) and sh_loc >= (0.05 if is_held_m else 0.25):
                     sc = max(0.04, 0.20 + 0.85 * max(0.0, sh_loc)) * (1.0 + 0.55 * max(0.0, rate_shock_z) + 0.35 * stress_z)
+            elif self.enable_global_20c_expansion and m.startswith("BOND_"):
+                spec_b = get_spec(m)
+                is_dm_safe_b = bool(spec_b.is_safe_haven) if spec_b is not None else False
+                if is_dm_safe_b:
+                    # Non-US DM sovereigns diversify US rate cycles: gate on own local trend rather than US rate shock alone
+                    own_rate_ok = not (rate_shock_z > 0.45 and r20_loc < -0.010 and sh_loc < 0.15)
+                    min_sh_b = -0.02 if is_held_m else 0.18
+                    if own_rate_ok and krw_ok and (sh_loc >= min_sh_b or (is_crisis and r20_b > 0.005)):
+                        def_boost_b = (1.0 + 0.65 * max(0.0, -growth_z) + 0.35 * max(0.0, -rate_shock_z)) * bond_corr_mult * div_mult_m
+                        dur_w_b = 1.0 if ann_v_b <= 0.09 else (0.09 / ann_v_b) ** 0.40
+                        sc = max(0.04, 0.18 + 0.85 * max(0.0, sh_loc) + 0.40 * max(0.0, sh_b)) * def_boost_b * dur_w_b * cost_eff
+                        if c_eb < 0.18 and sh_loc >= (0.12 if is_held_m else 0.28) and sh_b >= 0.12 and blend_b > us3m_rate_dec + 0.015:
+                            ov_sc = sc * 0.70
+                else:
+                    # EM local / periphery sovereign bonds: carry & risk-on sensitive (require calm stress + stronger trend)
+                    min_sh_em = 0.08 if is_held_m else 0.24
+                    if not is_crisis and stress_z < 0.80 and krw_ok and sh_loc >= min_sh_em and sh_b >= 0.12 and (r20_loc > -0.015 or is_held_m):
+                        em_dur_w = 1.0 if ann_v_b <= 0.10 else (0.10 / ann_v_b) ** 0.40
+                        sc = max(0.04, 0.16 + 0.80 * max(0.0, sh_loc) + 0.45 * max(0.0, sh_b)) * em_dur_w * div_mult_m * cost_eff
+            elif self.enable_global_20c_expansion and m.startswith("FX_CARRY_"):
+                sr_map = short_rates_latest or {}
+                ccy_m = m.replace("FX_CARRY_", "").upper()
+                base_ccy_u = str(base_currency or "USD").upper()
+                if ccy_m == base_ccy_u:
+                    continue  # Skip self-currency deposit (already modeled as portfolio CASH)
+                r_ccy = sr_map.get(ccy_m)
+                r_base = sr_map.get(base_ccy_u, us3m_rate_dec)
+                if r_ccy is None or not math.isfinite(float(r_ccy)):
+                    continue
+                carry_diff = float(r_ccy) - float(r_base if (r_base is not None and math.isfinite(float(r_base))) else us3m_rate_dec)
+                is_safe_fx = ccy_m in ("JPY", "CHF")
+                if is_crisis or stress_z >= 0.85:
+                    # Only safe-haven funding currencies can be bought during crisis/high-stress regimes
+                    if is_safe_fx and r20_b > 0.005 and sh_b >= 0.10:
+                        sc = max(0.04, 0.25 + 0.85 * sh_b) * (1.0 + 0.40 * stress_z) * ((0.10 / max(0.04, ann_v_b)) ** 0.40) * cost_eff
+                else:
+                    min_sh_fx = 0.05 if is_held_m else 0.22
+                    if sh_b >= min_sh_fx and carry_diff >= -0.005 and (r20_b > -0.015 or is_held_m):
+                        carry_z = float(np.clip(carry_diff / 0.04, -0.5, 1.8))
+                        sc = max(0.04, 0.15 + 0.55 * max(0.0, sh_b) + 0.45 * max(0.0, carry_z)) * ((0.10 / max(0.04, ann_v_b)) ** 0.45) * cost_eff * div_mult_m
 
             if sc > 0.0 and math.isfinite(sc):
-                non_eq_scores[m] = float(sc)
+                if self.unfunded_fx_carry_overlay and m.startswith("FX_CARRY_"):
+                    fx_ov_long_scores[m] = float(sc)
+                else:
+                    non_eq_scores[m] = float(sc)
             if ov_sc > 0.0 and math.isfinite(ov_sc):
                 overlay_scores[m] = float(ov_sc)
 
@@ -946,19 +1073,59 @@ class MultiAssetPortfolioEngine:
                                 if w_tgt[mk] > w_base_m:
                                     w_tgt[mk] = w_base_m + (w_tgt[mk] - w_base_m) * excess_ratio
 
-        # 4b. Hierarchical 5-Sleeve Cross-Asset Correlation + Explicit CASH Asset Optimizer Blend
+        # 4b. Hierarchical Cross-Asset Correlation + Explicit CASH Asset Optimizer Blend
+        # Note: when cash_corr_blend == 1.0, this replaces non-crisis Step 3/4 weights directly;
+        # safe_cash_max_deploy continues to govern the live defensive builder and blend < 1.0 fallbacks.
+        # CREDIT (HYG/LQD/EMB) is excluded by default from the orthogonal macro sleeves because its
+        # lower vol + equity beta crowds out EQUITY_BOOK/RATES/GOLD/COMMODITY and drives high churn.
         if not is_crisis and self.enable_cash_corr_solver and self.cash_corr_blend > 1e-4:
             sleeve_defs = {
                 "EQUITY_BOOK": [m for m, v in w_eq.items() if v > 1e-5],
-                "RATES": [m for m in ("IEF", "TLT", "TIP", "SHY") if non_eq_scores.get(m, 0.0) > 0.0],
+                "RATES": (
+                    [
+                        m for m in markets
+                        if (
+                            m in ("IEF", "TLT", "TIP", "SHY")
+                            or (m.startswith("BOND_") and bool(getattr(get_spec(m), "is_safe_haven", False)))
+                        )
+                        and non_eq_scores.get(m, 0.0) > 0.0
+                    ]
+                    if self.enable_global_20c_expansion
+                    else [m for m in ("IEF", "TLT", "TIP", "SHY") if non_eq_scores.get(m, 0.0) > 0.0]
+                ),
                 "GOLD": [m for m in ("GOLD", "SILVER") if non_eq_scores.get(m, 0.0) > 0.0],
                 "CMDTY": [m for m in ("COMMODITY_DBC", "COPPER", "SECTOR_ENERGY") if non_eq_scores.get(m, 0.0) > 0.0],
-                "CREDIT": [m for m in ("CREDIT_HY", "CREDIT_IG", "CREDIT_EM") if non_eq_scores.get(m, 0.0) > 0.0],
             }
+            if self.enable_global_20c_expansion:
+                em_bond_cands = [
+                    m for m in markets
+                    if m.startswith("BOND_")
+                    and not bool(getattr(get_spec(m), "is_safe_haven", False))
+                    and non_eq_scores.get(m, 0.0) > 0.0
+                ]
+                if em_bond_cands:
+                    sleeve_defs["EM_BOND"] = em_bond_cands
+                fx_cands = (
+                    []
+                    if self.unfunded_fx_carry_overlay
+                    else [m for m in markets if m.startswith("FX_CARRY_") and non_eq_scores.get(m, 0.0) > 0.0]
+                )
+                if fx_cands:
+                    sleeve_defs["FX"] = fx_cands
+            if self.include_credit_in_cash_corr_solver:
+                sleeve_defs["CREDIT"] = [m for m in ("CREDIT_HY", "CREDIT_IG", "CREDIT_EM") if non_eq_scores.get(m, 0.0) > 0.0]
             n_mkts = len(markets)
             active_slvs: List[str] = []
             u_vecs: List[np.ndarray] = []
-            slv_cap_map = {"EQUITY_BOOK": 0.92, "RATES": 0.36, "GOLD": 0.28, "CMDTY": 0.24, "CREDIT": 0.24}
+            slv_cap_map = {
+                "EQUITY_BOOK": 0.92,
+                "RATES": 0.38 if self.enable_global_20c_expansion else 0.36,
+                "EM_BOND": 0.12,
+                "GOLD": 0.28,
+                "CMDTY": 0.24,
+                "CREDIT": 0.24,
+                "FX": 0.20,
+            }
             slv_caps: List[float] = []
             for sname, mk_list in sleeve_defs.items():
                 if not mk_list:
@@ -987,6 +1154,21 @@ class MultiAssetPortfolioEngine:
                     ],
                     dtype=np.float64,
                 )
+                _prev_w_arr = np.array([float(curr_w_map.get(m, 0.0)) for m in markets], dtype=np.float64)
+                _def_fc = {"sell_stt_rate": 0.0, "brokerage_fee_rate": 0.0005, "base_spread_rate": 0.0004, "is_krx": 0.0}
+                _rt_costs_arr = np.array([
+                    float(
+                        (
+                            INDEX_FUTURES_EXCHANGE_FEE_RATE
+                            if (self.futures_exempt_index_stt and m in INDEX_FUTURES_STT_EXEMPT_MARKETS)
+                            else friction_config.get(m, friction_config.get("SP500", _def_fc))["sell_stt_rate"]
+                        )
+                        + 2.0 * friction_config.get(m, friction_config.get("SP500", _def_fc))["brokerage_fee_rate"]
+                        + friction_config.get(m, friction_config.get("SP500", _def_fc))["base_spread_rate"]
+                        * (self.veh_spread_mult if friction_config.get(m, {}).get("is_krx", 0.0) == 0.0 else 1.0)
+                    )
+                    for m in markets
+                ], dtype=np.float64)
                 w_slv_arr, _, _ = calculate_cash_inclusive_correlation_weights(
                     expected_returns=exp_rets_arr,
                     cov_annual=cov * 252.0,
@@ -995,7 +1177,7 @@ class MultiAssetPortfolioEngine:
                     sleeve_names=active_slvs,
                     sleeve_caps=np.array(slv_caps, dtype=np.float64),
                     asset_caps=asset_caps_arr,
-                    borrow_spread_dec=self.borrow_spread_bps / 10_000.0,
+                    borrow_spread_dec=(self.borrow_spread_bps + self.futures_roll_cost_bps_annual) / 10_000.0,
                     max_gross_leverage=eff_max_gross_lev,
                     target_vol=float(self.target_multi_asset_vol),
                     tan_weight=self.cash_corr_tan_weight,
@@ -1003,6 +1185,11 @@ class MultiAssetPortfolioEngine:
                     hedge_bonus_k=0.35,
                     eq_corr_boost=0.65,
                     absorption_ratio=ar_sys,
+                    enable_cost_aware=self.enable_cost_aware_solver,
+                    prev_weights=_prev_w_arr,
+                    asset_rt_costs=_rt_costs_arr,
+                    cost_aware_horizon_years=self.cost_aware_horizon_years,
+                    cost_aware_penalty_mult=self.cost_aware_penalty_mult,
                 )
                 if len(w_slv_arr) == len(markets):
                     b_mix = self.cash_corr_blend
@@ -1038,6 +1225,44 @@ class MultiAssetPortfolioEngine:
             below_c = len(c_loc) >= 25 and float(c_loc[-1]) < float(np.mean(c_loc[-min(len(c_loc), 200):]))
             if below_c and c_sh_loc < -0.35 and c_r20_loc < -0.018:
                 short_pool.append(("COMMODITY_DBC", 0.12 * min(1.0, abs(c_sh_loc) / 0.65), abs(c_sh_loc)))
+        # 5c. Global 20c FX Carry Funding Short Leg (low-carry + negative-trend currencies, only when leveraged)
+        fx_ov_short_scores: List[Tuple[str, float, float]] = []
+        if (
+            self.enable_global_20c_expansion
+            and self.enable_fx_carry_shorts
+            and (self.max_gross_leverage > 1.001 or self.unfunded_fx_carry_overlay)
+            and not is_crisis
+            and stress_z < 0.70
+            and short_rates_latest
+        ):
+            base_ccy_u = str(base_currency or "USD").upper()
+            r_base_s = short_rates_latest.get(base_ccy_u, us3m_rate_dec)
+            fx_sh_cands: List[Tuple[str, float, float]] = []
+            for mk_f in markets:
+                if not mk_f.startswith("FX_CARRY_") or w_tgt.get(mk_f, 0.0) > 1e-6 or mk_f in fx_ov_long_scores or mk_f not in asset_metrics:
+                    continue
+                ccy_f = mk_f.replace("FX_CARRY_", "").upper()
+                if ccy_f == base_ccy_u:
+                    continue
+                r_f = short_rates_latest.get(ccy_f)
+                if r_f is None or not math.isfinite(float(r_f)):
+                    continue
+                c_diff = float(r_f) - float(r_base_s if (r_base_s is not None and math.isfinite(float(r_base_s))) else us3m_rate_dec)
+                _, _, f_sh_b, _, _, f_r20_b = asset_metrics[mk_f]
+                if c_diff <= -0.015 and f_sh_b <= -0.35 and f_r20_b < -0.008:
+                    req_f = min(0.06, 0.04 * min(1.5, abs(f_sh_b) / 0.60))
+                    fx_sh_cands.append((mk_f, req_f, abs(f_sh_b) + abs(c_diff) * 10.0))
+            fx_sh_cands.sort(key=lambda x: x[2], reverse=True)
+            fx_sh_tot = 0.0
+            for mk_f, req_f, prio_f in fx_sh_cands[:3]:
+                if fx_sh_tot + req_f > 0.15:
+                    req_f = max(0.0, 0.15 - fx_sh_tot)
+                if req_f >= 0.015:
+                    if self.unfunded_fx_carry_overlay:
+                        fx_ov_short_scores.append((mk_f, req_f, prio_f))
+                    else:
+                        short_pool.append((mk_f, req_f, prio_f))
+                    fx_sh_tot += req_f
 
         tot_req = sum(req for _, req, _ in short_pool)
         if tot_req > 0.02 and gross_room > 0.02:
@@ -1047,6 +1272,28 @@ class MultiAssetPortfolioEngine:
                 if abs(sh_w) >= 0.01:
                     w_tgt[bmk] = sh_w
                     cta_short_notional += abs(sh_w)
+
+        # Enforce Step 4b satellite sleeve caps (EM_BOND <= 0.12, FX <= 0.20) in GLOBAL_20C mode
+        # before and inside calm diversified water-fill so neither leverage scaling (k_star > 1),
+        # Step 4b renormalization, nor water-fill can lift secondary sleeves past their budgets.
+        _g20_wf_sleeve_caps: Optional[Dict[str, float]] = None
+        _g20_wf_sleeve_map: Optional[Dict[str, str]] = None
+        if self.enable_global_20c_expansion:
+            _g20_wf_sleeve_map = {
+                m: ("EQUITY_BOOK" if w_eq.get(m, 0.0) > 1e-5 else self._waterfill_sleeve_for_market(m))
+                for m in markets
+            }
+            _g20_hard_caps = {"EM_BOND": 0.12, "FX": 0.20}
+            w_tgt = self._cap_sleeve_positive_weights(w_tgt, _g20_wf_sleeve_map, _g20_hard_caps)
+            _g20_wf_sleeve_caps = {
+                "EQUITY_BOOK": 0.92 * eff_max_gross_lev,
+                "RATES": 0.38 * eff_max_gross_lev,
+                "EM_BOND": 0.12,
+                "GOLD": 0.28 * eff_max_gross_lev,
+                "CMDTY": 0.24 * eff_max_gross_lev,
+                "CREDIT": 0.24 * eff_max_gross_lev,
+                "FX": 0.20,
+            }
 
         tot_gross = sum(abs(v) for v in w_tgt.values())
         if tot_gross > eff_max_gross_lev and tot_gross > 1e-6:
@@ -1080,6 +1327,8 @@ class MultiAssetPortfolioEngine:
                 vrp_contango_mult=eff_vrp_scale,
                 max_gross_leverage=eff_max_gross_lev,
                 liquidity_caps=liquidity_caps,
+                sleeve_caps=_g20_wf_sleeve_caps,
+                asset_sleeve_map=_g20_wf_sleeve_map,
             )
             tot_gross = sum(abs(v) for v in w_tgt.values())
             w_final_vec = np.array([w_tgt.get(m, 0.0) for m in markets], dtype=np.float64)
@@ -1087,11 +1336,102 @@ class MultiAssetPortfolioEngine:
             final_wvol = float(np.dot(np.abs(w_final_vec), ann_vols))
             final_div = (final_wvol / max(1e-6, final_vol)) if final_vol > 1e-6 else 1.0
 
-        cash_weight = max(0.0, 1.0 - sum(v for v in w_tgt.values() if v > 0.0) - cta_short_notional)
+        funded_gross_final = tot_gross
+        funded_vol_pre_fx = final_vol
+        fx_overlay_gross = 0.0
+        fx_overlay_vol = 0.0
+        if self.unfunded_fx_carry_overlay and self.enable_global_20c_expansion and self.fx_overlay_max_gross > 1e-4:
+            dd_damp_fx = 1.0 if (is_crisis or rolling_drawdown <= 0.04) else max(0.0, 1.0 - (rolling_drawdown - 0.04) / 0.04)
+            fx_cap_eff = self.fx_overlay_max_gross * (0.50 if is_crisis else dd_damp_fx)
+            fx_weights_ov: Dict[str, float] = {}
+            if fx_ov_long_scores and fx_cap_eff > 1e-4:
+                tot_fxl = sum(fx_ov_long_scores.values())
+                if tot_fxl > 1e-12:
+                    raw_fxl = {m: float(sv / tot_fxl) for m, sv in fx_ov_long_scores.items()}
+                    u_fx = np.array([raw_fxl.get(m, 0.0) for m in markets], dtype=np.float64)
+                    u_fx_vol = math.sqrt(max(1e-6, float(u_fx @ cov @ u_fx) * 252.0))
+                    # Risk-budgeted overlay notional (long-only leg reserves half cap if shorts active)
+                    long_cap_fx = fx_cap_eff * (0.65 if fx_ov_short_scores else 1.0)
+                    long_notional = min(long_cap_fx, self.fx_overlay_vol_budget / max(0.02, u_fx_vol))
+                    rem_fx = long_notional
+                    pool_fx = dict(fx_ov_long_scores)
+                    for _ in range(len(pool_fx) + 1):
+                        if not pool_fx or rem_fx <= 1e-6:
+                            break
+                        s_tot = sum(pool_fx.values())
+                        if s_tot <= 1e-12:
+                            break
+                        capped_fx = False
+                        next_pool_fx: Dict[str, float] = {}
+                        new_rem_fx = rem_fx
+                        for mk_fx, sv_fx in pool_fx.items():
+                            cap_mk_fx = min(float(liquidity_caps.get(mk_fx, 0.08)), long_cap_fx)
+                            cur_mk_fx = fx_weights_ov.get(mk_fx, 0.0)
+                            prop_fx = cur_mk_fx + rem_fx * (sv_fx / s_tot)
+                            if prop_fx >= cap_mk_fx - 1e-7:
+                                add_fx = max(0.0, cap_mk_fx - cur_mk_fx)
+                                fx_weights_ov[mk_fx] = cap_mk_fx
+                                new_rem_fx -= add_fx
+                                capped_fx = True
+                            else:
+                                next_pool_fx[mk_fx] = sv_fx
+                        if not capped_fx:
+                            for mk_fx, sv_fx in pool_fx.items():
+                                fx_weights_ov[mk_fx] = fx_weights_ov.get(mk_fx, 0.0) + rem_fx * (sv_fx / s_tot)
+                            break
+                        rem_fx = max(0.0, new_rem_fx)
+                        pool_fx = next_pool_fx
+            if fx_ov_short_scores and fx_cap_eff > 1e-4:
+                rem_sh_cap = max(0.0, fx_cap_eff - sum(abs(v) for v in fx_weights_ov.values()))
+                tot_req_fxsh = sum(req_f for _, req_f, _ in fx_ov_short_scores)
+                sc_fxsh = min(1.0, rem_sh_cap / max(1e-9, tot_req_fxsh)) if tot_req_fxsh > 0 else 0.0
+                for mk_f, req_f, _ in fx_ov_short_scores:
+                    sh_vf = -round(req_f * sc_fxsh, 4)
+                    if abs(sh_vf) >= 0.01:
+                        fx_weights_ov[mk_f] = sh_vf
+            if fx_weights_ov:
+                v_fx_ov = np.array([fx_weights_ov.get(m, 0.0) for m in markets], dtype=np.float64)
+                fx_overlay_vol = math.sqrt(max(0.0, float(v_fx_ov @ cov @ v_fx_ov) * 252.0))
+                if fx_overlay_vol > self.fx_overlay_vol_budget * 1.15 and fx_overlay_vol > 1e-6:
+                    sc_vb = (self.fx_overlay_vol_budget * 1.15) / fx_overlay_vol
+                    fx_weights_ov = {k: float(v * sc_vb) for k, v in fx_weights_ov.items()}
+                    v_fx_ov = np.array([fx_weights_ov.get(m, 0.0) for m in markets], dtype=np.float64)
+                    fx_overlay_vol = math.sqrt(max(0.0, float(v_fx_ov @ cov @ v_fx_ov) * 252.0))
+                for mk_fx, w_fx in fx_weights_ov.items():
+                    w_tgt[mk_fx] = float(w_fx)
+                w_final_vec = np.array([w_tgt.get(m, 0.0) for m in markets], dtype=np.float64)
+                comb_vol = math.sqrt(max(0.0, float(w_final_vec @ cov @ w_final_vec) * 252.0))
+                # Optional combined volatility control to test matched-risk FX carry overlay alpha
+                vol_cap_comb = (
+                    funded_vol_pre_fx
+                    if self.fx_overlay_vol_target_mode == "matched_funded_vol"
+                    else (self.target_multi_asset_vol if self.fx_overlay_vol_target_mode == "combined_target" else 0.0)
+                )
+                if vol_cap_comb > 1e-6 and comb_vol > vol_cap_comb + 1e-9:
+                    sc_comb = vol_cap_comb / comb_vol
+                    w_tgt = {k: float(v * sc_comb) for k, v in w_tgt.items()}
+                    fx_overlay_vol *= sc_comb
+                    w_final_vec = np.array([w_tgt.get(m, 0.0) for m in markets], dtype=np.float64)
+                    comb_vol = math.sqrt(max(0.0, float(w_final_vec @ cov @ w_final_vec) * 252.0))
+                funded_gross_final = sum(abs(v) for m, v in w_tgt.items() if not m.startswith("FX_CARRY_"))
+                fx_overlay_gross = sum(abs(v) for m, v in w_tgt.items() if m.startswith("FX_CARRY_"))
+                final_vol = comb_vol
+                final_wvol = float(np.dot(np.abs(w_final_vec), ann_vols))
+                final_div = (final_wvol / max(1e-6, final_vol)) if final_vol > 1e-6 else 1.0
+
+        self.last_asset_blend_rets = dict(asset_blend_rets)
+        funded_long_sum = sum(v for m, v in w_tgt.items() if v > 0.0 and not (self.unfunded_fx_carry_overlay and m.startswith("FX_CARRY_")))
+        funded_short_sum = sum(abs(v) for m, v in w_tgt.items() if v < 0.0 and not (self.unfunded_fx_carry_overlay and m.startswith("FX_CARRY_")))
+        cash_weight = max(0.0, 1.0 - funded_long_sum - funded_short_sum - self.fx_overlay_margin_frac * fx_overlay_gross)
         telemetry = {
             "ex_ante_vol_1x": round(final_vol, 4),
             "diversification_ratio": round(final_div, 3),
-            "target_leverage": round(tot_gross, 4),
+            "target_leverage": round(funded_gross_final, 4),
+            "funded_gross": round(funded_gross_final, 4),
+            "funded_vol_pre_fx": round(funded_vol_pre_fx, 4),
+            "fx_overlay_gross": round(fx_overlay_gross, 4),
+            "fx_overlay_ex_ante_vol": round(fx_overlay_vol, 4),
+            "fx_overlay_vol_target_mode": str(self.fx_overlay_vol_target_mode),
             "cash_weight": round(cash_weight, 4),
             "corr_eq_bond": round(c_eb, 4),
             "corr_eq_cmdty": round(float(ca_corr.get("corr_eq_cmdty", 0.25)), 4),
@@ -1110,7 +1450,51 @@ class MultiAssetPortfolioEngine:
         return w_tgt, telemetry
 
     @staticmethod
+    def _waterfill_sleeve_for_market(market_key: str) -> str:
+        """Maps a market key to its Step 4b sleeve name for water-fill sleeve-cap enforcement."""
+        if market_key.startswith("FX_CARRY_"):
+            return "FX"
+        if market_key.startswith("BOND_"):
+            spec_b = get_spec(market_key)
+            return "RATES" if bool(getattr(spec_b, "is_safe_haven", False)) else "EM_BOND"
+        if market_key in ("IEF", "TLT", "TIP", "SHY"):
+            return "RATES"
+        if market_key in ("GOLD", "SILVER"):
+            return "GOLD"
+        if market_key in ("COMMODITY_DBC", "COPPER", "SECTOR_ENERGY"):
+            return "CMDTY"
+        if market_key in ("CREDIT_HY", "CREDIT_IG", "CREDIT_EM"):
+            return "CREDIT"
+        return "EQUITY_BOOK" if asset_to_sleeve(market_key) == "EQUITY" else asset_to_sleeve(market_key)
+
+    @staticmethod
+    def _cap_sleeve_positive_weights(
+        weights: Dict[str, float],
+        asset_sleeve_map: Dict[str, str],
+        sleeve_caps: Dict[str, float],
+    ) -> Dict[str, float]:
+        """Proportionally trims positive weights in any sleeve exceeding its configured sleeve cap."""
+        if not sleeve_caps:
+            return dict(weights)
+        w_out = dict(weights)
+        sleeve_pos: Dict[str, float] = {}
+        for k, v in w_out.items():
+            if v > 1e-12:
+                sn = asset_sleeve_map.get(k)
+                if sn is not None and sn in sleeve_caps:
+                    sleeve_pos[sn] = sleeve_pos.get(sn, 0.0) + v
+        for sn, used in sleeve_pos.items():
+            cap = float(sleeve_caps[sn])
+            if used > cap + 1e-12 and used > 0.0:
+                sc = max(0.0, cap) / used
+                for k, v in list(w_out.items()):
+                    if v > 1e-12 and asset_sleeve_map.get(k) == sn:
+                        w_out[k] = float(v * sc)
+        return w_out
+
+    @classmethod
     def _apply_diversified_vol_waterfill(
+        cls,
         weights: Dict[str, float],
         ex_ante_vol: float,
         target_vol: float,
@@ -1118,41 +1502,92 @@ class MultiAssetPortfolioEngine:
         max_gross_leverage: float,
         liquidity_caps: Dict[str, float],
         max_scale: float = 1.38,
+        sleeve_caps: Optional[Dict[str, float]] = None,
+        asset_sleeve_map: Optional[Dict[str, str]] = None,
     ) -> Dict[str, float]:
-        """Water-fill remaining volatility budget across uncapped positive positions in calm contango regimes."""
-        cur_gross = sum(abs(v) for v in weights.values())
+        """Water-fill remaining volatility budget across uncapped positive positions in calm contango regimes.
+
+        When `sleeve_caps` is supplied, also trims any pre-existing sleeve excess and bounds total
+        positive weights within each mapped sleeve (preventing multi-asset water-fill creep above
+        Step 4b sleeve caps such as EM_BOND <= 0.12 and FX <= 0.20).
+        """
+        slv_map: Optional[Dict[str, str]] = None
+        if sleeve_caps:
+            slv_map = asset_sleeve_map if asset_sleeve_map is not None else {k: cls._waterfill_sleeve_for_market(k) for k in weights}
+
+        w_out = cls._cap_sleeve_positive_weights(weights, slv_map, sleeve_caps) if (sleeve_caps and slv_map is not None) else dict(weights)
+        cur_gross = sum(abs(v) for v in w_out.values())
         if cur_gross <= 1e-6 or ex_ante_vol <= 1e-6 or ex_ante_vol >= target_vol:
-            return weights
+            return w_out
         vrp_boost = min(1.12, max(0.95, 0.90 + 0.15 * vrp_contango_mult))
         desired_scale = min(max_gross_leverage / cur_gross, (target_vol / ex_ante_vol) * vrp_boost)
         desired_scale = max(1.0, min(desired_scale, max_scale))
         target_gross = min(max_gross_leverage, cur_gross * desired_scale)
         rem_gross = target_gross - cur_gross
         if rem_gross <= 1e-4:
-            return weights
+            return w_out
 
-        w_out = dict(weights)
-        for _ in range(5):
+        max_iters = max(8, len(w_out) + (len(sleeve_caps) if sleeve_caps else 0))
+        for _ in range(max_iters):
             if rem_gross <= 1e-4:
                 break
-            rooms = {
-                k: max(0.0, float(liquidity_caps.get(k, 0.25)) - abs(v))
-                for k, v in w_out.items()
-                if v > 1e-5
-            }
+            sleeve_used: Dict[str, float] = {}
+            if sleeve_caps and slv_map is not None:
+                for k, v in w_out.items():
+                    if v > 1e-12:
+                        sn = slv_map.get(k)
+                        if sn is not None and sn in sleeve_caps:
+                            sleeve_used[sn] = sleeve_used.get(sn, 0.0) + v
+
+            rooms: Dict[str, float] = {}
+            for k, v in w_out.items():
+                if v <= 1e-5:
+                    continue
+                liq_rm = max(0.0, float(liquidity_caps.get(k, 0.25)) - abs(v))
+                if sleeve_caps and slv_map is not None:
+                    sn = slv_map.get(k)
+                    if sn is not None and sn in sleeve_caps:
+                        slv_rm = max(0.0, float(sleeve_caps[sn]) - sleeve_used.get(sn, 0.0))
+                        rooms[k] = min(liq_rm, slv_rm)
+                    else:
+                        rooms[k] = liq_rm
+                else:
+                    rooms[k] = liq_rm
+
             tot_w = sum(w_out[k] for k, rm in rooms.items() if rm > 1e-5)
             if tot_w <= 1e-9:
                 break
-            added = 0.0
+
+            raw_dw: Dict[str, float] = {}
             for k, rm in rooms.items():
                 if rm <= 1e-5:
                     continue
-                dw = min(rm, rem_gross * (w_out[k] / tot_w))
-                w_out[k] += dw
-                added += dw
+                raw_dw[k] = min(rm, rem_gross * (w_out[k] / tot_w))
+
+            if sleeve_caps and slv_map is not None:
+                proposed_by_slv: Dict[str, float] = {}
+                for k, dw in raw_dw.items():
+                    sn = slv_map.get(k)
+                    if sn is not None and sn in sleeve_caps:
+                        proposed_by_slv[sn] = proposed_by_slv.get(sn, 0.0) + dw
+                for sn, prop_add in proposed_by_slv.items():
+                    slv_rm = max(0.0, float(sleeve_caps[sn]) - sleeve_used.get(sn, 0.0))
+                    if prop_add > slv_rm and prop_add > 1e-12:
+                        sc_s = slv_rm / prop_add
+                        for k in list(raw_dw.keys()):
+                            if slv_map.get(k) == sn:
+                                raw_dw[k] *= sc_s
+
+            added = 0.0
+            for k, dw in raw_dw.items():
+                if dw > 0.0:
+                    w_out[k] += dw
+                    added += dw
             rem_gross -= added
             if added <= 1e-5:
                 break
+        if sleeve_caps and slv_map is not None:
+            w_out = cls._cap_sleeve_positive_weights(w_out, slv_map, sleeve_caps)
         return w_out
 
     def build_live_defensive_allocations(

@@ -38,8 +38,19 @@ def _configure_pipeline_runtime(configure_logging: bool = False) -> None:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     socket.setdefaulttimeout(30)
     warnings.filterwarnings("ignore", category=FutureWarning)
-    if configure_logging or not logging.getLogger().handlers:
-        logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
+    root_logger = logging.getLogger()
+    if configure_logging or not root_logger.handlers:
+        has_console = any(
+            isinstance(h, logging.StreamHandler) and not isinstance(h, logging.FileHandler)
+            for h in root_logger.handlers
+        )
+        if not has_console:
+            console_handler = logging.StreamHandler(sys.stdout)
+            console_handler.setLevel(logging.INFO)
+            console_handler.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
+            root_logger.addHandler(console_handler)
+        if root_logger.level == logging.NOTSET or root_logger.level > logging.INFO:
+            root_logger.setLevel(logging.INFO)
     setup_global_http_headers()
     _RUNTIME_CONFIGURED = True
 
@@ -386,10 +397,17 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
 
     # Check if we should skip training based on skip_training config and model availability
     should_skip = False
-    model = OnDevicePredictionModel()
+    _is_preseed_only = (
+        os.environ.get("PRESEED_MODE", "false").lower() == "true"
+        and bool(cfg.skip_inference)
+    )
+    model = None if _is_preseed_only else OnDevicePredictionModel()
     vcp_ml = None
 
-    if cfg.skip_training:
+    if _is_preseed_only:
+        logger.info("PRESEED_MODE + SKIP_INFERENCE active: skipping model loading and training entirely (cache-only data run).")
+        should_skip = True
+    elif cfg.skip_training:
         logger.info("SKIP_TRAINING is active. Checking for existing models on disk via ModelCacheManager...")
         from src.ai.model_cache import ModelCacheManager
         cache_mgr = ModelCacheManager.get_instance()

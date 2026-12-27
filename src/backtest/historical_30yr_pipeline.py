@@ -750,6 +750,8 @@ class HistoricalDataPipeline:
                 return list(MULTI_ASSET_MARKETS)
             if tok in ("MULTI_ASSET_33", "CORE_MULTI_ASSET"):
                 return list(CORE_MULTI_ASSET_MARKETS)
+            if tok in ("GLOBAL_20C_PLUS_BONDS", "GLOBAL_20C_BONDS_EQ", "GLOBAL_20C_MULTI_ASSET", "GLOBAL_20C"):
+                return get_universe_preset(tok)
             if tok in ("CORE_5", "CORE5", "DEFAULT"):
                 return list(TARGET_MARKETS)
             raw_list = [x.strip() for x in markets.split(",") if x.strip()]
@@ -767,6 +769,8 @@ class HistoricalDataPipeline:
                 return list(MULTI_ASSET_MARKETS)
             if u in ("MULTI_ASSET_33", "CORE_MULTI_ASSET"):
                 return list(CORE_MULTI_ASSET_MARKETS)
+            if u in ("GLOBAL_20C_PLUS_BONDS", "GLOBAL_20C_BONDS_EQ", "GLOBAL_20C_MULTI_ASSET", "GLOBAL_20C"):
+                return get_universe_preset(u)
             canon = alias_lookup.get(item.lower(), u)
             if canon not in resolved:
                 resolved.append(canon)
@@ -830,10 +834,17 @@ class HistoricalDataPipeline:
 
         cached_markets: List[str] = []
         missing_markets: List[str] = []
+        g20c_dir = os.path.join(os.path.dirname(self.cache_dir), "global_20c")
+        market_file_map: Dict[str, str] = {}
         for m in req_markets:
             p_file = os.path.join(self.cache_dir, f"{m.lower()}_panel.parquet")
+            p_g20c = os.path.join(g20c_dir, f"{m.lower()}_panel.parquet")
             if self.use_cache and not force_refresh and os.path.exists(p_file):
                 cached_markets.append(m)
+                market_file_map[m] = p_file
+            elif self.use_cache and not force_refresh and m.startswith(("BOND_", "EQ_", "FX_CARRY_")) and os.path.exists(p_g20c):
+                cached_markets.append(m)
+                market_file_map[m] = p_g20c
             else:
                 missing_markets.append(m)
 
@@ -850,7 +861,7 @@ class HistoricalDataPipeline:
                 else:
                     self.synthetic_rows = macro_syn_cached + int(prov.get("panel_synthetic_rows", 0))
             for m in req_markets:
-                p_file = os.path.join(self.cache_dir, f"{m.lower()}_panel.parquet")
+                p_file = market_file_map[m]
                 df = pd.read_parquet(p_file)
                 df = self._slice_date_range(df, start_date, end_date)
                 panel_dict[m] = df
@@ -858,7 +869,7 @@ class HistoricalDataPipeline:
 
         # Load already-cached requested markets without overwriting them
         for m in cached_markets:
-            p_file = os.path.join(self.cache_dir, f"{m.lower()}_panel.parquet")
+            p_file = market_file_map[m]
             df_cached = pd.read_parquet(p_file)
             panel_dict[m] = self._slice_date_range(df_cached, start_date, end_date)
 

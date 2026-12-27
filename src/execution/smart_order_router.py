@@ -45,6 +45,8 @@ class SmartOrderRouter:
     VERSION = VERSION
     RELEASE = RELEASE
     FEATURE = FEATURE
+    CONSERVATIVE_FUTURES_REPO_SPREAD_BPS: float = 25.0
+    INSTITUTIONAL_FUTURES_REPO_SPREAD_BPS: float = 15.0
 
     def __init__(
         self,
@@ -1781,31 +1783,36 @@ class SmartOrderRouter:
         order_notional_usd: float = 0.0,
         prefer_futures_repo: bool = True,
         min_futures_notional_usd: float = 25_000.0,
+        repo_spread_bps: Optional[float] = None,
+        gross_financing_mode: bool = True,
+        exempt_index_stt: bool = True,
     ) -> Dict[str, Any]:
         """
         Selects cost-optimal execution vehicle between Cash ETF margin (75 bps/yr + full spread)
-        and Institutional CME/CBOT Futures-Repo (25 bps/yr + 8 bps roll + 0.65x spread) for macro instruments.
+        and Institutional CME/CBOT Futures-Repo (default conservative 25 bps/yr; backtest reference 15 bps/yr
+        + 4-12 bps roll + 0.65x spread) for macro instruments.
         """
         sym_u = str(symbol or "").strip().upper()
         mkt_u = str(market or "").strip().upper()
+        _def_repo = self.CONSERVATIVE_FUTURES_REPO_SPREAD_BPS
         _futures_map = {
-            "SPY": ("CME_ES", "ES/MES Equity Index Future", 25.0, 6.0),
-            "SP500": ("CME_ES", "ES/MES Equity Index Future", 25.0, 6.0),
-            "QQQ": ("CME_NQ", "NQ/MNQ Nasdaq-100 Future", 25.0, 7.0),
-            "NASDAQ": ("CME_NQ", "NQ/MNQ Nasdaq-100 Future", 25.0, 7.0),
-            "IWM": ("CME_RTY", "RTY/M2K Russell 2000 Future", 25.0, 8.0),
-            "RUSSELL2000": ("CME_RTY", "RTY/M2K Russell 2000 Future", 25.0, 8.0),
-            "TLT": ("CBOT_ZB", "ZB Ultra/30Y Treasury Future", 25.0, 6.0),
-            "TBF": ("CBOT_ZB_SHORT", "Short ZB Treasury Future Overlay", 25.0, 8.0),
-            "IEF": ("CBOT_ZN", "ZN 10Y Treasury Note Future", 25.0, 5.0),
-            "SHY": ("CBOT_ZT", "ZT 2Y Treasury Note Future", 25.0, 4.0),
-            "GLD": ("COMEX_GC", "GC/MGC Gold Future", 25.0, 9.0),
-            "GOLD": ("COMEX_GC", "GC/MGC Gold Future", 25.0, 9.0),
-            "SLV": ("COMEX_SI", "SI/SIL Silver Future", 25.0, 11.0),
-            "DBC": ("NYMEX_COMMODITY", "CL/Commodity Basket Future", 25.0, 12.0),
-            "COMMODITY_DBC": ("NYMEX_COMMODITY", "CL/Commodity Basket Future", 25.0, 12.0),
-            "UUP": ("ICE_DX", "DX US Dollar Index Future", 25.0, 8.0),
-            "DXY_USD": ("ICE_DX", "DX US Dollar Index Future", 25.0, 8.0),
+            "SPY": ("CME_ES", "ES/MES Equity Index Future", _def_repo, 6.0),
+            "SP500": ("CME_ES", "ES/MES Equity Index Future", _def_repo, 6.0),
+            "QQQ": ("CME_NQ", "NQ/MNQ Nasdaq-100 Future", _def_repo, 7.0),
+            "NASDAQ": ("CME_NQ", "NQ/MNQ Nasdaq-100 Future", _def_repo, 7.0),
+            "IWM": ("CME_RTY", "RTY/M2K Russell 2000 Future", _def_repo, 8.0),
+            "RUSSELL2000": ("CME_RTY", "RTY/M2K Russell 2000 Future", _def_repo, 8.0),
+            "TLT": ("CBOT_ZB", "ZB Ultra/30Y Treasury Future", _def_repo, 6.0),
+            "TBF": ("CBOT_ZB_SHORT", "Short ZB Treasury Future Overlay", _def_repo, 8.0),
+            "IEF": ("CBOT_ZN", "ZN 10Y Treasury Note Future", _def_repo, 5.0),
+            "SHY": ("CBOT_ZT", "ZT 2Y Treasury Note Future", _def_repo, 4.0),
+            "GLD": ("COMEX_GC", "GC/MGC Gold Future", _def_repo, 9.0),
+            "GOLD": ("COMEX_GC", "GC/MGC Gold Future", _def_repo, 9.0),
+            "SLV": ("COMEX_SI", "SI/SIL Silver Future", _def_repo, 11.0),
+            "DBC": ("NYMEX_COMMODITY", "CL/Commodity Basket Future", _def_repo, 12.0),
+            "COMMODITY_DBC": ("NYMEX_COMMODITY", "CL/Commodity Basket Future", _def_repo, 12.0),
+            "UUP": ("ICE_DX", "DX US Dollar Index Future", _def_repo, 8.0),
+            "DXY_USD": ("ICE_DX", "DX US Dollar Index Future", _def_repo, 8.0),
         }
         is_krx = (
             mkt_u in ("KOSPI", "KOSDAQ", "KRX")
@@ -1818,26 +1825,36 @@ class SmartOrderRouter:
                 "contract": sym_u,
                 "estimated_borrow_spread_bps": 120.0,
                 "estimated_annual_savings_bps": 0.0,
+                "financing_basis": "CASH_MARGIN",
+                "exempt_index_stt": False,
+                "reference_backtest_repo_spread_bps": self.INSTITUTIONAL_FUTURES_REPO_SPREAD_BPS,
             }
         fut_info = _futures_map.get(sym_u) or _futures_map.get(mkt_u)
         notional = max(0.0, float(order_notional_usd or 0.0))
         if fut_info is not None and prefer_futures_repo and (notional == 0.0 or notional >= min_futures_notional_usd):
-            fut_code, fut_desc, repo_bps, roll_bps = fut_info
+            fut_code, fut_desc, default_repo_bps, roll_bps = fut_info
+            eff_repo_bps = max(0.0, float(repo_spread_bps)) if repo_spread_bps is not None else float(default_repo_bps)
             etf_margin_bps = 75.0
-            savings_bps = max(0.0, etf_margin_bps - (repo_bps + roll_bps))
+            savings_bps = max(0.0, etf_margin_bps - (eff_repo_bps + roll_bps))
             return {
                 "vehicle_type": "CME_FUTURES_REPO",
                 "contract": fut_code,
                 "description": fut_desc,
-                "estimated_borrow_spread_bps": float(repo_bps),
+                "estimated_borrow_spread_bps": float(eff_repo_bps),
                 "estimated_roll_bps": float(roll_bps),
                 "estimated_annual_savings_bps": round(float(savings_bps), 2),
+                "financing_basis": "GROSS_NOTIONAL_REPO" if gross_financing_mode else "DEBT_ONLY_REPO",
+                "exempt_index_stt": bool(exempt_index_stt),
+                "reference_backtest_repo_spread_bps": self.INSTITUTIONAL_FUTURES_REPO_SPREAD_BPS,
             }
         return {
             "vehicle_type": "CASH_ETF",
             "contract": sym_u,
             "estimated_borrow_spread_bps": 75.0,
             "estimated_annual_savings_bps": 0.0,
+            "financing_basis": "CASH_ETF_DEBT_ONLY",
+            "exempt_index_stt": False,
+            "reference_backtest_repo_spread_bps": self.INSTITUTIONAL_FUTURES_REPO_SPREAD_BPS,
         }
 
     def determine_destination(self, symbol: str, market: Optional[str] = None) -> Dict[str, Any]:

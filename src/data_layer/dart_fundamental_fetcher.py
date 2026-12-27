@@ -129,7 +129,12 @@ class DARTFundamentalFetcher:
             df_res['bps'] = np.where(
                 df_res['book_value'] > 0,
                 df_res['book_value'] / shares_outstanding,
-                0.0
+                np.nan,
+            )
+            df_res['eps'] = np.where(
+                df_res['net_income'].notna(),
+                df_res['net_income'] / float(shares_outstanding),
+                np.nan,
             )
 
         # Compute TTM rolling metrics
@@ -202,28 +207,45 @@ class DARTFundamentalFetcher:
 
         scale_factor = 1.0 if p_type == 'quarterly' else 0.25
 
-        # Statutory Filing Lag (KRX: 45 days for quarterly, 90 days for annual)
+        # Statutory Filing Lag (KRX: 45 days for quarterly, 90 days for annual).
+        # Extract official receipt date from OpenDART rcept_no (YYYYMMDD prefix) when available.
+        filing_date_str: Optional[str] = None
+        if 'rcept_no' in df_target.columns:
+            for raw_rcept in df_target['rcept_no'].dropna().astype(str):
+                digits = raw_rcept.strip()[:8]
+                if len(digits) == 8 and digits.isdigit():
+                    try:
+                        r_dt = datetime.strptime(digits, '%Y%m%d')
+                        if r_dt >= period_dt:
+                            filing_date_str = r_dt.strftime('%Y-%m-%d')
+                            break
+                    except ValueError:
+                        continue
         lag_days = 90 if p_type == 'annual' else 45
-        date_available = (period_dt + timedelta(days=lag_days)).strftime('%Y-%m-%d')
+        statutory_dt = (period_dt + timedelta(days=lag_days)).strftime('%Y-%m-%d')
+        date_available = filing_date_str if filing_date_str is not None else statutory_dt
 
         sh_out = float(shares_outstanding or 0.0)
-        bps_val = (book_val / sh_out) if (sh_out > 0 and book_val > 0) else 0.0
+        scaled_ni = float(net_inc * scale_factor)
+        bps_val = (book_val / sh_out) if (sh_out > 0 and book_val > 0) else np.nan
+        eps_val = (scaled_ni / sh_out) if (sh_out > 0) else np.nan
 
         return {
             'date_align': period_dt,
+            'filing_date': filing_date_str,
             'date_available': date_available,
             'period_type': p_type,
             'revenue': float(rev * scale_factor),
             'operating_income': float(op_inc * scale_factor),
-            'net_income': float(net_inc * scale_factor),
-            'eps': float(net_inc / sh_out) if (sh_out > 0) else 0.0,
-            'shares_outstanding': sh_out,
-            'dividend_per_share': 0.0,
-            'book_value': float(book_val),
-            'bps': float(bps_val),
-            'total_debt': float(tot_debt),
-            'cash_equivalents': float(cash_eq),
-            'operating_cash_flow': 0.0,
+            'net_income': scaled_ni,
+            'eps': float(eps_val) if np.isfinite(eps_val) else np.nan,
+            'shares_outstanding': sh_out if sh_out > 0 else np.nan,
+            'dividend_per_share': np.nan,
+            'book_value': float(book_val) if book_val != 0.0 else np.nan,
+            'bps': float(bps_val) if np.isfinite(bps_val) else np.nan,
+            'total_debt': float(tot_debt) if tot_debt != 0.0 else np.nan,
+            'cash_equivalents': float(cash_eq) if cash_eq != 0.0 else np.nan,
+            'operating_cash_flow': np.nan,
         }
 
     def _compute_ttm_metrics(self, df: pd.DataFrame):

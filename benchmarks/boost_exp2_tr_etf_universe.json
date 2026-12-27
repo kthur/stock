@@ -1,0 +1,3470 @@
+{
+  "experiment": "EXP2_UNIFIED_TOTAL_RETURN_ETF_UNIVERSE",
+  "omitted_no_tr_etf": [
+    "CHINA_SZSE",
+    "INDIA_BSE",
+    "KOSDAQ"
+  ],
+  "tr_etf_audit": {
+    "SP500": {
+      "etf_ticker": "SPY",
+      "local_currency": "USD",
+      "start": "1996-01-02",
+      "end": "2026-08-31",
+      "bars": 7716
+    },
+    "NASDAQ": {
+      "etf_ticker": "QQQ",
+      "local_currency": "USD",
+      "start": "1999-03-10",
+      "end": "2026-08-31",
+      "bars": 6912
+    },
+    "RUSSELL2000": {
+      "etf_ticker": "IWM",
+      "local_currency": "USD",
+      "start": "2000-05-26",
+      "end": "2026-08-31",
+      "bars": 6604
+    },
+    "KOSPI": {
+      "etf_ticker": "EWY",
+      "local_currency": "KRW",
+      "start": "2000-05-12",
+      "end": "2026-08-31",
+      "bars": 6614
+    },
+    "JAPAN_TSE": {
+      "etf_ticker": "EWJ",
+      "local_currency": "JPY",
+      "start": "1996-03-18",
+      "end": "2026-08-31",
+      "bars": 7663
+    },
+    "CHINA_SSE": {
+      "etf_ticker": "FXI",
+      "local_currency": "CNY",
+      "start": "2004-10-08",
+      "end": "2026-08-31",
+      "bars": 5508
+    },
+    "INDIA_NSE": {
+      "etf_ticker": "INDY",
+      "local_currency": "INR",
+      "start": "2009-11-20",
+      "end": "2026-08-31",
+      "bars": 4218
+    },
+    "EUROPE_STOXX": {
+      "etf_ticker": "VGK",
+      "local_currency": "EUR",
+      "start": "2005-03-10",
+      "end": "2026-08-31",
+      "bars": 5403
+    },
+    "VIETNAM_HOSE": {
+      "etf_ticker": "VNM",
+      "local_currency": "VND",
+      "start": "2009-08-14",
+      "end": "2026-08-31",
+      "bars": 4287
+    },
+    "TAIWAN_TWSE": {
+      "etf_ticker": "EWT",
+      "local_currency": "TWD",
+      "start": "2000-06-23",
+      "end": "2026-08-31",
+      "bars": 6585
+    },
+    "AUSTRALIA_ASX": {
+      "etf_ticker": "EWA",
+      "local_currency": "AUD",
+      "start": "1996-03-18",
+      "end": "2026-08-31",
+      "bars": 7663
+    },
+    "BRAZIL_B3": {
+      "etf_ticker": "EWZ",
+      "local_currency": "BRL",
+      "start": "2000-07-14",
+      "end": "2026-08-31",
+      "bars": 6571
+    },
+    "HKEX": {
+      "etf_ticker": "EWH",
+      "local_currency": "HKD",
+      "start": "1996-03-18",
+      "end": "2026-08-31",
+      "bars": 7663
+    },
+    "SINGAPORE_SGX": {
+      "etf_ticker": "EWS",
+      "local_currency": "SGD",
+      "start": "1996-03-18",
+      "end": "2026-08-31",
+      "bars": 7663
+    },
+    "CANADA_TSX": {
+      "etf_ticker": "EWC",
+      "local_currency": "CAD",
+      "start": "1996-03-18",
+      "end": "2026-08-31",
+      "bars": 7663
+    },
+    "EQ_DE_DAX": {
+      "etf_ticker": "EWG",
+      "local_currency": "EUR",
+      "start": "1999-01-04",
+      "end": "2026-08-31",
+      "bars": 6957
+    },
+    "EQ_GB_FTSE": {
+      "etf_ticker": "EWU",
+      "local_currency": "GBP",
+      "start": "1996-03-18",
+      "end": "2026-08-31",
+      "bars": 7663
+    },
+    "EQ_FR_CAC": {
+      "etf_ticker": "EWQ",
+      "local_currency": "EUR",
+      "start": "1999-01-04",
+      "end": "2026-08-31",
+      "bars": 6957
+    },
+    "EQ_CH_SMI": {
+      "etf_ticker": "EWL",
+      "local_currency": "CHF",
+      "start": "1996-03-18",
+      "end": "2026-08-31",
+      "bars": 7663
+    },
+    "EQ_NL_AEX": {
+      "etf_ticker": "EWN",
+      "local_currency": "EUR",
+      "start": "1999-01-04",
+      "end": "2026-08-31",
+      "bars": 6957
+    },
+    "EQ_IT_FTSEMIB": {
+      "etf_ticker": "EWI",
+      "local_currency": "EUR",
+      "start": "1999-01-04",
+      "end": "2026-08-31",
+      "bars": 6957
+    },
+    "EQ_ES_IBEX": {
+      "etf_ticker": "EWP",
+      "local_currency": "EUR",
+      "start": "1999-01-04",
+      "end": "2026-08-31",
+      "bars": 6957
+    },
+    "EQ_SE_OMX": {
+      "etf_ticker": "EWD",
+      "local_currency": "SEK",
+      "start": "1996-03-18",
+      "end": "2026-08-31",
+      "bars": 7663
+    },
+    "EQ_NZ_NZX50": {
+      "etf_ticker": "ENZL",
+      "local_currency": "NZD",
+      "start": "2010-09-02",
+      "end": "2026-08-31",
+      "bars": 4022
+    },
+    "EQ_MX_IPC": {
+      "etf_ticker": "EWW",
+      "local_currency": "MXN",
+      "start": "1996-03-18",
+      "end": "2026-08-31",
+      "bars": 7663
+    },
+    "EQ_ZA_TOP40": {
+      "etf_ticker": "EZA",
+      "local_currency": "ZAR",
+      "start": "2003-02-07",
+      "end": "2026-08-31",
+      "bars": 5928
+    },
+    "EQ_MY_KLSE": {
+      "etf_ticker": "EWM",
+      "local_currency": "MYR",
+      "start": "1996-03-18",
+      "end": "2026-08-31",
+      "bars": 7663
+    }
+  },
+  "dividend_gap_2012_2026_usd": [
+    {
+      "key": "SP500",
+      "etf": "SPY",
+      "ccy": "USD",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 12.64,
+      "tr_usd_cagr_pct": 14.58,
+      "gap_tr_minus_pr_pp": 1.94
+    },
+    {
+      "key": "NASDAQ",
+      "etf": "QQQ",
+      "ccy": "USD",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 16.22,
+      "tr_usd_cagr_pct": 19.04,
+      "gap_tr_minus_pr_pp": 2.81
+    },
+    {
+      "key": "RUSSELL2000",
+      "etf": "IWM",
+      "ccy": "USD",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 9.34,
+      "tr_usd_cagr_pct": 10.79,
+      "gap_tr_minus_pr_pp": 1.45
+    },
+    {
+      "key": "KOSPI",
+      "etf": "EWY",
+      "ccy": "KRW",
+      "start": "2012-03-02",
+      "pr_usd_cagr_pct": 7.19,
+      "tr_usd_cagr_pct": 9.73,
+      "gap_tr_minus_pr_pp": 2.54
+    },
+    {
+      "key": "JAPAN_TSE",
+      "etf": "EWJ",
+      "ccy": "JPY",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 8.97,
+      "tr_usd_cagr_pct": 8.13,
+      "gap_tr_minus_pr_pp": -0.83
+    },
+    {
+      "key": "CHINA_SSE",
+      "etf": "FXI",
+      "ccy": "CNY",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 2.96,
+      "tr_usd_cagr_pct": 1.62,
+      "gap_tr_minus_pr_pp": -1.34
+    },
+    {
+      "key": "INDIA_NSE",
+      "etf": "INDY",
+      "ccy": "INR",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 6.02,
+      "tr_usd_cagr_pct": 5.67,
+      "gap_tr_minus_pr_pp": -0.35
+    },
+    {
+      "key": "EUROPE_STOXX",
+      "etf": "VGK",
+      "ccy": "EUR",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 8.66,
+      "tr_usd_cagr_pct": 8.33,
+      "gap_tr_minus_pr_pp": -0.33
+    },
+    {
+      "key": "VIETNAM_HOSE",
+      "etf": "VNM",
+      "ccy": "VND",
+      "start": "2014-09-18",
+      "pr_usd_cagr_pct": 9.01,
+      "tr_usd_cagr_pct": -0.23,
+      "gap_tr_minus_pr_pp": -9.23
+    },
+    {
+      "key": "TAIWAN_TWSE",
+      "etf": "EWT",
+      "ccy": "TWD",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 12.2,
+      "tr_usd_cagr_pct": 14.51,
+      "gap_tr_minus_pr_pp": 2.31
+    },
+    {
+      "key": "AUSTRALIA_ASX",
+      "etf": "EWA",
+      "ccy": "AUD",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 2.44,
+      "tr_usd_cagr_pct": 6.1,
+      "gap_tr_minus_pr_pp": 3.66
+    },
+    {
+      "key": "BRAZIL_B3",
+      "etf": "EWZ",
+      "ccy": "BRL",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": -1.02,
+      "tr_usd_cagr_pct": -0.26,
+      "gap_tr_minus_pr_pp": 0.75
+    },
+    {
+      "key": "HKEX",
+      "etf": "EWH",
+      "ccy": "HKD",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 1.17,
+      "tr_usd_cagr_pct": 5.02,
+      "gap_tr_minus_pr_pp": 3.85
+    },
+    {
+      "key": "SINGAPORE_SGX",
+      "etf": "EWS",
+      "ccy": "SGD",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 4.43,
+      "tr_usd_cagr_pct": 6.11,
+      "gap_tr_minus_pr_pp": 1.68
+    },
+    {
+      "key": "CANADA_TSX",
+      "etf": "EWC",
+      "ccy": "CAD",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 5.03,
+      "tr_usd_cagr_pct": 7.51,
+      "gap_tr_minus_pr_pp": 2.48
+    },
+    {
+      "key": "EQ_DE_DAX",
+      "etf": "EWG",
+      "ccy": "EUR",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 8.58,
+      "tr_usd_cagr_pct": 7.07,
+      "gap_tr_minus_pr_pp": -1.51
+    },
+    {
+      "key": "EQ_GB_FTSE",
+      "etf": "EWU",
+      "ccy": "GBP",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 3.07,
+      "tr_usd_cagr_pct": 6.31,
+      "gap_tr_minus_pr_pp": 3.23
+    },
+    {
+      "key": "EQ_FR_CAC",
+      "etf": "EWQ",
+      "ccy": "EUR",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 5.17,
+      "tr_usd_cagr_pct": 8.02,
+      "gap_tr_minus_pr_pp": 2.85
+    },
+    {
+      "key": "EQ_CH_SMI",
+      "etf": "EWL",
+      "ccy": "CHF",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 6.84,
+      "tr_usd_cagr_pct": 9.09,
+      "gap_tr_minus_pr_pp": 2.25
+    },
+    {
+      "key": "EQ_NL_AEX",
+      "etf": "EWN",
+      "ccy": "EUR",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 7.75,
+      "tr_usd_cagr_pct": 11.64,
+      "gap_tr_minus_pr_pp": 3.88
+    },
+    {
+      "key": "EQ_IT_FTSEMIB",
+      "etf": "EWI",
+      "ccy": "EUR",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 7.16,
+      "tr_usd_cagr_pct": 9.13,
+      "gap_tr_minus_pr_pp": 1.97
+    },
+    {
+      "key": "EQ_ES_IBEX",
+      "etf": "EWP",
+      "ccy": "EUR",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 5.03,
+      "tr_usd_cagr_pct": 8.56,
+      "gap_tr_minus_pr_pp": 3.53
+    },
+    {
+      "key": "EQ_SE_OMX",
+      "etf": "EWD",
+      "ccy": "SEK",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 5.15,
+      "tr_usd_cagr_pct": 7.84,
+      "gap_tr_minus_pr_pp": 2.69
+    },
+    {
+      "key": "EQ_NZ_NZX50",
+      "etf": "ENZL",
+      "ccy": "NZD",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 7.73,
+      "tr_usd_cagr_pct": 6.7,
+      "gap_tr_minus_pr_pp": -1.03
+    },
+    {
+      "key": "EQ_MX_IPC",
+      "etf": "EWW",
+      "ccy": "MXN",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 1.78,
+      "tr_usd_cagr_pct": 4.1,
+      "gap_tr_minus_pr_pp": 2.32
+    },
+    {
+      "key": "EQ_ZA_TOP40",
+      "etf": "EZA",
+      "ccy": "ZAR",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": 3.16,
+      "tr_usd_cagr_pct": 4.3,
+      "gap_tr_minus_pr_pp": 1.14
+    },
+    {
+      "key": "EQ_MY_KLSE",
+      "etf": "EWM",
+      "ccy": "MYR",
+      "start": "2012-03-01",
+      "pr_usd_cagr_pct": -1.37,
+      "tr_usd_cagr_pct": 0.66,
+      "gap_tr_minus_pr_pp": 2.04
+    }
+  ],
+  "results": [
+    {
+      "label": "2010_2026_USD_1X_LEG43_PR",
+      "n_sleeves": 43,
+      "n_bars": 4163,
+      "start_date": "2010-09-15",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 9.25,
+      "ann_vol_pct": 9.28,
+      "sharpe": 0.78,
+      "sortino": 0.97,
+      "mdd_pct": -15.95,
+      "turnover_ann": 2.23,
+      "rebalance_events": 355,
+      "friction_bps": 842.0,
+      "financing_bps": 9.8,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 9.8,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 851.8,
+      "avg_funded_gross": 0.8779,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 9.25,
+        "vol_pct": 9.28,
+        "sharpe": 0.78,
+        "mdd_pct": -15.95
+      },
+      "since_2000": {
+        "cagr_pct": 9.25,
+        "vol_pct": 9.28,
+        "sharpe": 0.78,
+        "mdd_pct": -15.95
+      },
+      "since_2007": {
+        "cagr_pct": 9.25,
+        "vol_pct": 9.28,
+        "sharpe": 0.78,
+        "mdd_pct": -15.95
+      },
+      "since_2008": {
+        "cagr_pct": 9.25,
+        "vol_pct": 9.28,
+        "sharpe": 0.78,
+        "mdd_pct": -15.95
+      },
+      "since_2012": {
+        "cagr_pct": 9.17,
+        "vol_pct": 9.26,
+        "sharpe": 0.78,
+        "mdd_pct": -15.95
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2436,
+        "RATES": 0.1502,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "2010_2026_USD_1X_G20C85_PR",
+      "n_sleeves": 85,
+      "n_bars": 4163,
+      "start_date": "2010-09-15",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 6.04,
+      "ann_vol_pct": 7.81,
+      "sharpe": 0.53,
+      "sortino": 0.66,
+      "mdd_pct": -16.58,
+      "turnover_ann": 2.49,
+      "rebalance_events": 355,
+      "friction_bps": 971.3,
+      "financing_bps": 71.1,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 10.7,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 60.4,
+      "total_drag_bps": 1042.4,
+      "avg_funded_gross": 0.8263,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 6.04,
+        "vol_pct": 7.81,
+        "sharpe": 0.53,
+        "mdd_pct": -16.58
+      },
+      "since_2000": {
+        "cagr_pct": 6.04,
+        "vol_pct": 7.81,
+        "sharpe": 0.53,
+        "mdd_pct": -16.58
+      },
+      "since_2007": {
+        "cagr_pct": 6.04,
+        "vol_pct": 7.81,
+        "sharpe": 0.53,
+        "mdd_pct": -16.58
+      },
+      "since_2008": {
+        "cagr_pct": 6.04,
+        "vol_pct": 7.81,
+        "sharpe": 0.53,
+        "mdd_pct": -16.58
+      },
+      "since_2012": {
+        "cagr_pct": 6.2,
+        "vol_pct": 7.81,
+        "sharpe": 0.55,
+        "mdd_pct": -16.58
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2062,
+        "RATES": 0.2085,
+        "BOND_20C": 0.1391,
+        "STEP_BONDS": 0.0468,
+        "FX_CARRY": 0.0673
+      }
+    },
+    {
+      "label": "2010_2026_USD_1X_LEG43_TR_ORIGFRIC",
+      "n_sleeves": 43,
+      "n_bars": 4160,
+      "start_date": "2010-09-15",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 9.24,
+      "ann_vol_pct": 10.02,
+      "sharpe": 0.73,
+      "sortino": 0.89,
+      "mdd_pct": -15.73,
+      "turnover_ann": 2.22,
+      "rebalance_events": 355,
+      "friction_bps": 810.5,
+      "financing_bps": 8.8,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 8.8,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 819.3,
+      "avg_funded_gross": 0.8786,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 9.24,
+        "vol_pct": 10.02,
+        "sharpe": 0.73,
+        "mdd_pct": -15.73
+      },
+      "since_2000": {
+        "cagr_pct": 9.24,
+        "vol_pct": 10.02,
+        "sharpe": 0.73,
+        "mdd_pct": -15.73
+      },
+      "since_2007": {
+        "cagr_pct": 9.24,
+        "vol_pct": 10.02,
+        "sharpe": 0.73,
+        "mdd_pct": -15.73
+      },
+      "since_2008": {
+        "cagr_pct": 9.24,
+        "vol_pct": 10.02,
+        "sharpe": 0.73,
+        "mdd_pct": -15.73
+      },
+      "since_2012": {
+        "cagr_pct": 9.09,
+        "vol_pct": 10.06,
+        "sharpe": 0.72,
+        "mdd_pct": -15.73
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2509,
+        "RATES": 0.1544,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "2010_2026_USD_1X_G20C85_TR_ORIGFRIC",
+      "n_sleeves": 85,
+      "n_bars": 4163,
+      "start_date": "2010-09-15",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 5.51,
+      "ann_vol_pct": 8.31,
+      "sharpe": 0.45,
+      "sortino": 0.54,
+      "mdd_pct": -16.16,
+      "turnover_ann": 2.5,
+      "rebalance_events": 355,
+      "friction_bps": 956.7,
+      "financing_bps": 74.2,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 11.1,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 63.1,
+      "total_drag_bps": 1030.9,
+      "avg_funded_gross": 0.8265,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 5.51,
+        "vol_pct": 8.31,
+        "sharpe": 0.45,
+        "mdd_pct": -16.16
+      },
+      "since_2000": {
+        "cagr_pct": 5.51,
+        "vol_pct": 8.31,
+        "sharpe": 0.45,
+        "mdd_pct": -16.16
+      },
+      "since_2007": {
+        "cagr_pct": 5.51,
+        "vol_pct": 8.31,
+        "sharpe": 0.45,
+        "mdd_pct": -16.16
+      },
+      "since_2008": {
+        "cagr_pct": 5.51,
+        "vol_pct": 8.31,
+        "sharpe": 0.45,
+        "mdd_pct": -16.16
+      },
+      "since_2012": {
+        "cagr_pct": 5.58,
+        "vol_pct": 8.34,
+        "sharpe": 0.45,
+        "mdd_pct": -16.16
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2097,
+        "RATES": 0.2161,
+        "BOND_20C": 0.148,
+        "STEP_BONDS": 0.0481,
+        "FX_CARRY": 0.0695
+      }
+    },
+    {
+      "label": "2010_2026_USD_1X_G20C76_NOSTEP_TR_ORIGFRIC",
+      "n_sleeves": 76,
+      "n_bars": 4163,
+      "start_date": "2010-09-15",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 5.62,
+      "ann_vol_pct": 8.48,
+      "sharpe": 0.45,
+      "sortino": 0.54,
+      "mdd_pct": -16.64,
+      "turnover_ann": 2.49,
+      "rebalance_events": 355,
+      "friction_bps": 939.2,
+      "financing_bps": 75.7,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 11.7,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 63.9,
+      "total_drag_bps": 1014.9,
+      "avg_funded_gross": 0.8311,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 5.62,
+        "vol_pct": 8.48,
+        "sharpe": 0.45,
+        "mdd_pct": -16.64
+      },
+      "since_2000": {
+        "cagr_pct": 5.62,
+        "vol_pct": 8.48,
+        "sharpe": 0.45,
+        "mdd_pct": -16.64
+      },
+      "since_2007": {
+        "cagr_pct": 5.62,
+        "vol_pct": 8.48,
+        "sharpe": 0.45,
+        "mdd_pct": -16.64
+      },
+      "since_2008": {
+        "cagr_pct": 5.62,
+        "vol_pct": 8.48,
+        "sharpe": 0.45,
+        "mdd_pct": -16.64
+      },
+      "since_2012": {
+        "cagr_pct": 5.66,
+        "vol_pct": 8.53,
+        "sharpe": 0.45,
+        "mdd_pct": -16.64
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2189,
+        "RATES": 0.2042,
+        "BOND_20C": 0.1264,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0709
+      }
+    },
+    {
+      "label": "2010_2026_USD_1X_LEG43_TR_ETFFRIC",
+      "n_sleeves": 43,
+      "n_bars": 4160,
+      "start_date": "2010-09-15",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 9.28,
+      "ann_vol_pct": 10.26,
+      "sharpe": 0.72,
+      "sortino": 0.87,
+      "mdd_pct": -16.76,
+      "turnover_ann": 2.29,
+      "rebalance_events": 355,
+      "friction_bps": 702.2,
+      "financing_bps": 8.8,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 8.8,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 711.0,
+      "avg_funded_gross": 0.8808,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 9.28,
+        "vol_pct": 10.26,
+        "sharpe": 0.72,
+        "mdd_pct": -16.76
+      },
+      "since_2000": {
+        "cagr_pct": 9.28,
+        "vol_pct": 10.26,
+        "sharpe": 0.72,
+        "mdd_pct": -16.76
+      },
+      "since_2007": {
+        "cagr_pct": 9.28,
+        "vol_pct": 10.26,
+        "sharpe": 0.72,
+        "mdd_pct": -16.76
+      },
+      "since_2008": {
+        "cagr_pct": 9.28,
+        "vol_pct": 10.26,
+        "sharpe": 0.72,
+        "mdd_pct": -16.76
+      },
+      "since_2012": {
+        "cagr_pct": 9.17,
+        "vol_pct": 10.32,
+        "sharpe": 0.71,
+        "mdd_pct": -16.76
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2722,
+        "RATES": 0.1531,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "2010_2026_USD_1X_G20C85_TR_ETFFRIC",
+      "n_sleeves": 85,
+      "n_bars": 4163,
+      "start_date": "2010-09-15",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 5.65,
+      "ann_vol_pct": 8.5,
+      "sharpe": 0.45,
+      "sortino": 0.55,
+      "mdd_pct": -17.83,
+      "turnover_ann": 2.58,
+      "rebalance_events": 355,
+      "friction_bps": 812.6,
+      "financing_bps": 74.7,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 11.2,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 63.5,
+      "total_drag_bps": 887.3,
+      "avg_funded_gross": 0.8319,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 5.65,
+        "vol_pct": 8.5,
+        "sharpe": 0.45,
+        "mdd_pct": -17.83
+      },
+      "since_2000": {
+        "cagr_pct": 5.65,
+        "vol_pct": 8.5,
+        "sharpe": 0.45,
+        "mdd_pct": -17.83
+      },
+      "since_2007": {
+        "cagr_pct": 5.65,
+        "vol_pct": 8.5,
+        "sharpe": 0.45,
+        "mdd_pct": -17.83
+      },
+      "since_2008": {
+        "cagr_pct": 5.65,
+        "vol_pct": 8.5,
+        "sharpe": 0.45,
+        "mdd_pct": -17.83
+      },
+      "since_2012": {
+        "cagr_pct": 5.71,
+        "vol_pct": 8.53,
+        "sharpe": 0.46,
+        "mdd_pct": -17.83
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2298,
+        "RATES": 0.2155,
+        "BOND_20C": 0.1475,
+        "STEP_BONDS": 0.0493,
+        "FX_CARRY": 0.0708
+      }
+    },
+    {
+      "label": "2010_2026_USD_1X_G20C76_NOSTEP_TR_ETFFRIC",
+      "n_sleeves": 76,
+      "n_bars": 4163,
+      "start_date": "2010-09-15",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 6.05,
+      "ann_vol_pct": 8.68,
+      "sharpe": 0.49,
+      "sortino": 0.59,
+      "mdd_pct": -16.9,
+      "turnover_ann": 2.53,
+      "rebalance_events": 355,
+      "friction_bps": 779.2,
+      "financing_bps": 76.8,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 11.9,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 64.9,
+      "total_drag_bps": 856.0,
+      "avg_funded_gross": 0.8355,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 6.05,
+        "vol_pct": 8.68,
+        "sharpe": 0.49,
+        "mdd_pct": -16.9
+      },
+      "since_2000": {
+        "cagr_pct": 6.05,
+        "vol_pct": 8.68,
+        "sharpe": 0.49,
+        "mdd_pct": -16.9
+      },
+      "since_2007": {
+        "cagr_pct": 6.05,
+        "vol_pct": 8.68,
+        "sharpe": 0.49,
+        "mdd_pct": -16.9
+      },
+      "since_2008": {
+        "cagr_pct": 6.05,
+        "vol_pct": 8.68,
+        "sharpe": 0.49,
+        "mdd_pct": -16.9
+      },
+      "since_2012": {
+        "cagr_pct": 6.09,
+        "vol_pct": 8.74,
+        "sharpe": 0.49,
+        "mdd_pct": -16.9
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2351,
+        "RATES": 0.204,
+        "BOND_20C": 0.1261,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0722
+      }
+    },
+    {
+      "label": "2010_2026_KRW_1_45X_LEG43_PR",
+      "n_sleeves": 43,
+      "n_bars": 4163,
+      "start_date": "2010-09-15",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 12.7,
+      "ann_vol_pct": 14.44,
+      "sharpe": 0.76,
+      "sortino": 1.05,
+      "mdd_pct": -15.56,
+      "turnover_ann": 2.77,
+      "rebalance_events": 356,
+      "friction_bps": 1362.1,
+      "financing_bps": 526.2,
+      "funding_debt_bps": 508.7,
+      "short_borrow_bps": 17.4,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 1888.3,
+      "avg_funded_gross": 1.0254,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 12.7,
+        "vol_pct": 14.44,
+        "sharpe": 0.76,
+        "mdd_pct": -15.56
+      },
+      "since_2000": {
+        "cagr_pct": 12.7,
+        "vol_pct": 14.44,
+        "sharpe": 0.76,
+        "mdd_pct": -15.56
+      },
+      "since_2007": {
+        "cagr_pct": 12.7,
+        "vol_pct": 14.44,
+        "sharpe": 0.76,
+        "mdd_pct": -15.56
+      },
+      "since_2008": {
+        "cagr_pct": 12.7,
+        "vol_pct": 14.44,
+        "sharpe": 0.76,
+        "mdd_pct": -15.56
+      },
+      "since_2012": {
+        "cagr_pct": 13.67,
+        "vol_pct": 14.42,
+        "sharpe": 0.82,
+        "mdd_pct": -15.56
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3394,
+        "RATES": 0.1225,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "2010_2026_KRW_1_45X_G20C85_PR",
+      "n_sleeves": 85,
+      "n_bars": 4163,
+      "start_date": "2010-09-15",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 10.48,
+      "ann_vol_pct": 12.17,
+      "sharpe": 0.72,
+      "sortino": 0.94,
+      "mdd_pct": -18.71,
+      "turnover_ann": 3.43,
+      "rebalance_events": 355,
+      "friction_bps": 1651.7,
+      "financing_bps": 1103.1,
+      "funding_debt_bps": 1029.7,
+      "short_borrow_bps": 14.6,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 58.9,
+      "total_drag_bps": 2754.8,
+      "avg_funded_gross": 1.1326,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 10.48,
+        "vol_pct": 12.17,
+        "sharpe": 0.72,
+        "mdd_pct": -18.71
+      },
+      "since_2000": {
+        "cagr_pct": 10.48,
+        "vol_pct": 12.17,
+        "sharpe": 0.72,
+        "mdd_pct": -18.71
+      },
+      "since_2007": {
+        "cagr_pct": 10.48,
+        "vol_pct": 12.17,
+        "sharpe": 0.72,
+        "mdd_pct": -18.71
+      },
+      "since_2008": {
+        "cagr_pct": 10.48,
+        "vol_pct": 12.17,
+        "sharpe": 0.72,
+        "mdd_pct": -18.71
+      },
+      "since_2012": {
+        "cagr_pct": 11.18,
+        "vol_pct": 12.19,
+        "sharpe": 0.77,
+        "mdd_pct": -18.71
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3529,
+        "RATES": 0.2436,
+        "BOND_20C": 0.1977,
+        "STEP_BONDS": 0.0707,
+        "FX_CARRY": 0.063
+      }
+    },
+    {
+      "label": "2010_2026_KRW_1_45X_LEG43_TR_ORIGFRIC",
+      "n_sleeves": 43,
+      "n_bars": 4160,
+      "start_date": "2010-09-15",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 13.03,
+      "ann_vol_pct": 15.32,
+      "sharpe": 0.75,
+      "sortino": 1.03,
+      "mdd_pct": -14.22,
+      "turnover_ann": 2.64,
+      "rebalance_events": 356,
+      "friction_bps": 1279.0,
+      "financing_bps": 434.3,
+      "funding_debt_bps": 416.3,
+      "short_borrow_bps": 17.9,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 1713.3,
+      "avg_funded_gross": 0.9962,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 13.03,
+        "vol_pct": 15.32,
+        "sharpe": 0.75,
+        "mdd_pct": -14.22
+      },
+      "since_2000": {
+        "cagr_pct": 13.03,
+        "vol_pct": 15.32,
+        "sharpe": 0.75,
+        "mdd_pct": -14.22
+      },
+      "since_2007": {
+        "cagr_pct": 13.03,
+        "vol_pct": 15.32,
+        "sharpe": 0.75,
+        "mdd_pct": -14.22
+      },
+      "since_2008": {
+        "cagr_pct": 13.03,
+        "vol_pct": 15.32,
+        "sharpe": 0.75,
+        "mdd_pct": -14.22
+      },
+      "since_2012": {
+        "cagr_pct": 13.8,
+        "vol_pct": 15.35,
+        "sharpe": 0.79,
+        "mdd_pct": -13.96
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3249,
+        "RATES": 0.1294,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "2010_2026_KRW_1_45X_G20C85_TR_ORIGFRIC",
+      "n_sleeves": 85,
+      "n_bars": 4163,
+      "start_date": "2010-09-15",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 10.42,
+      "ann_vol_pct": 12.5,
+      "sharpe": 0.7,
+      "sortino": 0.91,
+      "mdd_pct": -19.73,
+      "turnover_ann": 3.32,
+      "rebalance_events": 355,
+      "friction_bps": 1544.5,
+      "financing_bps": 951.1,
+      "funding_debt_bps": 879.4,
+      "short_borrow_bps": 15.5,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 56.2,
+      "total_drag_bps": 2495.6,
+      "avg_funded_gross": 1.0988,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 10.42,
+        "vol_pct": 12.5,
+        "sharpe": 0.7,
+        "mdd_pct": -19.73
+      },
+      "since_2000": {
+        "cagr_pct": 10.42,
+        "vol_pct": 12.5,
+        "sharpe": 0.7,
+        "mdd_pct": -19.73
+      },
+      "since_2007": {
+        "cagr_pct": 10.42,
+        "vol_pct": 12.5,
+        "sharpe": 0.7,
+        "mdd_pct": -19.73
+      },
+      "since_2008": {
+        "cagr_pct": 10.42,
+        "vol_pct": 12.5,
+        "sharpe": 0.7,
+        "mdd_pct": -19.73
+      },
+      "since_2012": {
+        "cagr_pct": 11.02,
+        "vol_pct": 12.52,
+        "sharpe": 0.74,
+        "mdd_pct": -19.73
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3436,
+        "RATES": 0.2441,
+        "BOND_20C": 0.1944,
+        "STEP_BONDS": 0.0718,
+        "FX_CARRY": 0.0613
+      }
+    },
+    {
+      "label": "2010_2026_KRW_1_45X_G20C76_NOSTEP_TR_ORIGFRIC",
+      "n_sleeves": 76,
+      "n_bars": 4163,
+      "start_date": "2010-09-15",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 10.79,
+      "ann_vol_pct": 12.63,
+      "sharpe": 0.72,
+      "sortino": 0.93,
+      "mdd_pct": -18.73,
+      "turnover_ann": 3.25,
+      "rebalance_events": 355,
+      "friction_bps": 1512.2,
+      "financing_bps": 929.6,
+      "funding_debt_bps": 849.0,
+      "short_borrow_bps": 17.8,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 62.8,
+      "total_drag_bps": 2441.8,
+      "avg_funded_gross": 1.0924,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 10.79,
+        "vol_pct": 12.63,
+        "sharpe": 0.72,
+        "mdd_pct": -18.73
+      },
+      "since_2000": {
+        "cagr_pct": 10.79,
+        "vol_pct": 12.63,
+        "sharpe": 0.72,
+        "mdd_pct": -18.73
+      },
+      "since_2007": {
+        "cagr_pct": 10.79,
+        "vol_pct": 12.63,
+        "sharpe": 0.72,
+        "mdd_pct": -18.73
+      },
+      "since_2008": {
+        "cagr_pct": 10.79,
+        "vol_pct": 12.63,
+        "sharpe": 0.72,
+        "mdd_pct": -18.73
+      },
+      "since_2012": {
+        "cagr_pct": 11.34,
+        "vol_pct": 12.68,
+        "sharpe": 0.75,
+        "mdd_pct": -18.73
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3523,
+        "RATES": 0.2148,
+        "BOND_20C": 0.155,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0683
+      }
+    },
+    {
+      "label": "2010_2026_KRW_1_45X_LEG43_TR_ETFFRIC",
+      "n_sleeves": 43,
+      "n_bars": 4160,
+      "start_date": "2010-09-15",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 13.06,
+      "ann_vol_pct": 15.31,
+      "sharpe": 0.75,
+      "sortino": 1.03,
+      "mdd_pct": -14.69,
+      "turnover_ann": 2.72,
+      "rebalance_events": 356,
+      "friction_bps": 1060.1,
+      "financing_bps": 442.7,
+      "funding_debt_bps": 424.8,
+      "short_borrow_bps": 17.9,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 1502.8,
+      "avg_funded_gross": 1.0018,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 13.06,
+        "vol_pct": 15.31,
+        "sharpe": 0.75,
+        "mdd_pct": -14.69
+      },
+      "since_2000": {
+        "cagr_pct": 13.06,
+        "vol_pct": 15.31,
+        "sharpe": 0.75,
+        "mdd_pct": -14.69
+      },
+      "since_2007": {
+        "cagr_pct": 13.06,
+        "vol_pct": 15.31,
+        "sharpe": 0.75,
+        "mdd_pct": -14.69
+      },
+      "since_2008": {
+        "cagr_pct": 13.06,
+        "vol_pct": 15.31,
+        "sharpe": 0.75,
+        "mdd_pct": -14.69
+      },
+      "since_2012": {
+        "cagr_pct": 13.84,
+        "vol_pct": 15.32,
+        "sharpe": 0.79,
+        "mdd_pct": -14.17
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3539,
+        "RATES": 0.1297,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "2010_2026_KRW_1_45X_G20C85_TR_ETFFRIC",
+      "n_sleeves": 85,
+      "n_bars": 4163,
+      "start_date": "2010-09-15",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 10.76,
+      "ann_vol_pct": 12.5,
+      "sharpe": 0.72,
+      "sortino": 0.95,
+      "mdd_pct": -19.73,
+      "turnover_ann": 3.44,
+      "rebalance_events": 355,
+      "friction_bps": 1258.5,
+      "financing_bps": 969.5,
+      "funding_debt_bps": 897.9,
+      "short_borrow_bps": 15.5,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 56.1,
+      "total_drag_bps": 2228.0,
+      "avg_funded_gross": 1.1101,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 10.76,
+        "vol_pct": 12.5,
+        "sharpe": 0.72,
+        "mdd_pct": -19.73
+      },
+      "since_2000": {
+        "cagr_pct": 10.76,
+        "vol_pct": 12.5,
+        "sharpe": 0.72,
+        "mdd_pct": -19.73
+      },
+      "since_2007": {
+        "cagr_pct": 10.76,
+        "vol_pct": 12.5,
+        "sharpe": 0.72,
+        "mdd_pct": -19.73
+      },
+      "since_2008": {
+        "cagr_pct": 10.76,
+        "vol_pct": 12.5,
+        "sharpe": 0.72,
+        "mdd_pct": -19.73
+      },
+      "since_2012": {
+        "cagr_pct": 11.37,
+        "vol_pct": 12.53,
+        "sharpe": 0.76,
+        "mdd_pct": -19.73
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3752,
+        "RATES": 0.2448,
+        "BOND_20C": 0.1949,
+        "STEP_BONDS": 0.0717,
+        "FX_CARRY": 0.0612
+      }
+    },
+    {
+      "label": "2010_2026_KRW_1_45X_G20C76_NOSTEP_TR_ETFFRIC",
+      "n_sleeves": 76,
+      "n_bars": 4163,
+      "start_date": "2010-09-15",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 10.77,
+      "ann_vol_pct": 12.74,
+      "sharpe": 0.71,
+      "sortino": 0.92,
+      "mdd_pct": -19.28,
+      "turnover_ann": 3.38,
+      "rebalance_events": 355,
+      "friction_bps": 1223.3,
+      "financing_bps": 928.6,
+      "funding_debt_bps": 850.7,
+      "short_borrow_bps": 17.7,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 60.2,
+      "total_drag_bps": 2151.9,
+      "avg_funded_gross": 1.094,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 10.77,
+        "vol_pct": 12.74,
+        "sharpe": 0.71,
+        "mdd_pct": -19.28
+      },
+      "since_2000": {
+        "cagr_pct": 10.77,
+        "vol_pct": 12.74,
+        "sharpe": 0.71,
+        "mdd_pct": -19.28
+      },
+      "since_2007": {
+        "cagr_pct": 10.77,
+        "vol_pct": 12.74,
+        "sharpe": 0.71,
+        "mdd_pct": -19.28
+      },
+      "since_2008": {
+        "cagr_pct": 10.77,
+        "vol_pct": 12.74,
+        "sharpe": 0.71,
+        "mdd_pct": -19.28
+      },
+      "since_2012": {
+        "cagr_pct": 11.31,
+        "vol_pct": 12.8,
+        "sharpe": 0.75,
+        "mdd_pct": -19.28
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3836,
+        "RATES": 0.2126,
+        "BOND_20C": 0.1517,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0661
+      }
+    },
+    {
+      "label": "2005_2026_USD_1X_LEG43_PR",
+      "n_sleeves": 43,
+      "n_bars": 5586,
+      "start_date": "2005-04-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 10.87,
+      "ann_vol_pct": 9.77,
+      "sharpe": 0.9,
+      "sortino": 1.14,
+      "mdd_pct": -15.99,
+      "turnover_ann": 2.2,
+      "rebalance_events": 475,
+      "friction_bps": 1293.6,
+      "financing_bps": 14.9,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 14.9,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 1308.5,
+      "avg_funded_gross": 0.8788,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 10.87,
+        "vol_pct": 9.77,
+        "sharpe": 0.9,
+        "mdd_pct": -15.99
+      },
+      "since_2000": {
+        "cagr_pct": 10.87,
+        "vol_pct": 9.77,
+        "sharpe": 0.9,
+        "mdd_pct": -15.99
+      },
+      "since_2007": {
+        "cagr_pct": 9.89,
+        "vol_pct": 9.71,
+        "sharpe": 0.81,
+        "mdd_pct": -15.99
+      },
+      "since_2008": {
+        "cagr_pct": 8.84,
+        "vol_pct": 9.53,
+        "sharpe": 0.73,
+        "mdd_pct": -15.99
+      },
+      "since_2012": {
+        "cagr_pct": 9.13,
+        "vol_pct": 9.26,
+        "sharpe": 0.77,
+        "mdd_pct": -15.99
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2567,
+        "RATES": 0.1599,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "2005_2026_USD_1X_G20C85_PR",
+      "n_sleeves": 85,
+      "n_bars": 5586,
+      "start_date": "2005-04-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 7.81,
+      "ann_vol_pct": 8.19,
+      "sharpe": 0.72,
+      "sortino": 0.91,
+      "mdd_pct": -16.61,
+      "turnover_ann": 2.41,
+      "rebalance_events": 475,
+      "friction_bps": 1364.1,
+      "financing_bps": 106.6,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 15.1,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 91.5,
+      "total_drag_bps": 1470.7,
+      "avg_funded_gross": 0.832,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 7.81,
+        "vol_pct": 8.19,
+        "sharpe": 0.72,
+        "mdd_pct": -16.61
+      },
+      "since_2000": {
+        "cagr_pct": 7.81,
+        "vol_pct": 8.19,
+        "sharpe": 0.72,
+        "mdd_pct": -16.61
+      },
+      "since_2007": {
+        "cagr_pct": 6.75,
+        "vol_pct": 8.04,
+        "sharpe": 0.6,
+        "mdd_pct": -16.61
+      },
+      "since_2008": {
+        "cagr_pct": 5.79,
+        "vol_pct": 7.9,
+        "sharpe": 0.5,
+        "mdd_pct": -16.61
+      },
+      "since_2012": {
+        "cagr_pct": 6.16,
+        "vol_pct": 7.81,
+        "sharpe": 0.55,
+        "mdd_pct": -16.61
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2154,
+        "RATES": 0.2187,
+        "BOND_20C": 0.1473,
+        "STEP_BONDS": 0.0572,
+        "FX_CARRY": 0.0761
+      }
+    },
+    {
+      "label": "2005_2026_USD_1X_LEG43_TR_ORIGFRIC",
+      "n_sleeves": 43,
+      "n_bars": 5583,
+      "start_date": "2005-04-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 10.27,
+      "ann_vol_pct": 10.63,
+      "sharpe": 0.78,
+      "sortino": 0.98,
+      "mdd_pct": -16.57,
+      "turnover_ann": 2.22,
+      "rebalance_events": 475,
+      "friction_bps": 1215.2,
+      "financing_bps": 13.4,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 13.4,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 1228.6,
+      "avg_funded_gross": 0.8775,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 10.27,
+        "vol_pct": 10.63,
+        "sharpe": 0.78,
+        "mdd_pct": -16.57
+      },
+      "since_2000": {
+        "cagr_pct": 10.27,
+        "vol_pct": 10.63,
+        "sharpe": 0.78,
+        "mdd_pct": -16.57
+      },
+      "since_2007": {
+        "cagr_pct": 9.31,
+        "vol_pct": 10.45,
+        "sharpe": 0.71,
+        "mdd_pct": -15.77
+      },
+      "since_2008": {
+        "cagr_pct": 8.87,
+        "vol_pct": 10.16,
+        "sharpe": 0.69,
+        "mdd_pct": -15.77
+      },
+      "since_2012": {
+        "cagr_pct": 9.03,
+        "vol_pct": 10.06,
+        "sharpe": 0.71,
+        "mdd_pct": -15.77
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2452,
+        "RATES": 0.1658,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "2005_2026_USD_1X_G20C85_TR_ORIGFRIC",
+      "n_sleeves": 85,
+      "n_bars": 5586,
+      "start_date": "2005-04-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 7.18,
+      "ann_vol_pct": 8.76,
+      "sharpe": 0.61,
+      "sortino": 0.76,
+      "mdd_pct": -16.2,
+      "turnover_ann": 2.48,
+      "rebalance_events": 475,
+      "friction_bps": 1377.5,
+      "financing_bps": 112.9,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 15.6,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 97.4,
+      "total_drag_bps": 1490.4,
+      "avg_funded_gross": 0.8333,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 7.18,
+        "vol_pct": 8.76,
+        "sharpe": 0.61,
+        "mdd_pct": -16.2
+      },
+      "since_2000": {
+        "cagr_pct": 7.18,
+        "vol_pct": 8.76,
+        "sharpe": 0.61,
+        "mdd_pct": -16.2
+      },
+      "since_2007": {
+        "cagr_pct": 6.0,
+        "vol_pct": 8.48,
+        "sharpe": 0.49,
+        "mdd_pct": -16.2
+      },
+      "since_2008": {
+        "cagr_pct": 5.58,
+        "vol_pct": 8.37,
+        "sharpe": 0.45,
+        "mdd_pct": -16.2
+      },
+      "since_2012": {
+        "cagr_pct": 5.59,
+        "vol_pct": 8.36,
+        "sharpe": 0.45,
+        "mdd_pct": -16.2
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2048,
+        "RATES": 0.2325,
+        "BOND_20C": 0.158,
+        "STEP_BONDS": 0.0587,
+        "FX_CARRY": 0.0791
+      }
+    },
+    {
+      "label": "2005_2026_USD_1X_G20C76_NOSTEP_TR_ORIGFRIC",
+      "n_sleeves": 76,
+      "n_bars": 5586,
+      "start_date": "2005-04-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 7.41,
+      "ann_vol_pct": 9.06,
+      "sharpe": 0.61,
+      "sortino": 0.76,
+      "mdd_pct": -16.67,
+      "turnover_ann": 2.47,
+      "rebalance_events": 475,
+      "friction_bps": 1359.2,
+      "financing_bps": 115.6,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 16.2,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 99.3,
+      "total_drag_bps": 1474.8,
+      "avg_funded_gross": 0.8405,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 7.41,
+        "vol_pct": 9.06,
+        "sharpe": 0.61,
+        "mdd_pct": -16.67
+      },
+      "since_2000": {
+        "cagr_pct": 7.41,
+        "vol_pct": 9.06,
+        "sharpe": 0.61,
+        "mdd_pct": -16.67
+      },
+      "since_2007": {
+        "cagr_pct": 6.23,
+        "vol_pct": 8.78,
+        "sharpe": 0.51,
+        "mdd_pct": -16.67
+      },
+      "since_2008": {
+        "cagr_pct": 5.75,
+        "vol_pct": 8.61,
+        "sharpe": 0.46,
+        "mdd_pct": -16.67
+      },
+      "since_2012": {
+        "cagr_pct": 5.66,
+        "vol_pct": 8.55,
+        "sharpe": 0.45,
+        "mdd_pct": -16.67
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2161,
+        "RATES": 0.2132,
+        "BOND_20C": 0.1268,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0808
+      }
+    },
+    {
+      "label": "2005_2026_USD_1X_LEG43_TR_ETFFRIC",
+      "n_sleeves": 43,
+      "n_bars": 5583,
+      "start_date": "2005-04-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 10.62,
+      "ann_vol_pct": 10.98,
+      "sharpe": 0.79,
+      "sortino": 0.98,
+      "mdd_pct": -17.28,
+      "turnover_ann": 2.3,
+      "rebalance_events": 475,
+      "friction_bps": 1069.2,
+      "financing_bps": 13.4,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 13.4,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 1082.6,
+      "avg_funded_gross": 0.8815,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 10.62,
+        "vol_pct": 10.98,
+        "sharpe": 0.79,
+        "mdd_pct": -17.28
+      },
+      "since_2000": {
+        "cagr_pct": 10.62,
+        "vol_pct": 10.98,
+        "sharpe": 0.79,
+        "mdd_pct": -17.28
+      },
+      "since_2007": {
+        "cagr_pct": 9.55,
+        "vol_pct": 10.76,
+        "sharpe": 0.72,
+        "mdd_pct": -16.81
+      },
+      "since_2008": {
+        "cagr_pct": 9.01,
+        "vol_pct": 10.41,
+        "sharpe": 0.69,
+        "mdd_pct": -16.81
+      },
+      "since_2012": {
+        "cagr_pct": 9.13,
+        "vol_pct": 10.32,
+        "sharpe": 0.7,
+        "mdd_pct": -16.81
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2689,
+        "RATES": 0.1655,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "2005_2026_USD_1X_G20C85_TR_ETFFRIC",
+      "n_sleeves": 85,
+      "n_bars": 5586,
+      "start_date": "2005-04-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 7.47,
+      "ann_vol_pct": 8.97,
+      "sharpe": 0.62,
+      "sortino": 0.78,
+      "mdd_pct": -17.87,
+      "turnover_ann": 2.55,
+      "rebalance_events": 475,
+      "friction_bps": 1158.6,
+      "financing_bps": 112.5,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 15.7,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 96.8,
+      "total_drag_bps": 1271.1,
+      "avg_funded_gross": 0.8354,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 7.47,
+        "vol_pct": 8.97,
+        "sharpe": 0.62,
+        "mdd_pct": -17.87
+      },
+      "since_2000": {
+        "cagr_pct": 7.47,
+        "vol_pct": 8.97,
+        "sharpe": 0.62,
+        "mdd_pct": -17.87
+      },
+      "since_2007": {
+        "cagr_pct": 6.21,
+        "vol_pct": 8.67,
+        "sharpe": 0.51,
+        "mdd_pct": -17.87
+      },
+      "since_2008": {
+        "cagr_pct": 5.69,
+        "vol_pct": 8.54,
+        "sharpe": 0.46,
+        "mdd_pct": -17.87
+      },
+      "since_2012": {
+        "cagr_pct": 5.66,
+        "vol_pct": 8.54,
+        "sharpe": 0.45,
+        "mdd_pct": -17.87
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2256,
+        "RATES": 0.2318,
+        "BOND_20C": 0.1572,
+        "STEP_BONDS": 0.0589,
+        "FX_CARRY": 0.0792
+      }
+    },
+    {
+      "label": "2005_2026_USD_1X_G20C76_NOSTEP_TR_ETFFRIC",
+      "n_sleeves": 76,
+      "n_bars": 5586,
+      "start_date": "2005-04-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 7.94,
+      "ann_vol_pct": 9.31,
+      "sharpe": 0.65,
+      "sortino": 0.81,
+      "mdd_pct": -16.94,
+      "turnover_ann": 2.52,
+      "rebalance_events": 475,
+      "friction_bps": 1129.0,
+      "financing_bps": 115.8,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 16.4,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 99.4,
+      "total_drag_bps": 1244.8,
+      "avg_funded_gross": 0.8437,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 7.94,
+        "vol_pct": 9.31,
+        "sharpe": 0.65,
+        "mdd_pct": -16.94
+      },
+      "since_2000": {
+        "cagr_pct": 7.94,
+        "vol_pct": 9.31,
+        "sharpe": 0.65,
+        "mdd_pct": -16.94
+      },
+      "since_2007": {
+        "cagr_pct": 6.67,
+        "vol_pct": 8.97,
+        "sharpe": 0.54,
+        "mdd_pct": -16.94
+      },
+      "since_2008": {
+        "cagr_pct": 6.17,
+        "vol_pct": 8.81,
+        "sharpe": 0.5,
+        "mdd_pct": -16.94
+      },
+      "since_2012": {
+        "cagr_pct": 6.04,
+        "vol_pct": 8.76,
+        "sharpe": 0.49,
+        "mdd_pct": -16.94
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2342,
+        "RATES": 0.214,
+        "BOND_20C": 0.1277,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0812
+      }
+    },
+    {
+      "label": "2005_2026_KRW_1_45X_LEG43_PR",
+      "n_sleeves": 43,
+      "n_bars": 5586,
+      "start_date": "2005-04-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 13.21,
+      "ann_vol_pct": 15.39,
+      "sharpe": 0.75,
+      "sortino": 1.05,
+      "mdd_pct": -16.52,
+      "turnover_ann": 2.74,
+      "rebalance_events": 476,
+      "friction_bps": 2094.2,
+      "financing_bps": 655.2,
+      "funding_debt_bps": 633.0,
+      "short_borrow_bps": 22.2,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 2749.4,
+      "avg_funded_gross": 0.9954,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 13.21,
+        "vol_pct": 15.39,
+        "sharpe": 0.75,
+        "mdd_pct": -16.52
+      },
+      "since_2000": {
+        "cagr_pct": 13.21,
+        "vol_pct": 15.39,
+        "sharpe": 0.75,
+        "mdd_pct": -16.52
+      },
+      "since_2007": {
+        "cagr_pct": 13.13,
+        "vol_pct": 15.12,
+        "sharpe": 0.76,
+        "mdd_pct": -15.79
+      },
+      "since_2008": {
+        "cagr_pct": 12.21,
+        "vol_pct": 14.88,
+        "sharpe": 0.71,
+        "mdd_pct": -15.79
+      },
+      "since_2012": {
+        "cagr_pct": 13.58,
+        "vol_pct": 14.41,
+        "sharpe": 0.82,
+        "mdd_pct": -15.59
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3567,
+        "RATES": 0.1186,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "2005_2026_KRW_1_45X_G20C85_PR",
+      "n_sleeves": 85,
+      "n_bars": 5586,
+      "start_date": "2005-04-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 12.38,
+      "ann_vol_pct": 12.64,
+      "sharpe": 0.83,
+      "sortino": 1.09,
+      "mdd_pct": -18.83,
+      "turnover_ann": 3.3,
+      "rebalance_events": 475,
+      "friction_bps": 2441.6,
+      "financing_bps": 1622.7,
+      "funding_debt_bps": 1518.1,
+      "short_borrow_bps": 19.6,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 85.0,
+      "total_drag_bps": 4064.3,
+      "avg_funded_gross": 1.1224,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 12.38,
+        "vol_pct": 12.64,
+        "sharpe": 0.83,
+        "mdd_pct": -18.83
+      },
+      "since_2000": {
+        "cagr_pct": 12.38,
+        "vol_pct": 12.64,
+        "sharpe": 0.83,
+        "mdd_pct": -18.83
+      },
+      "since_2007": {
+        "cagr_pct": 11.89,
+        "vol_pct": 12.56,
+        "sharpe": 0.8,
+        "mdd_pct": -18.83
+      },
+      "since_2008": {
+        "cagr_pct": 10.86,
+        "vol_pct": 12.43,
+        "sharpe": 0.73,
+        "mdd_pct": -18.83
+      },
+      "since_2012": {
+        "cagr_pct": 11.17,
+        "vol_pct": 12.19,
+        "sharpe": 0.77,
+        "mdd_pct": -18.83
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3798,
+        "RATES": 0.2443,
+        "BOND_20C": 0.1974,
+        "STEP_BONDS": 0.0737,
+        "FX_CARRY": 0.0695
+      }
+    },
+    {
+      "label": "2005_2026_KRW_1_45X_LEG43_TR_ORIGFRIC",
+      "n_sleeves": 43,
+      "n_bars": 5583,
+      "start_date": "2005-04-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 12.98,
+      "ann_vol_pct": 16.52,
+      "sharpe": 0.7,
+      "sortino": 0.96,
+      "mdd_pct": -17.72,
+      "turnover_ann": 2.67,
+      "rebalance_events": 474,
+      "friction_bps": 2022.1,
+      "financing_bps": 502.9,
+      "funding_debt_bps": 480.3,
+      "short_borrow_bps": 22.7,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 2525.0,
+      "avg_funded_gross": 0.9577,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 12.98,
+        "vol_pct": 16.52,
+        "sharpe": 0.7,
+        "mdd_pct": -17.72
+      },
+      "since_2000": {
+        "cagr_pct": 12.98,
+        "vol_pct": 16.52,
+        "sharpe": 0.7,
+        "mdd_pct": -17.72
+      },
+      "since_2007": {
+        "cagr_pct": 13.11,
+        "vol_pct": 16.32,
+        "sharpe": 0.71,
+        "mdd_pct": -17.72
+      },
+      "since_2008": {
+        "cagr_pct": 12.72,
+        "vol_pct": 15.88,
+        "sharpe": 0.71,
+        "mdd_pct": -17.72
+      },
+      "since_2012": {
+        "cagr_pct": 13.68,
+        "vol_pct": 15.34,
+        "sharpe": 0.78,
+        "mdd_pct": -13.97
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3232,
+        "RATES": 0.1248,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "2005_2026_KRW_1_45X_G20C85_TR_ORIGFRIC",
+      "n_sleeves": 85,
+      "n_bars": 5586,
+      "start_date": "2005-04-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 11.47,
+      "ann_vol_pct": 13.26,
+      "sharpe": 0.73,
+      "sortino": 0.95,
+      "mdd_pct": -19.82,
+      "turnover_ann": 3.26,
+      "rebalance_events": 475,
+      "friction_bps": 2270.8,
+      "financing_bps": 1291.5,
+      "funding_debt_bps": 1193.8,
+      "short_borrow_bps": 20.0,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 77.7,
+      "total_drag_bps": 3562.3,
+      "avg_funded_gross": 1.0704,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 11.47,
+        "vol_pct": 13.26,
+        "sharpe": 0.73,
+        "mdd_pct": -19.82
+      },
+      "since_2000": {
+        "cagr_pct": 11.47,
+        "vol_pct": 13.26,
+        "sharpe": 0.73,
+        "mdd_pct": -19.82
+      },
+      "since_2007": {
+        "cagr_pct": 11.21,
+        "vol_pct": 13.03,
+        "sharpe": 0.73,
+        "mdd_pct": -19.82
+      },
+      "since_2008": {
+        "cagr_pct": 10.88,
+        "vol_pct": 12.77,
+        "sharpe": 0.72,
+        "mdd_pct": -19.82
+      },
+      "since_2012": {
+        "cagr_pct": 10.96,
+        "vol_pct": 12.53,
+        "sharpe": 0.73,
+        "mdd_pct": -19.82
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3304,
+        "RATES": 0.2556,
+        "BOND_20C": 0.204,
+        "STEP_BONDS": 0.0749,
+        "FX_CARRY": 0.0648
+      }
+    },
+    {
+      "label": "2005_2026_KRW_1_45X_G20C76_NOSTEP_TR_ORIGFRIC",
+      "n_sleeves": 76,
+      "n_bars": 5586,
+      "start_date": "2005-04-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 11.75,
+      "ann_vol_pct": 13.44,
+      "sharpe": 0.75,
+      "sortino": 0.97,
+      "mdd_pct": -19.47,
+      "turnover_ann": 3.17,
+      "rebalance_events": 475,
+      "friction_bps": 2222.6,
+      "financing_bps": 1233.8,
+      "funding_debt_bps": 1128.7,
+      "short_borrow_bps": 22.2,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 82.9,
+      "total_drag_bps": 3456.4,
+      "avg_funded_gross": 1.0611,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 11.75,
+        "vol_pct": 13.44,
+        "sharpe": 0.75,
+        "mdd_pct": -19.47
+      },
+      "since_2000": {
+        "cagr_pct": 11.75,
+        "vol_pct": 13.44,
+        "sharpe": 0.75,
+        "mdd_pct": -19.47
+      },
+      "since_2007": {
+        "cagr_pct": 11.39,
+        "vol_pct": 13.25,
+        "sharpe": 0.73,
+        "mdd_pct": -18.83
+      },
+      "since_2008": {
+        "cagr_pct": 11.09,
+        "vol_pct": 12.97,
+        "sharpe": 0.72,
+        "mdd_pct": -18.83
+      },
+      "since_2012": {
+        "cagr_pct": 11.26,
+        "vol_pct": 12.67,
+        "sharpe": 0.75,
+        "mdd_pct": -18.83
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3402,
+        "RATES": 0.2226,
+        "BOND_20C": 0.1612,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0684
+      }
+    },
+    {
+      "label": "2005_2026_KRW_1_45X_LEG43_TR_ETFFRIC",
+      "n_sleeves": 43,
+      "n_bars": 5583,
+      "start_date": "2005-04-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 13.29,
+      "ann_vol_pct": 16.55,
+      "sharpe": 0.72,
+      "sortino": 0.98,
+      "mdd_pct": -17.67,
+      "turnover_ann": 2.72,
+      "rebalance_events": 474,
+      "friction_bps": 1696.6,
+      "financing_bps": 508.3,
+      "funding_debt_bps": 485.6,
+      "short_borrow_bps": 22.7,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 2204.9,
+      "avg_funded_gross": 0.9626,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 13.29,
+        "vol_pct": 16.55,
+        "sharpe": 0.72,
+        "mdd_pct": -17.67
+      },
+      "since_2000": {
+        "cagr_pct": 13.29,
+        "vol_pct": 16.55,
+        "sharpe": 0.72,
+        "mdd_pct": -17.67
+      },
+      "since_2007": {
+        "cagr_pct": 13.31,
+        "vol_pct": 16.37,
+        "sharpe": 0.72,
+        "mdd_pct": -17.67
+      },
+      "since_2008": {
+        "cagr_pct": 12.75,
+        "vol_pct": 15.89,
+        "sharpe": 0.71,
+        "mdd_pct": -17.67
+      },
+      "since_2012": {
+        "cagr_pct": 13.75,
+        "vol_pct": 15.32,
+        "sharpe": 0.79,
+        "mdd_pct": -14.24
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3519,
+        "RATES": 0.1247,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "2005_2026_KRW_1_45X_G20C85_TR_ETFFRIC",
+      "n_sleeves": 85,
+      "n_bars": 5586,
+      "start_date": "2005-04-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 11.98,
+      "ann_vol_pct": 13.41,
+      "sharpe": 0.76,
+      "sortino": 0.99,
+      "mdd_pct": -20.64,
+      "turnover_ann": 3.33,
+      "rebalance_events": 475,
+      "friction_bps": 1846.4,
+      "financing_bps": 1328.3,
+      "funding_debt_bps": 1230.1,
+      "short_borrow_bps": 20.3,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 77.9,
+      "total_drag_bps": 3174.7,
+      "avg_funded_gross": 1.081,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 11.98,
+        "vol_pct": 13.41,
+        "sharpe": 0.76,
+        "mdd_pct": -20.64
+      },
+      "since_2000": {
+        "cagr_pct": 11.98,
+        "vol_pct": 13.41,
+        "sharpe": 0.76,
+        "mdd_pct": -20.64
+      },
+      "since_2007": {
+        "cagr_pct": 11.57,
+        "vol_pct": 13.12,
+        "sharpe": 0.75,
+        "mdd_pct": -19.82
+      },
+      "since_2008": {
+        "cagr_pct": 11.24,
+        "vol_pct": 12.83,
+        "sharpe": 0.74,
+        "mdd_pct": -19.82
+      },
+      "since_2012": {
+        "cagr_pct": 11.27,
+        "vol_pct": 12.53,
+        "sharpe": 0.76,
+        "mdd_pct": -19.82
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3629,
+        "RATES": 0.2553,
+        "BOND_20C": 0.2035,
+        "STEP_BONDS": 0.075,
+        "FX_CARRY": 0.0653
+      }
+    },
+    {
+      "label": "2005_2026_KRW_1_45X_G20C76_NOSTEP_TR_ETFFRIC",
+      "n_sleeves": 76,
+      "n_bars": 5586,
+      "start_date": "2005-04-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 12.03,
+      "ann_vol_pct": 13.74,
+      "sharpe": 0.75,
+      "sortino": 0.97,
+      "mdd_pct": -20.58,
+      "turnover_ann": 3.29,
+      "rebalance_events": 475,
+      "friction_bps": 1812.9,
+      "financing_bps": 1314.4,
+      "funding_debt_bps": 1209.0,
+      "short_borrow_bps": 22.4,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 83.0,
+      "total_drag_bps": 3127.3,
+      "avg_funded_gross": 1.075,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 12.03,
+        "vol_pct": 13.74,
+        "sharpe": 0.75,
+        "mdd_pct": -20.58
+      },
+      "since_2000": {
+        "cagr_pct": 12.03,
+        "vol_pct": 13.74,
+        "sharpe": 0.75,
+        "mdd_pct": -20.58
+      },
+      "since_2007": {
+        "cagr_pct": 11.55,
+        "vol_pct": 13.48,
+        "sharpe": 0.73,
+        "mdd_pct": -19.51
+      },
+      "since_2008": {
+        "cagr_pct": 11.19,
+        "vol_pct": 13.19,
+        "sharpe": 0.72,
+        "mdd_pct": -19.51
+      },
+      "since_2012": {
+        "cagr_pct": 11.26,
+        "vol_pct": 12.82,
+        "sharpe": 0.74,
+        "mdd_pct": -19.51
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.375,
+        "RATES": 0.223,
+        "BOND_20C": 0.1605,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.069
+      }
+    },
+    {
+      "label": "2015_2026_USD_1X_LEG43_PR",
+      "n_sleeves": 43,
+      "n_bars": 2935,
+      "start_date": "2015-06-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 8.69,
+      "ann_vol_pct": 9.44,
+      "sharpe": 0.72,
+      "sortino": 0.89,
+      "mdd_pct": -15.01,
+      "turnover_ann": 2.5,
+      "rebalance_events": 252,
+      "friction_bps": 678.9,
+      "financing_bps": 9.5,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 9.5,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 688.4,
+      "avg_funded_gross": 0.8552,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 8.69,
+        "vol_pct": 9.44,
+        "sharpe": 0.72,
+        "mdd_pct": -15.01
+      },
+      "since_2000": {
+        "cagr_pct": 8.69,
+        "vol_pct": 9.44,
+        "sharpe": 0.72,
+        "mdd_pct": -15.01
+      },
+      "since_2007": {
+        "cagr_pct": 8.69,
+        "vol_pct": 9.44,
+        "sharpe": 0.72,
+        "mdd_pct": -15.01
+      },
+      "since_2008": {
+        "cagr_pct": 8.69,
+        "vol_pct": 9.44,
+        "sharpe": 0.72,
+        "mdd_pct": -15.01
+      },
+      "since_2012": {
+        "cagr_pct": 8.69,
+        "vol_pct": 9.44,
+        "sharpe": 0.72,
+        "mdd_pct": -15.01
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2524,
+        "RATES": 0.1285,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "2015_2026_USD_1X_G20C85_PR",
+      "n_sleeves": 85,
+      "n_bars": 2935,
+      "start_date": "2015-06-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 6.07,
+      "ann_vol_pct": 8.05,
+      "sharpe": 0.52,
+      "sortino": 0.65,
+      "mdd_pct": -16.56,
+      "turnover_ann": 2.77,
+      "rebalance_events": 252,
+      "friction_bps": 774.7,
+      "financing_bps": 52.9,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 10.9,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 42.0,
+      "total_drag_bps": 827.6,
+      "avg_funded_gross": 0.8152,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 6.07,
+        "vol_pct": 8.05,
+        "sharpe": 0.52,
+        "mdd_pct": -16.56
+      },
+      "since_2000": {
+        "cagr_pct": 6.07,
+        "vol_pct": 8.05,
+        "sharpe": 0.52,
+        "mdd_pct": -16.56
+      },
+      "since_2007": {
+        "cagr_pct": 6.07,
+        "vol_pct": 8.05,
+        "sharpe": 0.52,
+        "mdd_pct": -16.56
+      },
+      "since_2008": {
+        "cagr_pct": 6.07,
+        "vol_pct": 8.05,
+        "sharpe": 0.52,
+        "mdd_pct": -16.56
+      },
+      "since_2012": {
+        "cagr_pct": 6.07,
+        "vol_pct": 8.05,
+        "sharpe": 0.52,
+        "mdd_pct": -16.56
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2259,
+        "RATES": 0.1799,
+        "BOND_20C": 0.1086,
+        "STEP_BONDS": 0.0323,
+        "FX_CARRY": 0.0647
+      }
+    },
+    {
+      "label": "2015_2026_USD_1X_LEG43_TR_ORIGFRIC",
+      "n_sleeves": 43,
+      "n_bars": 2932,
+      "start_date": "2015-06-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 8.92,
+      "ann_vol_pct": 10.39,
+      "sharpe": 0.68,
+      "sortino": 0.82,
+      "mdd_pct": -15.56,
+      "turnover_ann": 2.47,
+      "rebalance_events": 252,
+      "friction_bps": 646.4,
+      "financing_bps": 9.4,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 9.4,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 655.8,
+      "avg_funded_gross": 0.8553,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 8.92,
+        "vol_pct": 10.39,
+        "sharpe": 0.68,
+        "mdd_pct": -15.56
+      },
+      "since_2000": {
+        "cagr_pct": 8.92,
+        "vol_pct": 10.39,
+        "sharpe": 0.68,
+        "mdd_pct": -15.56
+      },
+      "since_2007": {
+        "cagr_pct": 8.92,
+        "vol_pct": 10.39,
+        "sharpe": 0.68,
+        "mdd_pct": -15.56
+      },
+      "since_2008": {
+        "cagr_pct": 8.92,
+        "vol_pct": 10.39,
+        "sharpe": 0.68,
+        "mdd_pct": -15.56
+      },
+      "since_2012": {
+        "cagr_pct": 8.92,
+        "vol_pct": 10.39,
+        "sharpe": 0.68,
+        "mdd_pct": -15.56
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2517,
+        "RATES": 0.1319,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "2015_2026_USD_1X_G20C85_TR_ORIGFRIC",
+      "n_sleeves": 85,
+      "n_bars": 2935,
+      "start_date": "2015-06-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 5.92,
+      "ann_vol_pct": 8.58,
+      "sharpe": 0.48,
+      "sortino": 0.57,
+      "mdd_pct": -16.15,
+      "turnover_ann": 2.73,
+      "rebalance_events": 252,
+      "friction_bps": 742.8,
+      "financing_bps": 55.5,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 11.2,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 44.3,
+      "total_drag_bps": 798.3,
+      "avg_funded_gross": 0.8066,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 5.92,
+        "vol_pct": 8.58,
+        "sharpe": 0.48,
+        "mdd_pct": -16.15
+      },
+      "since_2000": {
+        "cagr_pct": 5.92,
+        "vol_pct": 8.58,
+        "sharpe": 0.48,
+        "mdd_pct": -16.15
+      },
+      "since_2007": {
+        "cagr_pct": 5.92,
+        "vol_pct": 8.58,
+        "sharpe": 0.48,
+        "mdd_pct": -16.15
+      },
+      "since_2008": {
+        "cagr_pct": 5.92,
+        "vol_pct": 8.58,
+        "sharpe": 0.48,
+        "mdd_pct": -16.15
+      },
+      "since_2012": {
+        "cagr_pct": 5.92,
+        "vol_pct": 8.58,
+        "sharpe": 0.48,
+        "mdd_pct": -16.15
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2159,
+        "RATES": 0.1866,
+        "BOND_20C": 0.1169,
+        "STEP_BONDS": 0.0335,
+        "FX_CARRY": 0.0681
+      }
+    },
+    {
+      "label": "2015_2026_USD_1X_G20C76_NOSTEP_TR_ORIGFRIC",
+      "n_sleeves": 76,
+      "n_bars": 2935,
+      "start_date": "2015-06-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 6.09,
+      "ann_vol_pct": 8.77,
+      "sharpe": 0.49,
+      "sortino": 0.59,
+      "mdd_pct": -16.24,
+      "turnover_ann": 2.76,
+      "rebalance_events": 252,
+      "friction_bps": 746.7,
+      "financing_bps": 55.1,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 11.2,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 43.9,
+      "total_drag_bps": 801.8,
+      "avg_funded_gross": 0.8185,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 6.09,
+        "vol_pct": 8.77,
+        "sharpe": 0.49,
+        "mdd_pct": -16.24
+      },
+      "since_2000": {
+        "cagr_pct": 6.09,
+        "vol_pct": 8.77,
+        "sharpe": 0.49,
+        "mdd_pct": -16.24
+      },
+      "since_2007": {
+        "cagr_pct": 6.09,
+        "vol_pct": 8.77,
+        "sharpe": 0.49,
+        "mdd_pct": -16.24
+      },
+      "since_2008": {
+        "cagr_pct": 6.09,
+        "vol_pct": 8.77,
+        "sharpe": 0.49,
+        "mdd_pct": -16.24
+      },
+      "since_2012": {
+        "cagr_pct": 6.09,
+        "vol_pct": 8.77,
+        "sharpe": 0.49,
+        "mdd_pct": -16.24
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2252,
+        "RATES": 0.1835,
+        "BOND_20C": 0.105,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0678
+      }
+    },
+    {
+      "label": "2015_2026_USD_1X_LEG43_TR_ETFFRIC",
+      "n_sleeves": 43,
+      "n_bars": 2932,
+      "start_date": "2015-06-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 9.02,
+      "ann_vol_pct": 10.7,
+      "sharpe": 0.67,
+      "sortino": 0.8,
+      "mdd_pct": -16.65,
+      "turnover_ann": 2.55,
+      "rebalance_events": 252,
+      "friction_bps": 552.0,
+      "financing_bps": 9.4,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 9.4,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 561.4,
+      "avg_funded_gross": 0.8584,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 9.02,
+        "vol_pct": 10.7,
+        "sharpe": 0.67,
+        "mdd_pct": -16.65
+      },
+      "since_2000": {
+        "cagr_pct": 9.02,
+        "vol_pct": 10.7,
+        "sharpe": 0.67,
+        "mdd_pct": -16.65
+      },
+      "since_2007": {
+        "cagr_pct": 9.02,
+        "vol_pct": 10.7,
+        "sharpe": 0.67,
+        "mdd_pct": -16.65
+      },
+      "since_2008": {
+        "cagr_pct": 9.02,
+        "vol_pct": 10.7,
+        "sharpe": 0.67,
+        "mdd_pct": -16.65
+      },
+      "since_2012": {
+        "cagr_pct": 9.02,
+        "vol_pct": 10.7,
+        "sharpe": 0.67,
+        "mdd_pct": -16.65
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2756,
+        "RATES": 0.13,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "2015_2026_USD_1X_G20C85_TR_ETFFRIC",
+      "n_sleeves": 85,
+      "n_bars": 2935,
+      "start_date": "2015-06-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 6.03,
+      "ann_vol_pct": 8.84,
+      "sharpe": 0.48,
+      "sortino": 0.58,
+      "mdd_pct": -17.7,
+      "turnover_ann": 2.85,
+      "rebalance_events": 252,
+      "friction_bps": 623.6,
+      "financing_bps": 55.4,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 11.3,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 44.1,
+      "total_drag_bps": 679.0,
+      "avg_funded_gross": 0.8148,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 6.03,
+        "vol_pct": 8.84,
+        "sharpe": 0.48,
+        "mdd_pct": -17.7
+      },
+      "since_2000": {
+        "cagr_pct": 6.03,
+        "vol_pct": 8.84,
+        "sharpe": 0.48,
+        "mdd_pct": -17.7
+      },
+      "since_2007": {
+        "cagr_pct": 6.03,
+        "vol_pct": 8.84,
+        "sharpe": 0.48,
+        "mdd_pct": -17.7
+      },
+      "since_2008": {
+        "cagr_pct": 6.03,
+        "vol_pct": 8.84,
+        "sharpe": 0.48,
+        "mdd_pct": -17.7
+      },
+      "since_2012": {
+        "cagr_pct": 6.03,
+        "vol_pct": 8.84,
+        "sharpe": 0.48,
+        "mdd_pct": -17.7
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2428,
+        "RATES": 0.1858,
+        "BOND_20C": 0.1159,
+        "STEP_BONDS": 0.0339,
+        "FX_CARRY": 0.0683
+      }
+    },
+    {
+      "label": "2015_2026_USD_1X_G20C76_NOSTEP_TR_ETFFRIC",
+      "n_sleeves": 76,
+      "n_bars": 2935,
+      "start_date": "2015-06-01",
+      "base_currency": "USD",
+      "max_leverage": 1.0,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 6.57,
+      "ann_vol_pct": 9.05,
+      "sharpe": 0.53,
+      "sortino": 0.63,
+      "mdd_pct": -17.04,
+      "turnover_ann": 2.83,
+      "rebalance_events": 252,
+      "friction_bps": 615.0,
+      "financing_bps": 56.0,
+      "funding_debt_bps": 0.0,
+      "short_borrow_bps": 11.4,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 44.6,
+      "total_drag_bps": 671.0,
+      "avg_funded_gross": 0.8282,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 6.57,
+        "vol_pct": 9.05,
+        "sharpe": 0.53,
+        "mdd_pct": -17.04
+      },
+      "since_2000": {
+        "cagr_pct": 6.57,
+        "vol_pct": 9.05,
+        "sharpe": 0.53,
+        "mdd_pct": -17.04
+      },
+      "since_2007": {
+        "cagr_pct": 6.57,
+        "vol_pct": 9.05,
+        "sharpe": 0.53,
+        "mdd_pct": -17.04
+      },
+      "since_2008": {
+        "cagr_pct": 6.57,
+        "vol_pct": 9.05,
+        "sharpe": 0.53,
+        "mdd_pct": -17.04
+      },
+      "since_2012": {
+        "cagr_pct": 6.57,
+        "vol_pct": 9.05,
+        "sharpe": 0.53,
+        "mdd_pct": -17.04
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.2452,
+        "RATES": 0.1853,
+        "BOND_20C": 0.1066,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0691
+      }
+    },
+    {
+      "label": "2015_2026_KRW_1_45X_LEG43_PR",
+      "n_sleeves": 43,
+      "n_bars": 2935,
+      "start_date": "2015-06-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 13.91,
+      "ann_vol_pct": 13.62,
+      "sharpe": 0.88,
+      "sortino": 1.2,
+      "mdd_pct": -14.82,
+      "turnover_ann": 3.12,
+      "rebalance_events": 252,
+      "friction_bps": 1058.6,
+      "financing_bps": 438.7,
+      "funding_debt_bps": 425.1,
+      "short_borrow_bps": 13.6,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 1497.3,
+      "avg_funded_gross": 1.0427,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 13.91,
+        "vol_pct": 13.62,
+        "sharpe": 0.88,
+        "mdd_pct": -14.82
+      },
+      "since_2000": {
+        "cagr_pct": 13.91,
+        "vol_pct": 13.62,
+        "sharpe": 0.88,
+        "mdd_pct": -14.82
+      },
+      "since_2007": {
+        "cagr_pct": 13.91,
+        "vol_pct": 13.62,
+        "sharpe": 0.88,
+        "mdd_pct": -14.82
+      },
+      "since_2008": {
+        "cagr_pct": 13.91,
+        "vol_pct": 13.62,
+        "sharpe": 0.88,
+        "mdd_pct": -14.82
+      },
+      "since_2012": {
+        "cagr_pct": 13.91,
+        "vol_pct": 13.62,
+        "sharpe": 0.88,
+        "mdd_pct": -14.82
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3577,
+        "RATES": 0.1163,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "2015_2026_KRW_1_45X_G20C85_PR",
+      "n_sleeves": 85,
+      "n_bars": 2935,
+      "start_date": "2015-06-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 11.83,
+      "ann_vol_pct": 12.22,
+      "sharpe": 0.81,
+      "sortino": 1.04,
+      "mdd_pct": -18.7,
+      "turnover_ann": 3.8,
+      "rebalance_events": 252,
+      "friction_bps": 1310.2,
+      "financing_bps": 654.8,
+      "funding_debt_bps": 595.8,
+      "short_borrow_bps": 12.7,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 46.3,
+      "total_drag_bps": 1965.0,
+      "avg_funded_gross": 1.0958,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 11.83,
+        "vol_pct": 12.22,
+        "sharpe": 0.81,
+        "mdd_pct": -18.7
+      },
+      "since_2000": {
+        "cagr_pct": 11.83,
+        "vol_pct": 12.22,
+        "sharpe": 0.81,
+        "mdd_pct": -18.7
+      },
+      "since_2007": {
+        "cagr_pct": 11.83,
+        "vol_pct": 12.22,
+        "sharpe": 0.81,
+        "mdd_pct": -18.7
+      },
+      "since_2008": {
+        "cagr_pct": 11.83,
+        "vol_pct": 12.22,
+        "sharpe": 0.81,
+        "mdd_pct": -18.7
+      },
+      "since_2012": {
+        "cagr_pct": 11.83,
+        "vol_pct": 12.22,
+        "sharpe": 0.81,
+        "mdd_pct": -18.7
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3663,
+        "RATES": 0.2002,
+        "BOND_20C": 0.1577,
+        "STEP_BONDS": 0.0476,
+        "FX_CARRY": 0.0713
+      }
+    },
+    {
+      "label": "2015_2026_KRW_1_45X_LEG43_TR_ORIGFRIC",
+      "n_sleeves": 43,
+      "n_bars": 2932,
+      "start_date": "2015-06-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 14.96,
+      "ann_vol_pct": 14.74,
+      "sharpe": 0.88,
+      "sortino": 1.2,
+      "mdd_pct": -13.95,
+      "turnover_ann": 2.92,
+      "rebalance_events": 252,
+      "friction_bps": 974.0,
+      "financing_bps": 362.1,
+      "funding_debt_bps": 348.1,
+      "short_borrow_bps": 14.0,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 1336.1,
+      "avg_funded_gross": 1.004,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 14.96,
+        "vol_pct": 14.74,
+        "sharpe": 0.88,
+        "mdd_pct": -13.95
+      },
+      "since_2000": {
+        "cagr_pct": 14.96,
+        "vol_pct": 14.74,
+        "sharpe": 0.88,
+        "mdd_pct": -13.95
+      },
+      "since_2007": {
+        "cagr_pct": 14.96,
+        "vol_pct": 14.74,
+        "sharpe": 0.88,
+        "mdd_pct": -13.95
+      },
+      "since_2008": {
+        "cagr_pct": 14.96,
+        "vol_pct": 14.74,
+        "sharpe": 0.88,
+        "mdd_pct": -13.95
+      },
+      "since_2012": {
+        "cagr_pct": 14.96,
+        "vol_pct": 14.74,
+        "sharpe": 0.88,
+        "mdd_pct": -13.95
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3289,
+        "RATES": 0.1228,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "2015_2026_KRW_1_45X_G20C85_TR_ORIGFRIC",
+      "n_sleeves": 85,
+      "n_bars": 2935,
+      "start_date": "2015-06-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 11.52,
+      "ann_vol_pct": 12.49,
+      "sharpe": 0.78,
+      "sortino": 0.99,
+      "mdd_pct": -18.52,
+      "turnover_ann": 3.59,
+      "rebalance_events": 252,
+      "friction_bps": 1159.9,
+      "financing_bps": 513.8,
+      "funding_debt_bps": 457.5,
+      "short_borrow_bps": 13.8,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 42.5,
+      "total_drag_bps": 1673.7,
+      "avg_funded_gross": 1.0518,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 11.52,
+        "vol_pct": 12.49,
+        "sharpe": 0.78,
+        "mdd_pct": -18.52
+      },
+      "since_2000": {
+        "cagr_pct": 11.52,
+        "vol_pct": 12.49,
+        "sharpe": 0.78,
+        "mdd_pct": -18.52
+      },
+      "since_2007": {
+        "cagr_pct": 11.52,
+        "vol_pct": 12.49,
+        "sharpe": 0.78,
+        "mdd_pct": -18.52
+      },
+      "since_2008": {
+        "cagr_pct": 11.52,
+        "vol_pct": 12.49,
+        "sharpe": 0.78,
+        "mdd_pct": -18.52
+      },
+      "since_2012": {
+        "cagr_pct": 11.52,
+        "vol_pct": 12.49,
+        "sharpe": 0.78,
+        "mdd_pct": -18.52
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3401,
+        "RATES": 0.2031,
+        "BOND_20C": 0.1555,
+        "STEP_BONDS": 0.049,
+        "FX_CARRY": 0.0669
+      }
+    },
+    {
+      "label": "2015_2026_KRW_1_45X_G20C76_NOSTEP_TR_ORIGFRIC",
+      "n_sleeves": 76,
+      "n_bars": 2935,
+      "start_date": "2015-06-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 11.74,
+      "ann_vol_pct": 12.58,
+      "sharpe": 0.79,
+      "sortino": 1.0,
+      "mdd_pct": -18.51,
+      "turnover_ann": 3.54,
+      "rebalance_events": 252,
+      "friction_bps": 1149.3,
+      "financing_bps": 548.4,
+      "funding_debt_bps": 484.8,
+      "short_borrow_bps": 15.1,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 48.4,
+      "total_drag_bps": 1697.7,
+      "avg_funded_gross": 1.0588,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 11.74,
+        "vol_pct": 12.58,
+        "sharpe": 0.79,
+        "mdd_pct": -18.51
+      },
+      "since_2000": {
+        "cagr_pct": 11.74,
+        "vol_pct": 12.58,
+        "sharpe": 0.79,
+        "mdd_pct": -18.51
+      },
+      "since_2007": {
+        "cagr_pct": 11.74,
+        "vol_pct": 12.58,
+        "sharpe": 0.79,
+        "mdd_pct": -18.51
+      },
+      "since_2008": {
+        "cagr_pct": 11.74,
+        "vol_pct": 12.58,
+        "sharpe": 0.79,
+        "mdd_pct": -18.51
+      },
+      "since_2012": {
+        "cagr_pct": 11.74,
+        "vol_pct": 12.58,
+        "sharpe": 0.79,
+        "mdd_pct": -18.51
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3446,
+        "RATES": 0.1912,
+        "BOND_20C": 0.1389,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0762
+      }
+    },
+    {
+      "label": "2015_2026_KRW_1_45X_LEG43_TR_ETFFRIC",
+      "n_sleeves": 43,
+      "n_bars": 2932,
+      "start_date": "2015-06-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 14.96,
+      "ann_vol_pct": 14.71,
+      "sharpe": 0.89,
+      "sortino": 1.2,
+      "mdd_pct": -13.79,
+      "turnover_ann": 3.04,
+      "rebalance_events": 252,
+      "friction_bps": 813.7,
+      "financing_bps": 369.5,
+      "funding_debt_bps": 355.5,
+      "short_borrow_bps": 14.0,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 0.0,
+      "total_drag_bps": 1183.2,
+      "avg_funded_gross": 1.0098,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 14.96,
+        "vol_pct": 14.71,
+        "sharpe": 0.89,
+        "mdd_pct": -13.79
+      },
+      "since_2000": {
+        "cagr_pct": 14.96,
+        "vol_pct": 14.71,
+        "sharpe": 0.89,
+        "mdd_pct": -13.79
+      },
+      "since_2007": {
+        "cagr_pct": 14.96,
+        "vol_pct": 14.71,
+        "sharpe": 0.89,
+        "mdd_pct": -13.79
+      },
+      "since_2008": {
+        "cagr_pct": 14.96,
+        "vol_pct": 14.71,
+        "sharpe": 0.89,
+        "mdd_pct": -13.79
+      },
+      "since_2012": {
+        "cagr_pct": 14.96,
+        "vol_pct": 14.71,
+        "sharpe": 0.89,
+        "mdd_pct": -13.79
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3581,
+        "RATES": 0.1233,
+        "BOND_20C": 0.0,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0
+      }
+    },
+    {
+      "label": "2015_2026_KRW_1_45X_G20C85_TR_ETFFRIC",
+      "n_sleeves": 85,
+      "n_bars": 2935,
+      "start_date": "2015-06-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 12.07,
+      "ann_vol_pct": 12.46,
+      "sharpe": 0.82,
+      "sortino": 1.04,
+      "mdd_pct": -19.71,
+      "turnover_ann": 3.7,
+      "rebalance_events": 252,
+      "friction_bps": 942.6,
+      "financing_bps": 525.3,
+      "funding_debt_bps": 468.4,
+      "short_borrow_bps": 13.7,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 43.2,
+      "total_drag_bps": 1467.9,
+      "avg_funded_gross": 1.0611,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 12.07,
+        "vol_pct": 12.46,
+        "sharpe": 0.82,
+        "mdd_pct": -19.71
+      },
+      "since_2000": {
+        "cagr_pct": 12.07,
+        "vol_pct": 12.46,
+        "sharpe": 0.82,
+        "mdd_pct": -19.71
+      },
+      "since_2007": {
+        "cagr_pct": 12.07,
+        "vol_pct": 12.46,
+        "sharpe": 0.82,
+        "mdd_pct": -19.71
+      },
+      "since_2008": {
+        "cagr_pct": 12.07,
+        "vol_pct": 12.46,
+        "sharpe": 0.82,
+        "mdd_pct": -19.71
+      },
+      "since_2012": {
+        "cagr_pct": 12.07,
+        "vol_pct": 12.46,
+        "sharpe": 0.82,
+        "mdd_pct": -19.71
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3759,
+        "RATES": 0.201,
+        "BOND_20C": 0.1534,
+        "STEP_BONDS": 0.0475,
+        "FX_CARRY": 0.0679
+      }
+    },
+    {
+      "label": "2015_2026_KRW_1_45X_G20C76_NOSTEP_TR_ETFFRIC",
+      "n_sleeves": 76,
+      "n_bars": 2935,
+      "start_date": "2015-06-01",
+      "base_currency": "KRW",
+      "max_leverage": 1.45,
+      "vehicle": "cash_etf",
+      "eff_borrow_spread_bps": 75.0,
+      "cagr_pct": 12.0,
+      "ann_vol_pct": 12.73,
+      "sharpe": 0.8,
+      "sortino": 1.01,
+      "mdd_pct": -19.35,
+      "turnover_ann": 3.66,
+      "rebalance_events": 252,
+      "friction_bps": 940.8,
+      "financing_bps": 573.0,
+      "funding_debt_bps": 509.6,
+      "short_borrow_bps": 15.1,
+      "futures_roll_bps": 0.0,
+      "fx_carry_haircut_bps": 48.4,
+      "total_drag_bps": 1513.8,
+      "avg_funded_gross": 1.0684,
+      "avg_fx_overlay_gross": 0.0,
+      "ex_1997": {
+        "cagr_pct": 12.0,
+        "vol_pct": 12.73,
+        "sharpe": 0.8,
+        "mdd_pct": -19.35
+      },
+      "since_2000": {
+        "cagr_pct": 12.0,
+        "vol_pct": 12.73,
+        "sharpe": 0.8,
+        "mdd_pct": -19.35
+      },
+      "since_2007": {
+        "cagr_pct": 12.0,
+        "vol_pct": 12.73,
+        "sharpe": 0.8,
+        "mdd_pct": -19.35
+      },
+      "since_2008": {
+        "cagr_pct": 12.0,
+        "vol_pct": 12.73,
+        "sharpe": 0.8,
+        "mdd_pct": -19.35
+      },
+      "since_2012": {
+        "cagr_pct": 12.0,
+        "vol_pct": 12.73,
+        "sharpe": 0.8,
+        "mdd_pct": -19.35
+      },
+      "avg_abs_weights": {
+        "EQUITY": 0.3803,
+        "RATES": 0.1912,
+        "BOND_20C": 0.1385,
+        "STEP_BONDS": 0.0,
+        "FX_CARRY": 0.0759
+      }
+    }
+  ]
+}

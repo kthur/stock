@@ -17,7 +17,7 @@ import re
 import sqlite3
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, Tuple
 
 import numpy as np
 import pandas as pd
@@ -141,11 +141,17 @@ def _build_aa_static_returns(bt: Historical30YrBacktester, cost_mult: float = 1.
 
 
 def _apply_extra_cost_stress(res: Any, extra_mult: float = 0.5) -> pd.Series:
-    """Subtract additional cost drag (extra_mult * actual rebalance friction bps) honestly."""
+    """Subtract additional cost drag on exact execution bars (includes intra-period crisis rotations)."""
     rets = pd.Series(res.daily_returns).sort_index().copy()
     rets.index = pd.to_datetime(rets.index)
+    fbps_ser = getattr(res, "friction_bps_series", None)
+    if fbps_ser is not None and not fbps_ser.empty:
+        fb = pd.Series(fbps_ser).sort_index().copy()
+        fb.index = pd.to_datetime(fb.index)
+        aligned_fb = fb.reindex(rets.index, fill_value=0.0).fillna(0.0)
+        return rets - (extra_mult * aligned_fb) / 10_000.0
     for rec in getattr(res, "rebalance_records", []) or []:
-        dt = pd.Timestamp(rec.get("date"))
+        dt = pd.Timestamp(rec.get("execution_date") or rec.get("date"))
         fbps = float(rec.get("friction_bps", 0.0) or 0.0)
         if dt in rets.index and fbps > 0:
             rets.loc[dt] -= (extra_mult * fbps) / 10_000.0

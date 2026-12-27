@@ -159,16 +159,27 @@ class MultiBrokerManager:
         Phase 2 fail-closed: when simulation_mode=False, missing credentials raise RuntimeError
         instead of silently switching to an in-memory simulator.
         """
-        import os
-        from .kis_broker_connector import KISBrokerConnector
+        from .kis_broker_connector import (
+            KISBrokerConnector,
+            _is_placeholder_kis_value,
+            resolve_kis_credentials,
+        )
 
-        eff_key = app_key or os.getenv("KIS_APP_KEY")
-        eff_secret = app_secret or os.getenv("KIS_APP_SECRET")
-        eff_acct = account_number or os.getenv("KIS_ACCOUNT_NO")
+        eff_key, eff_secret, eff_acct = resolve_kis_credentials(
+            app_key=app_key,
+            app_secret=app_secret,
+            account_number=account_number,
+            use_mock=bool(use_mock),
+        )
         eff_sim = False if simulation_mode is None else bool(simulation_mode)
-        if not eff_sim and not (eff_key and eff_secret and eff_acct):
+        if not eff_sim and (
+            _is_placeholder_kis_value(eff_key)
+            or _is_placeholder_kis_value(eff_secret)
+            or _is_placeholder_kis_value(eff_acct)
+        ):
+            hint = "KIS_APP_KEY/KIS_APP_SECRET/KIS_ACCOUNT_NO (or KIS_MOCK_* when use_mock=True)" if use_mock else "KIS_APP_KEY/KIS_APP_SECRET/KIS_ACCOUNT_NO"
             raise RuntimeError(
-                "KIS live/VTS adapter requires KIS_APP_KEY, KIS_APP_SECRET, and KIS_ACCOUNT_NO when simulation_mode=False."
+                f"KIS live/VTS adapter requires valid non-placeholder {hint} when simulation_mode=False."
             )
         conn = KISBrokerConnector(
             account_number=eff_acct,

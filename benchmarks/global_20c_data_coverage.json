@@ -1,0 +1,1374 @@
+{
+  "fred_10y": {
+    "AT": {
+      "series_id": "IRLTLT01ATM156N",
+      "ok": true,
+      "obs": 442,
+      "start": "1990-01-01",
+      "end": "2026-10-01"
+    },
+    "AU": {
+      "series_id": "IRLTLT01AUM156N",
+      "ok": true,
+      "obs": 689,
+      "start": "1969-07-01",
+      "end": "2026-11-01"
+    },
+    "BE": {
+      "series_id": "IRLTLT01BEM156N",
+      "ok": true,
+      "obs": 863,
+      "start": "1955-01-01",
+      "end": "2026-11-01"
+    },
+    "BR": {
+      "series_id": "IRLTLT01BRM156N",
+      "ok": false,
+      "error": "<!DOCTYPE html> <html lang=\"en\"> <head>     <meta charset=\"utf-8\">     <meta htt"
+    },
+    "CA": {
+      "series_id": "IRLTLT01CAM156N",
+      "ok": true,
+      "obs": 863,
+      "start": "1955-01-01",
+      "end": "2026-11-01"
+    },
+    "CH": {
+      "series_id": "IRLTLT01CHM156N",
+      "ok": true,
+      "obs": 863,
+      "start": "1955-01-01",
+      "end": "2026-11-01"
+    },
+    "CL": {
+      "series_id": "IRLTLT01CLM156N",
+      "ok": true,
+      "obs": 269,
+      "start": "2004-07-01",
+      "end": "2026-11-01"
+    },
+    "CO": {
+      "series_id": "IRLTLT01COM156N",
+      "ok": false,
+      "error": "<!DOCTYPE html> <html lang=\"en\"> <head>     <meta charset=\"utf-8\">     <meta htt"
+    },
+    "CZ": {
+      "series_id": "IRLTLT01CZM156N",
+      "ok": true,
+      "obs": 320,
+      "start": "2000-04-01",
+      "end": "2026-11-01"
+    },
+    "DE": {
+      "series_id": "IRLTLT01DEM156N",
+      "ok": true,
+      "obs": 847,
+      "start": "1956-05-01",
+      "end": "2026-11-01"
+    },
+    "DK": {
+      "series_id": "IRLTLT01DKM156N",
+      "ok": true,
+      "obs": 478,
+      "start": "1987-01-01",
+      "end": "2026-10-01"
+    },
+    "ES": {
+      "series_id": "IRLTLT01ESM156N",
+      "ok": true,
+      "obs": 563,
+      "start": "1980-01-01",
+      "end": "2026-11-01"
+    },
+    "FI": {
+      "series_id": "IRLTLT01FIM156N",
+      "ok": true,
+      "obs": 466,
+      "start": "1988-01-01",
+      "end": "2026-11-01"
+    },
+    "FR": {
+      "series_id": "IRLTLT01FRM156N",
+      "ok": true,
+      "obs": 803,
+      "start": "1960-01-01",
+      "end": "2026-11-01"
+    },
+    "GB": {
+      "series_id": "IRLTLT01GBM156N",
+      "ok": true,
+      "obs": 803,
+      "start": "1960-01-01",
+      "end": "2026-11-01"
+    },
+    "GR": {
+      "series_id": "IRLTLT01GRM156N",
+      "ok": true,
+      "obs": 353,
+      "start": "1997-06-01",
+      "end": "2026-11-01"
+    },
+    "HU": {
+      "series_id": "IRLTLT01HUM156N",
+      "ok": true,
+      "obs": 334,
+      "start": "1999-02-01",
+      "end": "2026-11-01"
+    },
+    "IE": {
+      "series_id": "IRLTLT01IEM156N",
+      "ok": true,
+      "obs": 671,
+      "start": "1970-12-01",
+      "end": "2026-10-01"
+    },
+    "IL": {
+      "series_id": "IRLTLT01ILM156N",
+      "ok": true,
+      "obs": 359,
+      "start": "1997-01-01",
+      "end": "2026-11-01"
+    },
+    "IN": {
+      "series_id": "INDIRLTLT01STM",
+      "ok": true,
+      "obs": 180,
+      "start": "2011-12-01",
+      "end": "2026-11-01"
+    },
+    "IT": {
+      "series_id": "IRLTLT01ITM156N",
+      "ok": true,
+      "obs": 428,
+      "start": "1991-03-01",
+      "end": "2026-10-01"
+    },
+    "JP": {
+      "series_id": "IRLTLT01JPM156N",
+      "ok": true,
+      "obs": 455,
+      "start": "1989-01-01",
+      "end": "2026-11-01"
+    },
+    "KR": {
+      "series_id": "IRLTLT01KRM156N",
+      "ok": true,
+      "obs": 314,
+      "start": "2000-10-01",
+      "end": "2026-11-01"
+    },
+    "MX": {
+      "series_id": "IRLTLT01MXM156N",
+      "ok": true,
+      "obs": 239,
+      "start": "2001-07-01",
+      "end": "2026-11-01"
+    },
+    "NL": {
+      "series_id": "IRLTLT01NLM156N",
+      "ok": true,
+      "obs": 814,
+      "start": "1959-01-01",
+      "end": "2026-10-01"
+    },
+    "NO": {
+      "series_id": "IRLTLT01NOM156N",
+      "ok": true,
+      "obs": 503,
+      "start": "1985-01-01",
+      "end": "2026-11-01"
+    },
+    "NZ": {
+      "series_id": "IRLTLT01NZM156N",
+      "ok": true,
+      "obs": 682,
+      "start": "1970-01-01",
+      "end": "2026-11-01"
+    },
+    "PL": {
+      "series_id": "IRLTLT01PLM156N",
+      "ok": true,
+      "obs": 311,
+      "start": "2001-01-01",
+      "end": "2026-11-01"
+    },
+    "PT": {
+      "series_id": "IRLTLT01PTM156N",
+      "ok": true,
+      "obs": 401,
+      "start": "1993-07-01",
+      "end": "2026-11-01"
+    },
+    "SE": {
+      "series_id": "IRLTLT01SEM156N",
+      "ok": true,
+      "obs": 480,
+      "start": "1986-12-01",
+      "end": "2026-11-01"
+    },
+    "SI": {
+      "series_id": "IRLTLT01SIM156N",
+      "ok": true,
+      "obs": 296,
+      "start": "2002-03-01",
+      "end": "2026-10-01"
+    },
+    "SK": {
+      "series_id": "IRLTLT01SKM156N",
+      "ok": true,
+      "obs": 314,
+      "start": "2000-09-01",
+      "end": "2026-10-01"
+    },
+    "US": {
+      "series_id": "DGS10",
+      "ok": true,
+      "obs": 16228,
+      "start": "1962-01-02",
+      "end": "2026-12-22"
+    },
+    "US_M": {
+      "series_id": "IRLTLT01USM156N",
+      "ok": true,
+      "obs": 884,
+      "start": "1953-04-01",
+      "end": "2026-11-01"
+    },
+    "ZA": {
+      "series_id": "IRLTLT01ZAM156N",
+      "ok": true,
+      "obs": 839,
+      "start": "1957-01-01",
+      "end": "2026-11-01"
+    }
+  },
+  "fred_3m": {
+    "AUD": {
+      "series_id": "IR3TIB01AUM156N",
+      "ok": true,
+      "obs": 707,
+      "start": "1968-01-01",
+      "end": "2026-11-01"
+    },
+    "BRL": {
+      "series_id": "IR3TIB01BRM156N",
+      "ok": false,
+      "error": "<!DOCTYPE html> <html lang=\"en\"> <head>     <meta charset=\"utf-8\">     <meta htt"
+    },
+    "CAD": {
+      "series_id": "IR3TIB01CAM156N",
+      "ok": true,
+      "obs": 851,
+      "start": "1956-01-01",
+      "end": "2026-11-01"
+    },
+    "CHF": {
+      "series_id": "IR3TIB01CHM156N",
+      "ok": true,
+      "obs": 329,
+      "start": "1999-07-01",
+      "end": "2026-11-01"
+    },
+    "CLP": {
+      "series_id": "IR3TIB01CLM156N",
+      "ok": true,
+      "obs": 334,
+      "start": "1997-07-01",
+      "end": "2026-11-01"
+    },
+    "CNY": {
+      "series_id": "IR3TIB01CNM156N",
+      "ok": true,
+      "obs": 352,
+      "start": "1997-06-01",
+      "end": "2026-10-01"
+    },
+    "CZK": {
+      "series_id": "IR3TIB01CZM156N",
+      "ok": true,
+      "obs": 407,
+      "start": "1993-01-01",
+      "end": "2026-11-01"
+    },
+    "DEM": {
+      "series_id": "IR3TIB01DEM156N",
+      "ok": true,
+      "obs": 803,
+      "start": "1960-01-01",
+      "end": "2026-11-01"
+    },
+    "DKK": {
+      "series_id": "IR3TIB01DKM156N",
+      "ok": true,
+      "obs": 479,
+      "start": "1987-01-01",
+      "end": "2026-11-01"
+    },
+    "EUR": {
+      "series_id": "IR3TIB01EZM156N",
+      "ok": true,
+      "obs": 385,
+      "start": "1994-01-01",
+      "end": "2026-01-01"
+    },
+    "GBP": {
+      "series_id": "IR3TIB01GBM156N",
+      "ok": true,
+      "obs": 829,
+      "start": "1957-01-01",
+      "end": "2026-01-01"
+    },
+    "HKD": {
+      "series_id": "IR3TIB01HKM156N",
+      "ok": false,
+      "error": "<!DOCTYPE html> <html lang=\"en\"> <head>     <meta charset=\"utf-8\">     <meta htt"
+    },
+    "HUF": {
+      "series_id": "IR3TIB01HUM156N",
+      "ok": true,
+      "obs": 403,
+      "start": "1991-01-01",
+      "end": "2026-11-01"
+    },
+    "IDR": {
+      "series_id": "IR3TIB01IDM156N",
+      "ok": true,
+      "obs": 336,
+      "start": "1998-01-01",
+      "end": "2025-12-01"
+    },
+    "INR": {
+      "series_id": "IR3TIB01INM156N",
+      "ok": false,
+      "error": "<!DOCTYPE html> <html lang=\"en\"> <head>     <meta charset=\"utf-8\">     <meta htt"
+    },
+    "JPY": {
+      "series_id": "IR3TIB01JPM156N",
+      "ok": true,
+      "obs": 296,
+      "start": "2002-04-01",
+      "end": "2026-11-01"
+    },
+    "KRW": {
+      "series_id": "IR3TIB01KRM156N",
+      "ok": true,
+      "obs": 431,
+      "start": "1991-01-01",
+      "end": "2026-11-01"
+    },
+    "MXN": {
+      "series_id": "IR3TIB01MXM156N",
+      "ok": true,
+      "obs": 359,
+      "start": "1997-01-01",
+      "end": "2026-11-01"
+    },
+    "NOK": {
+      "series_id": "IR3TIB01NOM156N",
+      "ok": true,
+      "obs": 575,
+      "start": "1979-01-01",
+      "end": "2026-11-01"
+    },
+    "NZD": {
+      "series_id": "IR3TIB01NZM156N",
+      "ok": true,
+      "obs": 636,
+      "start": "1973-12-01",
+      "end": "2026-11-01"
+    },
+    "PLN": {
+      "series_id": "IR3TIB01PLM156N",
+      "ok": true,
+      "obs": 426,
+      "start": "1991-06-01",
+      "end": "2026-11-01"
+    },
+    "SEK": {
+      "series_id": "IR3TIB01SEM156N",
+      "ok": true,
+      "obs": 539,
+      "start": "1982-01-01",
+      "end": "2026-11-01"
+    },
+    "SGD": {
+      "series_id": "IR3TIB01SGM156N",
+      "ok": false,
+      "error": "<!DOCTYPE html> <html lang=\"en\"> <head>     <meta charset=\"utf-8\">     <meta htt"
+    },
+    "TWD": {
+      "series_id": "IR3TIB01TWM156N",
+      "ok": false,
+      "error": "<!DOCTYPE html> <html lang=\"en\"> <head>     <meta charset=\"utf-8\">     <meta htt"
+    },
+    "USD": {
+      "series_id": "IR3TIB01USM156N",
+      "ok": true,
+      "obs": 749,
+      "start": "1964-06-01",
+      "end": "2026-11-01"
+    },
+    "USD_D": {
+      "series_id": "DTB3",
+      "ok": true,
+      "obs": 18234,
+      "start": "1954-01-04",
+      "end": "2026-12-22"
+    },
+    "ZAR": {
+      "series_id": "IR3TIB01ZAM156N",
+      "ok": true,
+      "obs": 552,
+      "start": "1980-12-01",
+      "end": "2026-11-01"
+    }
+  },
+  "fred_cb_policy": {
+    "BIS_BR": {
+      "series_id": "CBPBRM",
+      "ok": false,
+      "error": "<!DOCTYPE html> <html lang=\"en\"> <head>     <meta charset=\"utf-8\">     <meta htt"
+    },
+    "BRA": {
+      "series_id": "IRSTCI01BRM156N",
+      "ok": true,
+      "obs": 362,
+      "start": "1996-10-01",
+      "end": "2026-11-01"
+    },
+    "CBR_BR": {
+      "series_id": "CBPMRBRM",
+      "ok": false,
+      "error": "<!DOCTYPE html> <html lang=\"en\"> <head>     <meta charset=\"utf-8\">     <meta htt"
+    },
+    "CHN": {
+      "series_id": "IRSTCI01CNM156N",
+      "ok": true,
+      "obs": 424,
+      "start": "1990-03-01",
+      "end": "2025-06-01"
+    },
+    "IDN": {
+      "series_id": "IRSTCI01IDM156N",
+      "ok": true,
+      "obs": 443,
+      "start": "1990-01-01",
+      "end": "2026-11-01"
+    },
+    "IND": {
+      "series_id": "IRSTCI01INM156N",
+      "ok": true,
+      "obs": 707,
+      "start": "1968-01-01",
+      "end": "2026-11-01"
+    },
+    "KOR": {
+      "series_id": "IRSTCI01KRM156N",
+      "ok": true,
+      "obs": 431,
+      "start": "1991-01-01",
+      "end": "2026-11-01"
+    },
+    "MEX": {
+      "series_id": "IRSTCI01MXM156N",
+      "ok": true,
+      "obs": 616,
+      "start": "1975-08-01",
+      "end": "2026-11-01"
+    },
+    "POL": {
+      "series_id": "IRSTCI01PLM156N",
+      "ok": true,
+      "obs": 444,
+      "start": "1989-12-01",
+      "end": "2026-11-01"
+    },
+    "SGP": {
+      "series_id": "IRSTCI01SGM156N",
+      "ok": false,
+      "error": "<!DOCTYPE html> <html lang=\"en\"> <head>     <meta charset=\"utf-8\">     <meta htt"
+    },
+    "USD": {
+      "series_id": "IRSTCI01USM156N",
+      "ok": true,
+      "obs": 869,
+      "start": "1954-07-01",
+      "end": "2026-11-01"
+    },
+    "ZAF": {
+      "series_id": "IRSTCI01ZAM156N",
+      "ok": true,
+      "obs": 839,
+      "start": "1957-01-01",
+      "end": "2026-11-01"
+    }
+  },
+  "yf_bond_etfs": {
+    "AU_GOV_AGVT": {
+      "ticker": "AGVT.AX",
+      "ok": true,
+      "obs": 1812,
+      "start": "2019-07-05",
+      "end": "2026-08-31"
+    },
+    "AU_GOV_IAF": {
+      "ticker": "IAF.AX",
+      "ok": true,
+      "obs": 3661,
+      "start": "2012-03-14",
+      "end": "2026-08-31"
+    },
+    "AU_GOV_VGB": {
+      "ticker": "VGB.AX",
+      "ok": true,
+      "obs": 3632,
+      "start": "2012-04-24",
+      "end": "2026-08-31"
+    },
+    "BNDX_INTL_AGG": {
+      "ticker": "BNDX",
+      "ok": true,
+      "obs": 3331,
+      "start": "2013-06-04",
+      "end": "2026-08-31"
+    },
+    "BR_GOV_IMAB11": {
+      "ticker": "IMAB11.SA",
+      "ok": true,
+      "obs": 1816,
+      "start": "2019-05-17",
+      "end": "2026-08-31"
+    },
+    "BWX_INTL_TREAS": {
+      "ticker": "BWX",
+      "ok": true,
+      "obs": 4751,
+      "start": "2007-10-11",
+      "end": "2026-08-31"
+    },
+    "CA_GOV_XBB": {
+      "ticker": "XBB.TO",
+      "ok": true,
+      "obs": 6471,
+      "start": "2000-11-23",
+      "end": "2026-08-31"
+    },
+    "CA_GOV_XLB": {
+      "ticker": "XLB.TO",
+      "ok": true,
+      "obs": 4970,
+      "start": "2006-11-10",
+      "end": "2026-08-31"
+    },
+    "CA_GOV_ZFL": {
+      "ticker": "ZFL.TO",
+      "ok": true,
+      "obs": 4080,
+      "start": "2010-05-26",
+      "end": "2026-08-31"
+    },
+    "CGB_CA_FUT": {
+      "ticker": "CGB=F",
+      "ok": false,
+      "obs": 0
+    },
+    "CH_GOV_CSBGC0": {
+      "ticker": "CSBGC0.SW",
+      "ok": true,
+      "obs": 4687,
+      "start": "2008-01-03",
+      "end": "2026-08-31"
+    },
+    "CH_GOV_CSBGC7": {
+      "ticker": "CSBGC7.SW",
+      "ok": true,
+      "obs": 4691,
+      "start": "2008-01-03",
+      "end": "2026-08-31"
+    },
+    "CN_GOV_2829": {
+      "ticker": "2829.HK",
+      "ok": true,
+      "obs": 1194,
+      "start": "2021-10-19",
+      "end": "2026-08-31"
+    },
+    "CN_GOV_CBON": {
+      "ticker": "CBON",
+      "ok": true,
+      "obs": 2967,
+      "start": "2014-11-11",
+      "end": "2026-08-31"
+    },
+    "DE_BUND_ETF": {
+      "ticker": "IBGL.L",
+      "ok": true,
+      "obs": 4712,
+      "start": "2008-01-02",
+      "end": "2026-08-28"
+    },
+    "DE_BUND_EXHA": {
+      "ticker": "EXHA.DE",
+      "ok": true,
+      "obs": 4739,
+      "start": "2008-01-02",
+      "end": "2026-08-31"
+    },
+    "DE_BUND_RX": {
+      "ticker": "IS0L.DE",
+      "ok": true,
+      "obs": 3629,
+      "start": "2012-05-08",
+      "end": "2026-08-31"
+    },
+    "DE_BUND_SGLD": {
+      "ticker": "SYBB.DE",
+      "ok": true,
+      "obs": 3877,
+      "start": "2011-05-23",
+      "end": "2026-08-31"
+    },
+    "EMB_EM_USD": {
+      "ticker": "EMB",
+      "ok": true,
+      "obs": 4703,
+      "start": "2007-12-19",
+      "end": "2026-08-31"
+    },
+    "EMLC_EM_LOCAL": {
+      "ticker": "EMLC",
+      "ok": true,
+      "obs": 4051,
+      "start": "2010-07-23",
+      "end": "2026-08-31"
+    },
+    "EU_GOV_IBGL": {
+      "ticker": "IBGL.AS",
+      "ok": true,
+      "obs": 4772,
+      "start": "2008-01-02",
+      "end": "2026-08-31"
+    },
+    "EU_GOV_SEGA": {
+      "ticker": "SEGA.L",
+      "ok": true,
+      "obs": 4387,
+      "start": "2009-04-17",
+      "end": "2026-08-28"
+    },
+    "FGBL_BUND_FUT": {
+      "ticker": "FGBL=F",
+      "ok": false,
+      "obs": 0
+    },
+    "FR_OAT_FR10": {
+      "ticker": "CB3.PA",
+      "ok": true,
+      "obs": 4395,
+      "start": "2009-06-22",
+      "end": "2026-08-31"
+    },
+    "FR_OAT_X1G": {
+      "ticker": "X1G.DE",
+      "ok": false,
+      "obs": 0
+    },
+    "IGOV_INTL_TREAS": {
+      "ticker": "IGOV",
+      "ok": true,
+      "obs": 4423,
+      "start": "2009-01-30",
+      "end": "2026-08-31"
+    },
+    "IN_GOV_GILT": {
+      "ticker": "LTGILTBEES.NS",
+      "ok": true,
+      "obs": 1791,
+      "start": "2018-05-11",
+      "end": "2026-08-31"
+    },
+    "JGB_FUT": {
+      "ticker": "JGB=F",
+      "ok": false,
+      "obs": 0
+    },
+    "JP_JGB_1677": {
+      "ticker": "1677.T",
+      "ok": true,
+      "obs": 4159,
+      "start": "2009-09-24",
+      "end": "2026-08-31"
+    },
+    "JP_JGB_2510": {
+      "ticker": "2510.T",
+      "ok": true,
+      "obs": 2145,
+      "start": "2017-12-06",
+      "end": "2026-08-31"
+    },
+    "JP_JGB_2561": {
+      "ticker": "2561.T",
+      "ok": true,
+      "obs": 1593,
+      "start": "2020-02-21",
+      "end": "2026-08-31"
+    },
+    "KR_KTB10Y_148070": {
+      "ticker": "148070.KS",
+      "ok": true,
+      "obs": 3619,
+      "start": "2011-10-20",
+      "end": "2026-08-31"
+    },
+    "KR_KTB3Y_114260": {
+      "ticker": "114260.KS",
+      "ok": true,
+      "obs": 4180,
+      "start": "2009-07-29",
+      "end": "2026-08-31"
+    },
+    "LEMB_EM_LOCAL": {
+      "ticker": "LEMB",
+      "ok": true,
+      "obs": 3736,
+      "start": "2011-10-20",
+      "end": "2026-08-31"
+    },
+    "MX_GOV_M10": {
+      "ticker": "CORPTRAC.MX",
+      "ok": false,
+      "obs": 0
+    },
+    "NZ_GOV_NZB": {
+      "ticker": "NZB.NZ",
+      "ok": true,
+      "obs": 2703,
+      "start": "2015-11-12",
+      "end": "2026-08-31"
+    },
+    "SG_GOV_A35": {
+      "ticker": "A35.SI",
+      "ok": true,
+      "obs": 4680,
+      "start": "2008-01-02",
+      "end": "2026-08-31"
+    },
+    "UK_GILT_IGLT": {
+      "ticker": "IGLT.L",
+      "ok": true,
+      "obs": 4714,
+      "start": "2008-01-02",
+      "end": "2026-08-28"
+    },
+    "UK_GILT_VGOV": {
+      "ticker": "VGOV.L",
+      "ok": true,
+      "obs": 3605,
+      "start": "2012-05-22",
+      "end": "2026-08-28"
+    },
+    "VWOB_EM_USD": {
+      "ticker": "VWOB",
+      "ok": true,
+      "obs": 3331,
+      "start": "2013-06-04",
+      "end": "2026-08-31"
+    },
+    "ZA_GOV_GOVI": {
+      "ticker": "GOVI.JO",
+      "ok": false,
+      "obs": 0
+    }
+  },
+  "yf_equity_indices": {
+    "AU_ASX200": {
+      "ticker": "^AXJO",
+      "ok": true,
+      "obs": 7751,
+      "start": "1996-01-02",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^AXJO",
+          "ok": true,
+          "obs": 7751,
+          "start": "1996-01-02",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "BR_BVSP": {
+      "ticker": "^BVSP",
+      "ok": true,
+      "obs": 7597,
+      "start": "1996-01-02",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^BVSP",
+          "ok": true,
+          "obs": 7597,
+          "start": "1996-01-02",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "CA_TSX": {
+      "ticker": "^GSPTSE",
+      "ok": true,
+      "obs": 7706,
+      "start": "1996-01-02",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^GSPTSE",
+          "ok": true,
+          "obs": 7706,
+          "start": "1996-01-02",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "CH_SMI": {
+      "ticker": "^SSMI",
+      "ok": true,
+      "obs": 7699,
+      "start": "1996-01-03",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^SSMI",
+          "ok": true,
+          "obs": 7699,
+          "start": "1996-01-03",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "CN_SSE": {
+      "ticker": "000001.SS",
+      "ok": true,
+      "obs": 7066,
+      "start": "1997-07-02",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "000001.SS",
+          "ok": true,
+          "obs": 7066,
+          "start": "1997-07-02",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "DE_DAX": {
+      "ticker": "^GDAXI",
+      "ok": true,
+      "obs": 7774,
+      "start": "1996-01-02",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^GDAXI",
+          "ok": true,
+          "obs": 7774,
+          "start": "1996-01-02",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "ES_IBEX35": {
+      "ticker": "^IBEX",
+      "ok": true,
+      "obs": 7780,
+      "start": "1996-01-02",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^IBEX",
+          "ok": true,
+          "obs": 7780,
+          "start": "1996-01-02",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "FR_CAC40": {
+      "ticker": "^FCHI",
+      "ok": true,
+      "obs": 7816,
+      "start": "1996-01-02",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^FCHI",
+          "ok": true,
+          "obs": 7816,
+          "start": "1996-01-02",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "GB_FTSE100": {
+      "ticker": "^FTSE",
+      "ok": true,
+      "obs": 7745,
+      "start": "1996-01-02",
+      "end": "2026-08-28",
+      "attempts": [
+        {
+          "ticker": "^FTSE",
+          "ok": true,
+          "obs": 7745,
+          "start": "1996-01-02",
+          "end": "2026-08-28"
+        }
+      ]
+    },
+    "HK_HSI": {
+      "ticker": "^HSI",
+      "ok": true,
+      "obs": 7557,
+      "start": "1996-01-02",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^HSI",
+          "ok": true,
+          "obs": 7557,
+          "start": "1996-01-02",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "ID_JKSE": {
+      "ticker": "^JKSE",
+      "ok": true,
+      "obs": 7453,
+      "start": "1996-01-02",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^JKSE",
+          "ok": true,
+          "obs": 7453,
+          "start": "1996-01-02",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "IN_BSESN": {
+      "ticker": "^BSESN",
+      "ok": true,
+      "obs": 7185,
+      "start": "1997-07-01",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^BSESN",
+          "ok": true,
+          "obs": 7185,
+          "start": "1997-07-01",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "IT_FTSEMIB": {
+      "ticker": "FTSEMIB.MI",
+      "ok": true,
+      "obs": 7321,
+      "start": "1997-12-31",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "FTSEMIB.MI",
+          "ok": true,
+          "obs": 7321,
+          "start": "1997-12-31",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "JP_N225": {
+      "ticker": "^N225",
+      "ok": true,
+      "obs": 7515,
+      "start": "1996-01-04",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^N225",
+          "ok": true,
+          "obs": 7515,
+          "start": "1996-01-04",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "KR_KOSPI": {
+      "ticker": "^KS11",
+      "ok": true,
+      "obs": 7315,
+      "start": "1996-12-11",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^KS11",
+          "ok": true,
+          "obs": 7315,
+          "start": "1996-12-11",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "MX_IPC": {
+      "ticker": "^MXX",
+      "ok": true,
+      "obs": 7696,
+      "start": "1996-01-02",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^MXX",
+          "ok": true,
+          "obs": 7696,
+          "start": "1996-01-02",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "MY_KLSE": {
+      "ticker": "^KLSE",
+      "ok": true,
+      "obs": 7530,
+      "start": "1996-01-02",
+      "end": "2026-08-28",
+      "attempts": [
+        {
+          "ticker": "^KLSE",
+          "ok": true,
+          "obs": 7530,
+          "start": "1996-01-02",
+          "end": "2026-08-28"
+        }
+      ]
+    },
+    "NL_AEX": {
+      "ticker": "^AEX",
+      "ok": true,
+      "obs": 7829,
+      "start": "1996-01-02",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^AEX",
+          "ok": true,
+          "obs": 7829,
+          "start": "1996-01-02",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "NZ_NZX50": {
+      "ticker": "^NZ50",
+      "ok": true,
+      "obs": 5839,
+      "start": "2003-01-03",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^NZ50",
+          "ok": true,
+          "obs": 5839,
+          "start": "2003-01-03",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "PL_WIG20": {
+      "ticker": "EPOL",
+      "ok": true,
+      "obs": 4091,
+      "start": "2010-05-26",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "EPOL",
+          "ok": true,
+          "obs": 4091,
+          "start": "2010-05-26",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "SE_OMXS30": {
+      "ticker": "^OMX",
+      "ok": true,
+      "obs": 4457,
+      "start": "2008-11-20",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^OMX",
+          "ok": true,
+          "obs": 4457,
+          "start": "2008-11-20",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "SG_STI": {
+      "ticker": "^STI",
+      "ok": true,
+      "obs": 7677,
+      "start": "1996-01-02",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^STI",
+          "ok": true,
+          "obs": 7677,
+          "start": "1996-01-02",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "TH_SET": {
+      "ok": false,
+      "attempts": [
+        {
+          "ticker": "^SET.BK",
+          "ok": false,
+          "obs": 0
+        }
+      ]
+    },
+    "TR_XU100": {
+      "ticker": "XU100.IS",
+      "ok": true,
+      "obs": 7283,
+      "start": "1997-07-01",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "XU100.IS",
+          "ok": true,
+          "obs": 7283,
+          "start": "1997-07-01",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "TW_TAIEX": {
+      "ticker": "^TWII",
+      "ok": true,
+      "obs": 7147,
+      "start": "1997-07-02",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^TWII",
+          "ok": true,
+          "obs": 7147,
+          "start": "1997-07-02",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "US_SP500": {
+      "ticker": "^GSPC",
+      "ok": true,
+      "obs": 7716,
+      "start": "1996-01-02",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^GSPC",
+          "ok": true,
+          "obs": 7716,
+          "start": "1996-01-02",
+          "end": "2026-08-31"
+        }
+      ]
+    },
+    "ZA_J203": {
+      "ticker": "^J203.JO",
+      "ok": true,
+      "obs": 3658,
+      "start": "2012-02-08",
+      "end": "2026-08-31",
+      "attempts": [
+        {
+          "ticker": "^J203.JO",
+          "ok": true,
+          "obs": 3658,
+          "start": "2012-02-08",
+          "end": "2026-08-31"
+        }
+      ]
+    }
+  },
+  "yf_fx_spots": {
+    "AUD": {
+      "ticker": "AUDUSD=X",
+      "ok": true,
+      "obs": 5278,
+      "start": "2006-05-16",
+      "end": "2026-08-31"
+    },
+    "BRL": {
+      "ticker": "USDBRL=X",
+      "ok": true,
+      "obs": 5484,
+      "start": "2003-12-01",
+      "end": "2026-08-31"
+    },
+    "CAD": {
+      "ticker": "USDCAD=X",
+      "ok": true,
+      "obs": 5970,
+      "start": "2003-09-17",
+      "end": "2026-08-31"
+    },
+    "CHF": {
+      "ticker": "USDCHF=X",
+      "ok": true,
+      "obs": 5968,
+      "start": "2003-09-17",
+      "end": "2026-08-31"
+    },
+    "CNY": {
+      "ticker": "USDCNY=X",
+      "ok": true,
+      "obs": 6304,
+      "start": "2001-06-25",
+      "end": "2026-08-31"
+    },
+    "EUR": {
+      "ticker": "EURUSD=X",
+      "ok": true,
+      "obs": 5902,
+      "start": "2003-12-01",
+      "end": "2026-08-31"
+    },
+    "GBP": {
+      "ticker": "GBPUSD=X",
+      "ok": true,
+      "obs": 5914,
+      "start": "2003-12-01",
+      "end": "2026-08-31"
+    },
+    "HKD": {
+      "ticker": "USDHKD=X",
+      "ok": true,
+      "obs": 6360,
+      "start": "2001-07-16",
+      "end": "2026-08-31"
+    },
+    "IDR": {
+      "ticker": "USDIDR=X",
+      "ok": true,
+      "obs": 6356,
+      "start": "2001-06-28",
+      "end": "2026-08-31"
+    },
+    "INR": {
+      "ticker": "USDINR=X",
+      "ok": true,
+      "obs": 5899,
+      "start": "2003-12-01",
+      "end": "2026-08-31"
+    },
+    "JPY": {
+      "ticker": "USDJPY=X",
+      "ok": true,
+      "obs": 7736,
+      "start": "1996-10-30",
+      "end": "2026-08-31"
+    },
+    "KRW": {
+      "ticker": "USDKRW=X",
+      "ok": true,
+      "obs": 5900,
+      "start": "2003-12-01",
+      "end": "2026-08-31"
+    },
+    "MXN": {
+      "ticker": "USDMXN=X",
+      "ok": true,
+      "obs": 5923,
+      "start": "2003-12-01",
+      "end": "2026-08-31"
+    },
+    "MYR": {
+      "ticker": "USDMYR=X",
+      "ok": true,
+      "obs": 5922,
+      "start": "2003-12-01",
+      "end": "2026-08-31"
+    },
+    "NOK": {
+      "ticker": "USDNOK=X",
+      "ok": true,
+      "obs": 6361,
+      "start": "2001-07-16",
+      "end": "2026-08-31"
+    },
+    "NZD": {
+      "ticker": "NZDUSD=X",
+      "ok": true,
+      "obs": 5903,
+      "start": "2003-12-01",
+      "end": "2026-08-31"
+    },
+    "PLN": {
+      "ticker": "USDPLN=X",
+      "ok": true,
+      "obs": 5901,
+      "start": "2003-12-01",
+      "end": "2026-08-31"
+    },
+    "SEK": {
+      "ticker": "USDSEK=X",
+      "ok": true,
+      "obs": 6361,
+      "start": "2001-07-16",
+      "end": "2026-08-31"
+    },
+    "SGD": {
+      "ticker": "USDSGD=X",
+      "ok": true,
+      "obs": 5914,
+      "start": "2003-12-01",
+      "end": "2026-08-31"
+    },
+    "THB": {
+      "ticker": "USDTHB=X",
+      "ok": true,
+      "obs": 5901,
+      "start": "2003-12-01",
+      "end": "2026-08-31"
+    },
+    "TRY": {
+      "ticker": "USDTRY=X",
+      "ok": true,
+      "obs": 5631,
+      "start": "2005-01-03",
+      "end": "2026-08-31"
+    },
+    "TWD": {
+      "ticker": "USDTWD=X",
+      "ok": true,
+      "obs": 5407,
+      "start": "2004-03-24",
+      "end": "2026-08-31"
+    },
+    "ZAR": {
+      "ticker": "USDZAR=X",
+      "ok": true,
+      "obs": 5916,
+      "start": "2003-12-01",
+      "end": "2026-08-31"
+    }
+  }
+}

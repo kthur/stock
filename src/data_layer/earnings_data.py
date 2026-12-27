@@ -296,6 +296,16 @@ def _fetch_fundamentals_network(yf_sym: str) -> pd.DataFrame:
         else:
             result[col] = np.nan
 
+    # Derive EPS strictly where missing from causal net_income / shares_outstanding (preserve NaN otherwise)
+    ni_val = result['net_income']
+    sh_num = pd.to_numeric(result['shares_outstanding'], errors='coerce').astype(float)
+    eps_derived = np.where(
+        result['eps'].isna() & ni_val.notna() & sh_num.notna() & (sh_num > 0.0),
+        ni_val / sh_num,
+        result['eps'],
+    )
+    result['eps'] = np.where(np.isfinite(eps_derived), eps_derived, np.nan)
+
     # TTM (Trailing Twelve Months) aggregation: preserves quarterly seasonality while stabilizing valuation inputs
     if is_quarterly and len(result) >= 1:
         result['ttm_revenue'] = result['revenue'].rolling(4, min_periods=1).sum()

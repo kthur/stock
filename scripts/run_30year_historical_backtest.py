@@ -13,6 +13,7 @@ exports artifacts to designated output directory, and optionally executes indepe
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
 import sys
@@ -157,6 +158,8 @@ def run_30year_backtest(
     max_gross_leverage: float | None = None,
     execution_vehicle_mode: str = "cash_etf",
     crisis_policy: Dict[str, Any] | None = None,
+    lookahead_report: str | Path | None = None,
+    lookahead_mode: str | None = None,
 ) -> int:
     """
     Executes the full 30-year historical backtest, computes analytics,
@@ -214,6 +217,72 @@ def run_30year_backtest(
         synthetic_rows=backtester.data_pipeline.get_synthetic_row_count(),
         crisis_policy=eff_crisis_policy,
     )
+
+    if bool(lookahead_report) != bool(lookahead_mode):
+        logger.warning(
+            "Both --lookahead-report and --lookahead-mode are required to attach lookahead status; keeping NOT_RUN."
+        )
+    elif lookahead_report and lookahead_mode:
+        la_path = Path(lookahead_report).resolve()
+        if not la_path.is_file():
+            logger.warning(
+                "Lookahead report %s not found; keeping lookahead_check_status=NOT_RUN.",
+                la_path,
+            )
+        else:
+            la_payload = json.loads(la_path.read_text(encoding="utf-8"))
+            mode_rep = (la_payload.get("modes") or {}).get(lookahead_mode)
+            po = summary_payload.get("portfolio_overall", {})
+            run_config = {
+                "start_date": str(backtester.start_date),
+                "end_date": str(backtester.end_date),
+                "initial_capital": round(float(backtester.initial_capital), 4),
+                "target_volatility": round(float(backtester.target_volatility), 6),
+                "rebalance_freq_days": int(backtester.rebalance_freq_days),
+                "rebalance_offset": int(backtester.rebalance_offset),
+                "base_currency": str(backtester.base_currency).upper(),
+                "use_fx_conversion": bool(backtester.use_fx_conversion),
+                "markets": list(backtester.markets),
+                "max_gross_leverage": round(float(backtester.max_gross_leverage), 6),
+                "execution_vehicle_mode": str(backtester.execution_vehicle_mode),
+                "enable_dynamic_fx_hedge": bool(backtester.enable_dynamic_fx_hedge),
+                "vol_parity_exp": round(float(backtester.vol_parity_exp), 6),
+                "damp_rel_drift_bypass": round(float(backtester.damp_rel_drift_bypass), 6),
+                "cash_corr_blend": round(float(backtester.multi_asset_engine.cash_corr_blend), 6),
+                "cash_corr_gamma": round(float(backtester.multi_asset_engine.cash_corr_gamma), 6),
+                "include_credit_in_cash_corr_solver": bool(backtester.multi_asset_engine.include_credit_in_cash_corr_solver),
+                "safe_cash_max_deploy": round(float(backtester.multi_asset_engine.safe_cash_max_deploy), 6),
+                "total_friction_multiplier": round(float(backtester.total_friction_multiplier), 6),
+                "slippage_multiplier": round(float(backtester.slippage_multiplier), 6),
+            }
+            rep_cfg = mode_rep.get("config") if isinstance(mode_rep, dict) else None
+            cfg_mismatches = (
+                [k for k, v in run_config.items() if rep_cfg.get(k) != v]
+                if isinstance(rep_cfg, dict)
+                else ["missing_config_block"]
+            )
+            metrics_match = (
+                isinstance(mode_rep, dict)
+                and abs(float(mode_rep.get("base_cagr_pct", -999.0)) - float(po.get("cagr_pct", 999.0))) <= 0.02
+                and abs(float(mode_rep.get("base_sharpe", -999.0)) - float(po.get("sharpe_ratio", 999.0))) <= 0.02
+                and abs(float(mode_rep.get("base_mdd_pct", -999.0)) - float(po.get("max_drawdown_pct", 999.0))) <= 0.05
+            )
+            if not cfg_mismatches and metrics_match:
+                all_ok = bool(mode_rep.get("all_cuts_passed", False))
+                summary_payload["metadata"]["lookahead_check_status"] = "PASS" if all_ok else "FAIL"
+                summary_payload["metadata"]["lookahead_bias_detected"] = not all_ok
+                summary_payload["metadata"]["lookahead_report"] = str(lookahead_report)
+                summary_payload["metadata"]["lookahead_mode"] = lookahead_mode
+                summary_payload["metadata"]["lookahead_config_verified"] = True
+            else:
+                logger.warning(
+                    "Lookahead report %s mode=%s did not match run (config_mismatches=%s, metrics_match=%s); "
+                    "keeping lookahead_check_status=NOT_RUN.",
+                    la_path,
+                    lookahead_mode,
+                    cfg_mismatches,
+                    metrics_match,
+                )
 
     # 4. Export Structured Artifacts
     logger.info("Step 3/4: Exporting artifacts to %s...", out_dir)
@@ -324,6 +393,18 @@ def main() -> int:
         choices=["cash_etf", "futures_repo"],
         help="Execution vehicle financing mode (default: cash_etf)",
     )
+    parser.add_argument(
+        "--lookahead-report",
+        type=str,
+        default=None,
+        help="Optional verified lookahead_perturbation_report.json to attach when metrics match exactly",
+    )
+    parser.add_argument(
+        "--lookahead-mode",
+        type=str,
+        default=None,
+        help="Mode key in --lookahead-report (e.g. USD_1X, NOFX_1X, KRW_1_45X)",
+    )
 
     args = parser.parse_args()
 
@@ -348,6 +429,8 @@ def main() -> int:
         verify=args.verify,
         max_gross_leverage=args.max_leverage,
         execution_vehicle_mode=args.vehicle_mode,
+        lookahead_report=args.lookahead_report,
+        lookahead_mode=args.lookahead_mode,
     )
     return exit_code
 

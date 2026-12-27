@@ -55,6 +55,8 @@ from src.backtest.historical_30yr_pipeline import (
     MULTI_ASSET_MARKETS as PIPELINE_MULTI_ASSET_MARKETS,
 )
 from src.backtest.multi_asset_engine import (
+    INDEX_FUTURES_EXCHANGE_FEE_RATE,
+    INDEX_FUTURES_STT_EXEMPT_MARKETS,
     FourQuadrantMacroEngine,
     MultiAssetPortfolioEngine,
     asset_to_sleeve,
@@ -334,7 +336,31 @@ class Historical30YrBacktester:
         execution_vehicle_mode: str = "cash_etf",
         enforce_extended_caps: Optional[bool] = None,
         enable_extended_sector_overlay: Optional[bool] = None,
-        damp_rel_drift_bypass: float = 0.0,
+        damp_rel_drift_bypass: Optional[float] = None,
+        enable_fx_carry_shorts: bool = False,
+        fx_carry_haircut_bps_dm: Optional[float] = None,
+        fx_carry_haircut_bps_em: Optional[float] = None,
+        futures_borrow_spread_bps: float = 15.0,
+        futures_roll_cost_bps_annual: float = 0.0,
+        futures_margin_haircut_bps_annual: float = 0.0,
+        futures_short_borrow_bps: Optional[float] = None,
+        futures_financing_on_gross: bool = False,
+        futures_exempt_index_stt: bool = False,
+        enable_cost_aware_solver: bool = False,
+        cost_aware_horizon_years: float = 0.50,
+        cost_aware_penalty_mult: float = 1.0,
+        enable_cost_aware_rebal_hurdle: bool = False,
+        cost_aware_hurdle_ratio: float = 1.0,
+        cost_aware_risk_aversion: float = 2.5,
+        cost_aware_stack_hysteresis: bool = False,
+        use_monthly_cov_for_step_bonds: Optional[bool] = None,
+        monthly_cov_vol_scale_mode: Optional[str] = None,
+        relax_step_only_div_cap: bool = False,
+        unfunded_fx_carry_overlay: bool = False,
+        fx_overlay_vol_budget: float = 0.03,
+        fx_overlay_max_gross: float = 0.30,
+        fx_overlay_margin_frac: float = 0.0,
+        fx_overlay_vol_target_mode: str = "additive",
     ) -> None:
         """
         Initializes 30-Year Historical Backtest Engine across global market indices.
@@ -377,12 +403,29 @@ class Historical30YrBacktester:
         # Multi-Asset Engine activation (auto-enabled whenever non-equity sleeves are present or explicitly set)
         _has_non_eq = any(m not in self.GLOBAL_MARKETS for m in self.markets)
         _legacy_46_set = set(self.MULTI_ASSET_MARKETS)
+        _is_global_20c = any(m.startswith(("BOND_", "EQ_", "FX_CARRY_")) for m in self.markets)
+        _has_new_sector_or_comp = any(
+            (m not in _legacy_46_set) and not m.startswith(("BOND_", "EQ_", "FX_CARRY_"))
+            for m in self.markets
+        )
         _has_new_ssot = any(m not in _legacy_46_set for m in self.markets)
+        self._is_global_20c: bool = bool(_is_global_20c)
+        self.fx_carry_haircut_bps_dm: float = max(
+            0.0,
+            float(fx_carry_haircut_bps_dm) if fx_carry_haircut_bps_dm is not None else (35.0 if self._is_global_20c else 0.0),
+        )
+        self.fx_carry_haircut_bps_em: float = max(
+            0.0,
+            float(fx_carry_haircut_bps_em) if fx_carry_haircut_bps_em is not None else (75.0 if self._is_global_20c else 0.0),
+        )
+        self._short_rates_df: Optional[pd.DataFrame] = None
+        self._np_short_rates: Optional[np.ndarray] = None
+        self._short_rate_cols: Tuple[str, ...] = ()
         self._use_extended_caps: bool = (
             bool(enforce_extended_caps) if enforce_extended_caps is not None else bool(_has_new_ssot)
         )
         self._enable_extended_sector_overlay: bool = (
-            bool(enable_extended_sector_overlay) if enable_extended_sector_overlay is not None else bool(_has_new_ssot)
+            bool(enable_extended_sector_overlay) if enable_extended_sector_overlay is not None else bool(_has_new_sector_or_comp)
         )
         self.enable_multi_asset_engine: bool = (
             bool(enable_multi_asset_engine) if enable_multi_asset_engine is not None else bool(_has_non_eq)
@@ -394,8 +437,17 @@ class Historical30YrBacktester:
         )
         self.borrow_spread_bps: float = max(0.0, float(borrow_spread_bps))
         self.enable_dynamic_fx_hedge: bool = (
-            bool(enable_dynamic_fx_hedge) if enable_dynamic_fx_hedge is not None else bool(self.enable_multi_asset_engine)
+            bool(enable_dynamic_fx_hedge)
+            if enable_dynamic_fx_hedge is not None
+            else bool(self.enable_multi_asset_engine and self.base_currency == "KRW" and self.use_fx_conversion)
         )
+        if self.enable_dynamic_fx_hedge and (self.base_currency != "KRW" or not self.use_fx_conversion):
+            logger.warning(
+                "enable_dynamic_fx_hedge=True requested with base_currency=%s, use_fx_conversion=%s; "
+                "dynamic USD/KRW FX hedge execution will be skipped to avoid phantom swap-carry drag.",
+                self.base_currency,
+                self.use_fx_conversion,
+            )
         self.fx_hedge_cost_bps_annual: float = max(0.0, float(fx_hedge_cost_bps_annual))
         self.enable_dynamic_rf: bool = (
             bool(enable_dynamic_rf) if enable_dynamic_rf is not None else bool(self.enable_multi_asset_engine)
@@ -424,12 +476,65 @@ class Historical30YrBacktester:
         self.vol_parity_exp: float = (
             float(vol_parity_exp)
             if vol_parity_exp is not None
-            else (0.60 if self.enable_multi_asset_engine else 0.30)
+            else (0.00 if self.enable_multi_asset_engine else 0.30)
         )
         self.ewma_smooth_alpha: float = float(np.clip(ewma_smooth_alpha, 0.25, 1.0))
         self.short_borrow_bps: float = max(0.0, float(short_borrow_bps))
-        self.damp_rel_drift_bypass: float = float(np.clip(damp_rel_drift_bypass, 0.0, 0.90))
+        _eff_damp = (
+            float(damp_rel_drift_bypass)
+            if damp_rel_drift_bypass is not None
+            else (0.50 if self.enable_multi_asset_engine else 0.0)
+        )
+        self.damp_rel_drift_bypass: float = float(np.clip(_eff_damp, 0.0, 0.90))
         self.execution_vehicle_mode: str = str(execution_vehicle_mode or "cash_etf").strip().lower()
+        self.futures_borrow_spread_bps: float = max(0.0, float(futures_borrow_spread_bps))
+        self.futures_roll_cost_bps_annual: float = max(0.0, float(futures_roll_cost_bps_annual))
+        self.futures_margin_haircut_bps_annual: float = max(0.0, float(futures_margin_haircut_bps_annual))
+        self.futures_short_borrow_bps: Optional[float] = (
+            max(0.0, float(futures_short_borrow_bps)) if futures_short_borrow_bps is not None else None
+        )
+        self.futures_financing_on_gross: bool = bool(futures_financing_on_gross)
+        self.futures_exempt_index_stt: bool = bool(futures_exempt_index_stt)
+        self.enable_cost_aware_solver: bool = bool(enable_cost_aware_solver)
+        self.cost_aware_horizon_years: float = max(0.10, float(cost_aware_horizon_years))
+        self.cost_aware_penalty_mult: float = max(0.0, float(cost_aware_penalty_mult))
+        self.enable_cost_aware_rebal_hurdle: bool = bool(enable_cost_aware_rebal_hurdle)
+        self.cost_aware_hurdle_ratio: float = max(0.0, float(cost_aware_hurdle_ratio))
+        self.cost_aware_risk_aversion: float = max(0.5, float(cost_aware_risk_aversion))
+        self.cost_aware_stack_hysteresis: bool = bool(cost_aware_stack_hysteresis)
+        self.use_monthly_cov_for_step_bonds: bool = (
+            bool(use_monthly_cov_for_step_bonds)
+            if use_monthly_cov_for_step_bonds is not None
+            else bool(self._is_global_20c)
+        )
+        _mvsm_raw = (
+            monthly_cov_vol_scale_mode
+            if monthly_cov_vol_scale_mode is not None
+            else ("horizon_matched" if self._is_global_20c else "raw")
+        )
+        _mvsm = str(_mvsm_raw).strip().lower()
+        self.monthly_cov_vol_scale_mode: str = _mvsm if _mvsm in ("raw", "horizon_matched") else "raw"
+        self.relax_step_only_div_cap: bool = bool(relax_step_only_div_cap)
+        self.unfunded_fx_carry_overlay: bool = bool(unfunded_fx_carry_overlay)
+        self.fx_overlay_vol_budget: float = max(0.005, float(fx_overlay_vol_budget))
+        self.fx_overlay_max_gross: float = max(0.0, min(1.0, float(fx_overlay_max_gross)))
+        self.fx_overlay_margin_frac: float = float(np.clip(fx_overlay_margin_frac, 0.0, 0.50))
+        _fxvtm = str(fx_overlay_vol_target_mode or "additive").strip().lower()
+        self.fx_overlay_vol_target_mode: str = (
+            _fxvtm if _fxvtm in ("additive", "matched_funded_vol", "combined_target") else "additive"
+        )
+        _eff_ma_borrow_bps = (
+            self.futures_borrow_spread_bps
+            if self.execution_vehicle_mode == "futures_repo"
+            else self.borrow_spread_bps
+        )
+        _eff_ma_roll_bps = (
+            self.futures_roll_cost_bps_annual
+            if self.execution_vehicle_mode == "futures_repo"
+            else 0.0
+        )
+        _eff_veh_spread_mult = 0.65 if self.execution_vehicle_mode == "futures_repo" else 1.0
+        _eff_fut_stt_exempt = bool(self.execution_vehicle_mode == "futures_repo" and self.futures_exempt_index_stt)
         self.multi_asset_engine = MultiAssetPortfolioEngine(
             mom_lookback_days=self.mom_lookback_days,
             mom_skip_days=(30 if (self.enable_multi_asset_engine and self.mom_skip_days == 20) else self.mom_skip_days),
@@ -438,11 +543,26 @@ class Historical30YrBacktester:
             target_multi_asset_vol=self.target_multi_asset_vol,
             enable_dynamic_fx_hedge=self.enable_dynamic_fx_hedge,
             fx_hedge_cost_bps_annual=self.fx_hedge_cost_bps_annual,
-            borrow_spread_bps=(15.0 if self.execution_vehicle_mode == "futures_repo" else borrow_spread_bps),
+            borrow_spread_bps=_eff_ma_borrow_bps,
             enable_extended_sector_overlay=self._enable_extended_sector_overlay,
+            enable_global_20c_expansion=self._is_global_20c,
+            enable_fx_carry_shorts=bool(enable_fx_carry_shorts),
+            enable_cost_aware_solver=self.enable_cost_aware_solver,
+            cost_aware_horizon_years=self.cost_aware_horizon_years,
+            cost_aware_penalty_mult=self.cost_aware_penalty_mult,
+            futures_roll_cost_bps_annual=_eff_ma_roll_bps,
+            veh_spread_mult=_eff_veh_spread_mult,
+            futures_exempt_index_stt=_eff_fut_stt_exempt,
+            relax_step_only_div_cap=self.relax_step_only_div_cap,
+            unfunded_fx_carry_overlay=self.unfunded_fx_carry_overlay,
+            fx_overlay_vol_budget=self.fx_overlay_vol_budget,
+            fx_overlay_max_gross=self.fx_overlay_max_gross,
+            fx_overlay_margin_frac=self.fx_overlay_margin_frac,
+            fx_overlay_vol_target_mode=self.fx_overlay_vol_target_mode,
         )
         self._rolling_drawdown_state: float = 0.0
         self._last_quadrant_telemetry: Dict[str, Any] = {}
+        self._current_rf_dec: Optional[float] = None
 
         # Core Subsystem Engines
         self.turnover_opt = TurnoverOptimizer(
@@ -515,6 +635,14 @@ class Historical30YrBacktester:
             return True
         return bool(self.enable_multi_asset_engine and market in self._MA_EXTRA_EQUITY_SECTORS)
 
+    def _is_dynamic_fx_hedge_active(self) -> bool:
+        """True only when dynamic USD/KRW FX hedging can execute without phantom swap-carry drag."""
+        return bool(
+            self.enable_dynamic_fx_hedge
+            and self.use_fx_conversion
+            and self.base_currency == "KRW"
+        )
+
     @classmethod
     def _resolve_markets(cls, markets: Optional[Union[str, List[str], Tuple[str, ...]]]) -> List[str]:
         if markets is None:
@@ -526,6 +654,7 @@ class Historical30YrBacktester:
             "NOVEL_ASSET_CLASS_PLUS", "ASSET_CLASS_PLUS", "COMPOSITE_PLUS",
             "NOVEL_SECTOR_11", "SECTOR_11", "GICS_11",
             "MULTI_ASSET_HYBRID_DEDUP", "HYBRID_DEDUP",
+            "GLOBAL_20C_PLUS_BONDS", "GLOBAL_20C_BONDS_EQ", "GLOBAL_20C_MULTI_ASSET", "GLOBAL_20C",
         )
         if isinstance(markets, str):
             tok = markets.strip().upper()
@@ -582,10 +711,16 @@ class Historical30YrBacktester:
         if not self.use_fx_conversion:
             return None
         # Local cached FX parquet contains static historical rates (zero network I/O even in HISTORICAL_OFFLINE mode).
-        fx_candidates = [
+        fx_candidates: List[Path] = []
+        if getattr(self, "_is_global_20c", False):
+            fx_candidates.extend([
+                TRADING_SYSTEM_DIR / "data" / "cache" / "global_20c" / "fx_rates_global_30yr.parquet",
+                PROJECT_ROOT / "data" / "cache" / "global_20c" / "fx_rates_global_30yr.parquet",
+            ])
+        fx_candidates.extend([
             TRADING_SYSTEM_DIR / "data" / "cache" / "stock_universe_30yr" / "fx_rates_30yr.parquet",
             PROJECT_ROOT / "data" / "cache" / "stock_universe_30yr" / "fx_rates_30yr.parquet",
-        ]
+        ])
         for fp in fx_candidates:
             if fp.is_file():
                 try:
@@ -623,6 +758,15 @@ class Historical30YrBacktester:
                     logger.debug("Extended macro load skipped: %s", exc)
                     self._ext_macro_df = None
             self._fx_frame = self._load_fx_frame()
+            if getattr(self, "_is_global_20c", False):
+                sr_path = TRADING_SYSTEM_DIR / "data" / "cache" / "global_20c" / "short_rates_global_30yr.parquet"
+                if sr_path.is_file():
+                    try:
+                        sr_df = pd.read_parquet(sr_path)
+                        sr_df.index = pd.to_datetime(sr_df.index)
+                        self._short_rates_df = sr_df.sort_index()
+                    except Exception as exc:
+                        logger.debug("Failed loading global short rates %s: %s", sr_path, exc)
             self._prepare_matrices()
         return self._panels
 
@@ -768,6 +912,14 @@ class Historical30YrBacktester:
             self._np_fx_rets = self._fx_ret_matrix.to_numpy(dtype=np.float64, copy=False)
         else:
             self._np_fx_rets = None
+
+        if self._short_rates_df is not None and not self._short_rates_df.empty and len(idx_dt) > 0:
+            sr_reidx = self._short_rates_df.reindex(idx_dt).ffill()  # causal forward-fill only
+            self._short_rate_cols = tuple(sr_reidx.columns)
+            self._np_short_rates = sr_reidx.to_numpy(dtype=np.float64, copy=False)
+        else:
+            self._short_rate_cols = ()
+            self._np_short_rates = None
 
         self._cached_price_id = p_id
         self._cached_ret_id = r_id
@@ -1413,6 +1565,10 @@ class Historical30YrBacktester:
                 for jj, cj_live in enumerate(live_cols):
                     cov[ci_live, cj_live] = sub_cov[ii, jj]
 
+        # Experiment 3: Strictly causal monthly-return-based covariance replacement for monthly-step-only FRED bonds
+        if self.use_monthly_cov_for_step_bonds and getattr(self, "_is_global_20c", False):
+            cov = self._patch_monthly_cov_for_step_bonds(cov, active_mkts, col_indices, end_idx)
+
         # Ensure strict positive definiteness & realistic daily variances
         cov = 0.5 * (cov + cov.T)
         eigvals, eigvecs = np.linalg.eigh(cov)
@@ -1436,6 +1592,249 @@ class Historical30YrBacktester:
             ann_vols = np.clip(np.sqrt(np.maximum(daily_vars * 252.0, 1e-6)), vol_floor, 1.0)
 
         return cov, ann_vols, active_mkts
+
+    def _patch_monthly_cov_for_step_bonds(
+        self,
+        cov: np.ndarray,
+        active_mkts: List[str],
+        col_indices: List[int],
+        end_idx: int,
+        lookback_jumps: int = 36,
+        corr_shrinkage: float = 0.80,
+    ) -> np.ndarray:
+        """
+        Replaces sparse daily jump covariance entries for monthly-step-only FRED sovereign bonds
+        with strictly causal observation-month-aligned, gap-duration-normalized covariance estimates.
+
+        Vectorized single-pass jump extraction handles multi-month gaps (e.g., BOND_MX_10Y's
+        2-5 month jumps) via exact span normalization `z_k = (r_k - mu_d * span_k) / sqrt(span_k)`
+        and chains peer step-bond returns across multi-month spans using cumulative products so
+        gapped cross-bond correlations are recovered without zeroing out. When
+        `monthly_cov_vol_scale_mode="horizon_matched"`, scales 36m monthly bond volatility by the
+        causal daily-peer 60d/756d volatility ratio so variances match the 60-day covariance matrix.
+        """
+        loc_mat = self._np_local_prices
+        base_mat = self._np_prices
+        dates = self._aligned_dates
+        if loc_mat is None or base_mat is None or dates is None or end_idx < 40:
+            return cov
+
+        n_assets = len(active_mkts)
+        # Precompute calendar month ordinal strictly < end_idx for causal obs_end mapping
+        ym = (dates[:end_idx].year * 12 + dates[:end_idx].month).to_numpy(dtype=np.int64)
+
+        def _obs_end_for_bar(b_idx: int) -> int:
+            cur_ym = ym[b_idx]
+            pos = int(np.searchsorted(ym, cur_ym, side="left")) - 1
+            return pos if pos >= 0 else max(0, b_idx - 11)
+
+        step_intervals: Dict[int, List[Tuple[int, int, int, float]]] = {}
+        step_daily_var: Dict[int, float] = {}
+        step_cum_map: Dict[int, Dict[int, float]] = {}
+        tail_len = min(120, end_idx)
+        scan_start = max(1, end_idx - 1300)
+
+        for j, m_name in enumerate(active_mkts):
+            if not m_name.startswith("BOND_"):
+                continue
+            ci = col_indices[j]
+            if ci < 0:
+                continue
+            t_loc = loc_mat[end_idx - tail_len:end_idx, ci]
+            t_valid = t_loc[np.isfinite(t_loc) & (t_loc > 0.0)]
+            if len(t_valid) < 30:
+                continue
+            rd_tail = np.diff(t_valid) / np.maximum(1e-12, t_valid[:-1])
+            if float(np.mean(np.abs(rd_tail) > 1e-10)) >= 0.25:
+                continue  # Already trading daily (ETF segment)
+
+            # Vectorized single-pass jump detection strictly < end_idx
+            seg_loc = loc_mat[scan_start:end_idx, ci]
+            p0_arr = seg_loc[:-1]
+            p1_arr = seg_loc[1:]
+            valid_seg = np.isfinite(p0_arr) & np.isfinite(p1_arr) & (p0_arr > 0.0) & (p1_arr > 0.0)
+            rel_chg = np.zeros(len(p0_arr), dtype=np.float64)
+            rel_chg[valid_seg] = np.abs(p1_arr[valid_seg] / p0_arr[valid_seg] - 1.0)
+            raw_jb = np.flatnonzero(rel_chg > 1e-10) + scan_start + 1
+            if len(raw_jb) < 7:
+                continue
+            # Filter out dense daily-ETF tail bars if a bond just transitioned mid-window
+            jb_list: List[int] = [int(raw_jb[0])]
+            for idx_jb in range(1, len(raw_jb)):
+                bk_i = int(raw_jb[idx_jb])
+                if bk_i - jb_list[-1] < 10:
+                    break
+                # Stop before the first bar of a dense daily-ETF tail cluster
+                if idx_jb + 1 < len(raw_jb) and int(raw_jb[idx_jb + 1]) - bk_i < 10:
+                    break
+                jb_list.append(bk_i)
+            if len(jb_list) < 7:
+                continue
+            jb_list = jb_list[-(lookback_jumps + 1):]
+
+            iv_list: List[Tuple[int, int, int, float]] = []
+            cum_map: Dict[int, Tuple[int, float]] = {}
+            seg_id = 0
+            cum_val = 1.0
+            prev_oe = -1
+            for bk in jb_list:
+                oe = _obs_end_for_bar(bk)
+                if prev_oe < 0:
+                    prev_oe = oe
+                    cum_map[oe] = (seg_id, cum_val)
+                    continue
+                span = oe - prev_oe
+                if span < 10:
+                    seg_id += 1
+                    cum_val = 1.0
+                    prev_oe = oe
+                    cum_map[oe] = (seg_id, cum_val)
+                    continue
+                p_loc_0 = float(loc_mat[bk - 1, ci])
+                p_loc_1 = float(loc_mat[bk, ci])
+                if not (math.isfinite(p_loc_0) and math.isfinite(p_loc_1) and p_loc_0 > 0.0 and p_loc_1 > 0.0):
+                    seg_id += 1
+                    cum_val = 1.0
+                    prev_oe = oe
+                    cum_map[oe] = (seg_id, cum_val)
+                    continue
+                r_loc = (p_loc_1 / p_loc_0) - 1.0
+                fx_fac = 1.0
+                if self.use_fx_conversion:
+                    pb0, pl0 = float(base_mat[prev_oe, ci]), float(loc_mat[prev_oe, ci])
+                    pb1, pl1 = float(base_mat[oe, ci]), float(loc_mat[oe, ci])
+                    if (
+                        math.isfinite(pb0) and math.isfinite(pl0) and pb0 > 0.0 and pl0 > 0.0
+                        and math.isfinite(pb1) and math.isfinite(pl1) and pb1 > 0.0 and pl1 > 0.0
+                    ):
+                        fx_fac = (pb1 / pl1) / (pb0 / pl0)
+                r_base = (1.0 + r_loc) * fx_fac - 1.0
+                if math.isfinite(r_base) and abs(r_base) < 0.80:
+                    iv_list.append((prev_oe, oe, span, r_base))
+                    cum_val *= (1.0 + r_base)
+                    cum_map[oe] = (seg_id, cum_val)
+                else:
+                    # Start a new cumulative segment across invalid observation so later intervals never bridge garbage
+                    seg_id += 1
+                    cum_val = 1.0
+                    cum_map[oe] = (seg_id, cum_val)
+                prev_oe = oe
+
+            if len(iv_list) < 6:
+                continue
+            tot_span = sum(x[2] for x in iv_list)
+            mu_d = sum(x[3] for x in iv_list) / max(1, tot_span)
+            z_vals = np.array([(x[3] - mu_d * x[2]) / math.sqrt(float(x[2])) for x in iv_list], dtype=np.float64)
+            v_d = float(np.sum(z_vals ** 2) / max(1, len(z_vals) - 1))
+            if math.isfinite(v_d) and v_d > 0.0:
+                step_daily_var[j] = v_d
+                step_intervals[j] = iv_list
+                step_cum_map[j] = cum_map
+
+        if not step_daily_var:
+            return cov
+
+        # Optional causal 60d/756d peer sovereign bond volatility scaling to match the 60d daily cov horizon
+        if self.monthly_cov_vol_scale_mode == "horizon_matched" and self._np_rets is not None and end_idx >= 120:
+            def _peer_vol_ratio(m_key: str) -> Optional[float]:
+                if m_key not in active_mkts:
+                    return None
+                ci_p = col_indices[active_mkts.index(m_key)]
+                if ci_p < 0:
+                    return None
+                r_long = self._np_rets[max(0, end_idx - 756):end_idx, ci_p]
+                r_short = self._np_rets[max(0, end_idx - 60):end_idx, ci_p]
+                if len(r_long) < 252 or len(r_short) < 40:
+                    return None
+                if float(np.mean(np.abs(r_short) > 1e-10)) < 0.25:
+                    return None
+                v_l = float(np.std(r_long, ddof=1))
+                v_s = float(np.std(r_short, ddof=1))
+                if v_l > 1e-8 and math.isfinite(v_s) and math.isfinite(v_l):
+                    return float(np.clip(v_s / v_l, 0.45, 1.80))
+                return None
+
+            de_ratio = _peer_vol_ratio("BOND_DE_10Y")
+            peer_ratios = [
+                rv for mk_p in active_mkts
+                if (mk_p.startswith("BOND_") or mk_p == "IEF")
+                for rv in (_peer_vol_ratio(mk_p),)
+                if rv is not None
+            ]
+            med_ratio = float(np.median(peer_ratios)) if peer_ratios else 1.0
+            eur_steps = {"BOND_FR_10Y", "BOND_ES_10Y", "BOND_IT_10Y", "BOND_NL_10Y"}
+            for j in list(step_daily_var.keys()):
+                rat_j = de_ratio if (active_mkts[j] in eur_steps and de_ratio is not None) else med_ratio
+                step_daily_var[j] = float(step_daily_var[j] * (rat_j ** 2))
+
+        cov_out = cov.copy()
+        for j, v_j in step_daily_var.items():
+            cov_out[j, j] = v_j
+        std_d_orig = np.sqrt(np.maximum(np.diag(cov), 1e-12))
+        step_set = set(step_daily_var.keys())
+
+        # Replace cross-covariances for step-only bonds with synchronous interval-matched shrunk correlations
+        for j, iv_j in step_intervals.items():
+            sd_j = math.sqrt(step_daily_var[j])
+            for c in range(n_assets):
+                if c == j:
+                    continue
+                if c in step_set and c < j:
+                    continue  # Symmetric; already set
+                ci_c = col_indices[c]
+                if ci_c < 0:
+                    continue
+                if c in step_set:
+                    # Always iterate over the sparser bond's intervals (e.g. bi-monthly BOND_MX_10Y)
+                    # and chain the denser peer's cumulative product across each [a, b] within the same valid segment.
+                    if len(iv_j) <= len(step_intervals[c]):
+                        iv_src, cm_tgt = iv_j, step_cum_map[c]
+                    else:
+                        iv_src, cm_tgt = step_intervals[c], step_cum_map[j]
+                    common_iv: List[Tuple[int, float, float]] = []
+                    for a, b, sp, r_src in iv_src:
+                        ent_a = cm_tgt.get(a)
+                        ent_b = cm_tgt.get(b)
+                        if ent_a is not None and ent_b is not None and ent_a[0] == ent_b[0] and ent_a[1] > 0.0:
+                            r_tgt = (ent_b[1] / ent_a[1]) - 1.0
+                            if math.isfinite(r_tgt) and abs(r_tgt) < 0.80:
+                                common_iv.append((sp, r_src, r_tgt))
+                    if len(common_iv) < 8:
+                        cov_out[j, c] = cov_out[c, j] = 0.0
+                        continue
+                    tot_sp = sum(x[0] for x in common_iv)
+                    mu_j = sum(x[1] for x in common_iv) / max(1, tot_sp)
+                    mu_c = sum(x[2] for x in common_iv) / max(1, tot_sp)
+                    zj = np.array([(x[1] - mu_j * x[0]) / math.sqrt(float(x[0])) for x in common_iv], dtype=np.float64)
+                    zc = np.array([(x[2] - mu_c * x[0]) / math.sqrt(float(x[0])) for x in common_iv], dtype=np.float64)
+                    sd_c = math.sqrt(step_daily_var[c])
+                else:
+                    if std_d_orig[c] <= 1e-6:
+                        continue
+                    paired: List[Tuple[int, float, float]] = []
+                    for a, b, sp, rj in iv_j:
+                        pc0, pc1 = float(base_mat[a, ci_c]), float(base_mat[b, ci_c])
+                        if math.isfinite(pc0) and math.isfinite(pc1) and pc0 > 0.0 and pc1 > 0.0:
+                            rc = (pc1 / pc0) - 1.0
+                            if math.isfinite(rc) and abs(rc) < 2.0:
+                                paired.append((sp, rj, rc))
+                    if len(paired) < 8:
+                        cov_out[j, c] = cov_out[c, j] = 0.0
+                        continue
+                    tot_sp = sum(x[0] for x in paired)
+                    mu_j = sum(x[1] for x in paired) / max(1, tot_sp)
+                    mu_c = sum(x[2] for x in paired) / max(1, tot_sp)
+                    zj = np.array([(x[1] - mu_j * x[0]) / math.sqrt(float(x[0])) for x in paired], dtype=np.float64)
+                    zc = np.array([(x[2] - mu_c * x[0]) / math.sqrt(float(x[0])) for x in paired], dtype=np.float64)
+                    sd_c = float(std_d_orig[c])
+
+                if float(np.std(zj)) > 1e-9 and float(np.std(zc)) > 1e-9:
+                    rho = float(np.corrcoef(zj, zc)[0, 1])
+                    if math.isfinite(rho):
+                        rho_s = float(np.clip(corr_shrinkage * rho, -0.90, 0.90))
+                        cov_jc = rho_s * sd_j * sd_c
+                        cov_out[j, c] = cov_out[c, j] = cov_jc
+        return cov_out
 
     # --------------------------------------------------------------------------
     # --------------------------------------------------------------------------
@@ -1503,7 +1902,14 @@ class Historical30YrBacktester:
             for m in selected:
                 w_eq[m] = (scores[m] / tot_s) * target_total
 
-        if "HIGH_VOL" in eff_regime and len(selected) >= 2:
+        # In multi-asset mode, apply min-var/inv-vol defensive blend strictly in SIDEWAYS/BEAR high-vol regimes
+        # (preserves momentum leadership during BULL_HIGH_VOL recoveries/expansions; preserves Base18 invariance).
+        _apply_hv_blend = (
+            ("HIGH_VOL" in eff_regime and eff_regime != "BULL_HIGH_VOL")
+            if self.enable_multi_asset_engine
+            else ("HIGH_VOL" in eff_regime)
+        )
+        if _apply_hv_blend and len(selected) >= 2:
             try:
                 t_idxs = [eq_markets.index(m) for m in selected]
                 sub_cov = eq_cov[np.ix_(t_idxs, t_idxs)]
@@ -1882,6 +2288,19 @@ class Historical30YrBacktester:
         if self.enable_multi_asset_engine:
             q_state = q_state_ma if q_state_ma is not None else self.classify_4q_regime(date_ts)
             rolling_dd = float(getattr(self, "_rolling_drawdown_state", 0.0))
+            sr_latest: Optional[Dict[str, float]] = None
+            if (
+                getattr(self, "_is_global_20c", False)
+                and self._np_short_rates is not None
+                and end_idx > 0
+                and len(self._short_rate_cols) > 0
+            ):
+                row_sr = self._np_short_rates[end_idx - 1]
+                sr_latest = {
+                    ccy_k: float(row_sr[j_sr]) / 100.0
+                    for j_sr, ccy_k in enumerate(self._short_rate_cols)
+                    if math.isfinite(float(row_sr[j_sr]))
+                }
             w_tgt, ma_telemetry = self.multi_asset_engine.allocate_multi_asset(
                 markets=markets,
                 p_valid_map=p_valid_map,
@@ -1897,16 +2316,22 @@ class Historical30YrBacktester:
                 rolling_drawdown=rolling_dd,
                 current_weights=current_weights,
                 equity_core_weights=eq_weights_core,
+                short_rates_latest=sr_latest,
+                base_currency=self.base_currency,
             )
             usdkrw_arr = self._ext_macro_arrays.get("usdkrw") if self._ext_macro_arrays else self._macro_fx_arr
-            ma_telemetry["fx_hedge_ratio"] = round(
-                self.multi_asset_engine.compute_dynamic_fx_hedge_ratio(
-                    macro_state=q_state,
-                    is_crisis=is_crisis,
-                    end_idx=end_idx,
-                    usdkrw_arr=usdkrw_arr,
-                ),
-                4,
+            ma_telemetry["fx_hedge_ratio"] = (
+                round(
+                    self.multi_asset_engine.compute_dynamic_fx_hedge_ratio(
+                        macro_state=q_state,
+                        is_crisis=is_crisis,
+                        end_idx=end_idx,
+                        usdkrw_arr=usdkrw_arr,
+                    ),
+                    4,
+                )
+                if self._is_dynamic_fx_hedge_active()
+                else 0.0
             )
             ma_telemetry["us3m_rate"] = float(q_state.get("us3m_rate", self.risk_free_rate))
             ma_telemetry["breadth_thrust_10d"] = float(q_state.get("breadth_thrust_10d", 0.0))
@@ -1926,10 +2351,12 @@ class Historical30YrBacktester:
                 tot_tgt = float(sum(abs(v) for v in w_tgt.values()))
                 target_arr = np.array([w_tgt.get(m, 0.0) for m in markets], dtype=float)
 
-            # EM / KRX STT / High-Friction interior hysteresis prior to Leland boundary check
+            # EM / KRX STT / High-Friction interior hysteresis OR Gârleanu-Pedersen cost-aware trade gate
             is_thrust_active = float(self._last_quadrant_telemetry.get("breadth_thrust_10d", 0.0)) >= 0.65
-            if not is_crisis:
-                w_hyst = dict(w_tgt)
+            vols_dict_pre = {m: float(ann_vols[markets.index(m)]) for m in markets}
+
+            def _apply_interior_hysteresis(w_in: Dict[str, float]) -> Dict[str, float]:
+                w_hyst = dict(w_in)
                 for m in markets:
                     cw_m = float(current_weights.get(m, 0.0))
                     tw_m = float(w_hyst.get(m, 0.0))
@@ -1942,16 +2369,81 @@ class Historical30YrBacktester:
                     hurdle_m = 0.090 if is_krx_m else (0.065 if is_high_fric else 0.030)
                     if abs(tw_m - cw_m) < hurdle_m:
                         w_hyst[m] = cw_m
-                w_tgt_leland = w_hyst
+                return w_hyst
+
+            if not is_crisis and self.enable_cost_aware_rebal_hurdle:
+                w_gp_src = _apply_interior_hysteresis(w_tgt) if self.cost_aware_stack_hysteresis else dict(w_tgt)
+                # Use causal base-currency risk-free rate (KRW CD91 on KRW runs, US 3M T-Bill on USD runs)
+                _sim_rf = getattr(self, "_current_rf_dec", None)
+                rf_cur = (
+                    float(_sim_rf)
+                    if (_sim_rf is not None and math.isfinite(float(_sim_rf)))
+                    else float(ma_telemetry.get("us3m_rate", self.risk_free_rate))
+                )
+                mu_ex_vec = np.array([
+                    float(np.clip(self.multi_asset_engine.last_asset_blend_rets.get(m, rf_cur) - rf_cur, -0.15, 0.35))
+                    for m in markets
+                ], dtype=np.float64)
+                cov_ann_gp = cov * 252.0
+                # Split structural shifts (fresh entries, full exits, sign flips) from interior rotations
+                w_base_gp = np.array([
+                    float(w_gp_src.get(m, 0.0))
+                    if (
+                        float(current_weights.get(m, 0.0)) * float(w_gp_src.get(m, 0.0)) <= 0.0
+                        or abs(float(current_weights.get(m, 0.0))) <= 1e-4
+                        or abs(float(w_gp_src.get(m, 0.0))) <= 1e-4
+                    )
+                    else float(current_weights.get(m, 0.0))
+                    for m in markets
+                ], dtype=np.float64)
+                w_full_gp = np.array([float(w_gp_src.get(m, 0.0)) for m in markets], dtype=np.float64)
+                dw_int_gp = w_full_gp - w_base_gp
+                if float(np.sum(np.abs(dw_int_gp))) > 1e-5:
+                    pv_gp = portfolio_value if portfolio_value else self.initial_capital
+                    best_t = 1.0
+                    best_u = -1e18
+                    for t_step in (0.0, 0.25, 0.50, 0.75, 1.0):
+                        w_cand_gp = w_base_gp + t_step * dw_int_gp
+                        w_cand_dict = {m: float(w_cand_gp[j_gp]) for j_gp, m in enumerate(markets)}
+                        _, cand_bps = self.calculate_execution_frictions(
+                            current_weights=current_weights,
+                            executed_weights=w_cand_dict,
+                            portfolio_value=pv_gp,
+                            vols=vols_dict_pre,
+                        )
+                        cost_ann = (cand_bps / 10_000.0) / max(0.10, self.cost_aware_horizon_years)
+                        u_val = (
+                            float(np.dot(w_cand_gp, mu_ex_vec))
+                            - 0.5 * self.cost_aware_risk_aversion * float(w_cand_gp @ cov_ann_gp @ w_cand_gp)
+                            - self.cost_aware_hurdle_ratio * cost_ann
+                        )
+                        if u_val > best_u:
+                            best_u = u_val
+                            best_t = t_step
+                    w_tgt_leland = {m: float(w_base_gp[j_gp] + best_t * dw_int_gp[j_gp]) for j_gp, m in enumerate(markets)}
+                else:
+                    w_tgt_leland = dict(w_gp_src)
+                target_arr = np.array([w_tgt_leland.get(m, 0.0) for m in markets], dtype=float)
+            elif not is_crisis:
+                w_tgt_leland = _apply_interior_hysteresis(w_tgt)
                 target_arr = np.array([w_tgt_leland.get(m, 0.0) for m in markets], dtype=float)
             else:
                 w_tgt_leland = w_tgt
+
+            _sep_fx_ov = bool(self.unfunded_fx_carry_overlay and getattr(self, "_is_global_20c", False))
+            _funded_idx = [idx for idx, m in enumerate(markets) if not (_sep_fx_ov and m.startswith("FX_CARRY_"))]
+            _fx_ov_idx = [idx for idx, m in enumerate(markets) if (_sep_fx_ov and m.startswith("FX_CARRY_"))]
+            _funded_tot_tgt = (
+                float(np.sum(np.abs(target_arr[_funded_idx])))
+                if (_sep_fx_ov and _funded_idx)
+                else tot_tgt
+            )
 
             ma_max_exec = max(float(self.max_gross_leverage), float(ma_telemetry.get("target_leverage", self.max_gross_leverage))) if self.max_gross_leverage > 1.01 else 1.00
             ma_max_exec = min(1.85, ma_max_exec)
             orig_dyn_lev = getattr(self.unified_allocator, "enable_dynamic_regime_leverage", False)
             try:
-                if ma_max_exec > 1.01 and tot_tgt > 1.001:
+                if ma_max_exec > 1.01 and _funded_tot_tgt > 1.001:
                     self.unified_allocator.enable_dynamic_regime_leverage = True
                 # Wire self.leland_cost_bps proportionally onto SSOT per-market cost bps (20.0 = 1.0x parity)
                 _cost_scale = float(self.leland_cost_bps) / 20.0
@@ -1961,26 +2453,57 @@ class Historical30YrBacktester:
                         float(self.unified_allocator.resolve_market_cost_bps(symbol=None, market=m, default_cost_bps=self.leland_cost_bps, config=self.config)) * _cost_scale
                         for m in markets
                     ], dtype=float)
-                leland_res = self.unified_allocator.apply_leland_no_trade_buffers(
-                    target_weights=target_arr,
-                    current_weights=curr_arr,
-                    volatilities=ann_vols,
-                    rebalance_mode="boundary",
-                    use_asymmetric_bands=True,
-                    asset_cost_bps=_asset_costs,
-                    markets=markets,
-                    max_total_allocation=ma_max_exec,
-                    leverage=max(1.0, tot_tgt),
-                    damp_rel_drift_bypass=self.damp_rel_drift_bypass,
-                )
+                if _sep_fx_ov and _fx_ov_idx:
+                    _f_mkts = [markets[idx] for idx in _funded_idx]
+                    _f_costs = _asset_costs[_funded_idx] if _asset_costs is not None else None
+                    leland_f = self.unified_allocator.apply_leland_no_trade_buffers(
+                        target_weights=target_arr[_funded_idx],
+                        current_weights=curr_arr[_funded_idx],
+                        volatilities=ann_vols[_funded_idx],
+                        rebalance_mode="boundary",
+                        use_asymmetric_bands=True,
+                        asset_cost_bps=_f_costs,
+                        markets=_f_mkts,
+                        max_total_allocation=ma_max_exec,
+                        leverage=max(1.0, _funded_tot_tgt),
+                        damp_rel_drift_bypass=self.damp_rel_drift_bypass,
+                    )
+                    w_exec = {m: 0.0 for m in markets}
+                    for pos_f, idx_f in enumerate(_funded_idx):
+                        w_exec[markets[idx_f]] = float(leland_f[pos_f])
+                    for idx_fx in _fx_ov_idx:
+                        mk_fx = markets[idx_fx]
+                        cw_fx = float(current_weights.get(mk_fx, 0.0))
+                        tw_fx = float(w_tgt_leland.get(mk_fx, 0.0))
+                        if abs(tw_fx) <= 1e-6 or (cw_fx * tw_fx < 0.0) or abs(cw_fx) <= 1e-4 or is_crisis:
+                            w_exec[mk_fx] = tw_fx
+                        elif abs(tw_fx - cw_fx) < 0.015:
+                            w_exec[mk_fx] = cw_fx
+                        else:
+                            w_exec[mk_fx] = tw_fx
+                else:
+                    leland_res = self.unified_allocator.apply_leland_no_trade_buffers(
+                        target_weights=target_arr,
+                        current_weights=curr_arr,
+                        volatilities=ann_vols,
+                        rebalance_mode="boundary",
+                        use_asymmetric_bands=True,
+                        asset_cost_bps=_asset_costs,
+                        markets=markets,
+                        max_total_allocation=ma_max_exec,
+                        leverage=max(1.0, tot_tgt),
+                        damp_rel_drift_bypass=self.damp_rel_drift_bypass,
+                    )
+                    w_exec = {m: float(leland_res[idx]) for idx, m in enumerate(markets)}
             finally:
                 self.unified_allocator.enable_dynamic_regime_leverage = orig_dyn_lev
-            w_exec = {m: float(leland_res[idx]) for idx, m in enumerate(markets)}
             if not is_crisis and not is_thrust_active:
                 # Gatheral 3/2 congestion-avoidance cap on interior rotations (0.048 <= 0.05 kink) while allowing full exits and healthy fresh entries
                 max_interior_step = 0.048
                 max_new_entry = 0.145 if eff_regime == "BULL_LOW_VOL" else (0.115 if eff_regime == "BULL_HIGH_VOL" else 0.095)
                 for m in markets:
+                    if _sep_fx_ov and m.startswith("FX_CARRY_"):
+                        continue  # Unfunded FX forwards trade independently in deep spot/forward markets
                     c_m = float(current_weights.get(m, 0.0))
                     t_m = float(w_tgt_leland.get(m, 0.0))
                     if abs(t_m) <= 1e-6 or (c_m * t_m < 0.0):
@@ -2002,21 +2525,43 @@ class Historical30YrBacktester:
                     w_exec[m] = min(0.0, w_exec[m])
 
             w_exec = {m: round(v, 4) for m, v in w_exec.items()}
-            tot_exec_gross = sum(abs(v) for v in w_exec.values())
-            if tot_exec_gross > ma_max_exec and tot_exec_gross > 1e-6:
-                sc = ma_max_exec / tot_exec_gross
-                w_exec = {m: round(v * sc, 4) for m, v in w_exec.items()}
+            if _sep_fx_ov and _fx_ov_idx:
+                _f_gross = sum(abs(w_exec[markets[idx]]) for idx in _funded_idx)
+                if _f_gross > ma_max_exec and _f_gross > 1e-6:
+                    sc_f = ma_max_exec / _f_gross
+                    for idx_f in _funded_idx:
+                        mk_f = markets[idx_f]
+                        w_exec[mk_f] = math.trunc(w_exec[mk_f] * sc_f * 10_000.0) / 10_000.0
+                _fx_gross = sum(abs(w_exec[markets[idx]]) for idx in _fx_ov_idx)
+                _fx_cap_ex = self.fx_overlay_max_gross * (0.50 if is_crisis else 1.0)
+                if _fx_gross > _fx_cap_ex and _fx_gross > 1e-6:
+                    sc_fx = _fx_cap_ex / _fx_gross
+                    for idx_fx in _fx_ov_idx:
+                        mk_fx = markets[idx_fx]
+                        w_exec[mk_fx] = math.trunc(w_exec[mk_fx] * sc_fx * 10_000.0) / 10_000.0
+                _cur_gross_chk = sum(abs(float(current_weights.get(markets[idx], 0.0))) for idx in _funded_idx)
+            else:
+                tot_exec_gross = sum(abs(v) for v in w_exec.values())
+                if tot_exec_gross > ma_max_exec and tot_exec_gross > 1e-6:
+                    sc = ma_max_exec / tot_exec_gross
+                    w_exec = {m: math.trunc(v * sc * 10_000.0) / 10_000.0 for m, v in w_exec.items()}
+                _cur_gross_chk = sum(abs(float(current_weights.get(m, 0.0))) for m in markets)
 
             turnover = 0.5 * sum(abs(w_exec.get(m, 0.0) - current_weights.get(m, 0.0)) for m in markets)
             # Wire self.turnover_threshold_pct as portfolio-level no-trade hurdle for interior churn only
-            # (never suppresses crisis de-risking, full liquidations, fresh entries, or sign flips).
+            # (never suppresses crisis de-risking, full liquidations, fresh entries, sign flips, or leverage-cap breaches).
             _has_structural_shift = any(
                 (abs(float(current_weights.get(m, 0.0))) > 1e-4 and abs(float(w_tgt_leland.get(m, 0.0))) <= 1e-6)
                 or (abs(float(current_weights.get(m, 0.0))) <= 1e-4 and abs(float(w_tgt_leland.get(m, 0.0))) > 1e-4)
                 or (float(current_weights.get(m, 0.0)) * float(w_tgt_leland.get(m, 0.0)) < 0.0)
                 for m in markets
             )
-            if not is_crisis and not _has_structural_shift and turnover < float(self.turnover_threshold_pct):
+            if (
+                not is_crisis
+                and not _has_structural_shift
+                and _cur_gross_chk <= ma_max_exec + 1e-9
+                and turnover < float(self.turnover_threshold_pct)
+            ):
                 w_exec = {m: float(current_weights.get(m, 0.0)) for m in markets}
                 turnover = 0.0
             vols_dict = {m: float(ann_vols[markets.index(m)]) for m in markets}
@@ -2144,9 +2689,19 @@ class Historical30YrBacktester:
             is_sell = (w_exec < w_curr)
 
             cfg = self.MARKET_FRICTION_CONFIG.get(m, self.MARKET_FRICTION_CONFIG["SP500"])
-            # Statutory tax & brokerage fees
+            # Statutory tax & brokerage fees (opt-in futures_exempt_index_stt replaces cash-equity STT
+            # on liquid equity-index futures markets with conservative 0.2 bps exchange/clearing fee).
+            sell_stt = (
+                INDEX_FUTURES_EXCHANGE_FEE_RATE
+                if (
+                    self.execution_vehicle_mode == "futures_repo"
+                    and self.futures_exempt_index_stt
+                    and m in INDEX_FUTURES_STT_EXEMPT_MARKETS
+                )
+                else cfg["sell_stt_rate"]
+            )
             if is_sell:
-                tax_fee_rate = cfg["sell_stt_rate"] + cfg["brokerage_fee_rate"]
+                tax_fee_rate = sell_stt + cfg["brokerage_fee_rate"]
             else:
                 tax_fee_rate = cfg["brokerage_fee_rate"]
 
@@ -2258,6 +2813,30 @@ class Historical30YrBacktester:
             (MARKET_CURRENCY_MAP.get(m, "USD") != self.base_currency) and (asset_to_sleeve(m) != "FX")
             for m in active_mkts
         ], dtype=bool)
+        active_ccys = tuple(MARKET_CURRENCY_MAP.get(m, "USD").upper() for m in active_mkts)
+        _em_fx_ccys = {"MXN", "BRL", "ZAR", "KRW", "INR", "CNY", "PLN", "IDR", "MYR", "THB", "VND"}
+        fx_carry_haircut_daily = np.array([
+            (
+                (self.fx_carry_haircut_bps_em if active_ccys[j_h] in _em_fx_ccys else self.fx_carry_haircut_bps_dm)
+                / 10_000.0
+                / 252.0
+            )
+            if m.startswith("FX_CARRY_")
+            else 0.0
+            for j_h, m in enumerate(active_mkts)
+        ], dtype=np.float64)
+        short_rate_col_idx: Dict[str, int] = {str(c_sr).upper(): idx_sr for idx_sr, c_sr in enumerate(self._short_rate_cols)}
+        is_fx_ov_mask = np.array([bool(self.unfunded_fx_carry_overlay and self._is_global_20c and m.startswith("FX_CARRY_")) for m in active_mkts], dtype=bool)
+        is_fx_carry_mask = np.array([m.startswith("FX_CARRY_") for m in active_mkts], dtype=bool)
+        is_funded_mask = ~is_fx_ov_mask
+        is_cash_equiv_mask = np.array([m in ("TBILL_US", "SHY") for m in active_mkts], dtype=bool)
+        fx_carry_haircut_bps_records: List[float] = []
+        futures_roll_bps_records: List[float] = []
+        funding_debt_bps_records: List[float] = []
+        short_borrow_bps_records: List[float] = []
+        gross_repo_spread_bps_records: List[float] = []
+        funded_gross_records: List[float] = []
+        fx_ov_gross_records: List[float] = []
         is_multi_global = n_active > 5
         loc_mat_sim = self._np_local_prices if self._np_local_prices is not None else self._np_prices
         use_staggered = bool(self.enable_multi_asset_engine and self.staggered_cohorts > 1 and n_bars > 60)
@@ -2268,9 +2847,24 @@ class Historical30YrBacktester:
         cohort_ptr = 0
         smoothed_target: Optional[Dict[str, float]] = None
         eff_borrow_spread_bps = (
-            min(self.borrow_spread_bps, 25.0)
+            self.futures_borrow_spread_bps
             if self.execution_vehicle_mode == "futures_repo"
             else self.borrow_spread_bps
+        )
+        eff_short_borrow_bps = (
+            self.futures_short_borrow_bps
+            if (self.execution_vehicle_mode == "futures_repo" and self.futures_short_borrow_bps is not None)
+            else self.short_borrow_bps
+        )
+        eff_futures_roll_bps = (
+            self.futures_roll_cost_bps_annual
+            if self.execution_vehicle_mode == "futures_repo"
+            else 0.0
+        )
+        eff_futures_margin_hc_bps = (
+            self.futures_margin_haircut_bps_annual
+            if self.execution_vehicle_mode == "futures_repo"
+            else 0.0
         )
 
         def _cohort_blend(raw_w: Dict[str, float], crisis_flag: bool, hedge_val: float) -> Tuple[Dict[str, float], float]:
@@ -2318,6 +2912,57 @@ class Historical30YrBacktester:
                 smoothed_target = next_sm
             return dict(smoothed_target), float(blended_h)
 
+        def _round_log_weights(w_map: Dict[str, float], gross_cap: float) -> Dict[str, float]:
+            rw = {m: round(float(w_map.get(m, 0.0)), 4) for m in active_mkts}
+            if bool(self.unfunded_fx_carry_overlay and getattr(self, "_is_global_20c", False)):
+                if sum(abs(v) for k, v in rw.items() if not k.startswith("FX_CARRY_")) > gross_cap + 1e-12:
+                    for k in active_mkts:
+                        if not k.startswith("FX_CARRY_"):
+                            rw[k] = math.trunc(float(w_map.get(k, 0.0)) * 10_000.0) / 10_000.0
+            elif sum(abs(v) for v in rw.values()) > gross_cap + 1e-12:
+                rw = {m: math.trunc(float(w_map.get(m, 0.0)) * 10_000.0) / 10_000.0 for m in active_mkts}
+            return rw
+
+        def _append_rebalance_log(
+            *,
+            bar_idx: int,
+            bar_date: pd.Timestamp,
+            regime_lbl: str,
+            crisis_flag: bool,
+            turnover_val: float,
+            fric_bps_val: float,
+            equity_val: float,
+            exec_weights: Dict[str, float],
+            hedge_val: float,
+            alpha_map: Dict[str, float],
+            trigger_lbl: str,
+        ) -> None:
+            sig_dt = bar_date.strftime("%Y-%m-%d")
+            exec_dt = dates[bar_idx + 1].strftime("%Y-%m-%d") if (bar_idx + 1) < n_bars else None
+            log_cap = max(float(self.max_gross_leverage), 1.00) if self.max_gross_leverage > 1.01 else 1.00
+            _rw = _round_log_weights(exec_weights, log_cap)
+            _rec: Dict[str, Any] = {
+                "date": sig_dt,
+                "signal_date": sig_dt,
+                "execution_date": exec_dt,
+                "bar_index": bar_idx,
+                "execution_bar_index": bar_idx + 1,
+                "regime": regime_lbl,
+                "is_crisis": bool(crisis_flag),
+                "trigger": trigger_lbl,
+                "turnover": round(float(turnover_val), 4),
+                "friction_bps": round(float(fric_bps_val), 2),
+                "friction_cost": round((float(fric_bps_val) / 10_000.0) * float(equity_val), 2),
+                "portfolio_equity": round(float(equity_val), 2),
+                "fx_hedge_ratio": round(float(hedge_val), 4),
+                "weights": _rw,
+                "alphas": {m: round(float(alpha_map.get(m, 0.0)), 4) for m in active_mkts},
+            }
+            if bool(self.unfunded_fx_carry_overlay and getattr(self, "_is_global_20c", False)):
+                _rec["funded_gross"] = round(sum(abs(v) for k, v in _rw.items() if not k.startswith("FX_CARRY_")), 4)
+                _rec["fx_overlay_gross"] = round(sum(abs(v) for k, v in _rw.items() if k.startswith("FX_CARRY_")), 4)
+            rebalance_log.append(_rec)
+
         self._inside_simulation = True
         for i in range(1, n_bars):
             cur_date = dates[i]
@@ -2352,9 +2997,10 @@ class Historical30YrBacktester:
             if pending_execution is not None:
                 if len(pending_execution) == 4:
                     pend_holdings, pend_turnover, pend_bps, pend_hedge = pending_execution
-                    active_fx_hedge_ratio = float(pend_hedge)
+                    active_fx_hedge_ratio = float(pend_hedge) if self._is_dynamic_fx_hedge_active() else 0.0
                 else:
                     pend_holdings, pend_turnover, pend_bps = pending_execution
+                    active_fx_hedge_ratio = 0.0
                 current_holdings = pend_holdings
                 turnover_today = pend_turnover
                 friction_bps_today = pend_bps
@@ -2389,6 +3035,7 @@ class Historical30YrBacktester:
                 alloc_alphas = {m: 0.0 for m in active_mkts} if (is_multi_global and n_bars > 60 and not self.use_alpha_in_multi_global and not self.enable_multi_asset_engine) else alphas
 
                 # Execute institutional portfolio allocation
+                self._current_rf_dec = rf_prev_dec
                 raw_target, executed, turnover, friction_bps = self.allocate_portfolio(
                     date=cur_date,
                     regime=regime,
@@ -2399,7 +3046,11 @@ class Historical30YrBacktester:
                     cohort_blend_fn=_cohort_blend if use_staggered else None,
                 )
 
-                next_hedge = float(self._last_quadrant_telemetry.get("fx_hedge_ratio", 0.0)) if self.enable_multi_asset_engine else 0.0
+                next_hedge = (
+                    float(self._last_quadrant_telemetry.get("fx_hedge_ratio", 0.0))
+                    if (self.enable_multi_asset_engine and self._is_dynamic_fx_hedge_active())
+                    else 0.0
+                )
                 # Defer execution to next bar (see pending_execution above).
                 pending_execution = (
                     {m: float(executed.get(m, 0.0)) for m in active_mkts},
@@ -2409,19 +3060,19 @@ class Historical30YrBacktester:
                 )
                 last_rebalance_bar = i
 
-                rebalance_log.append({
-                    "date": cur_date.strftime("%Y-%m-%d"),
-                    "bar_index": i,
-                    "regime": regime,
-                    "is_crisis": is_crisis,
-                    "turnover": round(turnover, 4),
-                    "friction_bps": round(friction_bps, 2),
-                    "friction_cost": round(friction_currency_today, 2),
-                    "portfolio_equity": round(current_equity, 2),
-                    "weights": {m: round(pending_execution[0].get(m, 0.0), 4) for m in active_mkts},
-                    "execution_bar_index": i + 1,
-                    "alphas": {m: round(alphas.get(m, 0.0), 4) for m in active_mkts},
-                })
+                _append_rebalance_log(
+                    bar_idx=i,
+                    bar_date=cur_date,
+                    regime_lbl=regime,
+                    crisis_flag=is_crisis,
+                    turnover_val=turnover,
+                    fric_bps_val=friction_bps,
+                    equity_val=current_equity,
+                    exec_weights=pending_execution[0],
+                    hedge_val=next_hedge,
+                    alpha_map=alphas,
+                    trigger_lbl="scheduled",
+                )
             elif is_multi_global and sum(abs(v) for v in current_holdings.values()) > 0.05:
                 # Causal intra-period emergency crisis de-risking (gross exposure, never signed net sum)
                 _, is_crisis_now, _ = self.classify_2d_regime(cur_date)
@@ -2443,12 +3094,26 @@ class Historical30YrBacktester:
                                 for c_idx in range(n_cohorts):
                                     cohort_targets[c_idx] = dict(exec_c)
                                     cohort_hedges[c_idx] = 0.0
+                                cohort_ptr = 0
                                 smoothed_target = dict(exec_c)
                             pending_execution = (
                                 {m: float(exec_c.get(m, 0.0)) for m in active_mkts},
                                 turn_c,
                                 bps_c,
                                 0.0,
+                            )
+                            _append_rebalance_log(
+                                bar_idx=i,
+                                bar_date=cur_date,
+                                regime_lbl="CRISIS",
+                                crisis_flag=True,
+                                turnover_val=turn_c,
+                                fric_bps_val=bps_c,
+                                equity_val=current_equity,
+                                exec_weights=pending_execution[0],
+                                hedge_val=0.0,
+                                alpha_map=alphas_c,
+                                trigger_lbl="intra_period_crisis_rotation",
                             )
                             last_crisis_rotation_bar = i
                             last_rebalance_bar = i
@@ -2462,46 +3127,124 @@ class Historical30YrBacktester:
                             portfolio_value=current_equity,
                             vols=vols_dict_c,
                         )
+                        crisis_turn = 0.5 * sum(abs(current_holdings.get(m, 0.0)) for m in active_mkts)
                         # Crisis exit also executes next bar; today's return is borne.
                         pending_execution = (
                             zero_holdings,
-                            0.5 * sum(abs(current_holdings.get(m, 0.0)) for m in active_mkts),
+                            crisis_turn,
                             crisis_exit_bps,
                             0.0,
+                        )
+                        _append_rebalance_log(
+                            bar_idx=i,
+                            bar_date=cur_date,
+                            regime_lbl="CRISIS",
+                            crisis_flag=True,
+                            turnover_val=crisis_turn,
+                            fric_bps_val=crisis_exit_bps,
+                            equity_val=current_equity,
+                            exec_weights=zero_holdings,
+                            hedge_val=0.0,
+                            alpha_map={},
+                            trigger_lbl="intra_period_crisis_exit",
                         )
                         last_rebalance_bar = i
 
             # 2. Evaluate Today's Market Returns (Begin-of-Day holdings x today's causal return)
             row_r = np_rets_active[i]
             w_arr = np.array([current_holdings.get(m, 0.0) for m in active_mkts], dtype=np.float64)
-            gross_day_ret = float(np.dot(w_arr, row_r))
+            _has_unfunded_fx = bool(np.any(is_fx_ov_mask))
+            if _has_unfunded_fx:
+                gross_day_ret = float(np.dot(w_arr[is_funded_mask], row_r[is_funded_mask]))
+                fx_ov_excess_ret = float(np.dot(w_arr[is_fx_ov_mask], row_r[is_fx_ov_mask] - rf_daily_bar))
+            else:
+                gross_day_ret = float(np.dot(w_arr, row_r))
+                fx_ov_excess_ret = 0.0
 
-            # Dynamic FX Hedge Overlay on non-FX foreign assets (including conservative swap carry & roll bps)
+            # Dynamic FX Hedge Overlay on non-FX foreign assets (KRW base with live FX conversion only;
+            # prevents phantom swap-carry drag when use_fx_conversion=False or non-KRW base currencies).
+            # In GLOBAL_20C mode, applies currency-specific short-rate differential r_{ccy,t-1} - r_{KRW,t-1}
+            # with a strict conservative floor at 0 on w_j * (r_{ccy,t-1} - r_{KRW,t-1}):
+            # long low-yield (JPY/CHF) receives no phantom carry credit, long high-yield (BRL/MXN/ZAR/INR)
+            # pays (r_ccy - r_KRW), short low-yield pays (r_KRW - r_ccy), and short high-yield receives no credit.
             fx_hedge_net = 0.0
-            if self.enable_dynamic_fx_hedge and active_fx_hedge_ratio > 1e-4 and self._np_fx_rets is not None:
+            if (
+                self._is_dynamic_fx_hedge_active()
+                and active_fx_hedge_ratio > 1e-4
+                and self._np_fx_rets is not None
+            ):
                 row_fx_r = np_fx_rets_active[i]
-                hedged_foreign_w = float(np.sum(w_arr[is_foreign_non_fx])) * active_fx_hedge_ratio
-                fx_pnl = -active_fx_hedge_ratio * float(np.dot(w_arr[is_foreign_non_fx], row_fx_r[is_foreign_non_fx]))
-                # Swap point carry drag: real US-KR short-rate differential when FRED CD91 is available
                 kr_swap_ref = krw_prev_dec if krw_prev_dec is not None else 0.025
-                swap_drag_annual = max(0.0, us3m_prev_dec - kr_swap_ref) + (self.fx_hedge_cost_bps_annual / 10_000.0)
-                fx_hedge_net = fx_pnl - hedged_foreign_w * (swap_drag_annual / 252.0)
+                base_hedge_cost_dec = self.fx_hedge_cost_bps_annual / 10_000.0
+                fx_pnl = -active_fx_hedge_ratio * float(np.dot(w_arr[is_foreign_non_fx], row_fx_r[is_foreign_non_fx]))
+                if self._is_global_20c and self._np_short_rates is not None and i > 0 and short_rate_col_idx:
+                    sr_prev_row = self._np_short_rates[i - 1]
+                    swap_cost_sum = 0.0
+                    for j_fx in np.nonzero(is_foreign_non_fx)[0]:
+                        wj = float(w_arr[j_fx])
+                        if abs(wj) <= 1e-12:
+                            continue
+                        sr_ci = short_rate_col_idx.get(active_ccys[j_fx])
+                        r_ccy_prev = us3m_prev_dec
+                        if sr_ci is not None:
+                            rv = float(sr_prev_row[sr_ci])
+                            if math.isfinite(rv):
+                                r_ccy_prev = float(np.clip(rv / 100.0, -0.03, 0.60))
+                        asset_swap_cost = max(0.0, wj * (r_ccy_prev - kr_swap_ref)) + (abs(wj) * base_hedge_cost_dec)
+                        swap_cost_sum += (asset_swap_cost * active_fx_hedge_ratio) / 252.0
+                    fx_hedge_net = fx_pnl - swap_cost_sum
+                else:
+                    hedged_foreign_w = float(np.sum(w_arr[is_foreign_non_fx])) * active_fx_hedge_ratio
+                    swap_drag_annual = max(0.0, us3m_prev_dec - kr_swap_ref) + base_hedge_cost_dec
+                    fx_hedge_net = fx_pnl - hedged_foreign_w * (swap_drag_annual / 252.0)
                 gross_day_ret += fx_hedge_net
 
             # Positive uninvested cash portion earns causal risk-free interest; borrowed excess pays causal T-Bill + spread
             # Short weights pay explicit short borrow fee and conservatively earn zero interest credit on locked short proceeds
-            long_w = float(np.sum(np.maximum(0.0, w_arr)))
-            short_w = float(np.sum(np.maximum(0.0, -w_arr)))
-            gross_w_now = long_w + short_w
-            cash_w = max(0.0, 1.0 - gross_w_now)
-            debt_w = max(0.0, long_w - 1.0)
-            gross_day_ret += cash_w * rf_daily_bar
+            if _has_unfunded_fx:
+                long_w = float(np.sum(np.maximum(0.0, w_arr[is_funded_mask])))
+                short_w = float(np.sum(np.maximum(0.0, -w_arr[is_funded_mask])))
+                fx_gross_w = float(np.sum(np.abs(w_arr[is_fx_ov_mask])))
+                fx_margin_lock = self.fx_overlay_margin_frac * fx_gross_w
+                gross_w_now = long_w + short_w
+                cash_w = max(0.0, 1.0 - gross_w_now - fx_margin_lock)
+                debt_w = max(0.0, long_w + fx_margin_lock - 1.0)
+                gross_day_ret += cash_w * rf_daily_bar + fx_ov_excess_ret
+                fx_carry_hc_drag = float(np.dot(np.abs(w_arr[is_fx_ov_mask]), fx_carry_haircut_daily[is_fx_ov_mask]))
+                non_cash_funded_gross = float(np.sum(np.abs(w_arr[is_funded_mask & (~is_cash_equiv_mask) & (~is_fx_carry_mask)])))
+            else:
+                long_w = float(np.sum(np.maximum(0.0, w_arr)))
+                short_w = float(np.sum(np.maximum(0.0, -w_arr)))
+                fx_gross_w = 0.0
+                gross_w_now = long_w + short_w
+                cash_w = max(0.0, 1.0 - gross_w_now)
+                debt_w = max(0.0, long_w - 1.0)
+                gross_day_ret += cash_w * rf_daily_bar
+                fx_carry_hc_drag = float(np.dot(np.maximum(0.0, w_arr), fx_carry_haircut_daily))
+                non_cash_funded_gross = float(np.sum(np.abs(w_arr[(~is_cash_equiv_mask) & (~is_fx_carry_mask)])))
 
-            borrow_cost_drag = (
-                debt_w * ((rf_prev_dec + (eff_borrow_spread_bps / 10_000.0)) / 252.0)
-                + short_w * ((self.short_borrow_bps / 10_000.0) / 252.0)
+            funded_gross_records.append(gross_w_now)
+            fx_ov_gross_records.append(fx_gross_w)
+            gross_repo_spread_drag = non_cash_funded_gross * ((eff_borrow_spread_bps / 10_000.0) / 252.0)
+            if self.execution_vehicle_mode == "futures_repo" and self.futures_financing_on_gross:
+                funding_debt_drag = (
+                    debt_w * (rf_prev_dec / 252.0)
+                    + gross_repo_spread_drag
+                )
+            else:
+                funding_debt_drag = debt_w * ((rf_prev_dec + (eff_borrow_spread_bps / 10_000.0)) / 252.0)
+            short_borrow_drag = short_w * ((eff_short_borrow_bps / 10_000.0) / 252.0)
+            futures_roll_drag = (
+                non_cash_funded_gross * ((eff_futures_roll_bps / 10_000.0) / 252.0)
+                + gross_w_now * ((eff_futures_margin_hc_bps / 10_000.0) / 252.0)
             )
+            borrow_cost_drag = funding_debt_drag + short_borrow_drag + fx_carry_hc_drag + futures_roll_drag
             financing_bps_today = borrow_cost_drag * 10_000.0
+            fx_carry_haircut_bps_records.append(fx_carry_hc_drag * 10_000.0)
+            futures_roll_bps_records.append(futures_roll_drag * 10_000.0)
+            funding_debt_bps_records.append(funding_debt_drag * 10_000.0)
+            short_borrow_bps_records.append(short_borrow_drag * 10_000.0)
+            gross_repo_spread_bps_records.append(gross_repo_spread_drag * 10_000.0)
 
             # Friction + Borrow drag on net return
             friction_drag = (friction_currency_today / max(1.0, current_equity)) if current_equity > 0 else 0.0
@@ -2520,10 +3263,13 @@ class Historical30YrBacktester:
             friction_bps_records.append(friction_bps_today)
             financing_bps_records.append(financing_bps_today)
 
-            # Weight Drift between Rebalance Periods (preserves leverage, short balance & cash accounting)
+            # Weight Drift between Rebalance Periods (preserves leverage, short balance, unfunded FX & cash accounting)
             if np.any(np.abs(w_arr) > 0.0):
-                drifted_vals = w_arr * (1.0 + row_r)
-                if debt_w > 0.0 or short_w > 0.0:
+                if _has_unfunded_fx:
+                    drifted_vals = np.where(is_fx_ov_mask, w_arr, w_arr * (1.0 + row_r))
+                else:
+                    drifted_vals = w_arr * (1.0 + row_r)
+                if debt_w > 0.0 or short_w > 0.0 or fx_gross_w > 0.0:
                     denom = max(1e-6, 1.0 + net_day_ret)
                     inv_tot = 1.0 / denom
                 else:
@@ -2552,6 +3298,28 @@ class Historical30YrBacktester:
             friction_bps_series=friction_bps_series
         )
         metrics["total_financing_bps"] = round(float(sum(financing_bps_records)), 1)
+        metrics["total_funding_debt_bps"] = round(float(sum(funding_debt_bps_records)), 1)
+        metrics["total_short_borrow_bps"] = round(float(sum(short_borrow_bps_records)), 1)
+        metrics["total_futures_roll_bps"] = round(float(sum(futures_roll_bps_records)), 1)
+        metrics["total_fx_carry_haircut_bps"] = round(float(sum(fx_carry_haircut_bps_records)), 1)
+        metrics["fx_carry_haircut_bps_dm"] = float(self.fx_carry_haircut_bps_dm)
+        metrics["fx_carry_haircut_bps_em"] = float(self.fx_carry_haircut_bps_em)
+        metrics["execution_vehicle_mode"] = str(self.execution_vehicle_mode)
+        metrics["futures_exempt_index_stt"] = bool(
+            self.execution_vehicle_mode == "futures_repo" and self.futures_exempt_index_stt
+        )
+        metrics["futures_financing_basis"] = (
+            ("GROSS_NOTIONAL" if self.futures_financing_on_gross else "DEBT_ONLY")
+            if self.execution_vehicle_mode == "futures_repo"
+            else "CASH_ETF_DEBT_ONLY"
+        )
+        metrics["estimated_gross_notional_repo_spread_bps"] = round(float(sum(gross_repo_spread_bps_records)), 1)
+        metrics["use_monthly_cov_for_step_bonds"] = bool(self.use_monthly_cov_for_step_bonds)
+        metrics["monthly_cov_vol_scale_mode"] = str(self.monthly_cov_vol_scale_mode)
+        metrics["unfunded_fx_carry_overlay"] = bool(self.unfunded_fx_carry_overlay)
+        metrics["eff_borrow_spread_bps"] = float(eff_borrow_spread_bps)
+        metrics["avg_funded_gross"] = round(float(np.mean(funded_gross_records)) if funded_gross_records else 0.0, 4)
+        metrics["avg_fx_overlay_gross"] = round(float(np.mean(fx_ov_gross_records)) if fx_ov_gross_records else 0.0, 4)
         metrics["multi_asset_engine"] = bool(self.enable_multi_asset_engine)
         metrics["max_gross_leverage"] = float(self.max_gross_leverage)
         metrics["base_currency"] = str(self.base_currency).upper()

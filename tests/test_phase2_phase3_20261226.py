@@ -109,6 +109,34 @@ def test_real_kis_broker_fail_closed_and_simulator_tags() -> None:
     assert rec["status"] == "OK"
 
 
+def test_kis_mock_env_fallback_and_placeholder_guard(monkeypatch: pytest.MonkeyPatch) -> None:
+    """KIS_MOCK_* fallback works ONLY for use_mock=True, and placeholder values fail closed."""
+    from src.broker.kis_broker_connector import resolve_kis_credentials
+
+    for k in ("KIS_APP_KEY", "KIS_APP_SECRET", "KIS_ACCOUNT_NO", "KIS_MOCK_APP_KEY", "KIS_MOCK_APP_SECRET", "KIS_MOCK_ACCOUNT"):
+        monkeypatch.delenv(k, raising=False)
+
+    monkeypatch.setenv("KIS_MOCK_APP_KEY", "mock-real-key-123")
+    monkeypatch.setenv("KIS_MOCK_APP_SECRET", "mock-real-secret-456")
+    monkeypatch.setenv("KIS_MOCK_ACCOUNT", "50123456-01")
+
+    # use_mock=True resolves KIS_MOCK_* fallback
+    assert resolve_kis_credentials(use_mock=True) == ("mock-real-key-123", "mock-real-secret-456", "50123456-01")
+    # use_mock=False (production) must NEVER fall back to KIS_MOCK_*
+    assert resolve_kis_credentials(use_mock=False) == (None, None, None)
+
+    mbm = MultiBrokerManager(brokers={})
+    with pytest.raises(RuntimeError):
+        mbm.enable_live_kis_adapter(use_mock=False, simulation_mode=False)
+
+    # Placeholder KIS_MOCK_* must fail closed when simulation_mode=False
+    monkeypatch.setenv("KIS_MOCK_APP_KEY", "your_kis_mock_app_key_here")
+    with pytest.raises(RuntimeError):
+        mbm.enable_live_kis_adapter(use_mock=True, simulation_mode=False)
+    kis_auto = KISBrokerConnector(use_mock=True)
+    assert kis_auto.simulation_mode is True
+
+
 def test_agents_md_slimmed_and_archive_preserved() -> None:
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent

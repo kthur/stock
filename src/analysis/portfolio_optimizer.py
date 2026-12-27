@@ -1302,6 +1302,11 @@ def calculate_cash_inclusive_correlation_weights(
     absorption_ratio: float = 0.50,
     min_risky_floor: float = 0.20,
     max_risky_ceil: Optional[float] = None,
+    enable_cost_aware: bool = False,
+    prev_weights: Optional[np.ndarray] = None,
+    asset_rt_costs: Optional[np.ndarray] = None,
+    cost_aware_horizon_years: float = 0.50,
+    cost_aware_penalty_mult: float = 1.0,
 ) -> Tuple[np.ndarray, float, Dict[str, Any]]:
     """
     Solves Two-Fund Cash-Inclusive Cross-Asset Correlation Portfolio Optimization.
@@ -1312,11 +1317,16 @@ def calculate_cash_inclusive_correlation_weights(
       - Up to 1.0x capital competes strictly against `CASH` (`expected_return - risk_free_rate`)
       - Leverage > 1.0x only triggers when excess return clears `risk_free_rate + borrow_spread`
         with positive risk-adjusted Sharpe, leaving uncompetitive capital in explicit `CASH`.
+      - When `enable_cost_aware=True` and `asset_rt_costs` is supplied, deducts annualized
+        one-way entry/switch transaction costs from unheld candidates and deducts expected
+        portfolio rebalancing cost (`sum(|dw| * 0.5 * rt_cost) / horizon`) before sizing
+        cash competition and leverage > 1.0x.
 
     Returns:
       (risky_asset_weights, explicit_cash_weight, diagnostics)
     """
     mu_raw = np.asarray(expected_returns, dtype=np.float64).ravel()
+    mu_raw_gross = mu_raw.copy()
     n_assets = int(mu_raw.shape[0])
     cov_a = np.asarray(cov_annual, dtype=np.float64)
     if n_assets == 0 or cov_a.shape != (n_assets, n_assets):
@@ -1327,16 +1337,37 @@ def calculate_cash_inclusive_correlation_weights(
             "k_star": 0.0,
         }
 
+    rt_costs_arr: Optional[np.ndarray] = None
+    prev_w_arr: Optional[np.ndarray] = None
+    ca_horizon = max(0.10, float(cost_aware_horizon_years))
+    ca_mult = max(0.0, float(cost_aware_penalty_mult))
+    if enable_cost_aware and asset_rt_costs is not None:
+        _rt = np.asarray(asset_rt_costs, dtype=np.float64).ravel()
+        if _rt.shape[0] == n_assets:
+            rt_costs_arr = np.maximum(0.0, np.nan_to_num(_rt, nan=0.0))
+        if prev_weights is not None:
+            _pw = np.asarray(prev_weights, dtype=np.float64).ravel()
+            if _pw.shape[0] == n_assets:
+                prev_w_arr = np.nan_to_num(_pw, nan=0.0)
+        else:
+            prev_w_arr = np.zeros(n_assets, dtype=np.float64)
+        # Penalize unheld assets for direction/screening hysteresis only (mu_raw_gross kept clean
+        # for portfolio-level sizing below so unheld entry costs are never double-counted).
+        unheld_mask = (np.abs(prev_w_arr) <= 1e-4).astype(np.float64)
+        mu_raw = mu_raw_gross - ca_mult * unheld_mask * (0.5 * rt_costs_arr / ca_horizon)
+
     if basis_matrix is not None:
         U = np.asarray(basis_matrix, dtype=np.float64)
         n_units = int(U.shape[1])
         Sigma_u = (U.T @ cov_a @ U)
         mu_u = U.T @ mu_raw
+        mu_u_gross = U.T @ mu_raw_gross
     else:
         U = np.eye(n_assets, dtype=np.float64)
         n_units = n_assets
         Sigma_u = cov_a
         mu_u = mu_raw
+        mu_u_gross = mu_raw_gross
 
     if n_units == 0:
         return np.zeros(n_assets, dtype=np.float64), 1.0, {
@@ -1354,6 +1385,7 @@ def calculate_cash_inclusive_correlation_weights(
 
     rf = float(max(0.0, risk_free_rate))
     mu_ex = np.clip(np.nan_to_num(mu_u, nan=0.0) - rf, -0.10, 0.34)
+    mu_ex_gross = np.clip(np.nan_to_num(mu_u_gross, nan=0.0) - rf, -0.10, 0.34)
     sr_u = mu_ex / np.maximum(0.05, unit_vols)
 
     names = list(sleeve_names) if sleeve_names and len(sleeve_names) == n_units else [f"A_{i}" for i in range(n_units)]
@@ -1433,22 +1465,42 @@ def calculate_cash_inclusive_correlation_weights(
         if float(np.sum(u_comb)) > 1e-9:
             u_comb /= float(np.sum(u_comb))
 
-    p_ex_mu_1x = float(np.dot(u_comb, mu_ex))
+    p_ex_mu_1x_gross = float(np.dot(u_comb, mu_ex_gross))
     p_var = max(1e-5, float(u_comb @ Sigma_u @ u_comb))
     p_vol = math.sqrt(p_var)
-    p_ex_sr = p_ex_mu_1x / max(0.04, p_vol)
     div_r = float(np.dot(u_comb, unit_vols)) / max(1e-6, p_vol)
 
     eff_max_g = float(max_gross_leverage) if max_risky_ceil is None else float(min(max_gross_leverage, max_risky_ceil))
     gamma = max(0.5, float(cash_gamma))
-    kelly_1x = float(np.clip(max(0.0, p_ex_mu_1x) / (gamma * p_var), min_risky_floor, min(1.00, eff_max_g)))
+    est_turn_cost_ann_1x = 0.0
+    if enable_cost_aware and rt_costs_arr is not None and prev_w_arr is not None:
+        w_dir_1x = np.maximum(0.0, U @ u_comb)
+        k_init_1x = float(np.clip(max(0.0, p_ex_mu_1x_gross) / (gamma * p_var), min_risky_floor, min(1.00, eff_max_g)))
+        est_turn_cost_ann_1x = float(
+            ca_mult * np.sum(np.abs(w_dir_1x * k_init_1x - prev_w_arr) * (0.5 * rt_costs_arr)) / ca_horizon
+        )
+    # Deduct total amortized rebalancing cost (unheld entries + held delta) exactly ONCE from gross excess return
+    p_ex_mu_1x_net = p_ex_mu_1x_gross - est_turn_cost_ann_1x
+    p_ex_sr = p_ex_mu_1x_net / max(0.04, p_vol)
+    kelly_1x = float(np.clip(max(0.0, p_ex_mu_1x_net) / (gamma * p_var), min_risky_floor, min(1.00, eff_max_g)))
 
     k_lev_add = 0.0
-    p_ex_mu_lev = p_ex_mu_1x - max(0.0, float(borrow_spread_dec))
-    if eff_max_g > 1.001 and kelly_1x >= 0.99 and p_ex_mu_lev > 0.015 and p_ex_sr > 0.45:
-        kelly_full = max(0.0, p_ex_mu_lev / (gamma * p_var))
+    p_ex_mu_lev_gross = p_ex_mu_1x_gross - max(0.0, float(borrow_spread_dec))
+    est_turn_cost_ann_lev = 0.0
+    if eff_max_g > 1.001 and kelly_1x >= 0.99 and p_ex_mu_lev_gross > 0.015 and p_ex_sr > 0.45:
+        kelly_full_gross = max(0.0, p_ex_mu_lev_gross / (gamma * p_var))
         vol_cap_k = (float(target_vol) * 1.12) / max(0.04, p_vol)
-        k_lev_add = max(0.0, min(kelly_full, vol_cap_k, eff_max_g) - 1.00)
+        k_cand_lev = max(1.0, min(kelly_full_gross, vol_cap_k, eff_max_g))
+        p_ex_mu_lev = p_ex_mu_lev_gross
+        if enable_cost_aware and rt_costs_arr is not None and prev_w_arr is not None:
+            w_cand_lev = np.maximum(0.0, U @ (k_cand_lev * u_comb))
+            est_turn_cost_ann_lev = float(
+                ca_mult * np.sum(np.abs(w_cand_lev - prev_w_arr) * (0.5 * rt_costs_arr)) / ca_horizon
+            )
+            p_ex_mu_lev = p_ex_mu_lev_gross - est_turn_cost_ann_lev
+        if p_ex_mu_lev > 0.015:
+            kelly_full = max(0.0, p_ex_mu_lev / (gamma * p_var))
+            k_lev_add = max(0.0, min(kelly_full, vol_cap_k, eff_max_g) - 1.00)
 
     k_star = kelly_1x + k_lev_add
     ar = float(absorption_ratio)
@@ -1468,6 +1520,10 @@ def calculate_cash_inclusive_correlation_weights(
         "diversification_ratio": round(float(div_r), 3),
         "k_star": round(float(k_star), 4),
         "absorption_ratio": round(ar, 4),
+        "p_ex_mu_1x_gross": round(p_ex_mu_1x_gross, 6),
+        "p_ex_mu_1x_net": round(p_ex_mu_1x_net, 6),
+        "est_turn_cost_ann_1x": round(est_turn_cost_ann_1x, 6),
+        "est_turn_cost_ann_lev": round(est_turn_cost_ann_lev, 6),
     }
 
 

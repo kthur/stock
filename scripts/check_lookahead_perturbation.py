@@ -52,6 +52,7 @@ def _run_perturbation_case(
     capital: float,
     max_lev: float,
     cut_dates: List[str],
+    use_fx_conversion: bool = True,
     tol_ret: float = 1e-10,
     tol_eq_rel: float = 1e-8,
 ) -> Dict[str, Any]:
@@ -62,7 +63,7 @@ def _run_perturbation_case(
         target_volatility=0.12,
         rebalance_freq_days=24,
         base_currency=base_currency,
-        use_fx_conversion=True,
+        use_fx_conversion=use_fx_conversion,
         markets=["MULTI_ASSET"],
         max_gross_leverage=max_lev,
     )
@@ -84,7 +85,7 @@ def _run_perturbation_case(
             target_volatility=0.12,
             rebalance_freq_days=24,
             base_currency=base_currency,
-            use_fx_conversion=True,
+            use_fx_conversion=use_fx_conversion,
             markets=["MULTI_ASSET"],
             max_gross_leverage=max_lev,
         )
@@ -136,8 +137,31 @@ def _run_perturbation_case(
         })
         print(json.dumps({"mode": mode, **cut_results[-1]}), flush=True)
 
+    bt_config = {
+        "start_date": str(bt_base.start_date),
+        "end_date": str(bt_base.end_date),
+        "initial_capital": round(float(bt_base.initial_capital), 4),
+        "target_volatility": round(float(bt_base.target_volatility), 6),
+        "rebalance_freq_days": int(bt_base.rebalance_freq_days),
+        "rebalance_offset": int(bt_base.rebalance_offset),
+        "base_currency": str(bt_base.base_currency).upper(),
+        "use_fx_conversion": bool(bt_base.use_fx_conversion),
+        "markets": list(bt_base.markets),
+        "max_gross_leverage": round(float(bt_base.max_gross_leverage), 6),
+        "execution_vehicle_mode": str(bt_base.execution_vehicle_mode),
+        "enable_dynamic_fx_hedge": bool(bt_base.enable_dynamic_fx_hedge),
+        "vol_parity_exp": round(float(bt_base.vol_parity_exp), 6),
+        "damp_rel_drift_bypass": round(float(bt_base.damp_rel_drift_bypass), 6),
+        "cash_corr_blend": round(float(bt_base.multi_asset_engine.cash_corr_blend), 6),
+        "cash_corr_gamma": round(float(bt_base.multi_asset_engine.cash_corr_gamma), 6),
+        "include_credit_in_cash_corr_solver": bool(bt_base.multi_asset_engine.include_credit_in_cash_corr_solver),
+        "safe_cash_max_deploy": round(float(bt_base.multi_asset_engine.safe_cash_max_deploy), 6),
+        "total_friction_multiplier": round(float(bt_base.total_friction_multiplier), 6),
+        "slippage_multiplier": round(float(bt_base.slippage_multiplier), 6),
+    }
     return {
         "mode": mode,
+        "config": bt_config,
         "cash_rate_basis": getattr(bt_base, "_cash_rate_basis", None),
         "cash_rate_warning": getattr(bt_base, "_cash_rate_warning", None),
         "base_cagr_pct": round(float(base_res.cagr_pct), 4),
@@ -150,10 +174,11 @@ def _run_perturbation_case(
 
 def main() -> int:
     cuts = ["2007-10-01", "2020-02-03", "2024-06-03"]
-    usd_rep = _run_perturbation_case("USD_1X", "USD", 72_464.0, 1.0, cuts)
-    krw_rep = _run_perturbation_case("KRW_1_45X", "KRW", 100_000_000.0, 1.45, cuts)
+    usd_rep = _run_perturbation_case("USD_1X", "USD", 72_464.0, 1.0, cuts, use_fx_conversion=True)
+    nofx_rep = _run_perturbation_case("NOFX_1X", "KRW", 100_000_000.0, 1.0, cuts, use_fx_conversion=False)
+    krw_rep = _run_perturbation_case("KRW_1_45X", "KRW", 100_000_000.0, 1.45, cuts, use_fx_conversion=True)
 
-    overall_pass = bool(usd_rep["all_cuts_passed"] and krw_rep["all_cuts_passed"])
+    overall_pass = bool(usd_rep["all_cuts_passed"] and nofx_rep["all_cuts_passed"] and krw_rep["all_cuts_passed"])
     payload = {
         "generated_by": "scripts/check_lookahead_perturbation.py",
         "lookahead_check_status": "PASS" if overall_pass else "FAIL",
@@ -161,6 +186,7 @@ def main() -> int:
         "shock_protocol": "alternating 2.5x / 0.4x multiplicative shock strictly on index > cutoff_date across panels, ext_macro_df, and fx_frame",
         "modes": {
             "USD_1X": usd_rep,
+            "NOFX_1X": nofx_rep,
             "KRW_1_45X": krw_rep,
         },
     }
