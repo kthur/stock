@@ -1,0 +1,2658 @@
+{
+  "experiment": "EXP2_SENSITIVITY_LOSO_AND_095660_SPLIT_GAP",
+  "sanitization_report": {
+    "sanitized_symbols": {
+      "000660": {
+        "n_rows_masked": 737,
+        "first_date": "2000-03-01",
+        "last_date": "2002-12-26",
+        "min_raw_close": -232759.6719
+      }
+    }
+  },
+  "survivorship_warning": "15 US bankrupt/delisted parquets missing (['BBI', 'BSC', 'CC', 'CMRC', 'ENE', 'ETYS', 'GTAT', 'IPET', 'LEH', 'NEW', 'TMA', 'WB', 'WBVN', 'WCOM', 'WM']) plus KOSPI 003550 skipped (starts 2004-11-05).",
+  "paired_barbell_75_25_1_5x_vs_v35": {
+    "SAT_W10_K26_FLOOR_TEST_vs_SAT_W12_K10_V35_ENG": {
+      "n_obs": 6913,
+      "n_boot": 2000,
+      "block_len": 21,
+      "sharpe_strategy": 0.8311,
+      "sharpe_diff_point": -0.0171,
+      "ci_95_low": -0.0567,
+      "ci_95_high": 0.0213,
+      "prob_diff_gt_0": 0.175,
+      "significant_gt_0": false,
+      "sharpe_ref_sat_w12_k10_v35": 0.8481
+    },
+    "SAT_W10_K26_V35_ENG_vs_SAT_W12_K10_V35_ENG": {
+      "n_obs": 6913,
+      "n_boot": 2000,
+      "block_len": 21,
+      "sharpe_strategy": 0.8541,
+      "sharpe_diff_point": 0.006,
+      "ci_95_low": -0.034,
+      "ci_95_high": 0.0417,
+      "prob_diff_gt_0": 0.6065,
+      "significant_gt_0": false,
+      "sharpe_ref_sat_w12_k10_v35": 0.8481
+    }
+  },
+  "satellite_and_barbell_sensitivity": [
+    {
+      "scenario": "FULL_89",
+      "meta": {
+        "type": "control",
+        "dropped": [],
+        "adjusted": []
+      },
+      "satellite": "SAT_W10_K26_FLOOR_TEST",
+      "n_symbols": 89,
+      "avg_holdings": 21.8,
+      "max_obs_stock_w": 0.1612,
+      "sat_standalone": {
+        "cagr_pct": 17.56,
+        "ann_vol_pct": 13.76,
+        "sharpe": 1.1,
+        "mdd_pct": -17.3,
+        "stress_1_5x_cagr_pct": 17.08,
+        "stress_1_5x_sharpe": 1.07,
+        "since_2007": {
+          "cagr_pct": 19.65,
+          "vol_pct": 14.12,
+          "sharpe": 1.2,
+          "mdd_pct": -17.3
+        },
+        "since_2015": {
+          "cagr_pct": 23.01,
+          "vol_pct": 14.28,
+          "sharpe": 1.38,
+          "mdd_pct": -17.3
+        },
+        "gfc_2008": -0.18,
+        "hike_2022": -9.77,
+        "rebound_2023": 53.49,
+        "top5_winners": [
+          {
+            "sym": "028300",
+            "ret_pct": 300.23,
+            "exit_date": "2015-07-08",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "009150",
+            "ret_pct": 254.68,
+            "exit_date": "2026-07-08",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "035760",
+            "ret_pct": 220.13,
+            "exit_date": "2002-05-01",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "068270",
+            "ret_pct": 206.6,
+            "exit_date": "2008-07-03",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "086520",
+            "ret_pct": 203.86,
+            "exit_date": "2023-04-24",
+            "reason": "BASE_STOP"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 13.49,
+        "ann_vol_pct": 13.2,
+        "sharpe": 0.87,
+        "mdd_pct": -15.26,
+        "stress_1_5x_cagr_pct": 12.86,
+        "stress_1_5x_sharpe": 0.83,
+        "corr_full": 0.528,
+        "since_2007": {
+          "cagr_pct": 15.37,
+          "vol_pct": 13.45,
+          "sharpe": 0.98,
+          "mdd_pct": -15.26
+        },
+        "since_2015": {
+          "cagr_pct": 16.36,
+          "vol_pct": 12.45,
+          "sharpe": 1.12,
+          "mdd_pct": -15.26
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": 0.0,
+        "sat_sharpe": 0.0,
+        "sat_mdd_pp": 0.0,
+        "bb75_25_cagr_pp": 0.0,
+        "bb75_25_sharpe": 0.0
+      }
+    },
+    {
+      "scenario": "FULL_89",
+      "meta": {
+        "type": "control",
+        "dropped": [],
+        "adjusted": []
+      },
+      "satellite": "SAT_W10_K26_V35_ENG",
+      "n_symbols": 89,
+      "avg_holdings": 21.9,
+      "max_obs_stock_w": 0.1601,
+      "sat_standalone": {
+        "cagr_pct": 19.62,
+        "ann_vol_pct": 14.91,
+        "sharpe": 1.14,
+        "mdd_pct": -18.68,
+        "stress_1_5x_cagr_pct": 19.12,
+        "stress_1_5x_sharpe": 1.11,
+        "since_2007": {
+          "cagr_pct": 21.19,
+          "vol_pct": 15.18,
+          "sharpe": 1.21,
+          "mdd_pct": -18.68
+        },
+        "since_2015": {
+          "cagr_pct": 25.15,
+          "vol_pct": 15.24,
+          "sharpe": 1.42,
+          "mdd_pct": -18.68
+        },
+        "gfc_2008": -2.9,
+        "hike_2022": -10.36,
+        "rebound_2023": 54.63,
+        "top5_winners": [
+          {
+            "sym": "035760",
+            "ret_pct": 224.28,
+            "exit_date": "2002-05-01",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "086520",
+            "ret_pct": 203.86,
+            "exit_date": "2023-04-24",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "000660",
+            "ret_pct": 145.02,
+            "exit_date": "2026-02-19",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "196170",
+            "ret_pct": 129.48,
+            "exit_date": "2020-06-04",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "008400",
+            "ret_pct": 127.17,
+            "exit_date": "2007-07-25",
+            "reason": "BASE_STOP"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 14.02,
+        "ann_vol_pct": 13.42,
+        "sharpe": 0.9,
+        "mdd_pct": -15.07,
+        "stress_1_5x_cagr_pct": 13.39,
+        "stress_1_5x_sharpe": 0.85,
+        "corr_full": 0.532,
+        "since_2007": {
+          "cagr_pct": 15.77,
+          "vol_pct": 13.67,
+          "sharpe": 0.99,
+          "mdd_pct": -15.07
+        },
+        "since_2015": {
+          "cagr_pct": 16.91,
+          "vol_pct": 12.64,
+          "sharpe": 1.14,
+          "mdd_pct": -15.07
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": 0.0,
+        "sat_sharpe": 0.0,
+        "sat_mdd_pp": 0.0,
+        "bb75_25_cagr_pp": 0.0,
+        "bb75_25_sharpe": 0.0
+      }
+    },
+    {
+      "scenario": "FULL_89",
+      "meta": {
+        "type": "control",
+        "dropped": [],
+        "adjusted": []
+      },
+      "satellite": "SAT_W12_K10_V35_ENG",
+      "n_symbols": 89,
+      "avg_holdings": 9.4,
+      "max_obs_stock_w": 0.1916,
+      "sat_standalone": {
+        "cagr_pct": 19.18,
+        "ann_vol_pct": 16.06,
+        "sharpe": 1.05,
+        "mdd_pct": -20.75,
+        "stress_1_5x_cagr_pct": 18.65,
+        "stress_1_5x_sharpe": 1.02,
+        "since_2007": {
+          "cagr_pct": 20.72,
+          "vol_pct": 16.41,
+          "sharpe": 1.11,
+          "mdd_pct": -20.75
+        },
+        "since_2015": {
+          "cagr_pct": 24.29,
+          "vol_pct": 16.61,
+          "sharpe": 1.27,
+          "mdd_pct": -20.75
+        },
+        "gfc_2008": -3.98,
+        "hike_2022": -9.13,
+        "rebound_2023": 50.82,
+        "top5_winners": [
+          {
+            "sym": "009150",
+            "ret_pct": 254.68,
+            "exit_date": "2026-07-08",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "086520",
+            "ret_pct": 200.61,
+            "exit_date": "2023-04-24",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "035420",
+            "ret_pct": 141.52,
+            "exit_date": "2003-08-14",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "196170",
+            "ret_pct": 130.15,
+            "exit_date": "2020-06-04",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "028300",
+            "ret_pct": 126.22,
+            "exit_date": "2015-07-08",
+            "reason": "BASE_STOP"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 13.93,
+        "ann_vol_pct": 13.42,
+        "sharpe": 0.89,
+        "mdd_pct": -15.58,
+        "stress_1_5x_cagr_pct": 13.29,
+        "stress_1_5x_sharpe": 0.85,
+        "corr_full": 0.467,
+        "since_2007": {
+          "cagr_pct": 15.67,
+          "vol_pct": 13.67,
+          "sharpe": 0.99,
+          "mdd_pct": -15.58
+        },
+        "since_2015": {
+          "cagr_pct": 16.71,
+          "vol_pct": 12.68,
+          "sharpe": 1.12,
+          "mdd_pct": -15.58
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": 0.0,
+        "sat_sharpe": 0.0,
+        "sat_mdd_pp": 0.0,
+        "bb75_25_cagr_pp": 0.0,
+        "bb75_25_sharpe": 0.0
+      }
+    },
+    {
+      "scenario": "DROP_009150",
+      "meta": {
+        "type": "loso",
+        "dropped": [
+          "009150"
+        ],
+        "adjusted": []
+      },
+      "satellite": "SAT_W10_K26_FLOOR_TEST",
+      "n_symbols": 88,
+      "avg_holdings": 21.8,
+      "max_obs_stock_w": 0.1611,
+      "sat_standalone": {
+        "cagr_pct": 16.54,
+        "ann_vol_pct": 13.72,
+        "sharpe": 1.04,
+        "mdd_pct": -17.55,
+        "stress_1_5x_cagr_pct": 16.07,
+        "stress_1_5x_sharpe": 1.01,
+        "since_2007": {
+          "cagr_pct": 17.87,
+          "vol_pct": 14.06,
+          "sharpe": 1.1,
+          "mdd_pct": -17.55
+        },
+        "since_2015": {
+          "cagr_pct": 20.99,
+          "vol_pct": 14.24,
+          "sharpe": 1.27,
+          "mdd_pct": -17.55
+        },
+        "gfc_2008": 0.05,
+        "hike_2022": -10.02,
+        "rebound_2023": 52.81,
+        "top5_winners": [
+          {
+            "sym": "086520",
+            "ret_pct": 203.86,
+            "exit_date": "2023-04-24",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "068270",
+            "ret_pct": 177.6,
+            "exit_date": "2008-07-09",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "041510",
+            "ret_pct": 135.97,
+            "exit_date": "2005-04-19",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "008400",
+            "ret_pct": 127.05,
+            "exit_date": "2007-07-25",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "028300",
+            "ret_pct": 118.31,
+            "exit_date": "2015-07-08",
+            "reason": "BASE_STOP"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 13.22,
+        "ann_vol_pct": 13.21,
+        "sharpe": 0.86,
+        "mdd_pct": -15.23,
+        "stress_1_5x_cagr_pct": 12.6,
+        "stress_1_5x_sharpe": 0.81,
+        "corr_full": 0.534,
+        "since_2007": {
+          "cagr_pct": 14.92,
+          "vol_pct": 13.46,
+          "sharpe": 0.95,
+          "mdd_pct": -15.23
+        },
+        "since_2015": {
+          "cagr_pct": 15.85,
+          "vol_pct": 12.47,
+          "sharpe": 1.08,
+          "mdd_pct": -15.23
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": -1.02,
+        "sat_sharpe": -0.06,
+        "sat_mdd_pp": -0.25,
+        "bb75_25_cagr_pp": -0.27,
+        "bb75_25_sharpe": -0.01
+      }
+    },
+    {
+      "scenario": "DROP_009150",
+      "meta": {
+        "type": "loso",
+        "dropped": [
+          "009150"
+        ],
+        "adjusted": []
+      },
+      "satellite": "SAT_W10_K26_V35_ENG",
+      "n_symbols": 88,
+      "avg_holdings": 22.0,
+      "max_obs_stock_w": 0.1602,
+      "sat_standalone": {
+        "cagr_pct": 18.47,
+        "ann_vol_pct": 14.91,
+        "sharpe": 1.08,
+        "mdd_pct": -19.28,
+        "stress_1_5x_cagr_pct": 17.97,
+        "stress_1_5x_sharpe": 1.05,
+        "since_2007": {
+          "cagr_pct": 19.57,
+          "vol_pct": 15.15,
+          "sharpe": 1.12,
+          "mdd_pct": -19.28
+        },
+        "since_2015": {
+          "cagr_pct": 23.4,
+          "vol_pct": 15.22,
+          "sharpe": 1.33,
+          "mdd_pct": -19.28
+        },
+        "gfc_2008": -2.89,
+        "hike_2022": -10.8,
+        "rebound_2023": 57.27,
+        "top5_winners": [
+          {
+            "sym": "028300",
+            "ret_pct": 301.33,
+            "exit_date": "2015-07-08",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "035760",
+            "ret_pct": 225.84,
+            "exit_date": "2002-05-01",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "086520",
+            "ret_pct": 203.86,
+            "exit_date": "2023-04-24",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "008400",
+            "ret_pct": 127.05,
+            "exit_date": "2007-07-25",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "SAIA",
+            "ret_pct": 107.72,
+            "exit_date": "2013-08-05",
+            "reason": "REBAL_EXIT"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 13.72,
+        "ann_vol_pct": 13.44,
+        "sharpe": 0.88,
+        "mdd_pct": -15.01,
+        "stress_1_5x_cagr_pct": 13.09,
+        "stress_1_5x_sharpe": 0.83,
+        "corr_full": 0.538,
+        "since_2007": {
+          "cagr_pct": 15.35,
+          "vol_pct": 13.69,
+          "sharpe": 0.97,
+          "mdd_pct": -15.01
+        },
+        "since_2015": {
+          "cagr_pct": 16.46,
+          "vol_pct": 12.66,
+          "sharpe": 1.11,
+          "mdd_pct": -15.01
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": -1.15,
+        "sat_sharpe": -0.06,
+        "sat_mdd_pp": -0.6,
+        "bb75_25_cagr_pp": -0.3,
+        "bb75_25_sharpe": -0.02
+      }
+    },
+    {
+      "scenario": "DROP_009150",
+      "meta": {
+        "type": "loso",
+        "dropped": [
+          "009150"
+        ],
+        "adjusted": []
+      },
+      "satellite": "SAT_W12_K10_V35_ENG",
+      "n_symbols": 88,
+      "avg_holdings": 9.4,
+      "max_obs_stock_w": 0.1912,
+      "sat_standalone": {
+        "cagr_pct": 18.24,
+        "ann_vol_pct": 15.99,
+        "sharpe": 1.0,
+        "mdd_pct": -20.78,
+        "stress_1_5x_cagr_pct": 17.72,
+        "stress_1_5x_sharpe": 0.98,
+        "since_2007": {
+          "cagr_pct": 19.02,
+          "vol_pct": 16.31,
+          "sharpe": 1.03,
+          "mdd_pct": -20.78
+        },
+        "since_2015": {
+          "cagr_pct": 22.28,
+          "vol_pct": 16.51,
+          "sharpe": 1.18,
+          "mdd_pct": -20.78
+        },
+        "gfc_2008": -3.23,
+        "hike_2022": -9.64,
+        "rebound_2023": 51.26,
+        "top5_winners": [
+          {
+            "sym": "086520",
+            "ret_pct": 200.81,
+            "exit_date": "2023-04-24",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "028300",
+            "ret_pct": 129.55,
+            "exit_date": "2015-07-08",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "196170",
+            "ret_pct": 129.34,
+            "exit_date": "2020-06-04",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "SAIA",
+            "ret_pct": 115.73,
+            "exit_date": "2013-08-05",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "066970",
+            "ret_pct": 115.2,
+            "exit_date": "2021-12-20",
+            "reason": "REBAL_EXIT"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 13.68,
+        "ann_vol_pct": 13.43,
+        "sharpe": 0.87,
+        "mdd_pct": -15.56,
+        "stress_1_5x_cagr_pct": 13.05,
+        "stress_1_5x_sharpe": 0.83,
+        "corr_full": 0.476,
+        "since_2007": {
+          "cagr_pct": 15.23,
+          "vol_pct": 13.69,
+          "sharpe": 0.96,
+          "mdd_pct": -15.56
+        },
+        "since_2015": {
+          "cagr_pct": 16.19,
+          "vol_pct": 12.7,
+          "sharpe": 1.09,
+          "mdd_pct": -15.56
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": -0.94,
+        "sat_sharpe": -0.05,
+        "sat_mdd_pp": -0.03,
+        "bb75_25_cagr_pp": -0.25,
+        "bb75_25_sharpe": -0.02
+      }
+    },
+    {
+      "scenario": "DROP_086520",
+      "meta": {
+        "type": "loso",
+        "dropped": [
+          "086520"
+        ],
+        "adjusted": []
+      },
+      "satellite": "SAT_W10_K26_FLOOR_TEST",
+      "n_symbols": 88,
+      "avg_holdings": 21.8,
+      "max_obs_stock_w": 0.1612,
+      "sat_standalone": {
+        "cagr_pct": 17.73,
+        "ann_vol_pct": 13.65,
+        "sharpe": 1.12,
+        "mdd_pct": -17.2,
+        "stress_1_5x_cagr_pct": 17.26,
+        "stress_1_5x_sharpe": 1.09,
+        "since_2007": {
+          "cagr_pct": 19.88,
+          "vol_pct": 13.98,
+          "sharpe": 1.22,
+          "mdd_pct": -17.2
+        },
+        "since_2015": {
+          "cagr_pct": 23.17,
+          "vol_pct": 14.04,
+          "sharpe": 1.41,
+          "mdd_pct": -17.2
+        },
+        "gfc_2008": 0.72,
+        "hike_2022": -10.04,
+        "rebound_2023": 35.69,
+        "top5_winners": [
+          {
+            "sym": "028300",
+            "ret_pct": 300.88,
+            "exit_date": "2015-07-08",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "009150",
+            "ret_pct": 254.68,
+            "exit_date": "2026-07-08",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "035760",
+            "ret_pct": 220.13,
+            "exit_date": "2002-05-01",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "068270",
+            "ret_pct": 210.0,
+            "exit_date": "2008-07-03",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "000660",
+            "ret_pct": 169.84,
+            "exit_date": "2026-03-05",
+            "reason": "REBAL_EXIT"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 13.51,
+        "ann_vol_pct": 13.2,
+        "sharpe": 0.88,
+        "mdd_pct": -15.26,
+        "stress_1_5x_cagr_pct": 12.89,
+        "stress_1_5x_sharpe": 0.83,
+        "corr_full": 0.535,
+        "since_2007": {
+          "cagr_pct": 15.41,
+          "vol_pct": 13.45,
+          "sharpe": 0.98,
+          "mdd_pct": -15.26
+        },
+        "since_2015": {
+          "cagr_pct": 16.36,
+          "vol_pct": 12.44,
+          "sharpe": 1.12,
+          "mdd_pct": -15.26
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": 0.17,
+        "sat_sharpe": 0.02,
+        "sat_mdd_pp": 0.1,
+        "bb75_25_cagr_pp": 0.02,
+        "bb75_25_sharpe": 0.01
+      }
+    },
+    {
+      "scenario": "DROP_086520",
+      "meta": {
+        "type": "loso",
+        "dropped": [
+          "086520"
+        ],
+        "adjusted": []
+      },
+      "satellite": "SAT_W10_K26_V35_ENG",
+      "n_symbols": 88,
+      "avg_holdings": 21.9,
+      "max_obs_stock_w": 0.1601,
+      "sat_standalone": {
+        "cagr_pct": 19.6,
+        "ann_vol_pct": 14.74,
+        "sharpe": 1.15,
+        "mdd_pct": -18.06,
+        "stress_1_5x_cagr_pct": 19.1,
+        "stress_1_5x_sharpe": 1.12,
+        "since_2007": {
+          "cagr_pct": 21.16,
+          "vol_pct": 14.96,
+          "sharpe": 1.22,
+          "mdd_pct": -18.06
+        },
+        "since_2015": {
+          "cagr_pct": 25.0,
+          "vol_pct": 14.87,
+          "sharpe": 1.44,
+          "mdd_pct": -18.06
+        },
+        "gfc_2008": -2.11,
+        "hike_2022": -10.13,
+        "rebound_2023": 36.31,
+        "top5_winners": [
+          {
+            "sym": "035760",
+            "ret_pct": 224.28,
+            "exit_date": "2002-05-01",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "000660",
+            "ret_pct": 148.22,
+            "exit_date": "2026-02-19",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "196170",
+            "ret_pct": 129.96,
+            "exit_date": "2020-06-04",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "008400",
+            "ret_pct": 127.17,
+            "exit_date": "2007-07-25",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "SAIA",
+            "ret_pct": 109.56,
+            "exit_date": "2013-08-05",
+            "reason": "REBAL_EXIT"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 14.01,
+        "ann_vol_pct": 13.42,
+        "sharpe": 0.9,
+        "mdd_pct": -15.05,
+        "stress_1_5x_cagr_pct": 13.37,
+        "stress_1_5x_sharpe": 0.85,
+        "corr_full": 0.541,
+        "since_2007": {
+          "cagr_pct": 15.75,
+          "vol_pct": 13.67,
+          "sharpe": 0.99,
+          "mdd_pct": -15.05
+        },
+        "since_2015": {
+          "cagr_pct": 16.85,
+          "vol_pct": 12.61,
+          "sharpe": 1.14,
+          "mdd_pct": -15.05
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": -0.02,
+        "sat_sharpe": 0.01,
+        "sat_mdd_pp": 0.62,
+        "bb75_25_cagr_pp": -0.01,
+        "bb75_25_sharpe": 0.0
+      }
+    },
+    {
+      "scenario": "DROP_086520",
+      "meta": {
+        "type": "loso",
+        "dropped": [
+          "086520"
+        ],
+        "adjusted": []
+      },
+      "satellite": "SAT_W12_K10_V35_ENG",
+      "n_symbols": 88,
+      "avg_holdings": 9.4,
+      "max_obs_stock_w": 0.1916,
+      "sat_standalone": {
+        "cagr_pct": 19.45,
+        "ann_vol_pct": 15.99,
+        "sharpe": 1.07,
+        "mdd_pct": -20.51,
+        "stress_1_5x_cagr_pct": 18.93,
+        "stress_1_5x_sharpe": 1.04,
+        "since_2007": {
+          "cagr_pct": 21.09,
+          "vol_pct": 16.31,
+          "sharpe": 1.13,
+          "mdd_pct": -20.51
+        },
+        "since_2015": {
+          "cagr_pct": 25.05,
+          "vol_pct": 16.37,
+          "sharpe": 1.33,
+          "mdd_pct": -20.51
+        },
+        "gfc_2008": -3.16,
+        "hike_2022": -9.44,
+        "rebound_2023": 33.73,
+        "top5_winners": [
+          {
+            "sym": "009150",
+            "ret_pct": 254.68,
+            "exit_date": "2026-07-08",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "035420",
+            "ret_pct": 141.52,
+            "exit_date": "2003-08-14",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "196170",
+            "ret_pct": 130.6,
+            "exit_date": "2020-06-04",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "066970",
+            "ret_pct": 115.05,
+            "exit_date": "2021-12-20",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "SAIA",
+            "ret_pct": 111.76,
+            "exit_date": "2013-08-05",
+            "reason": "REBAL_EXIT"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 13.99,
+        "ann_vol_pct": 13.43,
+        "sharpe": 0.89,
+        "mdd_pct": -15.68,
+        "stress_1_5x_cagr_pct": 13.35,
+        "stress_1_5x_sharpe": 0.85,
+        "corr_full": 0.475,
+        "since_2007": {
+          "cagr_pct": 15.74,
+          "vol_pct": 13.69,
+          "sharpe": 0.99,
+          "mdd_pct": -15.68
+        },
+        "since_2015": {
+          "cagr_pct": 16.85,
+          "vol_pct": 12.69,
+          "sharpe": 1.13,
+          "mdd_pct": -15.68
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": 0.27,
+        "sat_sharpe": 0.02,
+        "sat_mdd_pp": 0.24,
+        "bb75_25_cagr_pp": 0.06,
+        "bb75_25_sharpe": 0.0
+      }
+    },
+    {
+      "scenario": "DROP_028300",
+      "meta": {
+        "type": "loso",
+        "dropped": [
+          "028300"
+        ],
+        "adjusted": []
+      },
+      "satellite": "SAT_W10_K26_FLOOR_TEST",
+      "n_symbols": 88,
+      "avg_holdings": 21.8,
+      "max_obs_stock_w": 0.1613,
+      "sat_standalone": {
+        "cagr_pct": 16.9,
+        "ann_vol_pct": 13.69,
+        "sharpe": 1.06,
+        "mdd_pct": -17.93,
+        "stress_1_5x_cagr_pct": 16.43,
+        "stress_1_5x_sharpe": 1.03,
+        "since_2007": {
+          "cagr_pct": 18.44,
+          "vol_pct": 14.02,
+          "sharpe": 1.14,
+          "mdd_pct": -17.93
+        },
+        "since_2015": {
+          "cagr_pct": 20.61,
+          "vol_pct": 14.13,
+          "sharpe": 1.26,
+          "mdd_pct": -17.93
+        },
+        "gfc_2008": 0.41,
+        "hike_2022": -10.31,
+        "rebound_2023": 53.86,
+        "top5_winners": [
+          {
+            "sym": "009150",
+            "ret_pct": 254.44,
+            "exit_date": "2026-07-08",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "035760",
+            "ret_pct": 221.77,
+            "exit_date": "2002-05-01",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "086520",
+            "ret_pct": 203.86,
+            "exit_date": "2023-04-24",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "000660",
+            "ret_pct": 176.84,
+            "exit_date": "2026-03-05",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "068270",
+            "ret_pct": 172.77,
+            "exit_date": "2008-07-09",
+            "reason": "BASE_STOP"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 13.32,
+        "ann_vol_pct": 13.2,
+        "sharpe": 0.86,
+        "mdd_pct": -15.17,
+        "stress_1_5x_cagr_pct": 12.69,
+        "stress_1_5x_sharpe": 0.82,
+        "corr_full": 0.533,
+        "since_2007": {
+          "cagr_pct": 15.07,
+          "vol_pct": 13.45,
+          "sharpe": 0.96,
+          "mdd_pct": -15.17
+        },
+        "since_2015": {
+          "cagr_pct": 15.77,
+          "vol_pct": 12.46,
+          "sharpe": 1.08,
+          "mdd_pct": -15.17
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": -0.66,
+        "sat_sharpe": -0.04,
+        "sat_mdd_pp": -0.63,
+        "bb75_25_cagr_pp": -0.17,
+        "bb75_25_sharpe": -0.01
+      }
+    },
+    {
+      "scenario": "DROP_028300",
+      "meta": {
+        "type": "loso",
+        "dropped": [
+          "028300"
+        ],
+        "adjusted": []
+      },
+      "satellite": "SAT_W10_K26_V35_ENG",
+      "n_symbols": 88,
+      "avg_holdings": 21.9,
+      "max_obs_stock_w": 0.1603,
+      "sat_standalone": {
+        "cagr_pct": 19.04,
+        "ann_vol_pct": 14.81,
+        "sharpe": 1.12,
+        "mdd_pct": -19.79,
+        "stress_1_5x_cagr_pct": 18.54,
+        "stress_1_5x_sharpe": 1.09,
+        "since_2007": {
+          "cagr_pct": 20.18,
+          "vol_pct": 15.05,
+          "sharpe": 1.16,
+          "mdd_pct": -19.79
+        },
+        "since_2015": {
+          "cagr_pct": 22.98,
+          "vol_pct": 15.06,
+          "sharpe": 1.32,
+          "mdd_pct": -19.79
+        },
+        "gfc_2008": -2.51,
+        "hike_2022": -11.51,
+        "rebound_2023": 59.74,
+        "top5_winners": [
+          {
+            "sym": "035760",
+            "ret_pct": 225.66,
+            "exit_date": "2002-05-01",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "086520",
+            "ret_pct": 203.86,
+            "exit_date": "2023-04-24",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "000660",
+            "ret_pct": 162.56,
+            "exit_date": "2026-02-19",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "008400",
+            "ret_pct": 130.0,
+            "exit_date": "2007-07-25",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "SAIA",
+            "ret_pct": 112.95,
+            "exit_date": "2013-08-05",
+            "reason": "REBAL_EXIT"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 13.87,
+        "ann_vol_pct": 13.42,
+        "sharpe": 0.89,
+        "mdd_pct": -14.8,
+        "stress_1_5x_cagr_pct": 13.24,
+        "stress_1_5x_sharpe": 0.84,
+        "corr_full": 0.538,
+        "since_2007": {
+          "cagr_pct": 15.52,
+          "vol_pct": 13.67,
+          "sharpe": 0.98,
+          "mdd_pct": -14.8
+        },
+        "since_2015": {
+          "cagr_pct": 16.39,
+          "vol_pct": 12.64,
+          "sharpe": 1.11,
+          "mdd_pct": -14.8
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": -0.58,
+        "sat_sharpe": -0.02,
+        "sat_mdd_pp": -1.11,
+        "bb75_25_cagr_pp": -0.15,
+        "bb75_25_sharpe": -0.01
+      }
+    },
+    {
+      "scenario": "DROP_028300",
+      "meta": {
+        "type": "loso",
+        "dropped": [
+          "028300"
+        ],
+        "adjusted": []
+      },
+      "satellite": "SAT_W12_K10_V35_ENG",
+      "n_symbols": 88,
+      "avg_holdings": 9.4,
+      "max_obs_stock_w": 0.1912,
+      "sat_standalone": {
+        "cagr_pct": 18.26,
+        "ann_vol_pct": 15.97,
+        "sharpe": 1.01,
+        "mdd_pct": -21.42,
+        "stress_1_5x_cagr_pct": 17.74,
+        "stress_1_5x_sharpe": 0.98,
+        "since_2007": {
+          "cagr_pct": 19.35,
+          "vol_pct": 16.29,
+          "sharpe": 1.05,
+          "mdd_pct": -21.42
+        },
+        "since_2015": {
+          "cagr_pct": 21.67,
+          "vol_pct": 16.42,
+          "sharpe": 1.16,
+          "mdd_pct": -21.42
+        },
+        "gfc_2008": -3.65,
+        "hike_2022": -9.07,
+        "rebound_2023": 51.27,
+        "top5_winners": [
+          {
+            "sym": "009150",
+            "ret_pct": 254.68,
+            "exit_date": "2026-07-08",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "035760",
+            "ret_pct": 205.23,
+            "exit_date": "2002-05-01",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "086520",
+            "ret_pct": 203.69,
+            "exit_date": "2023-04-24",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "035420",
+            "ret_pct": 141.15,
+            "exit_date": "2003-08-14",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "196170",
+            "ret_pct": 129.68,
+            "exit_date": "2020-06-04",
+            "reason": "BASE_STOP"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 13.7,
+        "ann_vol_pct": 13.42,
+        "sharpe": 0.88,
+        "mdd_pct": -15.59,
+        "stress_1_5x_cagr_pct": 13.06,
+        "stress_1_5x_sharpe": 0.83,
+        "corr_full": 0.474,
+        "since_2007": {
+          "cagr_pct": 15.33,
+          "vol_pct": 13.68,
+          "sharpe": 0.97,
+          "mdd_pct": -15.59
+        },
+        "since_2015": {
+          "cagr_pct": 16.08,
+          "vol_pct": 12.68,
+          "sharpe": 1.08,
+          "mdd_pct": -15.59
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": -0.92,
+        "sat_sharpe": -0.04,
+        "sat_mdd_pp": -0.67,
+        "bb75_25_cagr_pp": -0.23,
+        "bb75_25_sharpe": -0.01
+      }
+    },
+    {
+      "scenario": "DROP_TOP3_KR",
+      "meta": {
+        "type": "loso_joint",
+        "dropped": [
+          "009150",
+          "086520",
+          "028300"
+        ],
+        "adjusted": []
+      },
+      "satellite": "SAT_W10_K26_FLOOR_TEST",
+      "n_symbols": 86,
+      "avg_holdings": 21.7,
+      "max_obs_stock_w": 0.161,
+      "sat_standalone": {
+        "cagr_pct": 16.13,
+        "ann_vol_pct": 13.61,
+        "sharpe": 1.02,
+        "mdd_pct": -18.3,
+        "stress_1_5x_cagr_pct": 15.68,
+        "stress_1_5x_sharpe": 0.99,
+        "since_2007": {
+          "cagr_pct": 16.97,
+          "vol_pct": 13.86,
+          "sharpe": 1.06,
+          "mdd_pct": -18.3
+        },
+        "since_2015": {
+          "cagr_pct": 18.48,
+          "vol_pct": 13.91,
+          "sharpe": 1.15,
+          "mdd_pct": -18.3
+        },
+        "gfc_2008": 2.8,
+        "hike_2022": -11.16,
+        "rebound_2023": 35.0,
+        "top5_winners": [
+          {
+            "sym": "035760",
+            "ret_pct": 222.27,
+            "exit_date": "2002-05-01",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "068270",
+            "ret_pct": 204.95,
+            "exit_date": "2008-07-03",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "041510",
+            "ret_pct": 132.13,
+            "exit_date": "2005-04-19",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "008400",
+            "ret_pct": 127.05,
+            "exit_date": "2007-07-25",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "NVDA",
+            "ret_pct": 123.6,
+            "exit_date": "2017-01-25",
+            "reason": "REBAL_EXIT"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 13.11,
+        "ann_vol_pct": 13.23,
+        "sharpe": 0.85,
+        "mdd_pct": -15.22,
+        "stress_1_5x_cagr_pct": 12.49,
+        "stress_1_5x_sharpe": 0.8,
+        "corr_full": 0.549,
+        "since_2007": {
+          "cagr_pct": 14.67,
+          "vol_pct": 13.48,
+          "sharpe": 0.93,
+          "mdd_pct": -15.22
+        },
+        "since_2015": {
+          "cagr_pct": 15.2,
+          "vol_pct": 12.49,
+          "sharpe": 1.04,
+          "mdd_pct": -15.22
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": -1.43,
+        "sat_sharpe": -0.08,
+        "sat_mdd_pp": -1.0,
+        "bb75_25_cagr_pp": -0.38,
+        "bb75_25_sharpe": -0.02
+      }
+    },
+    {
+      "scenario": "DROP_TOP3_KR",
+      "meta": {
+        "type": "loso_joint",
+        "dropped": [
+          "009150",
+          "086520",
+          "028300"
+        ],
+        "adjusted": []
+      },
+      "satellite": "SAT_W10_K26_V35_ENG",
+      "n_symbols": 86,
+      "avg_holdings": 21.8,
+      "max_obs_stock_w": 0.1602,
+      "sat_standalone": {
+        "cagr_pct": 17.89,
+        "ann_vol_pct": 14.71,
+        "sharpe": 1.06,
+        "mdd_pct": -19.62,
+        "stress_1_5x_cagr_pct": 17.41,
+        "stress_1_5x_sharpe": 1.03,
+        "since_2007": {
+          "cagr_pct": 18.4,
+          "vol_pct": 14.86,
+          "sharpe": 1.08,
+          "mdd_pct": -19.62
+        },
+        "since_2015": {
+          "cagr_pct": 20.48,
+          "vol_pct": 14.77,
+          "sharpe": 1.2,
+          "mdd_pct": -19.62
+        },
+        "gfc_2008": 0.39,
+        "hike_2022": -12.16,
+        "rebound_2023": 36.83,
+        "top5_winners": [
+          {
+            "sym": "035760",
+            "ret_pct": 226.15,
+            "exit_date": "2002-05-01",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "000660",
+            "ret_pct": 161.74,
+            "exit_date": "2026-02-19",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "008400",
+            "ret_pct": 127.05,
+            "exit_date": "2007-07-25",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "NVDA",
+            "ret_pct": 126.59,
+            "exit_date": "2017-01-25",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "SAIA",
+            "ret_pct": 113.91,
+            "exit_date": "2013-08-05",
+            "reason": "REBAL_EXIT"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 13.56,
+        "ann_vol_pct": 13.44,
+        "sharpe": 0.86,
+        "mdd_pct": -14.8,
+        "stress_1_5x_cagr_pct": 12.93,
+        "stress_1_5x_sharpe": 0.82,
+        "corr_full": 0.551,
+        "since_2007": {
+          "cagr_pct": 15.04,
+          "vol_pct": 13.69,
+          "sharpe": 0.95,
+          "mdd_pct": -14.8
+        },
+        "since_2015": {
+          "cagr_pct": 15.71,
+          "vol_pct": 12.65,
+          "sharpe": 1.06,
+          "mdd_pct": -14.8
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": -1.73,
+        "sat_sharpe": -0.08,
+        "sat_mdd_pp": -0.94,
+        "bb75_25_cagr_pp": -0.46,
+        "bb75_25_sharpe": -0.04
+      }
+    },
+    {
+      "scenario": "DROP_TOP3_KR",
+      "meta": {
+        "type": "loso_joint",
+        "dropped": [
+          "009150",
+          "086520",
+          "028300"
+        ],
+        "adjusted": []
+      },
+      "satellite": "SAT_W12_K10_V35_ENG",
+      "n_symbols": 86,
+      "avg_holdings": 9.3,
+      "max_obs_stock_w": 0.1913,
+      "sat_standalone": {
+        "cagr_pct": 17.86,
+        "ann_vol_pct": 15.92,
+        "sharpe": 0.99,
+        "mdd_pct": -20.99,
+        "stress_1_5x_cagr_pct": 17.35,
+        "stress_1_5x_sharpe": 0.96,
+        "since_2007": {
+          "cagr_pct": 18.21,
+          "vol_pct": 16.14,
+          "sharpe": 0.99,
+          "mdd_pct": -20.99
+        },
+        "since_2015": {
+          "cagr_pct": 20.2,
+          "vol_pct": 16.3,
+          "sharpe": 1.09,
+          "mdd_pct": -20.99
+        },
+        "gfc_2008": 0.84,
+        "hike_2022": -10.97,
+        "rebound_2023": 32.35,
+        "top5_winners": [
+          {
+            "sym": "035760",
+            "ret_pct": 205.21,
+            "exit_date": "2002-05-01",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "035420",
+            "ret_pct": 140.99,
+            "exit_date": "2003-08-14",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "196170",
+            "ret_pct": 129.16,
+            "exit_date": "2020-06-04",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "NVDA",
+            "ret_pct": 120.17,
+            "exit_date": "2017-01-25",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "000660",
+            "ret_pct": 115.07,
+            "exit_date": "2026-02-19",
+            "reason": "REBAL_EXIT"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 13.57,
+        "ann_vol_pct": 13.47,
+        "sharpe": 0.86,
+        "mdd_pct": -15.61,
+        "stress_1_5x_cagr_pct": 12.93,
+        "stress_1_5x_sharpe": 0.82,
+        "corr_full": 0.491,
+        "since_2007": {
+          "cagr_pct": 15.0,
+          "vol_pct": 13.72,
+          "sharpe": 0.94,
+          "mdd_pct": -15.61
+        },
+        "since_2015": {
+          "cagr_pct": 15.64,
+          "vol_pct": 12.76,
+          "sharpe": 1.05,
+          "mdd_pct": -15.61
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": -1.32,
+        "sat_sharpe": -0.06,
+        "sat_mdd_pp": -0.24,
+        "bb75_25_cagr_pp": -0.36,
+        "bb75_25_sharpe": -0.03
+      }
+    },
+    {
+      "scenario": "DROP_095660",
+      "meta": {
+        "type": "split_gap_drop",
+        "dropped": [
+          "095660"
+        ],
+        "adjusted": []
+      },
+      "satellite": "SAT_W10_K26_FLOOR_TEST",
+      "n_symbols": 88,
+      "avg_holdings": 21.9,
+      "max_obs_stock_w": 0.1612,
+      "sat_standalone": {
+        "cagr_pct": 17.53,
+        "ann_vol_pct": 13.73,
+        "sharpe": 1.1,
+        "mdd_pct": -16.95,
+        "stress_1_5x_cagr_pct": 17.05,
+        "stress_1_5x_sharpe": 1.07,
+        "since_2007": {
+          "cagr_pct": 19.6,
+          "vol_pct": 14.09,
+          "sharpe": 1.2,
+          "mdd_pct": -16.95
+        },
+        "since_2015": {
+          "cagr_pct": 22.89,
+          "vol_pct": 14.21,
+          "sharpe": 1.38,
+          "mdd_pct": -16.95
+        },
+        "gfc_2008": -0.02,
+        "hike_2022": -9.43,
+        "rebound_2023": 51.8,
+        "top5_winners": [
+          {
+            "sym": "028300",
+            "ret_pct": 301.11,
+            "exit_date": "2015-07-08",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "035760",
+            "ret_pct": 220.13,
+            "exit_date": "2002-05-01",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "086520",
+            "ret_pct": 203.86,
+            "exit_date": "2023-04-24",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "068270",
+            "ret_pct": 172.58,
+            "exit_date": "2008-07-09",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "000660",
+            "ret_pct": 163.09,
+            "exit_date": "2026-02-19",
+            "reason": "REBAL_EXIT"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 13.48,
+        "ann_vol_pct": 13.2,
+        "sharpe": 0.87,
+        "mdd_pct": -15.19,
+        "stress_1_5x_cagr_pct": 12.85,
+        "stress_1_5x_sharpe": 0.83,
+        "corr_full": 0.53,
+        "since_2007": {
+          "cagr_pct": 15.36,
+          "vol_pct": 13.46,
+          "sharpe": 0.98,
+          "mdd_pct": -15.19
+        },
+        "since_2015": {
+          "cagr_pct": 16.33,
+          "vol_pct": 12.44,
+          "sharpe": 1.12,
+          "mdd_pct": -15.19
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": -0.03,
+        "sat_sharpe": 0.0,
+        "sat_mdd_pp": 0.35,
+        "bb75_25_cagr_pp": -0.01,
+        "bb75_25_sharpe": 0.0
+      }
+    },
+    {
+      "scenario": "DROP_095660",
+      "meta": {
+        "type": "split_gap_drop",
+        "dropped": [
+          "095660"
+        ],
+        "adjusted": []
+      },
+      "satellite": "SAT_W10_K26_V35_ENG",
+      "n_symbols": 88,
+      "avg_holdings": 21.9,
+      "max_obs_stock_w": 0.1601,
+      "sat_standalone": {
+        "cagr_pct": 19.5,
+        "ann_vol_pct": 14.91,
+        "sharpe": 1.14,
+        "mdd_pct": -18.2,
+        "stress_1_5x_cagr_pct": 19.0,
+        "stress_1_5x_sharpe": 1.11,
+        "since_2007": {
+          "cagr_pct": 21.03,
+          "vol_pct": 15.18,
+          "sharpe": 1.2,
+          "mdd_pct": -18.2
+        },
+        "since_2015": {
+          "cagr_pct": 25.06,
+          "vol_pct": 15.23,
+          "sharpe": 1.41,
+          "mdd_pct": -18.2
+        },
+        "gfc_2008": -3.54,
+        "hike_2022": -9.83,
+        "rebound_2023": 57.25,
+        "top5_winners": [
+          {
+            "sym": "028300",
+            "ret_pct": 306.97,
+            "exit_date": "2015-07-08",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "035760",
+            "ret_pct": 224.28,
+            "exit_date": "2002-05-01",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "086520",
+            "ret_pct": 203.86,
+            "exit_date": "2023-04-24",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "000660",
+            "ret_pct": 163.0,
+            "exit_date": "2026-02-19",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "008400",
+            "ret_pct": 127.1,
+            "exit_date": "2007-07-25",
+            "reason": "BASE_STOP"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 14.0,
+        "ann_vol_pct": 13.42,
+        "sharpe": 0.89,
+        "mdd_pct": -14.88,
+        "stress_1_5x_cagr_pct": 13.36,
+        "stress_1_5x_sharpe": 0.85,
+        "corr_full": 0.533,
+        "since_2007": {
+          "cagr_pct": 15.74,
+          "vol_pct": 13.68,
+          "sharpe": 0.99,
+          "mdd_pct": -14.88
+        },
+        "since_2015": {
+          "cagr_pct": 16.89,
+          "vol_pct": 12.64,
+          "sharpe": 1.14,
+          "mdd_pct": -14.88
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": -0.12,
+        "sat_sharpe": 0.0,
+        "sat_mdd_pp": 0.48,
+        "bb75_25_cagr_pp": -0.02,
+        "bb75_25_sharpe": -0.01
+      }
+    },
+    {
+      "scenario": "DROP_095660",
+      "meta": {
+        "type": "split_gap_drop",
+        "dropped": [
+          "095660"
+        ],
+        "adjusted": []
+      },
+      "satellite": "SAT_W12_K10_V35_ENG",
+      "n_symbols": 88,
+      "avg_holdings": 9.4,
+      "max_obs_stock_w": 0.1916,
+      "sat_standalone": {
+        "cagr_pct": 18.62,
+        "ann_vol_pct": 16.07,
+        "sharpe": 1.02,
+        "mdd_pct": -20.48,
+        "stress_1_5x_cagr_pct": 18.08,
+        "stress_1_5x_sharpe": 0.99,
+        "since_2007": {
+          "cagr_pct": 19.95,
+          "vol_pct": 16.43,
+          "sharpe": 1.07,
+          "mdd_pct": -20.48
+        },
+        "since_2015": {
+          "cagr_pct": 24.22,
+          "vol_pct": 16.65,
+          "sharpe": 1.27,
+          "mdd_pct": -20.48
+        },
+        "gfc_2008": -4.17,
+        "hike_2022": -8.03,
+        "rebound_2023": 51.58,
+        "top5_winners": [
+          {
+            "sym": "009150",
+            "ret_pct": 254.68,
+            "exit_date": "2026-07-08",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "086520",
+            "ret_pct": 203.86,
+            "exit_date": "2023-04-24",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "035420",
+            "ret_pct": 141.52,
+            "exit_date": "2003-08-14",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "196170",
+            "ret_pct": 129.82,
+            "exit_date": "2020-06-04",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "028300",
+            "ret_pct": 123.68,
+            "exit_date": "2015-07-08",
+            "reason": "BASE_STOP"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 13.8,
+        "ann_vol_pct": 13.42,
+        "sharpe": 0.88,
+        "mdd_pct": -16.19,
+        "stress_1_5x_cagr_pct": 13.15,
+        "stress_1_5x_sharpe": 0.84,
+        "corr_full": 0.468,
+        "since_2007": {
+          "cagr_pct": 15.48,
+          "vol_pct": 13.68,
+          "sharpe": 0.97,
+          "mdd_pct": -16.19
+        },
+        "since_2015": {
+          "cagr_pct": 16.69,
+          "vol_pct": 12.69,
+          "sharpe": 1.12,
+          "mdd_pct": -16.19
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": -0.56,
+        "sat_sharpe": -0.03,
+        "sat_mdd_pp": 0.27,
+        "bb75_25_cagr_pp": -0.13,
+        "bb75_25_sharpe": -0.01
+      }
+    },
+    {
+      "scenario": "ADJ_095660_20071109",
+      "meta": {
+        "type": "split_gap_backadj",
+        "dropped": [],
+        "adjusted": [
+          {
+            "symbol": "095660",
+            "ex_date": "2007-11-09",
+            "prev_date": "2007-11-08",
+            "close_prev_before_adj": 79655.2891,
+            "close_ex": 30640.4082,
+            "ratio_applied_pre_ex": 0.384663
+          }
+        ]
+      },
+      "satellite": "SAT_W10_K26_FLOOR_TEST",
+      "n_symbols": 89,
+      "avg_holdings": 21.8,
+      "max_obs_stock_w": 0.1612,
+      "sat_standalone": {
+        "cagr_pct": 17.56,
+        "ann_vol_pct": 13.76,
+        "sharpe": 1.1,
+        "mdd_pct": -17.3,
+        "stress_1_5x_cagr_pct": 17.08,
+        "stress_1_5x_sharpe": 1.07,
+        "since_2007": {
+          "cagr_pct": 19.65,
+          "vol_pct": 14.12,
+          "sharpe": 1.2,
+          "mdd_pct": -17.3
+        },
+        "since_2015": {
+          "cagr_pct": 23.02,
+          "vol_pct": 14.28,
+          "sharpe": 1.38,
+          "mdd_pct": -17.3
+        },
+        "gfc_2008": -0.27,
+        "hike_2022": -9.77,
+        "rebound_2023": 53.49,
+        "top5_winners": [
+          {
+            "sym": "028300",
+            "ret_pct": 300.22,
+            "exit_date": "2015-07-08",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "009150",
+            "ret_pct": 254.68,
+            "exit_date": "2026-07-08",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "035760",
+            "ret_pct": 220.13,
+            "exit_date": "2002-05-01",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "068270",
+            "ret_pct": 206.55,
+            "exit_date": "2008-07-03",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "086520",
+            "ret_pct": 203.86,
+            "exit_date": "2023-04-24",
+            "reason": "BASE_STOP"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 13.49,
+        "ann_vol_pct": 13.2,
+        "sharpe": 0.87,
+        "mdd_pct": -15.26,
+        "stress_1_5x_cagr_pct": 12.86,
+        "stress_1_5x_sharpe": 0.83,
+        "corr_full": 0.528,
+        "since_2007": {
+          "cagr_pct": 15.37,
+          "vol_pct": 13.46,
+          "sharpe": 0.98,
+          "mdd_pct": -15.26
+        },
+        "since_2015": {
+          "cagr_pct": 16.36,
+          "vol_pct": 12.45,
+          "sharpe": 1.12,
+          "mdd_pct": -15.26
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": 0.0,
+        "sat_sharpe": 0.0,
+        "sat_mdd_pp": 0.0,
+        "bb75_25_cagr_pp": 0.0,
+        "bb75_25_sharpe": 0.0
+      }
+    },
+    {
+      "scenario": "ADJ_095660_20071109",
+      "meta": {
+        "type": "split_gap_backadj",
+        "dropped": [],
+        "adjusted": [
+          {
+            "symbol": "095660",
+            "ex_date": "2007-11-09",
+            "prev_date": "2007-11-08",
+            "close_prev_before_adj": 79655.2891,
+            "close_ex": 30640.4082,
+            "ratio_applied_pre_ex": 0.384663
+          }
+        ]
+      },
+      "satellite": "SAT_W10_K26_V35_ENG",
+      "n_symbols": 89,
+      "avg_holdings": 21.9,
+      "max_obs_stock_w": 0.1601,
+      "sat_standalone": {
+        "cagr_pct": 19.63,
+        "ann_vol_pct": 14.91,
+        "sharpe": 1.14,
+        "mdd_pct": -18.68,
+        "stress_1_5x_cagr_pct": 19.13,
+        "stress_1_5x_sharpe": 1.11,
+        "since_2007": {
+          "cagr_pct": 21.21,
+          "vol_pct": 15.18,
+          "sharpe": 1.21,
+          "mdd_pct": -18.68
+        },
+        "since_2015": {
+          "cagr_pct": 25.19,
+          "vol_pct": 15.25,
+          "sharpe": 1.42,
+          "mdd_pct": -18.68
+        },
+        "gfc_2008": -3.02,
+        "hike_2022": -10.36,
+        "rebound_2023": 54.63,
+        "top5_winners": [
+          {
+            "sym": "035760",
+            "ret_pct": 224.28,
+            "exit_date": "2002-05-01",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "086520",
+            "ret_pct": 203.86,
+            "exit_date": "2023-04-24",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "000660",
+            "ret_pct": 163.18,
+            "exit_date": "2026-02-19",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "196170",
+            "ret_pct": 129.48,
+            "exit_date": "2020-06-04",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "008400",
+            "ret_pct": 127.17,
+            "exit_date": "2007-07-25",
+            "reason": "BASE_STOP"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 14.02,
+        "ann_vol_pct": 13.42,
+        "sharpe": 0.9,
+        "mdd_pct": -15.07,
+        "stress_1_5x_cagr_pct": 13.39,
+        "stress_1_5x_sharpe": 0.85,
+        "corr_full": 0.532,
+        "since_2007": {
+          "cagr_pct": 15.78,
+          "vol_pct": 13.67,
+          "sharpe": 0.99,
+          "mdd_pct": -15.07
+        },
+        "since_2015": {
+          "cagr_pct": 16.92,
+          "vol_pct": 12.64,
+          "sharpe": 1.14,
+          "mdd_pct": -15.07
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": 0.01,
+        "sat_sharpe": 0.0,
+        "sat_mdd_pp": 0.0,
+        "bb75_25_cagr_pp": 0.0,
+        "bb75_25_sharpe": 0.0
+      }
+    },
+    {
+      "scenario": "ADJ_095660_20071109",
+      "meta": {
+        "type": "split_gap_backadj",
+        "dropped": [],
+        "adjusted": [
+          {
+            "symbol": "095660",
+            "ex_date": "2007-11-09",
+            "prev_date": "2007-11-08",
+            "close_prev_before_adj": 79655.2891,
+            "close_ex": 30640.4082,
+            "ratio_applied_pre_ex": 0.384663
+          }
+        ]
+      },
+      "satellite": "SAT_W12_K10_V35_ENG",
+      "n_symbols": 89,
+      "avg_holdings": 9.4,
+      "max_obs_stock_w": 0.1916,
+      "sat_standalone": {
+        "cagr_pct": 19.17,
+        "ann_vol_pct": 16.07,
+        "sharpe": 1.05,
+        "mdd_pct": -20.75,
+        "stress_1_5x_cagr_pct": 18.64,
+        "stress_1_5x_sharpe": 1.02,
+        "since_2007": {
+          "cagr_pct": 20.71,
+          "vol_pct": 16.42,
+          "sharpe": 1.11,
+          "mdd_pct": -20.75
+        },
+        "since_2015": {
+          "cagr_pct": 24.3,
+          "vol_pct": 16.61,
+          "sharpe": 1.27,
+          "mdd_pct": -20.75
+        },
+        "gfc_2008": -4.05,
+        "hike_2022": -9.13,
+        "rebound_2023": 50.83,
+        "top5_winners": [
+          {
+            "sym": "009150",
+            "ret_pct": 254.68,
+            "exit_date": "2026-07-08",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "086520",
+            "ret_pct": 200.64,
+            "exit_date": "2023-04-24",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "035420",
+            "ret_pct": 141.52,
+            "exit_date": "2003-08-14",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "196170",
+            "ret_pct": 130.15,
+            "exit_date": "2020-06-04",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "028300",
+            "ret_pct": 126.08,
+            "exit_date": "2015-07-08",
+            "reason": "BASE_STOP"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 13.93,
+        "ann_vol_pct": 13.42,
+        "sharpe": 0.89,
+        "mdd_pct": -15.58,
+        "stress_1_5x_cagr_pct": 13.29,
+        "stress_1_5x_sharpe": 0.85,
+        "corr_full": 0.467,
+        "since_2007": {
+          "cagr_pct": 15.67,
+          "vol_pct": 13.68,
+          "sharpe": 0.99,
+          "mdd_pct": -15.58
+        },
+        "since_2015": {
+          "cagr_pct": 16.71,
+          "vol_pct": 12.68,
+          "sharpe": 1.12,
+          "mdd_pct": -15.58
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": -0.01,
+        "sat_sharpe": 0.0,
+        "sat_mdd_pp": 0.0,
+        "bb75_25_cagr_pp": 0.0,
+        "bb75_25_sharpe": 0.0
+      }
+    },
+    {
+      "scenario": "ADJ_095660_BOTH_2007",
+      "meta": {
+        "type": "split_gap_backadj",
+        "dropped": [],
+        "adjusted": [
+          {
+            "symbol": "095660",
+            "ex_date": "2007-07-02",
+            "prev_date": "2007-06-29",
+            "close_prev_before_adj": 47558.427,
+            "close_ex": 23779.2135,
+            "ratio_applied_pre_ex": 0.5
+          },
+          {
+            "symbol": "095660",
+            "ex_date": "2007-11-09",
+            "prev_date": "2007-11-08",
+            "close_prev_before_adj": 79655.2891,
+            "close_ex": 30640.4082,
+            "ratio_applied_pre_ex": 0.384663
+          }
+        ]
+      },
+      "satellite": "SAT_W10_K26_FLOOR_TEST",
+      "n_symbols": 89,
+      "avg_holdings": 21.8,
+      "max_obs_stock_w": 0.1612,
+      "sat_standalone": {
+        "cagr_pct": 17.53,
+        "ann_vol_pct": 13.76,
+        "sharpe": 1.1,
+        "mdd_pct": -17.3,
+        "stress_1_5x_cagr_pct": 17.05,
+        "stress_1_5x_sharpe": 1.07,
+        "since_2007": {
+          "cagr_pct": 19.6,
+          "vol_pct": 14.12,
+          "sharpe": 1.2,
+          "mdd_pct": -17.3
+        },
+        "since_2015": {
+          "cagr_pct": 23.01,
+          "vol_pct": 14.28,
+          "sharpe": 1.38,
+          "mdd_pct": -17.3
+        },
+        "gfc_2008": -0.19,
+        "hike_2022": -9.77,
+        "rebound_2023": 53.47,
+        "top5_winners": [
+          {
+            "sym": "028300",
+            "ret_pct": 300.19,
+            "exit_date": "2015-07-08",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "009150",
+            "ret_pct": 254.68,
+            "exit_date": "2026-07-08",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "035760",
+            "ret_pct": 220.13,
+            "exit_date": "2002-05-01",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "068270",
+            "ret_pct": 206.61,
+            "exit_date": "2008-07-03",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "086520",
+            "ret_pct": 203.86,
+            "exit_date": "2023-04-24",
+            "reason": "BASE_STOP"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 13.48,
+        "ann_vol_pct": 13.2,
+        "sharpe": 0.87,
+        "mdd_pct": -15.27,
+        "stress_1_5x_cagr_pct": 12.85,
+        "stress_1_5x_sharpe": 0.83,
+        "corr_full": 0.528,
+        "since_2007": {
+          "cagr_pct": 15.36,
+          "vol_pct": 13.46,
+          "sharpe": 0.98,
+          "mdd_pct": -15.27
+        },
+        "since_2015": {
+          "cagr_pct": 16.36,
+          "vol_pct": 12.45,
+          "sharpe": 1.12,
+          "mdd_pct": -15.27
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": -0.03,
+        "sat_sharpe": 0.0,
+        "sat_mdd_pp": 0.0,
+        "bb75_25_cagr_pp": -0.01,
+        "bb75_25_sharpe": 0.0
+      }
+    },
+    {
+      "scenario": "ADJ_095660_BOTH_2007",
+      "meta": {
+        "type": "split_gap_backadj",
+        "dropped": [],
+        "adjusted": [
+          {
+            "symbol": "095660",
+            "ex_date": "2007-07-02",
+            "prev_date": "2007-06-29",
+            "close_prev_before_adj": 47558.427,
+            "close_ex": 23779.2135,
+            "ratio_applied_pre_ex": 0.5
+          },
+          {
+            "symbol": "095660",
+            "ex_date": "2007-11-09",
+            "prev_date": "2007-11-08",
+            "close_prev_before_adj": 79655.2891,
+            "close_ex": 30640.4082,
+            "ratio_applied_pre_ex": 0.384663
+          }
+        ]
+      },
+      "satellite": "SAT_W10_K26_V35_ENG",
+      "n_symbols": 89,
+      "avg_holdings": 21.9,
+      "max_obs_stock_w": 0.1601,
+      "sat_standalone": {
+        "cagr_pct": 19.59,
+        "ann_vol_pct": 14.92,
+        "sharpe": 1.14,
+        "mdd_pct": -18.86,
+        "stress_1_5x_cagr_pct": 19.08,
+        "stress_1_5x_sharpe": 1.11,
+        "since_2007": {
+          "cagr_pct": 21.15,
+          "vol_pct": 15.19,
+          "sharpe": 1.21,
+          "mdd_pct": -18.86
+        },
+        "since_2015": {
+          "cagr_pct": 25.2,
+          "vol_pct": 15.25,
+          "sharpe": 1.42,
+          "mdd_pct": -18.86
+        },
+        "gfc_2008": -2.96,
+        "hike_2022": -10.56,
+        "rebound_2023": 54.66,
+        "top5_winners": [
+          {
+            "sym": "035760",
+            "ret_pct": 224.28,
+            "exit_date": "2002-05-01",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "086520",
+            "ret_pct": 203.86,
+            "exit_date": "2023-04-24",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "000660",
+            "ret_pct": 163.18,
+            "exit_date": "2026-02-19",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "196170",
+            "ret_pct": 129.48,
+            "exit_date": "2020-06-04",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "008400",
+            "ret_pct": 127.1,
+            "exit_date": "2007-07-25",
+            "reason": "BASE_STOP"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 14.01,
+        "ann_vol_pct": 13.42,
+        "sharpe": 0.9,
+        "mdd_pct": -15.07,
+        "stress_1_5x_cagr_pct": 13.38,
+        "stress_1_5x_sharpe": 0.85,
+        "corr_full": 0.531,
+        "since_2007": {
+          "cagr_pct": 15.76,
+          "vol_pct": 13.68,
+          "sharpe": 0.99,
+          "mdd_pct": -15.07
+        },
+        "since_2015": {
+          "cagr_pct": 16.92,
+          "vol_pct": 12.64,
+          "sharpe": 1.14,
+          "mdd_pct": -15.07
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": -0.03,
+        "sat_sharpe": 0.0,
+        "sat_mdd_pp": -0.18,
+        "bb75_25_cagr_pp": -0.01,
+        "bb75_25_sharpe": 0.0
+      }
+    },
+    {
+      "scenario": "ADJ_095660_BOTH_2007",
+      "meta": {
+        "type": "split_gap_backadj",
+        "dropped": [],
+        "adjusted": [
+          {
+            "symbol": "095660",
+            "ex_date": "2007-07-02",
+            "prev_date": "2007-06-29",
+            "close_prev_before_adj": 47558.427,
+            "close_ex": 23779.2135,
+            "ratio_applied_pre_ex": 0.5
+          },
+          {
+            "symbol": "095660",
+            "ex_date": "2007-11-09",
+            "prev_date": "2007-11-08",
+            "close_prev_before_adj": 79655.2891,
+            "close_ex": 30640.4082,
+            "ratio_applied_pre_ex": 0.384663
+          }
+        ]
+      },
+      "satellite": "SAT_W12_K10_V35_ENG",
+      "n_symbols": 89,
+      "avg_holdings": 9.4,
+      "max_obs_stock_w": 0.1916,
+      "sat_standalone": {
+        "cagr_pct": 19.05,
+        "ann_vol_pct": 16.07,
+        "sharpe": 1.04,
+        "mdd_pct": -20.75,
+        "stress_1_5x_cagr_pct": 18.52,
+        "stress_1_5x_sharpe": 1.01,
+        "since_2007": {
+          "cagr_pct": 20.55,
+          "vol_pct": 16.42,
+          "sharpe": 1.1,
+          "mdd_pct": -20.75
+        },
+        "since_2015": {
+          "cagr_pct": 24.35,
+          "vol_pct": 16.63,
+          "sharpe": 1.27,
+          "mdd_pct": -20.75
+        },
+        "gfc_2008": -4.23,
+        "hike_2022": -9.1,
+        "rebound_2023": 51.02,
+        "top5_winners": [
+          {
+            "sym": "009150",
+            "ret_pct": 254.68,
+            "exit_date": "2026-07-08",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "086520",
+            "ret_pct": 201.0,
+            "exit_date": "2023-04-24",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "035420",
+            "ret_pct": 141.52,
+            "exit_date": "2003-08-14",
+            "reason": "REBAL_EXIT"
+          },
+          {
+            "sym": "196170",
+            "ret_pct": 130.15,
+            "exit_date": "2020-06-04",
+            "reason": "BASE_STOP"
+          },
+          {
+            "sym": "028300",
+            "ret_pct": 123.99,
+            "exit_date": "2015-07-08",
+            "reason": "BASE_STOP"
+          }
+        ]
+      },
+      "barbell_75_25": {
+        "cagr_pct": 13.91,
+        "ann_vol_pct": 13.42,
+        "sharpe": 0.89,
+        "mdd_pct": -15.59,
+        "stress_1_5x_cagr_pct": 13.26,
+        "stress_1_5x_sharpe": 0.85,
+        "corr_full": 0.468,
+        "since_2007": {
+          "cagr_pct": 15.63,
+          "vol_pct": 13.68,
+          "sharpe": 0.98,
+          "mdd_pct": -15.59
+        },
+        "since_2015": {
+          "cagr_pct": 16.72,
+          "vol_pct": 12.68,
+          "sharpe": 1.13,
+          "mdd_pct": -15.59
+        }
+      },
+      "delta_vs_full_89": {
+        "sat_cagr_pp": -0.13,
+        "sat_sharpe": -0.01,
+        "sat_mdd_pp": 0.0,
+        "bb75_25_cagr_pp": -0.02,
+        "bb75_25_sharpe": 0.0
+      }
+    }
+  ],
+  "exp1_sat_w12_k10_tp_removal_sensitivity": [
+    {
+      "scenario": "FULL_89",
+      "policy": "C_FIXED_TP15_SL085",
+      "cagr_pct": 15.6,
+      "ann_vol_pct": 14.77,
+      "sharpe": 0.92,
+      "mdd_pct": -19.74,
+      "stress_1_5x_cagr_pct": 14.81,
+      "stress_1_5x_sharpe": 0.87,
+      "boot_1_5x_vs_c_tp15_sl085": null
+    },
+    {
+      "scenario": "FULL_89",
+      "policy": "D_ENGINE_BASE_NO_TP_TR25",
+      "cagr_pct": 18.82,
+      "ann_vol_pct": 15.73,
+      "sharpe": 1.05,
+      "mdd_pct": -20.97,
+      "stress_1_5x_cagr_pct": 18.3,
+      "stress_1_5x_sharpe": 1.02,
+      "boot_1_5x_vs_c_tp15_sl085": {
+        "n_obs": 6877,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0201,
+        "sharpe_diff_point": 0.1464,
+        "ci_95_low": 0.0084,
+        "ci_95_high": 0.2893,
+        "prob_diff_gt_0": 0.982,
+        "significant_gt_0": true,
+        "sharpe_ref_tp15_sl085": 0.8738
+      }
+    },
+    {
+      "scenario": "FULL_89",
+      "policy": "I_NO_TP_SL085_ONLY",
+      "cagr_pct": 19.04,
+      "ann_vol_pct": 15.84,
+      "sharpe": 1.05,
+      "mdd_pct": -20.83,
+      "stress_1_5x_cagr_pct": 18.52,
+      "stress_1_5x_sharpe": 1.03,
+      "boot_1_5x_vs_c_tp15_sl085": {
+        "n_obs": 6877,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0258,
+        "sharpe_diff_point": 0.152,
+        "ci_95_low": 0.014,
+        "ci_95_high": 0.2952,
+        "prob_diff_gt_0": 0.9855,
+        "significant_gt_0": true,
+        "sharpe_ref_tp15_sl085": 0.8738
+      }
+    },
+    {
+      "scenario": "DROP_TOP3_KR",
+      "policy": "C_FIXED_TP15_SL085",
+      "cagr_pct": 14.86,
+      "ann_vol_pct": 14.52,
+      "sharpe": 0.89,
+      "mdd_pct": -20.08,
+      "stress_1_5x_cagr_pct": 14.1,
+      "stress_1_5x_sharpe": 0.84,
+      "boot_1_5x_vs_c_tp15_sl085": null
+    },
+    {
+      "scenario": "DROP_TOP3_KR",
+      "policy": "D_ENGINE_BASE_NO_TP_TR25",
+      "cagr_pct": 17.18,
+      "ann_vol_pct": 15.56,
+      "sharpe": 0.97,
+      "mdd_pct": -20.05,
+      "stress_1_5x_cagr_pct": 16.69,
+      "stress_1_5x_sharpe": 0.94,
+      "boot_1_5x_vs_c_tp15_sl085": {
+        "n_obs": 6877,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.9414,
+        "sharpe_diff_point": 0.0977,
+        "ci_95_low": -0.0467,
+        "ci_95_high": 0.2438,
+        "prob_diff_gt_0": 0.9135,
+        "significant_gt_0": false,
+        "sharpe_ref_tp15_sl085": 0.8437
+      }
+    },
+    {
+      "scenario": "DROP_TOP3_KR",
+      "policy": "I_NO_TP_SL085_ONLY",
+      "cagr_pct": 17.29,
+      "ann_vol_pct": 15.63,
+      "sharpe": 0.97,
+      "mdd_pct": -20.05,
+      "stress_1_5x_cagr_pct": 16.8,
+      "stress_1_5x_sharpe": 0.94,
+      "boot_1_5x_vs_c_tp15_sl085": {
+        "n_obs": 6877,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.9438,
+        "sharpe_diff_point": 0.1001,
+        "ci_95_low": -0.0455,
+        "ci_95_high": 0.249,
+        "prob_diff_gt_0": 0.922,
+        "significant_gt_0": false,
+        "sharpe_ref_tp15_sl085": 0.8437
+      }
+    },
+    {
+      "scenario": "DROP_095660",
+      "policy": "C_FIXED_TP15_SL085",
+      "cagr_pct": 15.51,
+      "ann_vol_pct": 14.67,
+      "sharpe": 0.92,
+      "mdd_pct": -19.05,
+      "stress_1_5x_cagr_pct": 14.72,
+      "stress_1_5x_sharpe": 0.87,
+      "boot_1_5x_vs_c_tp15_sl085": null
+    },
+    {
+      "scenario": "DROP_095660",
+      "policy": "D_ENGINE_BASE_NO_TP_TR25",
+      "cagr_pct": 18.38,
+      "ann_vol_pct": 15.73,
+      "sharpe": 1.02,
+      "mdd_pct": -21.1,
+      "stress_1_5x_cagr_pct": 17.86,
+      "stress_1_5x_sharpe": 1.0,
+      "boot_1_5x_vs_c_tp15_sl085": {
+        "n_obs": 6877,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.9966,
+        "sharpe_diff_point": 0.1232,
+        "ci_95_low": -0.0182,
+        "ci_95_high": 0.2701,
+        "prob_diff_gt_0": 0.9615,
+        "significant_gt_0": false,
+        "sharpe_ref_tp15_sl085": 0.8735
+      }
+    },
+    {
+      "scenario": "DROP_095660",
+      "policy": "I_NO_TP_SL085_ONLY",
+      "cagr_pct": 18.52,
+      "ann_vol_pct": 15.8,
+      "sharpe": 1.03,
+      "mdd_pct": -20.97,
+      "stress_1_5x_cagr_pct": 18.0,
+      "stress_1_5x_sharpe": 1.0,
+      "boot_1_5x_vs_c_tp15_sl085": {
+        "n_obs": 6877,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0002,
+        "sharpe_diff_point": 0.1267,
+        "ci_95_low": -0.0118,
+        "ci_95_high": 0.2757,
+        "prob_diff_gt_0": 0.962,
+        "significant_gt_0": false,
+        "sharpe_ref_tp15_sl085": 0.8735
+      }
+    },
+    {
+      "scenario": "ADJ_095660_BOTH_2007",
+      "policy": "C_FIXED_TP15_SL085",
+      "cagr_pct": 15.7,
+      "ann_vol_pct": 14.7,
+      "sharpe": 0.93,
+      "mdd_pct": -19.74,
+      "stress_1_5x_cagr_pct": 14.91,
+      "stress_1_5x_sharpe": 0.88,
+      "boot_1_5x_vs_c_tp15_sl085": null
+    },
+    {
+      "scenario": "ADJ_095660_BOTH_2007",
+      "policy": "D_ENGINE_BASE_NO_TP_TR25",
+      "cagr_pct": 18.77,
+      "ann_vol_pct": 15.73,
+      "sharpe": 1.05,
+      "mdd_pct": -20.96,
+      "stress_1_5x_cagr_pct": 18.25,
+      "stress_1_5x_sharpe": 1.02,
+      "boot_1_5x_vs_c_tp15_sl085": {
+        "n_obs": 6877,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0171,
+        "sharpe_diff_point": 0.1341,
+        "ci_95_low": -0.0035,
+        "ci_95_high": 0.2766,
+        "prob_diff_gt_0": 0.971,
+        "significant_gt_0": false,
+        "sharpe_ref_tp15_sl085": 0.883
+      }
+    },
+    {
+      "scenario": "ADJ_095660_BOTH_2007",
+      "policy": "I_NO_TP_SL085_ONLY",
+      "cagr_pct": 18.91,
+      "ann_vol_pct": 15.82,
+      "sharpe": 1.05,
+      "mdd_pct": -20.83,
+      "stress_1_5x_cagr_pct": 18.4,
+      "stress_1_5x_sharpe": 1.02,
+      "boot_1_5x_vs_c_tp15_sl085": {
+        "n_obs": 6877,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0206,
+        "sharpe_diff_point": 0.1376,
+        "ci_95_low": 0.0034,
+        "ci_95_high": 0.2783,
+        "prob_diff_gt_0": 0.979,
+        "significant_gt_0": true,
+        "sharpe_ref_tp15_sl085": 0.883
+      }
+    }
+  ]
+}
