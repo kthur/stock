@@ -9,7 +9,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ALL_38_STRATEGIES = [
+ALL_44_STRATEGIES = [
     'regression', 'surge', 'lead_lag', 'vcp_rule', 'vcp_ml',
     'lstm', 'stat_arb', 'sector_rotation', 'rim_valuation',
     'event_driven', 'mq_factor', 'iv_skew', 'order_flow',
@@ -20,12 +20,15 @@ ALL_38_STRATEGIES = [
     'darkpool', 'earnings_tone_drift', 'cross_asset_spillover',
     'supply_chain_gnn', 'range_expansion_breakout',
     'dual_correction', 'index_rebalance', 'overnight_gap_reversal',
-    'cross_market_micro_momentum'
+    'cross_market_micro_momentum',
+    'stealth_accumulation', 'vpin_toxicity', 'macro_stress_spillover',
+    'sue_sur_decay', 'sentiment_divergence', 'fcf_velocity'
 ]
-ALL_37_STRATEGIES = ALL_38_STRATEGIES
-ALL_34_STRATEGIES = ALL_38_STRATEGIES
-ALL_31_STRATEGIES = ALL_38_STRATEGIES[:31]
-_STRATEGY_COUNT = len(ALL_38_STRATEGIES)
+ALL_38_STRATEGIES = ALL_44_STRATEGIES
+ALL_37_STRATEGIES = ALL_44_STRATEGIES
+ALL_34_STRATEGIES = ALL_44_STRATEGIES
+ALL_31_STRATEGIES = ALL_44_STRATEGIES[:31]
+_STRATEGY_COUNT = len(ALL_44_STRATEGIES)
 
 KNOWN_MARKETS = [
     "SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ",
@@ -89,6 +92,35 @@ def merge_pipeline_result(result_dir: Path, target_dirs: dict) -> None:
 
         if lines_written == 0:
             out.write("데이터 없음\n")
+
+
+def merge_pipeline_result_csv(result_dir: Path, target_dirs: dict) -> None:
+    """Merge per-market pipeline_result_{MARKET}.csv files into result/pipeline_result.csv."""
+    merged_path = result_dir / "pipeline_result.csv"
+    header = ""
+    rows: list[str] = []
+    for market, path in target_dirs.items():
+        fp = path / f"pipeline_result_{market}.csv"
+        if not fp.exists():
+            continue
+        lines = [ln for ln in get_file_content(fp).splitlines() if ln.strip()]
+        if not lines:
+            continue
+        if not header:
+            header = lines[0]
+            rows.extend(lines[1:])
+        elif lines[0] == header:
+            rows.extend(lines[1:])
+        else:
+            # Skip mismatched header row rather than silently mixing schemas
+            print(f"  Warning: skipping {fp.name} due to mismatched CSV header")
+    if not header:
+        return
+    with open(merged_path, "w", encoding="utf-8", newline="\n") as out:
+        out.write(header + "\n")
+        for r in rows:
+            out.write(r + "\n")
+    print(f"Merged pipeline_result.csv -> {merged_path} ({len(rows)} rows)")
 
 
 def _extract_ensemble_market_section(content: str, market: str) -> str:
@@ -845,7 +877,10 @@ KNOWN_STRATEGY_PREFIXES = [
     "earnings_tone_drift_predictions", "cross_asset_spillover_predictions",
     "supply_chain_gnn_predictions", "range_expansion_predictions",
     "dual_correction_predictions", "index_rebalance_predictions", "overnight_gap_predictions",
-    "cross_market_micro_momentum_predictions"
+    "cross_market_micro_momentum_predictions",
+    "stealth_accumulation_predictions", "vpin_toxicity_predictions",
+    "macro_stress_spillover_predictions", "sue_sur_decay_predictions",
+    "sentiment_divergence_predictions", "fcf_velocity_predictions"
 ]
 
 
@@ -922,6 +957,7 @@ def main():
     print(f"Target directories: { {k: str(v) for k, v in target_dirs.items()} }")
 
     merge_pipeline_result(result_dir, target_dirs)
+    merge_pipeline_result_csv(result_dir, target_dirs)
     merge_ensemble_predictions(result_dir, target_dirs)
     merge_surge_predictions(result_dir, target_dirs)
     merge_vcp_ml_predictions(result_dir, target_dirs)
@@ -966,6 +1002,12 @@ def main():
     merge_generic_strategy_files(result_dir, target_dirs, "index_rebalance_predictions.txt", "Index Rebalance Structural Flow Predictions")
     merge_generic_strategy_files(result_dir, target_dirs, "overnight_gap_predictions.txt", "Overnight Gap Reversal Predictions")
     merge_generic_strategy_files(result_dir, target_dirs, "cross_market_micro_momentum_predictions.txt", "Strategy 38: Cross-Market Micro Momentum Predictions")
+    merge_generic_strategy_files(result_dir, target_dirs, "stealth_accumulation_predictions.txt", "Strategy 39: Institutional Stealth Accumulation Predictions")
+    merge_generic_strategy_files(result_dir, target_dirs, "vpin_toxicity_predictions.txt", "Strategy 40: Order Flow Toxicity (VPIN) Predictions")
+    merge_generic_strategy_files(result_dir, target_dirs, "macro_stress_spillover_predictions.txt", "Strategy 41: Macro-Financial Stress Spillover Predictions")
+    merge_generic_strategy_files(result_dir, target_dirs, "sue_sur_decay_predictions.txt", "Strategy 42: SUE/SUR Multi-Quarter Memory Decay Predictions")
+    merge_generic_strategy_files(result_dir, target_dirs, "sentiment_divergence_predictions.txt", "Strategy 43: Retail vs Inst Sentiment Divergence Predictions")
+    merge_generic_strategy_files(result_dir, target_dirs, "fcf_velocity_predictions.txt", "Strategy 44: FCF Yield Velocity & Acceleration Predictions")
 
     print("All prediction files successfully merged.")
 

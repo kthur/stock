@@ -57,29 +57,18 @@ permissions:
 jobs:
   setup-matrix:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: .github/actions
       - id: set-matrix
-        run: |
-          TARGET="${{ inputs.target_market || 'ALL' }}"
-          echo "Selected target market input: $TARGET"
-          if [ "$TARGET" = "ALL" ] || [ "$TARGET" = "TOP_20" ]; then
-            echo 'matrix=["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ", "JAPAN_TSE", "CHINA_SSE", "CHINA_SZSE", "HKEX", "INDIA_NSE", "TAIWAN_TWSE", "UK_LSE", "GERMANY_DAX", "FRANCE_CAC", "SWISS_SIX", "CANADA_TSX", "AUSTRALIA_ASX", "BRAZIL_B3", "SINGAPORE_SGX", "VIETNAM_HOSE"]' >> $GITHUB_OUTPUT
-          elif [ "$TARGET" = "CORE_5" ]; then
-            echo 'matrix=["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"]' >> $GITHUB_OUTPUT
-          elif [ "$TARGET" = "ASIA_DEV" ]; then
-            echo 'matrix=["JAPAN_TSE", "TAIWAN_TWSE", "HKEX", "SINGAPORE_SGX"]' >> $GITHUB_OUTPUT
-          elif [ "$TARGET" = "ASIA_EMG" ]; then
-            echo 'matrix=["CHINA_SSE", "CHINA_SZSE", "INDIA_NSE", "VIETNAM_HOSE"]' >> $GITHUB_OUTPUT
-          elif [ "$TARGET" = "EUROPE" ]; then
-            echo 'matrix=["UK_LSE", "GERMANY_DAX", "FRANCE_CAC", "SWISS_SIX"]' >> $GITHUB_OUTPUT
-          elif [ "$TARGET" = "COMMODITY" ]; then
-            echo 'matrix=["AUSTRALIA_ASX", "BRAZIL_B3", "CANADA_TSX"]' >> $GITHUB_OUTPUT
-          else
-            echo "matrix=[\"$TARGET\"]" >> $GITHUB_OUTPUT
-          fi
+        uses: ./.github/actions/setup-market-matrix
+        with:
+          target_market: ${{ inputs.target_market }}
+          default_target: 'ALL'
 
   run-pipeline:
     needs: setup-matrix
@@ -88,67 +77,50 @@ jobs:
       fail-fast: false
       matrix:
         target: ${{ fromJson(needs.setup-matrix.outputs.matrix) }}
-    timeout-minutes: 350   # 5시간 50분 (GitHub Runner 6시간 리밋 이내)
+    timeout-minutes: 240
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - name: Install uv and Python 3.12
-        uses: astral-sh/setup-uv@v5
-
-      - name: Cache uv packages
-        uses: actions/cache@v4
+      - name: Set up Python environment (full-cpu)
+        uses: ./.github/actions/setup-python-env
         with:
-          path: ~/.cache/uv
-          key: ${{ runner.os }}-uv-${{ hashFiles('**/pyproject.toml', '**/requirements*.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-uv-
-
-      - name: Create venv and install dependencies
-        run: |
-          uv venv --seed .venv --python 3.12
-          if [ -f requirements.lock ]; then
-            uv pip install -r requirements.lock
-          elif [ -f pyproject.toml ]; then
-            uv pip install -e .
-          else
-            echo "CRITICAL: No lockfile or pyproject.toml found for deterministic build."
-            exit 1
-          fi
+          profile: full-cpu
+          cache-dependency-glob: "requirements.lock"
 
       - name: Create logs directory
         run: mkdir -p logs
 
       - name: Get current date
         id: date
-        run: echo "date=$(TZ='Asia/Seoul' date +'%Y-%m-%d')" >> $GITHUB_OUTPUT
+        run: echo "date=$(TZ='Asia/Seoul' date +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
 
-      - name: Cache stock_prices.db
-        uses: actions/cache@v4
+      - name: Restore stock_prices.db cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         id: db-cache
         with:
           path: stock_prices.db
-          key: daily-stock-prices-db-${{ matrix.target }}-${{ steps.date.outputs.date }}-${{ github.run_id }}
+          key: daily-stock-prices-db-${{ matrix.target }}-${{ steps.date.outputs.date }}
           restore-keys: |
-            daily-stock-prices-db-${{ matrix.target }}-${{ steps.date.outputs.date }}-
             daily-stock-prices-db-${{ matrix.target }}-
+            preseed-stock-prices-db-${{ matrix.target }}-
+            training-stock-prices-db-${{ matrix.target }}-
             stock-prices-db-${{ matrix.target }}-
-            stock-prices-db-
 
-      - name: Cache market_indicators.db
-        uses: actions/cache@v4
+      - name: Restore market_indicators.db cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         id: indicators-cache
         with:
           path: market_indicators.db
-          key: daily-market-indicators-db-${{ matrix.target }}-${{ steps.date.outputs.date }}-${{ github.run_id }}
+          key: daily-market-indicators-db-${{ matrix.target }}-${{ steps.date.outputs.date }}
           restore-keys: |
-            daily-market-indicators-db-${{ matrix.target }}-${{ steps.date.outputs.date }}-
             daily-market-indicators-db-${{ matrix.target }}-
+            preseed-market-indicators-db-${{ matrix.target }}-
+            training-market-indicators-db-${{ matrix.target }}-
             market-indicators-db-${{ matrix.target }}-
-            market-indicators-db-
 
       - name: Cache AI models (Restore only)
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         id: models-cache
         with:
           path: models
@@ -156,10 +128,25 @@ jobs:
           restore-keys: |
             ai-models-${{ matrix.target }}-
 
+      - name: Decide DB artifact download
+        id: db_sync
+        env:
+          TODAY: ${{ steps.date.outputs.date }}
+          DB_MATCHED: ${{ steps.db-cache.outputs.cache-matched-key }}
+          IND_MATCHED: ${{ steps.indicators-cache.outputs.cache-matched-key }}
+        run: |
+          if [[ "$DB_MATCHED" == *"$TODAY"* ]] && [[ "$IND_MATCHED" == *"$TODAY"* ]]; then
+            echo "download=false" >> "$GITHUB_OUTPUT"
+            echo "Both DB caches already refreshed for $TODAY; skipping artifact download."
+          else
+            echo "download=true" >> "$GITHUB_OUTPUT"
+            echo "Missing today's DB cache (db=$DB_MATCHED, ind=$IND_MATCHED); will download artifact."
+          fi
+
       - name: Run prediction pipeline for ${{ matrix.target }}
         id: run
         env:
-          DOWNLOAD_DB_FROM_GITHUB: 'true'
+          DOWNLOAD_DB_FROM_GITHUB: ${{ steps.db_sync.outputs.download }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DB_PATH: market_indicators.db
           STOCK_PRICE_DB_PATH: stock_prices.db
@@ -187,41 +174,42 @@ jobs:
         run: |
           mkdir -p logs
           set -o pipefail
-          .venv/bin/python -m src.run_pipeline 2>&1 | tee logs/pipeline_${{ matrix.target }}.log
+          python -m src.run_pipeline 2>&1 | tee "logs/pipeline_${INFERENCE_TARGET}.log"
 
-      # P0/P2: GitHub Step Summary — visible in GHA Actions tab without opening logs
       - name: Write Step Summary
         if: always()
+        env:
+          RUN_STATUS: ${{ steps.run.outcome }}
+          TARGET: ${{ matrix.target }}
         run: |
-          STATUS="${{ steps.run.outcome }}"
           ICON="✅"
-          [ "$STATUS" != "success" ] && ICON="❌"
-          echo "## ${ICON} Pipeline: ${{ matrix.target }}" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "### ⚙️ 실행 정보" >> $GITHUB_STEP_SUMMARY
-          echo "| 항목 | 값 |" >> $GITHUB_STEP_SUMMARY
-          echo "|------|-----|" >> $GITHUB_STEP_SUMMARY
-          echo "| 실행 대상 | ${{ matrix.target }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| 상태 | ${STATUS} |" >> $GITHUB_STEP_SUMMARY
-          echo "| 실행 일시 | $(TZ='Asia/Seoul' date '+%Y-%m-%d %H:%M KST') |" >> $GITHUB_STEP_SUMMARY
-          echo "| Run ID | [${{ github.run_id }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) |" >> $GITHUB_STEP_SUMMARY
-          echo "| SKIP_TRAINING | ${{ env.SKIP_TRAINING }} |" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
+          [ "$RUN_STATUS" != "success" ] && ICON="❌"
+          echo "## ${ICON} Pipeline: ${TARGET}" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "### ⚙️ 실행 정보" >> "$GITHUB_STEP_SUMMARY"
+          echo "| 항목 | 값 |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|------|-----|" >> "$GITHUB_STEP_SUMMARY"
+          echo "| 실행 대상 | ${TARGET} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| 상태 | ${RUN_STATUS} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| 실행 일시 | $(TZ='Asia/Seoul' date '+%Y-%m-%d %H:%M KST') |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Run ID | [${{ github.run_id }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| SKIP_TRAINING | True |" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
 
-          if [ "$STATUS" != "success" ]; then
-            echo "> [!CAUTION]" >> $GITHUB_STEP_SUMMARY
-            echo "> **파이프라인 실행 실패 (${{ matrix.target }})**" >> $GITHUB_STEP_SUMMARY
-            echo ">" >> $GITHUB_STEP_SUMMARY
-            echo "> 최근 실행 로그 (마지막 25줄):" >> $GITHUB_STEP_SUMMARY
-            echo '```text' >> $GITHUB_STEP_SUMMARY
+          if [ "$RUN_STATUS" != "success" ]; then
+            echo "> [!CAUTION]" >> "$GITHUB_STEP_SUMMARY"
+            echo "> **파이프라인 실행 실패 (${TARGET})**" >> "$GITHUB_STEP_SUMMARY"
+            echo ">" >> "$GITHUB_STEP_SUMMARY"
+            echo "> 최근 실행 로그 (마지막 25줄):" >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
             LOG_FILE=$(ls -t logs/*.log 2>/dev/null | head -1)
             if [ -n "$LOG_FILE" ] && [ -f "$LOG_FILE" ]; then
-              tail -n 25 "$LOG_FILE" >> $GITHUB_STEP_SUMMARY
+              tail -n 25 "$LOG_FILE" >> "$GITHUB_STEP_SUMMARY"
             else
-              echo "로그 파일을 찾을 수 없습니다." >> $GITHUB_STEP_SUMMARY
+              echo "로그 파일을 찾을 수 없습니다." >> "$GITHUB_STEP_SUMMARY"
             fi
-            echo '```' >> $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
           fi
 
           STRATEGY_FILES=(ensemble_predictions.txt strategy_data_coverage_report.txt portfolio_allocation.txt pipeline_result.txt surge_predictions.txt lead_lag_predictions.txt vcp_patterns.txt vcp_ml_predictions.txt lstm_predictions.txt stat_arb_predictions.txt sector_predictions.txt rim_predictions.txt event_driven_predictions.txt mq_factor_predictions.txt iv_skew_predictions.txt order_flow_predictions.txt short_term_reversal_predictions.txt arm_factor_predictions.txt card_factor_predictions.txt latr_factor_predictions.txt inst_foreign_sector_predictions.txt supply_chain_predictions.txt sentiment_predictions.txt factor_neutralized_predictions.txt vol_target_predictions.txt microstructure_predictions.txt accruals_quality_predictions.txt short_squeeze_predictions.txt valueup_catalyst_predictions.txt trend_efficiency_predictions.txt gamma_squeeze_predictions.txt insider_buying_predictions.txt darkpool_predictions.txt earnings_tone_drift_predictions.txt cross_asset_spillover_predictions.txt supply_chain_gnn_predictions.txt range_expansion_predictions.txt dual_correction_predictions.txt index_rebalance_predictions.txt overnight_gap_predictions.txt cross_market_micro_momentum_predictions.txt stealth_accumulation_predictions.txt vpin_toxicity_predictions.txt macro_stress_spillover_predictions.txt sue_sur_decay_predictions.txt sentiment_divergence_predictions.txt fcf_velocity_predictions.txt hft_order_flow_predictions.txt pipeline_result.csv)
@@ -231,108 +219,112 @@ jobs:
             [ -f "result/$f" ] && ((EXIST_COUNT++)) || true
           done
 
-          echo "### 📊 44대 전략 산출물 요약" >> $GITHUB_STEP_SUMMARY
-          echo "| 구분 | 생성 파일 수 | 충족률 |" >> $GITHUB_STEP_SUMMARY
-          echo "|:---|:---:|:---:|" >> $GITHUB_STEP_SUMMARY
+          echo "### 📊 44대 전략 산출물 요약" >> "$GITHUB_STEP_SUMMARY"
+          echo "| 구분 | 생성 파일 수 | 충족률 |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|:---|:---:|:---:|" >> "$GITHUB_STEP_SUMMARY"
           PCT=$(awk -v e="$EXIST_COUNT" -v t="$TOTAL_COUNT" 'BEGIN { printf "%.1f", (e/t)*100 }')
-          echo "| 전략 파일 | ${EXIST_COUNT} / ${TOTAL_COUNT} | ${PCT}% |" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| 전략 파일 | ${EXIST_COUNT} / ${TOTAL_COUNT} | ${PCT}% |" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
 
-          echo "<details>" >> $GITHUB_STEP_SUMMARY
-          echo "<summary><b>📁 44대 전략 출력 파일 상세 현황 (펼치기)</b></summary>" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "| 전략 / 파일명 | 크기 | 줄 수 |" >> $GITHUB_STEP_SUMMARY
-          echo "|----------------|:---:|:---:|" >> $GITHUB_STEP_SUMMARY
+          echo "<details>" >> "$GITHUB_STEP_SUMMARY"
+          echo "<summary><b>📁 44대 전략 출력 파일 상세 현황 (펼치기)</b></summary>" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| 전략 / 파일명 | 크기 | 줄 수 |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|----------------|:---:|:---:|" >> "$GITHUB_STEP_SUMMARY"
           for f in "${STRATEGY_FILES[@]}"; do
             FPATH="result/$f"
             if [ -f "$FPATH" ]; then
               SIZE=$(du -sh "$FPATH" 2>/dev/null | cut -f1)
               LINES=$(wc -l < "$FPATH" 2>/dev/null || echo "?")
-              echo "| $f | $SIZE | $LINES |" >> $GITHUB_STEP_SUMMARY
+              echo "| $f | $SIZE | $LINES |" >> "$GITHUB_STEP_SUMMARY"
             else
-              echo "| $f | ⚠️ 없음 | - |" >> $GITHUB_STEP_SUMMARY
+              echo "| $f | ⚠️ 없음 | - |" >> "$GITHUB_STEP_SUMMARY"
             fi
           done
-          echo "</details>" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "</details>" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
 
           if [ -f "result/ensemble_predictions.txt" ]; then
-            echo "<details>" >> $GITHUB_STEP_SUMMARY
-            echo "<summary><b>📊 44대 전략 동적 앙상블 상세 추천 리스트 (펼치기)</b></summary>" >> $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo '```text' >> $GITHUB_STEP_SUMMARY
-            head -n 60 result/ensemble_predictions.txt >> $GITHUB_STEP_SUMMARY
-            echo '```' >> $GITHUB_STEP_SUMMARY
-            echo "</details>" >> $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "<details>" >> "$GITHUB_STEP_SUMMARY"
+            echo "<summary><b>📊 44대 전략 동적 앙상블 상세 추천 리스트 (펼치기)</b></summary>" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            head -n 60 result/ensemble_predictions.txt >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            echo "</details>" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
           fi
 
           if [ -f "result/strategy_data_coverage_report.txt" ]; then
-            echo "<details>" >> $GITHUB_STEP_SUMMARY
-            echo "<summary><b>🔍 전략별 데이터 커버리지 & 결측 분석 (펼치기)</b></summary>" >> $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo '```text' >> $GITHUB_STEP_SUMMARY
-            cat result/strategy_data_coverage_report.txt >> $GITHUB_STEP_SUMMARY
-            echo '```' >> $GITHUB_STEP_SUMMARY
-            echo "</details>" >> $GITHUB_STEP_SUMMARY
+            echo "<details>" >> "$GITHUB_STEP_SUMMARY"
+            echo "<summary><b>🔍 전략별 데이터 커버리지 & 결측 분석 (펼치기)</b></summary>" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            cat result/strategy_data_coverage_report.txt >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            echo "</details>" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      # P0: Telegram failure notification — send CRITICAL alert when pipeline fails
+      - name: Save stock_prices.db cache
+        if: steps.run.outcome == 'success' && steps.db-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: stock_prices.db
+          key: daily-stock-prices-db-${{ matrix.target }}-${{ steps.date.outputs.date }}
+
+      - name: Save market_indicators.db cache
+        if: steps.run.outcome == 'success' && steps.indicators-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: market_indicators.db
+          key: daily-market-indicators-db-${{ matrix.target }}-${{ steps.date.outputs.date }}
+
       - name: Notify Telegram on Failure
         if: failure()
-        run: |
-          TOKEN="${{ secrets.TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_TOKEN }}"
-          CHAT="${{ secrets.TELEGRAM_CHAT_ID }}"
-          if [ -n "$TOKEN" ] && [ -n "$CHAT" ]; then
-            RUN_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-            ERR_SNIPPET=""
-            LOG_FILE=$(ls -t logs/*.log 2>/dev/null | head -1)
-            if [ -n "$LOG_FILE" ] && [ -f "$LOG_FILE" ]; then
-              ERR_SNIPPET=$(tail -n 5 "$LOG_FILE" | tr '\n' ' ' | cut -c1-200)
-            fi
-            MSG="🚨 *[CRITICAL] GHA Pipeline Failed*%0A%0A"
-            MSG+="*Market:* ${{ matrix.target }}%0A"
-            MSG+="*Status:* ${{ steps.run.outcome }}%0A"
-            MSG+="*Time:* $(TZ='Asia/Seoul' date '+%Y-%m-%d %H:%M KST')%0A"
-            if [ -n "$ERR_SNIPPET" ]; then
-              MSG+="*Error:* \`${ERR_SNIPPET}\`%0A"
-            fi
-            MSG+="*Run URL:* ${RUN_URL}"
-            curl -sf -X POST "https://api.telegram.org/bot${TOKEN}/sendMessage" \
-              -d "chat_id=${CHAT}&text=${MSG}&parse_mode=Markdown" > /dev/null || true
-          fi
+        uses: ./.github/actions/notify-telegram
+        with:
+          title: "[CRITICAL] GHA Pipeline Failed"
+          market: ${{ matrix.target }}
+          status: ${{ steps.run.outcome }}
+          log-file: "logs/pipeline_*.log"
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_TOKEN }}
+          chat-id: ${{ secrets.TELEGRAM_CHAT_ID }}
 
       - name: Rename output files to avoid conflicts
         if: always()
+        env:
+          TARGET: ${{ matrix.target }}
         run: |
           mkdir -p result_split
-          for f in pipeline_result surge_predictions lead_lag_predictions vcp_patterns vcp_ml_predictions lstm_predictions stat_arb_predictions sector_predictions rim_predictions event_driven_predictions mq_factor_predictions iv_skew_predictions order_flow_predictions short_term_reversal_predictions ensemble_predictions strategy_data_coverage_report portfolio_allocation arm_factor_predictions card_factor_predictions latr_factor_predictions inst_foreign_sector_predictions supply_chain_predictions sentiment_predictions factor_neutralized_predictions vol_target_predictions microstructure_predictions accruals_quality_predictions short_squeeze_predictions valueup_catalyst_predictions trend_efficiency_predictions gamma_squeeze_predictions insider_buying_predictions hft_order_flow_predictions darkpool_predictions earnings_tone_drift_predictions cross_asset_spillover_predictions supply_chain_gnn_predictions range_expansion_predictions dual_correction_predictions index_rebalance_predictions overnight_gap_predictions cross_market_micro_momentum_predictions run_comparison; do
+          for f in pipeline_result surge_predictions lead_lag_predictions vcp_patterns vcp_ml_predictions lstm_predictions stat_arb_predictions sector_predictions rim_predictions event_driven_predictions mq_factor_predictions iv_skew_predictions order_flow_predictions short_term_reversal_predictions ensemble_predictions strategy_data_coverage_report portfolio_allocation arm_factor_predictions card_factor_predictions latr_factor_predictions inst_foreign_sector_predictions supply_chain_predictions sentiment_predictions factor_neutralized_predictions vol_target_predictions microstructure_predictions accruals_quality_predictions short_squeeze_predictions valueup_catalyst_predictions trend_efficiency_predictions gamma_squeeze_predictions insider_buying_predictions hft_order_flow_predictions darkpool_predictions earnings_tone_drift_predictions cross_asset_spillover_predictions supply_chain_gnn_predictions range_expansion_predictions dual_correction_predictions index_rebalance_predictions overnight_gap_predictions cross_market_micro_momentum_predictions stealth_accumulation_predictions vpin_toxicity_predictions macro_stress_spillover_predictions sue_sur_decay_predictions sentiment_divergence_predictions fcf_velocity_predictions run_comparison; do
             src="result/${f}.txt"
             if [ -f "$src" ]; then
-              cp "$src" "result_split/${f}_${{ matrix.target }}.txt"
+              cp "$src" "result_split/${f}_${TARGET}.txt"
             fi
           done
-          # backtest_summary.json is JSON (not .txt) — carry it per-market so the
-          # merge job can reconstruct the dashboard's real performance table
+          if [ -f "result/pipeline_result.csv" ]; then
+            cp "result/pipeline_result.csv" "result_split/pipeline_result_${TARGET}.csv"
+          fi
           if [ -f "result/backtest_summary.json" ]; then
-            cp "result/backtest_summary.json" "result_split/backtest_summary_${{ matrix.target }}.json"
+            cp "result/backtest_summary.json" "result_split/backtest_summary_${TARGET}.json"
           fi
 
       - name: Upload split results as artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: result-${{ matrix.target }}
           path: result_split/
           retention-days: 7
 
-      - name: Upload market indicators DB
-        if: always()
-        uses: actions/upload-artifact@v4
+      - name: Upload primary market indicators DB (snapshot metadata)
+        if: always() && matrix.target == 'SP500'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: db-${{ matrix.target }}
+          name: db-SP500
           path: market_indicators.db
           retention-days: 7
+          if-no-files-found: ignore
 
   merge-and-release:
     runs-on: ubuntu-latest
@@ -342,20 +334,28 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Get current date
         id: date
-        run: echo "date=$(TZ='Asia/Seoul' date +'%Y-%m-%d')" >> $GITHUB_OUTPUT
+        run: echo "date=$(TZ='Asia/Seoul' date +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
 
       - name: Download all market result artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: result-*
           path: artifacts_in
         continue-on-error: true
 
+      - name: Download primary indicator DB for run snapshot
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: db-SP500
+          path: .
+        continue-on-error: true
+
       - name: Guard - require at least one successful market
+        id: markets
         run: |
           FOUND=0
           if ls artifacts_in/*/*.txt >/dev/null 2>&1 || ls result_*/*.txt >/dev/null 2>&1; then
@@ -365,60 +365,73 @@ jobs:
             echo "::error::All market pipelines failed - no prediction files. Skipping release & deploy."
             exit 1
           fi
+          MERGED_MKTS=$(find artifacts_in -maxdepth 1 -type d -name 'result-*' -printf '%f\n' | sed 's/^result-//' | sort | paste -sd ', ' -)
+          MKT_COUNT=$(find artifacts_in -maxdepth 1 -type d -name 'result-*' | wc -l | tr -d ' ')
+          echo "list=${MERGED_MKTS:-N/A}" >> "$GITHUB_OUTPUT"
+          echo "count=${MKT_COUNT:-0}" >> "$GITHUB_OUTPUT"
 
       - name: Merge and reconstruct outputs
         run: |
           mkdir -p result
-          # Copy all market-split prediction files and backtest summaries into result directory
           cp artifacts_in/*/*.* result/ 2>/dev/null || true
           cp result_*/*.* result/ 2>/dev/null || true
 
-          # Run python merging script to generate unified result files
           python3 -m src.merge_predictions
           python3 -m src.generate_run_snapshot
 
       - name: Verify merged artifacts
+        id: verify
         run: |
           python3 scripts/verify_gha_artifacts.py --result-dir result --step-summary
 
       - name: Write Merge & Release Step Summary
         if: always()
+        env:
+          MKT_COUNT: ${{ steps.markets.outputs.count }}
+          MKT_LIST: ${{ steps.markets.outputs.list }}
+          TAG_DATE: ${{ steps.date.outputs.date }}
         run: |
-          echo "## 📦 일일 예측 병합 및 릴리스 요약" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "| 항목 | 내용 |" >> $GITHUB_STEP_SUMMARY
-          echo "|:---|:---|" >> $GITHUB_STEP_SUMMARY
-          echo "| 병합 대상 마켓 | 5대 시장 (SP500, NASDAQ, RUSSELL2000, KOSPI, KOSDAQ) |" >> $GITHUB_STEP_SUMMARY
+          echo "## 📦 일일 예측 병합 및 릴리스 요약" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| 항목 | 내용 |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|:---|:---|" >> "$GITHUB_STEP_SUMMARY"
+          echo "| 병합 대상 마켓 (${MKT_COUNT:-0}개) | ${MKT_LIST:-N/A} |" >> "$GITHUB_STEP_SUMMARY"
           TOTAL_RECS=$(grep -c '^[0-9]' result/ensemble_predictions.txt 2>/dev/null || echo "N/A")
-          echo "| 총 추천 종목 수 | ${TOTAL_RECS}개 종목 |" >> $GITHUB_STEP_SUMMARY
+          echo "| 총 추천 종목 수 | ${TOTAL_RECS}개 종목 |" >> "$GITHUB_STEP_SUMMARY"
           REGIME=$(grep -m1 -o 'Regime: [^,]*' result/ensemble_predictions.txt 2>/dev/null || echo "정상")
-          echo "| 시장 레짐 | ${REGIME} |" >> $GITHUB_STEP_SUMMARY
-          echo "| 릴리스 태그 | [v${{ steps.date.outputs.date }}](https://github.com/${{ github.repository }}/releases/tag/v${{ steps.date.outputs.date }}) |" >> $GITHUB_STEP_SUMMARY
-          echo "| 실행 일시 | $(TZ='Asia/Seoul' date '+%Y-%m-%d %H:%M KST') |" >> $GITHUB_STEP_SUMMARY
+          echo "| 시장 레짐 | ${REGIME} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| 릴리스 태그 | [v${TAG_DATE}](https://github.com/${{ github.repository }}/releases/tag/v${TAG_DATE}) |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| 실행 일시 | $(TZ='Asia/Seoul' date '+%Y-%m-%d %H:%M KST') |" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload merged results as artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: merged-results
-          path: result/
+          path: |
+            result/*.txt
+            result/*.json
+            result/pipeline_result.csv
+            result/pipeline_result_*.csv
           retention-days: 7
+          if-no-files-found: ignore
 
       - name: Create GitHub Release and Upload Assets
-        if: always()
+        if: success()
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_DATE: ${{ steps.date.outputs.date }}
+          MKT_LIST: ${{ steps.markets.outputs.list }}
         run: |
-          # Check for target files safely using find to avoid argument errors if directory has different files
-          if ls result/*.txt 1> /dev/null 2>&1 || ls result/*/*.txt 1> /dev/null 2>&1; then
-            TAG_NAME="v${{ steps.date.outputs.date }}"
+          if ls result/*.txt 1> /dev/null 2>&1; then
+            TAG_NAME="v${TAG_DATE}"
             gh release create "$TAG_NAME" \
               --title "Daily Predictions $TAG_NAME" \
-              --notes "Daily prediction results for $TAG_NAME (Merged SP500, NASDAQ, RUSSELL2000, KOSPI, KOSDAQ)." \
+              --notes "Daily prediction results for $TAG_NAME (Merged: ${MKT_LIST:-N/A})." \
               || echo "Release $TAG_NAME already exists"
-            
-            # Upload all strategy files and report outputs
-            for f in pipeline_result.txt surge_predictions.txt lead_lag_predictions.txt \
+
+            UPLOAD_FILES=()
+            for f in pipeline_result.txt pipeline_result.csv surge_predictions.txt lead_lag_predictions.txt \
                       vcp_patterns.txt vcp_ml_predictions.txt lstm_predictions.txt \
                       stat_arb_predictions.txt sector_predictions.txt \
                       rim_predictions.txt event_driven_predictions.txt mq_factor_predictions.txt \
@@ -432,14 +445,17 @@ jobs:
                       cross_asset_spillover_predictions.txt supply_chain_gnn_predictions.txt range_expansion_predictions.txt \
                       dual_correction_predictions.txt index_rebalance_predictions.txt overnight_gap_predictions.txt \
                       cross_market_micro_momentum_predictions.txt \
-                      ensemble_predictions.txt strategy_data_coverage_report.txt portfolio_allocation.txt run_comparison.txt; do
+                      stealth_accumulation_predictions.txt vpin_toxicity_predictions.txt \
+                      macro_stress_spillover_predictions.txt sue_sur_decay_predictions.txt \
+                      sentiment_divergence_predictions.txt fcf_velocity_predictions.txt \
+                      ensemble_predictions.txt strategy_data_coverage_report.txt portfolio_allocation.txt \
+                      run_comparison.txt backtest_summary.json run_snapshot.json; do
               fpath="result/$f"
-              [ -f "$fpath" ] && gh release upload "$TAG_NAME" "$fpath" --clobber || true
+              [ -f "$fpath" ] && UPLOAD_FILES+=("$fpath")
             done
-            # JSON metadata (realized backtest summary & run snapshot) for external consumers and permanent backup
-            [ -f "result/backtest_summary.json" ] && gh release upload "$TAG_NAME" "result/backtest_summary.json" --clobber || true
-            [ -f "result/run_snapshot.json" ] && gh release upload "$TAG_NAME" "result/run_snapshot.json" --clobber || true
-
+            if [ "${#UPLOAD_FILES[@]}" -gt 0 ]; then
+              gh release upload "$TAG_NAME" "${UPLOAD_FILES[@]}" --clobber
+            fi
           else
             echo "No prediction output files found to upload."
           fi
@@ -460,24 +476,20 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Download merged results artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: merged-results
           path: result
 
-      - name: Download per-market indicator DBs
-        uses: actions/download-artifact@v4
+      - name: Download primary indicator DB (history panel)
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: db-*
-          path: db_split
+          name: db-SP500
+          path: .
         continue-on-error: true
-
-      - name: List downloaded DB artifacts
-        run: |
-          find db_split -name '*.db' | sed 's/^/  /' || true
 
       - name: Verify merged results present (abort stale deploys)
         run: |
@@ -487,36 +499,24 @@ jobs:
           fi
           ls -la result/ | head -40
 
-      - name: Install uv and Python 3.12
-        uses: astral-sh/setup-uv@v5
-
       - name: Get current date (KST)
         id: date
-        run: echo "date=$(TZ='Asia/Seoul' date +'%Y-%m-%d')" >> $GITHUB_OUTPUT
+        run: echo "date=$(TZ='Asia/Seoul' date +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Python environment (report)
+        timeout-minutes: 5
+        uses: ./.github/actions/setup-python-env
+        with:
+          profile: report
+          cache-dependency-glob: "requirements-report.txt"
 
       - name: Cache isolated SHADOW_ONLY allocation ledger DB
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: data/shadow/novel_allocation_shadow.db
-          key: novel-shadow-db-${{ steps.date.outputs.date }}-${{ github.run_id }}
+          key: novel-shadow-db-${{ steps.date.outputs.date }}
           restore-keys: |
-            novel-shadow-db-${{ steps.date.outputs.date }}-
             novel-shadow-db-
-
-      - name: Set up Python venv for report & shadow allocation
-        timeout-minutes: 5
-        run: |
-          uv python install 3.12
-          uv venv --python 3.12 .venv
-          uv pip sync requirements.lock
-
-      - name: Restore cumulative SHADOW_ONLY SQLite history
-        uses: actions/cache@v4
-        with:
-          path: data/shadow/novel_allocation_shadow.db
-          key: daily-shadow-db-${{ github.run_id }}
-          restore-keys: |
-            daily-shadow-db-
 
       - name: Refresh NOVEL_ASSET_CLASS_PLUS SHADOW_ONLY snapshot
         id: shadow_alloc
@@ -527,7 +527,7 @@ jobs:
           TZ: 'Asia/Seoul'
         run: |
           mkdir -p data/shadow benchmarks/allocation_ablation
-          .venv/bin/python scripts/run_novel_shadow_allocation.py \
+          python scripts/run_novel_shadow_allocation.py \
             --preset NOVEL_ASSET_CLASS_PLUS \
             --mode SHADOW_ONLY \
             --capital-usd 100000 \
@@ -538,7 +538,7 @@ jobs:
       - name: Upload SHADOW_ONLY allocation artifact
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: novel-shadow-allocation
           path: |
@@ -552,14 +552,12 @@ jobs:
           FORCE_CPU: '1'
         run: |
           mkdir -p gh-pages
-          .venv/bin/python -m src.generate_report \
+          python -m src.generate_report \
             --result-dir result \
             --out gh-pages/index.html
-          # Ensure allocation_quilt.html is always emitted even if generate_report ran with minimal context
           if [ ! -s gh-pages/allocation_quilt.html ]; then
-            .venv/bin/python -c "from pathlib import Path; from datetime import datetime, timezone, timedelta; from src.reporting.quilt_report import build_allocation_quilt_html; from src.report_multipage import build_sticky_nav; now = datetime.now(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M KST'); nav = build_sticky_nav('quilt', now_kst=now); Path('gh-pages/allocation_quilt.html').write_text(build_allocation_quilt_html(now_kst=now, nav_html=nav), encoding='utf-8', newline='\n')"
+            python -c "from pathlib import Path; from datetime import datetime, timezone, timedelta; from src.reporting.quilt_report import build_allocation_quilt_html; from src.report_multipage import build_sticky_nav; now = datetime.now(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M KST'); nav = build_sticky_nav('quilt', now_kst=now); Path('gh-pages/allocation_quilt.html').write_text(build_allocation_quilt_html(now_kst=now, nav_html=nav), encoding='utf-8', newline='\n')"
           fi
-          # Copy any extra static assets if they exist
           cp result/pipeline_result.txt gh-pages/ 2>/dev/null || true
 
       - name: Write build info
@@ -570,23 +568,23 @@ jobs:
 
       - name: Verify dashboard & artifacts before deploy
         run: |
-          .venv/bin/python scripts/verify_gha_artifacts.py \
+          python scripts/verify_gha_artifacts.py \
             --result-dir result \
             --gh-pages-dir gh-pages \
             --strict \
             --step-summary
 
       - name: Setup Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: gh-pages/
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
         with:
           timeout: 900000
           error_count: 10
@@ -594,25 +592,29 @@ jobs:
 
       - name: Verify Pages deployment outcome
         if: always()
+        env:
+          DEPLOY_OUTCOME: ${{ steps.deployment.outcome }}
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
-          if [ "${{ steps.deployment.outcome }}" = "success" ]; then
-            echo "::notice::GitHub Pages deployment succeeded: ${{ steps.deployment.outputs.page_url }}"
+          if [ "$DEPLOY_OUTCOME" = "success" ]; then
+            echo "::notice::GitHub Pages deployment succeeded: $PAGE_URL"
           else
-            echo "::error::GitHub Pages deployment failed (outcome=${{ steps.deployment.outcome }})."
+            echo "::error::GitHub Pages deployment failed (outcome=$DEPLOY_OUTCOME)."
             exit 1
           fi
 
       - name: Write GitHub Pages Deployment Step Summary
         if: always()
+        env:
+          DEPLOY_STATUS: ${{ steps.deployment.outcome }}
         run: |
-          STATUS="${{ steps.deployment.outcome }}"
           ICON="✅"
-          [ "$STATUS" != "success" ] && ICON="⚠️"
-          echo "## ${ICON} GitHub Pages 대시보드 배포 요약" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "| 항목 | 내용 |" >> $GITHUB_STEP_SUMMARY
-          echo "|:---|:---|" >> $GITHUB_STEP_SUMMARY
-          echo "| 실시간 대시보드 | [🚀 kthur.github.io/stock](https://kthur.github.io/stock/) |" >> $GITHUB_STEP_SUMMARY
-          echo "| 배포 상태 | ${STATUS:-pending} |" >> $GITHUB_STEP_SUMMARY
-          echo "| 배포 일시 | $(TZ='Asia/Seoul' date '+%Y-%m-%d %H:%M KST') |" >> $GITHUB_STEP_SUMMARY
-          echo "| Run ID | [${{ github.run_id }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) |" >> $GITHUB_STEP_SUMMARY
+          [ "$DEPLOY_STATUS" != "success" ] && ICON="⚠️"
+          echo "## ${ICON} GitHub Pages 대시보드 배포 요약" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| 항목 | 내용 |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|:---|:---|" >> "$GITHUB_STEP_SUMMARY"
+          echo "| 실시간 대시보드 | [🚀 kthur.github.io/stock](https://kthur.github.io/stock/) |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| 배포 상태 | ${DEPLOY_STATUS:-pending} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| 배포 일시 | $(TZ='Asia/Seoul' date '+%Y-%m-%d %H:%M KST') |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Run ID | [${{ github.run_id }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) |" >> "$GITHUB_STEP_SUMMARY"

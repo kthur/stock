@@ -6,48 +6,35 @@ permissions:
 on:
   push:
     branches: [ "main", "master" ]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
   pull_request:
     branches: [ "main", "master" ]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  static-checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.12"]
+    timeout-minutes: 15
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
-
-    - name: Set up uv
-      uses: astral-sh/setup-uv@v5
-      with:
-        version: "latest"
-
-    - name: Cache uv packages
-      uses: actions/cache@v4
-      with:
-        path: ~/.cache/uv
-        key: ${{ runner.os }}-uv-${{ matrix.python-version }}-${{ hashFiles('**/pyproject.toml', '**/requirements*.lock') }}
-        restore-keys: |
-          ${{ runner.os }}-uv-${{ matrix.python-version }}-
-
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v5
-      with:
-        python-version: ${{ matrix.python-version }}
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
     - name: Install dependencies
       timeout-minutes: 10
-      run: |
-        uv pip install --system --upgrade pip
-        if [ -f requirements.lock ]; then uv pip install --system -r requirements.lock; fi
-        uv pip install --system pytest pytest-timeout pytest-xdist pytest-cov ruff mypy coverage bandit pip-audit pytest-github-actions-annotate-failures duckdb
-        uv pip install --system --index-url https://download.pytorch.org/whl/cpu torch==2.12.1
+      uses: ./.github/actions/setup-python-env
+      with:
+        profile: ci
+        cache-dependency-glob: "requirements.lock"
 
     - name: Run type checking
       id: typecheck
@@ -64,7 +51,6 @@ jobs:
       timeout-minutes: 5
       run: |
         ruff check src --select E9,F6,F7,F82,F811,E702,E711,E712,E401,W605
-        ruff check src --statistics || true
 
     - name: Security audit (bandit)
       id: security
@@ -90,11 +76,63 @@ jobs:
       continue-on-error: true
       timeout-minutes: 5
       run: |
-        pip-audit -r requirements.lock --desc on || true
+        pip-audit -r requirements.lock --desc on
+
+    - name: Write Static Checks Step Summary
+      if: always()
+      env:
+        TYPECHECK_OUTCOME: ${{ steps.typecheck.outcome }}
+        LINT_OUTCOME: ${{ steps.lint.outcome }}
+        SECURITY_OUTCOME: ${{ steps.security.outcome }}
+        ARCH_GUARD_OUTCOME: ${{ steps.arch_guard.outcome }}
+        AUDIT_OUTCOME: ${{ steps.audit.outcome }}
+      run: |
+        echo "## 🔍 CI 정적 검증 및 보안 감사 요약" >> "$GITHUB_STEP_SUMMARY"
+        echo "" >> "$GITHUB_STEP_SUMMARY"
+        echo "| 검증 항목 | 상태 | 결과 |" >> "$GITHUB_STEP_SUMMARY"
+        echo "|---|:---:|:---:|" >> "$GITHUB_STEP_SUMMARY"
+        for item in \
+          "타입 검사 (mypy):$TYPECHECK_OUTCOME" \
+          "린트 검사 (ruff):$LINT_OUTCOME" \
+          "보안 감사 (bandit):$SECURITY_OUTCOME" \
+          "아키텍처/위생 가드 (arch_guard):$ARCH_GUARD_OUTCOME" \
+          "의존성 감사 (pip-audit):$AUDIT_OUTCOME"; do
+          NAME="${item%%:*}"
+          STATUS="${item##*:}"
+          if [ "$STATUS" = "success" ]; then
+            ICON="✅"; LABEL="통과"
+          elif [ "$STATUS" = "failure" ]; then
+            ICON="❌"; LABEL="실패"
+          elif [ "$STATUS" = "skipped" ]; then
+            ICON="⚠️"; LABEL="건너뜀"
+          else
+            ICON="ℹ️"; LABEL="$STATUS"
+          fi
+          echo "| $NAME | $ICON | $LABEL |" >> "$GITHUB_STEP_SUMMARY"
+        done
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12"]
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+    - name: Install dependencies
+      timeout-minutes: 10
+      uses: ./.github/actions/setup-python-env
+      with:
+        profile: ci
+        python-version: ${{ matrix.python-version }}
+        cache-dependency-glob: "requirements.lock"
 
     - name: Run unit tests
       id: test
-      if: success() || failure()
       continue-on-error: true
       timeout-minutes: 25
       env:
@@ -103,6 +141,11 @@ jobs:
         PYTHONPATH: .:src
       run: |
         python -m pytest tests/ -v -n auto --dist=loadscope --timeout=300 \
+          --ignore=tests/test_architecture_boundaries.py \
+          --ignore=tests/test_full_architecture_interfaces.py \
+          --ignore=tests/test_phase0_fixes_20261226.py \
+          --ignore=tests/test_phase1_fixes_20261226.py \
+          --ignore=tests/test_phase2_phase3_20261226.py \
           --ignore=tests/e2e_cagr_r1_r2_r3 \
           --ignore=tests/e2e_r1_r2 \
           --ignore=tests/test_benchmark_hurdle_alignment.py \
@@ -132,7 +175,7 @@ jobs:
 
     - name: Upload coverage to artifacts
       if: always() && matrix.python-version == '3.12'
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
       with:
         name: coverage-report
         path: coverage.xml
@@ -141,45 +184,34 @@ jobs:
     - name: Write CI Step Summary
       if: always()
       env:
-        TYPECHECK_OUTCOME: ${{ steps.typecheck.outcome }}
-        LINT_OUTCOME: ${{ steps.lint.outcome }}
-        SECURITY_OUTCOME: ${{ steps.security.outcome }}
-        AUDIT_OUTCOME: ${{ steps.audit.outcome }}
         TEST_OUTCOME: ${{ steps.test.outcome }}
       run: |
-        echo "## 📋 CI 검증 및 테스트 결과 요약" >> $GITHUB_STEP_SUMMARY
-        echo "" >> $GITHUB_STEP_SUMMARY
-        echo "| 검증 항목 | 상태 | 결과 |" >> $GITHUB_STEP_SUMMARY
-        echo "|---|:---:|:---:|" >> $GITHUB_STEP_SUMMARY
-        for item in "타입 검사 (mypy):$TYPECHECK_OUTCOME" "린트 검사 (ruff):$LINT_OUTCOME" "보안 감사 (bandit):$SECURITY_OUTCOME" "의존성 감사 (pip-audit):$AUDIT_OUTCOME" "단위 테스트 (pytest):$TEST_OUTCOME"; do
-          NAME="${item%%:*}"
-          STATUS="${item##*:}"
-          if [ "$STATUS" = "success" ]; then
-            ICON="✅"
-            LABEL="통과"
-          elif [ "$STATUS" = "failure" ]; then
-            ICON="❌"
-            LABEL="실패"
-          elif [ "$STATUS" = "skipped" ]; then
-            ICON="⚠️"
-            LABEL="건너뜀"
-          else
-            ICON="ℹ️"
-            LABEL="$STATUS"
-          fi
-          echo "| $NAME | $ICON | $LABEL |" >> $GITHUB_STEP_SUMMARY
-        done
+        echo "## 📋 CI 단위 테스트 결과 요약" >> "$GITHUB_STEP_SUMMARY"
+        echo "" >> "$GITHUB_STEP_SUMMARY"
+        echo "| 검증 항목 | 상태 | 결과 |" >> "$GITHUB_STEP_SUMMARY"
+        echo "|---|:---:|:---:|" >> "$GITHUB_STEP_SUMMARY"
+        if [ "$TEST_OUTCOME" = "success" ]; then
+          ICON="✅"; LABEL="통과"
+        elif [ "$TEST_OUTCOME" = "failure" ]; then
+          ICON="❌"; LABEL="실패"
+        elif [ "$TEST_OUTCOME" = "skipped" ]; then
+          ICON="⚠️"; LABEL="건너뜀"
+        else
+          ICON="ℹ️"; LABEL="$TEST_OUTCOME"
+        fi
+        echo "| 단위 테스트 (pytest) | $ICON | $LABEL |" >> "$GITHUB_STEP_SUMMARY"
         if [ "$TEST_OUTCOME" != "success" ]; then
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "> [!CAUTION]" >> $GITHUB_STEP_SUMMARY
-          echo "> **단위 테스트(pytest) 실패 감지**: 회귀 버그 또는 테스트 실패가 발생했습니다. 상단 'Run unit tests' 단계의 세부 에러 출력을 확인하세요." >> $GITHUB_STEP_SUMMARY
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "> [!CAUTION]" >> "$GITHUB_STEP_SUMMARY"
+          echo "> **단위 테스트(pytest) 실패 감지**: 회귀 버그 또는 테스트 실패가 발생했습니다. 상단 'Run unit tests' 단계의 세부 에러 출력을 확인하세요." >> "$GITHUB_STEP_SUMMARY"
         fi
 
     - name: Enforce test suite outcome
       if: always()
+      env:
+        TEST_OUTCOME: ${{ steps.test.outcome }}
       run: |
-        if [ "${{ steps.test.outcome }}" != "success" ]; then
+        if [ "$TEST_OUTCOME" != "success" ]; then
           echo "::error::Unit tests failed! Marking CI job as failed."
           exit 1
         fi
-

@@ -8,6 +8,10 @@ on:
         required: false
         default: ""
 
+concurrency:
+  group: legacy-tests-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -16,22 +20,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Python environment (legacy)
+        uses: ./.github/actions/setup-python-env
         with:
-          python-version: "3.12"
-      - name: Install dependencies
-        run: |
-          uv pip install --system -r requirements.lock
-          uv pip install --system pytest pytest-timeout pytest-xdist
+          profile: legacy
+          cache-dependency-glob: "requirements.lock"
+
       - name: Run archived legacy phase tests
         env:
           HISTORICAL_OFFLINE: "1"
           PYTHONPATH: .:src
+          TEST_PATTERN: ${{ github.event.inputs.pattern }}
         run: |
-          if [ -n "${{ github.event.inputs.pattern }}" ]; then
-            python -m pytest tests/legacy_archived -k "${{ github.event.inputs.pattern }}" --timeout=120 -q
+          if [ -n "$TEST_PATTERN" ]; then
+            python -m pytest tests/legacy_archived -k "$TEST_PATTERN" --timeout=120 -q
           else
             python -m pytest tests/legacy_archived -n auto --timeout=120 -q
           fi

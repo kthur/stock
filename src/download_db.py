@@ -44,11 +44,11 @@ def download_github_databases():
     if not os.path.isabs(stock_price_db_path):
         stock_price_db_path = str(base_dir / stock_price_db_path)
 
-    # 1. Fetch artifacts from GitHub
+    # 1. Fetch artifacts from GitHub (filtered by exact name + paginated, no cross-market fallback)
     target_market = os.environ.get("INFERENCE_TARGET", os.environ.get("TARGET_MARKET", "")).strip().split(",")[0].strip()
     target_name = f"stock-databases-{target_market}" if target_market else "stock-databases"
 
-    url = f"https://api.github.com/repos/{repo}/actions/artifacts?per_page=30"
+    base_url = f"https://api.github.com/repos/{repo}/actions/artifacts"
     api_headers = {
         "Authorization": f"Bearer {token}",
         "Accept": "application/vnd.github+json",
@@ -57,26 +57,31 @@ def download_github_databases():
     }
 
     try:
-        api_resp = requests.get(url, headers=api_headers, timeout=30)
-        api_resp.raise_for_status()
-        data = api_resp.json()
-
-        artifacts = data.get("artifacts", [])
         matched_artifact = None
-        # Try exact target name match first
-        for art in artifacts:
-            if art.get("name") == target_name:
-                matched_artifact = art
+        max_pages = 5
+        for page in range(1, max_pages + 1):
+            params = {"per_page": 100, "page": page, "name": target_name}
+            api_resp = requests.get(base_url, headers=api_headers, params=params, timeout=30)
+            api_resp.raise_for_status()
+            data = api_resp.json()
+
+            artifacts = data.get("artifacts", [])
+            if not artifacts:
                 break
-        # Fallback to any stock-databases artifact
-        if not matched_artifact:
             for art in artifacts:
-                if str(art.get("name", "")).startswith("stock-databases"):
+                if art.get("expired"):
+                    continue
+                if art.get("name") == target_name:
                     matched_artifact = art
                     break
+            if matched_artifact or len(artifacts) < 100:
+                break
 
         if not matched_artifact:
-            logger.warning(f"No artifact matching '{target_name}' or 'stock-databases*' found in GitHub.")
+            logger.warning(
+                f"No non-expired artifact matching exact name '{target_name}' found in GitHub "
+                "(refusing cross-market fallback to prevent DB contamination)."
+            )
             return
 
         latest_artifact = matched_artifact

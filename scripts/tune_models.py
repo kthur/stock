@@ -365,8 +365,14 @@ if __name__ == "__main__":
                         help="Number of Optuna trials per model type")
     parser.add_argument("--output-dir", type=str, default=None,
                         help="Target directory for tuned parameters")
-    parser.add_argument("--market", type=str, default=None,
-                        help="Target market (e.g. sp500, nasdaq, russell2000, kospi, kosdaq)")
+    _env_market = os.environ.get("INFERENCE_TARGET", "").strip()
+    if _env_market.upper() in ("", "ALL", "GLOBAL", "TOP_20", "GLOBAL_20", "CORE_5"):
+        _default_market = None
+    else:
+        _default_market = _env_market.split(",")[0].strip() or None
+
+    parser.add_argument("--market", type=str, default=_default_market,
+                        help="Target market (e.g. sp500, nasdaq, russell2000, kospi, kosdaq; defaults to INFERENCE_TARGET)")
     args = parser.parse_args()
 
     tune_hyperparameters(n_trials=args.trials, output_dir=args.output_dir, market=args.market)

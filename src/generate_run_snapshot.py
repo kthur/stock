@@ -13,7 +13,9 @@ import argparse
 import json
 import logging
 import os
+import sqlite3
 import sys
+from contextlib import closing
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Any, Dict, List
@@ -49,11 +51,15 @@ def generate_snapshot(result_dir: Path, db_path: Path, output_file: Path) -> Dic
     top_picks: List[Dict[str, Any]] = []
     strategy_weights: Dict[str, float] = {}
 
-    # 1. Query SQLite DB if present
-    if MarketIndicatorStorage is not None and db_path.exists():
+    # 1. Query SQLite DB if present (uses MarketIndicatorStorage when installed, stdlib sqlite3 fallback otherwise)
+    if db_path.exists():
         try:
-            storage = MarketIndicatorStorage(db_path=str(db_path))
-            with storage._connect() as conn:
+            _conn_ctx = (
+                MarketIndicatorStorage(db_path=str(db_path))._connect()
+                if MarketIndicatorStorage is not None
+                else closing(sqlite3.connect(str(db_path)))
+            )
+            with _conn_ctx as conn:
                 # Get latest run metadata
                 r_meta = conn.execute("""
                     SELECT run_id, run_date, regime_detected, total_symbols, duration_seconds

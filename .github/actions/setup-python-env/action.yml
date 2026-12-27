@@ -1,0 +1,68 @@
+name: Setup Python Environment (uv)
+description: Set up uv with built-in cache and install role-specific dependencies (CPU-only PyTorch where needed).
+
+inputs:
+  profile:
+    description: Dependency profile (full-cpu | ci | report | realtime | legacy).
+    required: true
+  python-version:
+    description: Python version managed by uv.
+    required: false
+    default: "3.12"
+  cache-dependency-glob:
+    description: Glob pattern for uv cache invalidation.
+    required: false
+    default: "requirements.lock"
+
+runs:
+  using: composite
+  steps:
+    - name: Set up uv
+      uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+      with:
+        enable-cache: true
+        cache-dependency-glob: ${{ inputs.cache-dependency-glob }}
+
+    - name: Create venv and install profile dependencies
+      shell: bash
+      env:
+        PROFILE: ${{ inputs.profile }}
+        PY_VERSION: ${{ inputs.python-version }}
+      run: |
+        set -euo pipefail
+        uv python install "$PY_VERSION"
+        uv venv --seed .venv --python "$PY_VERSION"
+        TARGET_PY=".venv/bin/python"
+
+        case "$PROFILE" in
+          full-cpu|ci|legacy)
+            if [ -f requirements.lock ]; then
+              grep -vE '^torch(==|$)' requirements.lock > "${RUNNER_TEMP}/requirements-no-torch.lock"
+              uv pip install --python "$TARGET_PY" --index-url https://download.pytorch.org/whl/cpu torch==2.12.1
+              uv pip install --python "$TARGET_PY" -r "${RUNNER_TEMP}/requirements-no-torch.lock"
+            elif [ -f pyproject.toml ]; then
+              uv pip install --python "$TARGET_PY" --index-url https://download.pytorch.org/whl/cpu torch==2.12.1
+              uv pip install --python "$TARGET_PY" -e .
+            else
+              echo "CRITICAL: No requirements.lock or pyproject.toml found."
+              exit 1
+            fi
+            if [ "$PROFILE" = "ci" ]; then
+              uv pip install --python "$TARGET_PY" pytest-timeout pytest-xdist pip-audit pytest-github-actions-annotate-failures duckdb
+            elif [ "$PROFILE" = "legacy" ]; then
+              uv pip install --python "$TARGET_PY" pytest-timeout pytest-xdist
+            fi
+            ;;
+          report)
+            uv pip install --python "$TARGET_PY" -r requirements-report.txt
+            ;;
+          realtime)
+            uv pip install --python "$TARGET_PY" -r requirements-realtime.txt
+            ;;
+          *)
+            echo "::error::Unknown setup-python-env profile: $PROFILE"
+            exit 1
+            ;;
+        esac
+
+        echo "${GITHUB_WORKSPACE}/.venv/bin" >> "$GITHUB_PATH"

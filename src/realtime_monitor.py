@@ -145,10 +145,24 @@ def _load_live_macro(feed) -> tuple[Optional[float], Optional[float]]:
 
 
 def _notify_telegram_rt(msg: str) -> None:
-    """텔레그램 알림 (run_pipeline의 _notify_telegram 재사용)."""
+    """경량 텔레그램 알림 (run_pipeline의 무거운 ML 스택 import 방지)."""
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if not token or not chat_id:
+        return
+    level = "WARNING" if "⚠️" in msg else "INFO"
+    icon = "⚠️" if level == "WARNING" else "ℹ️"
+    border = "─" * 30
+    text = f"{border}\n{icon} [{level}] Realtime Monitor\n{border}\n{msg}"
     try:
-        from src.run_pipeline import _notify_telegram
-        _notify_telegram(msg, level="WARNING" if "⚠️" in msg else "INFO")
+        import requests
+        resp = requests.post(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            json={"chat_id": chat_id, "text": text},
+            timeout=10,
+        )
+        if getattr(resp, "status_code", 200) != 200:
+            logger.warning(f"[TG] telegram notify returned HTTP {resp.status_code}")
     except Exception as e:
         logger.warning(f"[TG] telegram notify failed: {e}")
 
@@ -191,6 +205,13 @@ def run_once(args) -> None:
         return
 
     state_store = RealtimeStateStore(db_path=args.state_db)
+    try:
+        _run_once_with_state(args, state_store)
+    finally:
+        state_store.checkpoint()
+
+
+def _run_once_with_state(args, state_store: RealtimeStateStore) -> None:
 
     # 키움 커넥터 (실매매 가능 시에만 연결)
     kiwoom = None

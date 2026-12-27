@@ -26,15 +26,19 @@ class TestWorkflowTimeoutAndHangPrevention:
 
         jobs = data.get("jobs", {})
         assert "test" in jobs, f"Job 'test' missing from {filename}"
+        assert "static-checks" in jobs, f"Job 'static-checks' missing from {filename}"
         test_job = jobs["test"]
+        static_job = jobs["static-checks"]
 
         # Job-level timeout must be <= 30 minutes to eliminate 6-hour hangs
         assert "timeout-minutes" in test_job, f"Job 'test' in {filename} lacks timeout-minutes"
         assert test_job["timeout-minutes"] <= 30, f"Job timeout exceeds 30m in {filename}"
+        assert "timeout-minutes" in static_job, f"Job 'static-checks' in {filename} lacks timeout-minutes"
+        assert static_job["timeout-minutes"] <= 15, f"Job 'static-checks' timeout exceeds 15m in {filename}"
 
-        # Steps must have individual timeouts
-        steps = test_job.get("steps", [])
-        step_timeouts = {s.get("name"): s.get("timeout-minutes") for s in steps if "name" in s}
+        # Collect step timeouts across parallel static-checks and test jobs
+        all_steps = list(static_job.get("steps", [])) + list(test_job.get("steps", []))
+        step_timeouts = {s.get("name"): s.get("timeout-minutes") for s in all_steps if "name" in s}
 
         for critical_step in ["Install dependencies", "Run type checking", "Lint (ruff)", "Security audit (bandit)", "Run unit tests"]:
             assert critical_step in step_timeouts, f"Critical step '{critical_step}' not found in {filename}"
@@ -42,10 +46,14 @@ class TestWorkflowTimeoutAndHangPrevention:
             assert step_timeouts[critical_step] <= 25, f"Step '{critical_step}' timeout exceeds 25m in {filename}"
 
         # Unit test step must enforce pytest-timeout and offline isolation
-        test_step = next(s for s in steps if s.get("name") == "Run unit tests")
+        test_step = next(s for s in test_job.get("steps", []) if s.get("name") == "Run unit tests")
         assert "--timeout=" in test_step.get("run", ""), f"Unit test step lacks --timeout= in {filename}"
         env = test_step.get("env", {})
         assert env.get("HISTORICAL_OFFLINE") == "1", f"Unit test step lacks HISTORICAL_OFFLINE=1 in {filename}"
+
+        # Concurrency must cancel stale duplicate CI runs
+        conc = data.get("concurrency", {})
+        assert conc.get("cancel-in-progress") is True, f"CI workflow {filename} must cancel stale runs"
 
 
 class TestDailyPipelineDeployPagesStability:

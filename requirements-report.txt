@@ -1,0 +1,9 @@
+# Lightweight runtime dependencies for daily_pipeline.yml deploy-pages (HTML report + SHADOW_ONLY allocation)
+numpy==1.26.4
+pandas==2.3.3
+pyarrow==24.0.0
+python-dotenv==1.2.2
+requests==2.34.2
+scikit-learn==1.9.0
+scipy==1.17.1
+yfinance==0.2.66

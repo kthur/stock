@@ -240,9 +240,7 @@ class VCPSurgePredictor:
         def _process_symbol(sym: str, df: pd.DataFrame) -> Optional[Tuple[str, str, pd.DataFrame]]:
             if df is None or len(df) < 65:
                 return None
-            market = universe_map.get(sym, 'SP500')
-            if market not in MARKETS:
-                market = 'SP500'
+            market = str(universe_map.get(sym, 'SP500') or 'SP500').upper()
             df = df.copy()
             df['symbol'] = sym
             df_feat = self._ft._create_features(df, indicator_df)
@@ -349,8 +347,8 @@ class VCPSurgePredictor:
         _prog_count = [0]
 
         def _compute_windows(sym: str, df: pd.DataFrame):
-            market = universe_map.get(sym, 'SP500')
-            if market not in MARKETS:
+            market = str(universe_map.get(sym, 'SP500') or '').upper().strip()
+            if not market:
                 with _prog_lock:
                     _prog_count[0] += 1
                 return None
@@ -712,8 +710,14 @@ class VCPSurgePredictor:
                 if local_calibrations:
                     self._ft.ensemble_weights.setdefault("vcp_calibration", {})[market] = local_calibrations
 
-        with ThreadPoolExecutor(max_workers=len(MARKETS)) as pool:
-            futures = {pool.submit(_train_vcp_market, m, feat_cols): m for m in MARKETS}
+        target_markets = (
+            sorted(df_train['market'].dropna().astype(str).str.upper().unique().tolist())
+            if 'market' in df_train.columns
+            else list(MARKETS)
+        )
+        vcp_workers = max(1, min(len(target_markets), _CPU_WORKERS)) if target_markets else 1
+        with ThreadPoolExecutor(max_workers=vcp_workers) as pool:
+            futures = {pool.submit(_train_vcp_market, m, feat_cols): m for m in target_markets}
             for f in as_completed(futures):
                 try:
                     f.result()
@@ -948,97 +952,101 @@ class VCPSurgePredictor:
             logger.error(f"Failed to save VCP ML models: {e}")
 
 
+    @staticmethod
+    def _parse_vcp_model_stem(stem: str, prefix: str) -> Optional[Tuple[str, int]]:
+        if not stem.startswith(prefix):
+            return None
+        rest = stem[len(prefix):]
+        parts = rest.split("_")
+        if len(parts) < 2 or not parts[-1].endswith("d"):
+            return None
+        h_str = parts[-1][:-1]
+        if not h_str.isdigit():
+            return None
+        market = "_".join(parts[:-1]).upper()
+        if not market:
+            return None
+        return market, int(h_str)
+
     def load_models(self):
         try:
             cols = list(dict.fromkeys(self._ft.ALL_FEATURES + VCP_FEATURES))
 
-            # Load XGBoost models
-            for market in MARKETS + ['KRX']:
-                self.models[market] = {}
-                for h in SURGE_HORIZONS:
-                    path = self.model_dir / f"vcp_surge_{market}_{h}d.json"
-                    if not path.exists():
-                        path = self.model_dir / f"vcp_surge_{market.lower()}_{h}d.json"
-                    if path.exists():
-                        booster = xgb.Booster()
-                        booster.load_model(str(path))
-                        booster.set_param('predictor', 'auto')
-                        model = xgb.XGBClassifier(**self._surge_xgb_kwargs)
-                        model._Booster = booster
-                        model._estimator_type = 'classifier'
-                        try:
-                            model.n_classes_ = 2
-                        except (AttributeError, TypeError):
-                            model._n_classes = 2
-                        try:
-                            model.classes_ = np.array([0, 1])
-                        except (AttributeError, TypeError):
-                            model._classes = np.array([0, 1])
+            # Load XGBoost models (dynamically discovers all trained markets, incl. underscored names)
+            for path in sorted(self.model_dir.glob("vcp_surge_*_*d.json")):
+                parsed = self._parse_vcp_model_stem(path.stem, "vcp_surge_")
+                if parsed is None:
+                    continue
+                market, h = parsed
+                booster = xgb.Booster()
+                booster.load_model(str(path))
+                booster.set_param('predictor', 'auto')
+                model = xgb.XGBClassifier(**self._surge_xgb_kwargs)
+                model._Booster = booster
+                model._estimator_type = 'classifier'
+                try:
+                    model.n_classes_ = 2
+                except (AttributeError, TypeError):
+                    model._n_classes = 2
+                try:
+                    model.classes_ = np.array([0, 1])
+                except (AttributeError, TypeError):
+                    model._classes = np.array([0, 1])
 
-                        try:
-                            fn_xgb = booster.feature_names if hasattr(booster, "feature_names") and booster.feature_names else cols
-                            val_df = pd.DataFrame(0.0, index=[0], columns=fn_xgb)
-                            _ = model.predict_proba(val_df)
-                            self.models[market][h] = model
-                            logger.debug(f"Loaded VCP ML XGB model for {market} {h}d")
-                        except Exception as e:
-                            logger.warning(f"VCP ML XGB model for {market} {h}d validation failed: {e}. Skipping.")
-                if not self.models[market]:
-                    del self.models[market]
+                try:
+                    fn_xgb = booster.feature_names if hasattr(booster, "feature_names") and booster.feature_names else cols
+                    val_df = pd.DataFrame(0.0, index=[0], columns=fn_xgb)
+                    _ = model.predict_proba(val_df)
+                    self.models.setdefault(market, {})[h] = model
+                    logger.debug(f"Loaded VCP ML XGB model for {market} {h}d")
+                except Exception as e:
+                    logger.warning(f"VCP ML XGB model for {market} {h}d validation failed: {e}. Skipping.")
 
             # Load LightGBM models
-            for market in MARKETS + ['KRX']:
-                self.lgb_models[market] = {}
-                for h in SURGE_HORIZONS:
-                    path = self.model_dir / f"lgb_vcp_surge_{market}_{h}d.txt"
-                    if not path.exists():
-                        path = self.model_dir / f"lgb_vcp_surge_{market.lower()}_{h}d.txt"
-                    if path.exists():
-                        booster = lgb.Booster(model_file=str(path))
-                        model = lgb.LGBMClassifier(**self._surge_lgb_kwargs)
-                        model._Booster = booster
-                        model._booster = booster
-                        model.fitted_ = True
+            for path in sorted(self.model_dir.glob("lgb_vcp_surge_*_*d.txt")):
+                parsed = self._parse_vcp_model_stem(path.stem, "lgb_vcp_surge_")
+                if parsed is None:
+                    continue
+                market, h = parsed
+                booster = lgb.Booster(model_file=str(path))
+                model = lgb.LGBMClassifier(**self._surge_lgb_kwargs)
+                model._Booster = booster
+                model._booster = booster
+                model.fitted_ = True
 
-                        try:
-                            feature_names = booster.feature_name() if hasattr(booster, "feature_name") and booster.feature_name() else cols
-                            n_feats = len(feature_names)
-                            model._n_features = n_feats
-                            model._n_features_in = n_feats
-                            model._n_classes = 2
-                            model._classes = np.array([0, 1])
+                try:
+                    feature_names = booster.feature_name() if hasattr(booster, "feature_name") and booster.feature_name() else cols
+                    n_feats = len(feature_names)
+                    model._n_features = n_feats
+                    model._n_features_in = n_feats
+                    model._n_classes = 2
+                    model._classes = np.array([0, 1])
 
-                            val_df = pd.DataFrame(0.0, index=[0], columns=feature_names)
-                            _ = model.predict_proba(val_df)
-                            self.lgb_models[market][h] = model
-                            logger.debug(f"Loaded VCP ML LGB model for {market} {h}d")
-                        except Exception as e:
-                            logger.warning(f"VCP ML LGB model for {market} {h}d validation failed: {e}. Skipping.")
-                if not self.lgb_models[market]:
-                    del self.lgb_models[market]
+                    val_df = pd.DataFrame(0.0, index=[0], columns=feature_names)
+                    _ = model.predict_proba(val_df)
+                    self.lgb_models.setdefault(market, {})[h] = model
+                    logger.debug(f"Loaded VCP ML LGB model for {market} {h}d")
+                except Exception as e:
+                    logger.warning(f"VCP ML LGB model for {market} {h}d validation failed: {e}. Skipping.")
 
             # Load CatBoost models
             if cb is not None:
-                for market in MARKETS + ['KRX']:
-                    self.cat_models[market] = {}
-                    for h in SURGE_HORIZONS:
-                        path = self.model_dir / f"cat_vcp_surge_{market}_{h}d.bin"
-                        if not path.exists():
-                            path = self.model_dir / f"cat_vcp_surge_{market.lower()}_{h}d.bin"
-                        if path.exists():
-                            model = cb.CatBoostClassifier()
-                            model.load_model(str(path))
+                for path in sorted(self.model_dir.glob("cat_vcp_surge_*_*d.bin")):
+                    parsed = self._parse_vcp_model_stem(path.stem, "cat_vcp_surge_")
+                    if parsed is None:
+                        continue
+                    market, h = parsed
+                    model = cb.CatBoostClassifier()
+                    model.load_model(str(path))
 
-                            try:
-                                fn_cat = model.feature_names_ if hasattr(model, "feature_names_") and model.feature_names_ else cols
-                                val_df = pd.DataFrame(0.0, index=[0], columns=fn_cat)
-                                _ = model.predict_proba(val_df)
-                                self.cat_models[market][h] = model
-                                logger.debug(f"Loaded VCP ML CatBoost model for {market} {h}d")
-                            except Exception as e:
-                                logger.warning(f"VCP ML CatBoost model for {market} {h}d validation failed: {e}. Skipping.")
-                    if not self.cat_models[market]:
-                        del self.cat_models[market]
+                    try:
+                        fn_cat = model.feature_names_ if hasattr(model, "feature_names_") and model.feature_names_ else cols
+                        val_df = pd.DataFrame(0.0, index=[0], columns=fn_cat)
+                        _ = model.predict_proba(val_df)
+                        self.cat_models.setdefault(market, {})[h] = model
+                        logger.debug(f"Loaded VCP ML CatBoost model for {market} {h}d")
+                    except Exception as e:
+                        logger.warning(f"VCP ML CatBoost model for {market} {h}d validation failed: {e}. Skipping.")
 
             total_xgb = sum(len(v) for v in self.models.values())
             total_lgb = sum(len(v) for v in self.lgb_models.values())

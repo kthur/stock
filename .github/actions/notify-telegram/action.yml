@@ -1,0 +1,92 @@
+name: Notify Telegram on Failure
+description: Safely send a Telegram alert using env vars and proper JSON encoding (avoids shell injection and URL/Markdown errors).
+
+inputs:
+  title:
+    description: Alert header text.
+    required: true
+  market:
+    description: Optional market target name.
+    required: false
+    default: ""
+  status:
+    description: Step outcome string.
+    required: true
+  log-file:
+    description: Optional log file path or glob to extract the last 5 lines.
+    required: false
+    default: ""
+  token:
+    description: Telegram bot token.
+    required: false
+    default: ""
+  chat-id:
+    description: Telegram chat ID.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Send Telegram alert
+      shell: bash
+      env:
+        TG_TOKEN: ${{ inputs.token }}
+        TG_CHAT_ID: ${{ inputs.chat-id }}
+        TG_TITLE: ${{ inputs.title }}
+        TG_MARKET: ${{ inputs.market }}
+        TG_STATUS: ${{ inputs.status }}
+        TG_LOG_FILE: ${{ inputs.log-file }}
+        TG_RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        if [ -z "$TG_TOKEN" ] || [ -z "$TG_CHAT_ID" ]; then
+          echo "Telegram credentials not configured; skipping notification."
+          exit 0
+        fi
+        python3 - <<'PY' || true
+        import glob
+        import json
+        import os
+        import urllib.request
+        from datetime import datetime, timedelta, timezone
+
+        token = os.environ["TG_TOKEN"].strip()
+        chat_id = os.environ["TG_CHAT_ID"].strip()
+        title = os.environ.get("TG_TITLE", "GHA Alert")
+        market = os.environ.get("TG_MARKET", "").strip()
+        status = os.environ.get("TG_STATUS", "failure")
+        log_pat = os.environ.get("TG_LOG_FILE", "").strip()
+        run_url = os.environ.get("TG_RUN_URL", "")
+        kst_now = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d %H:%M KST")
+
+        snippet = ""
+        if log_pat:
+            candidates = [p for pat in log_pat.split() for p in glob.glob(pat) if os.path.isfile(p)]
+            if candidates:
+                latest = max(candidates, key=os.path.getmtime)
+                try:
+                    with open(latest, encoding="utf-8", errors="replace") as f:
+                        lines = f.read().splitlines()[-5:]
+                    snippet = " ".join(lines)[:200]
+                except Exception:
+                    snippet = ""
+
+        parts = [f"🚨 {title}", ""]
+        if market:
+            parts.append(f"Market: {market}")
+        parts.append(f"Status: {status}")
+        parts.append(f"Time: {kst_now}")
+        if snippet:
+            parts.append(f"Error: {snippet}")
+        parts.append(f"Run URL: {run_url}")
+
+        payload = json.dumps({"chat_id": chat_id, "text": "\n".join(parts)}).encode("utf-8")
+        req = urllib.request.Request(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            resp.read()
+        PY

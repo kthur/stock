@@ -1,0 +1,6 @@
+# Lightweight runtime dependencies for realtime_monitor.yml (no ML/torch/dev stack)
+numpy==1.26.4
+pandas==2.3.3
+python-dotenv==1.2.2
+requests==2.34.2
+yfinance==0.2.66

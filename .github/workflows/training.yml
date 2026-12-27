@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       target_market:
-        description: '학습 대상 시장 / 국가 선택 (Select Target Market / Country for Training)'
+        description: '학습 대상 시장 / 국가 선택 (기본 ALL — Top 20 글로벌 시장 전용 모델 학습)'
         required: true
         default: 'ALL'
         type: choice
@@ -49,93 +49,73 @@ concurrency:
 jobs:
   setup-matrix:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: .github/actions
       - id: set-matrix
-        run: |
-          TARGET="${{ inputs.target_market || 'ALL' }}"
-          echo "Selected target market input: $TARGET"
-          if [ "$TARGET" = "ALL" ] || [ "$TARGET" = "TOP_20" ]; then
-            echo 'matrix=["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ", "JAPAN_TSE", "CHINA_SSE", "CHINA_SZSE", "HKEX", "INDIA_NSE", "TAIWAN_TWSE", "UK_LSE", "GERMANY_DAX", "FRANCE_CAC", "SWISS_SIX", "CANADA_TSX", "AUSTRALIA_ASX", "BRAZIL_B3", "SINGAPORE_SGX", "VIETNAM_HOSE"]' >> $GITHUB_OUTPUT
-          elif [ "$TARGET" = "CORE_5" ]; then
-            echo 'matrix=["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"]' >> $GITHUB_OUTPUT
-          elif [ "$TARGET" = "ASIA_DEV" ]; then
-            echo 'matrix=["JAPAN_TSE", "TAIWAN_TWSE", "HKEX", "SINGAPORE_SGX"]' >> $GITHUB_OUTPUT
-          elif [ "$TARGET" = "ASIA_EMG" ]; then
-            echo 'matrix=["CHINA_SSE", "CHINA_SZSE", "INDIA_NSE", "VIETNAM_HOSE"]' >> $GITHUB_OUTPUT
-          elif [ "$TARGET" = "EUROPE" ]; then
-            echo 'matrix=["UK_LSE", "GERMANY_DAX", "FRANCE_CAC", "SWISS_SIX"]' >> $GITHUB_OUTPUT
-          elif [ "$TARGET" = "COMMODITY" ]; then
-            echo 'matrix=["AUSTRALIA_ASX", "BRAZIL_B3", "CANADA_TSX"]' >> $GITHUB_OUTPUT
-          else
-            echo "matrix=[\"$TARGET\"]" >> $GITHUB_OUTPUT
-          fi
+        uses: ./.github/actions/setup-market-matrix
+        with:
+          target_market: ${{ inputs.target_market }}
+          default_target: 'ALL'
 
   run-training:
     needs: setup-matrix
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
         target: ${{ fromJson(needs.setup-matrix.outputs.matrix) }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - name: Install uv and Python 3.12
-        uses: astral-sh/setup-uv@v5
-
-      - name: Cache uv packages
-        uses: actions/cache@v4
+      - name: Set up Python environment (full-cpu)
+        uses: ./.github/actions/setup-python-env
         with:
-          path: ~/.cache/uv
-          key: ${{ runner.os }}-uv-${{ hashFiles('requirements.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-uv-
-
-      - name: Install dependencies
-        run: |
-          uv python install 3.12
-          uv venv --python 3.12 .venv
-          uv pip sync requirements.lock
-          uv pip install --python .venv/bin/python --index-url https://download.pytorch.org/whl/cpu torch==2.12.1
+          profile: full-cpu
+          cache-dependency-glob: "requirements.lock"
 
       - name: Get current date
         id: date
-        run: echo "date=$(TZ='Asia/Seoul' date +'%Y-%m-%d')" >> $GITHUB_OUTPUT
+        run: echo "date=$(TZ='Asia/Seoul' date +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
 
       - name: Cache stock_prices.db (Restore and Save)
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         id: db-cache
         with:
           path: stock_prices.db
           key: training-stock-prices-db-${{ matrix.target }}-${{ steps.date.outputs.date }}
           restore-keys: |
             training-stock-prices-db-${{ matrix.target }}-
+            preseed-stock-prices-db-${{ matrix.target }}-
+            daily-stock-prices-db-${{ matrix.target }}-
             stock-prices-db-${{ matrix.target }}-
-            stock-prices-db-
 
       - name: Cache market_indicators.db (Restore and Save)
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         id: indicators-cache
         with:
           path: market_indicators.db
           key: training-market-indicators-db-${{ matrix.target }}-${{ steps.date.outputs.date }}
           restore-keys: |
             training-market-indicators-db-${{ matrix.target }}-
+            preseed-market-indicators-db-${{ matrix.target }}-
+            daily-market-indicators-db-${{ matrix.target }}-
             market-indicators-db-${{ matrix.target }}-
-            market-indicators-db-
 
       - name: Cache AI models (Save after training)
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         id: models-cache
         with:
           path: models
           key: ai-models-${{ matrix.target }}-${{ steps.date.outputs.date }}
           restore-keys: |
             ai-models-${{ matrix.target }}-
-            ai-models-
 
       - name: Run training pipeline for ${{ matrix.target }}
         id: run
@@ -163,44 +143,43 @@ jobs:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
-          .venv/bin/python -m src.run_pipeline 2>&1
+          mkdir -p logs
+          set -o pipefail
+          python -m src.run_pipeline 2>&1 | tee "logs/training_${INFERENCE_TARGET}.log"
 
       - name: Write Step Summary
         if: always()
+        env:
+          RUN_STATUS: ${{ steps.run.outcome }}
+          TARGET: ${{ matrix.target }}
         run: |
-          STATUS="${{ steps.run.outcome }}"
           ICON="✅"
-          [ "$STATUS" != "success" ] && ICON="❌"
-          echo "## ${ICON} Model Training: ${{ matrix.target }}" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "### ⚙️ 실행 정보" >> $GITHUB_STEP_SUMMARY
-          echo "| 항목 | 값 |" >> $GITHUB_STEP_SUMMARY
-          echo "|------|-----|" >> $GITHUB_STEP_SUMMARY
-          echo "| 학습 대상 | ${{ matrix.target }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| 상태 | ${STATUS} |" >> $GITHUB_STEP_SUMMARY
-          echo "| 실행 일시 | $(TZ='Asia/Seoul' date '+%Y-%m-%d %H:%M KST') |" >> $GITHUB_STEP_SUMMARY
-          echo "| Run ID | [${{ github.run_id }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) |" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "### 📁 생성된 모델 수" >> $GITHUB_STEP_SUMMARY
+          [ "$RUN_STATUS" != "success" ] && ICON="❌"
+          echo "## ${ICON} Model Training: ${TARGET}" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "### ⚙️ 실행 정보" >> "$GITHUB_STEP_SUMMARY"
+          echo "| 항목 | 값 |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|------|-----|" >> "$GITHUB_STEP_SUMMARY"
+          echo "| 학습 대상 | ${TARGET} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| 상태 | ${RUN_STATUS} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| 실행 일시 | $(TZ='Asia/Seoul' date '+%Y-%m-%d %H:%M KST') |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Run ID | [${{ github.run_id }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) |" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "### 📁 생성된 모델 수" >> "$GITHUB_STEP_SUMMARY"
           if [ -d "models" ]; then
             COUNT=$(ls -1 models | wc -l)
-            echo "학습 완료 후 총 **${COUNT}**개의 모델 파일이 디렉토리에 저장되어 캐싱되었습니다." >> $GITHUB_STEP_SUMMARY
+            echo "학습 완료 후 총 **${COUNT}**개의 모델 파일이 디렉토리에 저장되어 캐싱되었습니다." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "⚠️ 모델 폴더가 생성되지 않았습니다." >> $GITHUB_STEP_SUMMARY
+            echo "⚠️ 모델 폴더가 생성되지 않았습니다." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Notify Telegram on Failure
         if: failure()
-        run: |
-          TOKEN="${{ secrets.TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_TOKEN }}"
-          CHAT="${{ secrets.TELEGRAM_CHAT_ID }}"
-          if [ -n "$TOKEN" ] && [ -n "$CHAT" ]; then
-            RUN_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-            MSG="🚨 *[CRITICAL] GHA Training Pipeline Failed*%0A%0A"
-            MSG+="*Market:* ${{ matrix.target }}%0A"
-            MSG+="*Status:* ${{ steps.run.outcome }}%0A"
-            MSG+="*Time:* $(TZ='Asia/Seoul' date '+%Y-%m-%d %H:%M KST')%0A%0A"
-            MSG+="*Run URL:* ${RUN_URL}"
-            curl -sf -X POST "https://api.telegram.org/bot${TOKEN}/sendMessage" \
-              -d "chat_id=${CHAT}&text=${MSG}&parse_mode=Markdown" > /dev/null || true
-          fi
+        uses: ./.github/actions/notify-telegram
+        with:
+          title: "[CRITICAL] GHA Training Pipeline Failed"
+          market: ${{ matrix.target }}
+          status: ${{ steps.run.outcome }}
+          log-file: "logs/training_*.log"
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_TOKEN }}
+          chat-id: ${{ secrets.TELEGRAM_CHAT_ID }}

@@ -1,0 +1,57 @@
+name: Setup Market Matrix
+description: Resolve target_market input into a JSON matrix of market identifiers.
+
+inputs:
+  target_market:
+    description: Target market group or single market selected via workflow_dispatch.
+    required: false
+    default: ""
+  default_target:
+    description: Default target group when target_market is empty (e.g. ALL or CORE_5).
+    required: false
+    default: "ALL"
+
+outputs:
+  matrix:
+    description: JSON array of target market names.
+    value: ${{ steps.set-matrix.outputs.matrix }}
+
+runs:
+  using: composite
+  steps:
+    - id: set-matrix
+      shell: bash
+      env:
+        TARGET_INPUT: ${{ inputs.target_market }}
+        DEFAULT_TARGET: ${{ inputs.default_target }}
+      run: |
+        TARGET="${TARGET_INPUT:-$DEFAULT_TARGET}"
+        echo "Selected target market: $TARGET"
+        case "$TARGET" in
+          ALL|TOP_20)
+            MATRIX='["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ", "JAPAN_TSE", "CHINA_SSE", "CHINA_SZSE", "HKEX", "INDIA_NSE", "TAIWAN_TWSE", "UK_LSE", "GERMANY_DAX", "FRANCE_CAC", "SWISS_SIX", "CANADA_TSX", "AUSTRALIA_ASX", "BRAZIL_B3", "SINGAPORE_SGX", "VIETNAM_HOSE"]'
+            ;;
+          CORE_5)
+            MATRIX='["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"]'
+            ;;
+          ASIA_DEV)
+            MATRIX='["JAPAN_TSE", "TAIWAN_TWSE", "HKEX", "SINGAPORE_SGX"]'
+            ;;
+          ASIA_EMG)
+            MATRIX='["CHINA_SSE", "CHINA_SZSE", "INDIA_NSE", "VIETNAM_HOSE"]'
+            ;;
+          EUROPE)
+            MATRIX='["UK_LSE", "GERMANY_DAX", "FRANCE_CAC", "SWISS_SIX"]'
+            ;;
+          COMMODITY)
+            MATRIX='["AUSTRALIA_ASX", "BRAZIL_B3", "CANADA_TSX"]'
+            ;;
+          *)
+            if [[ ! "$TARGET" =~ ^[A-Z0-9_]+$ ]]; then
+              echo "::error::Invalid target_market value: $TARGET"
+              exit 1
+            fi
+            MATRIX="[\"$TARGET\"]"
+            ;;
+        esac
+        echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"

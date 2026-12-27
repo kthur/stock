@@ -4065,16 +4065,8 @@ class OnDevicePredictionModel:
         avg_caps = df_train.groupby('symbol')[cap_col].mean()
 
         if symbol_to_market:
-            logger.info("Selecting leaders per market segment (SP500: 20, NASDAQ: 20, RUSSELL2000: 20, KOSPI: 20, KOSDAQ: 20)...")
             sym_to_mkt_upper = {str(k).upper(): str(v).upper() for k, v in symbol_to_market.items()}
-            market_limits = {
-                'SP500': 20,
-                'NASDAQ': 20,
-                'RUSSELL2000': 20,
-                'KOSPI': 20,
-                'KOSDAQ': 20
-            }
-            market_symbols: Dict[str, list] = {mkt: [] for mkt in market_limits}
+            market_symbols: Dict[str, list] = {}
             for sym, cap in avg_caps.items():
                 sym_upper = str(sym).upper()
                 mkt = sym_to_mkt_upper.get(sym_upper)
@@ -4082,14 +4074,18 @@ class OnDevicePredictionModel:
                     mkt = symbol_to_market.get(sym)
                     if mkt:
                         mkt = str(mkt).upper()
-                if mkt in market_symbols:
-                    market_symbols[mkt].append((sym, cap))
+                if mkt:
+                    market_symbols.setdefault(mkt, []).append((sym, cap))
 
+            logger.info(
+                f"Selecting up to 20 leaders per market across {len(market_symbols)} markets "
+                f"({sorted(market_symbols.keys())})..."
+            )
             top_leaders = []
-            for mkt, limit in market_limits.items():
+            for mkt in sorted(market_symbols.keys()):
                 sym_caps = market_symbols[mkt]
                 sym_caps.sort(key=lambda x: -x[1])
-                top_leaders.extend([sym for sym, cap in sym_caps[:limit]])
+                top_leaders.extend([sym for sym, cap in sym_caps[:20]])
 
             if not top_leaders:
                 logger.warning("No market-specific leaders found. Falling back to global top 50.")

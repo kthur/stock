@@ -174,3 +174,13 @@ class RealtimeStateStore:
             conn.commit()
         finally:
             conn.close()
+
+    def checkpoint(self) -> None:
+        """WAL 내용을 메인 DB 파일로 플러시해 단일 파일 캐시 시 유실을 방지한다."""
+        conn = self._connect()
+        try:
+            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        except Exception as e:
+            logger.debug(f"[STATE] WAL checkpoint skipped: {e}")
+        finally:
+            conn.close()

@@ -411,9 +411,14 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         logger.info("SKIP_TRAINING is active. Checking for existing models on disk via ModelCacheManager...")
         from src.ai.model_cache import ModelCacheManager
         cache_mgr = ModelCacheManager.get_instance()
+        active_req_markets = (
+            sorted(set(universe['market'].astype(str).str.lower().dropna().tolist()))
+            if not universe.empty and 'market' in universe.columns
+            else ['sp500', 'nasdaq', 'russell2000', 'kospi', 'kosdaq']
+        )
         cache_health = cache_mgr.validate_cache_health(
             model_dir=str(model.model_dir),
-            required_markets=['sp500', 'nasdaq', 'russell2000', 'kospi', 'kosdaq'],
+            required_markets=active_req_markets,
             max_age_days=getattr(cfg, 'model_cache_max_age_days', 7),
             verify_checksum=getattr(cfg, 'model_cache_verify_checksum', True),
             expected_features=getattr(model, 'ALL_FEATURES', None),
@@ -465,7 +470,13 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     # which code path is taken below (prevents UnboundLocalError if an exception
     # occurs inside the else-branch before the assignment at prepare_training_data).
     df_train = pd.DataFrame()
-    market_dfs: dict = {m: pd.DataFrame() for m in ['sp500', 'nasdaq', 'russell2000', 'kospi', 'kosdaq']}
+    _default_market_keys = (
+        sorted(set(universe['market'].astype(str).str.lower().dropna().tolist()))
+        if not universe.empty and 'market' in universe.columns
+        else ['sp500', 'nasdaq', 'russell2000', 'kospi', 'kosdaq']
+    )
+    market_dfs: dict = {m: pd.DataFrame() for m in _default_market_keys}
+    train_market_symbols: dict[str, list[str]] = {}
 
     if should_skip:
         logger.info("Fetching global indicator history for inference only...")
@@ -489,29 +500,25 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         if seed is not None:
             random.seed(seed)
 
-        # Filter training sampling based on allowed INFERENCE_TARGET (OOM Fix)
-        target_env = os.environ.get("INFERENCE_TARGET", "SP500,NASDAQ,RUSSELL2000,KRX").strip().upper()
-        targets = [t.strip() for t in target_env.split(",") if t.strip()]
+        # Dynamic global market training sampling (supports Core 5 + all 15 international markets)
+        # `universe` has already been filtered by INFERENCE_TARGET upstream.
+        _core_kr_markets = {"KOSPI", "KOSDAQ"}
+        _core_us_markets = {"SP500", "NASDAQ", "RUSSELL2000"}
+        _univ_markets_upper = (
+            sorted(set(universe['market'].astype(str).str.upper().dropna().tolist()))
+            if not universe.empty and 'market' in universe.columns
+            else []
+        )
 
-        sp500_active = "SP500" in targets or not targets
-        nasdaq_active = "NASDAQ" in targets or not targets
-        russell_active = "RUSSELL2000" in targets or "RUSSELL" in targets or not targets
-        kospi_active = "KOSPI" in targets or "KRX" in targets or not targets
-        kosdaq_active = "KOSDAQ" in targets or "KRX" in targets or not targets
-
-        active_krx_symbols = []
-        if kospi_active:
-            active_krx_symbols.extend(kospi_symbols)
-        if kosdaq_active:
-            active_krx_symbols.extend(kosdaq_symbols)
-
-        active_us_symbols = []
-        if sp500_active:
-            active_us_symbols.extend(sp500_symbols)
-        if nasdaq_active:
-            active_us_symbols.extend(nasdaq_symbols)
-        if russell_active:
-            active_us_symbols.extend(russell_symbols)
+        active_krx_symbols = [
+            s for m in _univ_markets_upper if m in _core_kr_markets
+            for s in universe[universe['market'].astype(str).str.upper() == m]['symbol'].tolist()
+        ]
+        active_us_symbols = [
+            s for m in _univ_markets_upper if m in _core_us_markets
+            for s in universe[universe['market'].astype(str).str.upper() == m]['symbol'].tolist()
+        ]
+        intl_markets = [m for m in _univ_markets_upper if m not in _core_kr_markets and m not in _core_us_markets]
 
         sp500_sample = cfg.resolve_sample_size(cfg.train_sample_sp500, len(active_us_symbols)) if active_us_symbols else 0
         krx_sample = cfg.resolve_sample_size(cfg.train_sample_krx, len(active_krx_symbols)) if active_krx_symbols else 0
@@ -548,14 +555,36 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
         train_krx_overall = _stratified_sample(active_krx_symbols, krx_sample, universe_df=universe) if active_krx_symbols else []
         train_krx_set = set(train_krx_overall)
         train_us_overall = _stratified_sample(active_us_symbols, sp500_sample, universe_df=universe) if active_us_symbols else []
-        train_symbols = train_us_overall + train_krx_overall
 
-        # Per-market breakdown for training (preserve market proportions)
+        train_intl_overall: list[str] = []
+        train_intl_by_market: dict[str, list[str]] = {}
+        for m in intl_markets:
+            m_pop = universe[universe['market'].astype(str).str.upper() == m]['symbol'].tolist()
+            if not m_pop:
+                continue
+            m_sample_n = cfg.resolve_sample_size(cfg.train_sample_sp500, len(m_pop))
+            if cfg.debug_mode:
+                m_sample_n = min(5, m_sample_n)
+            m_selected = _stratified_sample(m_pop, m_sample_n, universe_df=universe)
+            train_intl_by_market[m.lower()] = m_selected
+            train_intl_overall.extend(m_selected)
+
+        train_symbols = train_us_overall + train_krx_overall + train_intl_overall
+
+        # Per-market breakdown for training (preserve market proportions across all global markets)
         train_sp500 = [s for s in train_symbols if s in sp500_symbols]
         train_nasdaq = [s for s in train_symbols if s in nasdaq_symbols]
         train_russell = [s for s in train_symbols if s in russell_symbols]
         train_kospi = [s for s in train_krx_set if s in kospi_symbols]
         train_kosdaq = [s for s in train_krx_set if s in kosdaq_symbols]
+        train_market_symbols = {
+            'sp500': train_sp500,
+            'nasdaq': train_nasdaq,
+            'russell2000': train_russell,
+            'kospi': train_kospi,
+            'kosdaq': train_kosdaq,
+            **train_intl_by_market,
+        }
 
         # 6. Fetch corporate fundamentals in background (non-blocking)
         if train_symbols:
@@ -667,15 +696,15 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                 del train_data_dict
                 gc.collect()
 
-        # 7. Train XGBoost models per market (KOSPI/KOSDAQ/SP500/NASDAQ/RUSSELL2000)
+        # 7. Train XGBoost/LightGBM/CatBoost/LSTM models dynamically per market across all global markets
+        _ordered_train_markets = list(train_market_symbols.items()) if train_market_symbols else []
         if not df_train.empty and 'symbol' in df_train.columns:
             df_train['symbol'] = df_train['symbol'].astype(str)
             train_symbol_set = set(df_train['symbol'])
-            # Build per-market train DataFrames from the merged df_train
             market_dfs = {}
-            for m_name, m_symbols in [('sp500', train_sp500), ('nasdaq', train_nasdaq),
-                                       ('russell2000', train_russell), ('kospi', train_kospi),
-                                       ('kosdaq', train_kosdaq)]:
+            for m_name, m_symbols in _ordered_train_markets:
+                if not m_symbols:
+                    continue
                 m_sym_strs = [str(s) for s in m_symbols]
                 active = [s for s in m_sym_strs if s in train_symbol_set]
                 m_df = df_train[df_train['symbol'].isin(active)] if active else pd.DataFrame()
@@ -683,7 +712,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                     logger.info(f"Training data for {m_name}: {len(m_df)} rows, {m_df['symbol'].nunique()} symbols")
                 market_dfs[m_name] = m_df
         else:
-            market_dfs = {m: pd.DataFrame() for m in ['sp500', 'nasdaq', 'russell2000', 'kospi', 'kosdaq']}
+            market_dfs = {m: pd.DataFrame() for m, syms in _ordered_train_markets if syms}
 
         # S8 fix: ThreadPoolExecutor avoids pickle serialization overhead of ProcessPool.
         # Limit worker count to min(4, _CPU_WORKERS) to prevent XGBoost thread oversubscription.
