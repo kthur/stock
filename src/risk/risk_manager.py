@@ -680,7 +680,7 @@ class RiskMetrics:
     max_loss_limit: float
     max_position_size: float
     stop_loss_pct: float  # 1% = 0.01
-    take_profit_pct: float
+    take_profit_pct: Optional[float]
     current_drawdown: float
     max_drawdown_allowed: float
     portfolio_volatility: float
@@ -713,14 +713,15 @@ class RiskManager:
         max_loss_per_trade_pct: float = 0.02,
         max_portfolio_loss_pct: float = 0.10,
         max_position_size_pct: float = 0.25,
-        default_stop_loss_pct: float = 0.05,
-        default_take_profit_pct: float = 0.15,
+        default_stop_loss_pct: float = 0.085,
+        default_take_profit_pct: Optional[float] = None,
         max_drawdown_allowed: float = 0.20,
         atr_multiplier_stop: float = 2.0,
         atr_multiplier_target: float = 3.0,
         volatility_scaling: bool = True,
         target_annual_volatility: float = 0.15,
         max_sector_exposure_pct: float = 0.30,
+        default_trailing_stop_pct: Optional[float] = 0.25,
     ):
         self.portfolio_value = portfolio_value
         self.peak_value = portfolio_value
@@ -731,6 +732,7 @@ class RiskManager:
         self.max_position_size_pct = max_position_size_pct
         self.default_stop_loss_pct = default_stop_loss_pct
         self.default_take_profit_pct = default_take_profit_pct
+        self.default_trailing_stop_pct = default_trailing_stop_pct
         self.max_drawdown_allowed = max_drawdown_allowed
         self.atr_multiplier_stop = atr_multiplier_stop
         self.atr_multiplier_target = atr_multiplier_target
@@ -906,7 +908,10 @@ class RiskManager:
 
     def calculate_atr_based_target(self, entry_price: float, atr: float) -> float:
         target_distance = atr * self.atr_multiplier_target
-        base = min(entry_price + target_distance, entry_price * (1 + self.default_take_profit_pct * 2))
+        if self.default_take_profit_pct is not None and self.default_take_profit_pct > 0:
+            base = min(entry_price + target_distance, entry_price * (1 + self.default_take_profit_pct * 2))
+        else:
+            base = entry_price + target_distance
         crisis_mult = self.crisis_detector.get_crisis_stop_multiplier()
         if crisis_mult > 0.0 and crisis_mult != 1.0:
             target_adjusted = entry_price + (base - entry_price) * crisis_mult
@@ -1255,7 +1260,7 @@ class RiskManager:
         if entry_price is None or not math.isfinite(entry_price) or entry_price <= 0.0:
             return 0
         if stop_loss_price is None or not (isinstance(stop_loss_price, (int, float)) and math.isfinite(stop_loss_price)) or stop_loss_price <= 0.0:
-            stop_loss_pct = float(getattr(self, "default_stop_loss_pct", 0.05))
+            stop_loss_pct = float(getattr(self, "default_stop_loss_pct", 0.085))
             stop_loss_price = float(entry_price * (1.0 - stop_loss_pct))
 
         # 위험금 계산
@@ -1339,16 +1344,38 @@ class RiskManager:
         return False
 
     def check_take_profit(self, symbol: str, current_price: float, entry_price: float, atr: Optional[float] = None) -> bool:
-        """Take Profit 확인 (A-3 Fix: ATR 기반 동적 조정 지원)"""
+        """Take Profit 확인 (기본값 None: 고정 전량 익절 비활성, 명시 지정 시 또는 ATR 기반 지원)"""
         if atr is not None and math.isfinite(atr) and atr > 0:
             take_profit_price = self.calculate_atr_based_target(entry_price, atr)
-        else:
+        elif self.default_take_profit_pct is not None and self.default_take_profit_pct > 0:
             take_profit_price = entry_price * (1 + self.default_take_profit_pct)
+        else:
+            return False
 
         if current_price >= take_profit_price:
             self._create_alert("TAKE_PROFIT", symbol, current_price, entry_price)
             return True
 
+        return False
+
+    def check_ratio_trailing_stop(
+        self,
+        symbol: str,
+        current_price: float,
+        highest_price: float,
+        trailing_stop_pct: Optional[float] = None,
+    ) -> bool:
+        """고점 대비 비율 트레일링 스톱 확인 (기본 25% 하락, Exp1 D_ENGINE_BASE_NO_TP_TR25)."""
+        eff_pct = self.default_trailing_stop_pct if trailing_stop_pct is None else trailing_stop_pct
+        if eff_pct is None or not math.isfinite(float(eff_pct)) or float(eff_pct) == 0.0:
+            return False
+        if not (math.isfinite(current_price) and math.isfinite(highest_price) and highest_price > 0.0):
+            return False
+        drop_limit = abs(float(eff_pct))
+        stop_price = highest_price * (1.0 - drop_limit)
+        if current_price <= stop_price:
+            self._create_alert("TRAILING_STOP", symbol, current_price, highest_price)
+            return True
         return False
 
     def update_portfolio_value(self, new_value: float):

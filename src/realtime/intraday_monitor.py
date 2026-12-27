@@ -26,8 +26,9 @@ class WatchItem:
     market: str
     entry_price: float = 0.0          # 진입가 (0이면 진입 없음 = 시그널 후보만)
     position_qty: int = 0             # 보유 수량
-    stop_loss_pct: float = -0.04      # 진입 대비 손절 임계 (기본 -4%)
-    take_profit_pct: float = 0.08     # 진입 대비 익절 임계 (기본 +8%)
+    stop_loss_pct: float = -0.04      # 진입 대비 손절 임계 (기본 -4%, monitor 설정으로 위임)
+    take_profit_pct: Optional[float] = None  # 고정 익절 임계 (기본 None=비활성, float 지정 시 오버라이드)
+    trailing_stop_pct: Optional[float] = None  # 고점 대비 비율 트레일링 스톱 (기본 None=monitor 설정으로 위임)
     expected_return: float = 0.0      # 일봉 ensemble 예상 수익률 (0.05 = +5%)
     ensemble_score: float = 0.0       # 일봉 ensemble 스코어
     name: str = ""
@@ -60,13 +61,14 @@ class IntradayMonitor:
     def __init__(
         self,
         stop_loss_pct: float = -0.04,
-        take_profit_pct: float = 0.08,
+        take_profit_pct: Optional[float] = None,
         signal_reversal_threshold: float = -0.03,   # 예상수익률 대비 장중 역행 허용치
         macro_vix_threshold: float = 28.0,
         macro_usdkrw_threshold: float = 1450.0,
         state_store: Optional[RealtimeStateStore] = None,
         intraday_engine=None,
         crisis_detector=None,
+        trailing_stop_pct: Optional[float] = None,
     ):
         import math
         try:
@@ -75,11 +77,24 @@ class IntradayMonitor:
             safe_sl = -0.04
         self.stop_loss_pct = min(-0.001, max(-0.50, safe_sl))
 
-        try:
-            safe_tp = float(take_profit_pct) if (take_profit_pct is not None and math.isfinite(float(take_profit_pct))) else 0.08
-        except (ValueError, TypeError):
-            safe_tp = 0.08
-        self.take_profit_pct = max(0.001, min(2.0, safe_tp))
+        if take_profit_pct is None:
+            self.take_profit_pct: Optional[float] = None
+        else:
+            try:
+                safe_tp = float(take_profit_pct) if math.isfinite(float(take_profit_pct)) else None
+            except (ValueError, TypeError):
+                safe_tp = None
+            self.take_profit_pct = max(0.001, min(2.0, safe_tp)) if (safe_tp is not None and safe_tp > 0) else None
+
+        if trailing_stop_pct is None:
+            self.trailing_stop_pct: Optional[float] = None
+        else:
+            try:
+                raw_tr = float(trailing_stop_pct)
+                safe_tr = (-abs(raw_tr)) if (math.isfinite(raw_tr) and raw_tr != 0.0) else None
+            except (ValueError, TypeError):
+                safe_tr = None
+            self.trailing_stop_pct = min(-0.001, max(-0.95, safe_tr)) if safe_tr is not None else None
 
         try:
             safe_rev = float(signal_reversal_threshold) if (signal_reversal_threshold is not None and math.isfinite(float(signal_reversal_threshold))) else -0.03
@@ -172,7 +187,10 @@ class IntradayMonitor:
         state.low_price = min(state.low_price if state.low_price > 0 else qp, qp)
 
         eff_stop_loss = item.stop_loss_pct if item.stop_loss_pct != -0.04 else self.stop_loss_pct
-        eff_take_profit = item.take_profit_pct if item.take_profit_pct != 0.08 else self.take_profit_pct
+        eff_take_profit = item.take_profit_pct if item.take_profit_pct is not None else self.take_profit_pct
+        eff_trailing_stop = item.trailing_stop_pct if item.trailing_stop_pct is not None else self.trailing_stop_pct
+        if eff_trailing_stop is not None:
+            eff_trailing_stop = -abs(float(eff_trailing_stop)) if eff_trailing_stop != 0.0 else None
 
         # 1) 손절: 진입가 대비 하락
         if not state.stop_triggered and item.entry_price > 0 and item.position_qty > 0:
@@ -182,18 +200,43 @@ class IntradayMonitor:
                 state.stop_reasons = f"ENTRY_DROP {drop_pct*100:.1f}%"
                 actions.append(MonitorAction(
                     symbol=item.symbol, action_type="STOP_LOSS",
-                    reason=f"진입 대비 {drop_pct*100:.1f}% 하락 (임계 {eff_stop_loss*100:.0f}%)",
+                    reason=f"진입 대비 {drop_pct*100:.1f}% 하락 (임계 {eff_stop_loss*100:.1f}%)",
                     price=qp, drop_pct=drop_pct,
                 ))
 
-        # 2) 익절: 진입가 대비 상승
-        if not state.take_profit_triggered and item.entry_price > 0 and item.position_qty > 0:
+        # 1b) 비율 트레일링 스톱: 고점 대비 하락 (기본 비활성 또는 TradingConfig -25%)
+        if (
+            not state.stop_triggered
+            and item.entry_price > 0
+            and item.position_qty > 0
+            and eff_trailing_stop is not None
+        ):
+            ref_peak = max(state.peak_price, item.entry_price)
+            if ref_peak > 0:
+                tr_drop = (qp - ref_peak) / ref_peak
+                if math.isfinite(tr_drop) and tr_drop <= eff_trailing_stop:
+                    state.stop_triggered = True
+                    state.stop_reasons = f"TRAILING_STOP {tr_drop*100:.1f}%"
+                    actions.append(MonitorAction(
+                        symbol=item.symbol, action_type="STOP_LOSS",
+                        reason=f"고점 대비 {tr_drop*100:.1f}% 하락 (트레일링 {eff_trailing_stop*100:.1f}%)",
+                        price=qp, drop_pct=tr_drop,
+                    ))
+
+        # 2) 익절: 진입가 대비 상승 (None이면 고정 익절 비활성)
+        if (
+            not state.take_profit_triggered
+            and item.entry_price > 0
+            and item.position_qty > 0
+            and eff_take_profit is not None
+            and eff_take_profit > 0
+        ):
             gain_pct = (qp - item.entry_price) / item.entry_price
             if math.isfinite(gain_pct) and gain_pct >= eff_take_profit:
                 state.take_profit_triggered = True
                 actions.append(MonitorAction(
                     symbol=item.symbol, action_type="TAKE_PROFIT",
-                    reason=f"진입 대비 {gain_pct*100:.1f}% 상승 (임계 {eff_take_profit*100:.0f}%)",
+                    reason=f"진입 대비 {gain_pct*100:.1f}% 상승 (임계 {eff_take_profit*100:.1f}%)",
                     price=qp, drop_pct=gain_pct,
                 ))
 

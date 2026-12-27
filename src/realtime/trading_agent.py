@@ -377,14 +377,15 @@ class TradingAgent:
                     logger.info(f"Skipping {symbol}: crisis-level risk cap is 0")
                     continue
 
-                # 손절 / 익절 라인 (ATR 기반 우선, 없으면 고정 비율)
+                # 손절 / 익절 라인 (ATR 기반 우선, 고정 익절은 default_take_profit_pct 지정 시에만 활성화)
                 atr = self._calculate_atr(symbol, lookback=ATR_LOOKBACK_DAYS)
+                tp_pct = self.risk_manager.default_take_profit_pct
                 if atr > 0:
                     stop_price   = self.risk_manager.calculate_atr_based_stop(curr_price, atr)
-                    target_price = self.risk_manager.calculate_atr_based_target(curr_price, atr)
+                    target_price = self.risk_manager.calculate_atr_based_target(curr_price, atr) if (tp_pct is not None and tp_pct > 0) else None
                 else:
                     stop_price   = curr_price * (1 - self.risk_manager.default_stop_loss_pct)
-                    target_price = curr_price * (1 + self.risk_manager.default_take_profit_pct)
+                    target_price = curr_price * (1 + tp_pct) if (tp_pct is not None and tp_pct > 0) else None
 
                 # Kelly Criterion 기반 포지션 비중
                 kelly_fraction = self.risk_manager.calculate_kelly_fraction(win_rate, win_loss_ratio)

@@ -91,11 +91,18 @@ class TestRiskManagerATR(unittest.TestCase):
 
     def test_atr_stop_has_floor(self):
         stop = self.rm.calculate_atr_based_stop(100.0, 50.0)
-        self.assertGreaterEqual(stop, 100.0 * (1 - 0.05 * 2))
+        self.assertGreaterEqual(stop, 100.0 * (1 - self.rm.default_stop_loss_pct * 2))
 
     def test_atr_target_has_ceiling(self):
-        target = self.rm.calculate_atr_based_target(100.0, 50.0)
-        self.assertLessEqual(target, 100.0 * (1 + self.rm.default_take_profit_pct * 2))
+        # Default fixed take-profit is disabled (None -> uncapped ATR target)
+        self.assertIsNone(self.rm.default_take_profit_pct)
+        uncapped = self.rm.calculate_atr_based_target(100.0, 50.0)
+        self.assertAlmostEqual(uncapped, 100.0 + 50.0 * self.rm.atr_multiplier_target)
+
+        # Explicit default_take_profit_pct still enforces the 2x ceiling
+        rm_capped = RiskManager(portfolio_value=1_000_000, default_take_profit_pct=0.15)
+        capped = rm_capped.calculate_atr_based_target(100.0, 50.0)
+        self.assertLessEqual(capped, 100.0 * (1 + rm_capped.default_take_profit_pct * 2))
 
 
 class TestRiskManagerVolatility(unittest.TestCase):

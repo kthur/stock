@@ -190,7 +190,7 @@ def test_regression_does_not_optimize_on_validation_rows(tmp_path, monkeypatch, 
             return np.zeros(len(x))
 
     for module, cls in [(pm.xgb, "XGBRegressor"), (pm.xgb, "XGBRanker"), (pm.lgb, "LGBMRegressor"),
-                        (pm.lgb, "LGBMRanker"), (pm.cb, "CatBoostRegressor")]:
+                        (pm.lgb, "LGBMRanker"), (pm.cb, "CatBoostRegressor"), (pm.cb, "CatBoostRanker")]:
         monkeypatch.setattr(module, cls, Dummy)
     dates = pd.bdate_range("2020-01-02", periods=620)
     frame = pd.DataFrame({"x": np.arange(620), "target_5d": np.arange(620) % 3, "date": dates,

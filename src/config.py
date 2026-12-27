@@ -129,6 +129,20 @@ def _get_env_float(key: str, default: float) -> float:
     return default
 
 
+def _get_env_optional_float(key: str, default: Optional[float]) -> Optional[float]:
+    if key in os.environ:
+        raw = os.environ[key].strip().lower()
+        if raw in ("", "none", "null", "off", "disable", "disabled", "false"):
+            return None
+        try:
+            v = float(raw)
+            if math.isfinite(v):
+                return v
+        except ValueError:
+            logger.warning(f"Invalid {key} in env, keeping default {default}")
+    return default
+
+
 def _resolve_configured_db_dir(base_root: str = "") -> str:
     """Resolve optional DB_DIR/DATA_DIR override when explicitly configured."""
     raw = (os.environ.get("DB_DIR") or os.environ.get("DATA_DIR") or "").strip()
@@ -249,8 +263,9 @@ class TradingConfig:
     # 실시간 장중 모니터링 (realtime_monitor.py)
     realtime_interval_min: int = 15          # 폴링 간격 (분)
     realtime_dry_run: bool = True            # 실매매 없이 모의 실행
-    realtime_stop_loss_pct: float = -0.06    # 진입 대비 비대칭 손절 임계 (-6%)
-    realtime_take_profit_pct: float = 0.14   # 진입 대비 비대칭 익절 임계 (+14%, 2.33:1 손익비)
+    realtime_stop_loss_pct: float = -0.085          # 진입 대비 비대칭 손절 임계 (-8.5%, Exp1 D/I 검증)
+    realtime_take_profit_pct: Optional[float] = None  # 고정 전량 익절 비활성 (None=해제, float 지정 시 활성화)
+    realtime_trailing_stop_pct: Optional[float] = -0.25  # 고점 대비 비율 트레일링 스톱 (-25%, Exp1 D 검증)
     realtime_vix_threshold: float = 28.0     # VIX 위기 임계
     realtime_usdkrw_threshold: float = 1450.0  # USD/KRW 위기 임계
     realtime_max_order_value_krw: float = 50_000_000.0  # 주문 금액 상한
@@ -426,8 +441,9 @@ class TradingConfig:
         self.realtime_interval_min = _get_env_int("REALTIME_INTERVAL_MIN", getattr(self, "realtime_interval_min", 5))
         if "REALTIME_DRY_RUN" in os.environ:
             self.realtime_dry_run = os.environ["REALTIME_DRY_RUN"].lower() not in ("false", "0", "no")
-        self.realtime_stop_loss_pct = _get_env_float("REALTIME_STOP_LOSS_PCT", getattr(self, "realtime_stop_loss_pct", 0.03))
-        self.realtime_take_profit_pct = _get_env_float("REALTIME_TAKE_PROFIT_PCT", getattr(self, "realtime_take_profit_pct", 0.07))
+        self.realtime_stop_loss_pct = _get_env_float("REALTIME_STOP_LOSS_PCT", getattr(self, "realtime_stop_loss_pct", -0.085))
+        self.realtime_take_profit_pct = _get_env_optional_float("REALTIME_TAKE_PROFIT_PCT", getattr(self, "realtime_take_profit_pct", None))
+        self.realtime_trailing_stop_pct = _get_env_optional_float("REALTIME_TRAILING_STOP_PCT", getattr(self, "realtime_trailing_stop_pct", -0.25))
         self.realtime_vix_threshold = _get_env_float("REALTIME_VIX_THRESHOLD", getattr(self, "realtime_vix_threshold", 30.0))
         self.realtime_usdkrw_threshold = _get_env_float("REALTIME_USDKRW_THRESHOLD", getattr(self, "realtime_usdkrw_threshold", 1450.0))
         self.realtime_max_order_value_krw = _get_env_float("REALTIME_MAX_ORDER_VALUE_KRW", getattr(self, "realtime_max_order_value_krw", 10_000_000.0))

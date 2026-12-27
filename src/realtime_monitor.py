@@ -260,6 +260,7 @@ def _run_once_with_state(args, state_store: RealtimeStateStore) -> None:
         crisis_detector=crisis_detector,
         stop_loss_pct=args.stop_loss_pct,
         take_profit_pct=args.take_profit_pct,
+        trailing_stop_pct=args.trailing_stop_pct,
         macro_vix_threshold=args.vix_threshold,
         macro_usdkrw_threshold=args.usdkrw_threshold,
         signal_reversal_threshold=args.signal_reversal,
@@ -353,10 +354,20 @@ def main() -> None:
     parser.add_argument("--state-db", default=_cfg.realtime_state_db, help="장중 상태 DB 경로")
     parser.add_argument("--holdings-path", default=None, help="보유 포지션 JSON 파일 (키움 없을 때)")
     parser.add_argument("--kiwoom-account", default=_cfg.kiwoom_account, help="키움 계좌번호")
+    def _parse_opt_float(raw: str) -> Optional[float]:
+        if raw is None:
+            return None
+        s = str(raw).strip().lower()
+        if s in ("", "none", "null", "off", "disable", "disabled", "false"):
+            return None
+        return float(s)
+
     parser.add_argument("--stop-loss-pct", type=float, default=_cfg.realtime_stop_loss_pct,
-                        help="손절 임계 (기본 -0.04 = -4%%)")
-    parser.add_argument("--take-profit-pct", type=float, default=_cfg.realtime_take_profit_pct,
-                        help="익절 임계 (기본 0.08 = +8%%)")
+                        help="손절 임계 (기본 -0.085 = -8.5%%)")
+    parser.add_argument("--take-profit-pct", type=_parse_opt_float, default=_cfg.realtime_take_profit_pct,
+                        help="고정 익절 임계 (기본 None = 비활성, float 지정 시 활성화)")
+    parser.add_argument("--trailing-stop-pct", type=_parse_opt_float, default=_cfg.realtime_trailing_stop_pct,
+                        help="고점 대비 비율 트레일링 스톱 임계 (기본 -0.25 = -25%%)")
     parser.add_argument("--vix-threshold", type=float, default=_cfg.realtime_vix_threshold,
                         help="VIX 위기 임계 (기본 28)")
     parser.add_argument("--usdkrw-threshold", type=float, default=_cfg.realtime_usdkrw_threshold,

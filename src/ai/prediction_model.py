@@ -44,6 +44,27 @@ except ImportError:
                 Path(path).write_bytes(b"CATBOOST_STUB")
             def load_model(self, path):
                 return self
+        class CatBoostRanker:
+            def __init__(self, *args, **kwargs):
+                self._params = dict(kwargs)
+                self._estimator_type = "ranker"
+            def get_params(self, deep=True):
+                return dict(self._params)
+            def get_all_params(self):
+                return dict(self._params)
+            def get_param(self, key):
+                return self._params.get(key)
+            def fit(self, *args, **kwargs): return self
+            def predict(self, X): return np.zeros(len(X), dtype=np.float32)
+            def save_model(self, path):
+                from pathlib import Path
+                Path(path).write_bytes(b"CATBOOST_STUB")
+            def load_model(self, path):
+                return self
+        class Pool:
+            def __init__(self, *args, **kwargs):
+                self.args = args
+                self.kwargs = kwargs
     cb = _CatBoostStub()  # type: ignore
 import json
 from typing import Dict, Any, List, Optional, Tuple, Union
@@ -2110,6 +2131,61 @@ class OnDevicePredictionModel:
         s = pd.Series(np.asarray(sample_weights, dtype=np.float64))
         return s.groupby(dates_arr, sort=True).mean().values
 
+    @staticmethod
+    def _build_ranking_labels(
+        dates_arr: np.ndarray,
+        y_vals: Union[pd.Series, np.ndarray],
+        n_bins: int = 5,
+    ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        """Build per-date ranking structures for date-sorted rows.
+
+        Returns (groups, group_ids, y_int_grades[0..n_bins-1], y_cb_norm[0..1]).
+        """
+        bins = max(2, int(n_bins))
+        y_arr = np.nan_to_num(np.asarray(y_vals, dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
+        d_ser = pd.Series(dates_arr)
+        groups = d_ser.groupby(d_ser, sort=True).size().to_numpy(dtype=np.int32)
+        group_ids = pd.factorize(dates_arr, sort=True)[0].astype(np.int32)
+        pct_rank = pd.Series(y_arr).groupby(d_ser, sort=True).rank(pct=True, method='average').to_numpy(dtype=np.float64)
+        y_int = np.floor(np.nan_to_num(pct_rank, nan=0.5) * bins).clip(0, bins - 1).astype(np.int32)
+        y_cb = y_int.astype(np.float64) / float(bins - 1)
+        return groups, group_ids, y_int, y_cb
+
+    @staticmethod
+    def _csz_align_array(arr: np.ndarray) -> np.ndarray:
+        """Cross-sectional z-score alignment (returns zeros if std ~ 0)."""
+        a = np.nan_to_num(np.asarray(arr, dtype=np.float64).ravel(), nan=0.0, posinf=0.0, neginf=0.0)
+        if len(a) < 2:
+            return a
+        sd = float(np.std(a))
+        if sd < 1e-9 or not math.isfinite(sd):
+            return np.zeros_like(a)
+        return (a - float(np.mean(a))) / sd
+
+    @staticmethod
+    def _is_ranker_model(model: Any) -> bool:
+        """Detect whether a fitted or loaded estimator emits ranking margins."""
+        if model is None:
+            return False
+        if getattr(model, '_estimator_type', '') == 'ranker':
+            return True
+        if 'Ranker' in type(model).__name__:
+            return True
+        try:
+            obj = getattr(model, 'objective', None)
+            if isinstance(obj, str) and (obj.startswith('rank:') or obj == 'lambdarank'):
+                return True
+        except Exception:
+            pass
+        try:
+            if hasattr(model, 'get_param'):
+                lf = model.get_param('loss_function')
+                if isinstance(lf, str) and lf in ('YetiRank', 'YetiRankPairwise', 'PairLogitPairwise', 'QuerySoftMax'):
+                    return True
+        except Exception:
+            pass
+        return False
+
     def _safe_apply_scaler(
         self,
         df_raw: pd.DataFrame,
@@ -2200,10 +2276,20 @@ class OnDevicePredictionModel:
         # share identical output units for MSE evaluation and ensemble averaging.
         # Ranking mode must be opted into explicitly (use_ranking_objective=True).
         use_ranking_objective = kwargs.get('use_ranking_objective', False)
+        ranking_label_bins = max(2, int(kwargs.get('ranking_label_bins', 5)))
+        ranking_xgb_objective = str(kwargs.get('ranking_xgb_objective', 'rank:pairwise'))
+        ranking_catboost_loss = str(kwargs.get('ranking_catboost_loss', 'YetiRank'))
+        ranking_use_catboost_ranker = bool(kwargs.get('ranking_use_catboost_ranker', True))
+        ranking_csz_align = bool(kwargs.get('ranking_csz_align', True))
+        self._ranking_csz_align = ranking_csz_align
         has_date_groups = 'date' in df_train.columns and df_train['date'].nunique() >= 10
         if use_ranking_objective and has_date_groups:
             self._ranking_mode = True
-            logger.info(f"{market}: Using cross-sectional ranking objective (rank:pairwise/lambdarank)")
+            logger.info(
+                f"{market}: Using cross-sectional ranking objective "
+                f"(xgb={ranking_xgb_objective}, lgb=lambdarank[int {ranking_label_bins}b], "
+                f"cat={ranking_catboost_loss if ranking_use_catboost_ranker else 'RMSE'}, csz={ranking_csz_align})"
+            )
         else:
             self._ranking_mode = False
 
@@ -2289,16 +2375,25 @@ class OnDevicePredictionModel:
                     ranking = getattr(self, '_ranking_mode', False)
                     if ranking:
                         tr_dates = df_tr['date'].values
-                        tr_groups = pd.Series(tr_dates).groupby(tr_dates).size().values
+                        tr_groups, tr_group_ids, y_tr_int, y_tr_cb = self._build_ranking_labels(
+                            tr_dates, y_tr, n_bins=ranking_label_bins
+                        )
+                        tr_group_weights = self._compute_group_weights(tr_dates, sample_weights_tr)
+                        tr_row_gw = (
+                            pd.Series(np.asarray(sample_weights_tr, dtype=np.float64))
+                            .groupby(pd.Series(tr_dates), sort=True)
+                            .transform('mean')
+                            .to_numpy(dtype=np.float64)
+                        )
                     _m_xgb = None
                     if ranking:
                         try:
-                            tr_group_weights = self._compute_group_weights(tr_dates, sample_weights_tr)
-                            rank_params = dict(kw_xgb, objective='rank:pairwise', eval_metric='ndcg')
+                            y_xgb_tr = y_tr_int if ranking_xgb_objective == 'rank:ndcg' else y_tr
+                            rank_params = dict(kw_xgb, objective=ranking_xgb_objective, eval_metric='ndcg')
                             _m_xgb = xgb.XGBRanker(**rank_params)
-                            _m_xgb.fit(X_tr, y_tr, group=tr_groups, sample_weight=tr_group_weights, verbose=False)
+                            _m_xgb.fit(X_tr, y_xgb_tr, group=tr_groups, sample_weight=tr_group_weights, verbose=False)
                         except Exception as rank_ex:
-                            logger.debug(f"XGBRanker fold failed ({rank_ex}), falling back to XGBRegressor")
+                            logger.warning(f"XGBRanker fold failed ({rank_ex}), falling back to XGBRegressor")
                             _m_xgb = None
                     if _m_xgb is None:
                         _m_xgb = xgb.XGBRegressor(**kw_xgb)
@@ -2321,9 +2416,9 @@ class OnDevicePredictionModel:
                         try:
                             kw_lgb_rank = {k: v for k, v in kw_lgb.items() if k not in ('objective', 'metric')}
                             _m_lgb = lgb.LGBMRanker(**kw_lgb_rank, objective='lambdarank')
-                            _m_lgb.fit(X_tr, y_tr, group=tr_groups)
+                            _m_lgb.fit(X_tr, y_tr_int, group=tr_groups, sample_weight=tr_group_weights)
                         except Exception as rank_ex:
-                            logger.debug(f"LGBMRanker fold failed ({rank_ex}), falling back to LGBMRegressor")
+                            logger.warning(f"LGBMRanker fold failed ({rank_ex}), falling back to LGBMRegressor")
                             _m_lgb = None
                     if _m_lgb is None:
                         _m_lgb = lgb.LGBMRegressor(**kw_lgb)
@@ -2340,30 +2435,49 @@ class OnDevicePredictionModel:
                     fold_mae_lgb.append(float(mean_absolute_error(y_va_clean, pred_lgb_clean)))
                     fold_ic_lgb.append(_calc_rank_ic(y_va_clean, pred_lgb_clean))
 
-                    # CatBoost fold
-                    try:
-                        if len(np.unique(y_tr)) > 1:
-                            _m_cat = cb.CatBoostRegressor(**kw_cat)
-                            _m_cat.fit(X_tr, y_tr, sample_weight=sample_weights_tr, verbose=False)
+                    # CatBoost fold (CatBoostRanker YetiRank when ranking enabled, else regressor)
+                    _m_cat = None
+                    if ranking and ranking_use_catboost_ranker and len(np.unique(y_tr_int)) > 1 and hasattr(cb, 'CatBoostRanker'):
+                        try:
+                            kw_cat_rank = {k: v for k, v in kw_cat.items() if k not in ('loss_function', 'eval_metric')}
+                            kw_cat_rank['loss_function'] = ranking_catboost_loss
+                            _m_cat = cb.CatBoostRanker(**kw_cat_rank)
+                            if hasattr(cb, 'Pool') and type(_m_cat).__module__.startswith('catboost'):
+                                _pool_tr = cb.Pool(X_tr, y_tr_cb, group_id=tr_group_ids, group_weight=tr_row_gw)
+                                _m_cat.fit(_pool_tr, verbose=False)
+                            else:
+                                _m_cat.fit(X_tr, y_tr_cb, group_id=tr_group_ids, verbose=False)
                             pred_cat_clean = np.nan_to_num(_m_cat.predict(X_va), nan=0.0, posinf=0.0, neginf=0.0)
                             fold_mse_cat.append(float(mean_squared_error(y_va_clean, pred_cat_clean)))
                             fold_mae_cat.append(float(mean_absolute_error(y_va_clean, pred_cat_clean)))
                             fold_ic_cat.append(_calc_rank_ic(y_va_clean, pred_cat_clean))
-                        else:
-                            fold_mse_cat.append(1.0)
-                            fold_ic_cat.append(0.0)
-                    except Exception as ex:
-                        if _is_gpu_error(ex):
-                            kw_cat_cpu = {k: v for k, v in kw_cat.items() if k != 'task_type'}
-                            _m_cat = cb.CatBoostRegressor(**kw_cat_cpu)
-                            _m_cat.fit(X_tr, y_tr, verbose=False)
-                            pred_cat_clean = np.nan_to_num(_m_cat.predict(X_va), nan=0.0, posinf=0.0, neginf=0.0)
-                            fold_mse_cat.append(float(mean_squared_error(y_va_clean, pred_cat_clean)))
-                            fold_mae_cat.append(float(mean_absolute_error(y_va_clean, pred_cat_clean)))
-                            fold_ic_cat.append(_calc_rank_ic(y_va_clean, pred_cat_clean))
-                        else:
-                            fold_mse_cat.append(1.0)
-                            fold_ic_cat.append(0.0)
+                        except Exception as cat_rank_ex:
+                            logger.warning(f"CatBoostRanker fold failed ({cat_rank_ex}), falling back to CatBoostRegressor")
+                            _m_cat = None
+                    if _m_cat is None:
+                        try:
+                            if len(np.unique(y_tr)) > 1:
+                                _m_cat = cb.CatBoostRegressor(**kw_cat)
+                                _m_cat.fit(X_tr, y_tr, sample_weight=sample_weights_tr, verbose=False)
+                                pred_cat_clean = np.nan_to_num(_m_cat.predict(X_va), nan=0.0, posinf=0.0, neginf=0.0)
+                                fold_mse_cat.append(float(mean_squared_error(y_va_clean, pred_cat_clean)))
+                                fold_mae_cat.append(float(mean_absolute_error(y_va_clean, pred_cat_clean)))
+                                fold_ic_cat.append(_calc_rank_ic(y_va_clean, pred_cat_clean))
+                            else:
+                                fold_mse_cat.append(1.0)
+                                fold_ic_cat.append(0.0)
+                        except Exception as ex:
+                            if _is_gpu_error(ex):
+                                kw_cat_cpu = {k: v for k, v in kw_cat.items() if k != 'task_type'}
+                                _m_cat = cb.CatBoostRegressor(**kw_cat_cpu)
+                                _m_cat.fit(X_tr, y_tr, verbose=False)
+                                pred_cat_clean = np.nan_to_num(_m_cat.predict(X_va), nan=0.0, posinf=0.0, neginf=0.0)
+                                fold_mse_cat.append(float(mean_squared_error(y_va_clean, pred_cat_clean)))
+                                fold_mae_cat.append(float(mean_absolute_error(y_va_clean, pred_cat_clean)))
+                                fold_ic_cat.append(_calc_rank_ic(y_va_clean, pred_cat_clean))
+                            else:
+                                fold_mse_cat.append(1.0)
+                                fold_ic_cat.append(0.0)
 
                     logger.debug(
                         f"{market} {h}d fold {fold_idx+1}/{n_splits}: "
@@ -2399,20 +2513,31 @@ class OnDevicePredictionModel:
             sample_weights_all = self._compute_sample_weights(df_h, y_all)
 
             kw_no_es = {k: v for k, v in kw_xgb.items() if k != 'early_stopping_rounds'}
-            if getattr(self, '_ranking_mode', False) and 'date' in df_h.columns:
+            _use_final_ranking = bool(getattr(self, '_ranking_mode', False) and 'date' in df_h.columns)
+            if _use_final_ranking:
+                all_dates = df_h['date'].values
+                all_groups, all_group_ids, y_all_int, y_all_cb = self._build_ranking_labels(
+                    all_dates, y_all, n_bins=ranking_label_bins
+                )
+                all_group_weights = self._compute_group_weights(all_dates, sample_weights_all)
+                all_row_gw = (
+                    pd.Series(np.asarray(sample_weights_all, dtype=np.float64))
+                    .groupby(pd.Series(all_dates), sort=True)
+                    .transform('mean')
+                    .to_numpy(dtype=np.float64)
+                )
+            if _use_final_ranking:
                 try:
-                    all_dates = df_h['date'].values
-                    all_groups = pd.Series(all_dates).groupby(all_dates).size().values
-                    all_group_weights = self._compute_group_weights(all_dates, sample_weights_all)
+                    y_xgb_all = y_all_int if ranking_xgb_objective == 'rank:ndcg' else y_all
                     kw_rank = {k: v for k, v in kw_no_es.items() if k != 'objective'}
-                    kw_rank['objective'] = 'rank:pairwise'
+                    kw_rank['objective'] = ranking_xgb_objective
                     model_xgb = xgb.XGBRanker(**kw_rank)
                     try:
-                        model_xgb.fit(X_all, y_all, group=all_groups, sample_weight=all_group_weights)
+                        model_xgb.fit(X_all, y_xgb_all, group=all_groups, sample_weight=all_group_weights)
                     except Exception:
-                        model_xgb.fit(X_all, y_all, group=all_groups)
+                        model_xgb.fit(X_all, y_xgb_all, group=all_groups)
                 except Exception as rank_ex:
-                    logger.debug(f"Final XGBRanker retraining fallback to XGBRegressor: {rank_ex}")
+                    logger.warning(f"Final XGBRanker retraining fallback to XGBRegressor: {rank_ex}")
                     model_xgb = xgb.XGBRegressor(**kw_no_es)
                     model_xgb.fit(X_all, y_all, sample_weight=sample_weights_all)
             else:
@@ -2429,17 +2554,17 @@ class OnDevicePredictionModel:
             self.models[market][h] = model_xgb
 
             kw_lgb_final = {k: v for k, v in kw_lgb.items() if k != 'device_type'} if self._has_gpu else dict(kw_lgb)
-            if getattr(self, '_ranking_mode', False) and 'date' in df_h.columns:
+            if _use_final_ranking:
                 try:
                     kw_lgb_final_rank = {k: v for k, v in kw_lgb_final.items() if k not in ('objective', 'metric')}
                     kw_lgb_final_rank['objective'] = 'lambdarank'
                     model_lgb = lgb.LGBMRanker(**kw_lgb_final_rank)
                     try:
-                        model_lgb.fit(X_all, y_all, group=all_groups, sample_weight=all_group_weights)
+                        model_lgb.fit(X_all, y_all_int, group=all_groups, sample_weight=all_group_weights)
                     except Exception:
-                        model_lgb.fit(X_all, y_all, group=all_groups)
+                        model_lgb.fit(X_all, y_all_int, group=all_groups)
                 except Exception as lgb_rank_ex:
-                    logger.debug(f"Final LGBMRanker retraining fallback to LGBMRegressor: {lgb_rank_ex}")
+                    logger.warning(f"Final LGBMRanker retraining fallback to LGBMRegressor: {lgb_rank_ex}")
                     model_lgb = lgb.LGBMRegressor(**kw_lgb_final)
                     model_lgb.fit(X_all, y_all, sample_weight=sample_weights_all)
             else:
@@ -2457,7 +2582,20 @@ class OnDevicePredictionModel:
 
             kw_cat_final = dict(kw_cat)
             model_cat = None
-            if len(np.unique(y_all)) > 1:
+            if _use_final_ranking and ranking_use_catboost_ranker and len(np.unique(y_all_int)) > 1 and hasattr(cb, 'CatBoostRanker'):
+                try:
+                    kw_cat_rank_final = {k: v for k, v in kw_cat_final.items() if k not in ('loss_function', 'eval_metric')}
+                    kw_cat_rank_final['loss_function'] = ranking_catboost_loss
+                    model_cat = cb.CatBoostRanker(**kw_cat_rank_final)
+                    if hasattr(cb, 'Pool') and type(model_cat).__module__.startswith('catboost'):
+                        _pool_all = cb.Pool(X_all, y_all_cb, group_id=all_group_ids, group_weight=all_row_gw)
+                        model_cat.fit(_pool_all, verbose=False)
+                    else:
+                        model_cat.fit(X_all, y_all_cb, group_id=all_group_ids, verbose=False)
+                except Exception as cat_rank_ex:
+                    logger.warning(f"Final CatBoostRanker retraining fallback to CatBoostRegressor: {cat_rank_ex}")
+                    model_cat = None
+            if model_cat is None and len(np.unique(y_all)) > 1:
                 try:
                     model_cat = cb.CatBoostRegressor(**kw_cat_final)
                     model_cat.fit(X_all, y_all, sample_weight=sample_weights_all, verbose=False)
@@ -3637,15 +3775,19 @@ class OnDevicePredictionModel:
                                 return df_aligned[feat_names]
                             return df
 
+                        active_ranker_flags = []
                         if xgb_m is not None:
                             preds.append(xgb_m.predict(_align(xgb_m, X_mkt)))
                             weights.append(w_xgb_val)
+                            active_ranker_flags.append(self._is_ranker_model(xgb_m))
                         if lgb_m is not None:
                             preds.append(lgb_m.predict(_align(lgb_m, X_mkt)))
                             weights.append(w_lgb_val)
+                            active_ranker_flags.append(self._is_ranker_model(lgb_m))
                         if cat_m is not None:
                             preds.append(cat_m.predict(_align(cat_m, X_mkt)))
                             weights.append(w_cat_val)
+                            active_ranker_flags.append(self._is_ranker_model(cat_m))
 
                         if lstm_m is not None and w_lstm_val > 0 and lstm_seq_map:
                             valid_indices = []
@@ -3672,12 +3814,19 @@ class OnDevicePredictionModel:
                                 lstm_preds[valid_indices] = batch_preds
                             preds.append(lstm_preds)
                             weights.append(w_lstm_val)
+                            active_ranker_flags.append(False)
 
                         if preds:
                             total_w = sum(weights)
+                            _align_csz = (
+                                getattr(self, '_ranking_csz_align', True)
+                                and (getattr(self, '_ranking_mode', False) or any(active_ranker_flags))
+                                and len(idx) >= 2
+                            )
                             blend_pred = np.zeros(len(idx))
                             for p, w in zip(preds, weights):
-                                blend_pred += p * (w / total_w)
+                                p_eff = self._csz_align_array(p) if _align_csz else p
+                                blend_pred += p_eff * (w / total_w)
 
                             # Inverse-transform Sharpe-scaled prediction back to raw expected return:
                             # 1) sign*log1p(|x|) → Sharpe value
