@@ -25,6 +25,11 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
+try:
+    from dotenv import load_dotenv
+    load_dotenv(REPO_ROOT / ".env", override=False)
+except Exception:
+    pass
 
 from src.analysis.historical_30yr_analytics import Historical30YrAnalytics
 from src.backtest.historical_30yr_backtester import Historical30YrBacktester
