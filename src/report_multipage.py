@@ -1859,7 +1859,7 @@ def build_styles(base_styles: str = "") -> str:
   @media (max-width: 768px) {
     .market-quick-switch-bar {
       margin: 8px 14px 0 14px;
-      padding: 6px 10px;
+      padding: 8px 10px;
     }
     .market-quick-chip {
       min-height: 44px !important;
@@ -1875,6 +1875,567 @@ def build_styles(base_styles: str = "") -> str:
     }
     .market-content {
       padding: 0 14px 24px 14px !important;
+    }
+  }
+
+  /* ── Top-20 Global Markets UX (Dropdown, Hub, Region Switcher, Live Dots) ── */
+  .sticky-nav-container {
+    gap: 10px;
+  }
+  .sticky-nav-links {
+    gap: 4px;
+  }
+  .sticky-nav-links .nav-link {
+    padding: 5px 9px;
+    font-size: 0.80rem;
+    white-space: nowrap;
+  }
+  .sticky-nav-actions {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  @media (min-width: 1200px) {
+    .sticky-nav-container {
+      flex-wrap: nowrap;
+    }
+    .sticky-nav-links {
+      flex-wrap: nowrap;
+    }
+  }
+  @media (max-width: 1520px) and (min-width: 1200px) {
+    .sticky-nav-brand .badge-quant-edition,
+    .nav-update-time {
+      display: none;
+    }
+  }
+  .nav-global-dropdown {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .nav-global-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+  .nav-global-trigger:hover,
+  .nav-global-dropdown.open .nav-global-trigger {
+    color: var(--text-primary);
+    border-color: var(--accent);
+  }
+  .nav-global-trigger.has-active {
+    color: #fff;
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .nav-global-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    left: auto;
+    min-width: min(640px, 92vw);
+    max-width: 94vw;
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow-lg);
+    z-index: 1200;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .nav-global-dropdown.open .nav-global-menu {
+    display: grid;
+  }
+  .nav-global-region-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+    margin-bottom: 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .nav-global-region-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .nav-global-menu .nav-link {
+    padding: 5px 8px;
+    font-size: 0.79rem;
+    justify-content: flex-start;
+    white-space: nowrap;
+  }
+  .session-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #64748b;
+    flex-shrink: 0;
+  }
+  .session-dot.is-open {
+    background: #10b981;
+    box-shadow: 0 0 6px rgba(16, 185, 129, 0.75);
+  }
+
+  /* 20-Market Overview Hub on Main Dashboard */
+  .global-market-hub {
+    margin: 14px 32px 0;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .global-hub-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .global-hub-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .global-hub-meta {
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+  .global-hub-regions {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .global-region-card {
+    background: var(--surface2);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 8px 10px;
+    min-width: 0;
+  }
+  .global-region-head {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .global-region-tiles {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .global-mkt-tile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 7px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border-subtle);
+    text-decoration: none;
+    color: var(--text);
+    font-size: 0.76rem;
+    font-weight: 600;
+    transition: border-color 0.15s ease, transform 0.12s ease;
+    min-width: 0;
+  }
+  .global-mkt-tile:hover {
+    border-color: var(--accent);
+    transform: translateX(1px);
+  }
+  .global-mkt-tile-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .global-mkt-count {
+    font-size: 0.68rem;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .global-mkt-count.has-data {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* Enhanced Market Page Switcher */
+  .market-quick-switch-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    white-space: normal;
+  }
+  .market-switch-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .market-region-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .market-region-tab {
+    padding: 4px 10px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-secondary);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .market-region-tab:hover {
+    border-color: var(--accent);
+    color: var(--text-primary);
+  }
+  .market-region-tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .market-switch-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .market-jump-select {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .market-prev-next-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 0.76rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .market-prev-next-btn:hover {
+    border-color: var(--accent);
+    color: var(--text-primary);
+  }
+  .market-chip-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-bottom: 2px;
+  }
+  .market-chip-row .market-quick-chip {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 5px 12px;
+  }
+  .market-quick-chip.region-hidden {
+    display: none !important;
+  }
+  .filter-btn-region {
+    background: var(--surface2);
+    border-style: dashed;
+    font-weight: 700;
+  }
+  .filter-btn-sep {
+    display: inline-block;
+    width: 1px;
+    height: 18px;
+    background: var(--border);
+    margin: 0 2px;
+    align-self: center;
+  }
+
+  @media (max-width: 1200px) {
+    .global-hub-regions {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 768px) {
+    .global-market-hub {
+      margin: 10px 14px 0;
+      padding: 10px 12px;
+    }
+    .global-hub-regions {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .nav-global-menu {
+      position: fixed;
+      top: 56px;
+      left: 8px;
+      right: 8px;
+      min-width: 0;
+      max-height: 75vh;
+      overflow-y: auto;
+      grid-template-columns: 1fr;
+    }
+    .market-region-tab,
+    .market-jump-select,
+    .market-prev-next-btn {
+      min-height: 36px;
+    }
+    .header,
+    .header-top-row,
+    .header-meta,
+    .header-actions,
+    .regime-risk-card,
+    .badge,
+    .badge-quant-edition {
+      max-width: 100%;
+      box-sizing: border-box;
+      flex-wrap: wrap;
+    }
+    .header h1,
+    .regime-risk-card .regime-risk-title {
+      flex-wrap: wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+    .theme-toggle-group {
+      max-width: 100%;
+      flex-wrap: wrap;
+    }
+  }
+  @media (max-width: 480px) {
+    .global-hub-regions {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* ── Multi-Asset History & Useful Assets Panels (CSS grid layout) ── */
+  .au-section {
+    margin: 18px 32px;
+    padding: 16px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    scroll-margin-top: 76px;
+  }
+  .au-section-global {
+    margin: 14px 32px 0;
+  }
+  .au-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .au-title {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0 0 3px;
+  }
+  .au-subtitle {
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin: 0;
+  }
+  .au-quilt-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.76rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .au-quilt-link:hover {
+    border-color: var(--accent);
+  }
+  .au-insight {
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    font-size: 0.80rem;
+    color: var(--text);
+  }
+  .au-cat-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .au-cat-tab {
+    padding: 4px 11px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-secondary);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .au-cat-tab:hover {
+    border-color: var(--accent);
+    color: var(--text-primary);
+  }
+  .au-cat-tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .au-grid-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .au-grid-table {
+    min-width: 660px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .au-row {
+    display: grid;
+    grid-template-columns: minmax(190px, 2.2fr) 0.9fr 0.8fr 1.35fr 0.9fr 0.65fr 1.15fr;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    background: var(--surface2);
+    font-size: 0.79rem;
+  }
+  .au-row.au-hidden {
+    display: none !important;
+  }
+  .au-row-head {
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.71rem;
+    font-weight: 700;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    padding-bottom: 6px;
+  }
+  .au-row-primary {
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.08);
+  }
+  .au-cell-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .au-role {
+    font-size: 0.66rem;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .au-cell-num,
+  .au-num-head {
+    text-align: right;
+    font-family: var(--font-mono);
+    white-space: nowrap;
+  }
+  .au-cell-sharpe {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    font-family: var(--font-mono);
+  }
+  .au-sharpe-val {
+    min-width: 38px;
+    text-align: right;
+    font-weight: 700;
+  }
+  .au-bar-track {
+    width: 64px;
+    height: 6px;
+    background: var(--surface);
+    border-radius: 4px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .au-bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+  }
+  .au-bar-pos { background: #10b981; }
+  .au-bar-mid { background: #f59e0b; }
+  .au-bar-neg { background: #ef4444; }
+  .au-muted { color: var(--muted); }
+  .au-cell-tag {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .au-tag {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-size: 0.68rem;
+    font-weight: 700;
+  }
+  .au-tag-alpha { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+  .au-tag-defensive { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+  .au-tag-balanced { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
+  .au-tag-warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+  .au-tag-muted { background: rgba(239, 68, 68, 0.14); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+  .au-footnote {
+    font-size: 0.70rem;
+    color: var(--muted);
+    margin: 8px 0 0;
+  }
+  @media (max-width: 768px) {
+    .au-section,
+    .au-section-global {
+      margin: 12px 14px;
+      padding: 12px;
     }
   }
 </style>
@@ -1931,17 +2492,18 @@ def build_head(title: str, description: str, active_page: str, extra_head: str =
 </head>"""
 
 def _get_generated_markets(ctx: Optional[dict]) -> list[str]:
-    """Returns Core 5 + populated Top-20 global markets matching build_all_pages."""
-    core_mkts = ["KOSPI", "KOSDAQ", "SP500", "NASDAQ", "RUSSELL2000"]
+    """Returns all canonical Top-20 global markets plus any extra populated markets."""
+    from src.reporting.market_registry import GLOBAL_20_MARKETS
+
+    mkts = list(GLOBAL_20_MARKETS)
     if not ctx:
-        return core_mkts
+        return mkts
     ensemble = ctx.get("ensemble")
-    extra_mkts: list[str] = []
     if ensemble and getattr(ensemble, "markets", None):
         for em in ensemble.markets:
-            if getattr(em, "rows", None) and em.market not in core_mkts and em.market not in extra_mkts:
-                extra_mkts.append(em.market)
-    return core_mkts + extra_mkts
+            if getattr(em, "rows", None) and em.market not in mkts:
+                mkts.append(em.market)
+    return mkts
 
 
 def build_sticky_nav(
@@ -1949,23 +2511,27 @@ def build_sticky_nav(
     now_kst: str = "",
     active_markets: Optional[list[str]] = None,
 ) -> str:
-    """Builds the sticky top navigation bar with active page indicator."""
-    core_labels = {
-        "KOSPI": "🇰🇷 KOSPI",
-        "KOSDAQ": "🇰🇷 KOSDAQ",
-        "SP500": "🇺🇸 S&P 500",
-        "NASDAQ": "🇺🇸 NASDAQ",
-        "RUSSELL2000": "🇺🇸 Russell 2000",
-    }
+    """Builds the sticky top navigation bar with Core 5 + grouped Global (15) dropdown."""
+    from src.reporting.market_registry import (
+        CORE_5_MARKETS,
+        GLOBAL_20_MARKETS,
+        MARKET_REGIONS,
+        format_market_label,
+        get_session_schedule_payload,
+    )
+
     pages = [
         ("index", "index.html", "🏠 메인 대시보드"),
         ("strategies", "strategies.html", "📚 전략 도감 (37)"),
         ("quilt", "allocation_quilt.html", "🧩 자산·섹터 퀼트"),
     ]
-    mkts = active_markets or ["KOSPI", "KOSDAQ", "SP500", "NASDAQ", "RUSSELL2000"]
-    for m in mkts:
-        lbl = core_labels.get(m, f"{MARKET_FLAGS.get(m, '🌐')} {m}")
-        pages.append((m.lower(), f"market_{m.lower()}.html", lbl))
+    mkts = active_markets or list(GLOBAL_20_MARKETS)
+    core_set = set(CORE_5_MARKETS)
+    core_mkts = [m for m in CORE_5_MARKETS if m in mkts]
+    intl_mkts = [m for m in mkts if m not in core_set]
+
+    for m in core_mkts:
+        pages.append((m.lower(), f"market_{m.lower()}.html", format_market_label(m)))
 
     links_html = []
     for pid, href, label in pages:
@@ -1973,19 +2539,79 @@ def build_sticky_nav(
         active_cls = "nav-link active nav-active" if is_active else "nav-link"
         links_html.append(f'<a href="{href}" class="{active_cls}">{label}</a>')
 
+    intl_active = active_page.upper() in {m.upper() for m in intl_mkts}
+    global_dropdown_html = ""
+    if intl_mkts:
+        intl_set = set(intl_mkts)
+        region_blocks = []
+        handled = set()
+        for reg in MARKET_REGIONS:
+            if reg["id"] == "CORE_5":
+                continue
+            r_mkts = [m for m in reg["markets"] if m in intl_set]  # type: ignore[union-attr]
+            if not r_mkts:
+                continue
+            handled.update(r_mkts)
+            items = []
+            for m in r_mkts:
+                is_active = (active_page.lower() == m.lower())
+                active_cls = "nav-link active nav-active" if is_active else "nav-link"
+                items.append(
+                    f'<a href="market_{m.lower()}.html" class="{active_cls}">'
+                    f'<span class="session-dot" data-session-mkt="{m}"></span>'
+                    f'{format_market_label(m)}</a>'
+                )
+            region_blocks.append(
+                f'<div class="nav-global-region">'
+                f'<div class="nav-global-region-title">{reg["icon"]} {reg["label"]} ({len(r_mkts)})</div>'
+                f'<div class="nav-global-region-grid">{"".join(items)}</div>'
+                f'</div>'
+            )
+        extra_mkts = [m for m in intl_mkts if m not in handled]
+        if extra_mkts:
+            items = [
+                f'<a href="market_{m.lower()}.html" class="{"nav-link active nav-active" if active_page.lower() == m.lower() else "nav-link"}">'
+                f'{MARKET_FLAGS.get(m, "🌐")} {m}</a>'
+                for m in extra_mkts
+            ]
+            region_blocks.append(
+                f'<div class="nav-global-region">'
+                f'<div class="nav-global-region-title">🌐 기타 시장 ({len(extra_mkts)})</div>'
+                f'<div class="nav-global-region-grid">{"".join(items)}</div>'
+                f'</div>'
+            )
+        trigger_cls = "nav-global-trigger has-active" if intl_active else "nav-global-trigger"
+        trigger_label = (
+            f'{format_market_label(active_page.upper())} ▾'
+            if intl_active
+            else f'🌐 글로벌 ({len(intl_mkts)}) ▾'
+        )
+        global_dropdown_html = (
+            f'<div class="nav-global-dropdown" id="nav-global-dropdown">'
+            f'<button type="button" class="{trigger_cls}" id="nav-global-trigger" '
+            f'aria-expanded="false" aria-controls="nav-global-menu" onclick="toggleGlobalNav(event)">'
+            f'{trigger_label}</button>'
+            f'<div class="nav-global-menu" id="nav-global-menu" role="menu">'
+            f'{"".join(region_blocks)}'
+            f'</div></div>'
+        )
+
+    schedule_json = json.dumps(get_session_schedule_payload(), ensure_ascii=False).replace("</", "<\\/")
+
     return f"""<!-- Sticky Global Navigation Bar -->
 <header class="sticky-nav">
   <div class="sticky-nav-container">
     <a href="index.html" class="sticky-nav-brand">
       <span class="brand-icon">📈</span>
       <span class="brand-text">QUANT DASHBOARD</span>
-      <span class="badge badge-quant-edition">Multi-Asset Quant</span>
+      <span class="badge badge-quant-edition">Top-20 Global</span>
     </a>
     <nav class="sticky-nav-links">
       {"".join(links_html)}
+      {global_dropdown_html}
     </nav>
     <div class="sticky-nav-actions" style="display:flex; align-items:center; gap:8px;">
-      <span id="live-market-status" class="market-status-pill" title="실시간 시장 거래 세션 상태">⚪ 장마감</span>
+      <span id="live-market-status" class="market-status-pill" title="실시간 글로벌 시장 거래 세션 상태">⚪ 장마감</span>
       <button class="btn-shortcuts-toggle" onclick="toggleShortcutsModal()" title="단축키 안내 (?)" style="background:var(--surface2); border:1px solid var(--border); color:var(--text-secondary); border-radius:6px; padding:3px 8px; font-size:0.75rem; cursor:pointer; font-weight:600;">⌨️ ?</button>
       <span class="nav-update-time" style="font-size:0.78rem; color:var(--text-secondary);">🔄 {now_kst}</span>
     </div>
@@ -2015,8 +2641,34 @@ function toggleShortcutsModal() {{
   var isShown = modal.style.display === 'flex';
   modal.style.display = isShown ? 'none' : 'flex';
 }}
+function toggleGlobalNav(e) {{
+  if (e && e.stopPropagation) e.stopPropagation();
+  var dd = document.getElementById('nav-global-dropdown');
+  var btn = document.getElementById('nav-global-trigger');
+  if (!dd || !btn) return;
+  var isOpen = dd.classList.toggle('open');
+  btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+}}
+document.addEventListener('click', function(e) {{
+  var dd = document.getElementById('nav-global-dropdown');
+  var btn = document.getElementById('nav-global-trigger');
+  if (dd && dd.classList.contains('open') && !dd.contains(e.target)) {{
+    dd.classList.remove('open');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }}
+}});
+document.addEventListener('keydown', function(e) {{
+  if (e.key === 'Escape') {{
+    var dd = document.getElementById('nav-global-dropdown');
+    var btn = document.getElementById('nav-global-trigger');
+    if (dd && dd.classList.contains('open')) {{
+      dd.classList.remove('open');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }}
+  }}
+}});
 (function() {{
-  var active = document.querySelector('.sticky-nav-links .active, .sticky-nav-links .nav-active');
+  var active = document.querySelector('.sticky-nav-links > .active, .sticky-nav-links > .nav-active');
   var navLinks = document.querySelector('.sticky-nav-links');
   if (active && navLinks && typeof navLinks.scrollTo === 'function') {{
     navLinks.scrollLeft = Math.max(0, active.offsetLeft - (navLinks.clientWidth - active.offsetWidth) / 2);
@@ -2024,27 +2676,59 @@ function toggleShortcutsModal() {{
     active.scrollIntoView({{ inline: 'center', block: 'nearest' }});
   }}
   try {{
+    var SCHED = {schedule_json};
     var now = new Date();
     var utc = now.getTime() + (now.getTimezoneOffset() * 60000);
     var kst = new Date(utc + (3600000 * 9));
     var day = kst.getDay();
-    var h = kst.getHours();
-    var m = kst.getMinutes();
-    var tVal = h * 60 + m;
-    var st = {{ text: '⚪ 장마감', cls: '' }};
-    if (day !== 0 && day !== 6) {{
-      if (tVal >= 510 && tVal < 540) st = {{ text: '🟡 KRX 장전', cls: 'session-pre' }};
-      else if (tVal >= 540 && tVal < 930) st = {{ text: '🟢 KRX 정규장', cls: 'session-krx' }};
-      else if (tVal >= 930 && tVal < 1080) st = {{ text: '🟡 KRX 시간외', cls: 'session-pre' }};
-      else if (tVal >= 1080 && tVal < 1410) st = {{ text: '🟡 US 프리마켓', cls: 'session-pre' }};
-      else if (tVal >= 1410 || tVal < 360) st = {{ text: '🟢 US 정규장', cls: 'session-us' }};
-    }} else {{
-      st = {{ text: '⚪ 주말 휴장', cls: '' }};
+    var tVal = kst.getHours() * 60 + kst.getMinutes();
+    var openList = [];
+    var totalCount = Object.keys(SCHED).length;
+    var activeRegions = {{}};
+    function _isOpenSession(hours, d, tv) {{
+      for (var i = 0; i < hours.length; i++) {{
+        var s = hours[i][0], e = hours[i][1];
+        if (s <= e) {{
+          if (d >= 1 && d <= 5 && tv >= s && tv < e) return true;
+        }} else {{
+          if (tv >= s && d >= 1 && d <= 5) return true;
+          if (tv < e && d >= 2 && d <= 6) return true;
+        }}
+      }}
+      return false;
     }}
+    Object.keys(SCHED).forEach(function(m) {{
+      var info = SCHED[m];
+      var isOpen = _isOpenSession(info.hours || [], day, tVal);
+      if (isOpen) {{
+        openList.push(info.flag + ' ' + info.label);
+        activeRegions[info.region] = true;
+      }}
+      document.querySelectorAll('[data-session-mkt="' + m + '"]').forEach(function(dot) {{
+        dot.classList.toggle('is-open', isOpen);
+        dot.title = info.label + (isOpen ? ' 정규장 개장' : ' 휴장');
+      }});
+    }});
     var badge = document.getElementById('live-market-status');
     if (badge) {{
-      badge.textContent = st.text;
-      if (st.cls) badge.className = 'market-status-pill ' + st.cls;
+      if (openList.length > 0) {{
+        var rLabels = [];
+        if (activeRegions.CORE_5) rLabels.push('KR·US');
+        if (activeRegions.ASIA_DEV || activeRegions.ASIA_EMG) rLabels.push('아시아');
+        if (activeRegions.EUROPE) rLabels.push('유럽');
+        if (activeRegions.COMMODITY) rLabels.push('원자재');
+        badge.textContent = '🟢 ' + openList.length + '/' + totalCount + ' 장중' + (rLabels.length ? ' (' + rLabels.join('·') + ')' : '');
+        badge.className = 'market-status-pill session-krx';
+        badge.title = '현재 정규장 개장 시장:\\n' + openList.join(', ');
+      }} else if (day === 0 || day === 6) {{
+        badge.textContent = '⚪ 주말 휴장 (0/' + totalCount + ')';
+        badge.className = 'market-status-pill';
+        badge.title = '주말 휴장 중 (KST 기준)';
+      }} else {{
+        badge.textContent = '⚪ 전 시장 휴장 (0/' + totalCount + ')';
+        badge.className = 'market-status-pill';
+        badge.title = '현재 정규장 개장 시장 없음 (KST 기준)';
+      }}
     }}
   }} catch(e) {{}}
 }})();
@@ -2246,28 +2930,87 @@ def build_strategies_html(ctx: dict) -> str:
 </html>"""
 
 def _render_market_page_body(mkt: str, mkt_data: Any, ctx: dict) -> str:
-    """Renders the full 42-column ranking table and toolbar for a dedicated market page."""
-    flag = MARKET_FLAGS.get(mkt, "🌐")
+    """Renders the full 42-column ranking table and region-aware 20-market switcher."""
+    from src.reporting.market_registry import (
+        MARKET_REGIONS,
+        format_market_label,
+        format_market_yahoo_symbol,
+        get_adjacent_markets,
+        get_market_ux,
+        get_region_for_market,
+        get_region_label,
+    )
+
+    ux = get_market_ux(mkt)
+    flag = str(ux["flag"])
+    friendly_label = str(ux["label"])
+    name_ko = str(ux["name_ko"])
+    currency = str(ux["currency"])
+    active_region = get_region_for_market(mkt)
     now_kst = ctx.get("now_kst", "")
     report_date = ctx.get("report_date", "N/A")
     rows_count = len(mkt_data.rows) if mkt_data and getattr(mkt_data, "rows", None) else 0
 
-    core_labels = {
-        "KOSPI": "🇰🇷 KOSPI",
-        "KOSDAQ": "🇰🇷 KOSDAQ",
-        "SP500": "🇺🇸 S&P 500",
-        "NASDAQ": "🇺🇸 NASDAQ",
-        "RUSSELL2000": "🇺🇸 Russell 2000",
-    }
-    chips = [
-        (m, core_labels.get(m, f"{MARKET_FLAGS.get(m, '🌐')} {m}"), f"market_{m.lower()}.html")
-        for m in _get_generated_markets(ctx)
+    all_mkts = _get_generated_markets(ctx)
+    prev_m, next_m = get_adjacent_markets(mkt, all_mkts)
+
+    region_tabs_html = [
+        f'<button type="button" class="market-region-tab" data-rfilter="ALL" onclick="filterSwitcherRegion(\'ALL\', this)">전체 ({len(all_mkts)})</button>'
     ]
+    for reg in MARKET_REGIONS:
+        rid = str(reg["id"])
+        r_cls = "market-region-tab active" if rid == active_region else "market-region-tab"
+        r_cnt = sum(1 for m in all_mkts if get_region_for_market(m) == rid)
+        region_tabs_html.append(
+            f'<button type="button" class="{r_cls}" data-rfilter="{rid}" onclick="filterSwitcherRegion(\'{rid}\', this)">'
+            f'{reg["icon"]} {reg["short"]} ({r_cnt})</button>'
+        )
+
+    opt_groups = []
+    for reg in MARKET_REGIONS:
+        r_mkts = [m for m in all_mkts if get_region_for_market(m) == reg["id"]]
+        if not r_mkts:
+            continue
+        opts = "".join(
+            f'<option value="market_{m.lower()}.html"{" selected" if m == mkt else ""}>{format_market_label(m)}</option>'
+            for m in r_mkts
+        )
+        opt_groups.append(f'<optgroup label="{reg["icon"]} {reg["label"]}">{opts}</optgroup>')
+    jump_select_html = (
+        f'<select class="market-jump-select" id="market-jump-select" aria-label="시장 빠른 이동" '
+        f'onchange="if(this.value) location.href=this.value;">{"".join(opt_groups)}</select>'
+    )
+    prev_next_html = ""
+    if prev_m and next_m:
+        prev_next_html = (
+            f'<a href="market_{prev_m.lower()}.html" class="market-prev-next-btn" title="{format_market_label(prev_m)}">← {get_market_ux(prev_m)["short"]}</a>'
+            f'<a href="market_{next_m.lower()}.html" class="market-prev-next-btn" title="{format_market_label(next_m)}">{get_market_ux(next_m)["short"]} →</a>'
+        )
+
     quick_chips_html = "".join([
-        f'<a href="{url}" class="market-quick-chip {"active" if mkt == cid else ""}">{lbl}</a>'
-        for cid, lbl, url in chips
+        f'<a href="market_{m.lower()}.html" data-region="{get_region_for_market(m)}" '
+        f'class="market-quick-chip{" active" if mkt == m else ""}{" region-hidden" if get_region_for_market(m) != active_region else ""}">'
+        f'<span class="session-dot" data-session-mkt="{m}"></span>'
+        f'{format_market_label(m)}</a>'
+        for m in all_mkts
     ])
-    quick_switcher_html = f'<div class="market-quick-switch-bar"><span style="font-size:0.78rem; font-weight:700; color:var(--text-secondary); margin-right:4px;">빠른 시장 전환:</span>{quick_chips_html}</div>'
+    quick_switcher_html = f"""<div class="market-quick-switch-bar">
+  <div class="market-switch-top">
+    <div class="market-region-tabs">{"".join(region_tabs_html)}</div>
+    <div class="market-switch-controls">{jump_select_html}{prev_next_html}</div>
+  </div>
+  <div class="market-chip-row" id="market-chip-row">{quick_chips_html}</div>
+</div>
+<script>
+function filterSwitcherRegion(rid, btn) {{
+  document.querySelectorAll('.market-region-tab').forEach(function(b) {{ b.classList.remove('active'); }});
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('#market-chip-row .market-quick-chip').forEach(function(chip) {{
+    var show = (rid === 'ALL' || chip.getAttribute('data-region') === rid);
+    chip.classList.toggle('region-hidden', !show);
+  }});
+}}
+</script>"""
 
     rows_html = ""
     if mkt_data and getattr(mkt_data, "rows", None):
@@ -2275,11 +3018,12 @@ def _render_market_page_body(mkt: str, mkt_data: Any, ctx: dict) -> str:
             ret_disp = f"▲ {erow.expected_return}" if erow.expected_return.startswith('+') else (f"▼ {erow.expected_return}" if erow.expected_return.startswith('-') else erow.expected_return)
             rc = "pos" if erow.expected_return.startswith('+') else ("neg" if erow.expected_return.startswith('-') else "")
 
-            # Stock link
+            # Stock link with exchange-aware Yahoo Finance suffix for global markets
             if mkt in ("KOSPI", "KOSDAQ"):
-                symbol_link = f'<a href="https://finance.naver.com/item/main.naver?code={erow.symbol}" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">{erow.symbol}</a>'
+                symbol_link = f'<a href="https://m.stock.naver.com/domestic/stock/{erow.symbol}/total" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">{erow.symbol}</a>'
             else:
-                symbol_link = f'<a href="https://finance.yahoo.com/quote/{erow.symbol}" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">{erow.symbol}</a>'
+                yf_sym = format_market_yahoo_symbol(erow.symbol, mkt)
+                symbol_link = f'<a href="https://finance.yahoo.com/quote/{yf_sym}" target="_blank" rel="noopener noreferrer" class="stock-link" onclick="event.stopPropagation()">{erow.symbol}</a>'
 
             factors_dict = {
                 "1. XGBoost 회귀": erow.reg,
@@ -2376,12 +3120,12 @@ def _render_market_page_body(mkt: str, mkt_data: Any, ctx: dict) -> str:
     return f"""
 <div class="header">
   <div style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:8px;">
-    <a href="index.html" style="color:var(--accent); text-decoration:none;">🏠 메인 대시보드</a> &gt; <span>{flag} {mkt} 시장 전용 분석</span>
+    <a href="index.html" style="color:var(--accent); text-decoration:none;">🏠 메인 대시보드</a> &gt; <span>{get_region_label(active_region)}</span> &gt; <span>{flag} {friendly_label}</span>
   </div>
   <div class="header-top-row">
     <div>
-      <h1>{flag} {mkt} 42-Column Universe Matrix</h1>
-      <p class="header-subtitle">{mkt} 상장 종목 전체 {rows_count}개에 대한 37대 다변화 전략 팩터 및 순수 알파 스코어 전수 분석</p>
+      <h1>{flag} {friendly_label} ({mkt}) <span class="badge badge-quant-edition">{get_region_label(active_region)}</span></h1>
+      <p class="header-subtitle">{name_ko} 상장 종목 전체 {rows_count}개에 대한 37대 다변화 전략 팩터 및 순수 알파 스코어 전수 분석</p>
     </div>
     <div class="header-actions" style="display:flex; gap:10px; align-items:center;">
       <div class="theme-toggle-group">
@@ -2392,10 +3136,11 @@ def _render_market_page_body(mkt: str, mkt_data: Any, ctx: dict) -> str:
     </div>
   </div>
   <div class="header-meta">
-    <span class="badge badge-quant-edition">{flag} {mkt} Dedicated Market</span>
+    <span class="badge badge-quant-edition"><span class="session-dot" data-session-mkt="{mkt}"></span> {flag} {friendly_label} · {currency}</span>
     <span class="badge badge-date">총 분석 종목: {rows_count}개</span>
     <span class="badge badge-updated">📅 {report_date}</span>
     <span class="badge badge-updated">🔄 갱신: {now_kst}</span>
+    <a href="#market-asset-utility" class="badge badge-updated" style="text-decoration:none; color:var(--accent);">🧭 연관 유용 자산 보기 ↓</a>
   </div>
 </div>
 
@@ -3370,13 +4115,17 @@ def _build_market_mobile_bottom_nav_html() -> str:
 
 def build_market_html(market_name: str, ctx: dict) -> str:
     """Builds a dedicated 42-column ranking table page for the specified market."""
+    from src.reporting.market_registry import get_market_ux
+
     mkt = market_name.upper()
+    ux = get_market_ux(mkt)
     now_kst = ctx.get("now_kst", "")
-    flag = MARKET_FLAGS.get(mkt, "🌐")
+    flag = str(ux["flag"])
+    friendly_label = str(ux["label"])
     base_styles = ctx.get("style_content", "")
     head_html = build_head(
-        title=f"{flag} {mkt} 42-Column Universe Matrix | Institutional Quant",
-        description=f"{mkt} 유니버스 전체 종목에 대한 42컬럼 앙상블 점수 및 37대 다변화 팩터 정밀 분석",
+        title=f"{flag} {friendly_label} ({mkt}) 42-Column Matrix | Top-20 Global Quant",
+        description=f"{ux['name_ko']} ({mkt}) 유니버스 전체 종목에 대한 42컬럼 앙상블 점수 및 37대 다변화 팩터 정밀 분석",
         active_page=mkt.lower(),
         base_styles=base_styles
     )
@@ -3385,6 +4134,8 @@ def build_market_html(market_name: str, ctx: dict) -> str:
     mkt_data = next((em for em in ensemble.markets if em.market == mkt), None) if ensemble and getattr(ensemble, "markets", None) else None
 
     content_html = _render_market_page_body(mkt, mkt_data, ctx)
+    from src.reporting.asset_utility import build_market_asset_utility_html
+    asset_utility_html = build_market_asset_utility_html(mkt)
     drawer = ctx.get("rendered_drawer_body", "")
     mobile_bottom_nav_html = _build_market_mobile_bottom_nav_html()
 
@@ -3394,6 +4145,7 @@ def build_market_html(market_name: str, ctx: dict) -> str:
 <body>
 {nav_html}
 {content_html}
+{asset_utility_html}
 {drawer}
 {mobile_bottom_nav_html}
 <!-- Global Toast Container -->
@@ -3404,7 +4156,7 @@ def build_market_html(market_name: str, ctx: dict) -> str:
 </html>"""
 
 def build_all_pages(ctx: dict, out_dir: Path, out_path: Optional[Path] = None) -> Dict[str, Path]:
-    """Generates and writes all 7 static pages into out_dir."""
+    """Generates and writes index, strategies, all 20 global market pages, and allocation_quilt."""
     out_dir.mkdir(parents=True, exist_ok=True)
     generated = {}
 

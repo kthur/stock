@@ -163,7 +163,9 @@ function filterMarket(btn, group) {{
     bar.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
   }}
-  const mkt = btn.dataset.mkt;
+  const mkt = btn.dataset.mkt || '';
+  const regionRaw = btn.dataset.regionMkts || '';
+  const regionSet = regionRaw ? new Set(regionRaw.split(',').map(s => s.trim().toUpperCase()).filter(Boolean)) : null;
   let panels = document.querySelectorAll('#' + group + '-panels .market-panel');
   if (panels.length === 0) {{
     const parentPanel = btn.closest('.tab-panel');
@@ -172,8 +174,9 @@ function filterMarket(btn, group) {{
     }}
   }}
   panels.forEach(p => {{
-    const pm = p.dataset.market;
-    p.style.display = (mkt === 'all' || !pm || pm === mkt) ? 'block' : 'none';
+    const pm = (p.dataset.market || '').toUpperCase();
+    const show = (mkt === 'all' || !pm || (regionSet ? regionSet.has(pm) : pm === mkt.toUpperCase()));
+    p.style.display = show ? 'block' : 'none';
   }});
   filterStockTables();
 }}

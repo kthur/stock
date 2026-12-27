@@ -23,6 +23,8 @@ def render_index_body(
     dec_cell: str,
     ensemble: EnsembleData,
     ensemble_panels: str,
+    global_market_hub_html: str = "",
+    global_asset_utility_html: str = "",
     health_monitor_html: str,
     history_html: str,
     honest_30year_html: str,
@@ -290,6 +292,8 @@ def render_index_body(
 <div class="content main-system-content" style="padding:0; margin-bottom: 24px;">
   <!-- ══ 37대 앙상블 TOP 종목 Tab Panel ══ -->
   <div class="tab-panel active" id="panel-ensemble" role="tabpanel" aria-labelledby="tab-ensemble">
+    {global_market_hub_html}
+    {global_asset_utility_html}
     <div class="row1-wrapper">
       <!-- 좌: 전략 사이드바 -->
       <div class="strategy-sidebar">

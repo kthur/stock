@@ -235,12 +235,67 @@ def _prepare_report_context(
         active_markets_ordered = _CORE_ORDER
 
     def _b_btns(gid: str, m_list: Optional[list[str]] = None) -> str:
+        from src.reporting.market_registry import MARKET_REGIONS, format_market_label
+
         target_mkts = m_list if m_list is not None else active_markets_ordered
-        buttons = [f'<button class="filter-btn active" onclick="filterMarket(this,\'{gid}\')" data-mkt="all">전체</button>']
+        buttons = [f'<button class="filter-btn active" onclick="filterMarket(this,\'{gid}\')" data-mkt="all">전체 ({len(target_mkts)})</button>']
+        if len(target_mkts) > 5:
+            target_set = set(target_mkts)
+            added_region = False
+            for reg in MARKET_REGIONS:
+                r_mkts = [m for m in reg["markets"] if m in target_set]  # type: ignore[union-attr]
+                if r_mkts:
+                    added_region = True
+                    buttons.append(
+                        f'<button class="filter-btn filter-btn-region" onclick="filterMarket(this,\'{gid}\')" '
+                        f'data-region-mkts="{",".join(r_mkts)}">{reg["icon"]} {reg["short"]} ({len(r_mkts)})</button>'
+                    )
+            if added_region:
+                buttons.append('<span class="filter-btn-sep" aria-hidden="true"></span>')
         for mkt in target_mkts:
-            flag = MARKET_FLAGS.get(mkt, "🌐")
-            buttons.append(f'<button class="filter-btn" onclick="filterMarket(this,\'{gid}\')" data-mkt="{mkt}">{flag} {mkt}</button>')
+            buttons.append(f'<button class="filter-btn" onclick="filterMarket(this,\'{gid}\')" data-mkt="{mkt}">{format_market_label(mkt)}</button>')
         return "\n            ".join(buttons)
+
+    # ── Top-20 Global Market Overview Hub (compact region matrix for index.html) ──
+    from src.reporting.market_registry import GLOBAL_20_MARKETS, MARKET_REGIONS, format_market_label
+
+    _ens_counts: dict[str, int] = {}
+    if ensemble and getattr(ensemble, "markets", None):
+        for _em in ensemble.markets:
+            if _em.market:
+                _ens_counts[_em.market.upper()] = len(_em.rows) if getattr(_em, "rows", None) else 0
+    _active_count_20 = sum(1 for _m in GLOBAL_20_MARKETS if _ens_counts.get(_m, 0) > 0)
+    _hub_region_cards = []
+    for _reg in MARKET_REGIONS:
+        _r_mkts = list(_reg["markets"])  # type: ignore[arg-type]
+        _r_active = sum(1 for _m in _r_mkts if _ens_counts.get(_m, 0) > 0)
+        _tiles = []
+        for _m in _r_mkts:
+            _cnt = _ens_counts.get(_m, 0)
+            _cnt_cls = "global-mkt-count has-data" if _cnt > 0 else "global-mkt-count"
+            _cnt_txt = f"{_cnt}" if _cnt > 0 else "대기"
+            _tiles.append(
+                f'<a href="market_{_m.lower()}.html" class="global-mkt-tile" title="{format_market_label(_m)} 전용 페이지 열기">'
+                f'<span class="global-mkt-tile-left"><span class="session-dot" data-session-mkt="{_m}"></span>{format_market_label(_m)}</span>'
+                f'<span class="{_cnt_cls}">{_cnt_txt}</span></a>'
+            )
+        _hub_region_cards.append(
+            f'<div class="global-region-card">'
+            f'<div class="global-region-head"><span>{_reg["icon"]} {_reg["short"]}</span><span>{_r_active}/{len(_r_mkts)}</span></div>'
+            f'<div class="global-region-tiles">{"".join(_tiles)}</div>'
+            f'</div>'
+        )
+    global_market_hub_html = (
+        f'<section class="global-market-hub" aria-label="Top-20 글로벌 시장 현황">'
+        f'<div class="global-hub-header">'
+        f'<span class="global-hub-title">🌐 Top-20 글로벌 시장 퀵 내비게이션</span>'
+        f'<span class="global-hub-meta">데이터 활성 {_active_count_20}/{len(GLOBAL_20_MARKETS)}개 시장 · 초록 점 = 현재 정규장 개장 (KST)</span>'
+        f'</div>'
+        f'<div class="global-hub-regions">{"".join(_hub_region_cards)}</div>'
+        f'</section>'
+    )
+    from src.reporting.asset_utility import build_global_asset_utility_html
+    global_asset_utility_html = build_global_asset_utility_html()
 
     # ── Tab: Ensemble ──
     ensemble_panels = ""
@@ -562,9 +617,9 @@ def _prepare_report_context(
 
             cta_button_html = f'''
         <div class="market-cta-box" style="margin: 16px 0; padding: 14px 20px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; text-align: center;">
-          <span style="color: var(--text-secondary); margin-right: 12px;">{flag} {mkt} 전체 {len(mkt_data.rows)}개 종목 42컬럼 팩터 및 순위 분석:</span>
+          <span style="color: var(--text-secondary); margin-right: 12px;">{format_market_label(mkt)} 전체 {len(mkt_data.rows)}개 종목 42컬럼 팩터 및 순위 분석:</span>
           <a href="market_{mkt.lower()}.html" class="btn btn-primary" style="display:inline-block; padding: 8px 18px; background: var(--accent); color: #fff; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 0.9rem;">
-            {flag} {mkt} 전용 대시보드 열기 &rarr;
+            {format_market_label(mkt)} 전용 대시보드 열기 &rarr;
           </a>
         </div>''' if is_large_universe else ""
         else:
@@ -1497,6 +1552,8 @@ def _prepare_report_context(
         dec_cell=dec_cell,
         ensemble=ensemble,
         ensemble_panels=ensemble_panels,
+        global_market_hub_html=global_market_hub_html,
+        global_asset_utility_html=global_asset_utility_html,
         health_monitor_html=health_monitor_html,
         history_html=history_html,
         honest_30year_html=honest_30year_html,

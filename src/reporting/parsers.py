@@ -1353,6 +1353,7 @@ def make_stock_link(symbol: str, market: str) -> str:
     raw_code = clean_sym.split('.')[0]
     if market in ['KOSPI', 'KOSDAQ']:
         return f'<a href="https://m.stock.naver.com/domestic/stock/{raw_code}/total" target="_blank" rel="noopener noreferrer" class="stock-link">{clean_sym}</a>'
-    else:
-        return f'<a href="https://finance.yahoo.com/quote/{clean_sym}" target="_blank" rel="noopener noreferrer" class="stock-link">{clean_sym}</a>'
+    from src.reporting.market_registry import format_market_yahoo_symbol
+    yf_sym = html.escape(format_market_yahoo_symbol(symbol.strip(), market))
+    return f'<a href="https://finance.yahoo.com/quote/{yf_sym}" target="_blank" rel="noopener noreferrer" class="stock-link">{clean_sym}</a>'
 
