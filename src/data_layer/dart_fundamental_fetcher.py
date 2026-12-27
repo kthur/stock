@@ -287,4 +287,4 @@ class DARTFundamentalFetcher:
             0.0
         )
         if 'ttm_eps' in df.columns:
-            df['eps_growth_1y'] = df['ttm_eps'].pct_change(4).replace([np.inf, -np.inf], np.nan).fillna(0.0)
+            df['eps_growth_1y'] = df['ttm_eps'].pct_change(4, fill_method=None).replace([np.inf, -np.inf], np.nan).fillna(0.0)

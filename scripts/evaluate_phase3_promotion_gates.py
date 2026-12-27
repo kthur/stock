@@ -205,6 +205,18 @@ def _check_g3_data_pit() -> Dict[str, Any]:
             pass
     krw_cd91_cached = (REPO_ROOT / "data" / "cache" / "historical_30yr" / "krw_cd91_fred.parquet").exists()
     delisted_vendor = False
+    missing_parts = []
+    if not dart_set:
+        missing_parts.append("real DART_API_KEY (non-placeholder)")
+    if not delisted_vendor:
+        missing_parts.append("paid delisted OHLCV vendor")
+    if missing_parts:
+        g3_note = (
+            "Local DB PIT schema status audited honestly (including exact-0.0 counts). "
+            f"Still absent: {', '.join(missing_parts)}."
+        )
+    else:
+        g3_note = "Local DB PIT schema and external feeds verified."
     return {
         "gate": "G3_DATA_PIT_COMPLETENESS",
         "status": "FAIL_BLOCKED_EXTERNAL",
@@ -216,7 +228,7 @@ def _check_g3_data_pit() -> Dict[str, Any]:
         "stock_fundamentals_rows": fund_rows,
         "legacy_exact_zero_counts": zero_counts,
         "paid_delisted_ohlcv_vendor": delisted_vendor,
-        "note": "Local DB PIT schema status audited honestly (including legacy exact-0.0 counts prior to re-ingestion). Real DART_API_KEY (non-placeholder) and paid delisted OHLCV vendor remain absent.",
+        "note": g3_note,
     }
 
 

@@ -143,3 +143,7 @@ trading_system/
 # Teamwork agent metadata
 .agents/*
 !.agents/skills/
+
+# Local DART / OpenDartReader caches
+docs_cache/
+src/data_layer/dart_corp_codes.json

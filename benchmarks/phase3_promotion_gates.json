@@ -166,12 +166,12 @@
     {
       "gate": "G3_DATA_PIT_COMPLETENESS",
       "status": "FAIL_BLOCKED_EXTERNAL",
-      "dart_api_key_present": false,
+      "dart_api_key_present": true,
       "dart_api_key_is_placeholder": false,
       "krw_cd91_fred_cached": true,
       "local_db_has_pit_cols": true,
       "local_db_has_history_table": true,
-      "stock_fundamentals_rows": 0,
+      "stock_fundamentals_rows": 44,
       "legacy_exact_zero_counts": {
         "net_income": 0,
         "eps": 0,
@@ -183,7 +183,7 @@
         "cash_equivalents": 0
       },
       "paid_delisted_ohlcv_vendor": false,
-      "note": "Local DB PIT schema status audited honestly (including legacy exact-0.0 counts prior to re-ingestion). Real DART_API_KEY (non-placeholder) and paid delisted OHLCV vendor remain absent."
+      "note": "Local DB PIT schema status audited honestly (including exact-0.0 counts). Still absent: paid delisted OHLCV vendor."
     },
     {
       "gate": "G4_OMS_LEDGER_AND_LIVE_BROKER",
@@ -207,17 +207,17 @@
     {
       "gate": "G6_CI_SECURITY_OPS",
       "status": "PARTIAL_LIVE_DRILL_PENDING",
-      "total_active_dir_test_files": 319,
+      "total_active_dir_test_files": 320,
       "archived_legacy_test_files": 849,
       "remaining_legacy_test_phase_files": 0,
       "remaining_adv_chal_e2e_ignored_files": 26,
       "ci_ignore_directives": 18,
       "est_non_phase_pct": 100.0,
-      "est_ci_active_pct": 91.8,
+      "est_ci_active_pct": 91.9,
       "deploy_pages_strict": true,
       "kill_switch_sim_drill_passed": true,
       "kill_switch_live_drill_verified": false,
-      "note": "Active CI directory coverage reached 91.8% (>= 90%; 849 legacy files archived in tests/legacy_archived), deploy-pages is strict, and offline kill-switch sim drill passed; live VTS kill-switch drill still pending."
+      "note": "Active CI directory coverage reached 91.9% (>= 90%; 849 legacy files archived in tests/legacy_archived), deploy-pages is strict, and offline kill-switch sim drill passed; live VTS kill-switch drill still pending."
     }
   ]
 }

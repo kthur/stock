@@ -155,3 +155,57 @@ def test_real_rankers_fit_without_fallback_and_csz_helpers(tmp_path, monkeypatch
     assert abs(float(np.mean(z))) < 1e-12
     assert abs(float(np.std(z)) - 1.0) < 1e-12
     assert np.all(model._csz_align_array(np.array([5.0, 5.0, 5.0])) == 0.0)
+
+
+def test_ranker_walkforward_fold_path_uses_row_length_group_weights(tmp_path, monkeypatch):
+    """Regression test: LightGBM LGBMRanker rejects group-length sample_weight in CV folds."""
+    import numpy as np
+    import pandas as pd
+
+    rng = np.random.default_rng(123)
+    n_dates, n_syms = 60, 10  # 600 rows -> triggers 5-fold DateAwareTimeSeriesSplit
+    dates = np.repeat(pd.bdate_range("2021-01-04", periods=n_dates), n_syms)
+    f1 = rng.normal(size=len(dates))
+    f2 = rng.normal(size=len(dates))
+    y = 0.5 * f1 - 0.3 * f2 + 0.1 * rng.normal(size=len(dates))
+    df = pd.DataFrame(
+        {
+            "date": dates,
+            "f1": f1,
+            "f2": f2,
+            "target_5d": y,
+            "label_end_at_5d": dates + pd.Timedelta(days=10),
+        }
+    )
+
+    model = pm.OnDevicePredictionModel(model_dir=str(tmp_path))
+    model.ALL_FEATURES = ["f1", "f2"]
+    model.horizons = [5]
+    monkeypatch.setattr(model, "_load_market_params", lambda _: {})
+    monkeypatch.setattr(model, "_prepare_lstm_data", lambda *a, **kw: (np.array([]), np.array([]), np.array([])))
+    model._xgb_kwargs = {"n_estimators": 6, "max_depth": 3, "learning_rate": 0.1, "random_state": 42}
+    model._lgb_kwargs = {"n_estimators": 6, "num_leaves": 7, "learning_rate": 0.1, "random_state": 42, "verbosity": -1}
+    model._cat_kwargs = {"iterations": 6, "depth": 3, "learning_rate": 0.1, "random_seed": 42, "verbose": False}
+
+    # Verify LGBMRanker fits cleanly inside folds (no fallback warning/crash to LGBMRegressor)
+    warnings_seen: list[str] = []
+    orig_warn = pm.logger.warning
+    monkeypatch.setattr(pm.logger, "warning", lambda msg, *a, **kw: (warnings_seen.append(str(msg)), orig_warn(msg, *a, **kw)))
+
+    model.train(
+        df,
+        market="sp500",
+        use_ranking_objective=True,
+        ranking_xgb_objective="rank:pairwise",
+        ranking_use_catboost_ranker=True,
+        ranking_catboost_loss="YetiRank",
+        n_jobs=1,
+        save_after=False,
+    )
+    assert isinstance(model.models["sp500"][5], xgb.XGBRanker)
+    assert isinstance(model.lgb_models["sp500"][5], lgb.LGBMRanker)
+    assert isinstance(model.cat_models["sp500"][5], cb.CatBoostRanker)
+    assert not any("LGBMRanker fold failed" in w for w in warnings_seen), warnings_seen
+    assert not any("CatBoostRanker fold failed" in w for w in warnings_seen), warnings_seen
+    assert not any("XGBRanker fold failed" in w for w in warnings_seen), warnings_seen
+

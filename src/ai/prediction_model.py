@@ -2416,7 +2416,7 @@ class OnDevicePredictionModel:
                         try:
                             kw_lgb_rank = {k: v for k, v in kw_lgb.items() if k not in ('objective', 'metric')}
                             _m_lgb = lgb.LGBMRanker(**kw_lgb_rank, objective='lambdarank')
-                            _m_lgb.fit(X_tr, y_tr_int, group=tr_groups, sample_weight=tr_group_weights)
+                            _m_lgb.fit(X_tr, y_tr_int, group=tr_groups, sample_weight=tr_row_gw)
                         except Exception as rank_ex:
                             logger.warning(f"LGBMRanker fold failed ({rank_ex}), falling back to LGBMRegressor")
                             _m_lgb = None
@@ -2560,7 +2560,7 @@ class OnDevicePredictionModel:
                     kw_lgb_final_rank['objective'] = 'lambdarank'
                     model_lgb = lgb.LGBMRanker(**kw_lgb_final_rank)
                     try:
-                        model_lgb.fit(X_all, y_all_int, group=all_groups, sample_weight=all_group_weights)
+                        model_lgb.fit(X_all, y_all_int, group=all_groups, sample_weight=all_row_gw)
                     except Exception:
                         model_lgb.fit(X_all, y_all_int, group=all_groups)
                 except Exception as lgb_rank_ex:
