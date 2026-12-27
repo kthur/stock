@@ -878,13 +878,14 @@ class MarketIndicatorStorage:
         def _fetch_russell_ishares():
             import io
             import urllib.request
-            url = 'https://www.ishares.com/us/products/239710/ishares-russell-2000-etf.ajax?fileType=csv&fileName=IWM_holdings&dataType=fund'
+            url = 'https://www.ishares.com/us/products/239710/ishares-russell-2000-etf/latest-holdings.csv'
             req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'})
             with urllib.request.urlopen(req, timeout=10) as resp:  # nosec B310
-                r_lines = resp.read().decode('utf-8', errors='ignore').splitlines()
+                r_lines = resp.read().decode('utf-8-sig', errors='ignore').splitlines()
                 start_idx = -1
                 for i, line in enumerate(r_lines):
-                    if line.startswith('Ticker,') or line.startswith('"Ticker"'):
+                    stripped = line.lstrip()
+                    if stripped.startswith('Ticker,') or stripped.startswith('"Ticker"'):
                         start_idx = i
                         break
                 if start_idx != -1 and start_idx < len(r_lines):

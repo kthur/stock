@@ -162,3 +162,10 @@ def test_fetch_indicator_history_handles_duplicate_close_columns(monkeypatch: py
     assert not res.empty
     assert "yield_curve_10y3m" in res.columns
     assert res["yield_curve_10y3m"].iloc[-1] == pytest.approx(4.29 - 3.54, abs=1e-6)
+
+
+def test_indicator_storage_uses_latest_holdings_csv_endpoint() -> None:
+    src = Path("src/data_layer/indicator_storage.py").read_text(encoding="utf-8")
+    assert "ishares-russell-2000-etf/latest-holdings.csv" in src
+    assert "ishares-russell-2000-etf.ajax?" not in src
+    assert "utf-8-sig" in src

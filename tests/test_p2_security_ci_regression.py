@@ -18,12 +18,29 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_requirements_lock_is_utf8_without_bom():
+    import re
+
     raw = (ROOT / "requirements.lock").read_bytes()
     assert not raw.startswith(b"\xff\xfe")
     assert not raw.startswith(b"\xfe\xff")
     text = raw.decode("utf-8")
     assert "defusedxml==" in text
     assert "pandas==" in text
+    assert "opendartreader==" in text
+
+    def _pkg_names(path: Path) -> set[str]:
+        names: set[str] = set()
+        for line in path.read_text(encoding="utf-8").splitlines():
+            s = line.strip()
+            if not s or s.startswith("#"):
+                continue
+            m = re.match(r"^([A-Za-z0-9_.-]+)", s)
+            if m:
+                names.add(m.group(1).lower().replace("_", "-"))
+        return names
+
+    missing = _pkg_names(ROOT / "requirements.txt") - _pkg_names(ROOT / "requirements.lock")
+    assert not missing, f"Packages in requirements.txt missing from requirements.lock: {sorted(missing)}"
 
 
 def test_meta_ensemble_lgbm_persistence_without_pickle(tmp_path):

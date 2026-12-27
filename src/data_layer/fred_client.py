@@ -15,6 +15,7 @@ import logging
 import math
 import os
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -43,19 +44,46 @@ class FredApiClient:
     BASE_URL = "https://api.stlouisfed.org/fred/series/observations"
 
     def __init__(self, api_key: Optional[str] = None):
-        self.api_key = api_key or os.getenv("FRED_API_KEY", "")
+        raw_key = api_key if api_key is not None else os.getenv("FRED_API_KEY", "")
+        self.api_key = str(raw_key).strip()
         if not self.api_key:
             # Attempt fallback from TradingConfig
             try:
                 from src.config import TradingConfig
                 cfg = TradingConfig()
                 if cfg.fred_api_key:
-                    self.api_key = cfg.fred_api_key
+                    self.api_key = str(cfg.fred_api_key).strip()
             except Exception:
                 pass
 
     def is_configured(self) -> bool:
         return bool(self.api_key and self.api_key.strip())
+
+    def _format_http_error(self, err: urllib.error.HTTPError) -> str:
+        """Format HTTPError with sanitized response body (never exposing api_key)."""
+        detail = str(err)
+        try:
+            raw_body = err.read()
+            if raw_body:
+                body = (
+                    raw_body.decode("utf-8", errors="replace")
+                    .replace("\r", " ")
+                    .replace("\n", " ")
+                    .strip()
+                )
+                key = self.api_key.strip() if self.api_key else ""
+                if key:
+                    body = body.replace(key, "***")
+                    encoded_key = urllib.parse.quote_plus(key)
+                    if encoded_key:
+                        body = body.replace(encoded_key, "***")
+                if len(body) > 300:
+                    body = body[:300] + "..."
+                if body:
+                    detail = f"{detail} | body={body}"
+        except Exception:
+            pass
+        return detail
 
     def fetch_series_observations(
         self,
@@ -132,6 +160,14 @@ class FredApiClient:
                         df = df.sort_index(ascending=True)
                     logger.info(f"[FRED API] Successfully fetched {len(df)} observations for {series_id}")
                     return df
+
+            except urllib.error.HTTPError as e:
+                err_detail = self._format_http_error(e)
+                logger.warning(f"[FRED API] Attempt {attempt + 1} failed for series '{series_id}': {err_detail}")
+                if attempt < max_retries - 1:
+                    time.sleep(0.5 * (2 ** attempt))
+                else:
+                    logger.error(f"[FRED API] All {max_retries} attempts failed for series '{series_id}': {err_detail}")
 
             except Exception as e:
                 logger.warning(f"[FRED API] Attempt {attempt + 1} failed for series '{series_id}': {e}")
