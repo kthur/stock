@@ -591,7 +591,13 @@ class AlphaStrategyExecutor:
 
         def _eval_index_rebalance(ctx: PipelineStrategyContext) -> pd.DataFrame:
             from src.core.index_rebalance import IndexRebalanceEngine
-            return IndexRebalanceEngine().compute_scores(prices_dict=ctx.infer_data_dict, universe=ctx.universe)
+            import pandas as _pd
+            _as_of = _pd.Timestamp(ctx.date_str).date() if ctx.date_str else None
+            return IndexRebalanceEngine().compute_scores(
+                prices_dict=ctx.infer_data_dict,
+                universe=ctx.universe,
+                as_of_date=_as_of,
+            )
 
         def _eval_overnight_gap_reversal(ctx: PipelineStrategyContext) -> pd.DataFrame:
             from src.core.overnight_gap_reversal import OvernightGapReversalEngine

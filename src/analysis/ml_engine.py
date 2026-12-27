@@ -143,7 +143,7 @@ class MLEngine:
         if not close_col:
             return pd.DataFrame(0.0, index=df.index, columns=self.feature_cols)
 
-        df["close"] = pd.to_numeric(df[close_col], errors="coerce").ffill().bfill().replace(0, np.nan)
+        df["close"] = pd.to_numeric(df[close_col], errors="coerce").ffill().replace(0, np.nan)
         if col_map.get("open"):
             df["open"] = pd.to_numeric(df[col_map["open"]], errors="coerce")
         if col_map.get("high"):
@@ -413,11 +413,9 @@ class MLEngine:
         if len(df) < 100:
             return None
 
+        # [DM-P1-7] Do not fit scaler on full X before TimeSeriesSplit (prevents train->val scaling leakage)
         X = df[self.feature_cols].values
         y = df["target"].values
-
-        if self.scaler:
-            X = self.scaler.fit_transform(X)
 
         # Time Series Split for Cross Validation
         from sklearn.metrics import log_loss

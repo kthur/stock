@@ -233,9 +233,9 @@ class MarketRegimeDetector:
             if not np.isfinite(latest_feat).all():
                 return self._predict_rule_based_fallback(indicator_df)
 
-            # Predict cluster index
+            # Predict cluster index (fail-neutral SIDEWAYS=1 [RK-P1-2])
             cluster_idx = int(self.gmm.predict(latest_feat)[0])
-            regime = self.cluster_to_regime.get(cluster_idx, 2)
+            regime = self.cluster_to_regime.get(cluster_idx, 1)
             return self._apply_hysteresis(regime)
         except Exception as e:
             logger.error(f"Regime prediction failed: {e}. Falling back to rule-based.")
@@ -263,7 +263,8 @@ class MarketRegimeDetector:
         Returns:
             dict with 'p_bear', 'p_sideways', 'p_bull', 'bear_shock_risk'
         """
-        default_res = {'p_bear': 0.10, 'p_sideways': 0.20, 'p_bull': 0.70, 'bear_shock_risk': False}
+        # [RK-P1-2] Fail-neutral default (SIDEWAYS-dominant, never optimistic BULL=0.70)
+        default_res = {'p_bear': 0.20, 'p_sideways': 0.60, 'p_bull': 0.20, 'bear_shock_risk': False}
         if indicator_df.empty:
             return default_res
 
@@ -297,7 +298,7 @@ class MarketRegimeDetector:
             cluster_probs = self.gmm.predict_proba(latest_feat)[0]
             regime_probs = {0: 0.0, 1: 0.0, 2: 0.0}
             for cluster_idx, prob in enumerate(cluster_probs):
-                reg = self.cluster_to_regime.get(cluster_idx, 2)
+                reg = self.cluster_to_regime.get(cluster_idx, 1)
                 p_val = float(prob) if np.isfinite(float(prob)) else 0.0
                 regime_probs[reg] += p_val
 
@@ -307,7 +308,7 @@ class MarketRegimeDetector:
                 p_sideways = float(np.clip(regime_probs[1] / tot_p, 0.0, 1.0))
                 p_bull = float(np.clip(regime_probs[2] / tot_p, 0.0, 1.0))
             else:
-                p_bear, p_sideways, p_bull = 0.10, 0.20, 0.70
+                p_bear, p_sideways, p_bull = 0.20, 0.60, 0.20
 
             bear_shock_risk = bool(p_bear >= 0.35)
 
@@ -507,8 +508,10 @@ class MarketRegimeDetector:
                 sp_s = pd.to_numeric(indicator_df[sp_col], errors='coerce').dropna()
                 if len(sp_s) >= self.rolling_window:
                     rec_vol = float(sp_s.tail(self.rolling_window).std())
+                    # [RK-P1-2] Causal trailing 252-day median excluding current window bar
                     hist_vols = sp_s.rolling(self.rolling_window).std().dropna()
-                    med_vol = float(hist_vols.median()) if not hist_vols.empty else 1.0
+                    prior_vols = hist_vols.iloc[:-1].tail(252) if len(hist_vols) > 1 else hist_vols
+                    med_vol = float(prior_vols.median()) if not prior_vols.empty else 1.0
                     vol_ratio = rec_vol / max(1e-6, med_vol)
                     p_hv_real = 1.0 / (1.0 + np.exp(-float(np.clip(3.5 * (vol_ratio - 1.05), -10.0, 10.0))))
 
@@ -538,10 +541,11 @@ class MarketRegimeDetector:
         if s_tot > 1e-12:
             probs_2d = {k: float(v / s_tot) for k, v in probs_2d.items()}
         else:
+            # [RK-P1-2] Fail-neutral SIDEWAYS-dominant fallback (never optimistic BULL_LOW_VOL=0.50)
             probs_2d = {
-                'BULL_LOW_VOL': 0.50, 'BULL_HIGH_VOL': 0.15,
-                'SIDEWAYS_LOW_VOL': 0.15, 'SIDEWAYS_HIGH_VOL': 0.10,
-                'BEAR_LOW_VOL': 0.05, 'BEAR_HIGH_VOL': 0.05, 'CRISIS': 0.00,
+                'BULL_LOW_VOL': 0.10, 'BULL_HIGH_VOL': 0.10,
+                'SIDEWAYS_LOW_VOL': 0.35, 'SIDEWAYS_HIGH_VOL': 0.25,
+                'BEAR_LOW_VOL': 0.10, 'BEAR_HIGH_VOL': 0.10, 'CRISIS': 0.00,
             }
         return probs_2d
 
@@ -653,7 +657,8 @@ class MarketRegimeDetector:
             if not indicator_df.empty and 'kospi_change' in indicator_df.columns:
                 kospi = indicator_df['kospi_change'].dropna()
                 if len(kospi) >= 20:
-                    cum_ret_20d = float(kospi.tail(20).sum())
+                    # [RK-P1-2] Compounded 20d return (percentage units -> decimal -> compounded %)
+                    cum_ret_20d = float(((1.0 + kospi.tail(20) / 100.0).prod() - 1.0) * 100.0)
                     if cum_ret_20d < -2.0:
                         kr_dir_label = "BEAR"
                     elif cum_ret_20d > 2.0:
@@ -663,7 +668,8 @@ class MarketRegimeDetector:
 
                     recent_vol = float(kospi.tail(20).std())
                     hist_vols = kospi.rolling(20).std().dropna()
-                    median_vol = float(hist_vols.median()) if not hist_vols.empty else 1.0
+                    prior_vols = hist_vols.iloc[:-1].tail(252) if len(hist_vols) > 1 else hist_vols
+                    median_vol = float(prior_vols.median()) if not prior_vols.empty else 1.0
                     kr_vol_label = "HIGH_VOL" if recent_vol > median_vol else "LOW_VOL"
 
                 if 'sp500_change' in indicator_df.columns and len(kospi) >= 20:
@@ -708,11 +714,12 @@ class MarketRegimeDetector:
         Q4_DEFLATION_BUST) and defensive sleeve guidance for live pipeline integration.
         """
         base_3d = self.predict_3d_macro_regime(indicator_df)
+        # [RK-P1-2] Fail-neutral uniform 4Q prior (never optimistic Q1_GOLDILOCKS=0.40 on empty input)
         default_probs = {
-            "Q1_GOLDILOCKS": 0.40,
+            "Q1_GOLDILOCKS": 0.25,
             "Q2_REFLATION": 0.25,
-            "Q3_STAGFLATION": 0.15,
-            "Q4_DEFLATION_BUST": 0.20,
+            "Q3_STAGFLATION": 0.25,
+            "Q4_DEFLATION_BUST": 0.25,
         }
         if indicator_df is None or indicator_df.empty:
             return {
@@ -728,6 +735,7 @@ class MarketRegimeDetector:
                 "corr_eq_gold_60d": 0.05,
                 "mean_cross_corr": 0.20,
                 "base_3d": base_3d,
+                "is_fail_neutral": True,
             }
 
         df = indicator_df
@@ -735,7 +743,7 @@ class MarketRegimeDetector:
         if "sp500_change" in df.columns:
             sp_s = pd.to_numeric(df["sp500_change"], errors="coerce").dropna()
             if len(sp_s) >= 20:
-                sp_ret_roll = float(sp_s.tail(60).sum() / 100.0)
+                sp_ret_roll = float((1.0 + sp_s.tail(60) / 100.0).prod() - 1.0)
         vix_val = 18.0
         for vc in ("vix_raw", "vix"):
             if vc in df.columns and not df[vc].dropna().empty:
@@ -746,7 +754,8 @@ class MarketRegimeDetector:
         us3m_now = float(df["us3m"].dropna().iloc[-1]) if ("us3m" in df.columns and not df["us3m"].dropna().empty) else (us10y_now - 0.5)
         wti_60 = 0.0
         if "wti_change" in df.columns and not df["wti_change"].dropna().empty:
-            wti_60 = float(df["wti_change"].dropna().tail(60).sum() / 100.0)
+            wti_s = pd.to_numeric(df["wti_change"], errors="coerce").dropna()
+            wti_60 = float((1.0 + wti_s.tail(60) / 100.0).prod() - 1.0)
         dxy_20 = 0.0
         if "dxy" in df.columns and not df["dxy"].dropna().empty:
             dxy_s = df["dxy"].dropna()

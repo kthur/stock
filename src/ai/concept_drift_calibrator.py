@@ -364,45 +364,10 @@ class ContinuousConceptDriftCalibrator:
     drift velocity estimation, Bayesian EWMA score damping, and systemic macro regime gating.
     """
 
-    STRATEGIES_37: List[str] = [
-        "regression",
-        "surge",
-        "lead_lag",
-        "vcp_rule",
-        "vcp_ml",
-        "lstm",
-        "stat_arb",
-        "sector_rotation",
-        "rim_valuation",
-        "event_driven",
-        "mq_factor",
-        "iv_skew",
-        "order_flow",
-        "short_term_reversal",
-        "arm_factor",
-        "card_factor",
-        "latr_factor",
-        "inst_foreign_sector",
-        "supply_chain",
-        "sentiment",
-        "factor_neutralized",
-        "vol_target",
-        "microstructure",
-        "accruals_quality",
-        "short_squeeze",
-        "valueup_catalyst",
-        "trend_efficiency",
-        "gamma_squeeze",
-        "insider_buying",
-        "darkpool",
-        "earnings_tone_drift",
-        "cross_asset_spillover",
-        "supply_chain_gnn",
-        "range_expansion_breakout",
-        "dual_correction",
-        "index_rebalance",
-        "overnight_gap_reversal",
-    ]
+    # [ST-P1-2] Derive strategies from 44-strategy SSOT catalog (retain STRATEGIES_37 alias for compat)
+    from src.core.strategy_catalog import STRATEGY_CATALOG as _DRIFT_CATALOG
+    STRATEGIES_44: List[str] = [e.key for e in _DRIFT_CATALOG]
+    STRATEGIES_37: List[str] = STRATEGIES_44
 
     STRATEGY_ALIASES: Dict[str, str] = {
         "range_expansion": "range_expansion_breakout",

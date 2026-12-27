@@ -138,6 +138,97 @@ class FourQuadrantMacroEngine:
         return sl[np.isfinite(sl)]
 
     @classmethod
+    def classify_from_dataframe(
+        cls,
+        indicator_df: Optional[Any],
+        etf_prices: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """[RK-P0-2] Live-pipeline SSOT adapter delegating to FourQuadrantMacroEngine.classify().
+
+        Eliminates train-serve skew between backtest and portfolio_oms_stage.py, using a
+        strictly fail-neutral uniform 4Q prior when inputs are empty or too short (< 25 bars).
+        """
+        import pandas as pd
+        neutral = {
+            "dominant_quadrant": "Q1_GOLDILOCKS",
+            "quadrant_probs": {
+                "Q1_GOLDILOCKS": 0.25,
+                "Q2_REFLATION": 0.25,
+                "Q3_STAGFLATION": 0.25,
+                "Q4_DEFLATION_BUST": 0.25,
+            },
+            "growth_z": 0.0,
+            "inflation_z": 0.0,
+            "rate_shock_z": 0.0,
+            "stress_z": 0.0,
+            "equity_breadth": 0.50,
+            "us3m_rate": 0.02,
+            "us10y_level": 4.0,
+            "yield_curve_10y3m": 0.0,
+            "dxy_ret_20d": 0.0,
+            "wti_ret_60d": 0.0,
+            "corr_eq_bond_60d": -0.25,
+            "corr_eq_cmdty_60d": 0.25,
+            "corr_eq_gold_60d": 0.05,
+            "corr_bond_cmdty_60d": 0.15,
+            "corr_bond_gold_60d": 0.35,
+            "mean_cross_corr": 0.20,
+            "vix_term_ratio": 1.0,
+            "breadth_thrust_10d": 0.0,
+            "fx_ppp_z": 0.0,
+            "is_fail_neutral": True,
+            "source_engine": "FourQuadrantMacroEngine.classify_from_dataframe",
+        }
+        if indicator_df is None or not isinstance(indicator_df, pd.DataFrame) or len(indicator_df) < 25:
+            return neutral
+
+        df = indicator_df.sort_index()
+        n = len(df)
+        macro_arrays: Dict[str, Optional[np.ndarray]] = {}
+        alias_map = {
+            "vix": ("vix_raw", "vix"),
+            "vix3m": ("vix3m", "vix3m_raw"),
+            "us10y": ("us10y", "tnx"),
+            "us3m": ("us3m", "irx"),
+            "usdkrw": ("usdkrw_raw", "usdkrw"),
+            "wti": ("wti_raw", "wti"),
+            "dxy": ("dxy_raw", "dxy"),
+            "copper": ("copper", "copper_raw"),
+            "gold_macro": ("gold_macro", "gold"),
+            "tips_nom_ratio": ("tips_nom_ratio",),
+        }
+        for target_k, src_cols in alias_map.items():
+            for sc in src_cols:
+                if sc in df.columns:
+                    arr = pd.to_numeric(df[sc], errors="coerce").ffill().to_numpy(dtype=np.float64)
+                    if np.any(np.isfinite(arr)):
+                        macro_arrays[target_k] = arr
+                        break
+
+        # Build aligned local price matrix from available ETF/index price series
+        price_cols: Dict[str, np.ndarray] = {}
+        if etf_prices:
+            for k, v in etf_prices.items():
+                if isinstance(v, pd.DataFrame) and "Close" in v.columns and len(v) >= 5:
+                    s = pd.to_numeric(v["Close"], errors="coerce").reindex(df.index).ffill()
+                    if s.notna().sum() >= 10:
+                        price_cols[str(k)] = s.to_numpy(dtype=np.float64)
+        # Include synthetic price index reconstructed causally from sp500_change/kospi_change if SP500 absent
+        for p_key, chg_col in (("SP500", "sp500_change"), ("KOSPI", "kospi_change")):
+            if p_key not in price_cols and chg_col in df.columns:
+                r = pd.to_numeric(df[chg_col], errors="coerce").fillna(0.0).to_numpy(dtype=np.float64) / 100.0
+                price_cols[p_key] = 100.0 * np.cumprod(1.0 + np.clip(r, -0.30, 0.30))
+
+        if not price_cols:
+            return neutral
+
+        cols_tup = tuple(price_cols.keys())
+        np_local = np.column_stack([price_cols[c] for c in cols_tup])
+        out = cls.classify(end_idx=n, np_local_prices=np_local, cols=cols_tup, macro_arrays=macro_arrays)
+        out["source_engine"] = "FourQuadrantMacroEngine.classify_from_dataframe"
+        return out
+
+    @classmethod
     def classify(
         cls,
         end_idx: int,
@@ -462,6 +553,8 @@ class MultiAssetPortfolioEngine:
         fx_overlay_max_gross: float = 0.30,
         fx_overlay_margin_frac: float = 0.0,
         fx_overlay_vol_target_mode: str = "additive",
+        dynamic_financing_leverage: bool = False,
+        financing_hurdle_spread_bps: float = 100.0,
     ) -> None:
         self.mom_lookback_days = int(mom_lookback_days)
         self.mom_skip_days = max(1, int(mom_skip_days))
@@ -496,6 +589,8 @@ class MultiAssetPortfolioEngine:
         self.fx_overlay_vol_target_mode = (
             _vmode if _vmode in ("additive", "matched_funded_vol", "combined_target") else "additive"
         )
+        self.dynamic_financing_leverage = bool(dynamic_financing_leverage)
+        self.financing_hurdle_spread_bps = max(0.0, float(financing_hurdle_spread_bps))
         self.last_asset_blend_rets: Dict[str, float] = {}
 
     @staticmethod
@@ -659,6 +754,7 @@ class MultiAssetPortfolioEngine:
         equity_core_weights: Optional[Dict[str, float]] = None,
         short_rates_latest: Optional[Dict[str, float]] = None,
         base_currency: str = "KRW",
+        effective_borrow_rf_dec: Optional[float] = None,
     ) -> Tuple[Dict[str, float], Dict[str, float]]:
         """
         Core + Multi-Asset Tactical Overlay & Safe-Haven Rotation Engine:
@@ -677,6 +773,12 @@ class MultiAssetPortfolioEngine:
         rate_shock_z = float(quadrant_state.get("rate_shock_z", 0.0))
         stress_z = float(quadrant_state.get("stress_z", 0.0))
         us3m_rate_dec = float(quadrant_state.get("us3m_rate", 0.02))
+        # [S4] Use actual base-currency financing rate (e.g. KRW CD91 in KRW mode) instead of US3M proxy
+        borrow_rf_dec = (
+            float(effective_borrow_rf_dec)
+            if (effective_borrow_rf_dec is not None and math.isfinite(float(effective_borrow_rf_dec)))
+            else us3m_rate_dec
+        )
         corr_eq_bond = float(quadrant_state.get("corr_eq_bond_60d", -0.25))
         vix_term_ratio = float(quadrant_state.get("vix_term_ratio", 1.05))
         vix_level = float(quadrant_state.get("vix_level", 18.0))
@@ -699,6 +801,14 @@ class MultiAssetPortfolioEngine:
             and rolling_drawdown < 0.03
         )
         eff_max_gross_lev = self.max_gross_leverage
+        # [S4] Dynamic financing-cost-aware leverage cap: scale smoothly toward 1.00x in high-rate regimes
+        if self.dynamic_financing_leverage and self.max_gross_leverage > 1.01:
+            _fin_drag = borrow_rf_dec + (self.borrow_spread_bps + self.financing_hurdle_spread_bps) / 10_000.0
+            if _fin_drag >= 0.08:
+                eff_max_gross_lev = 1.00
+            elif _fin_drag > 0.04:
+                _frac = (0.08 - _fin_drag) / 0.04
+                eff_max_gross_lev = 1.00 + (self.max_gross_leverage - 1.00) * _frac
         # Full cross-asset correlation state across economic asset classes relative to zero-corr CASH
         # Exclude monthly-step-only sovereign bonds (nz_frac < 0.25 over trailing 120 bars) from daily eq-bond corr
         def _is_step_only_bond(mkt_key: str) -> bool:
@@ -1045,7 +1155,7 @@ class MultiAssetPortfolioEngine:
             ov_corr_base = float(np.clip(ov_cov_base / max(1e-6, ex_ante_vol_1x * ov_vol), -1.0, 1.0)) if ex_ante_vol_1x > 1e-6 else 0.0
             # Low-correlation diversifiers (corr < 0.40) clear a lower hurdle and get dedicated Marginal-Risk headroom
             is_low_corr_div = ov_corr_base < 0.40
-            borrow_hurdle = us3m_rate_dec + (0.014 if is_low_corr_div else 0.020)
+            borrow_hurdle = borrow_rf_dec + (0.014 if is_low_corr_div else 0.020)
             min_ov_sh = 0.28 if is_low_corr_div else 0.35
             if ov_blend_ret > borrow_hurdle and ov_sharpe >= min_ov_sh:
                 max_room = max(0.0, eff_max_gross_lev - base_gross)
@@ -1172,7 +1282,7 @@ class MultiAssetPortfolioEngine:
                 w_slv_arr, _, _ = calculate_cash_inclusive_correlation_weights(
                     expected_returns=exp_rets_arr,
                     cov_annual=cov * 252.0,
-                    risk_free_rate=us3m_rate_dec,
+                    risk_free_rate=borrow_rf_dec,
                     basis_matrix=np.column_stack(u_vecs),
                     sleeve_names=active_slvs,
                     sleeve_caps=np.array(slv_caps, dtype=np.float64),

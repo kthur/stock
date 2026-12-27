@@ -300,15 +300,16 @@ def main(args_list: Optional[list[str]] = None):
     backtest_chart_ensemble = _align_series(ma_lbls, ma_vals)
     backtest_chart_sp500 = _align_series(su_lbls, su_vals)
     backtest_chart_kospi = _align_series(hn_lbls, hn_vals)
-    def _series_cagr_text(summary_path: Path, default_pct: float) -> str:
+    def _series_cagr_text(summary_path: Path) -> str:
         sdata = _load_unscaled_summary(summary_path) or {}
         c_val = _as_float((sdata.get("portfolio_overall") or {}).get("cagr_pct"))
-        return f"{(c_val if c_val is not None else default_pct):.2f}%"
+        return f"{c_val:.2f}%" if c_val is not None else "N/A"
 
+    # [CI-P1-2] Remove hardcoded deprecated 13.82% fallback; report N/A if benchmark JSON unavailable
     backtest_series_names = (
-        f"🌐 46종 Multi-Asset 30Y 실측 (Net CAGR {_series_cagr_text(MULTI_ASSET_30YEAR_BENCHMARK_PATH, 13.82)})",
-        f"🧬 106종 PIT 주식유니버스 M3 (Net CAGR {_series_cagr_text(STOCK_UNIVERSE_M3_BENCHMARK_PATH, 12.67)})",
-        f"📊 18개 지수 Global TAA Honest (Net CAGR {_series_cagr_text(HONEST_30YEAR_BENCHMARK_PATH, 9.09)})",
+        f"🌐 46종 Multi-Asset 30Y 실측 (Net CAGR {_series_cagr_text(MULTI_ASSET_30YEAR_BENCHMARK_PATH)})",
+        f"🧬 106종 PIT 주식유니버스 M3 (Net CAGR {_series_cagr_text(STOCK_UNIVERSE_M3_BENCHMARK_PATH)})",
+        f"📊 18개 지수 Global TAA Honest (Net CAGR {_series_cagr_text(HONEST_30YEAR_BENCHMARK_PATH)})",
     )
 
     real_suites_specs = [

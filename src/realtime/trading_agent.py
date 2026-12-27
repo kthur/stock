@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 BUY_COMMISSION_RATE  = 0.00015  # 매수 수수료 0.015%
 BUY_SLIPPAGE_RATE    = 0.002    # 매수 슬리피지 0.2%
 SELL_COMMISSION_RATE = 0.00015  # 매도 수수료 0.015%
-SELL_TAX_RATE        = 0.0023   # 증권거래세 0.23% (KOSPI/KOSDAQ)
+SELL_TAX_RATE        = 0.0015   # 증권거래세 0.15% (KRX_STT_RATE SSOT, KOSPI/KOSDAQ)
 SELL_SLIPPAGE_RATE   = 0.002    # 매도 슬리피지 0.2%
 
 # 매수 실효 비용 배율 (진입 가격에 곱함)
@@ -158,6 +158,9 @@ class TradingAgent:
                 continue
             try:
                 curr_price = self._get_current_price(symbol)
+                if curr_price is None or curr_price <= 0.0 or not np.isfinite(curr_price):
+                    logger.error(f"Skipping emergency liquidation for {symbol}: unavailable live price")
+                    continue
                 avg_price  = pos['avg_price']
 
                 # Q4: 세금 및 슬리피지 반영 Net PnL
@@ -165,6 +168,10 @@ class TradingAgent:
                 net_buy_cost      = avg_price  * BUY_EFFECTIVE_RATE  * qty
                 pnl = net_sell_proceeds - net_buy_cost
 
+                from src.execution.kill_switch import is_order_blocked
+                if is_order_blocked(side="SELL", force_liquidate=True):
+                    logger.critical(f"Emergency liquidation blocked by kill switch for {symbol}")
+                    continue
                 self.broker.submit_order(symbol, qty, "SELL")
 
                 trade = TradeRecord(
@@ -204,6 +211,9 @@ class TradingAgent:
                 qty       = pos['qty']
                 avg_price = pos['avg_price']
                 curr_price = self._get_current_price(symbol)
+                if curr_price is None or curr_price <= 0.0 or not np.isfinite(curr_price):
+                    logger.warning(f"Skipping position management for {symbol}: unavailable live price")
+                    continue
 
                 # Q1: ATR 계산 (14일 True Range 평균)
                 atr = self._calculate_atr(symbol, lookback=ATR_LOOKBACK_DAYS)
@@ -249,6 +259,10 @@ class TradingAgent:
                     net_buy_cost      = avg_price  * BUY_EFFECTIVE_RATE  * qty
                     pnl = net_sell_proceeds - net_buy_cost
 
+                    from src.execution.kill_switch import is_order_blocked
+                    if is_order_blocked(side="SELL", force_liquidate=False):
+                        logger.critical(f"SELL order blocked by kill switch for {symbol}")
+                        continue
                     self.broker.submit_order(symbol, qty, "SELL")
 
                     trade = TradeRecord(
@@ -303,9 +317,12 @@ class TradingAgent:
             total_value = balance.get('total_value', 100_000_000.0)
 
             vix_val = self._get_vix_index()
+            if vix_val is None or not np.isfinite(vix_val):
+                logger.warning("VIX unavailable (fail-closed [EX-P0-4]): aborting new buy cycle.")
+                return
 
             # Q3: 위기 단계를 먼저 평가하여 이번 사이클 전체에 적용
-            crisis_level = self.risk_manager.evaluate_crisis(vix=vix_val or 20.0)
+            crisis_level = self.risk_manager.evaluate_crisis(vix=vix_val)
             if crisis_level == CrisisLevel.SEVERE:
                 logger.warning("Crisis level SEVERE: all new buys blocked.")
                 return
@@ -324,8 +341,8 @@ class TradingAgent:
                     continue
 
                 curr_price = self._get_current_price(symbol)
-                if curr_price <= 1e-6 or not np.isfinite(curr_price):
-                    logger.info(f"Skipping {symbol}: invalid current price ({curr_price})")
+                if curr_price is None or curr_price <= 1e-6 or not np.isfinite(curr_price):
+                    logger.info(f"Skipping {symbol}: invalid/unavailable current price ({curr_price})")
                     continue
 
                 # Rule 2: 뉴스 감성 + VIX 체크
@@ -398,7 +415,12 @@ class TradingAgent:
                 for pos_sym, pos in active_positions.items():
                     pos_sec = self._get_stock_sector(pos_sym)
                     if pos_sec == sector:
-                        current_sector_exp += pos['qty'] * self._get_current_price(pos_sym)
+                        _pos_px = self._get_current_price(pos_sym)
+                        if _pos_px is None or _pos_px <= 0.0:
+                            logger.warning(f"Skipping {symbol}: unavailable price for existing sector position {pos_sym}")
+                            current_sector_exp = float("inf")
+                            break
+                        current_sector_exp += pos['qty'] * _pos_px
 
                 max_sector_val = self.risk_manager.calculate_max_sector_position_value(
                     sector, current_sector_exp, total_value
@@ -443,6 +465,12 @@ class TradingAgent:
                     crisis_level=crisis_level.value
                 )
                 await self.notifier.broadcast("BUY DECISION REPORT", report)
+
+                # [EX-P0-3] Mandatory kill-switch check before BUY submission
+                from src.execution.kill_switch import is_order_blocked
+                if is_order_blocked(side="BUY", force_liquidate=False):
+                    logger.critical(f"BUY order blocked by kill switch for {symbol}; aborting buy cycle.")
+                    return
 
                 # 주문 실행
                 self.broker.submit_order(symbol, qty, "BUY")
@@ -710,10 +738,10 @@ class TradingAgent:
                 return float(row[0])
         except Exception as e:
             logger.debug(f"Failed to query local price cache for {symbol}: {e}")
-        return 100.0
+        return None
 
     def _get_vix_index(self) -> Optional[float]:
-        """VIX 지수 조회"""
+        """VIX 지수 조회 (fail-closed: None when unavailable, no hardcoded 15.0 fallback [EX-P0-4])"""
         try:
             conn = self._connect_db(self.config.db_path)
             cursor = conn.cursor()
@@ -726,7 +754,7 @@ class TradingAgent:
                 return float(row[0])
         except Exception:
             pass
-        return 15.0
+        return None
 
     def _get_stock_sector(self, symbol: str) -> str:
         """Lookup sector for symbol from stock_universe table or return default."""

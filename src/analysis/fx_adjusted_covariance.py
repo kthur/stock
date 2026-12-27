@@ -99,7 +99,8 @@ class FXAdjustedCovarianceEngine:
                 fx_s = pd.to_numeric(usdkrw_series, errors="coerce").dropna()
                 fx_s.index = pd.to_datetime(fx_s.index)
                 fx_s = fx_s[~fx_s.index.duplicated(keep="last")].sort_index()
-                fx_aligned = fx_s.reindex(returns_df.index).ffill().bfill()
+                # [RK-P1-5] Strictly causal forward-fill only (no .bfill() future FX leak)
+                fx_aligned = fx_s.reindex(returns_df.index).ffill()
                 fx_ret = fx_aligned.pct_change(fill_method=None).fillna(0.0)
                 has_fx = True
             except Exception as e:
@@ -114,7 +115,8 @@ class FXAdjustedCovarianceEngine:
                         s_clean = pd.to_numeric(c_s, errors="coerce").dropna()
                         s_clean.index = pd.to_datetime(s_clean.index)
                         s_clean = s_clean[~s_clean.index.duplicated(keep="last")].sort_index()
-                        s_aligned = s_clean.reindex(returns_df.index).ffill().bfill()
+                        # [RK-P1-5] Strictly causal forward-fill only (no .bfill() future FX leak)
+                        s_aligned = s_clean.reindex(returns_df.index).ffill()
                         aligned_multi_fx[c_pair] = s_aligned.pct_change(fill_method=None).fillna(0.0)
                     except Exception:
                         pass
@@ -126,14 +128,26 @@ class FXAdjustedCovarianceEngine:
 
             if not is_krx and has_fx:
                 r_loc = returns_df[sym]
-                # Check for currency-specific FX series
+                # [RK-P1-5] Currency-code FX pair resolution covering non-US global markets
                 curr_fx_ret = fx_ret
-                if mkt in ('JAPAN', 'TSE', 'JAPAN_TSE') and 'JPYKRW=X' in aligned_multi_fx:
+                if mkt in ('JAPAN', 'TSE', 'JAPAN_TSE', 'EQ_JP_NIKKEI') and 'JPYKRW=X' in aligned_multi_fx:
                     curr_fx_ret = aligned_multi_fx['JPYKRW=X']
-                elif mkt in ('EUROPE', 'STOXX', 'EUROPE_STOXX', 'DAX') and 'EURKRW=X' in aligned_multi_fx:
+                elif mkt in ('EUROPE', 'STOXX', 'EUROPE_STOXX', 'DAX', 'EQ_DE_DAX') and 'EURKRW=X' in aligned_multi_fx:
                     curr_fx_ret = aligned_multi_fx['EURKRW=X']
                 elif mkt in ('CHINA', 'SSE', 'SZSE', 'CHINA_SSE', 'CHINA_SZSE') and 'CNYKRW=X' in aligned_multi_fx:
                     curr_fx_ret = aligned_multi_fx['CNYKRW=X']
+                elif mkt in ('UK', 'FTSE', 'FTSE100', 'EQ_UK_FTSE') and 'GBPKRW=X' in aligned_multi_fx:
+                    curr_fx_ret = aligned_multi_fx['GBPKRW=X']
+                elif mkt in ('AUSTRALIA', 'ASX', 'AUSTRALIA_ASX') and 'AUDKRW=X' in aligned_multi_fx:
+                    curr_fx_ret = aligned_multi_fx['AUDKRW=X']
+                elif mkt in ('CANADA', 'TSX', 'CANADA_TSX') and 'CADKRW=X' in aligned_multi_fx:
+                    curr_fx_ret = aligned_multi_fx['CADKRW=X']
+                elif mkt in ('HKEX', 'HONG_KONG') and 'HKDKRW=X' in aligned_multi_fx:
+                    curr_fx_ret = aligned_multi_fx['HKDKRW=X']
+                elif mkt in ('INDIA', 'INDIA_NSE', 'INDIA_BSE') and 'INRKRW=X' in aligned_multi_fx:
+                    curr_fx_ret = aligned_multi_fx['INRKRW=X']
+                elif mkt in ('TAIWAN', 'TAIWAN_TWSE') and 'TWDKRW=X' in aligned_multi_fx:
+                    curr_fx_ret = aligned_multi_fx['TWDKRW=X']
 
                 # Compound return in base currency (KRW)
                 krw_returns[sym] = (1.0 + r_loc) * (1.0 + curr_fx_ret) - 1.0

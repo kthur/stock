@@ -501,18 +501,21 @@ def run_portfolio_and_oms_stage(
     live_safe_haven_weight = 0.0
     live_defensive_allocs: List[Dict[str, Any]] = []
     try:
-        from src.backtest.multi_asset_engine import MultiAssetPortfolioEngine
+        from src.backtest.multi_asset_engine import FourQuadrantMacroEngine, MultiAssetPortfolioEngine
 
         _macro_det = MarketRegimeDetector()
         _ind_src = indicator_infer if 'indicator_infer' in locals() and indicator_infer is not None else locals().get("macro_df", pd.DataFrame())
-        live_4q_state = _macro_det.classify_4q_macro_regime(_ind_src)
-        _eq_weight_sum = float(ensemble_df_merged['portfolio_weight'].sum()) if 'portfolio_weight' in ensemble_df_merged.columns else 0.0
         _etf_prices: Dict[str, Any] = {}
         from src.data_layer.multi_asset_registry import get_defensive_symbols
         _def_syms = get_defensive_symbols()
         for _ds in _def_syms:
             if 'infer_data_dict' in locals() and isinstance(infer_data_dict, dict) and _ds in infer_data_dict:
                 _etf_prices[_ds] = infer_data_dict[_ds]
+        # [RK-P0-2] Single SSOT 4Q macro engine shared with backtester (no live train-serve skew)
+        live_4q_state = FourQuadrantMacroEngine.classify_from_dataframe(_ind_src, etf_prices=_etf_prices)
+        if live_4q_state.get("is_fail_neutral"):
+            live_4q_state["base_3d"] = _macro_det.predict_3d_macro_regime(_ind_src)
+        _eq_weight_sum = float(ensemble_df_merged['portfolio_weight'].sum()) if 'portfolio_weight' in ensemble_df_merged.columns else 0.0
 
         # Fetch missing multi-asset ETF histories cleanly via GlobalMarketClient if online/available
         if len(_etf_prices) < len(_def_syms) and os.environ.get("HISTORICAL_OFFLINE", "").strip() != "1":

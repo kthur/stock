@@ -11,6 +11,9 @@ logger = logging.getLogger(__name__)
 # Auditor will independently verify your work. Integrity violations WILL be detected
 # and your work WILL be rejected.
 
+from src.core.strategy_catalog import STRATEGY_CATALOG, get_strategy_score_columns
+
+# [ST-P1-2] Dynamically include active strategies #1..#44 from SSOT (covering #32-#37+ previously missed)
 ALL_31_STRATEGIES = [
     'regression', 'surge', 'lead_lag', 'vcp_rule', 'vcp_ml',
     'lstm', 'stat_arb', 'sector_rotation', 'rim_valuation',
@@ -21,15 +24,11 @@ ALL_31_STRATEGIES = [
     'valueup_catalyst', 'trend_efficiency', 'gamma_squeeze', 'insider_buying',
     'darkpool', 'earnings_tone_drift'
 ]
-ALL_18_STRATEGIES = ALL_31_STRATEGIES
-ALL_17_STRATEGIES = ALL_31_STRATEGIES
+ALL_CATALOG_STRATEGIES = [e.key for e in STRATEGY_CATALOG]
+ALL_18_STRATEGIES = ALL_CATALOG_STRATEGIES
+ALL_17_STRATEGIES = ALL_CATALOG_STRATEGIES
 
-from src.core.strategy_catalog import get_strategy_score_columns
-
-STRATEGY_SCORE_COL_MAP = {
-    k: v for k, v in get_strategy_score_columns(correlation_aliases=True).items()
-    if k in ALL_31_STRATEGIES
-}
+STRATEGY_SCORE_COL_MAP = get_strategy_score_columns(correlation_aliases=True)
 
 # Inverse mapping from score column name to strategy name
 SCORE_COL_STRATEGY_MAP = {v: k for k, v in STRATEGY_SCORE_COL_MAP.items()}

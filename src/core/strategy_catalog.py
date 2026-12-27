@@ -37,7 +37,7 @@ class StrategyCatalogEntry:
 STRATEGY_CATALOG: Tuple[StrategyCatalogEntry, ...] = (
     # Core ML & Statistical / Pattern Models (1-8)
     StrategyCatalogEntry("regression", "reg_score", "slow", 20.0, "XGBoost Multi-Horizon Regression", is_core_factor=False, output_file="pipeline_result.txt"),
-    StrategyCatalogEntry("surge", "surge_score", "medium", 1.0, "Surge Probability Classifier", is_core_factor=False),
+    StrategyCatalogEntry("surge", "surge_score", "fast", 1.0, "Surge Probability Classifier", is_core_factor=False),
     StrategyCatalogEntry("lead_lag", "lead_lag_score", "medium", 5.0, "2-Tier Cross-Border Lead-Lag", correlation_score_col="ll_score", is_core_factor=False),
     StrategyCatalogEntry("vcp_rule", "vcp_score", "medium", 10.0, "VCP Volatility Contraction Pattern", correlation_score_col="vcp_rule_score", is_core_factor=False, output_file="vcp_patterns.txt"),
     StrategyCatalogEntry("vcp_ml", "vcp_ml_score", "medium", 10.0, "VCP ML Surge Predictor", is_core_factor=False),
@@ -48,11 +48,11 @@ STRATEGY_CATALOG: Tuple[StrategyCatalogEntry, ...] = (
     StrategyCatalogEntry("rim_valuation", "rim_score", "slow", 60.0, "RIM Valuation", df_name="rim_df", output_file="rim_predictions.txt"),
     StrategyCatalogEntry("event_driven", "event_score", "medium", 10.0, "Event-Driven Disclosure Catalyst", executor_key="event", df_name="event_df"),
     StrategyCatalogEntry("mq_factor", "mq_score", "slow", 15.0, "Momentum Quality (MQ) Factor", executor_key="mq", df_name="mq_df"),
-    StrategyCatalogEntry("iv_skew", "iv_skew_score", "slow", 5.0, "Options Put/Call IV Skew", df_name="iv_skew_df"),
+    StrategyCatalogEntry("iv_skew", "iv_skew_score", "fast", 5.0, "Options Put/Call IV Skew", df_name="iv_skew_df"),
     StrategyCatalogEntry("order_flow", "order_flow_score", "fast", 3.0, "Order Flow Imbalance (MFI)", df_name="order_flow_df"),
     StrategyCatalogEntry("short_term_reversal", "reversal_score", "fast", 3.0, "Short-Term Mean Reversal", executor_key="reversal", df_name="reversal_df"),
     StrategyCatalogEntry("arm_factor", "arm_score", "slow", 20.0, "Analyst Revision Momentum (ARM)", executor_key="arm", df_name="arm_df"),
-    StrategyCatalogEntry("card_factor", "card_score", "slow", 20.0, "Cross-Asset Regime Divergence (CARD)", executor_key="card", df_name="card_df"),
+    StrategyCatalogEntry("card_factor", "card_score", "fast", 5.0, "Cross-Asset Regime Divergence (CARD)", executor_key="card", df_name="card_df"),
     StrategyCatalogEntry("latr_factor", "latr_score", "slow", 20.0, "Liquidity-Adjusted Tail Risk (LATR)", executor_key="latr", df_name="latr_df"),
     StrategyCatalogEntry("inst_foreign_sector", "inst_foreign_sector_score", "medium", 20.0, "Inst & Foreign Accumulation", df_name="inst_foreign_sector_df"),
     StrategyCatalogEntry("supply_chain", "supply_chain_score", "medium", 20.0, "Supply Chain Lead-Lag Momentum", df_name="supply_chain_df"),

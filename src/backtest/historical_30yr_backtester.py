@@ -361,6 +361,17 @@ class Historical30YrBacktester:
         fx_overlay_max_gross: float = 0.30,
         fx_overlay_margin_frac: float = 0.0,
         fx_overlay_vol_target_mode: str = "additive",
+        allow_krw_rf_proxy: bool = False,
+        # [S1] Convex L1 cost-retention optimizer & bypass suppression
+        convex_l1_lambda: float = 0.0,
+        suppress_bypass_in_calm: bool = False,
+        min_trade_delta: float = 0.0,
+        # [S3] Verified price-return TR ETF dividend-ratio splice & signal-only 4-cohort smoothing
+        use_tr_etf_splice: bool = False,
+        staggered_signal_only: bool = False,
+        # [S4] Base-currency financing-cost-aware dynamic leverage
+        dynamic_financing_leverage: bool = False,
+        financing_hurdle_spread_bps: float = 100.0,
     ) -> None:
         """
         Initializes 30-Year Historical Backtest Engine across global market indices.
@@ -523,6 +534,14 @@ class Historical30YrBacktester:
         self.fx_overlay_vol_target_mode: str = (
             _fxvtm if _fxvtm in ("additive", "matched_funded_vol", "combined_target") else "additive"
         )
+        self.allow_krw_rf_proxy: bool = bool(allow_krw_rf_proxy)
+        self.convex_l1_lambda: float = max(0.0, float(convex_l1_lambda))
+        self.suppress_bypass_in_calm: bool = bool(suppress_bypass_in_calm)
+        self.min_trade_delta: float = max(0.0, float(min_trade_delta))
+        self.use_tr_etf_splice: bool = bool(use_tr_etf_splice)
+        self.staggered_signal_only: bool = bool(staggered_signal_only)
+        self.dynamic_financing_leverage: bool = bool(dynamic_financing_leverage)
+        self.financing_hurdle_spread_bps: float = max(0.0, float(financing_hurdle_spread_bps))
         _eff_ma_borrow_bps = (
             self.futures_borrow_spread_bps
             if self.execution_vehicle_mode == "futures_repo"
@@ -559,6 +578,8 @@ class Historical30YrBacktester:
             fx_overlay_max_gross=self.fx_overlay_max_gross,
             fx_overlay_margin_frac=self.fx_overlay_margin_frac,
             fx_overlay_vol_target_mode=self.fx_overlay_vol_target_mode,
+            dynamic_financing_leverage=self.dynamic_financing_leverage,
+            financing_hurdle_spread_bps=self.financing_hurdle_spread_bps,
         )
         self._rolling_drawdown_state: float = 0.0
         self._last_quadrant_telemetry: Dict[str, Any] = {}
@@ -889,7 +910,7 @@ class Historical30YrBacktester:
             self._ext_macro_arrays = {}
 
         # Phase 2: Load real FRED Korea 3-Month Interbank/CD91 rate (causal date_available <= bar_date)
-        _krw_cd_path = Path("data/cache/historical_30yr/krw_cd91_fred.parquet")
+        _krw_cd_path = TRADING_SYSTEM_DIR / "data" / "cache" / "historical_30yr" / "krw_cd91_fred.parquet"
         if _krw_cd_path.exists() and len(idx_dt) > 0:
             try:
                 _krw_df = pd.read_parquet(_krw_cd_path)
@@ -966,12 +987,23 @@ class Historical30YrBacktester:
         ):
             fx_aligned = self._fx_frame.reindex(unified_index).ffill()  # no bfill: never use future FX
             dst_usd_arr = pd.to_numeric(fx_aligned[self.base_currency], errors="coerce").to_numpy(dtype=np.float64)
-            dst_usd_arr = np.where(np.isfinite(dst_usd_arr) & (dst_usd_arr > 0.0), dst_usd_arr, 1.0)
+            _dst_fallback = 1.0 if self.base_currency == "USD" else np.nan
+            dst_usd_arr = np.where(np.isfinite(dst_usd_arr) & (dst_usd_arr > 0.0), dst_usd_arr, _dst_fallback)
 
         price_dict: Dict[str, pd.Series] = {}
         local_price_dict: Dict[str, pd.Series] = {}
         return_dict: Dict[str, pd.Series] = {}
         fx_ret_dict: Dict[str, pd.Series] = {}
+
+        # [S3] Pure dimensionless dividend-reinvestment ratio splice for 12 verified PRICE-RETURN equity indices.
+        # Excludes EUROPE_STOXX (^GDAXI) and BRAZIL_B3 (^BVSP) which are already Total-Return indices, and VIETNAM_HOSE.
+        _TR_DIV_RATIO_MAP = {
+            "SP500": "SPY", "NASDAQ": "QQQ", "RUSSELL2000": "IWM",
+            "KOSPI": "EWY", "JAPAN_TSE": "EWJ", "CHINA_SSE": "FXI",
+            "INDIA_NSE": "INDY", "TAIWAN_TWSE": "EWT", "AUSTRALIA_ASX": "EWA",
+            "HKEX": "EWH", "SINGAPORE_SGX": "EWS", "CANADA_TSX": "EWC",
+        }
+        _tr_cache_dir = TRADING_SYSTEM_DIR / "data" / "cache" / "tr_etf_experiment"
 
         for m in prep_markets:
             df = self._panels[m]
@@ -979,6 +1011,26 @@ class Historical30YrBacktester:
             # Reindex to master calendar and forward-fill non-trading days causally (no backward-fill)
             reindexed_close = close_series.reindex(unified_index)
             ffilled_close = reindexed_close.ffill()
+            if self.use_tr_etf_splice and m in _TR_DIV_RATIO_MAP:
+                _etf_tk = _TR_DIV_RATIO_MAP[m]
+                _tr_ovr = getattr(self, "_tr_etf_overrides", None)
+                _etf_p = _tr_cache_dir / f"{_etf_tk}_tr.parquet"
+                if (isinstance(_tr_ovr, dict) and m in _tr_ovr) or _etf_p.exists():
+                    try:
+                        _edf = _tr_ovr[m] if (isinstance(_tr_ovr, dict) and m in _tr_ovr) else pd.read_parquet(_etf_p)
+                        if "Close" in _edf.columns and "RawClose" in _edf.columns:
+                            _e_adj = pd.to_numeric(_edf["Close"], errors="coerce").dropna()
+                            _e_raw = pd.to_numeric(_edf["RawClose"], errors="coerce").dropna()
+                            _cidx = _e_adj.index.intersection(_e_raw.index)
+                            _r_adj = _e_adj.loc[_cidx].pct_change(fill_method=None).fillna(0.0)
+                            _r_raw = _e_raw.loc[_cidx].pct_change(fill_method=None).fillna(0.0)
+                            # Strictly causal dividend-reinvestment factor >= 1.0 (zero double-FX!)
+                            _g_div = ((1.0 + _r_adj) / np.maximum(1e-8, 1.0 + _r_raw)).clip(1.0, 1.08)
+                            _g_al = _g_div.reindex(unified_index, fill_value=1.0).fillna(1.0)
+                            _cum_div = _g_al.cumprod()
+                            ffilled_close = ffilled_close * _cum_div
+                    except Exception as _tr_err:
+                        logger.debug(f"[S3 TR Splice] Skipped {m} ({_etf_tk}): {_tr_err}")
             local_price_dict[m] = ffilled_close
 
             # Calculate causal daily returns before bar-0 so unstarted series return 0.0 at inception
@@ -1327,9 +1379,14 @@ class Historical30YrBacktester:
         cols = self._np_cols
         alphas: Dict[str, float] = {}
 
-        # Look up 37-strategy regime baseline weights
-        reg_key = regime if regime in EnsembleScoringEngine.REGIME_2D_WEIGHTS else "SIDEWAYS_LOW_VOL"
-        reg_weights = EnsembleScoringEngine.REGIME_2D_WEIGHTS.get(reg_key, {})
+        # Look up quarantine-enforced 2D regime baseline weights ([ST-P0-1])
+        _eff_2d = (
+            EnsembleScoringEngine.get_effective_regime_2d_weights()
+            if hasattr(EnsembleScoringEngine, "get_effective_regime_2d_weights")
+            else EnsembleScoringEngine.REGIME_2D_WEIGHTS
+        )
+        reg_key = regime if regime in _eff_2d else "SIDEWAYS_LOW_VOL"
+        reg_weights = _eff_2d.get(reg_key, {})
 
         w_mq = reg_weights.get("mq_factor", 0.08)
         w_sec = reg_weights.get("sector_rotation", 0.08)
@@ -2318,6 +2375,7 @@ class Historical30YrBacktester:
                 equity_core_weights=eq_weights_core,
                 short_rates_latest=sr_latest,
                 base_currency=self.base_currency,
+                effective_borrow_rf_dec=getattr(self, "_current_rf_dec", None),
             )
             usdkrw_arr = self._ext_macro_arrays.get("usdkrw") if self._ext_macro_arrays else self._macro_fx_arr
             ma_telemetry["fx_hedge_ratio"] = (
@@ -2453,7 +2511,53 @@ class Historical30YrBacktester:
                         float(self.unified_allocator.resolve_market_cost_bps(symbol=None, market=m, default_cost_bps=self.leland_cost_bps, config=self.config)) * _cost_scale
                         for m in markets
                     ], dtype=float)
-                if _sep_fx_ov and _fx_ov_idx:
+                if self.convex_l1_lambda > 0.0 and not is_crisis:
+                    # [S1] Proximal-gradient convex L1 cost-retention optimizer (FISTA):
+                    # min_w 0.5 * gamma * (w - w*)^T Sigma_ann (w - w*) + lambda * sum_i c_i^rt |w_i - w_{i,0}|
+                    # Applies uniformly to interior rotations, fresh entries, AND full exits in calm regimes!
+                    _w_cur = np.asarray(curr_arr, dtype=np.float64)
+                    _w_tgt_vec = np.asarray(target_arr, dtype=np.float64)
+                    _cov_ann_l1 = 0.5 * (cov + cov.T) * 252.0
+                    _def_fc_l1 = {"sell_stt_rate": 0.0, "brokerage_fee_rate": 0.0005, "base_spread_rate": 0.0004, "is_krx": 0.0}
+                    _c_scale_l1 = float(self.total_friction_multiplier) if self.total_friction_multiplier > 0.0 else 1.0
+                    _c_rt_l1 = np.array([
+                        _c_scale_l1 * float(
+                            (
+                                INDEX_FUTURES_EXCHANGE_FEE_RATE
+                                if (self.futures_exempt_index_stt and m in INDEX_FUTURES_STT_EXEMPT_MARKETS)
+                                else self.MARKET_FRICTION_CONFIG.get(m, _def_fc_l1)["sell_stt_rate"]
+                            )
+                            + 2.0 * self.MARKET_FRICTION_CONFIG.get(m, _def_fc_l1)["brokerage_fee_rate"]
+                            + self.MARKET_FRICTION_CONFIG.get(m, _def_fc_l1)["base_spread_rate"]
+                            * (0.65 if (self.execution_vehicle_mode == "futures_repo" and self.MARKET_FRICTION_CONFIG.get(m, {}).get("is_krx", 0.0) == 0.0) else 1.0)
+                        )
+                        for m in markets
+                    ], dtype=np.float64)
+                    _gamma_l1 = max(0.5, float(self.cost_aware_risk_aversion))
+                    _lip = float(max(1e-4, _gamma_l1 * float(np.linalg.eigvalsh(_cov_ann_l1).max())))
+                    _step = 1.0 / _lip
+                    _thresh_l1 = _step * float(self.convex_l1_lambda) * _c_rt_l1
+                    _w_sol = _w_cur.copy()
+                    _z_sol = _w_sol.copy()
+                    _t_fista = 1.0
+                    for _it_l1 in range(40):
+                        _grad = _gamma_l1 * (_cov_ann_l1 @ (_z_sol - _w_tgt_vec))
+                        _u = _z_sol - _step * _grad
+                        _diff = _u - _w_cur
+                        _w_next = _w_cur + np.sign(_diff) * np.maximum(0.0, np.abs(_diff) - _thresh_l1)
+                        if self.min_trade_delta > 0.0:
+                            _small_dw = np.abs(_w_next - _w_cur) < self.min_trade_delta
+                            _w_next = np.where(_small_dw, _w_cur, _w_next)
+                        _w_next = np.clip(_w_next, np.minimum(0.0, np.minimum(_w_cur, _w_tgt_vec)), np.maximum(0.0, np.maximum(_w_cur, _w_tgt_vec)))
+                        _g_n = float(np.sum(np.abs(_w_next)))
+                        if _g_n > ma_max_exec and _g_n > 1e-8:
+                            _w_next = _w_next * (ma_max_exec / _g_n)
+                        _t_next = 0.5 * (1.0 + math.sqrt(1.0 + 4.0 * _t_fista * _t_fista))
+                        _z_sol = _w_next + ((_t_fista - 1.0) / _t_next) * (_w_next - _w_sol)
+                        _w_sol = _w_next
+                        _t_fista = _t_next
+                    w_exec = {m: float(_w_sol[idx_l1]) for idx_l1, m in enumerate(markets)}
+                elif _sep_fx_ov and _fx_ov_idx:
                     _f_mkts = [markets[idx] for idx in _funded_idx]
                     _f_costs = _asset_costs[_funded_idx] if _asset_costs is not None else None
                     leland_f = self.unified_allocator.apply_leland_no_trade_buffers(
@@ -2497,7 +2601,7 @@ class Historical30YrBacktester:
                     w_exec = {m: float(leland_res[idx]) for idx, m in enumerate(markets)}
             finally:
                 self.unified_allocator.enable_dynamic_regime_leverage = orig_dyn_lev
-            if not is_crisis and not is_thrust_active:
+            if not is_crisis and not is_thrust_active and self.convex_l1_lambda <= 0.0:
                 # Gatheral 3/2 congestion-avoidance cap on interior rotations (0.048 <= 0.05 kink) while allowing full exits and healthy fresh entries
                 max_interior_step = 0.048
                 max_new_entry = 0.145 if eff_regime == "BULL_LOW_VOL" else (0.115 if eff_regime == "BULL_HIGH_VOL" else 0.095)
@@ -2515,14 +2619,20 @@ class Historical30YrBacktester:
                         dw_m = w_exec[m] - c_m
                         if abs(dw_m) > max_interior_step:
                             w_exec[m] = c_m + math.copysign(max_interior_step, dw_m)
-            for m in markets:
-                tw_m = float(w_tgt_leland.get(m, 0.0))
-                if abs(tw_m) <= 1e-6:
-                    w_exec[m] = 0.0  # Immediate exit on full liquidations (never leave ghost weights)
-                elif tw_m >= 0.0:
-                    w_exec[m] = max(0.0, w_exec[m])
-                else:
-                    w_exec[m] = min(0.0, w_exec[m])
+            if not self.suppress_bypass_in_calm and self.convex_l1_lambda <= 0.0:
+                for m in markets:
+                    tw_m = float(w_tgt_leland.get(m, 0.0))
+                    if abs(tw_m) <= 1e-6:
+                        w_exec[m] = 0.0  # Immediate exit on full liquidations (never leave ghost weights)
+                    elif tw_m >= 0.0:
+                        w_exec[m] = max(0.0, w_exec[m])
+                    else:
+                        w_exec[m] = min(0.0, w_exec[m])
+            elif is_crisis:
+                for m in markets:
+                    tw_m = float(w_tgt_leland.get(m, 0.0))
+                    if abs(tw_m) <= 1e-6:
+                        w_exec[m] = 0.0
 
             w_exec = {m: round(v, 4) for m, v in w_exec.items()}
             if _sep_fx_ov and _fx_ov_idx:
@@ -2800,6 +2910,12 @@ class Historical30YrBacktester:
         if not self.enable_dynamic_rf:
             _cash_rate_basis = "FIXED_RISK_FREE_RATE"
         elif self.base_currency == "KRW":
+            if krw_rf_arr is None and self.max_gross_leverage > 1.0 and not self.allow_krw_rf_proxy:
+                raise RuntimeError(
+                    "Fail-closed [BT-P0-3]: KRW leveraged backtest (max_gross_leverage > 1.0) requires cached "
+                    f"FRED CD91 series at {TRADING_SYSTEM_DIR / 'data' / 'cache' / 'historical_30yr' / 'krw_cd91_fred.parquet'}. "
+                    "Pass allow_krw_rf_proxy=True to explicitly opt into the US 3M T-Bill fallback."
+                )
             _cash_rate_basis = "KRW_SHORT_RATE" if krw_rf_arr is not None else "US_3M_PROXY_NO_KRW_SHORT_RATE"
         else:
             _cash_rate_basis = "US_3M_TBILL"
@@ -2841,7 +2957,12 @@ class Historical30YrBacktester:
         loc_mat_sim = self._np_local_prices if self._np_local_prices is not None else self._np_prices
         use_staggered = bool(self.enable_multi_asset_engine and self.staggered_cohorts > 1 and n_bars > 60)
         n_cohorts = max(1, int(self.staggered_cohorts)) if use_staggered else 1
-        cohort_step = max(3, self.rebalance_freq_days // n_cohorts) if use_staggered else self.rebalance_freq_days
+        # [S3] When staggered_signal_only=True, average n_cohorts signals while executing on the SINGLE rebalance_freq_days cadence
+        cohort_step = (
+            self.rebalance_freq_days
+            if (not use_staggered or self.staggered_signal_only)
+            else max(3, self.rebalance_freq_days // n_cohorts)
+        )
         cohort_targets: List[Optional[Dict[str, float]]] = [None] * n_cohorts
         cohort_hedges: List[float] = [0.0] * n_cohorts
         cohort_ptr = 0
@@ -2979,7 +3100,10 @@ class Historical30YrBacktester:
             if self.enable_dynamic_rf and krw_rf_arr is not None and i > 0:
                 v_kr = float(krw_rf_arr[i - 1])
                 if math.isfinite(v_kr) and v_kr >= 0.0:
-                    krw_prev_dec = float(np.clip(v_kr / 100.0, 0.0, 0.30))
+                    # [BT-P0-3] Unit-safe conversion: FRED IR3TIB01KRM156N is stored in percent (e.g. 3.37),
+                    # while legacy/custom caches may store decimal (e.g. 0.0337).
+                    _kr_raw_dec = (v_kr / 100.0) if v_kr > 0.50 else v_kr
+                    krw_prev_dec = float(np.clip(_kr_raw_dec, 0.0, 0.30))
             rf_prev_dec = (krw_prev_dec if (self.base_currency == "KRW" and krw_prev_dec is not None) else us3m_prev_dec)
             rf_daily_bar = (rf_prev_dec / 252.0) if self.enable_dynamic_rf else rf_daily
 

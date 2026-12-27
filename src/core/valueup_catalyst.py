@@ -177,46 +177,8 @@ class ValueUpCatalystEngine(BaseStrategyEngine):
                 raw_score = pbr_factor * roe_boost * valueup_catalyst * (1.0 + np.clip(cash_ratio, 0.0, 1.0) * 1.8 + np.clip(div_val, 0.0, 0.10) * 6.0)
                 scores[sym_str] = float(np.clip(raw_score, 0.0, 50.0)) if np.isfinite(raw_score) else np.nan
             else:
-                # Level 2 Fallback Proxy: 200d SMA Valuation & 52-Week Discount Proxy
-                if prices_dict and isinstance(prices_dict, dict) and bool(prices_dict):
-                    p_df = _get_p_df(prices_dict, sym_str, sym, sym_str.zfill(6), sym_str.split('.')[0])
-                    if isinstance(p_df, pd.DataFrame) and not p_df.empty:
-                        close_col = 'close' if 'close' in p_df.columns else ('Close' if 'Close' in p_df.columns else None)
-                        if close_col and close_col in p_df.columns:
-                            c_series = p_df[close_col].dropna().astype(float)
-                            if not c_series.empty:
-                                last_c = float(c_series.iloc[-1])
-                                sma200 = float(c_series.tail(200).mean()) if len(c_series) >= 20 else last_c
-                                vr = last_c / max(sma200, 1e-5)
-                                pbr_factor_proxy = float(np.clip(1.5 - 0.5 * vr, 0.2, 1.8))
-
-                                tail252 = c_series.tail(252)
-                                min_c = float(tail252.min())
-                                max_c = float(tail252.max())
-                                range_pos = 0.5 if max_c == min_c else float((last_c - min_c) / max(max_c - min_c, 1e-5))
-                                range_pos = float(np.clip(range_pos, 0.0, 1.0))
-
-                                # Check dividend per share or book value from row if present
-                                dps = row.get('dividend_per_share', row.get('dps', 0.0))
-                                div_boost = 0.0
-                                if pd.notna(dps) and float(dps) > 0 and last_c > 0:
-                                    div_boost = min(float(dps) / last_c, 0.10) * 5.0
-
-                                bv_val = row.get('book_value', np.nan)
-                                bv_boost = 0.0
-                                if pd.notna(bv_val) and float(bv_val) > 0:
-                                    bv_boost = 0.10
-
-                                raw_score_proxy = pbr_factor_proxy * (1.0 + 0.30 * (1.0 - range_pos) + div_boost + bv_boost)
-                                scores[sym_str] = float(np.clip(raw_score_proxy, 0.0, 50.0))
-                            else:
-                                scores[sym_str] = np.nan
-                        else:
-                            scores[sym_str] = np.nan
-                    else:
-                        scores[sym_str] = np.nan
-                else:
-                    scores[sym_str] = np.nan
+                # [ST-P1-1] Do not substitute SMA200 price proxy for missing fundamental Value-Up metrics
+                scores[sym_str] = np.nan
 
         df_out = pd.DataFrame(list(scores.items()), columns=['symbol', 'raw_score'])
         valid_mask = df_out['raw_score'].notna() & np.isfinite(df_out['raw_score'])

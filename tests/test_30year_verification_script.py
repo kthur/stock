@@ -307,19 +307,22 @@ class TestVerificationScriptCrisesAndAnnual(BaseVerificationTest):
         self.assertFalse(summary.passed)
         self.assertTrue(any(c.check_id == "CRISIS-ALL-5-PRESENT" and not c.passed for c in summary.checks))
 
-    def test_crisis_with_non_negative_mdd_fails(self) -> None:
-        """Crisis periods must reflect strictly negative drawdowns (MDD < 0.0%)."""
+    def test_crisis_with_positive_mdd_fails_and_zero_allowed_on_rising_window(self) -> None:
+        """CRISIS-MDD-BOUNDS contract: positive MDD fails; 0.0% is allowed on rising windows."""
         fpath = self.result_dir / "backtest_30year_crisis_breakdown.csv"
         df = pd.read_csv(fpath)
-        # Set 2008 GFC MDD to 0.0
+        # 0.0% is valid on rising windows under CRISIS-MDD-BOUNDS
         df.loc[df["crisis_id"].str.contains("2008", na=False), "max_drawdown_pct"] = 0.0
         df.to_csv(fpath, index=False)
+        summary_zero = Backtest30YearVerifier(result_dir=self.result_dir, strict=True).verify_all()
+        self.assertTrue(any(c.check_id == "CRISIS-MDD-BOUNDS" and c.passed for c in summary_zero.checks))
 
-        verifier = Backtest30YearVerifier(result_dir=self.result_dir, strict=True)
-        summary = verifier.verify_all()
-
-        self.assertFalse(summary.passed)
-        self.assertTrue(any(c.check_id == "CRISIS-MDD-NEGATIVE" and not c.passed for c in summary.checks))
+        # Strictly positive MDD (> 0.0%) must fail CRISIS-MDD-BOUNDS
+        df.loc[df["crisis_id"].str.contains("2008", na=False), "max_drawdown_pct"] = 5.0
+        df.to_csv(fpath, index=False)
+        summary_pos = Backtest30YearVerifier(result_dir=self.result_dir, strict=True).verify_all()
+        self.assertFalse(summary_pos.passed)
+        self.assertTrue(any(c.check_id == "CRISIS-MDD-BOUNDS" and not c.passed for c in summary_pos.checks))
 
     def test_crisis_inverted_chronology_fails(self) -> None:
         """Crisis with start_date >= end_date must fail."""

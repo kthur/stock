@@ -278,7 +278,11 @@ class CrisisDetector:
                 (tnx, self._tnx_history),
                 (dxy, self._dxy_history),
             ]:
-                hist.append(float(val) if (val is not None and isinstance(val, (int, float)) and np.isfinite(val)) else (hist[-1] if hist else 0.0))
+                # [RK-P1-3] Never push synthetic 0.0 when a macro indicator is None on cold start
+                if val is not None and isinstance(val, (int, float)) and np.isfinite(val):
+                    hist.append(float(val))
+                elif hist:
+                    hist.append(hist[-1])
 
             vix_score = self._score_vix(vix)
             dd_score = self._score_drawdown(dd)
@@ -1243,12 +1247,8 @@ class RiskManager:
         atr: float = 0.0,
     ) -> int:
         """Kelly Criterion 기반 포지션 사이징 (선택적) 및 리스크 기반 사이징"""
-        if (self.crisis_detector.should_block_new_buys() or getattr(self.crisis_detector, "crisis_level", None) == CrisisLevel.SEVERE) and (
-            win_rate > 0.0
-            or win_loss_ratio > 0.0
-            or (vix is not None and isinstance(vix, (int, float)) and vix >= 40.0)
-            or getattr(self.crisis_detector, "last_composite_score", 0.0) >= 0.70
-        ):
+        # [RK-P1-3] Fail-closed: SEVERE crisis blocks ALL new buys regardless of win_rate/vix/score kwargs
+        if self.crisis_detector.should_block_new_buys() or getattr(self.crisis_detector, "crisis_level", None) == CrisisLevel.SEVERE:
             self.logger.warning(f"New buy sizing blocked for {symbol}: crisis level is SEVERE")
             return 0
 

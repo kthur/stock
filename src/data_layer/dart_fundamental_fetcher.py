@@ -25,17 +25,20 @@ REPRT_CODES = [
 
 
 def _clean_amount(val: Any) -> float:
-    """Parse comma-separated amount string into float (in KRW)."""
+    """Parse comma-separated amount string into float (in KRW).
+
+    [DM-P1-5] Returns np.nan (never 0.0) on missing/unparseable values to preserve PIT NULL hygiene.
+    """
     if val is None or pd.isna(val):
-        return 0.0
+        return np.nan
     s = str(val).strip().replace(",", "")
     if s in ("", "-", "N/A", "nan", "None"):
-        return 0.0
+        return np.nan
     try:
         f = float(s)
-        return f if np.isfinite(f) else 0.0
+        return f if np.isfinite(f) else np.nan
     except (ValueError, TypeError):
-        return 0.0
+        return np.nan
 
 
 class DARTFundamentalFetcher:
@@ -123,18 +126,22 @@ class DARTFundamentalFetcher:
         df_res = df_res.drop_duplicates(subset=['date_align']).sort_values('date_align')
         df_res = df_res.set_index('date_align')
 
-        # Fallback/refine shares outstanding if available
-        if shares_outstanding and shares_outstanding > 0:
-            df_res['shares_outstanding'] = float(shares_outstanding)
-            df_res['bps'] = np.where(
-                df_res['book_value'] > 0,
-                df_res['book_value'] / shares_outstanding,
-                np.nan,
+        # [DM-P1-5] Only fill shares_outstanding where missing/NaN on the latest snapshot row;
+        # never broadcast a single current share count across all historical quarters.
+        if shares_outstanding and shares_outstanding > 0 and not df_res.empty:
+            latest_idx = df_res.index[-1]
+            if pd.isna(df_res.loc[latest_idx, "shares_outstanding"]):
+                df_res.loc[latest_idx, "shares_outstanding"] = float(shares_outstanding)
+            sh_s = pd.to_numeric(df_res["shares_outstanding"], errors="coerce")
+            df_res["bps"] = np.where(
+                (sh_s > 0) & (pd.to_numeric(df_res["book_value"], errors="coerce") > 0),
+                pd.to_numeric(df_res["book_value"], errors="coerce") / sh_s,
+                df_res["bps"],
             )
-            df_res['eps'] = np.where(
-                df_res['net_income'].notna(),
-                df_res['net_income'] / float(shares_outstanding),
-                np.nan,
+            df_res["eps"] = np.where(
+                (sh_s > 0) & pd.to_numeric(df_res["net_income"], errors="coerce").notna(),
+                pd.to_numeric(df_res["net_income"], errors="coerce") / sh_s,
+                df_res["eps"],
             )
 
         # Compute TTM rolling metrics
@@ -168,17 +175,17 @@ class DARTFundamentalFetcher:
             for kw in keywords:
                 matched = df_target[df_target['account_nm'].astype(str).str.contains(kw, case=False, regex=False)]
                 if not matched.empty:
-                    val = matched.iloc[0].get('thstrm_amount', 0.0)
+                    val = matched.iloc[0].get('thstrm_amount', None)
                     amt = _clean_amount(val)
-                    if amt != 0.0:
+                    if np.isfinite(amt) and amt != 0.0:
                         return amt
-                    # Fallback to cumulative amount if thstrm is 0 for quarterly
+                    # Fallback to cumulative amount if thstrm is missing/0 for quarterly
                     add_val = matched.iloc[0].get('thstrm_add_amount', None)
                     if add_val is not None:
                         add_amt = _clean_amount(add_val)
-                        if add_amt != 0.0:
+                        if np.isfinite(add_amt) and add_amt != 0.0:
                             return add_amt
-            return 0.0
+            return np.nan
 
         book_val = _find_val([
             '자본총계', '자본총계(지배기업소유주지분)', '지배기업소유주지분',
@@ -201,8 +208,11 @@ class DARTFundamentalFetcher:
             '현금및현금성자산', '현금및현금성자산(기말)', '현금및예치금'
         ])
 
-        # If essential metrics are all zero, treat as unusable report
-        if book_val == 0.0 and net_inc == 0.0 and op_inc == 0.0 and rev == 0.0:
+        # If essential metrics are all missing/zero, treat as unusable report
+        def _is_empty_num(v: float) -> bool:
+            return (v is None) or (not np.isfinite(v)) or (v == 0.0)
+
+        if _is_empty_num(book_val) and _is_empty_num(net_inc) and _is_empty_num(op_inc) and _is_empty_num(rev):
             return None
 
         scale_factor = 1.0 if p_type == 'quarterly' else 0.25
@@ -226,41 +236,45 @@ class DARTFundamentalFetcher:
         date_available = filing_date_str if filing_date_str is not None else statutory_dt
 
         sh_out = float(shares_outstanding or 0.0)
-        scaled_ni = float(net_inc * scale_factor)
-        bps_val = (book_val / sh_out) if (sh_out > 0 and book_val > 0) else np.nan
-        eps_val = (scaled_ni / sh_out) if (sh_out > 0) else np.nan
+        scaled_ni = float(net_inc * scale_factor) if np.isfinite(net_inc) else np.nan
+        bps_val = (book_val / sh_out) if (sh_out > 0 and np.isfinite(book_val) and book_val > 0) else np.nan
+        eps_val = (scaled_ni / sh_out) if (sh_out > 0 and np.isfinite(scaled_ni)) else np.nan
 
         return {
             'date_align': period_dt,
             'filing_date': filing_date_str,
             'date_available': date_available,
             'period_type': p_type,
-            'revenue': float(rev * scale_factor),
-            'operating_income': float(op_inc * scale_factor),
+            'revenue': float(rev * scale_factor) if np.isfinite(rev) else np.nan,
+            'operating_income': float(op_inc * scale_factor) if np.isfinite(op_inc) else np.nan,
             'net_income': scaled_ni,
             'eps': float(eps_val) if np.isfinite(eps_val) else np.nan,
             'shares_outstanding': sh_out if sh_out > 0 else np.nan,
             'dividend_per_share': np.nan,
-            'book_value': float(book_val) if book_val != 0.0 else np.nan,
+            'book_value': float(book_val) if (np.isfinite(book_val) and book_val != 0.0) else np.nan,
             'bps': float(bps_val) if np.isfinite(bps_val) else np.nan,
-            'total_debt': float(tot_debt) if tot_debt != 0.0 else np.nan,
-            'cash_equivalents': float(cash_eq) if cash_eq != 0.0 else np.nan,
+            'total_debt': float(tot_debt) if (np.isfinite(tot_debt) and tot_debt != 0.0) else np.nan,
+            'cash_equivalents': float(cash_eq) if (np.isfinite(cash_eq) and cash_eq != 0.0) else np.nan,
             'operating_cash_flow': np.nan,
         }
 
     def _compute_ttm_metrics(self, df: pd.DataFrame):
-        """Compute rolling 4-quarter TTM and profit margin quality metrics."""
-        is_quarterly = (df.get('period_type', '') == 'quarterly').all()
-        if is_quarterly and len(df) >= 1:
-            df['ttm_revenue'] = df['revenue'].rolling(4, min_periods=1).sum()
-            df['ttm_operating_income'] = df['operating_income'].rolling(4, min_periods=1).sum()
-            df['ttm_net_income'] = df['net_income'].rolling(4, min_periods=1).sum()
-            df['ttm_eps'] = df['eps'].rolling(4, min_periods=1).sum()
+        """[DM-P1-5] Compute rolling 4-quarter TTM strictly on quarterly rows (supports mixed annual+quarterly frames)."""
+        if 'period_type' in df.columns:
+            q_mask = df['period_type'].astype(str).str.lower() == 'quarterly'
         else:
-            df['ttm_revenue'] = df['revenue'] * 4.0
-            df['ttm_operating_income'] = df['operating_income'] * 4.0
-            df['ttm_net_income'] = df['net_income'] * 4.0
-            df['ttm_eps'] = df['eps'] * 4.0
+            q_mask = pd.Series(True, index=df.index)
+        for base_col, ttm_col in (
+            ('revenue', 'ttm_revenue'),
+            ('operating_income', 'ttm_operating_income'),
+            ('net_income', 'ttm_net_income'),
+            ('eps', 'ttm_eps'),
+        ):
+            s = pd.to_numeric(df[base_col], errors='coerce')
+            out = s * 4.0  # fallback for non-quarterly scaled rows
+            if q_mask.any():
+                out.loc[q_mask] = s.loc[q_mask].rolling(4, min_periods=1).sum()
+            df[ttm_col] = out
 
         df['operating_margin'] = np.where(
             df['ttm_revenue'] > 0,

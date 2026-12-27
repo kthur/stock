@@ -1795,31 +1795,42 @@ class SmartOrderRouter:
         sym_u = str(symbol or "").strip().upper()
         mkt_u = str(market or "").strip().upper()
         _def_repo = self.CONSERVATIVE_FUTURES_REPO_SPREAD_BPS
+        # [S2] Expanded global index & sovereign bond futures map (including KRX KOSPI200/KTB_10Y, EU, JP)
         _futures_map = {
-            "SPY": ("CME_ES", "ES/MES Equity Index Future", _def_repo, 6.0),
-            "SP500": ("CME_ES", "ES/MES Equity Index Future", _def_repo, 6.0),
-            "QQQ": ("CME_NQ", "NQ/MNQ Nasdaq-100 Future", _def_repo, 7.0),
-            "NASDAQ": ("CME_NQ", "NQ/MNQ Nasdaq-100 Future", _def_repo, 7.0),
-            "IWM": ("CME_RTY", "RTY/M2K Russell 2000 Future", _def_repo, 8.0),
-            "RUSSELL2000": ("CME_RTY", "RTY/M2K Russell 2000 Future", _def_repo, 8.0),
-            "TLT": ("CBOT_ZB", "ZB Ultra/30Y Treasury Future", _def_repo, 6.0),
-            "TBF": ("CBOT_ZB_SHORT", "Short ZB Treasury Future Overlay", _def_repo, 8.0),
-            "IEF": ("CBOT_ZN", "ZN 10Y Treasury Note Future", _def_repo, 5.0),
-            "SHY": ("CBOT_ZT", "ZT 2Y Treasury Note Future", _def_repo, 4.0),
-            "GLD": ("COMEX_GC", "GC/MGC Gold Future", _def_repo, 9.0),
-            "GOLD": ("COMEX_GC", "GC/MGC Gold Future", _def_repo, 9.0),
-            "SLV": ("COMEX_SI", "SI/SIL Silver Future", _def_repo, 11.0),
-            "DBC": ("NYMEX_COMMODITY", "CL/Commodity Basket Future", _def_repo, 12.0),
-            "COMMODITY_DBC": ("NYMEX_COMMODITY", "CL/Commodity Basket Future", _def_repo, 12.0),
-            "UUP": ("ICE_DX", "DX US Dollar Index Future", _def_repo, 8.0),
-            "DXY_USD": ("ICE_DX", "DX US Dollar Index Future", _def_repo, 8.0),
+            "SPY": ("CME_ES", "ES/MES Equity Index Future", _def_repo, 6.0, True),
+            "SP500": ("CME_ES", "ES/MES Equity Index Future", _def_repo, 6.0, True),
+            "QQQ": ("CME_NQ", "NQ/MNQ Nasdaq-100 Future", _def_repo, 7.0, True),
+            "NASDAQ": ("CME_NQ", "NQ/MNQ Nasdaq-100 Future", _def_repo, 7.0, True),
+            "IWM": ("CME_RTY", "RTY/M2K Russell 2000 Future", _def_repo, 8.0, True),
+            "RUSSELL2000": ("CME_RTY", "RTY/M2K Russell 2000 Future", _def_repo, 8.0, True),
+            "KOSPI": ("KRX_KS200", "KOSPI200 / Mini-KOSPI200 Future (STT-Exempt)", _def_repo, 5.0, True),
+            "KTB_10Y": ("KRX_KTB10", "KTB 10Y Sovereign Bond Future (STT-Exempt)", _def_repo, 4.0, True),
+            "EUROPE_STOXX": ("EUREX_FESX", "Euro Stoxx 50 Future (FESX)", _def_repo, 6.0, True),
+            "EQ_DE_DAX": ("EUREX_FDAX", "DAX / Mini-DAX Future", _def_repo, 6.0, True),
+            "JAPAN_TSE": ("OSE_NK225", "Nikkei 225 / Mini Future", _def_repo, 6.0, True),
+            "TLT": ("CBOT_ZB", "ZB Ultra/30Y Treasury Future", _def_repo, 6.0, True),
+            "TBF": ("CBOT_ZB_SHORT", "Short ZB Treasury Future Overlay", _def_repo, 8.0, True),
+            "IEF": ("CBOT_ZN", "ZN 10Y Treasury Note Future", _def_repo, 5.0, True),
+            "SHY": ("CBOT_ZT", "ZT 2Y Treasury Note Future", _def_repo, 4.0, True),
+            "GLD": ("COMEX_GC", "GC/MGC Gold Future", _def_repo, 9.0, False),
+            "GOLD": ("COMEX_GC", "GC/MGC Gold Future", _def_repo, 9.0, False),
+            "SLV": ("COMEX_SI", "SI/SIL Silver Future", _def_repo, 11.0, False),
+            "DBC": ("NYMEX_COMMODITY", "CL/Commodity Basket Future", _def_repo, 12.0, False),
+            "COMMODITY_DBC": ("NYMEX_COMMODITY", "CL/Commodity Basket Future", _def_repo, 12.0, False),
+            "UUP": ("ICE_DX", "DX US Dollar Index Future", _def_repo, 8.0, False),
+            "DXY_USD": ("ICE_DX", "DX US Dollar Index Future", _def_repo, 8.0, False),
         }
-        is_krx = (
-            mkt_u in ("KOSPI", "KOSDAQ", "KRX")
-            or (len(sym_u) == 6 and sym_u.isdigit())
-            or sym_u.endswith((".KS", ".KQ"))
+        # [S2] Allow STT-exempt KRX index/sovereign futures ONLY for index/bond symbols (NEVER single-stock .KS/.KQ/6-digit!)
+        _is_single_krx_stock = (len(sym_u) == 6 and sym_u.isdigit()) or sym_u.endswith((".KS", ".KQ"))
+        is_krx_index_fut_eligible = (not _is_single_krx_stock) and (sym_u in ("KOSPI", "KTB_10Y", "KOSPI200", "KODEX200", "TIGER200") or (sym_u == "" and mkt_u in ("KOSPI", "KTB_10Y"))) and prefer_futures_repo and exempt_index_stt
+        is_krx_spot = (
+            (not is_krx_index_fut_eligible)
+            and (
+                mkt_u in ("KOSPI", "KOSDAQ", "KRX")
+                or _is_single_krx_stock
+            )
         )
-        if is_krx:
+        if is_krx_spot:
             return {
                 "vehicle_type": "KRX_SPOT",
                 "contract": sym_u,
@@ -1831,20 +1842,23 @@ class SmartOrderRouter:
             }
         fut_info = _futures_map.get(sym_u) or _futures_map.get(mkt_u)
         notional = max(0.0, float(order_notional_usd or 0.0))
-        if fut_info is not None and prefer_futures_repo and (notional == 0.0 or notional >= min_futures_notional_usd):
-            fut_code, fut_desc, default_repo_bps, roll_bps = fut_info
+        # [S2] Support micro-contract floor ($2,500) for retail equity index futures vs $25k standard
+        eff_min_notional = min(min_futures_notional_usd, 2_500.0) if (mkt_u in ("SP500", "NASDAQ", "KOSPI") or sym_u in ("SPY", "QQQ", "KOSPI")) else min_futures_notional_usd
+        if fut_info is not None and prefer_futures_repo and (notional == 0.0 or notional >= eff_min_notional):
+            fut_code, fut_desc, default_repo_bps, roll_bps, stt_exempt_asset = fut_info
             eff_repo_bps = max(0.0, float(repo_spread_bps)) if repo_spread_bps is not None else float(default_repo_bps)
-            etf_margin_bps = 75.0
+            etf_margin_bps = 120.0 if mkt_u in ("KOSPI", "KTB_10Y") else 75.0
+            # Include round-trip KRX STT savings only for STT-exempt futures
             savings_bps = max(0.0, etf_margin_bps - (eff_repo_bps + roll_bps))
             return {
-                "vehicle_type": "CME_FUTURES_REPO",
+                "vehicle_type": "KRX_FUTURES_STT_EXEMPT" if fut_code.startswith("KRX_") else "CME_FUTURES_REPO",
                 "contract": fut_code,
                 "description": fut_desc,
                 "estimated_borrow_spread_bps": float(eff_repo_bps),
                 "estimated_roll_bps": float(roll_bps),
                 "estimated_annual_savings_bps": round(float(savings_bps), 2),
                 "financing_basis": "GROSS_NOTIONAL_REPO" if gross_financing_mode else "DEBT_ONLY_REPO",
-                "exempt_index_stt": bool(exempt_index_stt),
+                "exempt_index_stt": bool(exempt_index_stt and stt_exempt_asset),
                 "reference_backtest_repo_spread_bps": self.INSTITUTIONAL_FUTURES_REPO_SPREAD_BPS,
             }
         return {

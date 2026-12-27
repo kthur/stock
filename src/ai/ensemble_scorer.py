@@ -2851,6 +2851,61 @@ class EnsembleScoringEngine(_EnsemblePhaseCompatMixin, _EnsembleSynergyMixin):
         },
     }
 
+    # [ST-P0-1][ST-P1-4] Class-level quarantine: 16 unbacked/proxy strategies + V14-rejected overnight_gap_reversal
+    QUARANTINED_PROXY_STRATEGIES = frozenset({
+        "iv_skew",
+        "inst_foreign_sector",
+        "sentiment",
+        "microstructure",
+        "short_squeeze",
+        "gamma_squeeze",
+        "insider_buying",
+        "darkpool",
+        "earnings_tone_drift",
+        "cross_market_micro_momentum",
+        "stealth_accumulation",
+        "vpin_toxicity",
+        "macro_stress_spillover",
+        "sue_sur_decay",
+        "sentiment_divergence",
+        "fcf_velocity",
+    })
+    QUARANTINED_REJECTED_STRATEGIES = frozenset({
+        "overnight_gap_reversal",
+    })
+    ALL_QUARANTINED_STRATEGIES = QUARANTINED_PROXY_STRATEGIES | QUARANTINED_REJECTED_STRATEGIES
+
+    @staticmethod
+    def _filter_weight_map(w_map: Dict[str, float], quarantined: frozenset[str]) -> Dict[str, float]:
+        out = {k: (0.0 if k in quarantined else float(v)) for k, v in w_map.items()}
+        w_sum = sum(v for v in out.values() if v > 0.0)
+        if w_sum > 0.0:
+            out = {k: (v / w_sum if v > 0.0 else 0.0) for k, v in out.items()}
+        return out
+
+    _RAW_REGIME_WEIGHTS = {k: dict(v) for k, v in REGIME_WEIGHTS.items()}
+    _RAW_REGIME_2D_WEIGHTS = {k: dict(v) for k, v in REGIME_2D_WEIGHTS.items()}
+
+    REGIME_WEIGHTS = {}
+    for _rk_cls, _wm_cls in _RAW_REGIME_WEIGHTS.items():
+        REGIME_WEIGHTS[_rk_cls] = _filter_weight_map.__func__(_wm_cls, ALL_QUARANTINED_STRATEGIES)  # type: ignore[attr-defined]
+    REGIME_2D_WEIGHTS = {}
+    for _rk2_cls, _wm2_cls in _RAW_REGIME_2D_WEIGHTS.items():
+        REGIME_2D_WEIGHTS[_rk2_cls] = _filter_weight_map.__func__(_wm2_cls, ALL_QUARANTINED_STRATEGIES)  # type: ignore[attr-defined]
+    del _rk_cls, _wm_cls, _rk2_cls, _wm2_cls
+
+    @classmethod
+    def get_effective_regime_2d_weights(cls, enable_proxy: Optional[bool] = None) -> Dict[str, Dict[str, float]]:
+        """Return 2D regime weights respecting proxy quarantine (default: quarantined=0.0)."""
+        import os as _os
+        allow = (
+            bool(enable_proxy)
+            if enable_proxy is not None
+            else (_os.getenv("ENABLE_PROXY_STRATEGIES", "false").strip().lower() in ("1", "true", "yes"))
+        )
+        src = cls._RAW_REGIME_2D_WEIGHTS if allow else cls.REGIME_2D_WEIGHTS
+        return {k: dict(v) for k, v in src.items()}
+
     MACRO_WEIGHT_MODIFIERS = {
         'LIQUIDITY_SQUEEZE': {
             'stat_arb': +0.10,
@@ -3194,46 +3249,27 @@ class EnsembleScoringEngine(_EnsemblePhaseCompatMixin, _EnsembleSynergyMixin):
         self.market_slippage_bps_map: Dict[str, float] = {}
 
         # Load Optuna-tuned 2D regime weights from tuned_params.json (if available)
-        self.REGIME_2D_WEIGHTS = {k: dict(v) for k, v in self.__class__.REGIME_2D_WEIGHTS.items()}
-        self._load_tuned_regime_weights()
-
-        # Phase 1 alpha hygiene: quarantine 16 unbacked/proxy/duplicate/buggy strategies
-        # to weight=0.0 by default unless ENABLE_PROXY_STRATEGIES=true is explicitly set.
         import os as _os
-        self.QUARANTINED_PROXY_STRATEGIES = frozenset({
-            "iv_skew",
-            "inst_foreign_sector",
-            "sentiment",
-            "microstructure",
-            "short_squeeze",
-            "gamma_squeeze",
-            "insider_buying",
-            "darkpool",
-            "earnings_tone_drift",
-            "cross_market_micro_momentum",
-            "stealth_accumulation",
-            "vpin_toxicity",
-            "macro_stress_spillover",
-            "sue_sur_decay",
-            "sentiment_divergence",
-            "fcf_velocity",
-        })
         self.enable_proxy_strategies = bool(
             getattr(config, "enable_proxy_strategies", False)
             if config is not None and hasattr(config, "enable_proxy_strategies")
             else _os.getenv("ENABLE_PROXY_STRATEGIES", "false").strip().lower() in ("1", "true", "yes")
         )
+        _src_1d = self.__class__._RAW_REGIME_WEIGHTS if self.enable_proxy_strategies else self.__class__.REGIME_WEIGHTS
+        _src_2d = self.__class__._RAW_REGIME_2D_WEIGHTS if self.enable_proxy_strategies else self.__class__.REGIME_2D_WEIGHTS
+        self.REGIME_WEIGHTS = {k: dict(v) for k, v in _src_1d.items()}
+        self.REGIME_2D_WEIGHTS = {k: dict(v) for k, v in _src_2d.items()}
+        self._load_tuned_regime_weights()
+
+        # Phase 1 alpha hygiene: enforce quarantine across BOTH 1D and 2D weight tables ([ST-P0-1][ST-P1-4])
+        self.QUARANTINED_PROXY_STRATEGIES = self.__class__.QUARANTINED_PROXY_STRATEGIES
+        self.QUARANTINED_REJECTED_STRATEGIES = self.__class__.QUARANTINED_REJECTED_STRATEGIES
+        self.ALL_QUARANTINED_STRATEGIES = self.__class__.ALL_QUARANTINED_STRATEGIES
         if not self.enable_proxy_strategies:
+            for _rk, _wm in self.REGIME_WEIGHTS.items():
+                self.REGIME_WEIGHTS[_rk] = self._filter_weight_map(_wm, self.ALL_QUARANTINED_STRATEGIES)
             for _reg_k, _w_map in self.REGIME_2D_WEIGHTS.items():
-                for _qs in self.QUARANTINED_PROXY_STRATEGIES:
-                    if _qs in _w_map:
-                        _w_map[_qs] = 0.0
-                _w_sum = sum(v for v in _w_map.values() if v > 0.0)
-                if _w_sum > 0.0:
-                    self.REGIME_2D_WEIGHTS[_reg_k] = {
-                        _sk: (float(_sv) / _w_sum if _sv > 0.0 else 0.0)
-                        for _sk, _sv in _w_map.items()
-                    }
+                self.REGIME_2D_WEIGHTS[_reg_k] = self._filter_weight_map(_w_map, self.ALL_QUARANTINED_STRATEGIES)
 
         # Restore EMA weight continuity across pipeline runs (persisted below)
         self._load_prev_weights()
@@ -3674,10 +3710,13 @@ class EnsembleScoringEngine(_EnsemblePhaseCompatMixin, _EnsembleSynergyMixin):
         w = dict(weights)
         # Continuous stress factor [0.0, 1.0]
         vix_stress = float(np.clip((vix_val - base_vix) / 25.0, 0.0, 1.0))
-        # Decay momentum strategies smoothly
+        # Decay momentum strategies smoothly (skip quarantined strategies at 0.0 [ST-P0-1])
         for k in ['surge', 'vcp_ml', 'trend_efficiency', 'short_squeeze', 'gamma_squeeze']:
             if k in w:
-                w[k] = max(0.005, w[k] * (1.0 - 0.80 * vix_stress))
+                if not getattr(self, "enable_proxy_strategies", False) and k in getattr(self, "ALL_QUARANTINED_STRATEGIES", getattr(self, "QUARANTINED_PROXY_STRATEGIES", ())):
+                    w[k] = 0.0
+                elif w[k] > 0.0:
+                    w[k] = max(0.005, w[k] * (1.0 - 0.80 * vix_stress))
         # Boost defensive strategies smoothly
         for k in ['regression', 'stat_arb', 'rim_valuation', 'vol_target', 'accruals_quality']:
             if k in w:
@@ -3909,13 +3948,16 @@ class EnsembleScoringEngine(_EnsemblePhaseCompatMixin, _EnsembleSynergyMixin):
             or (isinstance(kwargs.get('macro_indicators'), dict) and kwargs['macro_indicators'].get('is_recovery', False))
         )
         if is_rec:
-            # Un-clamp high-beta rebound alpha strategies during early post-crisis recoveries
+            # Un-clamp high-beta rebound alpha strategies during early post-crisis recoveries (respect quarantine [ST-P0-1])
             rebound_boosts = {
                 'short_term_reversal': 0.04,
                 'range_expansion_breakout': 0.03,
                 'surge': 0.03,
                 'short_squeeze': 0.03,
             }
+            if not getattr(self, "enable_proxy_strategies", False):
+                _qset = getattr(self, "ALL_QUARANTINED_STRATEGIES", getattr(self, "QUARANTINED_PROXY_STRATEGIES", frozenset()))
+                rebound_boosts = {k: v for k, v in rebound_boosts.items() if k not in _qset}
             defensive_trims = ['rim_valuation', 'factor_neutralized', 'vol_target']
             tot_boost = sum(rebound_boosts.values())
             trim_per_strat = tot_boost / len(defensive_trims)
@@ -3952,6 +3994,13 @@ class EnsembleScoringEngine(_EnsemblePhaseCompatMixin, _EnsembleSynergyMixin):
 
         # Apply VIX Fast Override if active
         res = self.apply_vix_override(res, vix_val=vix_val)
+
+        # [ST-P0-1][ST-P1-4] Final quarantine mask after ALL regime/macro/recovery/VIX overrides
+        if not getattr(self, "enable_proxy_strategies", False):
+            _qset_final = getattr(self, "ALL_QUARANTINED_STRATEGIES", getattr(self, "QUARANTINED_PROXY_STRATEGIES", frozenset()))
+            for _qk in _qset_final:
+                if _qk in res:
+                    res[_qk] = 0.0
 
         total = sum(res.values())
         if total == 0.0:
@@ -4851,11 +4900,13 @@ class EnsembleScoringEngine(_EnsemblePhaseCompatMixin, _EnsembleSynergyMixin):
 
         decoupling_elasticity = float(np.clip(0.010 + 0.040 * (1.0 - rho_20d), 0.010, 0.050))
 
-        # Apply Decoupling Alpha Tilts if active
+        # Apply Decoupling Alpha Tilts if active (respect quarantine [ST-P0-1][ST-P1-4])
+        _allow_p = bool(getattr(self, "enable_proxy_strategies", False))
+        _qset_d = getattr(self, "ALL_QUARANTINED_STRATEGIES", getattr(self, "QUARANTINED_PROXY_STRATEGIES", frozenset()))
         if eff_decoupling == 'DECOUPLING_US_BULL_KR_BEAR':
             # US Bull: amplify momentum & breakout
             for st in ['surge', 'vcp_ml', 'trend_efficiency', 'gamma_squeeze', 'range_expansion_breakout']:
-                if st in us_weights:
+                if st in us_weights and (_allow_p or st not in _qset_d):
                     us_weights[st] += 0.015
             # Dynamic decoupling-elasticity boost for cross-market strategies
             for st in ['lead_lag', 'cross_asset_spillover', 'supply_chain_gnn']:
@@ -4865,7 +4916,7 @@ class EnsembleScoringEngine(_EnsemblePhaseCompatMixin, _EnsembleSynergyMixin):
                     kr_weights[st] += decoupling_elasticity
             # KR Bear: amplify defensive valuation, foreign flow, supply chain & reversal
             for st in ['rim_valuation', 'valueup_catalyst', 'order_flow', 'supply_chain', 'short_term_reversal', 'dual_correction', 'overnight_gap_reversal']:
-                if st in kr_weights:
+                if st in kr_weights and (_allow_p or st not in _qset_d):
                     kr_weights[st] += 0.015
 
             us_sum = sum(us_weights.values())
@@ -7169,37 +7220,26 @@ class EnsembleScoringEngine(_EnsemblePhaseCompatMixin, _EnsembleSynergyMixin):
                         if len(df_real) >= 15:
                             returns_matrix_df = df_real
 
-                # 2. Fallback to realistic factor model simulation if prices_dict is unavailable or incomplete
+                # 2. [ST-P1-3] Fail-safe equal-weight allocation instead of synthetic RandomState returns
                 if returns_matrix_df is None or returns_matrix_df.empty:
-                    n_periods = 60
-                    mkt_seed = 42
-                    mkt_rng = np.random.RandomState(mkt_seed)
-                    mkt_returns = mkt_rng.normal(0.0004, 0.012, n_periods)
-
-                    ret_dict = {}
+                    logger.warning("[PORTFOLIO OPTIMIZER] Insufficient real return history; falling back to equal weights (no synthetic random covariance).")
+                    _eq_w = round(1.0 / max(1, len(top_syms)), 4)
                     for sym in top_syms:
-                        row_s = top_candidates[top_candidates['symbol'] == sym].iloc[0]
-                        exp_r_daily = float(row_s.get('ensemble_expected_return', 0.0)) / (max(1.0, float(h_eff)) * 100.0)
-                        import hashlib
-                        sym_seed = int(hashlib.md5(str(sym).encode('utf-8'), usedforsecurity=False).hexdigest()[:8], 16) % (2**31)  # nosec B324
-                        sym_rng = np.random.RandomState(sym_seed)
-                        idio_noise = sym_rng.normal(0.0, 0.015, n_periods)
-                        ret_dict[sym] = exp_r_daily + 0.8 * mkt_returns + idio_noise
+                        merged.loc[merged['symbol'] == sym, 'portfolio_weight'] = _eq_w
+                    returns_matrix_df = None
+                else:
+                    expected_ret_series = top_candidates.set_index('symbol')['ensemble_expected_return']
+                    raw_weights = optimizer.optimize_return_tilted_risk_parity(
+                        returns_matrix_df,
+                        expected_returns=expected_ret_series,
+                        tilt_exponent=1.0,
+                        max_weight=0.20
+                    )
+                    sector_map = dict(zip(top_candidates['symbol'], top_candidates.get('sector', 'Unknown')))
+                    constrained_weights = optimizer.apply_factor_and_sector_constraints(raw_weights, sector_map)
 
-                    returns_matrix_df = pd.DataFrame(ret_dict)
-
-                expected_ret_series = top_candidates.set_index('symbol')['ensemble_expected_return']
-                raw_weights = optimizer.optimize_return_tilted_risk_parity(
-                    returns_matrix_df,
-                    expected_returns=expected_ret_series,
-                    tilt_exponent=1.0,
-                    max_weight=0.20
-                )
-                sector_map = dict(zip(top_candidates['symbol'], top_candidates.get('sector', 'Unknown')))
-                constrained_weights = optimizer.apply_factor_and_sector_constraints(raw_weights, sector_map)
-
-                for sym, w in constrained_weights.items():
-                    merged.loc[merged['symbol'] == sym, 'portfolio_weight'] = round(w, 4)
+                    for sym, w in constrained_weights.items():
+                        merged.loc[merged['symbol'] == sym, 'portfolio_weight'] = round(w, 4)
             except Exception as e:
                 logger.warning(f"[PORTFOLIO OPTIMIZER] Error allocating weights: {e}")
                 # Fallback to equal weighting for Top N

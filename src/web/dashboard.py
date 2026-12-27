@@ -82,14 +82,16 @@ app.layout = html.Div(
                                     html.Label("시장", style={"fontWeight": "bold", "fontSize": "12px"}),
                                     dcc.Dropdown(
                                         id="pred-market-dropdown",
-                                        options=[
-                                            {"label": "전체", "value": "ALL"},
-                                            {"label": "S&P 500", "value": "SP500"},
-                                            {"label": "NASDAQ", "value": "NASDAQ"},
-                                            {"label": "RUSSELL 2000", "value": "RUSSELL2000"},
-                                            {"label": "KOSPI", "value": "KOSPI"},
-                                            {"label": "KOSDAQ", "value": "KOSDAQ"},
-                                        ],
+                                        options=(
+                                            [{"label": "전체", "value": "ALL"}]
+                                            + [
+                                                {
+                                                    "label": str(__import__("src.reporting.market_registry", fromlist=["MARKET_UX_INFO"]).MARKET_UX_INFO[k]["label"]),
+                                                    "value": k,
+                                                }
+                                                for k in __import__("src.reporting.market_registry", fromlist=["GLOBAL_20_MARKETS"]).GLOBAL_20_MARKETS
+                                            ]
+                                        ),
                                         value="ALL",
                                         clearable=False,
                                     ),

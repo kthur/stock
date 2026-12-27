@@ -355,6 +355,7 @@ class Historical30YrAnalytics:
         friction_series: Optional[pd.Series] = None,
         friction_bps_series: Optional[pd.Series] = None,
         initial_capital: Optional[float] = None,
+        rf_daily_series: Optional[pd.Series] = None,
     ) -> Dict[str, Any]:
         """
         Calculates all 15 standardized quantitative performance metrics:
@@ -427,26 +428,37 @@ class Historical30YrAnalytics:
             daily_std = 0.0
             ann_vol = 0.0
 
-        # 4. Annualized Sharpe Ratio (rf = 2.0%)
+        # 4. Annualized Sharpe Ratio (dynamic rf_daily_series if supplied, else static self.risk_free_rate)
         daily_rf = self.risk_free_rate / 252.0
-        mean_daily_ret = float(net_rets.mean()) if not net_rets.empty else 0.0
-        excess_mean = mean_daily_ret - daily_rf
+        if rf_daily_series is not None and not rf_daily_series.empty:
+            _rf_al = rf_daily_series.reindex(net_rets.index).ffill().fillna(daily_rf).to_numpy(dtype=np.float64)
+            _rf_ser = pd.Series(_rf_al, index=net_rets.index)
+            _ex_rets = net_rets - _rf_ser
+            excess_mean = float(_ex_rets.mean()) if not _ex_rets.empty else 0.0
+            _ex_std = float(_ex_rets.std(ddof=1)) if len(_ex_rets) > 1 else daily_std
+            _sh_denom = _ex_std if _ex_std > 1e-8 else daily_std
+        else:
+            _rf_ser = None
+            _ex_rets = net_rets - daily_rf
+            mean_daily_ret = float(net_rets.mean()) if not net_rets.empty else 0.0
+            excess_mean = mean_daily_ret - daily_rf
+            _sh_denom = daily_std
 
-        if daily_std > 1e-8:
-            sharpe = (excess_mean / daily_std) * math.sqrt(252.0)
+        if _sh_denom > 1e-8:
+            sharpe = (excess_mean / _sh_denom) * math.sqrt(252.0)
         else:
             sharpe = 0.0
         # Bound Sharpe cleanly
         sharpe = max(-3.0, min(5.0, float(sharpe)))
 
-        # 5. Sortino Ratio (MAR = daily_rf)
-        downside = net_rets[net_rets < daily_rf]
+        # 5. Sortino Ratio (MAR = daily_rf or dynamic rf_daily_series)
+        downside = _ex_rets[_ex_rets < 0.0] if _rf_ser is not None else net_rets[net_rets < daily_rf]
         if len(downside) > 1:
             downside_std = float(downside.std(ddof=1))
         elif len(downside) == 1:
-            downside_std = abs(float(downside.iloc[0]) - daily_rf)
+            downside_std = abs(float(downside.iloc[0]) - (0.0 if _rf_ser is not None else daily_rf))
         else:
-            downside_std = daily_std
+            downside_std = _sh_denom
 
         if downside_std > 1e-8:
             sortino = (excess_mean / downside_std) * math.sqrt(252.0)
@@ -719,17 +731,22 @@ class Historical30YrAnalytics:
     def calculate_market_breakdown(
         self,
         market_returns: pd.DataFrame,
+        base_currency: Optional[str] = None,
     ) -> Dict[str, Dict[str, float]]:
         """
         Computes per-market benchmark stats: CAGR, Volatility, Sharpe, MDD.
+        Excludes self-currency FX_CARRY_{base_currency} sleeves ([BT-P0-2]).
         """
         breakdown: Dict[str, Dict[str, float]] = {}
+        _self_fx_key = f"FX_CARRY_{base_currency.upper()}" if base_currency else None
         cols_to_eval = (
             list(market_returns.columns)
             if (market_returns is not None and not market_returns.empty)
             else list(TARGET_MARKETS)
         )
         for m in cols_to_eval:
+            if _self_fx_key and m.upper() == _self_fx_key:
+                continue
             if m in market_returns.columns:
                 m_ret = market_returns[m].dropna()
                 if not m_ret.empty:
@@ -777,6 +794,7 @@ class Historical30YrAnalytics:
         target_volatility: float = 0.12,
         synthetic_rows: int = 0,
         crisis_policy: Optional[Dict[str, Any]] = None,
+        rf_daily_series: Optional[pd.Series] = None,
     ) -> Tuple[Dict[str, Any], pd.DataFrame, pd.DataFrame]:
         """
         Orchestrates full analytics on a BacktestSimulationResult:
@@ -820,6 +838,7 @@ class Historical30YrAnalytics:
             turnover_series=turnover_s,
             friction_bps_series=friction_bps_s,
             initial_capital=init_cap,
+            rf_daily_series=rf_daily_series,
         )
 
         # 2. 31-Year Annual Distribution Table
@@ -864,7 +883,7 @@ class Historical30YrAnalytics:
             "full_period": _slice_stats(net_ret_clean, "Full Period"),
             "ex_1997": _slice_stats(net_ret_clean[net_ret_clean.index.year != 1997], "Ex-1997 (IMF Excluded)"),
             "since_2000": _slice_stats(net_ret_clean[net_ret_clean.index >= "2000-01-01"], "2000-01-01 ~ End"),
-            "since_2007": _slice_stats(net_ret_clean[net_ret_clean.index >= "2007-06-01"], "2007-06-01 ~ End"),
+            "since_2007": _slice_stats(net_ret_clean[net_ret_clean.index >= "2007-01-01"], "2007-01-01 ~ End"),
             "since_2018": _slice_stats(net_ret_clean[net_ret_clean.index >= "2018-07-01"], "2018-07-01 ~ End"),
         }
 
@@ -878,7 +897,7 @@ class Historical30YrAnalytics:
         )
 
         # 4. Market Breakdown
-        market_stats = self.calculate_market_breakdown(mkt_returns)
+        market_stats = self.calculate_market_breakdown(mkt_returns, base_currency=base_ccy)
 
         analyzed_markets = list(market_stats.keys()) if market_stats else list(TARGET_MARKETS)
 
@@ -895,7 +914,7 @@ class Historical30YrAnalytics:
                 "registered_catalog_strategies_count": 44,
                 "signal_lag_days": 1,
                 "krx_filing_lag_days": 45,
-                "sec_filing_lag_days": 40,
+                "sec_filing_lag_days": 45,
                 "regulatory_filing_lag_enforced": True,
                 "lookahead_check_status": "NOT_RUN",
                 "lookahead_bias_detected": None,

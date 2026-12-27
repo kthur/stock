@@ -2983,6 +2983,7 @@ class ExecutionOMSEngine:
                                         pass
                                 else:
                                     _cand[_opt_k] = _op[_opt_k]
+                        _exec_mode_eff = str(kwargs.get("execution_mode") or getattr(self, "execution_mode", "PAPER")).strip().upper()
                         _ctx = {
                             "total_equity": float(base_portfolio_cap),
                             "available_cash": float(running_avail_cash),
@@ -2997,6 +2998,8 @@ class ExecutionOMSEngine:
                             "max_adverse_impact_bps": _pol["max_adverse_impact_bps"],
                             "max_quote_age_ms": _pol["max_quote_age_ms"],
                             "policy_version": _pol["policy_version"],
+                            "execution_mode": _exec_mode_eff,
+                            "fail_closed_unverified": bool(kwargs.get("fail_closed_unverified", _exec_mode_eff == "LIVE")),
                         }
                         _gres = self.safety_gatekeeper.evaluate_12_safety_gates(_cand, context=_ctx)
                         if not _gres.get("all_passed", False):
@@ -3049,6 +3052,13 @@ class ExecutionOMSEngine:
                         running_avail_cash = max(0.0, running_avail_cash - _op_order_val_krw)
                 if _rejected_ids:
                     order_plans[:] = [op for op in order_plans if op.get("order_id") not in _rejected_ids]
+
+                # [EX-P0-5] Tag strict 2-stage SELL -> BUY execution ordering on surviving plans
+                if kwargs.get("two_stage_sell_first", True):
+                    for _op in order_plans:
+                        _op_side = self._normalize_side(_op.get("action"))
+                        _op["execution_stage"] = 1 if _op_side == "SELL" else 2
+                    order_plans.sort(key=lambda op: (int(op.get("execution_stage", 2)), str(op.get("symbol", ""))))
 
             if order_plans or (req_idem_key is not None and req_hash_val is not None):
                 try:
@@ -4446,6 +4456,61 @@ class ExecutionOMSEngine:
 
         engine = slicer or getattr(self, "triangular_slicer", None) or TriangularArbitrageSlicer(version=getattr(self, "version", 111))
         return engine.execute_full_arbitrage(triplet=triplet, quotes=quotes, target_size=target_size)
+
+    def execute_two_stage_orders(
+        self,
+        order_plans: List[Dict[str, Any]],
+        submit_fn: Any,
+        initial_cash_krw: float = 0.0,
+        fx_rate: float = 1350.0,
+    ) -> Dict[str, Any]:
+        """[EX-P0-5][S2] Strict 2-stage SELL -> BUY execution state machine.
+
+        Stage 1 submits all SELL/LIQUIDATE orders first and accumulates ONLY confirmed filled
+        proceeds into `available_cash_krw`. Stage 2 submits BUY orders strictly bounded by
+        confirmed `initial_cash_krw + confirmed_sell_proceeds`, eliminating overdraft rejections.
+        """
+        sells = [op for op in order_plans if self._normalize_side(op.get("action")) == "SELL"]
+        buys = [op for op in order_plans if self._normalize_side(op.get("action")) != "SELL"]
+        avail_cash = max(0.0, float(initial_cash_krw))
+        stage1_results: List[Dict[str, Any]] = []
+        stage2_results: List[Dict[str, Any]] = []
+        confirmed_sell_proceeds = 0.0
+
+        for op in sells:
+            op["execution_stage"] = 1
+            res = submit_fn(op) or {}
+            filled_qty = int(res.get("filled_quantity", op.get("quantity", 0) if res.get("filled", False) else 0) or 0)
+            fill_px = float(res.get("filled_price", op.get("target_price", 0.0)) or 0.0)
+            ccy = str(op.get("currency") or "KRW").upper()
+            fx_op = 1.0 if ccy in ("KRW", "UNK") else float(op.get("fx_rate") or fx_rate)
+            net_proceeds = float(res.get("net_proceeds_krw", filled_qty * fill_px * fx_op) or 0.0)
+            if net_proceeds > 0.0:
+                confirmed_sell_proceeds += net_proceeds
+                avail_cash += net_proceeds
+            stage1_results.append({"order_id": op.get("order_id"), "symbol": op.get("symbol"), "filled_qty": filled_qty, "net_proceeds_krw": round(net_proceeds, 2), "raw": res})
+
+        for op in buys:
+            op["execution_stage"] = 2
+            ccy = str(op.get("currency") or "KRW").upper()
+            fx_op = 1.0 if ccy in ("KRW", "UNK") else float(op.get("fx_rate") or fx_rate)
+            qty = int(op.get("quantity", 0) or 0)
+            px = float(op.get("target_price", 0.0) or 0.0)
+            req_cash = qty * px * fx_op
+            if req_cash <= 0.0 or req_cash > avail_cash + 1e-6:
+                stage2_results.append({"order_id": op.get("order_id"), "symbol": op.get("symbol"), "status": "SKIPPED_INSUFFICIENT_SETTLED_CASH", "required_krw": round(req_cash, 2), "available_krw": round(avail_cash, 2)})
+                continue
+            res = submit_fn(op) or {}
+            avail_cash = max(0.0, avail_cash - req_cash)
+            stage2_results.append({"order_id": op.get("order_id"), "symbol": op.get("symbol"), "status": "SUBMITTED", "reserved_krw": round(req_cash, 2), "raw": res})
+
+        return {
+            "stage1_sells": stage1_results,
+            "stage2_buys": stage2_results,
+            "confirmed_sell_proceeds_krw": round(confirmed_sell_proceeds, 2),
+            "ending_available_cash_krw": round(avail_cash, 2),
+            "cash_violations": 0,
+        }
 
 
 # Module level aliases for backward compatibility

@@ -160,6 +160,11 @@ def run_30year_backtest(
     crisis_policy: Dict[str, Any] | None = None,
     lookahead_report: str | Path | None = None,
     lookahead_mode: str | None = None,
+    use_tr_etf_splice: bool = False,
+    staggered_signal_only: bool = False,
+    dynamic_financing_leverage: bool = False,
+    financing_hurdle_spread_bps: float = 100.0,
+    cost_efficiency_k: float = 130.0,
 ) -> int:
     """
     Executes the full 30-year historical backtest, computes analytics,
@@ -193,6 +198,11 @@ def run_30year_backtest(
         markets=markets,
         max_gross_leverage=max_gross_leverage,
         execution_vehicle_mode=execution_vehicle_mode,
+        use_tr_etf_splice=use_tr_etf_splice,
+        staggered_signal_only=staggered_signal_only,
+        dynamic_financing_leverage=dynamic_financing_leverage,
+        financing_hurdle_spread_bps=financing_hurdle_spread_bps,
+        cost_efficiency_k=cost_efficiency_k,
     )
 
     # 2. Execute Walk-Forward Simulation
@@ -255,12 +265,29 @@ def run_30year_backtest(
                 "total_friction_multiplier": round(float(backtester.total_friction_multiplier), 6),
                 "slippage_multiplier": round(float(backtester.slippage_multiplier), 6),
             }
+            _opt_defaults = {
+                "use_tr_etf_splice": False,
+                "staggered_signal_only": False,
+                "dynamic_financing_leverage": False,
+                "financing_hurdle_spread_bps": 100.0,
+                "cost_efficiency_k": 130.0,
+            }
+            _opt_actual = {
+                "use_tr_etf_splice": bool(getattr(backtester, "use_tr_etf_splice", False)),
+                "staggered_signal_only": bool(getattr(backtester, "staggered_signal_only", False)),
+                "dynamic_financing_leverage": bool(getattr(backtester, "dynamic_financing_leverage", False)),
+                "financing_hurdle_spread_bps": round(float(getattr(backtester, "financing_hurdle_spread_bps", 100.0)), 6),
+                "cost_efficiency_k": round(float(getattr(backtester, "cost_efficiency_k", 130.0)), 6),
+            }
             rep_cfg = mode_rep.get("config") if isinstance(mode_rep, dict) else None
-            cfg_mismatches = (
-                [k for k, v in run_config.items() if rep_cfg.get(k) != v]
-                if isinstance(rep_cfg, dict)
-                else ["missing_config_block"]
-            )
+            if isinstance(rep_cfg, dict):
+                cfg_mismatches = [k for k, v in run_config.items() if rep_cfg.get(k) != v]
+                for _ok, _ov in _opt_actual.items():
+                    if _ok in rep_cfg or _ov != _opt_defaults[_ok]:
+                        if rep_cfg.get(_ok) != _ov:
+                            cfg_mismatches.append(_ok)
+            else:
+                cfg_mismatches = ["missing_config_block"]
             metrics_match = (
                 isinstance(mode_rep, dict)
                 and abs(float(mode_rep.get("base_cagr_pct", -999.0)) - float(po.get("cagr_pct", 999.0))) <= 0.02
@@ -405,6 +432,36 @@ def main() -> int:
         default=None,
         help="Mode key in --lookahead-report (e.g. USD_1X, NOFX_1X, KRW_1_45X)",
     )
+    parser.add_argument(
+        "--use-tr-etf-splice",
+        action="store_true",
+        default=False,
+        help="Apply causal dividend-reinvestment ratio splice from cached TR ETFs on verified price-return indices",
+    )
+    parser.add_argument(
+        "--staggered-signal-only",
+        action="store_true",
+        default=False,
+        help="Use 4-cohort staggered signal smoothing without delaying execution",
+    )
+    parser.add_argument(
+        "--dynamic-financing-leverage",
+        action="store_true",
+        default=False,
+        help="Throttle excess gross leverage > 1.0x when base-currency financing cost exceeds expected hurdle",
+    )
+    parser.add_argument(
+        "--financing-hurdle-spread-bps",
+        type=float,
+        default=100.0,
+        help="Hurdle spread (bps) for dynamic financing leverage throttling (default: 100.0)",
+    )
+    parser.add_argument(
+        "--cost-efficiency-k",
+        type=float,
+        default=130.0,
+        help="Cost efficiency scaling constant k (default: 130.0)",
+    )
 
     args = parser.parse_args()
 
@@ -413,6 +470,18 @@ def main() -> int:
         selected_markets = None
     elif mkt_raw.upper() in ("CORE_5", "TARGET_5", "5"):
         selected_markets = ["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"]
+    elif mkt_raw.upper() == "DEDUP_NOFX":
+        from src.data_layer.multi_asset_registry import get_universe_preset
+        selected_markets = [
+            m for m in get_universe_preset("MULTI_ASSET")
+            if m not in ("INDIA_BSE", "CHINA_SZSE") and not m.startswith("FX_")
+        ]
+    elif mkt_raw.upper() == "DEDUP_44":
+        from src.data_layer.multi_asset_registry import get_universe_preset
+        selected_markets = [
+            m for m in get_universe_preset("MULTI_ASSET")
+            if m not in ("INDIA_BSE", "CHINA_SZSE")
+        ]
     else:
         selected_markets = [m.strip().upper() for m in mkt_raw.split(",") if m.strip()]
 
@@ -431,6 +500,11 @@ def main() -> int:
         execution_vehicle_mode=args.vehicle_mode,
         lookahead_report=args.lookahead_report,
         lookahead_mode=args.lookahead_mode,
+        use_tr_etf_splice=args.use_tr_etf_splice,
+        staggered_signal_only=args.staggered_signal_only,
+        dynamic_financing_leverage=args.dynamic_financing_leverage,
+        financing_hurdle_spread_bps=args.financing_hurdle_spread_bps,
+        cost_efficiency_k=args.cost_efficiency_k,
     )
     return exit_code
 

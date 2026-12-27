@@ -49,14 +49,16 @@ class PurgedKFold:
 
             train_indices = np.concatenate([train_before, train_after])
 
-            # Event-based purging if event_times is supplied
+            # [DM-P1-3] Event-based forward AND backward purging when event_times is supplied
             if event_times is not None and not event_times.empty:
+                test_start_time = event_times.index[test_indices].min()
                 test_event_end = event_times.iloc[test_indices].max()
-                if pd.notna(test_event_end):
-                    # Purge any train samples starting before test event ends
+                if pd.notna(test_event_end) and pd.notna(test_start_time):
+                    # Purge any train sample whose label interval [t_i, event_end_i] overlaps [test_start_time, test_event_end]
                     train_indices = np.array([
                         idx for idx in train_indices
-                        if event_times.index[idx] > test_event_end or idx < test_start
+                        if (event_times.index[idx] > test_event_end)
+                        or (pd.notna(event_times.iloc[idx]) and event_times.iloc[idx] < test_start_time)
                     ])
 
             yield train_indices, test_indices

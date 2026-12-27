@@ -26,18 +26,30 @@ if sys.stdout and hasattr(sys.stdout, "reconfigure"):
     except Exception:
         pass
 
-MARKETS = ["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"]
-STRATEGIES = [
-    "regression", "surge", "lead_lag", "vcp_rule", "vcp_ml", "lstm",
-    "stat_arb", "sector_rotation", "rim_valuation", "event_driven", "mq_factor",
-    "iv_skew", "order_flow", "short_term_reversal", "arm_factor",
-    "card_factor", "latr_factor", "inst_foreign_sector",
-    "supply_chain", "sentiment", "factor_neutralized", "vol_target",
-    "microstructure", "accruals_quality", "short_squeeze", "valueup_catalyst",
-    "trend_efficiency", "gamma_squeeze", "insider_buying", "darkpool", "earnings_tone_drift",
-    "cross_asset_spillover", "supply_chain_gnn", "range_expansion_breakout",
-    "dual_correction", "index_rebalance", "overnight_gap_reversal"
-]
+# [CI-P1-2] Derive strategy SSOT and Top-20 markets from canonical registries
+try:
+    _ROOT_FOR_SSOT = Path(__file__).resolve().parent.parent
+    if str(_ROOT_FOR_SSOT) not in sys.path:
+        sys.path.insert(0, str(_ROOT_FOR_SSOT))
+    from src.core.strategy_catalog import STRATEGY_CATALOG as _STRAT_CATALOG
+    from src.reporting.market_registry import GLOBAL_20_MARKETS as _REG_MARKETS
+    STRATEGIES = [e.key for e in _STRAT_CATALOG]
+    MARKETS = list(_REG_MARKETS)
+except Exception:
+    MARKETS = ["SP500", "NASDAQ", "RUSSELL2000", "KOSPI", "KOSDAQ"]
+    STRATEGIES = [
+        "regression", "surge", "lead_lag", "vcp_rule", "vcp_ml", "lstm",
+        "stat_arb", "sector_rotation", "rim_valuation", "event_driven", "mq_factor",
+        "iv_skew", "order_flow", "short_term_reversal", "arm_factor",
+        "card_factor", "latr_factor", "inst_foreign_sector",
+        "supply_chain", "sentiment", "factor_neutralized", "vol_target",
+        "microstructure", "accruals_quality", "short_squeeze", "valueup_catalyst",
+        "trend_efficiency", "gamma_squeeze", "insider_buying", "darkpool", "earnings_tone_drift",
+        "cross_asset_spillover", "supply_chain_gnn", "range_expansion_breakout",
+        "dual_correction", "index_rebalance", "overnight_gap_reversal",
+        "cross_market_micro_momentum", "stealth_accumulation", "vpin_toxicity",
+        "macro_stress_spillover", "sue_sur_decay", "sentiment_divergence", "fcf_velocity",
+    ]
 
 
 @dataclass

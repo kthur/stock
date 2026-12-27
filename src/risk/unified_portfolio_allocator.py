@@ -6077,13 +6077,16 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
             max_high_vol_target = 1.15
         elif getattr(self, "is_phase153", False) or self.version >= 153:
             max_bull_target = 1.45
+            max_high_vol_target = 1.15
         elif getattr(self, "is_phase149", False) or self.version >= 149:
             max_bull_target = 1.35
+            max_high_vol_target = 1.15
         elif getattr(self, "is_phase145", False) or self.version >= 145:
             max_bull_target = 1.30
+            max_high_vol_target = 1.15
         else:
             max_bull_target = 1.25
-        max_high_vol_target = 1.15 if (getattr(self, "is_phase145", False) or getattr(self, "is_phase149", False) or self.version >= 145) else 1.10
+            max_high_vol_target = 1.10
         if dynamic_leverage_enabled:
             if dynamic_leverage is not None and float(dynamic_leverage) > 0:
                 max_alloc_cap = float(dynamic_leverage)
@@ -6167,6 +6170,7 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
                 port_beta = float(np.sum(scaled_weights * betas))
                 if port_beta > 1.000001:
                     scaled_weights = scaled_weights * (1.00 / port_beta)
+                    effective_alloc = float(np.sum(scaled_weights))
 
         return scaled_weights, effective_alloc
 

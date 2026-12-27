@@ -1129,7 +1129,14 @@ class LiveTradingDaemon:
             try:
                 await asyncio.sleep(self.config.reconciliation_interval_sec)
                 if self.reconciliation_engine is not None and hasattr(self.reconciliation_engine, "reconcile_snapshot"):
-                    if self.broker_connector is not None and hasattr(self.broker_connector, "get_account_info"):
+                    if self.broker_connector is not None and hasattr(self.broker_connector, "reconcile_active_broker"):
+                        try:
+                            rec_res = self.broker_connector.reconcile_active_broker(self.reconciliation_engine)
+                            if asyncio.iscoroutine(rec_res):
+                                await rec_res
+                        except Exception as e:
+                            logger.debug("Periodic active-broker reconciliation error: %s", e)
+                    elif self.broker_connector is not None and hasattr(self.broker_connector, "get_account_info"):
                         try:
                             snapshot = self.broker_connector.get_account_info()
                             if asyncio.iscoroutine(snapshot):

@@ -804,11 +804,13 @@ class KISBrokerConnector(BaseBrokerConnector):
         headers = self._get_auth_headers(tr_id)
         cano, acnt_prdt_cd = self._account_parts()
 
+        from datetime import timedelta
+        _kst_today = datetime.now(timezone(timedelta(hours=9))).strftime("%Y%m%d")
         params = {
             "CANO": cano,
             "ACNT_PRDT_CD": acnt_prdt_cd,
-            "INQR_STRT_DT": datetime.now(timezone.utc).strftime("%Y%m%d"),
-            "INQR_END_DT": datetime.now(timezone.utc).strftime("%Y%m%d"),
+            "INQR_STRT_DT": _kst_today,
+            "INQR_END_DT": _kst_today,
             "SLL_BUY_DVSN_CD": "00",
             "INQR_DVSN": "00",
             "PDNO": "",
@@ -1121,7 +1123,8 @@ class KISBrokerConnector(BaseBrokerConnector):
 
         import requests
         headers = self._get_auth_headers("FHKST01010400")
-        end_dt = datetime.now(timezone.utc).strftime("%Y%m%d")
+        from datetime import timedelta
+        end_dt = datetime.now(timezone(timedelta(hours=9))).strftime("%Y%m%d")
         params = {
             "FID_COND_MRKT_DIV_CODE": "J",
             "FID_INPUT_ISCD": clean_code,

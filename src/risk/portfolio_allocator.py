@@ -194,8 +194,9 @@ class PortfolioAllocator(_PAPhaseCompatMixin):
             xi_hat = float(np.clip(0.20, min_xi, max_xi))
             beta_hat = 0.01
 
-        p_tail = 0.01
-        tail_ratio = max(1.0, (n_exc / float(n_total)) / max(p_tail, 1e-6))
+        # [RK-P2-4] Derive tail probability from alpha rather than hardcoded 0.01
+        p_tail = max(1e-4, 1.0 - float(alpha))
+        tail_ratio = max(1.0, (n_exc / float(n_total)) / p_tail)
         evt_var = float(u + (beta_hat / xi_hat) * (tail_ratio ** xi_hat - 1.0))
         evt_cvar = float(evt_var / (1.0 - xi_hat) + (beta_hat - xi_hat * u) / (1.0 - xi_hat))
 

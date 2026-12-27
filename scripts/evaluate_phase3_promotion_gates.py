@@ -33,23 +33,31 @@ from src.backtest.historical_30yr_backtester import Historical30YrBacktester
 def _block_bootstrap_sharpe_diff_ci(
     ret_strat: np.ndarray,
     ret_bench: np.ndarray,
-    rf_daily: float = 0.02 / 252.0,
+    rf_daily: float | np.ndarray = 0.02 / 252.0,
     n_boot: int = 2000,
     block_len: int = 21,
     seed: int = 42,
 ) -> Dict[str, Any]:
-    """Circular block bootstrap 95% CI on annualized Sharpe difference (strat - bench)."""
+    """Circular block bootstrap 95% CI on annualized Sharpe difference (strat - bench).
+
+    Supports either a scalar constant rf_daily or a causal daily risk-free array ([BT-P1-3]).
+    """
     n = min(len(ret_strat), len(ret_bench))
     rs = np.asarray(ret_strat[:n], dtype=np.float64)
     rb = np.asarray(ret_bench[:n], dtype=np.float64)
+    if np.ndim(rf_daily) == 0:
+        rf_arr = np.full(n, float(rf_daily), dtype=np.float64)
+    else:
+        rf_arr = np.asarray(rf_daily[:n], dtype=np.float64)
+        rf_arr = np.where(np.isfinite(rf_arr), rf_arr, 0.02 / 252.0)
 
-    def _sh(r: np.ndarray) -> float:
-        ex = r - rf_daily
+    def _sh(r: np.ndarray, rf: np.ndarray) -> float:
+        ex = r - rf
         sd = float(np.std(ex, ddof=1)) if len(ex) > 1 else 0.0
         return (float(np.mean(ex)) / sd) * np.sqrt(252.0) if sd > 1e-12 else 0.0
 
-    point_s = _sh(rs)
-    point_b = _sh(rb)
+    point_s = _sh(rs, rf_arr)
+    point_b = _sh(rb, rf_arr)
     point_diff = point_s - point_b
 
     rng = np.random.default_rng(seed)
@@ -58,7 +66,7 @@ def _block_bootstrap_sharpe_diff_ci(
     for b in range(n_boot):
         starts = rng.integers(0, n, size=n_blocks)
         idx = np.concatenate([(np.arange(s, s + block_len) % n) for s in starts])[:n]
-        diffs[b] = _sh(rs[idx]) - _sh(rb[idx])
+        diffs[b] = _sh(rs[idx], rf_arr[idx]) - _sh(rb[idx], rf_arr[idx])
 
     ci_low, ci_high = float(np.percentile(diffs, 2.5)), float(np.percentile(diffs, 97.5))
     p_gt_0 = float(np.mean(diffs > 0.0))
@@ -87,7 +95,15 @@ def _build_aa_static_returns(bt: Historical30YrBacktester, cost_mult: float = 1.
     rets = bt._np_rets
     dates = pd.to_datetime(bt._aligned_dates)
 
-    eq_keys = [k for k in ("SP500", "NASDAQ", "KOSPI", "EUROSTOXX50", "NIKKEI225", "FTSE100", "EEM", "VWO") if k in cols]
+    # [BT-P1-3] Align AA_STATIC keys with actual MULTI_ASSET sleeve names (EUROPE_STOXX, JAPAN_TSE, CHINA_SSE, INDIA_NSE)
+    eq_keys = [
+        k for k in (
+            "SP500", "NASDAQ", "KOSPI", "EUROPE_STOXX", "JAPAN_TSE",
+            "CHINA_SSE", "INDIA_NSE", "AUSTRALIA_ASX", "CANADA_TSX",
+            "EUROSTOXX50", "NIKKEI225", "FTSE100", "EEM", "VWO",
+        )
+        if k in cols
+    ]
     if not eq_keys:
         eq_keys = [k for k in ("SP500", "NASDAQ", "KOSPI") if k in cols]
     bond_keys = [k for k in ("AGG_BOND", "TLT", "IEF", "US_TREASURY_10Y", "US_TREASURY_20Y") if k in cols]
@@ -382,26 +398,82 @@ def main() -> int:
         "baselines": runs,
     }
 
-    # G2: Block-bootstrap 95% CI vs AA_STATIC under 1.5x cost stress
+    # G2: Block-bootstrap 95% CI vs AA_STATIC under NATIVE 1.5x cost stress with dynamic rf_daily ([BT-P1-3])
+    def _extract_rf_daily_series(bt_obj: Historical30YrBacktester, mode_name: str, index: pd.Index) -> pd.Series:
+        ext = getattr(bt_obj, "_ext_macro_arrays", None) or {}
+        dates_bt = pd.to_datetime(bt_obj._aligned_dates) if getattr(bt_obj, "_aligned_dates", None) is not None else index
+        arr = None
+        if mode_name.startswith("KRW") and ext.get("krw_cd91") is not None:
+            arr = ext.get("krw_cd91")
+        elif ext.get("us3m") is not None:
+            arr = ext.get("us3m")
+        if arr is not None and len(arr) == len(dates_bt):
+            s = pd.Series(np.asarray(arr, dtype=np.float64), index=dates_bt)
+            # us3m (^IRX) is sometimes in pct (>1.0); normalize to decimal annualized rate
+            s_vals = s.to_numpy(dtype=np.float64)
+            finite_mask = np.isfinite(s_vals)
+            if np.any(finite_mask) and float(np.nanmedian(s_vals[finite_mask])) > 1.0:
+                s = s / 100.0
+            s = (s.clip(lower=0.0, upper=0.30) / 252.0).reindex(index).ffill().fillna(0.02 / 252.0)
+            return s
+        return pd.Series(0.02 / 252.0, index=index)
+
     g2_results: Dict[str, Any] = {}
-    for mode in ("USD_1X", "KRW_1_45X_CD91"):
+    for mode, base_ccy, capital, max_lev, use_fx in (
+        ("USD_1X", "USD", 72_464.0, 1.0, True),
+        ("KRW_1_45X_CD91", "KRW", 100_000_000.0, 1.45, True),
+    ):
         bt_m, res_m = bt_refs[mode]
         aa_ret, aa_fric_bps = _build_aa_static_returns(bt_m, cost_mult=1.5)
-        strat_15x = _apply_extra_cost_stress(res_m, extra_mult=0.5)
+        # Native 1.5x cost stress re-simulation (preferred over post-hoc deduction)
+        bt_15 = Historical30YrBacktester(
+            start_date="1996-01-01",
+            end_date="2026-08-31",
+            initial_capital=capital,
+            target_volatility=0.12,
+            rebalance_freq_days=24,
+            base_currency=base_ccy,
+            use_fx_conversion=use_fx,
+            markets=["MULTI_ASSET"],
+            max_gross_leverage=max_lev,
+            total_friction_multiplier=1.5,
+        )
+        res_15 = bt_15.run_simulation()
+        strat_15x = pd.Series(res_15.daily_returns).sort_index().copy()
+        strat_15x.index = pd.to_datetime(strat_15x.index)
+        strat_15x_approx = _apply_extra_cost_stress(res_m, extra_mult=0.5)
         common_idx = strat_15x.index.intersection(aa_ret.index)
+        rf_ser = _extract_rf_daily_series(bt_m, mode, common_idx)
         ci_full = _block_bootstrap_sharpe_diff_ci(
             strat_15x.loc[common_idx].to_numpy(dtype=np.float64),
             aa_ret.loc[common_idx].to_numpy(dtype=np.float64),
+            rf_daily=rf_ser.loc[common_idx].to_numpy(dtype=np.float64),
+        )
+        ci_full_static_rf = _block_bootstrap_sharpe_diff_ci(
+            strat_15x_approx.loc[common_idx].to_numpy(dtype=np.float64),
+            aa_ret.loc[common_idx].to_numpy(dtype=np.float64),
+            rf_daily=0.02 / 252.0,
         )
         post07 = common_idx[common_idx >= pd.Timestamp("2007-01-01")]
         ci_2007 = _block_bootstrap_sharpe_diff_ci(
             strat_15x.loc[post07].to_numpy(dtype=np.float64),
             aa_ret.loc[post07].to_numpy(dtype=np.float64),
+            rf_daily=rf_ser.loc[post07].to_numpy(dtype=np.float64),
+        )
+        ci_2007_static_rf = _block_bootstrap_sharpe_diff_ci(
+            strat_15x_approx.loc[post07].to_numpy(dtype=np.float64),
+            aa_ret.loc[post07].to_numpy(dtype=np.float64),
+            rf_daily=0.02 / 252.0,
         )
         g2_results[mode] = {
+            "cost_stress_mode": "native_1_5x_resimulation",
+            "rf_mode": "dynamic_rf_daily",
             "aa_static_1_5x_friction_bps": aa_fric_bps,
+            "strategy_1_5x_friction_bps": round(float(res_15.total_friction_bps), 2),
             "full_period": ci_full,
             "since_2007": ci_2007,
+            "legacy_approx_static_rf_full": ci_full_static_rf,
+            "legacy_approx_static_rf_since_2007": ci_2007_static_rf,
         }
         print(json.dumps({"g2_mode": mode, "full": ci_full, "since_2007": ci_2007}), flush=True)
 

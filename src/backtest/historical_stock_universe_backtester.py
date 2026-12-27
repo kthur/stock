@@ -2347,8 +2347,12 @@ class HistoricalStockUniverseBacktester:
         else:
             df_ortho = df_norm
 
-        # 3. Resolve 2D regime strategy weights directly from REGIME_2D_WEIGHTS (never auto_discover)
-        reg_weights_table = EnsembleScoringEngine.REGIME_2D_WEIGHTS
+        # 3. Resolve 2D regime strategy weights via quarantine-enforced accessor ([ST-P0-1])
+        reg_weights_table = (
+            EnsembleScoringEngine.get_effective_regime_2d_weights()
+            if hasattr(EnsembleScoringEngine, "get_effective_regime_2d_weights")
+            else EnsembleScoringEngine.REGIME_2D_WEIGHTS
+        )
         probs_in = regime_probs if isinstance(regime_probs, dict) and regime_probs else (
             regime if isinstance(regime, dict) and regime else None
         )

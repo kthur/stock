@@ -439,8 +439,11 @@ class OptunaStrategyTuner:
                         from src.ai.vcp_ml_predictor import SURGE_THRESHOLD
                         surge_thresh = SURGE_THRESHOLD
                     except ImportError:
-                        surge_thresh = 0.20  # Fixed threshold to avoid future data leakage
-                    y = (df_clean[target_col] >= surge_thresh).astype(int)
+                        surge_thresh = 0.20  # Fixed decimal threshold (20%) to avoid future data leakage
+                    # [DM-P1-8] Align threshold unit if target_col is stored in percentage points (> 2.0 median abs)
+                    _t_vals = pd.to_numeric(df_clean[target_col], errors='coerce')
+                    _eff_thresh = surge_thresh * 100.0 if (float(_t_vals.abs().quantile(0.95)) > 3.0 and surge_thresh < 1.0) else surge_thresh
+                    y = (_t_vals >= _eff_thresh).astype(int)
                     if len(np.unique(y)) < 2:
                         logger.warning("Single-class target encountered in surge tuning. Returning defaults without fake label injection.")
                         return self.tune_strategy_2_surge(None, None, n_trials=n_trials)

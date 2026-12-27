@@ -130,18 +130,9 @@ class AccrualsQualityEngine(BaseStrategyEngine):
             return float(np.clip(raw_proxy, 0.05, 0.95))
 
         if not fund_map:
-            if prices_dict is not None and isinstance(prices_dict, dict) and bool(prices_dict):
-                if len(sym_strs) == 1:
-                    return pd.DataFrame({'symbol': sym_strs, 'accruals_quality_score': [0.50]})
-                proxy_vals = [_compute_price_flow_proxy(s) for s in sym_strs]
-                df_acc = pd.DataFrame({'symbol': sym_strs, 'accruals_quality_score': proxy_vals})
-                val_mask = df_acc['accruals_quality_score'].notna()
-                if val_mask.sum() > 1:
-                    df_acc.loc[val_mask, 'accruals_quality_score'] = df_acc.loc[val_mask, 'accruals_quality_score'].rank(pct=True).clip(0.05, 0.95)
-                return df_acc[['symbol', 'accruals_quality_score']]
-            else:
-                df_acc = pd.DataFrame({'symbol': sym_strs, 'accruals_quality_score': np.nan})
-                return df_acc[['symbol', 'accruals_quality_score']]
+            # [ST-P1-1] Do not substitute price/CMF proxy for missing fundamental accruals by default
+            df_acc = pd.DataFrame({'symbol': sym_strs, 'accruals_quality_score': np.nan})
+            return df_acc[['symbol', 'accruals_quality_score']]
 
         rows = []
         for sym_str in sym_strs:

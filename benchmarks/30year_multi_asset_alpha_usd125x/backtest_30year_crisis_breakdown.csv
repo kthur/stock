@@ -1,0 +1,6 @@
+crisis_id,crisis_name,start_date,end_date,market,obs_days,net_return_pct,benchmark_return_pct,max_drawdown_pct,annual_volatility_pct,sharpe_ratio,trough_date,recovery_date,recovery_days,recovered,elapsed_days_since_trough,outperformed_benchmark,duplicate_id,policy_version,status,pass_flag
+1997_ASIAN_CRISIS,1997 Asian Financial Crisis (IMF),1997-07-01,1998-12-31,PORTFOLIO,393,20.27,4.38,-12.13,10.8,1.59,1997-10-27,1998-04-02,113,True,7515,True,False,4Q_V1,PASS,True
+2000_DOTCOM_CRASH,2000 Dot-com Bubble Crash,2000-03-01,2002-10-31,PORTFOLIO,695,-1.95,-13.73,-19.41,10.3,-0.72,2000-05-23,2003-02-04,702,True,6844,True,False,4Q_V1,PASS,True
+2008_GFC,2008 Global Financial Crisis (GFC),2007-10-01,2009-03-31,PORTFOLIO,391,1.62,-27.82,-17.16,12.63,-0.12,2008-10-14,2009-09-16,240,True,4658,True,False,4Q_V1,PASS,True
+2020_COVID_SHOCK,2020 COVID-19 Shock,2020-02-01,2020-04-30,PORTFOLIO,64,1.11,-8.54,-7.31,11.46,0.05,2020-03-18,2020-07-29,95,True,1683,True,False,4Q_V1,PASS,True
+2022_INFLATION_RATE_HIKE,2022 Inflation & Rate-Hike Bear Market,2022-01-01,2022-12-31,PORTFOLIO,260,-2.51,-8.95,-9.11,9.62,-0.48,2022-07-06,2023-12-14,376,True,1083,True,False,4Q_V1,PASS,True

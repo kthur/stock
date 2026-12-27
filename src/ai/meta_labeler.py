@@ -170,6 +170,46 @@ class MetaLabeler:
 
         return sized_predictions
 
+    def gate_expected_net_alpha(
+        self,
+        expected_win_bps: np.ndarray,
+        expected_loss_bps: np.ndarray,
+        round_trip_cost_bps: np.ndarray,
+        p_win: np.ndarray,
+        conformal_interval_width_bps: np.ndarray | None = None,
+        cost_mult: float = 2.0,
+        max_width_bps: float = 2500.0,
+        base_width_bps: float = 800.0,
+    ) -> dict[str, np.ndarray]:
+        """[S8] Expected-Net-Alpha swap gate + asymmetric Conformal width sizing.
+
+        Unlike a naive symmetric 95% Conformal lower-bound gate (which rejects nearly 100% of
+        3-10d single-stock trades because half_width >> 2*cost), this gates trades on:
+            E[Net Alpha] = p_win * E[win] - (1 - p_win) * E[loss] - cost_mult * rt_cost > 0
+        and uses Conformal interval width for tail-risk rejection (width > max_width_bps) and
+        inverse-uncertainty position scaling (`clip(base_width / width, 0.25, 1.50)`).
+        """
+        e_win = np.maximum(0.0, np.asarray(expected_win_bps, dtype=np.float64))
+        e_loss = np.maximum(0.0, np.asarray(expected_loss_bps, dtype=np.float64))
+        rt_cost = np.maximum(0.0, np.asarray(round_trip_cost_bps, dtype=np.float64))
+        pw = np.clip(np.asarray(p_win, dtype=np.float64), 0.0, 1.0)
+
+        expected_net_bps = pw * e_win - (1.0 - pw) * e_loss - float(cost_mult) * rt_cost
+        allow = expected_net_bps > 0.0
+        size_scale = np.ones_like(expected_net_bps, dtype=np.float64)
+
+        if conformal_interval_width_bps is not None:
+            width = np.maximum(1.0, np.asarray(conformal_interval_width_bps, dtype=np.float64))
+            allow = allow & (width <= float(max_width_bps))
+            size_scale = np.clip(float(base_width_bps) / width, 0.25, 1.50)
+
+        size_scale = np.where(allow, size_scale, 0.0)
+        return {
+            "allow": allow,
+            "expected_net_bps": expected_net_bps,
+            "size_scale": size_scale,
+        }
+
     def save_model(self, model_path: str) -> None:
         """Saves trained MetaLabeler model to disk."""
         if not self.is_fitted:

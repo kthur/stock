@@ -473,8 +473,10 @@ def test_stock_universe_portable_alpha_opt_in_and_base18_invariance():
         )
         res18 = bt18.run_simulation()
         assert bt18.data_pipeline.get_synthetic_row_count() == 0
-        assert abs(float(res18.metrics["cagr_pct"]) - 9.09) < 0.05
-        assert abs(float(res18.metrics["max_drawdown_pct"]) - (-22.50)) < 0.15
+        # [BT-P1-4] Updated from pre-Phase-0 9.09%/-22.50% (8,132 bars incl. 145 weekend bars)
+        # to honest weekday-only Base18 baseline (7,987 bars, zero synthetic rows).
+        assert abs(float(res18.metrics["cagr_pct"]) - 8.31) < 0.05
+        assert abs(float(res18.metrics["max_drawdown_pct"]) - (-29.16)) < 0.15
     finally:
         if prev_fresh is None:
             os.environ.pop("STOCK_PRICE_FRESHNESS_DAYS", None)

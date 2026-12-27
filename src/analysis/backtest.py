@@ -421,8 +421,9 @@ class BacktestEngine:
             elif pending_signal == "SELL" and position > 0:
                 exit_price = bar.open
                 pnl = (exit_price - entry_price) * position
-                fees = position * exit_price * active_fee
-                capital += position * exit_price * (1 - self._trade_cost(position, exit_price, bar.volume))
+                exit_cost_rate = self._trade_cost(position, exit_price, bar.volume)
+                fees = position * exit_price * exit_cost_rate
+                capital += position * exit_price * (1 - exit_cost_rate)
 
                 trade = BacktestTrade(
                     entry_date=entry_timestamp or bar.timestamp,
@@ -473,8 +474,9 @@ class BacktestEngine:
                 exit_price = bar.open
                 qty = abs(position)
                 pnl = (entry_price - exit_price) * qty
-                fees = qty * exit_price * active_fee
-                capital -= qty * exit_price * (1 + self._trade_cost(qty, exit_price, bar.volume))
+                exit_cost_rate = self._trade_cost(qty, exit_price, bar.volume)
+                fees = qty * exit_price * exit_cost_rate
+                capital -= qty * exit_price * (1 + exit_cost_rate)
 
                 trade = BacktestTrade(
                     entry_date=entry_timestamp or bar.timestamp,
@@ -557,8 +559,9 @@ class BacktestEngine:
                             if tp_qty > 0:
                                 exit_price = max(bar.open, tp_trigger)
                                 pnl = (exit_price - entry_price) * tp_qty
-                                fees = tp_qty * exit_price * active_fee
-                                capital += tp_qty * exit_price * (1 - self._trade_cost(tp_qty, exit_price, bar.volume))
+                                exit_cost_rate = self._trade_cost(tp_qty, exit_price, bar.volume)
+                                fees = tp_qty * exit_price * exit_cost_rate
+                                capital += tp_qty * exit_price * (1 - exit_cost_rate)
 
                                 trade = BacktestTrade(
                                     entry_date=entry_timestamp or bar.timestamp,
@@ -583,8 +586,9 @@ class BacktestEngine:
                             if tp_qty > 0:
                                 exit_price = min(bar.open, tp_trigger)
                                 pnl = (entry_price - exit_price) * tp_qty
-                                fees = tp_qty * exit_price * active_fee
-                                capital -= tp_qty * exit_price * (1 + self._trade_cost(tp_qty, exit_price, bar.volume))
+                                exit_cost_rate = self._trade_cost(tp_qty, exit_price, bar.volume)
+                                fees = tp_qty * exit_price * exit_cost_rate
+                                capital -= tp_qty * exit_price * (1 + exit_cost_rate)
 
                                 trade = BacktestTrade(
                                     entry_date=entry_timestamp or bar.timestamp,
@@ -617,8 +621,9 @@ class BacktestEngine:
                     if trigger_price > 0.0 and bar.low <= trigger_price:
                         exit_price = min(bar.open, trigger_price)
                         pnl = (exit_price - entry_price) * position
-                        fees = position * exit_price * active_fee
-                        capital += position * exit_price * (1 - self._trade_cost(position, exit_price, bar.volume))
+                        exit_cost_rate = self._trade_cost(position, exit_price, bar.volume)
+                        fees = position * exit_price * exit_cost_rate
+                        capital += position * exit_price * (1 - exit_cost_rate)
 
                         reason = "STOP_LOSS" if trigger_price == sl_trigger else "TRAILING_STOP"
                         trade = BacktestTrade(
@@ -660,8 +665,9 @@ class BacktestEngine:
                         exit_price = max(bar.open, trigger_price)
                         qty = abs(position)
                         pnl = (entry_price - exit_price) * qty
-                        fees = qty * exit_price * active_fee
-                        capital -= qty * exit_price * (1 + self._trade_cost(qty, exit_price, bar.volume))
+                        exit_cost_rate = self._trade_cost(qty, exit_price, bar.volume)
+                        fees = qty * exit_price * exit_cost_rate
+                        capital -= qty * exit_price * (1 + exit_cost_rate)
 
                         reason = "STOP_LOSS" if trigger_price == sl_trigger else "TRAILING_STOP"
                         trade = BacktestTrade(
@@ -738,8 +744,9 @@ class BacktestEngine:
         if position > 0:
             final_price = price_bars[-1].close * recovery_mult
             pnl = (final_price - entry_price) * position
-            fees = position * final_price * active_fee
-            capital += position * final_price * (1 - self._trade_cost(position, final_price, bar.volume))
+            exit_cost_rate = self._trade_cost(position, final_price, bar.volume)
+            fees = position * final_price * exit_cost_rate
+            capital += position * final_price * (1 - exit_cost_rate)
 
             trade = BacktestTrade(
                 entry_date=entry_timestamp or price_bars[-1].timestamp,
@@ -757,8 +764,9 @@ class BacktestEngine:
             final_price = price_bars[-1].close * recovery_mult
             qty = abs(position)
             pnl = (entry_price - final_price) * qty
-            fees = qty * final_price * active_fee
-            capital -= qty * final_price * (1 + self._trade_cost(qty, final_price, bar.volume))
+            exit_cost_rate = self._trade_cost(qty, final_price, bar.volume)
+            fees = qty * final_price * exit_cost_rate
+            capital -= qty * final_price * (1 + exit_cost_rate)
 
             trade = BacktestTrade(
                 entry_date=entry_timestamp or price_bars[-1].timestamp,
@@ -1423,11 +1431,14 @@ class BacktestEngine:
     def _ml_ensemble_strategy(self, bars: List[PriceBar], params: Optional[Dict] = None) -> str:
         """머신러닝 예측 앙상블 전략
 
-        WARNING (look-ahead bias): trains on the FULL backtest window and then
-        predicts on the same data (in-sample), and the first symbol's model is
-        reused for every other symbol. Results produced through this strategy are
-        optimistically biased and must NOT be presented as historical evidence.
+        [BT-P2-1] Fail-closed against in-sample full-window look-ahead bias unless explicitly opted in
+        via params={"allow_insample_ml": True}.
         """
+        if not (params and params.get("allow_insample_ml", False)):
+            raise ValueError(
+                "_ml_ensemble_strategy trains in-sample on the full backtest window (look-ahead bias). "
+                "Use a walk-forward pipeline or explicitly pass params={'allow_insample_ml': True} for research only."
+            )
         # 현재 심볼이 변경되었거나 아직 학습이 안된 경우 학습 수행
         if not self.ml_trained_symbol and self._current_price_bars:
             self.ml_engine.train(self._current_price_bars)
@@ -1488,11 +1499,17 @@ class BacktestEngine:
         df["z_score"] = (df["ratio"] - df["ratio_sma"]) / df["ratio_std"]
 
         capital = self.initial_capital
+        total_fees_paid = 0.0
         position = 0
         trades: List[BacktestTrade] = []
         entry_date: Optional[datetime] = None
         entry_price_a = 0.0
         entry_price_b = 0.0
+        pair_one_way_cost = max(0.0, float(self.fee_pct) + float(self.slippage_pct))
+        if pair_one_way_cost == 0.0:
+            # Conservative default 10 bps one-way ETF/stock friction when unset ([BT-P2-1])
+            pair_one_way_cost = 0.0010
+        annual_borrow_rate = 0.0095  # 95 bps annualized short borrow fee ([BT-P2-1])
 
         for i in range(len(df)):
             if np.isnan(df["z_score"].iloc[i]):
@@ -1521,7 +1538,13 @@ class BacktestEngine:
             elif position == -1 and z <= 0:
                 pnl_a = (entry_price_a - price_a) / entry_price_a
                 pnl_b = (price_b - entry_price_b) / entry_price_b
-                total_pnl_pct = (pnl_a + pnl_b) / 2
+                gross_pnl_pct = (pnl_a + pnl_b) / 2
+                hold_days = max(1, (date - entry_date).days) if entry_date is not None else 1
+                # Round-trip 2 legs (entry+exit for A and B) + short-leg borrow fee (0.5x notional)
+                cost_pct = 2.0 * pair_one_way_cost + 0.5 * annual_borrow_rate * (hold_days / 365.0)
+                total_pnl_pct = gross_pnl_pct - cost_pct
+                trade_fee = capital * cost_pct
+                total_fees_paid += trade_fee
                 trade_pnl = capital * total_pnl_pct
 
                 if entry_date is None:
@@ -1547,7 +1570,12 @@ class BacktestEngine:
             elif position == 1 and z >= 0:
                 pnl_a = (price_a - entry_price_a) / entry_price_a
                 pnl_b = (entry_price_b - price_b) / entry_price_b
-                total_pnl_pct = (pnl_a + pnl_b) / 2
+                gross_pnl_pct = (pnl_a + pnl_b) / 2
+                hold_days = max(1, (date - entry_date).days) if entry_date is not None else 1
+                cost_pct = 2.0 * pair_one_way_cost + 0.5 * annual_borrow_rate * (hold_days / 365.0)
+                total_pnl_pct = gross_pnl_pct - cost_pct
+                trade_fee = capital * cost_pct
+                total_fees_paid += trade_fee
                 trade_pnl = capital * total_pnl_pct
 
                 if entry_date is None:
@@ -1590,7 +1618,7 @@ class BacktestEngine:
             profit_factor=profit_factor,
             max_drawdown=0.0,  # simplified
             sharpe_ratio=0.0,
-            total_fees=0.0,
+            total_fees=total_fees_paid,
             start_date=df.index[0].to_pydatetime() if hasattr(df.index[0], "to_pydatetime") else df.index[0],
             end_date=df.index[-1].to_pydatetime() if hasattr(df.index[-1], "to_pydatetime") else df.index[-1],
             initial_capital=self.initial_capital,

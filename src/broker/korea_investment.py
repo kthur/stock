@@ -250,6 +250,7 @@ class KoreaInvestmentConnector:
         price: float,
         order_type: str,
         market_price: Optional[float] = None,
+        force_liquidate: bool = False,
     ) -> str:
         """
         주식 현금 매수/매도 주문 (TR_ID: VTTC0012U 등)
@@ -258,6 +259,14 @@ class KoreaInvestmentConnector:
           - Limit price sanity bounds (max ±3% deviation from market price)
         """
         import math
+        clean_code = code.split(".")[0] if "." in code else code
+        is_buy = str(order_type or "").strip().upper() in ("BUY", "매수")
+
+        # [EX-P0-3] Mandatory kill-switch guard on legacy KIS connector
+        from src.execution.kill_switch import is_order_blocked
+        if is_order_blocked(side="BUY" if is_buy else "SELL", force_liquidate=bool(force_liquidate)):
+            raise RuntimeError(f"Order blocked by KILL_SWITCH (symbol={code}, side={'BUY' if is_buy else 'SELL'})")
+
         q = max(0, int(quantity)) if quantity is not None else 0
         if q <= 0:
             raise ValueError(f"Invalid order quantity {quantity} for {code}")
@@ -303,9 +312,6 @@ class KoreaInvestmentConnector:
             )
             self.logger.info(f"Simulated order placed: {order_id} {order_type} {q}주 @ {p:,.0f}")
             return order_id
-
-        clean_code = code.split(".")[0] if "." in code else code
-        is_buy = order_type.upper() == "BUY"
 
         if self.use_mock:
             tr_id = "VTTC0012U" if is_buy else "VTTC0011U"

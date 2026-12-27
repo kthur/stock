@@ -122,13 +122,14 @@ class DynamicFXHedgingEngine:
         base_currency: str = "KRW",
         target_tenor_days: int = 30,
         margin_requirement: float = 0.10,
-        max_gross_leverage: float = 1.20,
+        max_gross_leverage: float = 1.45,
         max_collateral_ratio: float = 0.85,
         hedge_symbol: str = "261250",
         baseline_hedge_ratio: float = 0.30,
         target_fx_volatility: float = 0.08,
+        separate_hedge_notional_from_gross: bool = True,
     ):
-        """Initialize DynamicFXHedgingEngine with institutional risk bounds."""
+        """Initialize DynamicFXHedgingEngine with institutional risk bounds ([RK-P0-3])."""
         self.base_currency = str(base_currency).upper()
         self.target_tenor_days = int(target_tenor_days)
         self.margin_requirement = float(margin_requirement)
@@ -137,6 +138,7 @@ class DynamicFXHedgingEngine:
         self.hedge_symbol = str(hedge_symbol)
         self.baseline_hedge_ratio = float(np.clip(baseline_hedge_ratio, 0.0, 1.0))
         self.target_fx_volatility = max(0.01, float(target_fx_volatility))
+        self.separate_hedge_notional_from_gross = bool(separate_hedge_notional_from_gross)
 
     # -----------------------------------------------------------------------
     # Quantitative CIP & Forward Pricing Methods
@@ -337,24 +339,39 @@ class DynamicFXHedgingEngine:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def is_us_asset(symbol: str) -> bool:
-        """Classify whether an equity asset belongs to US equity markets (USD exposure).
-
-        Rules:
-        - Korean symbols (KRX): 6-digit codes (e.g. '005930', '000660', '261250') or '.KS'/'.KQ'.
-        - US symbols: Alphabetic tickers (e.g. 'AAPL', 'MSFT', 'SPY', 'QQQ', 'BRK.B').
-        """
+    def infer_asset_currency(symbol: str) -> str:
+        """[RK-P0-3] Multi-currency asset classifier (KRW, USD, EUR, JPY, GBP, AUD, CAD, CHF, HKD, CNY, INR, TWD)."""
         s = str(symbol).strip().upper()
         if not s:
-            return False
-        if s in ("USD", "US", "SP500", "NASDAQ", "RUSSELL2000"):
-            return True
-        if s.endswith(".KS") or s.endswith(".KQ"):
-            return False
-        if s.isdigit() and len(s) in (6, 7):
-            return False
-        # If string contains alphabetic characters and no KRX suffix, treat as US equity
-        return any(c.isalpha() for c in s)
+            return "USD"
+        if s.endswith((".KS", ".KQ", ".KN")) or (s.isdigit() and len(s) in (6, 7)) or s in ("KRW", "KOSPI", "KOSDAQ", "KTB_10Y"):
+            return "KRW"
+        if s.endswith((".T", ".JP")) or s in ("JPY", "FX_JPY", "JAPAN_TSE", "NIKKEI", "NIKKEI225", "EQ_JP_NIKKEI"):
+            return "JPY"
+        if s.endswith((".DE", ".PA", ".AS", ".MI", ".MC", ".EU")) or s in ("EUR", "FX_EUR", "EUROPE_STOXX", "EUROSTOXX50", "EQ_DE_DAX"):
+            return "EUR"
+        if s.endswith(".L") or s in ("GBP", "FX_GBP", "FTSE100", "EQ_UK_FTSE"):
+            return "GBP"
+        if s.endswith(".AX") or s in ("AUD", "FX_AUD", "AUSTRALIA_ASX"):
+            return "AUD"
+        if s.endswith(".TO") or s in ("CAD", "FX_CAD", "CANADA_TSX"):
+            return "CAD"
+        if s.endswith(".SW") or s in ("CHF", "FX_CHF"):
+            return "CHF"
+        if s.endswith(".HK") or s in ("HKD", "HKEX"):
+            return "HKD"
+        if s.endswith((".SS", ".SZ")) or s in ("CNY", "CHINA_SSE", "CHINA_SZSE"):
+            return "CNY"
+        if s.endswith((".NS", ".BO")) or s in ("INR", "INDIA_NSE", "INDIA_BSE"):
+            return "INR"
+        if s.endswith(".TW") or s in ("TWD", "TAIWAN_TWSE"):
+            return "TWD"
+        return "USD"
+
+    @staticmethod
+    def is_us_asset(symbol: str) -> bool:
+        """Classify whether an asset carries USD currency exposure (excludes KRW, EUR, JPY, GBP, etc.)."""
+        return DynamicFXHedgingEngine.infer_asset_currency(symbol) == "USD"
 
     # -----------------------------------------------------------------------
     # Portfolio FX Hedge Evaluation & Constraints
@@ -461,11 +478,17 @@ class DynamicFXHedgingEngine:
                 h_col_cap = 0.0
             h_star = min(h_star, h_col_cap)
 
-        # Constraint 2: Gross Portfolio Leverage Cap (Gross equity + hedge weight <= max_gross_leverage)
-        max_allowed_hedge_w = max(0.0, self.max_gross_leverage - w_gross_equity)
-        max_allowed_hedge_notional = max_allowed_hedge_w * v_port
-        candidate_notional = e_usd * h_star
+        # Constraint 2: Gross Portfolio Leverage Cap
+        # [RK-P0-3] FX hedge overlay offsets currency risk (does not add directional equity leverage);
+        # when separate_hedge_notional_from_gross=True, cap hedge notional at USD exposure (1.0x) and
+        # check margin collateral separately instead of zeroing out hedges at 1.45x spot leverage.
         leverage_hit = False
+        if self.separate_hedge_notional_from_gross:
+            max_allowed_hedge_notional = e_usd
+        else:
+            max_allowed_hedge_w = max(0.0, self.max_gross_leverage - w_gross_equity)
+            max_allowed_hedge_notional = max_allowed_hedge_w * v_port
+        candidate_notional = e_usd * h_star
 
         if candidate_notional > max_allowed_hedge_notional:
             leverage_hit = True

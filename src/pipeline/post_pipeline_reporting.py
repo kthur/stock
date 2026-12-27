@@ -79,7 +79,8 @@ def run_post_pipeline_reporting_stage(state: Dict[str, Any]) -> None:
         pct = v * 100.0 if abs(v) <= 1.0 else v
         return f"{pct:>{width}.0f}%"
 
-    _STRAT_DISPLAY_MAP = [(entry.key, entry.display_name) for entry in STRATEGY_CATALOG[:37]]
+    # [CI-P1-2] Use full STRATEGY_CATALOG SSOT (44 registered strategies, not truncated [:37])
+    _STRAT_DISPLAY_MAP = [(entry.key, entry.display_name) for entry in STRATEGY_CATALOG]
 
     with open(ensemble_output_path, "w", encoding="utf-8") as f:
         f.write(f"=== Dynamic Multi-Strategy Ensemble Predictions ({len(_STRAT_DISPLAY_MAP)} Strategies) ===\n")
@@ -231,7 +232,7 @@ def run_post_pipeline_reporting_stage(state: Dict[str, Any]) -> None:
             for _dw in macro_warnings:
                 f.write(f"  [WARN] {_dw}\n")
             f.write("  All sanitized values shown above; raw fallback defaults applied for corrupted series.\n")
-            f.write("  Run: trading_system/validate_macro.py for offline DB cross-check.\n")
+            f.write("  Run: scripts/validate_macro.py (offline DB cross-check) if available.\n")
     logger.info(f"Saved ensemble predictions ({len(ensemble_df)} symbols) to {ensemble_output_path}")
 
     # Per-market suffix files for GHA artifact merge (merge_ensemble_predictions reads ensemble_predictions_{MARKET}.txt)

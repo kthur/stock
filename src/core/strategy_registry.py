@@ -123,6 +123,12 @@ class StrategyRegistry:
             "src.core.range_expansion_breakout",
             "src.core.supply_chain_gnn_v2",
             "src.core.cross_market_micro_momentum",
+            "src.core.stealth_accumulation",
+            "src.core.vpin_toxicity",
+            "src.core.macro_stress_spillover",
+            "src.core.sue_sur_decay",
+            "src.core.sentiment_divergence",
+            "src.core.fcf_velocity",
             "src.core.nlp_catalyst_engine",
             "src.core.option_surface_accelerator",
         ]

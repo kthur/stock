@@ -111,4 +111,51 @@ class TotalReturnEngine:
 
         # False breakdown: Raw price fell below threshold, but TRI remained stable
         is_false_breakdown = bool((raw_ret < breakdown_threshold) and (tri_ret >= -0.005))
+        # [S3] Backward ratio-adjusted Total Return ETF splice for continuous pre-ETF history
         return is_false_breakdown
+
+    def backward_ratio_splice(
+        self,
+        legacy_index_close: pd.Series,
+        tr_etf_adj_close: pd.Series,
+    ) -> pd.Series:
+        """[S3] Backward ratio splice: joins pre-ETF price index to dividend-reinvested TR ETF.
+
+        From the first overlapping trading day `t0` onward, uses TR ETF adjusted returns exactly
+        (capturing 100% of dividend reinvestment). Before `t0`, scales legacy index levels so
+        `series[t0]` is strictly continuous with zero artificial price jump and zero future leak
+        in returns (daily returns prior to `t0` equal legacy index returns exactly; ratio scaling
+        is a constant scalar applied only to level alignment).
+        """
+        idx_s = pd.to_numeric(legacy_index_close, errors="coerce").dropna()
+        etf_s = pd.to_numeric(tr_etf_adj_close, errors="coerce").dropna()
+        if idx_s.empty:
+            return etf_s.copy()
+        if etf_s.empty:
+            return idx_s.copy()
+        idx_s = idx_s[~idx_s.index.duplicated(keep="last")].sort_index()
+        etf_s = etf_s[~etf_s.index.duplicated(keep="last")].sort_index()
+
+        overlap = idx_s.index.intersection(etf_s.index)
+        if len(overlap) == 0:
+            # No common trading date: chain forward from last legacy bar using first ETF bar return=0
+            last_dt = idx_s.index[-1]
+            etf_after = etf_s.loc[etf_s.index > last_dt]
+            if etf_after.empty:
+                return idx_s.copy()
+            scale = float(idx_s.iloc[-1]) / max(float(etf_after.iloc[0]), 1e-8)
+            return pd.concat([idx_s, etf_after * scale]).sort_index()
+
+        t0 = overlap[0]
+        p_idx_0 = float(idx_s.loc[t0])
+        p_etf_0 = float(etf_s.loc[t0])
+        if p_idx_0 <= 0.0 or p_etf_0 <= 0.0:
+            return idx_s.copy()
+        # Scale legacy pre-ETF history to match ETF level at t0 (returns pre-t0 invariant!)
+        scale = p_etf_0 / p_idx_0
+        pre_s = idx_s.loc[idx_s.index < t0] * scale
+        post_s = etf_s.loc[etf_s.index >= t0]
+        combined = pd.concat([pre_s, post_s])
+        combined = combined[~combined.index.duplicated(keep="last")].sort_index()
+        combined.name = "total_return_spliced"
+        return combined

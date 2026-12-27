@@ -301,11 +301,16 @@ def _prepare_lagged_fundamentals_df(
             is_annual_mask = is_annual_mask | (
                 f_df.loc[missing_avail_mask, 'period_type'].astype(str).str.lower() == 'annual'
             )
-        lag_days = np.where(
-            is_krx_mask,
-            np.where(is_annual_mask, 90, 45),
-            np.where(is_annual_mask, 60, 40),
+        # [DM-P1-4] Conservative statutory filing lag SSOT: 45d quarterly / 90d annual by default
+        # (only large-accelerated filers qualify for 40d/60d; never under-lag unknown US issuers).
+        is_large_accel = (
+            f_df.loc[missing_avail_mask, 'is_large_accelerated'].fillna(False).astype(bool)
+            if 'is_large_accelerated' in f_df.columns
+            else False
         )
+        q_lag = np.where((~is_krx_mask) & is_large_accel, 40, 45)
+        a_lag = np.where((~is_krx_mask) & is_large_accel, 60, 90)
+        lag_days = np.where(is_annual_mask, a_lag, q_lag)
         f_df.loc[missing_avail_mask, 'date_available'] = (
             f_df.loc[missing_avail_mask, 'date'] + pd.to_timedelta(lag_days, unit='D')
         )

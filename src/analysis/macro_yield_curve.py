@@ -120,10 +120,13 @@ class NelsonSiegelYieldCurveEngine:
         if not np.isfinite(spread_10_2):
             spread_10_2 = 0.20
 
-        # Inversion & Steepening classification
+        # Inversion & Steepening classification ([RK-P1-4]: align sign with spread_10_2 = 10Y - 2Y,
+        # where negative spread means inverted; never feed NS beta_1 slope directly against spread_10_2)
         is_inverted = spread_10_2 < 0.0
-        prev_s = previous_slope if previous_slope is not None else slope
-        is_steepening_from_inversion = (not is_inverted) and (spread_10_2 > 0.0) and (prev_s < 0.0)
+        if previous_slope is not None and np.isfinite(float(previous_slope)):
+            is_steepening_from_inversion = (not is_inverted) and (spread_10_2 > 0.0) and (float(previous_slope) < 0.0)
+        else:
+            is_steepening_from_inversion = False
 
         if is_steepening_from_inversion:
             # Bull Steepener / Emergency rate cuts -> High recession crisis velocity

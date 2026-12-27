@@ -500,8 +500,11 @@ def calculate_hrp_weights(
         # would otherwise propagate to every entry and collapse HRP into equal weights.
         cov_matrix = _repair_non_finite_covariance(cov_matrix)
 
-        # Apply Ledoit-Wolf covariance shrinkage
-        cov_matrix = shrink_covariance_matrix(cov_matrix, shrink_factor=0.15)
+        # Apply Ledoit-Wolf covariance shrinkage ([RK-P2-4]: use 4th-moment optimal intensity when returns_matrix supplied)
+        if returns_matrix is not None and returns_matrix.shape[0] >= 5:
+            cov_matrix = shrink_covariance_matrix(cov_matrix, returns_matrix=returns_matrix)
+        else:
+            cov_matrix = shrink_covariance_matrix(cov_matrix, shrink_factor=0.15)
 
         # Apply RMT Marchenko-Pastur Denoising if sufficient historical sample available
         if use_rmt_denoising and returns_matrix is not None and returns_matrix.shape[0] > n and n >= 3:

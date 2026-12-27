@@ -48,34 +48,61 @@ class IndexRebalanceEngine(BaseStrategyEngine):
 
     def is_near_rebalance_window(self, current_date: Optional[datetime.date] = None) -> Dict[str, Any]:
         """
-        Checks if current date is within the 45-day pre-positioning window of major index reviews:
-          - KOSPI 200 / KOSDAQ 150: June & December (Effective 2nd Friday)
-          - MSCI Quarterly: February, May, August, November (Effective last business day)
+        [ST-P0-2] Strict T-15 to T+5 trading-day (~21 calendar days pre / 7 calendar days post)
+        window around scheduled major index effective dates:
+          - KOSPI 200 / KOSDAQ 150: June & December (2nd Friday)
+          - S&P 500 / NASDAQ 100: March, June, September, December (3rd Friday)
+          - MSCI Quarterly: February, May, August, November (last business day)
         """
+        import calendar
         today = current_date or datetime.date.today()
-        month = today.month
+        if isinstance(today, datetime.datetime):
+            today = today.date()
 
-        # Major rebalance months:
-        # - S&P 500 / NASDAQ 100 / Russell / FTSE: March (3), June (6), September (9), December (12)
-        # - KOSPI 200 / KOSDAQ 150: June (6), December (12)
-        # - MSCI Reviews: February (2), May (5), August (8), November (11)
-        is_rebal_season = month in [2, 3, 5, 6, 8, 9, 11, 12]
-        is_pre_window = month in [1, 2, 4, 5, 7, 8, 10, 11]
+        def _nth_weekday(year: int, month: int, weekday: int, n: int) -> datetime.date:
+            cal = calendar.monthcalendar(year, month)
+            hits = [week[weekday] for week in cal if week[weekday] != 0]
+            return datetime.date(year, month, hits[n - 1])
 
-        if month in [5, 6, 11, 12]:
-            target_index = "KOSPI200"
-        elif month in [3, 9]:
-            target_index = "SP500_NASDAQ"
+        def _last_business_day(year: int, month: int) -> datetime.date:
+            last_day = calendar.monthrange(year, month)[1]
+            d = datetime.date(year, month, last_day)
+            while d.weekday() >= 5:
+                d -= datetime.timedelta(days=1)
+            return d
+
+        candidates: List[tuple[datetime.date, str]] = []
+        for yr in (today.year - 1, today.year, today.year + 1):
+            for m in (6, 12):
+                candidates.append((_nth_weekday(yr, m, calendar.FRIDAY, 2), "KOSPI200"))
+            for m in (3, 6, 9, 12):
+                candidates.append((_nth_weekday(yr, m, calendar.FRIDAY, 3), "SP500_NASDAQ"))
+            for m in (2, 5, 8, 11):
+                candidates.append((_last_business_day(yr, m), "MSCI"))
+
+        # Select closest rebalance date by signed calendar delta (eff - today); T-15..T+5 ~ [-7, +21] cal days
+        best_date, best_idx, best_delta = None, "NONE", 9999
+        for eff_dt, idx_name in candidates:
+            delta = (eff_dt - today).days
+            if abs(delta) < abs(best_delta):
+                best_delta = delta
+                best_date = eff_dt
+                best_idx = idx_name
+
+        in_window = (-7 <= best_delta <= 21)
+        if not in_window:
+            phase = "OFF_SEASON"
+        elif best_delta >= 0:
+            phase = "PRE_REBALANCE_T_MINUS_15"
         else:
-            target_index = "MSCI"
-
-        days_to_rebal = 20 if is_rebal_season else (40 if is_pre_window else 90)
+            phase = "POST_REBALANCE_T_PLUS_5"
 
         return {
-            "in_window": is_rebal_season or is_pre_window,
-            "target_index": target_index,
-            "days_to_rebalance": days_to_rebal,
-            "phase": "PRE_POSITIONING" if is_pre_window else ("REBALANCE_MONTH" if is_rebal_season else "OFF_SEASON")
+            "in_window": in_window,
+            "target_index": best_idx,
+            "days_to_rebalance": int(best_delta),
+            "effective_date": best_date.isoformat() if best_date is not None else None,
+            "phase": phase,
         }
 
     def calculate_scores(

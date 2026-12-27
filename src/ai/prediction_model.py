@@ -1442,11 +1442,12 @@ class OnDevicePredictionModel:
                     try:
                         if pd.isna(dt):
                             return pd.NaT
+                        # [DM-P1-4] Conservative default 45d/90d matching earnings_data.py SSOT
                         if hasattr(dt, 'month') and dt.month == 12:
-                            return pd.Timedelta(days=90 if is_krx else 60)
-                        return pd.Timedelta(days=45 if is_krx else 40)
+                            return pd.Timedelta(days=90)
+                        return pd.Timedelta(days=45)
                     except Exception:
-                        return pd.Timedelta(days=45 if is_krx else 40)
+                        return pd.Timedelta(days=45)
 
                 if 'date_available' not in df_fun_shifted.columns:
                     df_fun_shifted['date_available'] = pd.NaT
@@ -2641,14 +2642,30 @@ class OnDevicePredictionModel:
             if len(df_train) >= 30 and len(mh_horizons) >= 2:
                 anchor_h = 20 if 20 in mh_horizons else mh_horizons[0]
                 n_mh_total = len(df_train)
-                n_mh_val = max(5, int(n_mh_total * 0.15))
                 max_mh_h = max(mh_horizons)
-                mh_purge = max_mh_h if n_mh_total > (n_mh_val + max_mh_h + 10) else 0
-                n_mh_tr = max(5, n_mh_total - n_mh_val - mh_purge)
+                # [DM-P1-1] Date-based purge gap (unique trading dates, NOT panel row count!)
+                if 'date' in df_train.columns:
+                    _mh_dates = pd.to_datetime(df_train['date'], errors='coerce')
+                    _uniq_d = np.sort(_mh_dates.dropna().unique())
+                else:
+                    _mh_dates = None
+                    _uniq_d = np.array([])
+                if len(_uniq_d) >= 30:
+                    _n_val_d = max(5, int(len(_uniq_d) * 0.15))
+                    _purge_d = max_mh_h if len(_uniq_d) > (_n_val_d + max_mh_h + 10) else 0
+                    _tr_cut_dt = _uniq_d[max(4, len(_uniq_d) - _n_val_d - _purge_d - 1)]
+                    _tr_mask = (_mh_dates <= _tr_cut_dt).to_numpy()
+                    _tr_fit_idx = np.flatnonzero(_tr_mask)
+                    n_mh_tr = int(_tr_fit_idx[-1] + 1) if len(_tr_fit_idx) > 0 else max(5, int(n_mh_total * 0.70))
+                else:
+                    n_mh_val = max(5, int(n_mh_total * 0.15))
+                    mh_purge = max_mh_h if n_mh_total > (n_mh_val + max_mh_h + 10) else 0
+                    n_mh_tr = max(5, n_mh_total - n_mh_val - mh_purge)
+                    _tr_fit_idx = np.arange(n_mh_tr)
                 raw_mh_cols = [c for c in self.ALL_FEATURES if c in df_train.columns]
                 X_mh_raw_df = df_train.reindex(columns=self.ALL_FEATURES, fill_value=0.0).apply(pd.to_numeric, errors='coerce').fillna(0.0)
                 mh_scaler = _MHStandardScaler()
-                mh_scaler.fit(np.nan_to_num(X_mh_raw_df.iloc[:n_mh_tr].values, nan=0.0, posinf=0.0, neginf=0.0))
+                mh_scaler.fit(np.nan_to_num(X_mh_raw_df.iloc[_tr_fit_idx].values, nan=0.0, posinf=0.0, neginf=0.0))
                 X_mh_arr = np.nan_to_num(mh_scaler.transform(np.nan_to_num(X_mh_raw_df.values, nan=0.0, posinf=0.0, neginf=0.0)), nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32)
                 targets_mh: Dict[int, np.ndarray] = {}
                 for mh in mh_horizons:
@@ -3537,22 +3554,22 @@ class OnDevicePredictionModel:
                                             import joblib as _mh_jb
                                             mh_scaler = _mh_jb.load(_mh_sc_path)
                                     if mh_scaler is None:
-                                        logger.debug(f"No train-only mh_scaler for {mkt}; skipping MultiHorizonSequenceForecaster inference.")
-                                        continue
-                                    X_mh_in = self._safe_apply_scaler(X_mkt_raw, mh_scaler)
-                                    mh_arr = np.nan_to_num(X_mh_in.values, nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32)
-                                    if mh_arr.shape[1] == getattr(mh_f, 'd_model', mh_arr.shape[1]):
-                                        mh_out = mh_f.predict(mh_arr, mc_passes=5, apply_conformal=True)
-                                        mh_cache[mkt] = mh_out
-                                        from src.ai.target_transform import inverse_transform_sharpe as _inv_sh
-                                        vol_s_mh = X_mkt_raw['vol_20d'].reset_index(drop=True) if 'vol_20d' in X_mkt_raw.columns else pd.Series(0.01, index=range(len(idx)))
-                                        for mh_h, ci in mh_out.conformal_intervals.items():
-                                            p10_r = np.nan_to_num(_inv_sh(pd.Series(ci['p10']), vol_s_mh, horizon=mh_h).values, nan=0.0, posinf=0.0, neginf=0.0)
-                                            p50_r = np.nan_to_num(_inv_sh(pd.Series(ci['p50']), vol_s_mh, horizon=mh_h).values, nan=0.0, posinf=0.0, neginf=0.0)
-                                            p90_r = np.nan_to_num(_inv_sh(pd.Series(ci['p90']), vol_s_mh, horizon=mh_h).values, nan=0.0, posinf=0.0, neginf=0.0)
-                                            for row_i, idx_v in enumerate(idx):
-                                                quant_rows.append({
-                                                    'symbol': symbols_list[idx_v],
+                                        logger.debug(f"No train-only mh_scaler for {mkt}; skipping MultiHorizonSequenceForecaster inference only ([DM-P1-2]).")
+                                    else:
+                                        X_mh_in = self._safe_apply_scaler(X_mkt_raw, mh_scaler)
+                                        mh_arr = np.nan_to_num(X_mh_in.values, nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32)
+                                        if mh_arr.shape[1] == getattr(mh_f, 'd_model', mh_arr.shape[1]):
+                                            mh_out = mh_f.predict(mh_arr, mc_passes=5, apply_conformal=True)
+                                            mh_cache[mkt] = mh_out
+                                            from src.ai.target_transform import inverse_transform_sharpe as _inv_sh
+                                            vol_s_mh = X_mkt_raw['vol_20d'].reset_index(drop=True) if 'vol_20d' in X_mkt_raw.columns else pd.Series(0.01, index=range(len(idx)))
+                                            for mh_h, ci in mh_out.conformal_intervals.items():
+                                                p10_r = np.nan_to_num(_inv_sh(pd.Series(ci['p10']), vol_s_mh, horizon=mh_h).values, nan=0.0, posinf=0.0, neginf=0.0)
+                                                p50_r = np.nan_to_num(_inv_sh(pd.Series(ci['p50']), vol_s_mh, horizon=mh_h).values, nan=0.0, posinf=0.0, neginf=0.0)
+                                                p90_r = np.nan_to_num(_inv_sh(pd.Series(ci['p90']), vol_s_mh, horizon=mh_h).values, nan=0.0, posinf=0.0, neginf=0.0)
+                                                for row_i, idx_v in enumerate(idx):
+                                                    quant_rows.append({
+                                                        'symbol': symbols_list[idx_v],
                                                     'market': mkt,
                                                     'horizon': int(mh_h),
                                                     'p10': float(p10_r[row_i]),

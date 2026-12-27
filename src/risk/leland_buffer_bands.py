@@ -166,9 +166,11 @@ def compute_asymmetric_leland_bands_r179(
         sigma_val = float(volatilities.get(sym, 0.20)) if volatilities else 0.20
         sigma_val = max(0.01, sigma_val)
 
-        # Base cubic-root Leland bandwidth:
-        # \Delta w_{base} = (0.75 * sigma^2 * cost / gamma)^(1/3)
-        base_term = 0.75 * (sigma_val ** 2) * c_cost / gamma
+        # Base cubic-root Leland / Whalley-Wilmott bandwidth ([RK-P2-3]: include w(1-w) weight variance factor):
+        # \Delta w_{base} = (0.75 * sigma^2 * w * (1 - w) * cost / gamma)^(1/3)
+        w_ref = max(0.0, min(1.0, t_w if t_w > 0.0 else c_w))
+        w_var_factor = max(0.05, w_ref * (1.0 - w_ref))
+        base_term = 0.75 * (sigma_val ** 2) * w_var_factor * c_cost / gamma
         delta_base = math.pow(max(1e-12, base_term), 1.0 / 3.0)
         delta_base = min(max_bandwidth, max(min_bandwidth, delta_base))
 

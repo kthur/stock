@@ -1,0 +1,92 @@
+{
+  "results": [
+    {
+      "name": "USD_BASE_F24",
+      "base_ccy": "USD",
+      "max_lev": 1.0,
+      "rebal_freq": 24,
+      "cagr_1x_pct": 10.96,
+      "ex97_1x_pct": 10.67,
+      "s00_1x_pct": 9.69,
+      "s07_1x_pct": 9.63,
+      "s18_1x_pct": 10.09,
+      "vol_1x_pct": 9.86,
+      "sharpe_1x_dyn_rf": 0.87,
+      "mdd_1x_pct": -18.41,
+      "turnover_1x": 2.23,
+      "friction_1x_bps": 2059.6,
+      "financing_1x_bps": 14.2,
+      "aa_static_15x_fric_bps": 175.04,
+      "g2_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8381,
+        "sharpe_aa_static": 0.5166,
+        "sharpe_diff_point": 0.3215,
+        "ci_95_low": -0.0665,
+        "ci_95_high": 0.6996,
+        "prob_diff_gt_0": 0.9515,
+        "significant_gt_0": false
+      },
+      "g2_since_2007": {
+        "n_obs": 5131,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8016,
+        "sharpe_aa_static": 0.5184,
+        "sharpe_diff_point": 0.2832,
+        "ci_95_low": -0.2293,
+        "ci_95_high": 0.8072,
+        "prob_diff_gt_0": 0.8585,
+        "significant_gt_0": false
+      },
+      "g2_pass_both": false,
+      "elapsed_sec": 45.4
+    },
+    {
+      "name": "USD_S3_TR_F24",
+      "base_ccy": "USD",
+      "max_lev": 1.0,
+      "rebal_freq": 24,
+      "cagr_1x_pct": 11.38,
+      "ex97_1x_pct": 11.08,
+      "s00_1x_pct": 10.12,
+      "s07_1x_pct": 9.93,
+      "s18_1x_pct": 10.52,
+      "vol_1x_pct": 9.77,
+      "sharpe_1x_dyn_rf": 0.92,
+      "mdd_1x_pct": -19.16,
+      "turnover_1x": 2.22,
+      "friction_1x_bps": 2082.5,
+      "financing_1x_bps": 15.3,
+      "aa_static_15x_fric_bps": 176.06,
+      "g2_full": {
+        "n_obs": 8000,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8833,
+        "sharpe_aa_static": 0.6196,
+        "sharpe_diff_point": 0.2637,
+        "ci_95_low": -0.1203,
+        "ci_95_high": 0.6493,
+        "prob_diff_gt_0": 0.9125,
+        "significant_gt_0": false
+      },
+      "g2_since_2007": {
+        "n_obs": 5131,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.8383,
+        "sharpe_aa_static": 0.631,
+        "sharpe_diff_point": 0.2073,
+        "ci_95_low": -0.3021,
+        "ci_95_high": 0.723,
+        "prob_diff_gt_0": 0.7835,
+        "significant_gt_0": false
+      },
+      "g2_pass_both": false,
+      "elapsed_sec": 46.7
+    }
+  ]
+}

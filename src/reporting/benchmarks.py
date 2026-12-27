@@ -742,8 +742,9 @@ def _build_cpcv_scenarios_tbody(diag: dict) -> str:
     return "\n".join(rows_out)
 
 
-OFFICIAL_30YEAR_BENCHMARK_PATH = Path(__file__).resolve().parent.parent.parent / "benchmarks" / "30year" / "stock_universe_summary.json"
-PAPER_TRADING_REPORT_PATH = Path(__file__).resolve().parent.parent / "reports" / "paper_trading_session_report.json"
+# [CI-P1-2] Reference verified active benchmark artifacts (not quarantined benchmarks/30year/)
+OFFICIAL_30YEAR_BENCHMARK_PATH = Path(__file__).resolve().parent.parent.parent / "benchmarks" / "30year_multi_asset" / "backtest_30year_summary.json"
+PAPER_TRADING_REPORT_PATH = Path(__file__).resolve().parent.parent.parent / "reports" / "paper_trading_session_report.json"
 
 
 def _as_float(value) -> Optional[float]:
@@ -817,7 +818,7 @@ def _render_unverified_30year_html() -> str:
             1996~2026 PIT 시세로 계산하고 독립 검증을 통과한 무배수 성과를 여기에 표시합니다.
           </div>
           <div style="font-size: 12px; color: var(--muted); margin-top: 10px;">
-            검증 상태: PASSED artifact 없음 · 공식 산출물 경로: benchmarks/30year/stock_universe_summary.json
+            검증 상태: PASSED artifact 없음 · 공식 산출물 경로: benchmarks/30year_multi_asset/backtest_30year_summary.json
           </div>
         </div>
       </div>

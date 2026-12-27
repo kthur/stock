@@ -1,6 +1,6 @@
 # 30-Year Historical Backtest & Quantitative Benchmark Report (1996–2026)
 
-**Generated At**: 2026-12-26 22:36:20 KST  
+**Generated At**: 2026-12-28 00:38:04 KST  
 **Simulation Horizon**: 1996-01-01 ~ 2026-08-31  
 **Total Trading Days**: 8,000 bars (weekend bars dropped: 145)  
 **Base Currency**: KRW (Cash Rate Basis: `KRW_SHORT_RATE`)  
@@ -14,35 +14,35 @@
 | # | Metric | Value | Target Constraint / Unit |
 |---|---|---|---|
 | 1 | **Initial Capital** | $72,464 (100,000,000 KRW) | Base portfolio capital (KRW) |
-| 2 | **Final Net Equity** | $5,171,934.83 (7,137,270,065.78 KRW) | Realized after frictions & financing |
-| 3 | **Total Gross Return** | +11933.68% | Pre-friction portfolio return |
-| 4 | **Total Net Return** | +7037.27% | Net return (frictions & financing deducted) |
-| 5 | **CAGR** | 14.39% | Compound Annual Growth Rate |
-| 6 | **Annualized Volatility** | 15.93% | Sample Bessel ddof=1 (Target: 12.0%) |
-| 7 | **Sharpe Ratio** | 0.80 | Risk-Free Hurdle $r_f = 2.0\%$ |
-| 8 | **Sortino Ratio** | 1.07 | Downside deviation below MAR |
-| 9 | **Calmar Ratio** | 0.62 | $\text{CAGR} / |\text{MDD}|$ |
-| 10 | **Maximum Drawdown (MDD)** | -23.28% | Peak-to-trough historical drawdown |
-| 11 | **Win Rate** | 54.81% | Percentage of profitable days |
-| 12 | **Profit Factor** | 1.19 | Gross profits / Gross losses |
-| 13 | **Total Turnover** | 84.86x | Cumulative portfolio turnover |
-| 14 | **Annualized Turnover** | 2.67x/yr | Annual turnover |
-| 15 | **Total Friction & Drag** | 3691.8 bps | STT, SEC, half-spread, and impact |
-| 16 | **Total Financing / Borrow Cost** | 1530.9 bps | Margin borrow & short borrow drag |
-| 17 | **Slippage Measurement** | Not separately measured (model est. 1476.7 bps) | Implementation shortfall |
-| 18 | **Daily VaR (95%)** | 1.48% | Historical 95% Value-at-Risk |
-| 19 | **Daily CVaR (95%)** | 2.25% | Expected Shortfall (Tail Risk) |
-| 20 | **Total Rebalance Events** | 683 | Actual logged events (freq=24d) |
+| 2 | **Final Net Equity** | $3,903,915.32 (5,387,403,135.72 KRW) | Realized after frictions & financing |
+| 3 | **Total Gross Return** | +8548.93% | Pre-friction portfolio return |
+| 4 | **Total Net Return** | +5287.40% | Net return (frictions & financing deducted) |
+| 5 | **CAGR** | 13.38% | Compound Annual Growth Rate |
+| 6 | **Annualized Volatility** | 15.71% | Sample Bessel ddof=1 (Target: 12.0%) |
+| 7 | **Sharpe Ratio** | 0.75 | Risk-Free Hurdle $r_f = 2.0\%$ |
+| 8 | **Sortino Ratio** | 1.00 | Downside deviation below MAR |
+| 9 | **Calmar Ratio** | 0.64 | $\text{CAGR} / |\text{MDD}|$ |
+| 10 | **Maximum Drawdown (MDD)** | -20.76% | Peak-to-trough historical drawdown |
+| 11 | **Win Rate** | 56.01% | Percentage of profitable days |
+| 12 | **Profit Factor** | 1.18 | Gross profits / Gross losses |
+| 13 | **Total Turnover** | 85.05x | Cumulative portfolio turnover |
+| 14 | **Annualized Turnover** | 2.68x/yr | Annual turnover |
+| 15 | **Total Friction & Drag** | 3489.0 bps | STT, SEC, half-spread, and impact |
+| 16 | **Total Financing / Borrow Cost** | 1244.2 bps | Margin borrow & short borrow drag |
+| 17 | **Slippage Measurement** | Not separately measured (model est. 1395.6 bps) | Implementation shortfall |
+| 18 | **Daily VaR (95%)** | 1.46% | Historical 95% Value-at-Risk |
+| 19 | **Daily CVaR (95%)** | 2.24% | Expected Shortfall (Tail Risk) |
+| 20 | **Total Rebalance Events** | 682 | Actual logged events (freq=24d) |
 
 ### 1.1 Parallel Subperiod & Ex-1997 Diagnostics (FX / Regime Sensitivity)
 
 | Window | Obs Days | CAGR (%) | Ann Vol (%) | Sharpe | MDD (%) |
 |---|---:|---:|---:|---:|---:|
-| `full_period` (Full Period) | 8,000 | 14.39% | 15.93% | 0.80 | -23.28% |
-| `ex_1997` (Ex-1997 (IMF Excluded)) | 7,739 | 12.08% | 14.77% | 0.71 | -19.49% |
-| `since_2000` (2000-01-01 ~ End) | 6,956 | 11.30% | 14.93% | 0.66 | -19.49% |
-| `since_2007` (2007-06-01 ~ End) | 5,022 | 11.88% | 14.89% | 0.69 | -16.78% |
-| `since_2018` (2018-07-01 ~ End) | 2,131 | 16.96% | 14.01% | 1.05 | -14.47% |
+| `full_period` (Full Period) | 8,000 | 13.38% | 15.71% | 0.75 | -20.76% |
+| `ex_1997` (Ex-1997 (IMF Excluded)) | 7,739 | 11.05% | 14.60% | 0.65 | -19.58% |
+| `since_2000` (2000-01-01 ~ End) | 6,956 | 10.65% | 14.90% | 0.62 | -19.58% |
+| `since_2007` (2007-01-01 ~ End) | 5,131 | 12.68% | 15.02% | 0.74 | -18.64% |
+| `since_2018` (2018-07-01 ~ End) | 2,131 | 17.24% | 14.05% | 1.06 | -14.70% |
 
 ---
 
@@ -50,37 +50,37 @@
 
 | Year | Market | Gross Return | Net Return | Volatility | Sharpe | Sortino | Calmar | MDD | Win Rate | Trades |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1996 | PORTFOLIO | +29.23% | +25.83% | 9.53% | 2.50 | 2.99 | 2.57 | -10.06% | 67.0% | 21 |
-| 1997 | PORTFOLIO | +124.42% | +115.01% | 36.04% | 3.14 | 3.59 | 4.94 | -23.28% | 60.9% | 21 |
-| 1998 | PORTFOLIO | -2.94% | -3.57% | 13.62% | -0.41 | -0.46 | -0.27 | -13.24% | 54.4% | 23 |
-| 1999 | PORTFOLIO | +43.60% | +42.59% | 15.82% | 2.57 | 4.15 | 5.18 | -8.22% | 59.0% | 22 |
-| 2000 | PORTFOLIO | +0.57% | -1.24% | 17.14% | -0.19 | -0.24 | -0.06 | -19.49% | 56.5% | 24 |
-| 2001 | PORTFOLIO | -1.21% | -2.70% | 8.98% | -0.52 | -0.75 | -0.31 | -8.71% | 51.0% | 23 |
-| 2002 | PORTFOLIO | -3.91% | -5.54% | 8.36% | -0.90 | -1.15 | -0.36 | -15.49% | 51.0% | 23 |
-| 2003 | PORTFOLIO | +26.90% | +25.01% | 11.77% | 1.96 | 3.10 | 2.81 | -8.91% | 54.0% | 22 |
-| 2004 | PORTFOLIO | -2.04% | -3.60% | 17.42% | -0.32 | -0.45 | -0.24 | -15.01% | 50.8% | 21 |
-| 2005 | PORTFOLIO | +26.36% | +24.82% | 16.44% | 1.39 | 1.69 | 1.81 | -13.70% | 58.1% | 22 |
-| 2006 | PORTFOLIO | +23.69% | +21.74% | 17.71% | 1.11 | 1.46 | 1.27 | -17.06% | 58.5% | 22 |
-| 2007 | PORTFOLIO | +41.56% | +39.72% | 19.35% | 1.95 | 2.74 | 3.94 | -10.08% | 59.0% | 22 |
-| 2008 | PORTFOLIO | +24.30% | +22.53% | 21.68% | 0.95 | 1.53 | 1.68 | -13.45% | 55.0% | 22 |
-| 2009 | PORTFOLIO | +8.67% | +6.78% | 13.92% | 0.34 | 0.51 | 0.43 | -15.65% | 52.1% | 22 |
-| 2010 | PORTFOLIO | +5.30% | +3.35% | 14.21% | 0.09 | 0.17 | 0.28 | -11.75% | 49.0% | 22 |
-| 2011 | PORTFOLIO | -0.81% | -2.39% | 14.48% | -0.30 | -0.45 | -0.17 | -13.69% | 50.8% | 24 |
-| 2012 | PORTFOLIO | -3.12% | -4.12% | 16.88% | -0.36 | -0.51 | -0.40 | -10.22% | 50.6% | 21 |
-| 2013 | PORTFOLIO | +26.71% | +25.89% | 17.53% | 1.36 | 1.97 | 4.19 | -6.18% | 54.0% | 22 |
-| 2014 | PORTFOLIO | +24.07% | +22.61% | 16.01% | 1.29 | 1.68 | 2.60 | -8.68% | 55.2% | 22 |
-| 2015 | PORTFOLIO | -1.84% | -3.37% | 13.56% | -0.40 | -0.58 | -0.23 | -14.85% | 48.7% | 22 |
-| 2016 | PORTFOLIO | +7.38% | +5.26% | 13.07% | 0.25 | 0.40 | 0.72 | -7.29% | 51.3% | 23 |
-| 2017 | PORTFOLIO | +10.08% | +8.26% | 11.75% | 0.53 | 0.79 | 1.39 | -5.94% | 51.5% | 21 |
-| 2018 | PORTFOLIO | -5.00% | -7.25% | 14.19% | -0.65 | -0.90 | -0.50 | -14.47% | 51.3% | 24 |
-| 2019 | PORTFOLIO | +25.29% | +23.58% | 11.08% | 1.95 | 2.79 | 2.77 | -8.50% | 57.1% | 22 |
-| 2020 | PORTFOLIO | +16.23% | +13.86% | 10.18% | 1.16 | 1.54 | 2.11 | -6.56% | 53.8% | 23 |
-| 2021 | PORTFOLIO | +32.55% | +30.08% | 13.99% | 2.01 | 2.58 | 3.60 | -8.35% | 61.7% | 23 |
-| 2022 | PORTFOLIO | +7.68% | +5.19% | 11.43% | 0.28 | 0.42 | 0.57 | -9.05% | 53.9% | 23 |
-| 2023 | PORTFOLIO | +12.78% | +11.08% | 13.71% | 0.66 | 1.16 | 1.32 | -8.39% | 53.5% | 22 |
-| 2024 | PORTFOLIO | +29.13% | +26.65% | 16.61% | 1.48 | 1.96 | 1.84 | -14.47% | 55.3% | 22 |
-| 2025 | PORTFOLIO | +35.76% | +32.53% | 15.75% | 1.94 | 2.61 | 4.12 | -7.90% | 57.5% | 23 |
-| 2026 | PORTFOLIO | +16.47% | +15.35% | 18.33% | 0.73 | 0.94 | 1.08 | -14.27% | 57.8% | 14 |
+| 1996 | PORTFOLIO | +16.90% | +16.08% | 5.44% | 2.59 | 2.24 | 3.20 | -5.02% | 87.0% | 21 |
+| 1997 | PORTFOLIO | +124.94% | +115.64% | 35.11% | 3.24 | 3.75 | 5.57 | -20.75% | 60.9% | 21 |
+| 1998 | PORTFOLIO | -6.95% | -7.87% | 10.64% | -0.93 | -1.02 | -0.51 | -15.44% | 58.6% | 23 |
+| 1999 | PORTFOLIO | +43.96% | +42.95% | 16.02% | 2.56 | 4.10 | 5.14 | -8.36% | 59.0% | 22 |
+| 2000 | PORTFOLIO | -0.15% | -1.88% | 17.10% | -0.23 | -0.29 | -0.10 | -19.58% | 57.3% | 24 |
+| 2001 | PORTFOLIO | -1.86% | -3.21% | 8.70% | -0.60 | -0.86 | -0.40 | -8.07% | 51.3% | 23 |
+| 2002 | PORTFOLIO | -2.23% | -3.68% | 8.11% | -0.70 | -0.87 | -0.26 | -14.39% | 54.4% | 23 |
+| 2003 | PORTFOLIO | +23.44% | +21.94% | 10.59% | 1.88 | 2.69 | 2.98 | -7.36% | 60.5% | 21 |
+| 2004 | PORTFOLIO | -6.85% | -8.33% | 17.89% | -0.58 | -0.74 | -0.50 | -16.71% | 53.0% | 22 |
+| 2005 | PORTFOLIO | +21.14% | +19.46% | 17.07% | 1.02 | 1.21 | 1.34 | -14.53% | 58.9% | 22 |
+| 2006 | PORTFOLIO | +19.05% | +17.74% | 18.15% | 0.87 | 1.16 | 0.96 | -18.41% | 56.9% | 21 |
+| 2007 | PORTFOLIO | +49.69% | +48.21% | 19.56% | 2.36 | 3.31 | 4.50 | -10.72% | 59.4% | 22 |
+| 2008 | PORTFOLIO | +20.03% | +18.46% | 21.78% | 0.76 | 1.21 | 1.40 | -13.18% | 53.0% | 23 |
+| 2009 | PORTFOLIO | +5.99% | +4.49% | 13.42% | 0.19 | 0.27 | 0.30 | -14.93% | 52.9% | 22 |
+| 2010 | PORTFOLIO | +7.38% | +5.50% | 14.28% | 0.25 | 0.43 | 0.46 | -11.93% | 49.4% | 22 |
+| 2011 | PORTFOLIO | -2.66% | -4.10% | 14.30% | -0.43 | -0.62 | -0.28 | -14.72% | 50.0% | 23 |
+| 2012 | PORTFOLIO | -2.89% | -3.83% | 16.73% | -0.35 | -0.48 | -0.40 | -9.47% | 51.7% | 21 |
+| 2013 | PORTFOLIO | +25.46% | +24.75% | 16.24% | 1.40 | 2.05 | 3.95 | -6.27% | 54.4% | 22 |
+| 2014 | PORTFOLIO | +22.65% | +21.22% | 16.07% | 1.20 | 1.58 | 2.46 | -8.63% | 56.7% | 22 |
+| 2015 | PORTFOLIO | -3.89% | -5.32% | 13.64% | -0.54 | -0.78 | -0.36 | -14.63% | 48.3% | 22 |
+| 2016 | PORTFOLIO | +6.72% | +4.69% | 12.87% | 0.21 | 0.32 | 0.63 | -7.46% | 52.1% | 23 |
+| 2017 | PORTFOLIO | +10.29% | +8.52% | 11.94% | 0.55 | 0.80 | 1.36 | -6.24% | 51.1% | 21 |
+| 2018 | PORTFOLIO | -5.62% | -7.76% | 14.28% | -0.68 | -0.95 | -0.53 | -14.76% | 51.7% | 24 |
+| 2019 | PORTFOLIO | +24.84% | +23.19% | 11.18% | 1.89 | 2.69 | 2.65 | -8.74% | 57.5% | 22 |
+| 2020 | PORTFOLIO | +16.02% | +13.84% | 10.21% | 1.16 | 1.53 | 2.13 | -6.49% | 53.8% | 23 |
+| 2021 | PORTFOLIO | +32.91% | +30.49% | 14.04% | 2.03 | 2.62 | 3.52 | -8.65% | 61.3% | 23 |
+| 2022 | PORTFOLIO | +8.05% | +5.71% | 11.36% | 0.33 | 0.50 | 0.63 | -9.03% | 53.9% | 23 |
+| 2023 | PORTFOLIO | +14.35% | +12.86% | 13.97% | 0.78 | 1.36 | 1.54 | -8.33% | 52.3% | 22 |
+| 2024 | PORTFOLIO | +30.21% | +27.62% | 16.97% | 1.51 | 2.01 | 1.89 | -14.58% | 55.3% | 22 |
+| 2025 | PORTFOLIO | +37.13% | +34.13% | 15.46% | 2.08 | 2.85 | 4.64 | -7.35% | 57.1% | 23 |
+| 2026 | PORTFOLIO | +14.59% | +13.54% | 18.05% | 0.64 | 0.83 | 0.92 | -14.70% | 56.6% | 14 |
 
 ---
 
@@ -90,11 +90,11 @@ Performance during the 5 major macroeconomic market downturns across the 30-year
 
 | Crisis ID | Crisis Period | Window | Net Return | Benchmark | Max DD | Volatility | Sharpe | Recovery Days | Pass |
 |---|---|---|---|---|---|---|---|---|---|
-| `1997_ASIAN_CRISIS` | 1997 Asian Financial Crisis (IMF) | 1997-07-01 ~ 1998-12-31 | +74.47% | +30.58% | -23.28% | 30.50% | 2.34 | 385d | PASS |
-| `2000_DOTCOM_CRASH` | 2000 Dot-com Bubble Crash | 2000-03-01 ~ 2002-10-31 | -9.74% | -8.81% | -19.49% | 12.34% | -1.24 | 379d | PASS |
-| `2008_GFC` | 2008 Global Financial Crisis (GFC) | 2007-10-01 ~ 2009-03-31 | +32.41% | +6.63% | -13.45% | 20.27% | 1.45 | 36d | PASS |
-| `2020_COVID_SHOCK` | 2020 COVID-19 Shock | 2020-02-01 ~ 2020-04-30 | +4.69% | -6.25% | -6.00% | 12.62% | 0.33 | 93d | PASS |
-| `2022_INFLATION_RATE_HIKE` | 2022 Inflation & Rate-Hike Bear Market | 2022-01-01 ~ 2022-12-31 | +5.19% | -4.65% | -9.05% | 11.43% | 0.27 | 247d | PASS |
+| `1997_ASIAN_CRISIS` | 1997 Asian Financial Crisis (IMF) | 1997-07-01 ~ 1998-12-31 | +62.57% | +30.58% | -20.76% | 28.77% | 2.07 | 144d | PASS |
+| `2000_DOTCOM_CRASH` | 2000 Dot-com Bubble Crash | 2000-03-01 ~ 2002-10-31 | -10.13% | -8.81% | -19.58% | 12.22% | -1.28 | 817d | PASS |
+| `2008_GFC` | 2008 Global Financial Crisis (GFC) | 2007-10-01 ~ 2009-03-31 | +28.42% | +6.63% | -13.18% | 20.14% | 1.26 | 36d | PASS |
+| `2020_COVID_SHOCK` | 2020 COVID-19 Shock | 2020-02-01 ~ 2020-04-30 | +4.71% | -6.25% | -6.01% | 12.67% | 0.33 | 94d | PASS |
+| `2022_INFLATION_RATE_HIKE` | 2022 Inflation & Rate-Hike Bear Market | 2022-01-01 ~ 2022-12-31 | +5.71% | -4.65% | -9.03% | 11.36% | 0.32 | 245d | PASS |
 
 ---
 
@@ -161,11 +161,11 @@ Performance during the 5 major macroeconomic market downturns across the 30-year
 2. **Actual Executed Regime & Allocation Engine**:
    - Multi-asset preset runs rule-based 2D regime classification + `FourQuadrantMacroEngine` (Q1~Q4 7-sleeve risk parity, calm contango vol water-fill with drawdown guard `rolling_drawdown < 0.08`).
    - Note: `MarketRegimeDetector` GMM, `REGIME_OPTIMIZER_BLENDS`, `QUADRANT_SLEEVE_BUDGETS`, and `optimize_multi_model_blend` are **not invoked** inside `Historical30YrBacktester`.
-   - Rebalance frequency: `24` bars (`683` actual logged rebalance events); configured target volatility: `12.0%`.
+   - Rebalance frequency: `24` bars (`682` actual logged rebalance events); configured target volatility: `12.0%`.
 
 3. **Execution Frictions, Financing & Known Bias Disclosures**:
    - Market friction parameters sourced from `multi_asset_registry.py` / `MARKET_COST_REGISTRY` (STT, brokerage fee, dynamic half-spread, square-root + 3/2 capacity impact).
-   - Slippage is **not separately measured** in this daily-bar simulation (`total_slippage_bps=null`). Margin/short financing drag is logged explicitly (`total_financing_bps=1530.9`).
+   - Slippage is **not separately measured** in this daily-bar simulation (`total_slippage_bps=null`). Margin/short financing drag is logged explicitly (`total_financing_bps=1244.2`).
    - Base currency: `KRW`, cash-rate basis: `KRW_SHORT_RATE`. Compare with USD-denominated (`benchmarks/allocation_ablation/`), KRW FX-hedged, and local-currency no-FX (`benchmarks/comparison/historical_30yr_global18_nofx/`) baselines before interpreting crisis returns.
    - Equity price indices (`^GSPC`, `^IXIC`, `^RUT`, `^KS11`, `^KQ11`) omit dividends compared with total-return bond/ETF splices.
 

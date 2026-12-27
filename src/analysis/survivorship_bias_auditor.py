@@ -49,9 +49,11 @@ class SurvivorshipBiasAuditor:
         self,
         max_allowed_drag_bps: float = 150.0,
         strict_lookahead_zero_tolerance: bool = True,
+        min_delisted_coverage: float = 0.80,
     ) -> None:
         self.max_allowed_drag_bps = max_allowed_drag_bps
         self.strict_lookahead_zero_tolerance = strict_lookahead_zero_tolerance
+        self.min_delisted_coverage = max(0.0, min(1.0, float(min_delisted_coverage)))
 
     def audit_universe_membership(
         self,
@@ -75,7 +77,9 @@ class SurvivorshipBiasAuditor:
         uncovered_ratio = 1.0 - delist_coverage
         drag_bps = float(uncovered_ratio * 120.0)
 
-        passed = drag_bps <= self.max_allowed_drag_bps
+        # [DM-P1-6] Enforce minimum delisted coverage cap (prevents 0% coverage from tautologically passing)
+        coverage_ok = (len(known_delisted) == 0) or (delist_coverage >= self.min_delisted_coverage)
+        passed = bool((drag_bps <= self.max_allowed_drag_bps) and coverage_ok)
 
         return SurvivorshipAuditResult(
             total_symbols_evaluated=len(all_symbols),

@@ -84,11 +84,22 @@ class LSBrokerConnector(BaseBrokerConnector):
         self.app_key = app_key or os.getenv("LS_APP_KEY") or os.getenv("EBEST_APP_KEY")
         self.app_secret = app_secret or os.getenv("LS_APP_SECRET") or os.getenv("EBEST_APP_SECRET")
 
-        # Auto-activate simulation mode if credentials are absent or explicitly requested
+        # Auto-activate simulation mode only when explicitly allowed; fail-closed if live mode lacks valid credentials ([EX-P0-3])
+        _placeholder_tokens = ("your", "example", "todo", "dummy", "xxx", "placeholder", "test_key")
+        def _is_valid_ls_cred(val: Optional[str]) -> bool:
+            s = str(val or "").strip()
+            return bool(s) and not any(tok in s.lower() for tok in _placeholder_tokens)
+
+        _creds_valid = _is_valid_ls_cred(self.app_key) and _is_valid_ls_cred(self.app_secret) and bool(str(self.account_number or "").strip())
         if simulation_mode is not None:
             self.simulation_mode = bool(simulation_mode)
+            if not self.simulation_mode and not _creds_valid:
+                raise RuntimeError(
+                    "Fail-closed [EX-P0-3]: LSBrokerConnector requires valid non-placeholder LS_APP_KEY, "
+                    "LS_APP_SECRET, and account_number when simulation_mode=False."
+                )
         else:
-            self.simulation_mode = not bool(self.app_key and self.app_secret)
+            self.simulation_mode = not _creds_valid
 
         self.rest_url = self.MOCK_REST_URL if (self.use_mock or self.simulation_mode) else self.PROD_REST_URL
         self.ws_url = self.MOCK_WS_URL if (self.use_mock or self.simulation_mode) else self.PROD_WS_URL
@@ -288,9 +299,14 @@ class LSBrokerConnector(BaseBrokerConnector):
             ot = str(order_type or kwargs.get("order_type", "LIMIT")).upper()
 
         market_price = kwargs.get("market_price", None)
-        self._validate_order_safety(code=code, quantity=q, price=p, market_price=market_price)
-
         is_buy = actual_side in ("BUY", "매수")
+
+        # [EX-P0-3] Mandatory kill-switch guard runs FIRST on all order submissions
+        from src.execution.kill_switch import is_order_blocked
+        if is_order_blocked(side="BUY" if is_buy else "SELL", force_liquidate=bool(kwargs.get("force_liquidate", False))):
+            raise RuntimeError(f"Order blocked by KILL_SWITCH (symbol={code}, side={'BUY' if is_buy else 'SELL'})")
+
+        self._validate_order_safety(code=code, quantity=q, price=p, market_price=market_price)
 
         if self.simulation_mode:
             with self._sim_lock:

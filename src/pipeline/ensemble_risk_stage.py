@@ -774,58 +774,42 @@ def run_ensemble_and_risk_stage(state: Dict[str, Any]) -> Dict[str, Any]:
         # NOT the current-point expected return snapshot (which is all positive and
         # produces MDD=0, VaR=0, CVaR=0 — meaningless stress test results).
         # Retrieve historical daily returns from market index data for realistic stress simulation.
+        # [DM-P0-1] Align column name with actual indicator_train schema ('sp500_change') & fail-closed (no synthetic random returns)
         ens_returns = None
         try:
-            # Try to get historical market index returns (S&P500 proxy) from indicator history
             hist_indicators = indicator_train if ('indicator_train' in locals() and indicator_train is not None and not indicator_train.empty) else None
             if hist_indicators is not None and 'sp500_return' in hist_indicators.columns:
-                ens_returns = hist_indicators['sp500_return'].dropna().values
+                ens_returns = pd.to_numeric(hist_indicators['sp500_return'], errors='coerce').dropna().to_numpy(dtype=np.float64)
+            elif hist_indicators is not None and 'sp500_change' in hist_indicators.columns:
+                ens_returns = (pd.to_numeric(hist_indicators['sp500_change'], errors='coerce').dropna() / 100.0).to_numpy(dtype=np.float64)
             elif hist_indicators is not None and 'sp500_close' in hist_indicators.columns:
-                sp500 = hist_indicators['sp500_close'].dropna()
+                sp500 = pd.to_numeric(hist_indicators['sp500_close'], errors='coerce').dropna()
                 if len(sp500) >= 20:
-                    ens_returns = sp500.pct_change().dropna().values
+                    ens_returns = sp500.pct_change().dropna().to_numpy(dtype=np.float64)
         except Exception as _hist_e:
             logger.debug(f"Historical returns retrieval for stress test: {_hist_e}")
 
-        # Fallback: apply scenario-specific synthetic stress shocks
         scenarios = ["2008_CRISIS", "2020_COVID", "2022_FED_HIKE"]
         stress_reports = {}
         if ens_returns is None or len(ens_returns) < 20:
-            logger.warning("[STRESS TEST] No historical returns available. Using synthetic scenario-based stress vectors.")
-            np.random.seed(42)
-            # Generate synthetic crisis return series based on scenario characteristics
-            synthetic_returns = {
-                "2008_CRISIS": np.concatenate([
-                    np.random.normal(-0.02, 0.04, 60),   # 3-month crash phase
-                    np.random.normal(-0.005, 0.03, 120),  # 6-month extended bear
-                    np.random.normal(0.005, 0.02, 72),    # partial recovery
-                ]),
-                "2020_COVID": np.concatenate([
-                    np.random.normal(-0.04, 0.06, 25),    # 1-month sharp crash
-                    np.random.normal(0.01, 0.03, 100),    # V-shaped recovery
-                ]),
-                "2022_FED_HIKE": np.concatenate([
-                    np.random.normal(-0.005, 0.02, 180),  # prolonged grinding bear
-                    np.random.normal(0.002, 0.015, 72),   # slow recovery
-                ]),
-            }
+            logger.warning("[STRESS TEST] FAIL_CLOSED [DM-P0-1]: No historical returns available; skipping stress test (no synthetic random returns).")
             for sc in scenarios:
-                stress_reports[sc] = cpcv_tester.run_historical_stress_test(
-                    synthetic_returns.get(sc, np.random.normal(-0.01, 0.03, 252)),
-                    scenario=sc
-                )
+                stress_reports[sc] = {"status": "SKIPPED_NO_HISTORICAL_DATA", "scenario": sc}
         else:
             for sc in scenarios:
                 stress_reports[sc] = cpcv_tester.run_historical_stress_test(ens_returns, scenario=sc)
 
-        if raw_scores_df is not None and isinstance(raw_scores_df, pd.DataFrame) and not raw_scores_df.empty:
-            pbo_res = cpcv_tester.compute_pbo(raw_scores_df)
+        # [DM-P0-1] compute_pbo requires a time-series matrix of realized strategy returns (T x N),
+        # NOT a cross-sectional snapshot of symbol prediction scores.
+        _strat_ret_mat = locals().get("strategy_returns_matrix")
+        if _strat_ret_mat is not None and isinstance(_strat_ret_mat, pd.DataFrame) and len(_strat_ret_mat) >= 20 and _strat_ret_mat.shape[1] >= 2:
+            pbo_res = cpcv_tester.compute_pbo(_strat_ret_mat)
         else:
-            score_cols = [c for c in ensemble_df.columns if c.endswith('_score') or c.endswith('_return')]
-            if len(score_cols) >= 2:
-                pbo_res = cpcv_tester.compute_pbo(ensemble_df[score_cols])
-            else:
-                pbo_res = cpcv_tester.compute_pbo(ensemble_df[['ensemble_expected_return']])
+            pbo_res = {
+                "pbo": None,
+                "status": "SKIPPED_REQUIRES_TIME_SERIES_STRATEGY_RETURNS",
+                "note": "Cross-sectional score snapshots are excluded from CPCV PBO ([DM-P0-1]).",
+            }
 
 
         # Update RiskManager

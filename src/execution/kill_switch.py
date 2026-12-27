@@ -34,7 +34,15 @@ _TRUTHY = {"1", "true", "yes", "on"}
 
 def _candidate_files() -> list[Path]:
     paths = [KILL_SWITCH_FILE, WORKSPACE_KILL_SWITCH_FILE]
+    env_ks = os.getenv("KILL_SWITCH_PATH", "").strip()
+    if env_ks:
+        paths.append(Path(env_ks))
     return list({p.resolve() for p in paths})
+
+
+def _effective_state_file() -> Path:
+    env_sf = os.getenv("KILL_SWITCH_STATE_FILE", "").strip()
+    return Path(env_sf) if env_sf else STATE_FILE
 
 
 def _file_engaged() -> bool:
@@ -74,7 +82,10 @@ def is_order_blocked(*, side: str = "BUY", force_liquidate: bool = False) -> boo
 
 def engage(reason: str = "") -> None:
     """프로그래밍 방식으로 킬 스위치를 켠다 (KILL_SWITCH 파일 생성)."""
-    KILL_SWITCH_FILE.touch(exist_ok=True)
+    env_ks = os.getenv("KILL_SWITCH_PATH", "").strip()
+    target = Path(env_ks) if env_ks else KILL_SWITCH_FILE
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.touch(exist_ok=True)
     _write_state("engaged", reason or "programmatic engage()")
     logger.critical("KILL SWITCH ENGAGED: all order generation/execution blocked. reason=%s", reason)
 
@@ -92,9 +103,10 @@ def disengage() -> None:
 
 def get_state() -> dict[str, Any]:
     """현재 킬 스위치 상태 딕셔너리."""
+    sf = _effective_state_file()
     try:
-        if STATE_FILE.exists():
-            with open(STATE_FILE, "r", encoding="utf-8") as f:
+        if sf.exists():
+            with open(sf, "r", encoding="utf-8") as f:
                 data = json.load(f)
                 if isinstance(data, dict):
                     return data
@@ -106,18 +118,21 @@ def get_state() -> dict[str, Any]:
 def _write_state(status: str, reason: str) -> None:
     from datetime import datetime
 
-    tmp_state = STATE_FILE.with_suffix(".tmp.json")
+    sf = _effective_state_file()
+    env_ks = os.getenv("KILL_SWITCH_PATH", "").strip()
+    kf = Path(env_ks) if env_ks else KILL_SWITCH_FILE
+    tmp_state = sf.with_suffix(".tmp.json")
     try:
         payload = {
             "status": status,
             "reason": reason,
             "updated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
-            "file": str(KILL_SWITCH_FILE),
+            "file": str(kf),
         }
-        STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        sf.parent.mkdir(parents=True, exist_ok=True)
         with open(tmp_state, "w", encoding="utf-8") as f:
             json.dump(payload, f, ensure_ascii=False, indent=2)
-        tmp_state.replace(STATE_FILE)
+        tmp_state.replace(sf)
     except Exception as e:
         if tmp_state.exists():
             try:

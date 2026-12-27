@@ -68,7 +68,8 @@ def load_ensemble_watchlist(result_dir: str = "result") -> tuple[List[str], Dict
     current_market = ""
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         line = line.strip()
-        m_section = re.match(r"\[([A-Z0-9]+)\]\s+Top\s+\d+", line)
+        # [CI-P1-2] Support underscore Top-20 markets (e.g. JAPAN_TSE) AND 'All Ensemble Picks' headers
+        m_section = re.match(r"\[([A-Z0-9_]+)\]\s+(?:Top\s+\d+|All\s+Ensemble\s+Picks)", line)
         if m_section:
             current_market = m_section.group(1)
             continue

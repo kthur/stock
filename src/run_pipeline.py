@@ -1519,7 +1519,10 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                 )
                 if not fund_df.empty:
                     fund_df_lagged = fund_df
-                    merge_cols = ['symbol', 'bps', 'roe', 'operating_margin', 'operating_income', 'net_income', 'book_value']
+                    merge_cols = [
+                        'symbol', 'bps', 'roe', 'operating_margin', 'operating_income',
+                        'net_income', 'book_value', 'operating_cash_flow', 'total_assets',
+                    ]
                     for _extra_col in ['total_debt', 'cash_equivalents', 'shares_outstanding', 'eps_growth_1y', 'revenue_growth_1y']:
                         if _extra_col in fund_df.columns:
                             merge_cols.append(_extra_col)
@@ -1544,7 +1547,7 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
             df_rim_input,
             symbol_market_map=symbol_market,
             prices_dict=infer_data_dict if ('infer_data_dict' in locals() and infer_data_dict) else None,
-            allow_price_proxy=True
+            allow_price_proxy=False
         )
         if rim_df is None or rim_df.empty or 'symbol' not in rim_df.columns:
             rim_df = pd.DataFrame([
