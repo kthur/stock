@@ -1,0 +1,150 @@
+{
+  "mode": "SHADOW_ONLY",
+  "promotion_status": "SHADOW_ONLY",
+  "live_promotion": "BLOCKED",
+  "live_orders_submitted": 0,
+  "as_of_date": "2026-08-28",
+  "generated_at": "2026-12-28 11:13:55 KST",
+  "krw_cd91_decimal": 0.0291,
+  "krw_cd91_date_available": "2026-08-15",
+  "shadow_db_path": "C:\\Users\\kyung\\project\\stock\\data\\shadow\\nextgen_shadow.db",
+  "books": [
+    {
+      "book_id": "tri_50_15_35_ema05_shadow",
+      "label": "TRI_50_15_35_EMA05 (Risk-Adjusted / MDD Control)",
+      "weights": {
+        "core": 0.5,
+        "lf_tsmom": 0.15,
+        "sat": 0.35
+      },
+      "observed_shadow_days": 1,
+      "required_shadow_days": 60,
+      "tsmom_active_assets": 10,
+      "tsmom_gross_weight": 1.11824,
+      "tsmom_weights": {
+        "sp500": 0.153824,
+        "nasdaq": 0.038167,
+        "europe_stoxx": 0.163298,
+        "japan_tse": 0.02507,
+        "tip": 0.209956,
+        "gold": 0.079166,
+        "silver": 0.018871,
+        "copper": 0.091032,
+        "commodity_dbc": 0.095093,
+        "dxy_usd": 0.243763
+      },
+      "ml_source_date": "2025-12-26",
+      "ml_staleness_days": 245,
+      "ml_status": "STALE_FALLBACK_REQUIRED",
+      "sat_ema_count": 87,
+      "blended_preview_count": 0,
+      "drift_trim_count": 0,
+      "drift_trim_orders": {},
+      "top_ema_symbols": [
+        {
+          "symbol": "MEDP",
+          "ema_score": 2.5536
+        },
+        {
+          "symbol": "009150",
+          "ema_score": 2.3892
+        },
+        {
+          "symbol": "006400",
+          "ema_score": 1.8932
+        },
+        {
+          "symbol": "FORM",
+          "ema_score": 1.7236
+        },
+        {
+          "symbol": "GOOGL",
+          "ema_score": 1.6804
+        },
+        {
+          "symbol": "C",
+          "ema_score": 1.2645
+        },
+        {
+          "symbol": "CNO",
+          "ema_score": 1.2434
+        },
+        {
+          "symbol": "051910",
+          "ema_score": 1.1295
+        },
+        {
+          "symbol": "BAC",
+          "ema_score": 0.9745
+        },
+        {
+          "symbol": "EBAY",
+          "ema_score": 0.9136
+        }
+      ]
+    },
+    {
+      "book_id": "bb_60_0_40_ema05_shadow",
+      "label": "BB_60_0_40_EMA05 (Return-Focused)",
+      "weights": {
+        "core": 0.6,
+        "lf_tsmom": 0.0,
+        "sat": 0.4
+      },
+      "observed_shadow_days": 1,
+      "required_shadow_days": 60,
+      "tsmom_active_assets": 0,
+      "tsmom_gross_weight": 0.0,
+      "tsmom_weights": {},
+      "ml_source_date": "2025-12-26",
+      "ml_staleness_days": 245,
+      "ml_status": "STALE_FALLBACK_REQUIRED",
+      "sat_ema_count": 87,
+      "blended_preview_count": 0,
+      "drift_trim_count": 0,
+      "drift_trim_orders": {},
+      "top_ema_symbols": [
+        {
+          "symbol": "MEDP",
+          "ema_score": 2.5536
+        },
+        {
+          "symbol": "009150",
+          "ema_score": 2.3892
+        },
+        {
+          "symbol": "006400",
+          "ema_score": 1.8932
+        },
+        {
+          "symbol": "FORM",
+          "ema_score": 1.7236
+        },
+        {
+          "symbol": "GOOGL",
+          "ema_score": 1.6804
+        },
+        {
+          "symbol": "C",
+          "ema_score": 1.2645
+        },
+        {
+          "symbol": "CNO",
+          "ema_score": 1.2434
+        },
+        {
+          "symbol": "051910",
+          "ema_score": 1.1295
+        },
+        {
+          "symbol": "BAC",
+          "ema_score": 0.9745
+        },
+        {
+          "symbol": "EBAY",
+          "ema_score": 0.9136
+        }
+      ]
+    }
+  ]
+}

@@ -546,6 +546,36 @@ jobs:
             data/shadow/novel_allocation_shadow.db
           retention-days: 90
 
+      - name: Cache parallel Next-Gen SHADOW_ONLY DB
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: data/shadow/nextgen_shadow.db
+          key: nextgen-shadow-db-${{ steps.date.outputs.date }}
+          restore-keys: |
+            nextgen-shadow-db-
+
+      - name: Refresh parallel Next-Gen SHADOW_ONLY snapshot
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          FORCE_CPU: '1'
+          TZ: 'Asia/Seoul'
+        run: |
+          mkdir -p data/shadow benchmarks
+          python scripts/run_nextgen_shadow_logger.py \
+            --mode SHADOW_ONLY
+
+      - name: Upload parallel Next-Gen SHADOW_ONLY artifact
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nextgen-shadow-allocation
+          path: |
+            benchmarks/nextgen_shadow_latest.json
+            data/shadow/nextgen_shadow.db
+          retention-days: 90
+
       - name: Cache accumulated OpenDART insider disclosures
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
