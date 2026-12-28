@@ -54,10 +54,17 @@
 .venv\Scripts\python.exe scripts\verify_30year_backtest.py --result-dir benchmarks\30year_multi_asset
 ```
 
+## Recent `SHADOW_ONLY` Long-Term Return Additions (Opt-In, 2026-12-28)
+
+- **Execution & Tax/FX**: `src/execution/futures_stack_router.py` (CME/KRX mini futures + rollover + margin buffer + `NTSX`/`RSSB`/`GDE` fallback), `src/risk/asset_location_tax_optimizer.py` (Specific-ID tax lots, Korean no-wash-sale surrogate TLH, `20M KRW` income shield, same-currency FX netting, cash-flow-directed no-sell rebalancing).
+- **Alpha / Macro / Risk**: `src/risk/independent_alpha_sleeves.py` (PIT P5 insider/NLP + `pykrx` flow loaders + `US_CAT35_KRX_RESID35` split), `src/data_layer/krx_investor_flow_fetcher.py` + `scripts/collect_krx_flow_daily.py`, `src/data_layer/fred_client.py` (`WTREGEN`, `RRPONTSYD`, `BAMLH0A0HYM2`, `BAMLC0A0CM`, `NFCI`, `DFII10`, `T10YIE`), `src/risk/credit_liquidity_regime.py` (causal stress throttle + dynamic 3-way inverse-vol risk budget), `src/risk/tsmom_cta_sleeve.py` (`compute_conditional_ls_tsmom_weights`), `src/risk/barbell_drift_trim.py` (`blend_staggered_satellite_cohorts`), `src/risk/earnings_event_window.py` (pre-earnings blackout + causal PEAD), `src/risk/distress_filter.py` (PIT `NULL`-safe Altman Z/distress filter), `OPTIN_UNCORRELATED_RESEARCH` (`BKLN`, `STIP`, `IGF`, `IBIT`, `ETHA`), and 6th parallel shadow book `tri_50_15_35_condls_split_slsqp_shadow`.
+- **Isolated A/B Harnesses** (run on cache-populated host): `scripts/run_followup_us_krx_resid_slsqp_ab.py`, `scripts/run_followup_cohort_xgb_ab.py`.
+
 ## External Blockers (Do Not Fabricate)
 
-- `DART_API_KEY` not set (KR 22 PIT filings blocked).
-- Paid delisted OHLCV vendor data (CRSP/Sharadar/Norgate) unavailable.
-- Real KIS VTS/Prod credentials (`KIS_APP_KEY`, `KIS_APP_SECRET`, `KIS_ACCOUNT_NO`) required for live API reconciliation.
-- Forward 60-trading-day frozen shadow (`V16_macro_defer_b1` + 2-stage `SELL->BUY`) pending calendar time.
+- **OpenDART (`DART_API_KEY`)**: local `.env` verified (`benchmarks/phase3_promotion_gates.json`: `dart_api_key_present: true`); KR DART PIT backfill active for 36 cached KRX names.
+- Paid delisted OHLCV vendor data (CRSP/Sharadar/Norgate) unavailable (`paid_delisted_ohlcv_vendor=false`, 15 US delisted parquets missing).
+- Commodity front/deferred futures curves, analyst consensus revisions, and live `pykrx` / KRX investor flow history pending external collection runs.
+- Real KIS VTS/Prod credentials (`KIS_APP_KEY`, `KIS_APP_SECRET`, `KIS_ACCOUNT_NO`) required for live API reconciliation (`G4`).
+- Forward 60-trading-day frozen shadow (`G5`, 6 parallel books in `nextgen_shadow.db`) pending calendar time.
 - Live Dashboard: https://kthur.github.io/stock/ | Docs Index: [docs/README.md](file:///d:/Finance/code/stock/docs/README.md)

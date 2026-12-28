@@ -35,6 +35,13 @@ FRED_SERIES_MAP: Dict[str, str] = {
     "DGS2": "US 2-Year Treasury Yield",
     "T10Y2Y": "US 10Y-2Y Treasury Yield Spread",
     "WALCL": "US Federal Reserve Total Assets",
+    "WTREGEN": "US Treasury General Account (TGA, USD Millions)",
+    "RRPONTSYD": "US Overnight Reverse Repo Agreements (RRP, USD Billions)",
+    "BAMLH0A0HYM2": "ICE BofA US High Yield Index Option-Adjusted Spread (%)",
+    "BAMLC0A0CM": "ICE BofA US Corporate Index Option-Adjusted Spread (%)",
+    "NFCI": "Chicago Fed National Financial Conditions Index",
+    "DFII10": "US 10-Year Treasury Inflation-Indexed Real Yield (%)",
+    "T10YIE": "US 10-Year Breakeven Inflation Rate (%)",
 }
 
 

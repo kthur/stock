@@ -261,3 +261,54 @@ def blend_us_krx_split_satellite_scores(
             w_base -= wv
         out[sym] = w_base * eng_rank[sym] + val
     return out
+
+
+def load_causal_krx_flow_sleeve_scores(
+    parquet_path: Path,
+    as_of_date: str,
+    *,
+    lookback_days: int = 20,
+    half_life_days: float = 10.0,
+) -> Tuple[Dict[str, float], str]:
+    """Load strictly PIT (`date_available <= as_of_date`) KRX institutional+foreign net buy scores.
+
+    Computes exponentially decayed cumulative net buying (`inst_net_krw + foreign_net_krw`)
+    normalized by symbol-level median absolute flow scale (no lookahead, no OHLCV fallback).
+    """
+    if not parquet_path.exists():
+        return {}, "UNAVAILABLE_NO_KRX_FLOW_PARQUET"
+    try:
+        df = pd.read_parquet(parquet_path)
+    except Exception:
+        return {}, "UNAVAILABLE_READ_ERROR"
+    if df.empty or "symbol" not in df.columns or "date_available" not in df.columns:
+        return {}, "UNAVAILABLE_BAD_SCHEMA"
+    if "inst_net_krw" not in df.columns and "foreign_net_krw" not in df.columns:
+        return {}, "UNAVAILABLE_NO_FLOW_COLS"
+
+    as_ts = pd.Timestamp(as_of_date).normalize()
+    cutoff_ts = as_ts - pd.Timedelta(days=max(1, int(lookback_days)))
+    work = df.copy()
+    work["_dt"] = pd.to_datetime(work["date_available"], errors="coerce").dt.normalize()
+    work = work[(work["_dt"] <= as_ts) & (work["_dt"] >= cutoff_ts)]
+    if work.empty:
+        return {}, "UNAVAILABLE_NO_RECENT_FLOWS"
+
+    inst = pd.to_numeric(work["inst_net_krw"], errors="coerce").fillna(0.0) if "inst_net_krw" in work.columns else 0.0
+    frgn = pd.to_numeric(work["foreign_net_krw"], errors="coerce").fillna(0.0) if "foreign_net_krw" in work.columns else 0.0
+    work["_net"] = inst + frgn
+    work["_sym"] = work["symbol"].astype(str).str.strip().str.upper()
+    age = (as_ts - work["_dt"]).dt.days.clip(lower=0).astype(float)
+    hl = max(1.0, float(half_life_days))
+    work["_w"] = 0.5 ** (age / hl)
+    work["_wnet"] = work["_net"] * work["_w"]
+
+    out: Dict[str, float] = {}
+    for sym, grp in work.groupby("_sym"):
+        scale = float(grp["_net"].abs().mean())
+        if scale <= 0.0 or not math.isfinite(scale):
+            continue
+        score = float(grp["_wnet"].sum() / (scale * float(grp["_w"].sum())))
+        if math.isfinite(score):
+            out[str(sym)] = round(score, 6)
+    return (out, "OK") if out else ({}, "UNAVAILABLE_ZERO_FLOWS")

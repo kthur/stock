@@ -29,10 +29,13 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple
 import numpy as np
 import pandas as pd
 
+from src.execution.futures_stack_router import build_futures_stack_plan
 from src.risk.asset_location_tax_optimizer import (
     IRP_ANNUAL_CONTRIB_CAP_KRW,
     ISA_ANNUAL_CONTRIB_CAP_KRW,
     build_dual_account_location_plan,
+    net_same_currency_rebalance_fx,
+    plan_cash_flow_directed_rebalance,
 )
 from src.risk.barbell_drift_trim import (
     apply_causal_ema_smoothing,
@@ -41,7 +44,17 @@ from src.risk.barbell_drift_trim import (
 )
 from src.risk.carry_and_factor_sleeve import compute_causal_fx_hedge_budget
 from src.risk.cost_aware_optimizer import apply_cost_aware_no_trade_zone, optimize_cost_aware_weights
-from src.risk.tsmom_cta_sleeve import compute_tsmom_sleeve_weights
+from src.risk.credit_liquidity_regime import compute_credit_liquidity_stress
+from src.risk.distress_filter import filter_distressed_universe_scores
+from src.risk.independent_alpha_sleeves import (
+    load_causal_filing_sentiment_scores,
+    load_causal_insider_sleeve_scores,
+    load_causal_krx_flow_sleeve_scores,
+)
+from src.risk.tsmom_cta_sleeve import (
+    compute_conditional_ls_tsmom_weights,
+    compute_tsmom_sleeve_weights,
+)
 
 logger = logging.getLogger(__name__)
 KST = timezone(timedelta(hours=9))
@@ -188,6 +201,39 @@ NEXTGEN_FROZEN_BOOKS: Tuple[Dict[str, Any], ...] = (
         "cd91_idle_cash_sweep_enabled": True,
         "asset_location_rule": "F_LOC_SAT_FIRST_IRP7030",
     },
+    {
+        "book_id": "tri_50_15_35_condls_split_slsqp_shadow",
+        "label": "TRI_50_15_35_COND_LS + FuturesStack + FXNet + DistressFilter + CreditRegime (Next-Gen Integrated)",
+        "w_core": 0.50,
+        "w_lf_tsmom": 0.15,
+        "w_sat": 0.35,
+        "core_financing_hurdle_bps": 200.0,
+        "tsmom_allow_short": False,
+        "tsmom_conditional_ls": True,
+        "tsmom_vix_ratio_threshold": 1.05,
+        "tsmom_target_vol": 0.12,
+        "tsmom_max_gross": 1.80,
+        "sat_ml_weight": 0.35,
+        "sat_ema_alpha": 0.50,
+        "sat_max_stock_weight": 0.10,
+        "drift_trim_trigger_mult": 1.20,
+        "drift_trim_target_mult": 1.00,
+        "ntz_hurdle_mult": 1.0,
+        "ntz_min_abs_delta": 0.01,
+        "ntz_round_trip_bps": 22.0,
+        "enable_dynamic_fx_hedge_budget": True,
+        "slsqp_tax22_enabled": True,
+        "slsqp_tax_rate": 0.22,
+        "slsqp_hard_cap": 0.10,
+        "core_slsqp_cost_scale": 1.0,
+        "cd91_idle_cash_sweep_enabled": True,
+        "asset_location_rule": "F_LOC_SAT_FIRST_IRP7030",
+        "enable_futures_stack_advisory": True,
+        "enable_fx_netting": True,
+        "enable_distress_filter": True,
+        "enable_credit_liquidity_regime": True,
+        "enable_cashflow_rebalance_plan": True,
+    },
 )
 
 
@@ -225,6 +271,12 @@ def _init_nextgen_db(conn: sqlite3.Connection) -> None:
             core_slsqp_cost_scale REAL NOT NULL DEFAULT 0.0,
             cd91_idle_cash_sweep_enabled INTEGER NOT NULL DEFAULT 0,
             asset_location_rule TEXT,
+            cond_ls_enabled INTEGER NOT NULL DEFAULT 0,
+            tsmom_crisis_active INTEGER NOT NULL DEFAULT 0,
+            futures_drag_savings_bps REAL,
+            fx_netted_krw REAL,
+            credit_stress_status TEXT,
+            distress_excluded_count INTEGER NOT NULL DEFAULT 0,
             UNIQUE(book_id, as_of_date)
         )
         """
@@ -242,6 +294,12 @@ def _init_nextgen_db(conn: sqlite3.Connection) -> None:
         ("core_slsqp_cost_scale", "REAL NOT NULL DEFAULT 0.0"),
         ("cd91_idle_cash_sweep_enabled", "INTEGER NOT NULL DEFAULT 0"),
         ("asset_location_rule", "TEXT"),
+        ("cond_ls_enabled", "INTEGER NOT NULL DEFAULT 0"),
+        ("tsmom_crisis_active", "INTEGER NOT NULL DEFAULT 0"),
+        ("futures_drag_savings_bps", "REAL"),
+        ("fx_netted_krw", "REAL"),
+        ("credit_stress_status", "TEXT"),
+        ("distress_excluded_count", "INTEGER NOT NULL DEFAULT 0"),
     ):
         if col_name not in existing_cols:
             conn.execute(f"ALTER TABLE shadow_nextgen_runs ADD COLUMN {col_name} {col_ddl}")
@@ -560,6 +618,67 @@ def run_nextgen_shadow_snapshot(
     lf_gross = round(float(sum(abs(v) for v in lf_weights.values())), 6)
     lf_active_count = sum(1 for v in lf_weights.values() if v > 1e-6)
 
+    # Precompute conditional LS TSMOM (strictly T-1 causal VIX/VIX3M + SP500 SMA200), USD/KRW & credit regime
+    cond_ls_weights: Dict[str, float] = {}
+    cond_ls_gross = 0.0
+    cond_ls_active_count = 0
+    cond_ls_crisis_active = False
+    latest_usdkrw: Optional[float] = None
+    credit_stress_info: Dict[str, Any] = {"status": "UNAVAILABLE_NO_MACRO_DATA", "stress_z": None, "rec_max_lev": None}
+    try:
+        vix_s = None
+        vix3m_s = None
+        hy_s = None
+        nfci_s = None
+        dfii10_s = None
+        if eff_macro.exists():
+            mdf = pd.read_parquet(eff_macro).sort_index()
+            mdf.index = pd.to_datetime(mdf.index).normalize()
+            mdf = mdf.loc[mdf.index <= actual_as_of_ts]
+            if not mdf.empty:
+                if "usdkrw" in mdf.columns:
+                    u_last = pd.to_numeric(mdf["usdkrw"], errors="coerce").dropna()
+                    if not u_last.empty and float(u_last.iloc[-1]) > 0.0:
+                        latest_usdkrw = float(u_last.iloc[-1])
+                vix_s = pd.to_numeric(mdf["vix"], errors="coerce") if "vix" in mdf.columns else None
+                vix3m_s = pd.to_numeric(mdf["vix3m"], errors="coerce") if "vix3m" in mdf.columns else None
+                hy_s = pd.to_numeric(mdf["hy_oas"], errors="coerce") if "hy_oas" in mdf.columns else None
+                nfci_s = pd.to_numeric(mdf["nfci"], errors="coerce") if "nfci" in mdf.columns else None
+                dfii10_s = pd.to_numeric(mdf["dfii10"], errors="coerce") if "dfii10" in mdf.columns else None
+        eq_b = px_df["sp500"] if "sp500" in px_df.columns else None
+        c_out = compute_conditional_ls_tsmom_weights(
+            px_df, vix=vix_s, vix3m=vix3m_s, equity_benchmark=eq_b,
+            vix_ratio_threshold=1.05, equity_sma_window=200, target_vol=0.12, max_gross_leverage=1.80,
+        )
+        c_row = c_out["weights"].iloc[-1]  # type: ignore[union-attr]
+        cond_ls_weights = {str(k): round(float(v), 6) for k, v in c_row.items() if math.isfinite(float(v))}
+        cond_ls_gross = round(float(sum(abs(v) for v in cond_ls_weights.values())), 6)
+        cond_ls_active_count = sum(1 for v in cond_ls_weights.values() if abs(v) > 1e-6)
+        cond_ls_crisis_active = bool(c_out["crisis_active"].iloc[-1])  # type: ignore[union-attr]
+        cr_res = compute_credit_liquidity_stress(
+            px_df.index, hy_oas_pct=hy_s, nfci=nfci_s, dfii10_pct=dfii10_s,
+        )
+        credit_stress_info = {
+            "status": str(cr_res["status"]),
+            "stress_z": round(float(cr_res["composite_stress_z"].iloc[-1]), 4),  # type: ignore[union-attr]
+            "rec_max_lev": round(float(cr_res["recommended_max_leverage"].iloc[-1]), 4),  # type: ignore[union-attr]
+        }
+    except Exception as exc:
+        logger.warning("[NEXTGEN SHADOW] Conditional LS / credit diagnostics failed: %s", exc)
+
+    # Honest PIT P5 / KRX-flow availability check (never fabricates momentum fallbacks)
+    cache_root = ROOT / "data" / "cache"
+    _, us_ins_st = load_causal_insider_sleeve_scores(cache_root / "sec_pit" / "us_insider_filings.parquet", actual_as_of_str)
+    _, kr_ins_st = load_causal_insider_sleeve_scores(cache_root / "dart_pit" / "krx_insider_filings.parquet", actual_as_of_str)
+    _, sent_st = load_causal_filing_sentiment_scores(cache_root / "filing_pit" / "filing_sentiment_cache.db", actual_as_of_str)
+    _, krx_flow_st = load_causal_krx_flow_sleeve_scores(cache_root / "krx_flow" / "krx_investor_flows.parquet", actual_as_of_str)
+    secondary_data_statuses = {
+        "us_insider": us_ins_st,
+        "krx_insider": kr_ins_st,
+        "filing_sentiment": sent_st,
+        "krx_investor_flow": krx_flow_st,
+    }
+
     # Load ML scores honestly (reject any future override > actual_as_of_ts)
     use_override = False
     if ml_scores_override is not None:
@@ -658,9 +777,20 @@ def run_nextgen_shadow_snapshot(
                     ).items()
                 }
 
-            eff_tsmom_w = lf_weights if float(cfg["w_lf_tsmom"]) > 0.0 else {}
-            eff_tsmom_gross = lf_gross if eff_tsmom_w else 0.0
-            eff_tsmom_cnt = lf_active_count if eff_tsmom_w else 0
+            cond_ls_on = bool(cfg.get("tsmom_conditional_ls", False))
+            if float(cfg["w_lf_tsmom"]) > 0.0:
+                if cond_ls_on and cond_ls_weights:
+                    eff_tsmom_w = cond_ls_weights
+                    eff_tsmom_gross = cond_ls_gross
+                    eff_tsmom_cnt = cond_ls_active_count
+                else:
+                    eff_tsmom_w = lf_weights
+                    eff_tsmom_gross = lf_gross
+                    eff_tsmom_cnt = lf_active_count
+            else:
+                eff_tsmom_w = {}
+                eff_tsmom_gross = 0.0
+                eff_tsmom_cnt = 0
 
             # Optional Cost-Aware No-Trade Zone preview (`NTZ_H10_D01`) when current & target sat weights are given
             ntz_enabled = bool(float(cfg.get("ntz_hurdle_mult", 0.0)) > 0.0 or float(cfg.get("ntz_min_abs_delta", 0.0)) > 0.0)
@@ -733,6 +863,62 @@ def run_nextgen_shadow_snapshot(
                     # Honest default estimate from `next4` observed `HARD10` idle cash (`0.222`) flagged clearly
                     idle_cash_cd91_ann_pct = round(0.222 * float(cd91_dec) * 100.0, 4)
 
+            # Integrated 6th-book advisory diagnostics (`SHADOW_ONLY`, zero live orders)
+            futures_plan_summary: Optional[Dict[str, Any]] = None
+            futures_drag_savings_bps: Optional[float] = None
+            if bool(cfg.get("enable_futures_stack_advisory", False)) and latest_usdkrw is not None:
+                try:
+                    sp_px = float(px_df["sp500"].iloc[-1]) if "sp500" in px_df.columns else 0.0
+                    ief_px = float(px_df["ief"].iloc[-1]) if "ief" in px_df.columns else 0.0
+                    gld_px = float(px_df["gold"].iloc[-1]) if "gold" in px_df.columns else 0.0
+                    if sp_px > 0.0 and ief_px > 0.0:
+                        f_plan = build_futures_stack_plan(
+                            {"SP500": 0.90, "IEF": 0.45, "GOLD": 0.10},
+                            {"SP500": sp_px, "IEF": ief_px, "GOLD": gld_px},
+                            nav_krw=300_000_000.0,
+                            usdkrw=latest_usdkrw,
+                            as_of=actual_as_of_ts.date(),
+                            collateral_yield_krw_pct=(float(cd91_dec) * 100.0) if cd91_dec is not None else 0.0,
+                        )
+                        futures_drag_savings_bps = float(f_plan["est_annual_drag_savings_bps"])  # type: ignore[arg-type]
+                        futures_plan_summary = {
+                            "collateral_ok": f_plan["collateral_ok"],
+                            "est_annual_drag_savings_bps": futures_drag_savings_bps,
+                            "futures_order_count": len(f_plan["futures_orders"]),  # type: ignore[arg-type]
+                        }
+                except Exception as exc:
+                    logger.warning("[NEXTGEN SHADOW] Futures stack advisory failed: %s", exc)
+
+            fx_netted_krw: Optional[float] = None
+            if bool(cfg.get("enable_fx_netting", False)) and prev_sat_weights and target_sat_weights:
+                all_sat = set(prev_sat_weights) | set(target_sat_weights)
+                deltas_krw = {
+                    s: (float(target_sat_weights.get(s, 0.0)) - float(prev_sat_weights.get(s, 0.0))) * 100_000_000.0
+                    for s in all_sat
+                }
+                ccy_map = {
+                    s: ("KRW" if (s.isdigit() or s.endswith((".KS", ".KQ"))) else "USD")
+                    for s in all_sat
+                }
+                fx_net_res = net_same_currency_rebalance_fx(deltas_krw, ccy_map, base_currency="KRW")
+                fx_netted_krw = float(fx_net_res["fx_notional_saved_krw"])  # type: ignore[arg-type]
+
+            distress_excluded_cnt = 0
+            if bool(cfg.get("enable_distress_filter", False)) and blended_preview:
+                # Hook ready for PIT fundamentals; zero false exclusions when fundamentals absent
+                d_res = filter_distressed_universe_scores(blended_preview, {}, as_of_date=actual_as_of_str)
+                distress_excluded_cnt = int(d_res["excluded_count"])
+
+            cf_rebal_plan: Optional[Dict[str, Any]] = None
+            if bool(cfg.get("enable_cashflow_rebalance_plan", False)):
+                cf_rebal_plan = plan_cash_flow_directed_rebalance(
+                    {"core": 50_000_000.0, "lf_tsmom": 15_000_000.0, "sat": 35_000_000.0},
+                    {"core": float(cfg["w_core"]), "lf_tsmom": float(cfg["w_lf_tsmom"]), "sat": float(cfg["w_sat"])},
+                    new_cash_krw=2_000_000.0,
+                )
+
+            cr_status_val = credit_stress_info["status"] if bool(cfg.get("enable_credit_liquidity_regime", False)) else None
+
             conn.execute(
                 """
                 INSERT OR REPLACE INTO shadow_nextgen_runs (
@@ -744,8 +930,10 @@ def run_nextgen_shadow_snapshot(
                     sat_ema_count, drift_trim_count, drift_trim_orders_json, params_json,
                     fx_hedge_ratio_target, usd_exposure_frac_used, ntz_enabled, ntz_filtered_count,
                     slsqp_tax22_enabled, slsqp_tax22_count, slsqp_tax22_success,
-                    core_slsqp_cost_scale, cd91_idle_cash_sweep_enabled, asset_location_rule
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    core_slsqp_cost_scale, cd91_idle_cash_sweep_enabled, asset_location_rule,
+                    cond_ls_enabled, tsmom_crisis_active, futures_drag_savings_bps,
+                    fx_netted_krw, credit_stress_status, distress_excluded_count
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     bid,
@@ -777,6 +965,12 @@ def run_nextgen_shadow_snapshot(
                     core_slsqp_scale,
                     1 if cd91_sweep_on else 0,
                     loc_rule,
+                    1 if cond_ls_on else 0,
+                    1 if (cond_ls_on and cond_ls_crisis_active) else 0,
+                    futures_drag_savings_bps,
+                    fx_netted_krw,
+                    cr_status_val,
+                    distress_excluded_cnt,
                 ),
             )
             conn.execute(
@@ -845,6 +1039,13 @@ def run_nextgen_shadow_snapshot(
                 "asset_location_rule": loc_rule or None,
                 "fx_hedge_ratio_target": fx_h_tgt,
                 "usd_exposure_frac_used": fx_usd_used,
+                "cond_ls_enabled": cond_ls_on,
+                "tsmom_crisis_active": bool(cond_ls_on and cond_ls_crisis_active),
+                "futures_stack_summary": futures_plan_summary,
+                "fx_netted_krw": fx_netted_krw,
+                "distress_excluded_count": distress_excluded_cnt,
+                "credit_stress_status": cr_status_val,
+                "cashflow_rebalance_plan": cf_rebal_plan,
                 "top_ema_symbols": [
                     {"symbol": k, "ema_score": round(v, 4)}
                     for k, v in sorted(cur_ema.items(), key=lambda kv: -kv[1])[:10]
@@ -872,6 +1073,8 @@ def run_nextgen_shadow_snapshot(
         "generated_at": now_kst,
         "krw_cd91_decimal": cd91_dec,
         "krw_cd91_date_available": cd91_dt_avail,
+        "credit_liquidity_regime": credit_stress_info,
+        "secondary_data_statuses": secondary_data_statuses,
         "shadow_db_path": str(eff_db),
         "dual_account_location_plans": dual_account_plans,
         "books": book_results,

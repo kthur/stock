@@ -650,6 +650,25 @@ jobs:
           restore-keys: |
             dart-insider-pit-
 
+      - name: Cache accumulated pykrx investor flows (SHADOW_ONLY)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: data/cache/krx_flow/krx_investor_flows.parquet
+          key: krx-investor-flow-${{ steps.date.outputs.date }}
+          restore-keys: |
+            krx-investor-flow-
+
+      - name: Collect daily pykrx foreign/institutional flows (SHADOW_ONLY)
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          TZ: 'Asia/Seoul'
+        run: |
+          mkdir -p data/cache/krx_flow benchmarks
+          python scripts/collect_krx_flow_daily.py \
+            --out-parquet data/cache/krx_flow/krx_investor_flows.parquet \
+            --report-json benchmarks/krx_flow_collect_report.json
+
       - name: Accumulate daily OpenDART elestock.json insider filings
         continue-on-error: true
         timeout-minutes: 5

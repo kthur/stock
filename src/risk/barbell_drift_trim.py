@@ -166,3 +166,50 @@ def smooth_score_panel_ema(
         lambda s: pd.to_numeric(s, errors="coerce").ewm(alpha=a, adjust=False).mean()
     )
     return smoothed.reindex(scores_df.index)
+
+
+def blend_staggered_satellite_cohorts(
+    cohort_history: list[Mapping[str, float]],
+    new_target_weights: Mapping[str, float],
+    *,
+    n_cohorts: int = 4,
+    crisis_derisk_flush_ratio: float = 0.50,
+    min_weight: float = 1e-5,
+) -> tuple[Dict[str, float], list[Dict[str, float]]]:
+    """Average `n_cohorts` staggered Satellite rebalance sleeves with asymmetric de-risk flush.
+
+    Reduces single-day rebalance timing luck and market impact while flushing all cohorts
+    immediately if target gross drops below `crisis_derisk_flush_ratio * prev_avg_gross`.
+    """
+    k = max(1, int(n_cohorts))
+    clean_new = {
+        str(sym): float(w)
+        for sym, w in new_target_weights.items()
+        if w is not None and math.isfinite(float(w)) and float(w) > 0.0
+    }
+    clean_hist = [
+        {str(s): float(v) for s, v in h.items() if math.isfinite(float(v)) and float(v) > 0.0}
+        for h in cohort_history[-(k - 1):]
+        if h
+    ] if k > 1 else []
+
+    if clean_hist:
+        prev_gross = sum(sum(h.values()) for h in clean_hist) / float(len(clean_hist))
+    else:
+        prev_gross = 0.0
+    new_gross = sum(clean_new.values())
+
+    # Asymmetric de-risk flush prevents slow cohort lag during sudden crashes
+    if k > 1 and prev_gross > 0.10 and new_gross <= prev_gross * float(crisis_derisk_flush_ratio):
+        updated_hist = [dict(clean_new) for _ in range(k)]
+        return dict(clean_new), updated_hist
+
+    updated_hist = (clean_hist + [dict(clean_new)])[-k:]
+    all_syms = sorted({s for h in updated_hist for s in h})
+    denom = float(len(updated_hist))
+    avg_w: Dict[str, float] = {}
+    for sym in all_syms:
+        val = sum(h.get(sym, 0.0) for h in updated_hist) / denom
+        if val >= float(min_weight):
+            avg_w[sym] = round(val, 6)
+    return avg_w, updated_hist

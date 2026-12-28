@@ -1,0 +1,12 @@
+{
+  "experiment": "FOLLOWUP_SATELLITE_COHORT_TRANCHING_AND_XGB_PAIRWISE_SLSQP_AB",
+  "generated_at": "2026-12-28 21:43:35",
+  "status": "BLOCKED_MISSING_LOCAL_CACHE",
+  "promotion_status": "SHADOW_ONLY",
+  "live_promotion": "BLOCKED",
+  "missing_files": [
+    "data/cache/nextgen_exp1_oos.parquet",
+    "data/cache/historical_30yr/sp500_panel.parquet"
+  ],
+  "note": "Run on host with gitignored data/cache/ populated to execute 1.5x cost-stress cohort (1/2/4) and XGBRanker(rank:pairwise) under SLSQP_TAX22_HARD10. Zero fabricated data."
+}

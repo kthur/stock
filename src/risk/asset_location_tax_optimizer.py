@@ -841,3 +841,87 @@ def net_same_currency_rebalance_fx(
         "fx_cost_saved_krw": round(saved_fx_notional_krw * spread_dec),
         "fx_tickets": fx_tickets,
     }
+
+
+def plan_cash_flow_directed_rebalance(
+    current_values_krw: Mapping[str, float],
+    target_weights: Mapping[str, float],
+    new_cash_krw: float,
+    *,
+    min_sell_gap_krw: float = 0.0,
+    estimated_sell_tax_and_cost_bps: float = 35.0,
+) -> Dict[str, object]:
+    """Direct incoming cash (contributions, dividends, CD91 yield) into underweight sleeves FIRST.
+
+    Avoids selling appreciated winners (22% tax + STT + slippage) whenever new inflows can close
+    the allocation gap. Only flags residual sells if drift exceeds `min_sell_gap_krw`.
+    """
+    inflow = max(0.0, float(new_cash_krw))
+    keys = sorted({str(k) for k in current_values_krw} | {str(k) for k in target_weights})
+    w_raw = {k: max(0.0, float(target_weights.get(k, 0.0))) for k in keys}
+    w_sum = sum(w_raw.values())
+    if not keys or w_sum <= 0.0:
+        return {
+            "inflow_allocated_krw": 0,
+            "buy_orders_krw": {},
+            "residual_sell_orders_krw": {},
+            "sells_avoided_krw": 0,
+            "est_sell_drag_saved_krw": 0,
+        }
+
+    norm_w = {k: w_raw[k] / w_sum for k in keys}
+    cur_v = {k: max(0.0, float(current_values_krw.get(k, 0.0))) for k in keys}
+    post_total = sum(cur_v.values()) + inflow
+    targets_krw = {k: post_total * norm_w[k] for k in keys}
+    deficits = {k: max(0.0, targets_krw[k] - cur_v[k]) for k in keys}
+    total_deficit = sum(deficits.values())
+
+    # Allocate incoming cash strictly proportionally to positive deficits (no sells!)
+    buys: Dict[str, float] = {}
+    if inflow > 0.0:
+        if total_deficit > 0.0:
+            scale = min(1.0, inflow / total_deficit)
+            for k, d in deficits.items():
+                if d > 0.0:
+                    buys[k] = round(d * scale)
+            rem = inflow - sum(buys.values())
+            if rem > 1.0:
+                for k, w in norm_w.items():
+                    if w > 0.0:
+                        buys[k] = round(buys.get(k, 0.0) + rem * w)
+        else:
+            for k, w in norm_w.items():
+                if w > 0.0:
+                    buys[k] = round(inflow * w)
+
+    # Naive rebalance (without cash-flow direction) sells all overweights relative to current total
+    pre_total = sum(cur_v.values())
+    naive_sells = sum(max(0.0, cur_v[k] - pre_total * norm_w[k]) for k in keys)
+
+    # Residual sells strictly after applying inflow buys
+    residual_sells: Dict[str, float] = {}
+    post_buys = {k: cur_v[k] + buys.get(k, 0.0) for k in keys}
+    for k in keys:
+        excess = post_buys[k] - targets_krw[k]
+        if excess > max(0.0, float(min_sell_gap_krw)) and excess > 1.0:
+            residual_sells[k] = round(excess)
+
+    tot_res_sell = sum(residual_sells.values())
+    sells_avoided = max(0.0, naive_sells - tot_res_sell)
+    drag_dec = max(0.0, float(estimated_sell_tax_and_cost_bps)) / 10_000.0
+    post_weights = {
+        k: round(post_buys[k] / max(1.0, post_total), 6)
+        for k in keys
+    }
+    return {
+        "new_cash_krw": round(inflow),
+        "inflow_allocated_krw": round(sum(buys.values())),
+        "post_total_krw": round(post_total),
+        "buy_orders_krw": {k: v for k, v in buys.items() if v > 0},
+        "residual_sell_orders_krw": residual_sells,
+        "naive_sell_notional_krw": round(naive_sells),
+        "residual_sell_notional_krw": round(tot_res_sell),
+        "sells_avoided_krw": round(sells_avoided),
+        "est_sell_drag_saved_krw": round(sells_avoided * drag_dec),
+        "post_inflow_weights": post_weights,
+    }
