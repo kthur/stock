@@ -44,6 +44,7 @@ ALLOWED_SHADOW_MODES = frozenset({"SHADOW_ONLY", "DRY_RUN"})
 DEFAULT_NEXTGEN_SHADOW_DB_PATH = ROOT / "data" / "shadow" / "nextgen_shadow.db"
 DEFAULT_NEXTGEN_SNAPSHOT_PATH = ROOT / "benchmarks" / "nextgen_shadow_latest.json"
 CACHE_30Y = ROOT / "data" / "cache" / "historical_30yr"
+DEFAULT_DAILY_SCORES_PATH = ROOT / "data" / "shadow" / "nextgen_base20_scores.parquet"
 DEFAULT_OOS_CACHE_PATH = ROOT / "data" / "cache" / "nextgen_exp1_oos.parquet"
 KRW_CD91_PATH = CACHE_30Y / "krw_cd91_fred.parquet"
 
@@ -268,7 +269,12 @@ def run_nextgen_shadow_snapshot(
     eff_snap = Path(snapshot_path) if snapshot_path is not None else DEFAULT_NEXTGEN_SNAPSHOT_PATH
     eff_snap.parent.mkdir(parents=True, exist_ok=True)
     eff_cache_30y = Path(cache_30y_dir) if cache_30y_dir is not None else CACHE_30Y
-    eff_oos = Path(oos_cache_path) if oos_cache_path is not None else DEFAULT_OOS_CACHE_PATH
+    if oos_cache_path is not None:
+        eff_oos = Path(oos_cache_path)
+    elif DEFAULT_DAILY_SCORES_PATH.exists():
+        eff_oos = DEFAULT_DAILY_SCORES_PATH
+    else:
+        eff_oos = DEFAULT_OOS_CACHE_PATH
     eff_cd91 = Path(krw_cd91_path) if krw_cd91_path is not None else KRW_CD91_PATH
 
     if as_of_date:
@@ -306,12 +312,21 @@ def run_nextgen_shadow_snapshot(
     lf_gross = round(float(sum(abs(v) for v in lf_weights.values())), 6)
     lf_active_count = sum(1 for v in lf_weights.values() if v > 1e-6)
 
-    # Load ML scores honestly (override or cached OOS parquet)
+    # Load ML scores honestly (reject any future override > actual_as_of_ts)
+    use_override = False
     if ml_scores_override is not None:
-        ml_scores = {str(k): float(v) for k, v in ml_scores_override.items() if v is not None and math.isfinite(float(v))}
-        ml_src_dt = ml_source_date_override or actual_as_of_str
-        ml_stale_days = max(0, int((actual_as_of_ts - pd.Timestamp(ml_src_dt)).days))
-    else:
+        cand_dt = pd.Timestamp(ml_source_date_override or actual_as_of_str).normalize()
+        if cand_dt <= actual_as_of_ts:
+            ml_scores = {str(k): float(v) for k, v in ml_scores_override.items() if v is not None and math.isfinite(float(v))}
+            ml_src_dt = str(cand_dt.date())
+            ml_stale_days = int((actual_as_of_ts - cand_dt).days)
+            use_override = True
+        else:
+            logger.warning(
+                "[NEXTGEN SHADOW] Ignoring future ML override (%s > as_of=%s); loading strictly <= as_of_date.",
+                cand_dt.date(), actual_as_of_str,
+            )
+    if not use_override:
         ml_scores, ml_src_dt, ml_stale_days = _load_latest_ml_scores_from_cache(eff_oos, actual_as_of_ts)
 
     if not ml_scores:

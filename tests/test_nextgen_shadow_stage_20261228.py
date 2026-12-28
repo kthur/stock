@@ -139,3 +139,18 @@ def test_nextgen_shadow_flags_stale_ml_honestly(tmp_path: Path) -> None:
     assert snap["books"][0]["ml_status"] == "STALE_FALLBACK_REQUIRED"
     assert snap["books"][0]["ml_staleness_days"] > 14
     assert snap["books"][0]["blended_preview_count"] == 0
+
+    # Future ML override (> as_of_date) must be ignored strictly (no lookahead)
+    snap_fut = run_nextgen_shadow_snapshot(
+        mode="DRY_RUN",
+        as_of_date="2025-03-20",
+        db_path=tmp_path / "s2.db",
+        snapshot_path=tmp_path / "s2.json",
+        cache_30y_dir=cache_dir,
+        oos_cache_path=oos_path,
+        krw_cd91_path=tmp_path / "none.parquet",
+        ml_scores_override={"AAPL": 99.0},
+        ml_source_date_override="2025-03-25",
+    )
+    assert snap_fut["books"][0]["ml_source_date"] == "2024-12-01"
+    assert snap_fut["books"][0]["ml_status"] == "STALE_FALLBACK_REQUIRED"

@@ -279,6 +279,45 @@ jobs:
           path: market_indicators.db
           key: daily-market-indicators-db-${{ matrix.target }}-${{ steps.date.outputs.date }}
 
+      - name: Restore Next-Gen base20 CatBoost cache
+        if: always() && matrix.target == 'SP500'
+        continue-on-error: true
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            data/shadow/nextgen_base20_catboost.cbm
+            data/shadow/nextgen_base20_scaler.joblib
+            data/shadow/nextgen_base20_meta.json
+            data/shadow/nextgen_base20_scores.parquet
+          key: nextgen-base20-model-${{ steps.date.outputs.date }}
+          restore-keys: |
+            nextgen-base20-model-
+
+      - name: Refresh causal Next-Gen base20 CatBoost scores
+        if: steps.run.outcome == 'success' && matrix.target == 'SP500'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          FORCE_CPU: '1'
+          TZ: 'Asia/Seoul'
+        run: |
+          mkdir -p data/shadow
+          python scripts/run_nextgen_shadow_logger.py \
+            --refresh-ml-only \
+            --allow-stock-db
+
+      - name: Upload Next-Gen base20 scores artifact
+        if: always() && matrix.target == 'SP500'
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nextgen-base20-scores
+          path: |
+            data/shadow/nextgen_base20_scores.parquet
+            data/shadow/nextgen_base20_meta.json
+          retention-days: 30
+          if-no-files-found: ignore
+
       - name: Notify Telegram on Failure
         if: failure()
         uses: ./.github/actions/notify-telegram
@@ -553,6 +592,13 @@ jobs:
           key: nextgen-shadow-db-${{ steps.date.outputs.date }}
           restore-keys: |
             nextgen-shadow-db-
+
+      - name: Download Next-Gen base20 scores artifact
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: nextgen-base20-scores
+          path: data/shadow
 
       - name: Refresh parallel Next-Gen SHADOW_ONLY snapshot
         continue-on-error: true

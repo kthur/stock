@@ -4,7 +4,7 @@
   "live_promotion": "BLOCKED",
   "live_orders_submitted": 0,
   "as_of_date": "2026-08-28",
-  "generated_at": "2026-12-28 11:13:55 KST",
+  "generated_at": "2026-12-28 11:33:38 KST",
   "krw_cd91_decimal": 0.0291,
   "krw_cd91_date_available": "2026-08-15",
   "shadow_db_path": "C:\\Users\\kyung\\project\\stock\\data\\shadow\\nextgen_shadow.db",
@@ -33,53 +33,53 @@
         "commodity_dbc": 0.095093,
         "dxy_usd": 0.243763
       },
-      "ml_source_date": "2025-12-26",
-      "ml_staleness_days": 245,
-      "ml_status": "STALE_FALLBACK_REQUIRED",
-      "sat_ema_count": 87,
+      "ml_source_date": "2026-08-28",
+      "ml_staleness_days": 0,
+      "ml_status": "FRESH",
+      "sat_ema_count": 89,
       "blended_preview_count": 0,
       "drift_trim_count": 0,
       "drift_trim_orders": {},
       "top_ema_symbols": [
         {
-          "symbol": "MEDP",
-          "ema_score": 2.5536
-        },
-        {
-          "symbol": "009150",
-          "ema_score": 2.3892
-        },
-        {
-          "symbol": "006400",
-          "ema_score": 1.8932
-        },
-        {
-          "symbol": "FORM",
-          "ema_score": 1.7236
-        },
-        {
-          "symbol": "GOOGL",
-          "ema_score": 1.6804
-        },
-        {
-          "symbol": "C",
-          "ema_score": 1.2645
+          "symbol": "POWI",
+          "ema_score": 1.8017
         },
         {
           "symbol": "CNO",
-          "ema_score": 1.2434
+          "ema_score": 1.6577
         },
         {
-          "symbol": "051910",
-          "ema_score": 1.1295
+          "symbol": "005380",
+          "ema_score": 1.3996
         },
         {
-          "symbol": "BAC",
-          "ema_score": 0.9745
+          "symbol": "UNH",
+          "ema_score": 1.3882
         },
         {
-          "symbol": "EBAY",
-          "ema_score": 0.9136
+          "symbol": "KO",
+          "ema_score": 1.3571
+        },
+        {
+          "symbol": "AAPL",
+          "ema_score": 1.3481
+        },
+        {
+          "symbol": "FIX",
+          "ema_score": 1.348
+        },
+        {
+          "symbol": "012330",
+          "ema_score": 1.3465
+        },
+        {
+          "symbol": "JNJ",
+          "ema_score": 1.2769
+        },
+        {
+          "symbol": "C",
+          "ema_score": 1.1993
         }
       ]
     },
@@ -96,53 +96,53 @@
       "tsmom_active_assets": 0,
       "tsmom_gross_weight": 0.0,
       "tsmom_weights": {},
-      "ml_source_date": "2025-12-26",
-      "ml_staleness_days": 245,
-      "ml_status": "STALE_FALLBACK_REQUIRED",
-      "sat_ema_count": 87,
+      "ml_source_date": "2026-08-28",
+      "ml_staleness_days": 0,
+      "ml_status": "FRESH",
+      "sat_ema_count": 89,
       "blended_preview_count": 0,
       "drift_trim_count": 0,
       "drift_trim_orders": {},
       "top_ema_symbols": [
         {
-          "symbol": "MEDP",
-          "ema_score": 2.5536
-        },
-        {
-          "symbol": "009150",
-          "ema_score": 2.3892
-        },
-        {
-          "symbol": "006400",
-          "ema_score": 1.8932
-        },
-        {
-          "symbol": "FORM",
-          "ema_score": 1.7236
-        },
-        {
-          "symbol": "GOOGL",
-          "ema_score": 1.6804
-        },
-        {
-          "symbol": "C",
-          "ema_score": 1.2645
+          "symbol": "POWI",
+          "ema_score": 1.8017
         },
         {
           "symbol": "CNO",
-          "ema_score": 1.2434
+          "ema_score": 1.6577
         },
         {
-          "symbol": "051910",
-          "ema_score": 1.1295
+          "symbol": "005380",
+          "ema_score": 1.3996
         },
         {
-          "symbol": "BAC",
-          "ema_score": 0.9745
+          "symbol": "UNH",
+          "ema_score": 1.3882
         },
         {
-          "symbol": "EBAY",
-          "ema_score": 0.9136
+          "symbol": "KO",
+          "ema_score": 1.3571
+        },
+        {
+          "symbol": "AAPL",
+          "ema_score": 1.3481
+        },
+        {
+          "symbol": "FIX",
+          "ema_score": 1.348
+        },
+        {
+          "symbol": "012330",
+          "ema_score": 1.3465
+        },
+        {
+          "symbol": "JNJ",
+          "ema_score": 1.2769
+        },
+        {
+          "symbol": "C",
+          "ema_score": 1.1993
         }
       ]
     }

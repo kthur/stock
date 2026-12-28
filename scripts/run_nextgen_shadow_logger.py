@@ -1,10 +1,10 @@
 """
 scripts/run_nextgen_shadow_logger.py — CLI Runner for Parallel Next-Gen SHADOW_ONLY Books.
 
-Logs frozen Exp 6-validated candidate books (`tri_50_15_35_ema05_shadow`, `bb_60_0_40_ema05_shadow`)
-to an isolated SQLite DB (`data/shadow/nextgen_shadow.db`) and writes
-`benchmarks/nextgen_shadow_latest.json`. Never touches `novel_allocation_shadow.db`, `trade_logs.db`,
-or any live broker.
+Optionally refreshes causal `CatBoostRanker(base20)` scores (stored separately in
+`data/shadow/nextgen_base20_scores.parquet`, never overwriting frozen Exp 1 cache) and logs
+frozen Exp 6-validated candidate books (`tri_50_15_35_ema05_shadow`, `bb_60_0_40_ema05_shadow`)
+to `data/shadow/nextgen_shadow.db` + `benchmarks/nextgen_shadow_latest.json`.
 """
 
 from __future__ import annotations
@@ -27,9 +27,50 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Run isolated parallel Next-Gen SHADOW_ONLY logger")
     parser.add_argument("--mode", default="SHADOW_ONLY", help="SHADOW_ONLY or DRY_RUN (LIVE is blocked)")
     parser.add_argument("--as-of-date", default=None, help="Optional YYYY-MM-DD cutoff (default: latest cached bar)")
+    parser.add_argument("--refresh-ml", action="store_true", help="Run causal CatBoostRanker(base20) inference before snapshot")
+    parser.add_argument("--refresh-ml-only", action="store_true", help="Only refresh CatBoostRanker(base20) scores (for CI full env)")
+    parser.add_argument("--retrain-ml", action="store_true", help="Force retraining CatBoostRanker(base20) ignoring model age")
+    parser.add_argument("--max-model-age-days", type=int, default=30)
+    parser.add_argument("--allow-stock-db", action="store_true", help="Allow CI fallback to stock_prices.db when parquets absent")
     args = parser.parse_args()
 
-    snap = run_nextgen_shadow_snapshot(mode=args.mode, as_of_date=args.as_of_date)
+    ml_override = None
+    ml_src_date = None
+    eff_as_of = args.as_of_date
+    if eff_as_of is None and args.refresh_ml and not args.refresh_ml_only:
+        sp_p = ROOT / "data" / "cache" / "historical_30yr" / "sp500_panel.parquet"
+        if sp_p.exists():
+            import pandas as pd  # noqa: PLC0415
+
+            sp_df = pd.read_parquet(sp_p)
+            eff_as_of = str(pd.to_datetime(sp_df.index).max().normalize().date())
+
+    if args.refresh_ml or args.refresh_ml_only:
+        from src.pipeline.nextgen_ranker_scorer import score_latest_base20_catboost  # noqa: PLC0415
+
+        ml_res = score_latest_base20_catboost(
+            as_of_date=eff_as_of,
+            retrain=bool(args.retrain_ml),
+            max_model_age_days=int(args.max_model_age_days),
+            allow_stock_db=bool(args.allow_stock_db),
+        )
+        print(
+            f"[ML_REFRESH] status={ml_res.get('status')} source={ml_res.get('source')} "
+            f"as_of={ml_res.get('as_of_date')} retrained={ml_res.get('retrained')} "
+            f"scored={ml_res.get('n_scored')} reason={ml_res.get('reason', '')}"
+        )
+        if ml_res.get("status") == "FRESH" and ml_res.get("scores"):
+            ml_override = ml_res["scores"]
+            ml_src_date = ml_res["as_of_date"]
+        if args.refresh_ml_only:
+            return 0
+
+    snap = run_nextgen_shadow_snapshot(
+        mode=args.mode,
+        as_of_date=eff_as_of,
+        ml_scores_override=ml_override,
+        ml_source_date_override=ml_src_date,
+    )
     print(
         f"[{snap['mode']}] as_of={snap['as_of_date']} cd91={snap['krw_cd91_decimal']} "
         f"(avail={snap['krw_cd91_date_available']}) live_orders={snap['live_orders_submitted']}"
