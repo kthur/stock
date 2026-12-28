@@ -1,0 +1,263 @@
+"""
+src/risk/independent_alpha_sleeves.py — Orthogonal Secondary Alpha Sleeves (P5 PIT & US/KRX Split).
+
+Pure Layer 6 (`risk`) module (`SHADOW_ONLY`, opt-in; NEVER modifies `BASE20_FEATURES` or default
+`ENABLE_PROXY_STRATEGIES=false` / `weight=0.0` settings).
+
+Motivation (from Next-Gen Exp 1 & 2, 2026-12-28):
+  - Merging 39 macro features into `BASE20_FEATURES` cut Rank IC in half (`0.0337 -> 0.0182`).
+  - Keeping orthogonal signals (SEC Form 4 insider buys, DART/SEC filing NLP sentiment,
+    `sue_sur_decay`, `KRX_VALUEUP_PIT`) as *separate* cross-sectional rank sleeves preserves
+    orthogonality and allows fail-closed exclusion whenever real PIT data is missing.
+  - `US_CAT35_KRX_RESID35` (`19.70% / SR 1.15 / MDD -18.37%`) splits US ML ranking from KRX
+    residual momentum cleanly by market instead of forcing a single pooled model.
+"""
+
+from __future__ import annotations
+
+import math
+import sqlite3
+from pathlib import Path
+from typing import Dict, Mapping, Optional, Tuple
+
+import pandas as pd
+
+
+def _is_krx_symbol(symbol: str) -> bool:
+    s = str(symbol).strip().upper()
+    return s.isdigit() or s.endswith((".KS", ".KQ"))
+
+
+def _cross_sectional_rank_pct(scores: Mapping[str, float]) -> Dict[str, float]:
+    clean = {
+        str(k).strip().upper(): float(v)
+        for k, v in scores.items()
+        if v is not None and math.isfinite(float(v))
+    }
+    if not clean:
+        return {}
+    if len(clean) == 1:
+        only_k = next(iter(clean))
+        return {only_k: 0.5}
+    ser = pd.Series(clean, dtype=float)
+    ranked = ser.rank(method="average", pct=True)
+    return {str(k): float(v) for k, v in ranked.items()}
+
+
+def load_causal_insider_sleeve_scores(
+    parquet_path: Path,
+    as_of_date: str,
+    *,
+    lookback_days: int = 90,
+) -> Tuple[Dict[str, float], str]:
+    """Load strictly PIT (`date_available <= as_of_date`) net insider purchase intensity scores.
+
+    Returns `(scores, status)`. Never falls back to OHLCV momentum when missing.
+    """
+    if not parquet_path.exists():
+        return {}, "UNAVAILABLE_NO_INSIDER_PARQUET"
+    try:
+        df = pd.read_parquet(parquet_path)
+    except Exception:
+        return {}, "UNAVAILABLE_READ_ERROR"
+    if df.empty or "symbol" not in df.columns:
+        return {}, "UNAVAILABLE_EMPTY"
+    dt_col = next((c for c in ("date_available", "filing_date", "transaction_date") if c in df.columns), None)
+    if dt_col is None:
+        return {}, "UNAVAILABLE_NO_PIT_DATE"
+
+    as_ts = pd.Timestamp(as_of_date).normalize()
+    cutoff_ts = as_ts - pd.Timedelta(days=max(1, int(lookback_days)))
+    work = df.copy()
+    work["_dt"] = pd.to_datetime(work[dt_col], errors="coerce").dt.normalize()
+    work = work[(work["_dt"] <= as_ts) & (work["_dt"] >= cutoff_ts)]
+    if work.empty:
+        return {}, "UNAVAILABLE_NO_RECENT_FILINGS"
+
+    val_col = next((c for c in ("signed_value", "net_shares", "shares_delta", "value_usd") if c in work.columns), None)
+    code_col = next((c for c in ("transaction_code", "side", "tx_type") if c in work.columns), None)
+    if val_col is not None:
+        vals = pd.to_numeric(work[val_col], errors="coerce").fillna(0.0)
+        if code_col is not None and val_col == "value_usd":
+            codes = work[code_col].astype(str).str.upper()
+            sign = codes.map(lambda c: 1.0 if c in ("P", "BUY", "B") else (-1.0 if c in ("S", "SELL") else 0.0))
+            vals = vals * sign
+    elif code_col is not None:
+        codes = work[code_col].astype(str).str.upper()
+        vals = codes.map(lambda c: 1.0 if c in ("P", "BUY", "B") else (-1.0 if c in ("S", "SELL") else 0.0))
+    else:
+        return {}, "UNAVAILABLE_NO_SIGNAL_COL"
+
+    work["_sym"] = work["symbol"].astype(str).str.strip().str.upper()
+    work["_sig"] = vals
+    # Simple exponential decay weighting (45d half-life) strictly causal
+    age_days = (as_ts - work["_dt"]).dt.days.clip(lower=0).astype(float)
+    work["_w_sig"] = work["_sig"] * (0.5 ** (age_days / 45.0))
+    agg = work.groupby("_sym")["_w_sig"].sum()
+    out = {str(k): float(v) for k, v in agg.items() if math.isfinite(float(v)) and abs(float(v)) > 0.0}
+    return (out, "OK") if out else ({}, "UNAVAILABLE_ZERO_NET_ACTIVITY")
+
+
+def load_causal_filing_sentiment_scores(
+    db_path: Path,
+    as_of_date: str,
+    *,
+    lookback_days: int = 120,
+) -> Tuple[Dict[str, float], str]:
+    """Load strictly PIT (`date_available <= as_of_date`) NLP filing sentiment from isolated SQLite cache."""
+    if not db_path.exists():
+        return {}, "UNAVAILABLE_NO_SENTIMENT_DB"
+    as_str = str(pd.Timestamp(as_of_date).date())
+    cutoff_str = str((pd.Timestamp(as_of_date) - pd.Timedelta(days=max(1, int(lookback_days)))).date())
+    try:
+        conn = sqlite3.connect(str(db_path))
+        try:
+            tbl = conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='filing_sentiment_cache'"
+            ).fetchone()
+            if tbl is None:
+                return {}, "UNAVAILABLE_NO_TABLE"
+            cols = {str(r[1]) for r in conn.execute("PRAGMA table_info('filing_sentiment_cache')").fetchall()}
+            dt_col = next((c for c in ("date_available", "filing_date", "as_of_date") if c in cols), None)
+            sc_col = next((c for c in ("sentiment_score", "net_sentiment", "score") if c in cols), None)
+            if dt_col is None or sc_col is None or "symbol" not in cols:
+                return {}, "UNAVAILABLE_BAD_SCHEMA"
+            rows = conn.execute(
+                f"SELECT symbol, {sc_col}, {dt_col} FROM filing_sentiment_cache "
+                f"WHERE substr({dt_col}, 1, 10) <= ? AND substr({dt_col}, 1, 10) >= ? AND {sc_col} IS NOT NULL",
+                (as_str, cutoff_str),
+            ).fetchall()
+        finally:
+            conn.close()
+    except Exception:
+        return {}, "UNAVAILABLE_READ_ERROR"
+
+    if not rows:
+        return {}, "UNAVAILABLE_NO_RECENT_FILINGS"
+
+    as_ts = pd.Timestamp(as_str)
+    num_sum: Dict[str, float] = {}
+    den_sum: Dict[str, float] = {}
+    for sym, sc, dt in rows:
+        try:
+            fsc = float(sc)
+            if not math.isfinite(fsc):
+                continue
+            age = max(0, (as_ts - pd.Timestamp(str(dt)[:10])).days)
+            w = 0.5 ** (age / 45.0)
+            s_u = str(sym).strip().upper()
+            num_sum[s_u] = num_sum.get(s_u, 0.0) + w * fsc
+            den_sum[s_u] = den_sum.get(s_u, 0.0) + w
+        except Exception:
+            continue
+    out = {s: num_sum[s] / den_sum[s] for s in num_sum if den_sum.get(s, 0.0) > 0.0}
+    return (out, "OK") if out else ({}, "UNAVAILABLE_EMPTY_SCORES")
+
+
+def blend_independent_secondary_sleeves(
+    primary_scores: Mapping[str, float],
+    secondary_sleeves: Mapping[str, Mapping[str, float]],
+    secondary_weights: Optional[Mapping[str, float]] = None,
+    *,
+    max_total_secondary_weight: float = 0.25,
+) -> Dict[str, object]:
+    """Blend orthogonal secondary rank sleeves with primary alpha without polluting `BASE20_FEATURES`.
+
+    Missing symbols inside a secondary sleeve receive neutral `0.50` *only* when that sleeve itself
+    is live, or are dropped completely (`0.0` weight) if the whole sleeve is empty (fail-closed).
+    """
+    prim_rank = _cross_sectional_rank_pct(primary_scores)
+    if not prim_rank:
+        return {"scores": {}, "active_sleeves": [], "effective_secondary_weight": 0.0, "status": "EMPTY_PRIMARY"}
+
+    raw_w = secondary_weights or {k: 1.0 / max(1, len(secondary_sleeves)) for k in secondary_sleeves}
+    active_ranks: Dict[str, Dict[str, float]] = {}
+    active_w: Dict[str, float] = {}
+    for name, s_map in secondary_sleeves.items():
+        w = max(0.0, float(raw_w.get(name, 0.0)))
+        if w <= 0.0 or not s_map:
+            continue
+        r = _cross_sectional_rank_pct(s_map)
+        if len(r) >= 2:
+            active_ranks[name] = r
+            active_w[name] = w
+
+    if not active_ranks:
+        return {
+            "scores": dict(prim_rank),
+            "active_sleeves": [],
+            "effective_secondary_weight": 0.0,
+            "status": "PRIMARY_ONLY_NO_LIVE_SECONDARY",
+        }
+
+    cap = min(0.50, max(0.0, float(max_total_secondary_weight)))
+    tot_req_w = sum(active_w.values())
+    eff_sec_w = min(tot_req_w, cap)
+    scale = eff_sec_w / max(1e-12, tot_req_w)
+    norm_w = {k: v * scale for k, v in active_w.items()}
+    prim_w = 1.0 - eff_sec_w
+
+    blended: Dict[str, float] = {}
+    for sym, p_val in prim_rank.items():
+        sec_part = 0.0
+        for name, w_eff in norm_w.items():
+            # Neutral 0.50 only for symbols absent from a live orthogonal sleeve
+            sec_part += w_eff * active_ranks[name].get(sym, 0.50)
+        blended[sym] = prim_w * p_val + sec_part
+
+    return {
+        "scores": blended,
+        "active_sleeves": sorted(active_ranks.keys()),
+        "sleeve_weights": {k: round(v, 4) for k, v in sorted(norm_w.items())},
+        "effective_secondary_weight": round(eff_sec_w, 4),
+        "status": "BLENDED",
+    }
+
+
+def blend_us_krx_split_satellite_scores(
+    engine_scores: Mapping[str, float],
+    *,
+    us_ml_scores: Optional[Mapping[str, float]] = None,
+    krx_resid_mom_scores: Optional[Mapping[str, float]] = None,
+    krx_valueup_scores: Optional[Mapping[str, float]] = None,
+    us_ml_weight: float = 0.35,
+    krx_resid_weight: float = 0.35,
+    krx_valueup_weight: float = 0.0,
+) -> Dict[str, float]:
+    """Combine `US_CAT35` + `KRX_RESID35` (and optional `KRX_VALUEUP_PIT`) cleanly per market.
+
+    Honors Next-Gen Exp 2 (`US_CAT35_KRX_RESID35`: `19.70% / SR 1.15 / MDD -18.37%`) by never
+    applying US ML rankings directly to KRX stocks or pooling mismatched regimes.
+    """
+    eng_rank = _cross_sectional_rank_pct(engine_scores)
+    if not eng_rank:
+        return {}
+    us_syms = {s for s in eng_rank if not _is_krx_symbol(s)}
+    kr_syms = {s for s in eng_rank if _is_krx_symbol(s)}
+
+    us_ml_r = _cross_sectional_rank_pct({k: v for k, v in (us_ml_scores or {}).items() if not _is_krx_symbol(k)})
+    kr_res_r = _cross_sectional_rank_pct({k: v for k, v in (krx_resid_mom_scores or {}).items() if _is_krx_symbol(k)})
+    kr_val_r = _cross_sectional_rank_pct({k: v for k, v in (krx_valueup_scores or {}).items() if _is_krx_symbol(k)})
+
+    out: Dict[str, float] = {}
+    wm = min(1.0, max(0.0, float(us_ml_weight)))
+    wr = min(1.0, max(0.0, float(krx_resid_weight)))
+    wv = min(1.0 - wr, max(0.0, float(krx_valueup_weight))) if (wr + float(krx_valueup_weight)) > 1.0 else max(0.0, float(krx_valueup_weight))
+
+    for sym in us_syms:
+        if us_ml_r and sym in us_ml_r:
+            out[sym] = (1.0 - wm) * eng_rank[sym] + wm * us_ml_r[sym]
+        else:
+            out[sym] = eng_rank[sym]
+
+    for sym in kr_syms:
+        w_base = 1.0
+        val = 0.0
+        if kr_res_r and sym in kr_res_r:
+            val += wr * kr_res_r[sym]
+            w_base -= wr
+        if kr_val_r and sym in kr_val_r and wv > 0.0:
+            val += wv * kr_val_r[sym]
+            w_base -= wv
+        out[sym] = w_base * eng_rank[sym] + val
+    return out

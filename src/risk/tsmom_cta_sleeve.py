@@ -18,7 +18,7 @@ lower volatility, shallower MDD, and significantly higher Sharpe. Does NOT modif
 from __future__ import annotations
 
 import math
-from typing import Dict, Tuple
+from typing import Dict, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -139,4 +139,78 @@ def blend_core_and_cta_series(
         "ret": pd.Series(out_r, index=idx),
         "w_core": pd.Series(out_wc, index=idx),
         "w_cta": pd.Series(out_wt, index=idx),
+    }
+
+
+def compute_conditional_ls_tsmom_weights(
+    close_prices: pd.DataFrame,
+    *,
+    vix: Optional[pd.Series] = None,
+    vix3m: Optional[pd.Series] = None,
+    equity_benchmark: Optional[pd.Series] = None,
+    vix_ratio_threshold: float = 1.05,
+    equity_sma_window: int = 200,
+    crisis_short_scale: float = 1.0,
+    target_vol: float = 0.12,
+    vol_lookback: int = 60,
+    min_vol_periods: int = 30,
+    max_gross_leverage: float = 1.80,
+    min_assets: int = 4,
+) -> Dict[str, pd.DataFrame | pd.Series]:
+    """Compute strictly T-1 causal TSMOM switching between `LONG_FLAT` and `LONG_SHORT`.
+
+    Motivation (Next-Gen Exp 4): `TSMOM_LONG_SHORT` delivered crisis convexity
+    (`2008 +27.14%`, `2022 +16.65%`) while `LONG_FLAT` avoids calm-bull short drag.
+    Activates shorts strictly when lagged `VIX / VIX3M > vix_ratio_threshold` OR
+    lagged `equity_benchmark < SMA(equity_sma_window)` (both `shift(1)` causal).
+    """
+    w_lf = compute_tsmom_sleeve_weights(
+        close_prices,
+        allow_short=False,
+        target_vol=target_vol,
+        vol_lookback=vol_lookback,
+        min_vol_periods=min_vol_periods,
+        max_gross_leverage=max_gross_leverage,
+        min_assets=min_assets,
+    )
+    w_ls = compute_tsmom_sleeve_weights(
+        close_prices,
+        allow_short=True,
+        target_vol=target_vol,
+        vol_lookback=vol_lookback,
+        min_vol_periods=min_vol_periods,
+        max_gross_leverage=max_gross_leverage,
+        min_assets=min_assets,
+    )
+    idx = close_prices.index
+    crisis_flag = pd.Series(False, index=idx, dtype=bool)
+
+    if vix is not None and vix3m is not None:
+        vx = pd.to_numeric(vix, errors="coerce").reindex(idx).ffill().shift(1)
+        v3 = pd.to_numeric(vix3m, errors="coerce").reindex(idx).ffill().shift(1).mask(lambda s: s <= 0.0, np.nan)
+        ratio = (vx / v3)
+        crisis_flag = crisis_flag | (ratio > float(vix_ratio_threshold)).fillna(False)
+
+    if equity_benchmark is not None:
+        eq = pd.to_numeric(equity_benchmark, errors="coerce").reindex(idx).ffill().mask(lambda s: s <= 0.0, np.nan)
+        eq_lag = eq.shift(1)
+        eq_sma = eq.rolling(int(equity_sma_window), min_periods=max(60, int(equity_sma_window) // 2)).mean().shift(1)
+        crisis_flag = crisis_flag | (eq_lag < eq_sma).fillna(False)
+
+    s_scale = float(np.clip(crisis_short_scale, 0.0, 1.0))
+    # In crisis bars, blend LF and LS by crisis_short_scale (1.0 == pure LS)
+    w_crisis = (1.0 - s_scale) * w_lf + s_scale * w_ls
+    mask_2d = crisis_flag.to_numpy(dtype=bool)[:, None]
+    w_eff = pd.DataFrame(
+        np.where(mask_2d, w_crisis.to_numpy(dtype=np.float64), w_lf.to_numpy(dtype=np.float64)),
+        index=idx,
+        columns=close_prices.columns,
+        dtype=np.float64,
+    )
+    return {
+        "weights": w_eff,
+        "crisis_active": crisis_flag,
+        "crisis_fraction": pd.Series([float(crisis_flag.mean())] if len(crisis_flag) else [0.0]),
+        "weights_lf": w_lf,
+        "weights_ls": w_ls,
     }

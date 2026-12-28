@@ -611,9 +611,11 @@ jobs:
           mkdir -p data/shadow
           python scripts/export_nextgen_engine_scores.py \
             --as-of-date "${{ steps.date.outputs.date }}" \
+            --result-dir result \
             --ensemble-txt result/ensemble_predictions.txt \
             --pipeline-csv result/pipeline_result.csv \
             --indicator-db market_indicators.db \
+            --cache-30y-dir data/cache/historical_30yr \
             --out-parquet data/shadow/nextgen_engine_scores.parquet
 
       - name: Refresh parallel Next-Gen SHADOW_ONLY snapshot

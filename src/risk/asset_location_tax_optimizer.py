@@ -589,3 +589,255 @@ def build_dual_account_location_plan(
             "Use annual 2.5M KRW gain harvesting + same-year TLH strictly on GENERAL_OVERSEAS.",
         ],
     }
+
+
+FINANCIAL_INCOME_COMPREHENSIVE_THRESHOLD_KRW: float = 20_000_000.0
+DEFAULT_OVERSEAS_TLH_SURROGATES: Dict[str, str] = {
+    "SPY": "VOO",
+    "VOO": "IVV",
+    "IVV": "SPY",
+    "QQQ": "QQQM",
+    "QQQM": "QQQ",
+    "IWM": "VTWO",
+    "VTWO": "IWM",
+    "TLT": "VGLT",
+    "VGLT": "TLT",
+    "IEF": "VGIT",
+    "VGIT": "IEF",
+    "SHY": "VGSH",
+    "TIP": "SCHP",
+    "GLD": "IAU",
+    "IAU": "GLD",
+    "EFA": "VEA",
+    "EEM": "VWO",
+}
+
+
+def select_tax_lots_specific_id(
+    lots: List[TaxLotEntry],
+    symbol: str,
+    sell_quantity: float,
+    *,
+    method: str = "MIN_TAX",
+    account_type: str = "GENERAL_OVERSEAS",
+) -> Dict[str, object]:
+    """Select lots for a partial/full sale using Specific-ID tax minimization.
+
+    Methods:
+      - `MIN_TAX`: sell largest loss-per-share first (highest cost basis first), minimizing realized gain.
+      - `FIFO`: earliest `acquired_date` first.
+      - `HIGH_COST`: highest `cost_basis_krw_per_share` first.
+    Returns exact selected lots, realized gain/loss KRW, shortfall quantity, and updated remaining lots.
+    """
+    qty_need = max(0.0, float(sell_quantity))
+    sym_u = str(symbol).strip().upper()
+    method_u = str(method).strip().upper()
+    if method_u not in ("MIN_TAX", "FIFO", "HIGH_COST"):
+        raise ValueError(f"Unsupported lot selection method: {method!r}")
+
+    eligible = [
+        lot for lot in lots
+        if lot.symbol.upper() == sym_u and lot.account_type == account_type and lot.quantity > 0.0
+    ]
+    others = [lot for lot in lots if lot not in eligible]
+
+    if method_u == "FIFO":
+        ordered = sorted(eligible, key=lambda x: (x.acquired_date, x.lot_id))
+    elif method_u == "HIGH_COST":
+        ordered = sorted(eligible, key=lambda x: (-x.cost_basis_krw_per_share, x.acquired_date))
+    else:  # MIN_TAX: lowest (price - basis) first == highest basis first
+        ordered = sorted(
+            eligible,
+            key=lambda x: (x.current_price_krw - x.cost_basis_krw_per_share, x.acquired_date),
+        )
+
+    selected: List[Dict[str, object]] = []
+    remaining: List[TaxLotEntry] = list(others)
+    realized_gain = 0.0
+    proceeds = 0.0
+    qty_sold = 0.0
+
+    for lot in ordered:
+        if qty_need <= 1e-12:
+            remaining.append(lot)
+            continue
+        take = min(lot.quantity, qty_need)
+        gain = take * (lot.current_price_krw - lot.cost_basis_krw_per_share)
+        proc = take * lot.current_price_krw
+        selected.append({
+            "lot_id": lot.lot_id,
+            "symbol": lot.symbol,
+            "acquired_date": lot.acquired_date,
+            "quantity_sold": round(take, 6),
+            "cost_basis_krw_per_share": round(lot.cost_basis_krw_per_share, 2),
+            "sale_price_krw": round(lot.current_price_krw, 2),
+            "realized_gain_krw": round(gain),
+        })
+        realized_gain += gain
+        proceeds += proc
+        qty_sold += take
+        qty_need -= take
+        leftover = lot.quantity - take
+        if leftover > 1e-9:
+            remaining.append(
+                TaxLotEntry(
+                    lot_id=lot.lot_id,
+                    symbol=lot.symbol,
+                    account_type=lot.account_type,
+                    quantity=leftover,
+                    cost_basis_krw_per_share=lot.cost_basis_krw_per_share,
+                    current_price_krw=lot.current_price_krw,
+                    acquired_date=lot.acquired_date,
+                )
+            )
+
+    return {
+        "symbol": sym_u,
+        "method": method_u,
+        "quantity_sold": round(qty_sold, 6),
+        "shortfall_quantity": round(max(0.0, qty_need), 6),
+        "proceeds_krw": round(proceeds),
+        "realized_gain_krw": round(realized_gain),
+        "selected_lots": selected,
+        "remaining_lots": remaining,
+    }
+
+
+def plan_overseas_surrogate_tlh(
+    lots: List[TaxLotEntry],
+    *,
+    ytd_realized_gain_krw: float,
+    surrogate_map: Mapping[str, str] | None = None,
+    exemption_krw: float = OVERSEAS_EXEMPTION_KRW,
+    tax_rate: float = OVERSEAS_TAX_RATE,
+    round_trip_cost_bps: float = 16.0,
+) -> Dict[str, object]:
+    """Plan same-year TLH with immediate correlated surrogate swap for Korean overseas accounts.
+
+    Korean overseas capital gains taxation has no US IRC §1091 30-day wash-sale rule, yet excess
+    losses expire on Dec 31. Therefore harvests are capped strictly at `max(0, ytd_realized - 2.5M)`.
+    """
+    smap = {k.upper(): v.upper() for k, v in (surrogate_map or DEFAULT_OVERSEAS_TLH_SURROGATES).items()}
+    base_orders = plan_same_year_tlh(
+        lots,
+        ytd_realized_gain_krw=ytd_realized_gain_krw,
+        exemption_krw=exemption_krw,
+        tax_rate=tax_rate,
+        round_trip_cost_bps=round_trip_cost_bps,
+    )
+    enriched: List[Dict[str, object]] = []
+    tot_loss = 0.0
+    tot_tax_saved = 0.0
+    tot_fric = 0.0
+    for ord_item in base_orders:
+        sym = str(ord_item["symbol"]).upper()
+        surr = smap.get(sym, sym)
+        enriched.append({
+            **ord_item,
+            "surrogate_buy_symbol": surr,
+            "wash_sale_rule_applies": False,
+            "reentry_mode": "IMMEDIATE_SURROGATE_SWAP" if surr != sym else "IMMEDIATE_SAME_SYMBOL_REBUY",
+        })
+        tot_loss += float(ord_item["harvested_loss_krw"])
+        tot_tax_saved += float(ord_item["tax_saved_krw"])
+        tot_fric += float(ord_item["friction_krw"])
+
+    return {
+        "taxable_gain_before_tlh_krw": round(max(0.0, float(ytd_realized_gain_krw) - float(exemption_krw))),
+        "harvested_loss_total_krw": round(tot_loss),
+        "tax_saved_total_krw": round(tot_tax_saved),
+        "friction_total_krw": round(tot_fric),
+        "net_tax_alpha_krw": round(tot_tax_saved - tot_fric),
+        "orders": enriched,
+    }
+
+
+def check_comprehensive_income_shield(
+    projected_general_interest_div_krw: float,
+    sleeves: List[SleeveTaxProfile],
+    total_capital_krw: float,
+    *,
+    threshold_krw: float = FINANCIAL_INCOME_COMPREHENSIVE_THRESHOLD_KRW,
+    marginal_income_tax_rate: float = 0.385,
+) -> Dict[str, object]:
+    """Flag Korean financial-income comprehensive tax (`20M KRW`) exposure and rank shelter candidates."""
+    base_inc = max(0.0, float(projected_general_interest_div_krw))
+    cap = max(0.0, float(total_capital_krw))
+    w_sum = sum(max(0.0, s.target_weight) for s in sleeves) or 1.0
+
+    sleeve_yields: List[Dict[str, object]] = []
+    added_div_krw = 0.0
+    for s in sleeves:
+        amt = cap * (max(0.0, s.target_weight) / w_sum)
+        yld_krw = amt * max(0.0, float(s.expected_dividend_yield))
+        if not s.prefers_direct_us:
+            added_div_krw += yld_krw
+        sleeve_yields.append({
+            "sleeve_id": s.sleeve_id,
+            "projected_distribution_krw": round(yld_krw),
+            "distribution_yield_pct": round(max(0.0, s.expected_dividend_yield) * 100.0, 2),
+            "recommends_shelter_first": bool(s.expected_dividend_yield >= 0.025 or not s.prefers_direct_us),
+        })
+    sleeve_yields.sort(key=lambda r: float(r["projected_distribution_krw"]), reverse=True)
+    total_proj = base_inc + added_div_krw
+    excess = max(0.0, total_proj - float(threshold_krw))
+    est_surcharge_krw = excess * max(0.0, float(marginal_income_tax_rate) - DOMESTIC_ETF_TAX_RATE)
+    return {
+        "threshold_krw": round(float(threshold_krw)),
+        "projected_taxable_income_krw": round(total_proj),
+        "exceeds_threshold": bool(excess > 0.0),
+        "excess_krw": round(excess),
+        "est_marginal_surcharge_vs_154_krw": round(est_surcharge_krw),
+        "shelter_priority": sleeve_yields,
+    }
+
+
+def net_same_currency_rebalance_fx(
+    trade_deltas_krw: Mapping[str, float],
+    symbol_currency: Mapping[str, str],
+    *,
+    base_currency: str = "KRW",
+    fx_spread_bps_one_way: float = 5.0,
+) -> Dict[str, object]:
+    """Net sell proceeds against buy notionals per currency to eliminate unnecessary round-trip FX.
+
+    Example: selling `$10M KRW` of `SPY` and buying `$10M KRW` of `QQQ` settles inside USD cash (`$0` FX).
+    """
+    base_ccy = str(base_currency).strip().upper()
+    gross_fx_no_net_krw = 0.0
+    net_by_ccy: Dict[str, float] = {}
+    gross_by_ccy: Dict[str, float] = {}
+
+    for sym, delta in trade_deltas_krw.items():
+        d_val = float(delta)
+        if not math.isfinite(d_val) or abs(d_val) <= 1e-6:
+            continue
+        ccy = str(symbol_currency.get(sym, base_ccy)).strip().upper()
+        if ccy == base_ccy:
+            continue
+        gross_fx_no_net_krw += abs(d_val)
+        gross_by_ccy[ccy] = gross_by_ccy.get(ccy, 0.0) + abs(d_val)
+        net_by_ccy[ccy] = net_by_ccy.get(ccy, 0.0) + d_val
+
+    net_fx_required_krw = sum(abs(v) for v in net_by_ccy.values())
+    saved_fx_notional_krw = max(0.0, gross_fx_no_net_krw - net_fx_required_krw)
+    spread_dec = max(0.0, float(fx_spread_bps_one_way)) / 10_000.0
+    fx_tickets = [
+        {
+            "currency": ccy,
+            "direction": f"BUY_{ccy}" if net_amt > 0 else f"SELL_{ccy}",
+            "net_notional_krw": round(abs(net_amt)),
+            "gross_notional_krw": round(gross_by_ccy.get(ccy, 0.0)),
+            "internal_netted_krw": round(max(0.0, gross_by_ccy.get(ccy, 0.0) - abs(net_amt))),
+        }
+        for ccy, net_amt in sorted(net_by_ccy.items())
+        if abs(net_amt) > 1.0
+    ]
+    return {
+        "base_currency": base_ccy,
+        "gross_fx_without_netting_krw": round(gross_fx_no_net_krw),
+        "net_fx_required_krw": round(net_fx_required_krw),
+        "fx_notional_saved_krw": round(saved_fx_notional_krw),
+        "fx_cost_saved_krw": round(saved_fx_notional_krw * spread_dec),
+        "fx_tickets": fx_tickets,
+    }

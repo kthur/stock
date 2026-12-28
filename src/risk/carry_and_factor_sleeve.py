@@ -243,3 +243,84 @@ def apply_fx_hedge_overlay_to_krw_returns(
         "hedge_pnl": hedge_pnl,
         "effective_hedge_weight": w_h,
     }
+
+
+def compute_commodity_term_structure_weights(
+    front_close: Optional[pd.DataFrame] = None,
+    deferred_close: Optional[pd.DataFrame] = None,
+    *,
+    asset_returns: Optional[pd.DataFrame] = None,
+    days_between_contracts: float = 60.0,
+    target_vol: float = 0.10,
+    vol_lookback: int = 60,
+    max_gross: float = 1.0,
+    allow_short: bool = True,
+) -> Tuple[pd.DataFrame, str]:
+    """Build strictly T-1 commodity backwardation/contango carry weights from real futures curves.
+
+    Returns `(empty_df, 'UNAVAILABLE_NO_CURVE_DATA')` when front/deferred series are absent.
+    """
+    roll_yield, mode = compute_commodity_roll_yield_carry(
+        front_close=front_close,
+        deferred_close=deferred_close,
+        days_between_contracts=days_between_contracts,
+    )
+    if mode != "REAL_CURVE" or roll_yield.empty:
+        return pd.DataFrame(), mode
+
+    idx = roll_yield.index
+    cols = list(roll_yield.columns)
+    # Cross-sectional + sign blend of backwardation roll yield
+    sig = np.tanh(roll_yield / 0.10)
+    if not allow_short:
+        sig = sig.clip(lower=0.0)
+
+    if asset_returns is not None and not asset_returns.empty:
+        vol = (
+            asset_returns.reindex(idx)[cols]
+            .apply(pd.to_numeric, errors="coerce")
+            .rolling(vol_lookback, min_periods=max(20, vol_lookback // 2))
+            .std()
+            .shift(1)
+            * math.sqrt(252.0)
+        ).clip(lower=0.08)
+    else:
+        f_ret = front_close.reindex(idx)[cols].apply(pd.to_numeric, errors="coerce").pct_change(fill_method=None)
+        vol = (f_ret.rolling(vol_lookback, min_periods=max(20, vol_lookback // 2)).std().shift(1) * math.sqrt(252.0)).clip(lower=0.08)
+
+    raw = (sig * (float(target_vol) / vol.fillna(0.25))) / max(1.0, float(len(cols)))
+    gross = raw.abs().sum(axis=1)
+    scale = np.where(gross > float(max_gross), float(max_gross) / np.maximum(gross, 1e-12), 1.0)
+    return raw.mul(scale, axis=0).fillna(0.0), "REAL_CURVE"
+
+
+def compute_vol_targeted_trend_crypto_weights(
+    close_prices: pd.DataFrame,
+    *,
+    sma_window: int = 200,
+    vol_lookback: int = 60,
+    target_portfolio_vol_contrib: float = 0.02,
+    max_single_weight: float = 0.05,
+    max_total_weight: float = 0.05,
+) -> pd.DataFrame:
+    """Strictly T-1 causal trend-filtered, volatility-targeted digital-asset sleeve (`<= 5%` cap).
+
+    Holds `0%` whenever lagged price `< SMA(sma_window)` to avoid crypto bear-market `-70%+` drawdowns.
+    """
+    if close_prices.empty:
+        return pd.DataFrame(index=close_prices.index, columns=close_prices.columns, dtype=np.float64)
+    px = close_prices.apply(pd.to_numeric, errors="coerce").mask(lambda x: x <= 0.0, np.nan)
+    px_lag = px.shift(1)
+    sma_lag = px.rolling(int(sma_window), min_periods=max(50, int(sma_window) // 2)).mean().shift(1)
+    rets = px.pct_change(fill_method=None)
+    vol_lag = rets.rolling(int(vol_lookback), min_periods=max(20, int(vol_lookback) // 2)).std().shift(1) * math.sqrt(252.0)
+
+    trend_on = (px_lag >= sma_lag).astype(np.float64)
+    n_cols = max(1, px.shape[1])
+    per_asset_vol = float(target_portfolio_vol_contrib) / float(n_cols)
+    raw = trend_on * (per_asset_vol / vol_lag.clip(lower=0.25))
+    raw = raw.clip(lower=0.0, upper=float(max_single_weight)).fillna(0.0)
+
+    tot = raw.sum(axis=1)
+    cap_scale = np.where(tot > float(max_total_weight), float(max_total_weight) / np.maximum(tot, 1e-12), 1.0)
+    return raw.mul(cap_scale, axis=0)

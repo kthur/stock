@@ -421,7 +421,7 @@ def _load_latest_engine_scores(
                 if tbl is not None:
                     as_of_str = str(as_of_ts.date())
                     row = conn.execute(
-                        "SELECT MAX(date) FROM ensemble_predictions WHERE date <= ? AND ensemble_score IS NOT NULL",
+                        "SELECT MAX(date) FROM ensemble_predictions WHERE substr(date, 1, 10) <= ? AND ensemble_score IS NOT NULL",
                         (as_of_str,),
                     ).fetchone()
                     if row and row[0]:

@@ -862,6 +862,42 @@ MULTI_ASSET_INSTRUMENT_SPECS: Tuple[MultiAssetInstrumentSpec, ...] = (
         tickers=("USDZAR=X",), currency="ZAR", inception_date="1996-01-02",
         friction=_us_etf_friction(0.0010, 0.012, 0.55), liquidity_cap=0.05,
     ),
+    # ── NEW: Opt-In Uncorrelated Research Sleeves (NOT in legacy 46 / live defaults) ──
+    MultiAssetInstrumentSpec(
+        key="SENIOR_LOAN_BKLN", display_name="Invesco Senior Loan ETF (Floating-Rate Credit)", asset_class="CREDIT_RISK", sleeve="CREDIT",
+        tickers=("BKLN",), execution_ticker="BKLN", etf_description="Invesco Senior Loan ETF",
+        currency="USD", region_cluster="US", inception_date="2011-03-03",
+        is_legacy_multi_asset=False, is_core_eligible=False, is_overlay_eligible=False, is_live_defensive=False,
+        friction=_us_etf_friction(0.0005, 0.008, 0.35), liquidity_cap=0.12,
+    ),
+    MultiAssetInstrumentSpec(
+        key="SHORT_TIPS_STIP", display_name="iShares 0-5 Year TIPS Bond ETF", asset_class="RATES_TIPS", sleeve="RATES",
+        tickers=("STIP",), execution_ticker="STIP", etf_description="iShares 0-5 Year TIPS Bond ETF",
+        currency="USD", region_cluster="US", inception_date="2010-12-01",
+        is_legacy_multi_asset=False, is_core_eligible=False, is_overlay_eligible=False, is_live_defensive=False, is_safe_haven=True,
+        friction=_us_etf_friction(0.0003, 0.005, 0.30), liquidity_cap=0.20,
+    ),
+    MultiAssetInstrumentSpec(
+        key="GLOBAL_INFRA_IGF", display_name="iShares Global Infrastructure ETF", asset_class="SECTOR_INFLATION", sleeve="SECTOR",
+        tickers=("IGF",), execution_ticker="IGF", etf_description="iShares Global Infrastructure ETF",
+        currency="USD", region_cluster="GLOBAL", inception_date="2007-12-10",
+        is_legacy_multi_asset=False, is_core_eligible=False, is_overlay_eligible=False, is_live_defensive=False,
+        friction=_us_etf_friction(0.0004, 0.012, 0.35), liquidity_cap=0.12,
+    ),
+    MultiAssetInstrumentSpec(
+        key="BTC_SPOT_ETF", display_name="iShares Bitcoin Trust (Trend+Vol-Targeted Sleeve)", asset_class="DIGITAL_ASSET", sleeve="ALT_TREND",
+        tickers=("IBIT", "BTC-USD"), execution_ticker="IBIT", etf_description="iShares Bitcoin Trust ETF",
+        currency="USD", region_cluster="GLOBAL", inception_date="2024-01-11",
+        is_legacy_multi_asset=False, is_core_eligible=False, is_overlay_eligible=False, is_live_defensive=False,
+        friction=_us_etf_friction(0.0006, 0.045, 0.50), liquidity_cap=0.05,
+    ),
+    MultiAssetInstrumentSpec(
+        key="ETH_SPOT_ETF", display_name="iShares Ethereum Trust (Trend+Vol-Targeted Sleeve)", asset_class="DIGITAL_ASSET", sleeve="ALT_TREND",
+        tickers=("ETHA", "ETH-USD"), execution_ticker="ETHA", etf_description="iShares Ethereum Trust ETF",
+        currency="USD", region_cluster="GLOBAL", inception_date="2024-07-23",
+        is_legacy_multi_asset=False, is_core_eligible=False, is_overlay_eligible=False, is_live_defensive=False,
+        friction=_us_etf_friction(0.0008, 0.055, 0.55), liquidity_cap=0.05,
+    ),
 )
 
 SPECS_BY_KEY: Dict[str, MultiAssetInstrumentSpec] = {s.key: s for s in MULTI_ASSET_INSTRUMENT_SPECS}
@@ -874,6 +910,13 @@ GLOBAL_20C_EQUITY_KEYS: Tuple[str, ...] = tuple(
 )
 GLOBAL_20C_FX_CARRY_KEYS: Tuple[str, ...] = tuple(
     s.key for s in MULTI_ASSET_INSTRUMENT_SPECS if s.key.startswith("FX_CARRY_")
+)
+OPTIN_UNCORRELATED_RESEARCH_KEYS: Tuple[str, ...] = (
+    "SENIOR_LOAN_BKLN",
+    "SHORT_TIPS_STIP",
+    "GLOBAL_INFRA_IGF",
+    "BTC_SPOT_ETF",
+    "ETH_SPOT_ETF",
 )
 
 NEW_GICS_SECTOR_KEYS: Tuple[str, ...] = (
@@ -959,6 +1002,8 @@ def get_universe_preset(name: str) -> List[str]:
     if tok in ("GLOBAL_20C_MULTI_ASSET", "GLOBAL_20C"):
         out = [m for m in legacy_46 if m not in ("KTB_10Y", "EUROPE_STOXX", "FX_JPY", "FX_EUR", "FX_AUD")] + list(GLOBAL_20C_BOND_KEYS) + list(GLOBAL_20C_EQUITY_KEYS) + list(GLOBAL_20C_FX_CARRY_KEYS)
         return list(dict.fromkeys(out))
+    if tok in ("OPTIN_UNCORRELATED_RESEARCH", "OPTIN_EXTRA"):
+        return list(OPTIN_UNCORRELATED_RESEARCH_KEYS)
     raise ValueError(f"Unknown multi-asset universe preset: {name!r}")
 
 

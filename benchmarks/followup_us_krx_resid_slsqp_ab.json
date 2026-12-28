@@ -1,0 +1,20 @@
+{
+  "experiment": "FOLLOWUP_US_CAT35_KRX_RESID35_EMA05_SLSQP_TAX22_AND_COND_LS_TSMOM_AB",
+  "generated_at": "2026-12-28 21:32:20",
+  "status": "BLOCKED_MISSING_LOCAL_CACHE",
+  "promotion_status": "SHADOW_ONLY",
+  "live_promotion": "BLOCKED",
+  "missing_files": [
+    "data/cache/nextgen_exp1_oos.parquet",
+    "data/cache/historical_30yr/sp500_panel.parquet",
+    "data/cache/historical_30yr/macro_extended_series.parquet",
+    "data/cache/historical_30yr/krw_cd91_fred.parquet",
+    "data/cache/historical_30yr/kospi_panel.parquet"
+  ],
+  "optional_p5_status": {
+    "us_insider_parquet": false,
+    "krx_insider_parquet": false,
+    "filing_sentiment_db": false
+  },
+  "note": "Run on host with gitignored data/cache/ populated to execute full 1.5x cost-stress and 2,000-rep block bootstrap A/B comparison. Zero numbers fabricated."
+}

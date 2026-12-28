@@ -25,7 +25,8 @@ import pandas as pd
 
 KST = timezone(timedelta(hours=9))
 ROOT = Path(__file__).resolve().parent.parent
-_ENS_LINE_RE = re.compile(r"^\s*\d+\s+([A-Za-z0-9._-]+)\s+.*?\s+(-?\d+\.\d+)%")
+_ENS_LINE_RE = re.compile(r"^\s*\d+\s+([A-Za-z0-9._-]+)\s+.*?\s+(-?\d+(?:\.\d+)?)%")
+_DATE_HDR_RE = re.compile(r"^\s*Date:\s*(\d{4}-\d{2}-\d{2})")
 
 
 def _parse_ensemble_txt(path: Path) -> Dict[str, float]:
@@ -37,10 +38,10 @@ def _parse_ensemble_txt(path: Path) -> Dict[str, float]:
         if "Top Recommendations" in line:
             in_recs = True
             continue
-        if not in_recs or line.startswith("---") or line.startswith("Rank") or not line.strip():
-            continue
         if line.startswith("==="):
             in_recs = False
+            continue
+        if not in_recs or line.startswith("---") or line.startswith("Rank") or not line.strip():
             continue
         m = _ENS_LINE_RE.match(line)
         if not m:
@@ -51,11 +52,21 @@ def _parse_ensemble_txt(path: Path) -> Dict[str, float]:
         try:
             pct_val = float(m.group(2))
             if math.isfinite(pct_val):
-                # Store normalized [0, 1]-compatible scale (preserve relative ordering cleanly)
-                scores[sym] = pct_val / 100.0 if abs(pct_val) > 1.0 else pct_val
+                # Ensemble report always formats Ens Score as a percentage (e.g. `0.8%` -> 0.008, `82.5%` -> 0.825).
+                scores[sym] = pct_val / 100.0
         except ValueError:
             continue
     return scores
+
+
+def _parse_ensemble_dir_fallback(result_dir: Path) -> Dict[str, float]:
+    if not result_dir.exists():
+        return {}
+    merged: Dict[str, float] = {}
+    for fp in sorted(result_dir.glob("ensemble_predictions_*.txt")):
+        for sym, val in _parse_ensemble_txt(fp).items():
+            merged.setdefault(sym, val)
+    return merged
 
 
 def _parse_pipeline_csv(path: Path) -> Dict[str, float]:
@@ -78,6 +89,16 @@ def _parse_pipeline_csv(path: Path) -> Dict[str, float]:
         if pd.notna(val) and math.isfinite(float(val)):
             out[sym.strip()] = float(val)
     return out
+
+
+def _parse_pipeline_csv_dir_fallback(result_dir: Path) -> Dict[str, float]:
+    if not result_dir.exists():
+        return {}
+    merged: Dict[str, float] = {}
+    for fp in sorted(result_dir.glob("pipeline_result_*.csv")):
+        for sym, val in _parse_pipeline_csv(fp).items():
+            merged.setdefault(sym, val)
+    return merged
 
 
 def _load_from_indicator_db(db_path: Path, as_of_str: str) -> Dict[str, float]:
@@ -107,6 +128,39 @@ def _load_from_indicator_db(db_path: Path, as_of_str: str) -> Dict[str, float]:
         conn.close()
 
 
+def _resolve_effective_as_of_date(
+    requested_date: str,
+    ensemble_txt: Path,
+    cache_30y_dir: Path | None,
+) -> tuple[str, str]:
+    """Align export date with market data bar date so KST dates never appear in the future vs `sp500_panel`."""
+    req_ts = pd.Timestamp(requested_date).normalize()
+    basis = "requested"
+    # Optional cap by sp500_panel.parquet max date (matches nextgen_shadow_stage.py default as_of_ts)
+    if cache_30y_dir is not None:
+        sp_path = cache_30y_dir / "sp500_panel.parquet"
+        if sp_path.exists():
+            try:
+                sp_df = pd.read_parquet(sp_path)
+                if not sp_df.empty:
+                    sp_max = pd.Timestamp(pd.to_datetime(sp_df.index).max()).normalize()
+                    if req_ts > sp_max:
+                        req_ts = sp_max
+                        basis = "clamped_to_sp500_panel_max"
+            except Exception:
+                pass
+    if basis == "requested" and ensemble_txt.exists():
+        for line in ensemble_txt.read_text(encoding="utf-8", errors="ignore").splitlines()[:20]:
+            m = _DATE_HDR_RE.match(line)
+            if m:
+                hdr_ts = pd.Timestamp(m.group(1)).normalize()
+                if hdr_ts <= req_ts:
+                    req_ts = hdr_ts
+                    basis = "ensemble_report_header"
+                break
+    return str(req_ts.date()), basis
+
+
 def export_engine_scores(
     *,
     as_of_date: str,
@@ -114,23 +168,42 @@ def export_engine_scores(
     pipeline_csv: Path,
     indicator_db: Path,
     out_parquet: Path,
+    result_dir: Path | None = None,
+    cache_30y_dir: Path | None = None,
 ) -> Dict[str, object]:
+    eff_as_of, date_basis = _resolve_effective_as_of_date(as_of_date, ensemble_txt, cache_30y_dir)
+    eff_result_dir = result_dir if result_dir is not None else ensemble_txt.parent
+
     scores = _parse_ensemble_txt(ensemble_txt)
     source = "ensemble_predictions.txt" if scores else "none"
+    if not scores:
+        scores = _parse_ensemble_dir_fallback(eff_result_dir)
+        if scores:
+            source = "ensemble_predictions_*.txt"
     if not scores:
         scores = _parse_pipeline_csv(pipeline_csv)
         if scores:
             source = "pipeline_result.csv"
     if not scores:
-        scores = _load_from_indicator_db(indicator_db, as_of_date)
+        scores = _parse_pipeline_csv_dir_fallback(eff_result_dir)
+        if scores:
+            source = "pipeline_result_*.csv"
+    if not scores:
+        scores = _load_from_indicator_db(indicator_db, eff_as_of)
         if scores:
             source = "market_indicators.db:ensemble_predictions"
 
     if not scores:
-        return {"status": "UNAVAILABLE", "source": "none", "n_exported": 0, "as_of_date": as_of_date}
+        return {
+            "status": "UNAVAILABLE",
+            "source": "none",
+            "n_exported": 0,
+            "as_of_date": eff_as_of,
+            "date_basis": date_basis,
+        }
 
     out_parquet.parent.mkdir(parents=True, exist_ok=True)
-    as_ts = pd.Timestamp(as_of_date).normalize()
+    as_ts = pd.Timestamp(eff_as_of).normalize()
     new_df = pd.DataFrame({
         "date": [as_ts] * len(scores),
         "symbol": list(scores.keys()),
@@ -155,6 +228,7 @@ def export_engine_scores(
         "status": "OK",
         "source": source,
         "as_of_date": str(as_ts.date()),
+        "date_basis": date_basis,
         "n_exported": len(scores),
         "out_parquet": str(out_parquet),
     }
@@ -163,9 +237,11 @@ def export_engine_scores(
 def main() -> int:
     parser = argparse.ArgumentParser(description="Export merged real engine scores for Next-Gen shadow preview")
     parser.add_argument("--as-of-date", default=datetime.now(KST).strftime("%Y-%m-%d"))
+    parser.add_argument("--result-dir", default=str(ROOT / "result"))
     parser.add_argument("--ensemble-txt", default=str(ROOT / "result" / "ensemble_predictions.txt"))
     parser.add_argument("--pipeline-csv", default=str(ROOT / "result" / "pipeline_result.csv"))
     parser.add_argument("--indicator-db", default=str(ROOT / "market_indicators.db"))
+    parser.add_argument("--cache-30y-dir", default=str(ROOT / "data" / "cache" / "historical_30yr"))
     parser.add_argument("--out-parquet", default=str(ROOT / "data" / "shadow" / "nextgen_engine_scores.parquet"))
     args = parser.parse_args()
     res = export_engine_scores(
@@ -174,6 +250,8 @@ def main() -> int:
         pipeline_csv=Path(args.pipeline_csv),
         indicator_db=Path(args.indicator_db),
         out_parquet=Path(args.out_parquet),
+        result_dir=Path(args.result_dir),
+        cache_30y_dir=Path(args.cache_30y_dir) if args.cache_30y_dir else None,
     )
     print(f"[ENGINE_EXPORT] {res}")
     return 0
