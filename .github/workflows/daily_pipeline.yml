@@ -546,6 +546,32 @@ jobs:
             data/shadow/novel_allocation_shadow.db
           retention-days: 90
 
+      - name: Cache accumulated OpenDART insider disclosures
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: data/cache/dart_pit/krx_insider_filings.parquet
+          key: dart-insider-pit-${{ steps.date.outputs.date }}
+          restore-keys: |
+            dart-insider-pit-
+
+      - name: Accumulate daily OpenDART elestock.json insider filings
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          TZ: 'Asia/Seoul'
+        run: |
+          python scripts/collect_dart_insider_daily.py --sleep 0.05
+
+      - name: Upload accumulated OpenDART insider artifact
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dart-insider-pit
+          path: data/cache/dart_pit/krx_insider_filings.parquet
+          retention-days: 90
+
       - name: Generate HTML dashboard
         timeout-minutes: 5
         env:

@@ -91,7 +91,7 @@ class InsiderBuyingEngine(BaseStrategyEngine):
 
             buy_keywords = {'BUY', 'PURCHASE', '취득', '매입', '장내매수', '장외매수', '신규취득', '주식매수'}
             sell_keywords = {'SELL', 'DISPOSAL', '처분', '매각', '장내매도', '장외매도', '주식매도'}
-            high_level_roles = {'CEO', 'CHAIRMAN', '대표이사', '최대주주', '부회장'}
+            high_level_roles = {'CEO', 'CHAIRMAN', '대표이사', '최대주주', '부회장', '회장', '사장'}
 
             for sym in symbols:
                 sym_raw = sym.split('.')[0]
@@ -104,25 +104,62 @@ class InsiderBuyingEngine(BaseStrategyEngine):
                     continue
 
                 cur_score = 0.50
+                buy_reporters = set()
+                numeric_buy_events = 0
                 for item in matching_items:
                     report_nm = str(item.get('report_nm', '') or '')
+                    exec_pos = str(item.get('isu_exctv_ofcps', '') or '')
+                    main_holder = str(item.get('isu_main_shrholdr', '') or '')
                     insider_role = str(item.get('insider_role', 'EXECUTIVE') or 'EXECUTIVE').upper()
                     raw_type = str(item.get('trans_type', '') or '').upper().strip()
-                    combined_role_text = f"{insider_role} {report_nm}"
+                    combined_role_text = f"{insider_role} {report_nm} {exec_pos} {main_holder}"
 
-                    # Explicit transaction classification: do not default generic informational filings to BUY
+                    # 1) Numeric OpenDART major_shareholders_exec (elestock.json) share delta path
+                    raw_irds = item.get('sp_stock_lmp_irds_cnt')
+                    irds_val = None
+                    if raw_irds is not None and not pd.isna(raw_irds):
+                        try:
+                            parsed_irds = float(str(raw_irds).strip().replace(',', ''))
+                            if np.isfinite(parsed_irds) and parsed_irds != 0.0:
+                                irds_val = parsed_irds
+                        except (ValueError, TypeError):
+                            irds_val = None
+
+                    if irds_val is not None:
+                        rate_mag = 0.0
+                        raw_rate = item.get('sp_stock_lmp_irds_rate')
+                        if raw_rate is not None and not pd.isna(raw_rate):
+                            try:
+                                parsed_rate = float(str(raw_rate).strip().replace(',', ''))
+                                if np.isfinite(parsed_rate):
+                                    rate_mag = min(0.15, abs(parsed_rate) * 0.5)
+                            except (ValueError, TypeError):
+                                rate_mag = 0.0
+                        is_high = any(role in combined_role_text for role in high_level_roles)
+                        if irds_val > 0.0:
+                            boost = (0.30 if is_high else 0.18) + rate_mag
+                            cur_score = float(np.clip(cur_score + boost, 0.0, 0.98))
+                            numeric_buy_events += 1
+                            rep = str(item.get('repror', '') or '').strip()
+                            if rep:
+                                buy_reporters.add(rep)
+                        else:
+                            penalty = (0.28 if is_high else 0.18) + rate_mag
+                            cur_score = float(np.clip(cur_score - penalty, 0.05, 1.0))
+                        continue
+
+                    # 2) Explicit text disclosure classification (SEC Form 4 / DART report_nm)
                     if raw_type in buy_keywords or any(k in report_nm for k in ['장내매수', '장내취득', '신규매수', '주식매입', '자사주매입', '지분매수', '지분취득']):
                         boost = 0.40 if any(role in combined_role_text for role in high_level_roles) else 0.25
-                        # Accumulate multiple insider buys up to 0.98 cap
                         cur_score = float(np.clip(cur_score + boost, 0.0, 0.98))
                         logger.info(f"[INSIDER BUYING ENGINE] Insider buy detected for {sym}: {report_nm} (Score -> {cur_score:.2f})")
                     elif raw_type in sell_keywords or any(k in report_nm for k in ['장내매도', '장내처분', '지분매각', '지분매도', '주식매도', '블록딜']):
                         penalty = 0.25
                         cur_score = float(np.clip(cur_score - penalty, 0.05, 1.0))
 
-                # Cluster Buying Acceleration: Multiple insider purchases indicate strong executive consensus
-                buy_count = sum(1 for item in matching_items if any(k in str(item.get('report_nm', '')) for k in ['장내매수', '장내취득', '신규매수', '주식매입', '지분매수', '지분취득']))
-                if buy_count >= 2:
+                # Cluster Buying Acceleration: multiple buys (text or distinct OpenDART reporters)
+                text_buy_count = sum(1 for item in matching_items if any(k in str(item.get('report_nm', '')) for k in ['장내매수', '장내취득', '신규매수', '주식매입', '지분매수', '지분취득']))
+                if text_buy_count >= 2 or len(buy_reporters) >= 2 or numeric_buy_events >= 2:
                     cur_score = float(np.clip(cur_score + 0.15, 0.0, 0.98))
 
                 scores_map[sym] = float(np.clip(cur_score, 0.0, 0.98)) if np.isfinite(cur_score) else np.nan

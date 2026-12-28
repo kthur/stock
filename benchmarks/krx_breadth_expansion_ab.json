@@ -1,0 +1,47 @@
+{
+  "experiment": "ITEM4_KRX_BREADTH_EXPANSION_AB",
+  "timestamp": "2026-12-28T08:57:23",
+  "survivorship_warning": "Current FDR KRX listings only (paid_delisted_ohlcv_vendor remains False).",
+  "base": {
+    "label": "KRX_BASE_36",
+    "n_symbols": 36,
+    "n_periods": 112,
+    "rank_ic": 0.0415,
+    "top_minus_bot_21d_pct": 2.027,
+    "top10_net_1_5x": {
+      "cagr_pct": 43.55,
+      "vol_pct": 31.03,
+      "sharpe": 1.27,
+      "mdd_pct": -24.11
+    },
+    "ew_univ": {
+      "cagr_pct": 25.75,
+      "vol_pct": 21.78,
+      "sharpe": 1.08,
+      "mdd_pct": -20.67
+    },
+    "excess_cagr_over_ew_pct": 17.8,
+    "excess_sharpe_over_ew": 0.19
+  },
+  "expanded": {
+    "label": "KRX_EXPANDED_120",
+    "n_symbols": 120,
+    "n_periods": 112,
+    "rank_ic": 0.013,
+    "top_minus_bot_21d_pct": 1.208,
+    "top10_net_1_5x": {
+      "cagr_pct": 39.14,
+      "vol_pct": 33.66,
+      "sharpe": 1.1,
+      "mdd_pct": -33.15
+    },
+    "ew_univ": {
+      "cagr_pct": 25.19,
+      "vol_pct": 20.72,
+      "sharpe": 1.1,
+      "mdd_pct": -27.51
+    },
+    "excess_cagr_over_ew_pct": 13.95,
+    "excess_sharpe_over_ew": 0.0
+  }
+}

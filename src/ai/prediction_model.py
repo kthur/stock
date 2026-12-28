@@ -2280,6 +2280,7 @@ class OnDevicePredictionModel:
         ranking_xgb_objective = str(kwargs.get('ranking_xgb_objective', 'rank:pairwise'))
         ranking_catboost_loss = str(kwargs.get('ranking_catboost_loss', 'YetiRank'))
         ranking_use_catboost_ranker = bool(kwargs.get('ranking_use_catboost_ranker', True))
+        ranking_use_lgb_ranker = bool(kwargs.get('ranking_use_lgb_ranker', True))
         ranking_csz_align = bool(kwargs.get('ranking_csz_align', True))
         self._ranking_csz_align = ranking_csz_align
         has_date_groups = 'date' in df_train.columns and df_train['date'].nunique() >= 10
@@ -2412,7 +2413,7 @@ class OnDevicePredictionModel:
                     fold_ic_xgb.append(_calc_rank_ic(y_va_clean, pred_xgb_clean))
 
                     _m_lgb = None
-                    if ranking:
+                    if ranking and ranking_use_lgb_ranker:
                         try:
                             kw_lgb_rank = {k: v for k, v in kw_lgb.items() if k not in ('objective', 'metric')}
                             _m_lgb = lgb.LGBMRanker(**kw_lgb_rank, objective='lambdarank')
@@ -2554,7 +2555,7 @@ class OnDevicePredictionModel:
             self.models[market][h] = model_xgb
 
             kw_lgb_final = {k: v for k, v in kw_lgb.items() if k != 'device_type'} if self._has_gpu else dict(kw_lgb)
-            if _use_final_ranking:
+            if _use_final_ranking and ranking_use_lgb_ranker:
                 try:
                     kw_lgb_final_rank = {k: v for k, v in kw_lgb_final.items() if k not in ('objective', 'metric')}
                     kw_lgb_final_rank['objective'] = 'lambdarank'
