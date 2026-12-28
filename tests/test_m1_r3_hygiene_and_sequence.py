@@ -99,9 +99,9 @@ class TestF1DataIntegrity:
         res_before = _prepare_lagged_fundamentals_df(storage, ["005930", "AAPL"], "2026-02-15")
         assert res_before.empty
 
-        # Cutoff 2026-03-10: US annual (60d -> Mar 01) is filed; KRX annual (90d -> Mar 31) is NOT!
+        # Cutoff 2026-03-10: under conservative 90d default SEC/KRX annual lag (-> Mar 31), neither is filed yet
         res_mid = _prepare_lagged_fundamentals_df(storage, ["005930", "AAPL"], "2026-03-10")
-        assert list(res_mid["symbol"]) == ["AAPL"]
+        assert res_mid.empty
 
         # Cutoff 2026-04-01: both are filed
         res_after = _prepare_lagged_fundamentals_df(storage, ["005930", "AAPL"], "2026-04-01")

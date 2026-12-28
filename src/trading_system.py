@@ -544,7 +544,8 @@ class StockTradingSystem:
             take_profit_price = price + atr * adaptive["target"]
         else:
             stop_loss_price = price * (1 - self.risk_manager.default_stop_loss_pct)
-            take_profit_price = price * (1 + self.risk_manager.default_take_profit_pct)
+            tp_pct = self.risk_manager.default_take_profit_pct
+            take_profit_price = (price * (1 + tp_pct)) if tp_pct is not None else None
 
         # Position sizing pipeline
         quantity = await self._compute_position_size(

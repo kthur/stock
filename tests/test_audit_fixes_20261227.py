@@ -298,9 +298,15 @@ def test_ex_p0_5_oms_two_stage_sell_then_buy_cash_sync(tmp_path):
 
 
 def test_bt_p0_3_krw_cd91_cache_percent_units_and_causal():
+    import os
     from pathlib import Path
 
     p = Path(__file__).resolve().parent.parent / "data" / "cache" / "historical_30yr" / "krw_cd91_fred.parquet"
+    if not p.exists() and (
+        os.getenv("CI", "").lower() in ("1", "true")
+        or os.getenv("HISTORICAL_OFFLINE", "").lower() in ("1", "true", "yes")
+    ):
+        pytest.skip("FRED KRW CD91 cache is gitignored and absent in CI/offline environment")
     assert p.exists(), "FRED KRW CD91 cache must exist"
     df = pd.read_parquet(p)
     assert len(df) >= 400

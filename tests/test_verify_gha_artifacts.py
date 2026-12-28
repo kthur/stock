@@ -23,8 +23,8 @@ from scripts.verify_gha_artifacts import (
 
 
 def test_canonical_strategies_count_and_order():
-    """Verify that STRATEGIES list has exactly 37 items in canonical order."""
-    assert len(STRATEGIES) == 37
+    """Verify that STRATEGIES list has exactly 44 items in canonical order."""
+    assert len(STRATEGIES) == 44
     expected_order = [
         "regression", "surge", "lead_lag", "vcp_rule", "vcp_ml", "lstm",
         "stat_arb", "sector_rotation", "rim_valuation", "event_driven", "mq_factor",
@@ -34,17 +34,19 @@ def test_canonical_strategies_count_and_order():
         "microstructure", "accruals_quality", "short_squeeze", "valueup_catalyst",
         "trend_efficiency", "gamma_squeeze", "insider_buying", "darkpool", "earnings_tone_drift",
         "cross_asset_spillover", "supply_chain_gnn", "range_expansion_breakout",
-        "dual_correction", "index_rebalance", "overnight_gap_reversal"
+        "dual_correction", "index_rebalance", "overnight_gap_reversal",
+        "cross_market_micro_momentum", "stealth_accumulation", "vpin_toxicity",
+        "macro_stress_spillover", "sue_sur_decay", "sentiment_divergence", "fcf_velocity",
     ]
     assert STRATEGIES == expected_order
 
 
 def test_strategy_panel_aliases_coverage():
-    """Verify that STRATEGY_PANEL_ALIASES covers ensemble and all 37 strategies."""
+    """Verify that STRATEGY_PANEL_ALIASES covers ensemble and all 44 strategies."""
     assert "ensemble" in STRATEGY_PANEL_ALIASES
     for strat in STRATEGIES:
         assert strat in STRATEGY_PANEL_ALIASES, f"Strategy {strat} missing from STRATEGY_PANEL_ALIASES"
-    assert len(STRATEGY_PANEL_ALIASES) == 38  # 37 strategies + ensemble
+    assert len(STRATEGY_PANEL_ALIASES) == 45  # 44 strategies + ensemble
 
 
 def test_check_regression_valid_and_empty():
@@ -110,14 +112,14 @@ def test_verify_market_strategies_with_mock_dir():
             (tmp_path / fname).write_text(content, encoding="utf-8")
 
         m_res = verify_market_strategies(tmp_path, "SP500")
-        assert len(m_res.strategies) == 37
+        assert len(m_res.strategies) == 44
         assert m_res.all_strategies_valid is True
 
 
 def test_verify_gh_pages_mock():
     with tempfile.TemporaryDirectory() as tmp_dir:
         tmp_path = Path(tmp_dir)
-        # Generate minimal index.html containing all 37 panels
+        # Generate minimal index.html containing all 44 panels + ensemble
         html_chunks = ["<html><body>SP500 NASDAQ RUSSELL2000 KOSPI KOSDAQ"]
         for p_id in STRATEGY_PANEL_ALIASES:
             rows = "".join(f"<tr><td>Item {i}</td><td>Value</td></tr>" for i in range(10))
@@ -127,7 +129,7 @@ def test_verify_gh_pages_mock():
 
         res = verify_gh_pages(tmp_path)
         assert res.valid is True
-        assert len(res.strategy_panels_valid) == 38
+        assert len(res.strategy_panels_valid) == 45
 
 
 def test_verify_gh_pages_rejects_double_brace_css_and_empty_chart():

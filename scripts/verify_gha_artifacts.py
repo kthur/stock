@@ -343,6 +343,12 @@ def verify_market_strategies(result_dir: Path, market: str) -> MarketCheckResult
         "index_rebalance": [f"index_rebalance_predictions_{market}.txt", "index_rebalance_predictions.txt"],
         "overnight_gap_reversal": [f"overnight_gap_predictions_{market}.txt", "overnight_gap_predictions.txt", f"overnight_gap_reversal_predictions_{market}.txt", "overnight_gap_reversal_predictions.txt"],
         "cross_market_micro_momentum": [f"cross_market_micro_momentum_predictions_{market}.txt", "cross_market_micro_momentum_predictions.txt", f"cross_market_micro_mom_predictions_{market}.txt", "cross_market_micro_mom_predictions.txt"],
+        "stealth_accumulation": [f"stealth_accumulation_predictions_{market}.txt", "stealth_accumulation_predictions.txt"],
+        "vpin_toxicity": [f"vpin_toxicity_predictions_{market}.txt", "vpin_toxicity_predictions.txt"],
+        "macro_stress_spillover": [f"macro_stress_spillover_predictions_{market}.txt", "macro_stress_spillover_predictions.txt"],
+        "sue_sur_decay": [f"sue_sur_decay_predictions_{market}.txt", "sue_sur_decay_predictions.txt"],
+        "sentiment_divergence": [f"sentiment_divergence_predictions_{market}.txt", "sentiment_divergence_predictions.txt"],
+        "fcf_velocity": [f"fcf_velocity_predictions_{market}.txt", "fcf_velocity_predictions.txt"],
     }
 
     check_funcs = {
@@ -384,6 +390,12 @@ def verify_market_strategies(result_dir: Path, market: str) -> MarketCheckResult
         "index_rebalance": lambda c, m: check_generic_strategy(c, m, "index_rebalance"),
         "overnight_gap_reversal": lambda c, m: check_generic_strategy(c, m, "overnight_gap_reversal"),
         "cross_market_micro_momentum": lambda c, m: check_generic_strategy(c, m, "cross_market_micro_momentum"),
+        "stealth_accumulation": lambda c, m: check_generic_strategy(c, m, "stealth_accumulation"),
+        "vpin_toxicity": lambda c, m: check_generic_strategy(c, m, "vpin_toxicity"),
+        "macro_stress_spillover": lambda c, m: check_generic_strategy(c, m, "macro_stress_spillover"),
+        "sue_sur_decay": lambda c, m: check_generic_strategy(c, m, "sue_sur_decay"),
+        "sentiment_divergence": lambda c, m: check_generic_strategy(c, m, "sentiment_divergence"),
+        "fcf_velocity": lambda c, m: check_generic_strategy(c, m, "fcf_velocity"),
     }
 
     for strat in STRATEGIES:
@@ -477,6 +489,13 @@ STRATEGY_PANEL_ALIASES: Dict[str, List[str]] = {
     "dual_correction": ["dualcorrection", "dual_correction", "dual-correction", "dualcorrectionregime"],
     "index_rebalance": ["indexrebalance", "index_rebalance", "index-rebalance", "indexrebalancestructuralflow"],
     "overnight_gap_reversal": ["overnightgap", "overnight_gap", "overnight-gap", "overnightgapreversal", "overnight_gap_reversal"],
+    "cross_market_micro_momentum": ["crossmarketmicromom", "cross_market_micro_mom", "cross_market_micro_momentum", "cross-market-micro-momentum"],
+    "stealth_accumulation": ["stealthaccumulation", "stealth_accumulation", "stealth-accumulation"],
+    "vpin_toxicity": ["vpintoxicity", "vpin_toxicity", "vpin-toxicity"],
+    "macro_stress_spillover": ["macrostressspillover", "macro_stress_spillover", "macro-stress-spillover"],
+    "sue_sur_decay": ["suesurdecay", "sue_sur_decay", "sue-sur-decay"],
+    "sentiment_divergence": ["sentimentdivergence", "sentiment_divergence", "sentiment-divergence"],
+    "fcf_velocity": ["fcfvelocity", "fcf_velocity", "fcf-velocity"],
 }
 
 

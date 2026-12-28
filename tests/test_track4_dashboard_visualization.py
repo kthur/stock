@@ -119,7 +119,7 @@ class TestTrack4DashboardVisualization:
 
         assert "공식 30년 벤치마크 재구축 중 (Unverified)" in html
         assert "UNVERIFIED" in html
-        assert "benchmarks/30year/stock_universe_summary.json" in html
+        assert "benchmarks/30year_multi_asset/backtest_30year_summary.json" in html
         for literal in _LEGACY_LITERALS:
             assert literal not in html
 

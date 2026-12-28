@@ -65,8 +65,8 @@ def test_multi_horizon_hierarchical_blending_calculation():
     assert not res.empty
     assert 'ensemble_score' in res.columns
     assert 'slow_alpha_score' in res.columns
-    assert 'medium_alpha_score' in res.columns
     assert 'fast_alpha_score' in res.columns
+    assert 'alpha_sleeve' in res.columns
 
     # Verify score bounds
     assert (res['ensemble_score'] >= 0.0).all()

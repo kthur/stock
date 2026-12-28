@@ -14,11 +14,11 @@ from src.core.rim_valuation import RIMValuationEngine
 def test_clean_amount():
     assert _clean_amount("1,000,000") == 1000000.0
     assert _clean_amount("-50,000") == -50000.0
-    assert _clean_amount("-") == 0.0
-    assert _clean_amount("") == 0.0
-    assert _clean_amount(None) == 0.0
+    assert np.isnan(_clean_amount("-"))
+    assert np.isnan(_clean_amount(""))
+    assert np.isnan(_clean_amount(None))
     assert _clean_amount(12345.67) == 12345.67
-    assert _clean_amount("N/A") == 0.0
+    assert np.isnan(_clean_amount("N/A"))
 
 
 def test_dart_fundamental_fetcher_mock():
