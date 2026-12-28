@@ -1,0 +1,1008 @@
+{
+  "experiment": "NEXT2_DUAL_ACCOUNT_P3_WRAPPERS_X_SLSQP_TAX22",
+  "generated_at": "2026-12-29 00:51:51 KST",
+  "promotion_status": "SHADOW_ONLY",
+  "live_promotion": "BLOCKED",
+  "window": "2006-01-03 ~ 2026-08-31 (21 yrs)",
+  "vol_match_scale": 0.8963,
+  "tax_assumptions": {
+    "overseas_rate": 0.22,
+    "domestic_etf_rate_note": 0.154,
+    "exemption_krw": 2500000.0,
+    "isa_annual_cap_krw": 20000000.0,
+    "isa_lifetime_cap_krw": 100000000.0,
+    "isa_3y_free_krw": 2000000.0,
+    "isa_excess_rate": 0.099,
+    "irp_annual_cap_krw": 9000000.0,
+    "irp_max_risky_share": 0.7,
+    "irp_exit_tax_rate": 0.044
+  },
+  "tables": {
+    "BB6040_RAW_TURNMAP": {
+      "100M": [
+        {
+          "strategy": "A_SINGLE_GEN_BASE",
+          "years": 21,
+          "ending_eok": 15.32,
+          "after_tax_cagr_pct": 13.88,
+          "tax_paid_eok": 3.88,
+          "friction_eok": 0.015,
+          "gh_used_m": 3.9
+        },
+        {
+          "strategy": "B_SINGLE_GEN_SLSQP",
+          "years": 21,
+          "ending_eok": 20.97,
+          "after_tax_cagr_pct": 15.59,
+          "tax_paid_eok": 5.48,
+          "friction_eok": 0.022,
+          "gh_used_m": 4.0
+        },
+        {
+          "strategy": "C_UNIFORM_WRAP_BASE",
+          "years": 21,
+          "ending_eok": 19.85,
+          "after_tax_cagr_pct": 15.29,
+          "tax_paid_eok": 1.62,
+          "friction_eok": 0.016,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "D_UNIFORM_WRAP_SLSQP",
+          "years": 21,
+          "ending_eok": 24.99,
+          "after_tax_cagr_pct": 16.56,
+          "tax_paid_eok": 2.05,
+          "friction_eok": 0.023,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "E_DUAL_BASE_WRAP_SLSQP_GEN",
+          "years": 21,
+          "ending_eok": 19.95,
+          "after_tax_cagr_pct": 15.32,
+          "tax_paid_eok": 1.62,
+          "friction_eok": 0.019,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "F_LOC_SAT_FIRST_IRP7030",
+          "years": 21,
+          "ending_eok": 25.91,
+          "after_tax_cagr_pct": 16.76,
+          "tax_paid_eok": 1.68,
+          "friction_eok": 0.023,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "G_LOC_SAT_BASE_IRP7030",
+          "years": 21,
+          "ending_eok": 20.27,
+          "after_tax_cagr_pct": 15.41,
+          "tax_paid_eok": 1.41,
+          "friction_eok": 0.019,
+          "gh_used_m": 0.0
+        }
+      ],
+      "300M": [
+        {
+          "strategy": "A_SINGLE_GEN_BASE",
+          "years": 21,
+          "ending_eok": 44.89,
+          "after_tax_cagr_pct": 13.75,
+          "tax_paid_eok": 11.66,
+          "friction_eok": 0.043,
+          "gh_used_m": 2.5
+        },
+        {
+          "strategy": "B_SINGLE_GEN_SLSQP",
+          "years": 21,
+          "ending_eok": 61.58,
+          "after_tax_cagr_pct": 15.48,
+          "tax_paid_eok": 16.37,
+          "friction_eok": 0.066,
+          "gh_used_m": 2.5
+        },
+        {
+          "strategy": "C_UNIFORM_WRAP_BASE",
+          "years": 21,
+          "ending_eok": 51.0,
+          "after_tax_cagr_pct": 14.44,
+          "tax_paid_eok": 8.53,
+          "friction_eok": 0.045,
+          "gh_used_m": 0.6
+        },
+        {
+          "strategy": "D_UNIFORM_WRAP_SLSQP",
+          "years": 21,
+          "ending_eok": 67.03,
+          "after_tax_cagr_pct": 15.94,
+          "tax_paid_eok": 11.75,
+          "friction_eok": 0.066,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "E_DUAL_BASE_WRAP_SLSQP_GEN",
+          "years": 21,
+          "ending_eok": 60.72,
+          "after_tax_cagr_pct": 15.4,
+          "tax_paid_eok": 11.24,
+          "friction_eok": 0.062,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "F_LOC_SAT_FIRST_IRP7030",
+          "years": 21,
+          "ending_eok": 71.41,
+          "after_tax_cagr_pct": 16.29,
+          "tax_paid_eok": 8.34,
+          "friction_eok": 0.067,
+          "gh_used_m": 2.5
+        },
+        {
+          "strategy": "G_LOC_SAT_BASE_IRP7030",
+          "years": 21,
+          "ending_eok": 56.49,
+          "after_tax_cagr_pct": 15.0,
+          "tax_paid_eok": 7.21,
+          "friction_eok": 0.057,
+          "gh_used_m": 2.5
+        }
+      ],
+      "1B": [
+        {
+          "strategy": "A_SINGLE_GEN_BASE",
+          "years": 21,
+          "ending_eok": 148.3,
+          "after_tax_cagr_pct": 13.7,
+          "tax_paid_eok": 38.85,
+          "friction_eok": 0.142,
+          "gh_used_m": 2.5
+        },
+        {
+          "strategy": "B_SINGLE_GEN_SLSQP",
+          "years": 21,
+          "ending_eok": 203.61,
+          "after_tax_cagr_pct": 15.43,
+          "tax_paid_eok": 54.45,
+          "friction_eok": 0.217,
+          "gh_used_m": 2.5
+        },
+        {
+          "strategy": "C_UNIFORM_WRAP_BASE",
+          "years": 21,
+          "ending_eok": 154.38,
+          "after_tax_cagr_pct": 13.92,
+          "tax_paid_eok": 35.71,
+          "friction_eok": 0.144,
+          "gh_used_m": 0.3
+        },
+        {
+          "strategy": "D_UNIFORM_WRAP_SLSQP",
+          "years": 21,
+          "ending_eok": 209.01,
+          "after_tax_cagr_pct": 15.58,
+          "tax_paid_eok": 49.81,
+          "friction_eok": 0.218,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "E_DUAL_BASE_WRAP_SLSQP_GEN",
+          "years": 21,
+          "ending_eok": 202.7,
+          "after_tax_cagr_pct": 15.41,
+          "tax_paid_eok": 49.3,
+          "friction_eok": 0.214,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "F_LOC_SAT_FIRST_IRP7030",
+          "years": 21,
+          "ending_eok": 216.37,
+          "after_tax_cagr_pct": 15.77,
+          "tax_paid_eok": 43.74,
+          "friction_eok": 0.219,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "G_LOC_SAT_BASE_IRP7030",
+          "years": 21,
+          "ending_eok": 196.55,
+          "after_tax_cagr_pct": 15.24,
+          "tax_paid_eok": 43.54,
+          "friction_eok": 0.206,
+          "gh_used_m": 0.0
+        }
+      ]
+    },
+    "BB6040_VOLMATCH_TURNMAP": {
+      "100M": [
+        {
+          "strategy": "A_SINGLE_GEN_BASE",
+          "years": 21,
+          "ending_eok": 15.32,
+          "after_tax_cagr_pct": 13.88,
+          "tax_paid_eok": 3.88,
+          "friction_eok": 0.015,
+          "gh_used_m": 3.9
+        },
+        {
+          "strategy": "B_SINGLE_GEN_SLSQP",
+          "years": 21,
+          "ending_eok": 17.95,
+          "after_tax_cagr_pct": 14.74,
+          "tax_paid_eok": 4.63,
+          "friction_eok": 0.017,
+          "gh_used_m": 4.1
+        },
+        {
+          "strategy": "C_UNIFORM_WRAP_BASE",
+          "years": 21,
+          "ending_eok": 19.85,
+          "after_tax_cagr_pct": 15.29,
+          "tax_paid_eok": 1.62,
+          "friction_eok": 0.016,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "D_UNIFORM_WRAP_SLSQP",
+          "years": 21,
+          "ending_eok": 21.24,
+          "after_tax_cagr_pct": 15.66,
+          "tax_paid_eok": 1.73,
+          "friction_eok": 0.017,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "E_DUAL_BASE_WRAP_SLSQP_GEN",
+          "years": 21,
+          "ending_eok": 19.94,
+          "after_tax_cagr_pct": 15.32,
+          "tax_paid_eok": 1.62,
+          "friction_eok": 0.016,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "F_LOC_SAT_FIRST_IRP7030",
+          "years": 21,
+          "ending_eok": 21.83,
+          "after_tax_cagr_pct": 15.82,
+          "tax_paid_eok": 1.49,
+          "friction_eok": 0.017,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "G_LOC_SAT_BASE_IRP7030",
+          "years": 21,
+          "ending_eok": 20.31,
+          "after_tax_cagr_pct": 15.42,
+          "tax_paid_eok": 1.42,
+          "friction_eok": 0.016,
+          "gh_used_m": 0.0
+        }
+      ],
+      "300M": [
+        {
+          "strategy": "A_SINGLE_GEN_BASE",
+          "years": 21,
+          "ending_eok": 44.89,
+          "after_tax_cagr_pct": 13.75,
+          "tax_paid_eok": 11.66,
+          "friction_eok": 0.043,
+          "gh_used_m": 2.5
+        },
+        {
+          "strategy": "B_SINGLE_GEN_SLSQP",
+          "years": 21,
+          "ending_eok": 52.67,
+          "after_tax_cagr_pct": 14.62,
+          "tax_paid_eok": 13.86,
+          "friction_eok": 0.05,
+          "gh_used_m": 2.5
+        },
+        {
+          "strategy": "C_UNIFORM_WRAP_BASE",
+          "years": 21,
+          "ending_eok": 51.0,
+          "after_tax_cagr_pct": 14.44,
+          "tax_paid_eok": 8.53,
+          "friction_eok": 0.045,
+          "gh_used_m": 0.6
+        },
+        {
+          "strategy": "D_UNIFORM_WRAP_SLSQP",
+          "years": 21,
+          "ending_eok": 57.2,
+          "after_tax_cagr_pct": 15.07,
+          "tax_paid_eok": 9.92,
+          "friction_eok": 0.05,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "E_DUAL_BASE_WRAP_SLSQP_GEN",
+          "years": 21,
+          "ending_eok": 55.54,
+          "after_tax_cagr_pct": 14.91,
+          "tax_paid_eok": 9.78,
+          "friction_eok": 0.049,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "F_LOC_SAT_FIRST_IRP7030",
+          "years": 21,
+          "ending_eok": 60.3,
+          "after_tax_cagr_pct": 15.36,
+          "tax_paid_eok": 7.45,
+          "friction_eok": 0.051,
+          "gh_used_m": 2.5
+        },
+        {
+          "strategy": "G_LOC_SAT_BASE_IRP7030",
+          "years": 21,
+          "ending_eok": 56.08,
+          "after_tax_cagr_pct": 14.96,
+          "tax_paid_eok": 7.12,
+          "friction_eok": 0.048,
+          "gh_used_m": 2.5
+        }
+      ],
+      "1B": [
+        {
+          "strategy": "A_SINGLE_GEN_BASE",
+          "years": 21,
+          "ending_eok": 148.3,
+          "after_tax_cagr_pct": 13.7,
+          "tax_paid_eok": 38.85,
+          "friction_eok": 0.142,
+          "gh_used_m": 2.5
+        },
+        {
+          "strategy": "B_SINGLE_GEN_SLSQP",
+          "years": 21,
+          "ending_eok": 174.11,
+          "after_tax_cagr_pct": 14.57,
+          "tax_paid_eok": 46.13,
+          "friction_eok": 0.164,
+          "gh_used_m": 2.5
+        },
+        {
+          "strategy": "C_UNIFORM_WRAP_BASE",
+          "years": 21,
+          "ending_eok": 154.38,
+          "after_tax_cagr_pct": 13.92,
+          "tax_paid_eok": 35.71,
+          "friction_eok": 0.144,
+          "gh_used_m": 0.3
+        },
+        {
+          "strategy": "D_UNIFORM_WRAP_SLSQP",
+          "years": 21,
+          "ending_eok": 178.6,
+          "after_tax_cagr_pct": 14.71,
+          "tax_paid_eok": 42.17,
+          "friction_eok": 0.164,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "E_DUAL_BASE_WRAP_SLSQP_GEN",
+          "years": 21,
+          "ending_eok": 176.94,
+          "after_tax_cagr_pct": 14.66,
+          "tax_paid_eok": 42.04,
+          "friction_eok": 0.163,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "F_LOC_SAT_FIRST_IRP7030",
+          "years": 21,
+          "ending_eok": 183.25,
+          "after_tax_cagr_pct": 14.85,
+          "tax_paid_eok": 38.33,
+          "friction_eok": 0.165,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "G_LOC_SAT_BASE_IRP7030",
+          "years": 21,
+          "ending_eok": 177.86,
+          "after_tax_cagr_pct": 14.69,
+          "tax_paid_eok": 38.26,
+          "friction_eok": 0.161,
+          "gh_used_m": 0.0
+        }
+      ]
+    },
+    "BB6040_VOLMATCH_CONSERVATIVE": {
+      "100M": [
+        {
+          "strategy": "A_SINGLE_GEN_BASE",
+          "years": 21,
+          "ending_eok": 15.8,
+          "after_tax_cagr_pct": 14.05,
+          "tax_paid_eok": 4.02,
+          "friction_eok": 0.015,
+          "gh_used_m": 4.1
+        },
+        {
+          "strategy": "B_SINGLE_GEN_SLSQP",
+          "years": 21,
+          "ending_eok": 17.38,
+          "after_tax_cagr_pct": 14.56,
+          "tax_paid_eok": 4.47,
+          "friction_eok": 0.016,
+          "gh_used_m": 3.7
+        },
+        {
+          "strategy": "C_UNIFORM_WRAP_BASE",
+          "years": 21,
+          "ending_eok": 19.86,
+          "after_tax_cagr_pct": 15.3,
+          "tax_paid_eok": 1.62,
+          "friction_eok": 0.016,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "D_UNIFORM_WRAP_SLSQP",
+          "years": 21,
+          "ending_eok": 21.22,
+          "after_tax_cagr_pct": 15.66,
+          "tax_paid_eok": 1.73,
+          "friction_eok": 0.017,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "E_DUAL_BASE_WRAP_SLSQP_GEN",
+          "years": 21,
+          "ending_eok": 19.92,
+          "after_tax_cagr_pct": 15.31,
+          "tax_paid_eok": 1.62,
+          "friction_eok": 0.016,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "F_LOC_SAT_FIRST_IRP7030",
+          "years": 21,
+          "ending_eok": 21.83,
+          "after_tax_cagr_pct": 15.82,
+          "tax_paid_eok": 1.49,
+          "friction_eok": 0.017,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "G_LOC_SAT_BASE_IRP7030",
+          "years": 21,
+          "ending_eok": 20.31,
+          "after_tax_cagr_pct": 15.42,
+          "tax_paid_eok": 1.42,
+          "friction_eok": 0.016,
+          "gh_used_m": 0.0
+        }
+      ],
+      "300M": [
+        {
+          "strategy": "A_SINGLE_GEN_BASE",
+          "years": 21,
+          "ending_eok": 46.32,
+          "after_tax_cagr_pct": 13.92,
+          "tax_paid_eok": 12.06,
+          "friction_eok": 0.045,
+          "gh_used_m": 2.5
+        },
+        {
+          "strategy": "B_SINGLE_GEN_SLSQP",
+          "years": 21,
+          "ending_eok": 50.97,
+          "after_tax_cagr_pct": 14.44,
+          "tax_paid_eok": 13.37,
+          "friction_eok": 0.048,
+          "gh_used_m": 2.5
+        },
+        {
+          "strategy": "C_UNIFORM_WRAP_BASE",
+          "years": 21,
+          "ending_eok": 51.84,
+          "after_tax_cagr_pct": 14.53,
+          "tax_paid_eok": 8.76,
+          "friction_eok": 0.046,
+          "gh_used_m": 0.2
+        },
+        {
+          "strategy": "D_UNIFORM_WRAP_SLSQP",
+          "years": 21,
+          "ending_eok": 56.21,
+          "after_tax_cagr_pct": 14.98,
+          "tax_paid_eok": 9.64,
+          "friction_eok": 0.049,
+          "gh_used_m": 0.1
+        },
+        {
+          "strategy": "E_DUAL_BASE_WRAP_SLSQP_GEN",
+          "years": 21,
+          "ending_eok": 54.55,
+          "after_tax_cagr_pct": 14.81,
+          "tax_paid_eok": 9.51,
+          "friction_eok": 0.048,
+          "gh_used_m": 0.1
+        },
+        {
+          "strategy": "F_LOC_SAT_FIRST_IRP7030",
+          "years": 21,
+          "ending_eok": 60.12,
+          "after_tax_cagr_pct": 15.34,
+          "tax_paid_eok": 7.42,
+          "friction_eok": 0.05,
+          "gh_used_m": 2.7
+        },
+        {
+          "strategy": "G_LOC_SAT_BASE_IRP7030",
+          "years": 21,
+          "ending_eok": 55.91,
+          "after_tax_cagr_pct": 14.95,
+          "tax_paid_eok": 7.09,
+          "friction_eok": 0.048,
+          "gh_used_m": 2.7
+        }
+      ],
+      "1B": [
+        {
+          "strategy": "A_SINGLE_GEN_BASE",
+          "years": 21,
+          "ending_eok": 153.05,
+          "after_tax_cagr_pct": 13.87,
+          "tax_paid_eok": 40.19,
+          "friction_eok": 0.147,
+          "gh_used_m": 2.5
+        },
+        {
+          "strategy": "B_SINGLE_GEN_SLSQP",
+          "years": 21,
+          "ending_eok": 168.45,
+          "after_tax_cagr_pct": 14.39,
+          "tax_paid_eok": 44.54,
+          "friction_eok": 0.158,
+          "gh_used_m": 2.5
+        },
+        {
+          "strategy": "C_UNIFORM_WRAP_BASE",
+          "years": 21,
+          "ending_eok": 158.54,
+          "after_tax_cagr_pct": 14.06,
+          "tax_paid_eok": 36.87,
+          "friction_eok": 0.149,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "D_UNIFORM_WRAP_SLSQP",
+          "years": 21,
+          "ending_eok": 173.66,
+          "after_tax_cagr_pct": 14.56,
+          "tax_paid_eok": 40.79,
+          "friction_eok": 0.159,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "E_DUAL_BASE_WRAP_SLSQP_GEN",
+          "years": 21,
+          "ending_eok": 172.0,
+          "after_tax_cagr_pct": 14.51,
+          "tax_paid_eok": 40.65,
+          "friction_eok": 0.158,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "F_LOC_SAT_FIRST_IRP7030",
+          "years": 21,
+          "ending_eok": 179.53,
+          "after_tax_cagr_pct": 14.74,
+          "tax_paid_eok": 37.29,
+          "friction_eok": 0.161,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "G_LOC_SAT_BASE_IRP7030",
+          "years": 21,
+          "ending_eok": 174.06,
+          "after_tax_cagr_pct": 14.57,
+          "tax_paid_eok": 37.2,
+          "friction_eok": 0.158,
+          "gh_used_m": 0.0
+        }
+      ]
+    },
+    "BB6040_VOLMATCH_HAIRCUT2PP": {
+      "100M": [
+        {
+          "strategy": "A_SINGLE_GEN_BASE",
+          "years": 21,
+          "ending_eok": 13.49,
+          "after_tax_cagr_pct": 13.19,
+          "tax_paid_eok": 3.37,
+          "friction_eok": 0.013,
+          "gh_used_m": 5.0
+        },
+        {
+          "strategy": "B_SINGLE_GEN_SLSQP",
+          "years": 21,
+          "ending_eok": 15.68,
+          "after_tax_cagr_pct": 14.01,
+          "tax_paid_eok": 3.99,
+          "friction_eok": 0.015,
+          "gh_used_m": 4.7
+        },
+        {
+          "strategy": "C_UNIFORM_WRAP_BASE",
+          "years": 21,
+          "ending_eok": 17.29,
+          "after_tax_cagr_pct": 14.54,
+          "tax_paid_eok": 1.4,
+          "friction_eok": 0.014,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "D_UNIFORM_WRAP_SLSQP",
+          "years": 21,
+          "ending_eok": 18.51,
+          "after_tax_cagr_pct": 14.91,
+          "tax_paid_eok": 1.5,
+          "friction_eok": 0.015,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "E_DUAL_BASE_WRAP_SLSQP_GEN",
+          "years": 21,
+          "ending_eok": 17.36,
+          "after_tax_cagr_pct": 14.56,
+          "tax_paid_eok": 1.4,
+          "friction_eok": 0.014,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "F_LOC_SAT_FIRST_IRP7030",
+          "years": 21,
+          "ending_eok": 18.86,
+          "after_tax_cagr_pct": 15.01,
+          "tax_paid_eok": 1.33,
+          "friction_eok": 0.015,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "G_LOC_SAT_BASE_IRP7030",
+          "years": 21,
+          "ending_eok": 17.55,
+          "after_tax_cagr_pct": 14.62,
+          "tax_paid_eok": 1.26,
+          "friction_eok": 0.014,
+          "gh_used_m": 0.0
+        }
+      ],
+      "300M": [
+        {
+          "strategy": "A_SINGLE_GEN_BASE",
+          "years": 21,
+          "ending_eok": 39.49,
+          "after_tax_cagr_pct": 13.06,
+          "tax_paid_eok": 10.14,
+          "friction_eok": 0.038,
+          "gh_used_m": 5.0
+        },
+        {
+          "strategy": "B_SINGLE_GEN_SLSQP",
+          "years": 21,
+          "ending_eok": 45.97,
+          "after_tax_cagr_pct": 13.88,
+          "tax_paid_eok": 11.97,
+          "friction_eok": 0.043,
+          "gh_used_m": 4.0
+        },
+        {
+          "strategy": "C_UNIFORM_WRAP_BASE",
+          "years": 21,
+          "ending_eok": 44.73,
+          "after_tax_cagr_pct": 13.73,
+          "tax_paid_eok": 7.37,
+          "friction_eok": 0.04,
+          "gh_used_m": 1.9
+        },
+        {
+          "strategy": "D_UNIFORM_WRAP_SLSQP",
+          "years": 21,
+          "ending_eok": 49.96,
+          "after_tax_cagr_pct": 14.33,
+          "tax_paid_eok": 8.51,
+          "friction_eok": 0.043,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "E_DUAL_BASE_WRAP_SLSQP_GEN",
+          "years": 21,
+          "ending_eok": 48.49,
+          "after_tax_cagr_pct": 14.17,
+          "tax_paid_eok": 8.4,
+          "friction_eok": 0.042,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "F_LOC_SAT_FIRST_IRP7030",
+          "years": 21,
+          "ending_eok": 52.19,
+          "after_tax_cagr_pct": 14.57,
+          "tax_paid_eok": 6.73,
+          "friction_eok": 0.044,
+          "gh_used_m": 2.6
+        },
+        {
+          "strategy": "G_LOC_SAT_BASE_IRP7030",
+          "years": 21,
+          "ending_eok": 48.55,
+          "after_tax_cagr_pct": 14.18,
+          "tax_paid_eok": 6.44,
+          "friction_eok": 0.041,
+          "gh_used_m": 2.6
+        }
+      ],
+      "1B": [
+        {
+          "strategy": "A_SINGLE_GEN_BASE",
+          "years": 21,
+          "ending_eok": 130.5,
+          "after_tax_cagr_pct": 13.01,
+          "tax_paid_eok": 33.83,
+          "friction_eok": 0.124,
+          "gh_used_m": 5.0
+        },
+        {
+          "strategy": "B_SINGLE_GEN_SLSQP",
+          "years": 21,
+          "ending_eok": 151.97,
+          "after_tax_cagr_pct": 13.83,
+          "tax_paid_eok": 39.89,
+          "friction_eok": 0.141,
+          "gh_used_m": 2.5
+        },
+        {
+          "strategy": "C_UNIFORM_WRAP_BASE",
+          "years": 21,
+          "ending_eok": 135.71,
+          "after_tax_cagr_pct": 13.22,
+          "tax_paid_eok": 31.05,
+          "friction_eok": 0.126,
+          "gh_used_m": 1.2
+        },
+        {
+          "strategy": "D_UNIFORM_WRAP_SLSQP",
+          "years": 21,
+          "ending_eok": 155.9,
+          "after_tax_cagr_pct": 13.97,
+          "tax_paid_eok": 36.41,
+          "friction_eok": 0.142,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "E_DUAL_BASE_WRAP_SLSQP_GEN",
+          "years": 21,
+          "ending_eok": 154.43,
+          "after_tax_cagr_pct": 13.92,
+          "tax_paid_eok": 36.29,
+          "friction_eok": 0.141,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "F_LOC_SAT_FIRST_IRP7030",
+          "years": 21,
+          "ending_eok": 158.97,
+          "after_tax_cagr_pct": 14.08,
+          "tax_paid_eok": 33.93,
+          "friction_eok": 0.142,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "G_LOC_SAT_BASE_IRP7030",
+          "years": 21,
+          "ending_eok": 154.58,
+          "after_tax_cagr_pct": 13.93,
+          "tax_paid_eok": 33.81,
+          "friction_eok": 0.139,
+          "gh_used_m": 0.0
+        }
+      ]
+    },
+    "TRI501535_VOLMATCH_TURNMAP": {
+      "100M": [
+        {
+          "strategy": "A_SINGLE_GEN_BASE",
+          "years": 21,
+          "ending_eok": 12.52,
+          "after_tax_cagr_pct": 12.79,
+          "tax_paid_eok": 3.09,
+          "friction_eok": 0.013,
+          "gh_used_m": 4.1
+        },
+        {
+          "strategy": "B_SINGLE_GEN_SLSQP",
+          "years": 21,
+          "ending_eok": 14.37,
+          "after_tax_cagr_pct": 13.53,
+          "tax_paid_eok": 3.62,
+          "friction_eok": 0.014,
+          "gh_used_m": 4.2
+        },
+        {
+          "strategy": "C_UNIFORM_WRAP_BASE",
+          "years": 21,
+          "ending_eok": 15.86,
+          "after_tax_cagr_pct": 14.07,
+          "tax_paid_eok": 1.28,
+          "friction_eok": 0.014,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "D_UNIFORM_WRAP_SLSQP",
+          "years": 21,
+          "ending_eok": 16.87,
+          "after_tax_cagr_pct": 14.4,
+          "tax_paid_eok": 1.35,
+          "friction_eok": 0.015,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "E_DUAL_BASE_WRAP_SLSQP_GEN",
+          "years": 21,
+          "ending_eok": 15.94,
+          "after_tax_cagr_pct": 14.09,
+          "tax_paid_eok": 1.28,
+          "friction_eok": 0.014,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "F_LOC_SAT_FIRST_IRP7030",
+          "years": 21,
+          "ending_eok": 17.49,
+          "after_tax_cagr_pct": 14.6,
+          "tax_paid_eok": 1.11,
+          "friction_eok": 0.015,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "G_LOC_SAT_BASE_IRP7030",
+          "years": 21,
+          "ending_eok": 16.39,
+          "after_tax_cagr_pct": 14.24,
+          "tax_paid_eok": 1.06,
+          "friction_eok": 0.014,
+          "gh_used_m": 0.0
+        }
+      ],
+      "300M": [
+        {
+          "strategy": "A_SINGLE_GEN_BASE",
+          "years": 21,
+          "ending_eok": 36.64,
+          "after_tax_cagr_pct": 12.66,
+          "tax_paid_eok": 9.33,
+          "friction_eok": 0.037,
+          "gh_used_m": 2.5
+        },
+        {
+          "strategy": "B_SINGLE_GEN_SLSQP",
+          "years": 21,
+          "ending_eok": 42.11,
+          "after_tax_cagr_pct": 13.4,
+          "tax_paid_eok": 10.87,
+          "friction_eok": 0.042,
+          "gh_used_m": 2.7
+        },
+        {
+          "strategy": "C_UNIFORM_WRAP_BASE",
+          "years": 21,
+          "ending_eok": 41.3,
+          "after_tax_cagr_pct": 13.3,
+          "tax_paid_eok": 6.75,
+          "friction_eok": 0.038,
+          "gh_used_m": 0.6
+        },
+        {
+          "strategy": "D_UNIFORM_WRAP_SLSQP",
+          "years": 21,
+          "ending_eok": 45.66,
+          "after_tax_cagr_pct": 13.84,
+          "tax_paid_eok": 7.7,
+          "friction_eok": 0.042,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "E_DUAL_BASE_WRAP_SLSQP_GEN",
+          "years": 21,
+          "ending_eok": 44.45,
+          "after_tax_cagr_pct": 13.7,
+          "tax_paid_eok": 7.61,
+          "friction_eok": 0.042,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "F_LOC_SAT_FIRST_IRP7030",
+          "years": 21,
+          "ending_eok": 48.4,
+          "after_tax_cagr_pct": 14.16,
+          "tax_paid_eok": 5.59,
+          "friction_eok": 0.043,
+          "gh_used_m": 2.6
+        },
+        {
+          "strategy": "G_LOC_SAT_BASE_IRP7030",
+          "years": 21,
+          "ending_eok": 45.44,
+          "after_tax_cagr_pct": 13.82,
+          "tax_paid_eok": 5.39,
+          "friction_eok": 0.041,
+          "gh_used_m": 2.6
+        }
+      ],
+      "1B": [
+        {
+          "strategy": "A_SINGLE_GEN_BASE",
+          "years": 21,
+          "ending_eok": 120.98,
+          "after_tax_cagr_pct": 12.61,
+          "tax_paid_eok": 31.15,
+          "friction_eok": 0.121,
+          "gh_used_m": 2.5
+        },
+        {
+          "strategy": "B_SINGLE_GEN_SLSQP",
+          "years": 21,
+          "ending_eok": 139.1,
+          "after_tax_cagr_pct": 13.36,
+          "tax_paid_eok": 36.26,
+          "friction_eok": 0.139,
+          "gh_used_m": 2.5
+        },
+        {
+          "strategy": "C_UNIFORM_WRAP_BASE",
+          "years": 21,
+          "ending_eok": 125.62,
+          "after_tax_cagr_pct": 12.81,
+          "tax_paid_eok": 28.55,
+          "friction_eok": 0.122,
+          "gh_used_m": 0.3
+        },
+        {
+          "strategy": "D_UNIFORM_WRAP_SLSQP",
+          "years": 21,
+          "ending_eok": 142.62,
+          "after_tax_cagr_pct": 13.49,
+          "tax_paid_eok": 33.07,
+          "friction_eok": 0.139,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "E_DUAL_BASE_WRAP_SLSQP_GEN",
+          "years": 21,
+          "ending_eok": 141.41,
+          "after_tax_cagr_pct": 13.44,
+          "tax_paid_eok": 32.97,
+          "friction_eok": 0.139,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "F_LOC_SAT_FIRST_IRP7030",
+          "years": 21,
+          "ending_eok": 147.9,
+          "after_tax_cagr_pct": 13.69,
+          "tax_paid_eok": 28.63,
+          "friction_eok": 0.14,
+          "gh_used_m": 0.0
+        },
+        {
+          "strategy": "G_LOC_SAT_BASE_IRP7030",
+          "years": 21,
+          "ending_eok": 143.08,
+          "after_tax_cagr_pct": 13.51,
+          "tax_paid_eok": 28.7,
+          "friction_eok": 0.137,
+          "gh_used_m": 0.0
+        }
+      ]
+    }
+  },
+  "elapsed_sec": 143.1
+}

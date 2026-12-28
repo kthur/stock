@@ -32,6 +32,8 @@ def main() -> int:
     parser.add_argument("--retrain-ml", action="store_true", help="Force retraining CatBoostRanker(base20) ignoring model age")
     parser.add_argument("--max-model-age-days", type=int, default=30)
     parser.add_argument("--allow-stock-db", action="store_true", help="Allow CI fallback to stock_prices.db when parquets absent")
+    parser.add_argument("--engine-scores-path", default=None, help="Optional parquet path with date,symbol,engine_score")
+    parser.add_argument("--indicator-db-path", default=None, help="Optional path to market_indicators.db for ensemble_predictions")
     args = parser.parse_args()
 
     ml_override = None
@@ -68,6 +70,8 @@ def main() -> int:
     snap = run_nextgen_shadow_snapshot(
         mode=args.mode,
         as_of_date=eff_as_of,
+        engine_scores_path=Path(args.engine_scores_path) if args.engine_scores_path else None,
+        indicator_db_path=Path(args.indicator_db_path) if args.indicator_db_path else None,
         ml_scores_override=ml_override,
         ml_source_date_override=ml_src_date,
     )
@@ -80,8 +84,20 @@ def main() -> int:
             f"  book={b['book_id']} days={b['observed_shadow_days']}/{b['required_shadow_days']} "
             f"tsmom_active={b['tsmom_active_assets']} gross={b['tsmom_gross_weight']:.2f} "
             f"ml={b['ml_status']} (src={b['ml_source_date']}, age={b['ml_staleness_days']}d) "
-            f"ema_syms={b['sat_ema_count']} drift_trims={b['drift_trim_count']}"
+            f"eng={b['engine_status']} ({b['engine_score_source']}) "
+            f"ema_syms={b['sat_ema_count']} blended={b['blended_preview_count']} drift_trims={b['drift_trim_count']} "
+            f"core_slsqp={b.get('core_slsqp_cost_scale', 0.0)} cd91_sweep={b.get('cd91_idle_cash_sweep_enabled', False)} "
+            f"loc={b.get('asset_location_rule') or '-'}"
         )
+    plans = snap.get("dual_account_location_plans") or {}
+    for pk in ("year1_100m", "steady_100m", "steady_300m", "steady_1b"):
+        if pk in plans:
+            pl = plans[pk]
+            print(
+                f"  [LOC {pk}] shelter={pl['tax_shelter_share_pct']:.1f}% "
+                f"sat_sheltered={pl['sat_in_tax_shelter_pct']:.1f}% irp_risky={pl['irp_risky_pct']:.1f}% "
+                f"cash={pl['cash_sweep_rule']}"
+            )
     return 0
 
 

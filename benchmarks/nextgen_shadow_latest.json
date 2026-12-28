@@ -4,10 +4,196 @@
   "live_promotion": "BLOCKED",
   "live_orders_submitted": 0,
   "as_of_date": "2026-08-28",
-  "generated_at": "2026-12-28 11:33:38 KST",
+  "generated_at": "2026-12-29 06:14:47 KST",
   "krw_cd91_decimal": 0.0291,
   "krw_cd91_date_available": "2026-08-15",
   "shadow_db_path": "C:\\Users\\kyung\\project\\stock\\data\\shadow\\nextgen_shadow.db",
+  "dual_account_location_plans": {
+    "steady_100m": {
+      "rule": "F_LOC_SAT_FIRST_IRP7030",
+      "total_capital_krw": 100000000,
+      "target_weights": {
+        "core": 0.5,
+        "lf_tsmom": 0.15,
+        "sat": 0.35
+      },
+      "sat_strategy": "SLSQP_TAX22_HARD10",
+      "core_strategy": "CORE_SLSQP_COST_1_0X",
+      "cash_sweep_rule": "KRW_CD91",
+      "tax_shelter_total_krw": 65000000,
+      "tax_shelter_share_pct": 65.0,
+      "sat_in_tax_shelter_pct": 100.0,
+      "irp_risky_pct": 70.0,
+      "irp_legal_max_risky_pct": 70.0,
+      "desired_defensive_krw": 65000000,
+      "accounts": {
+        "IRP_PENSION": {
+          "total_krw": 25000000,
+          "sat_krw": 17500000,
+          "core_krw": 5769231,
+          "lf_tsmom_krw": 1730769,
+          "strategy_note": "SAT<=70% (SLSQP_TAX22_HARD10); >=30% safe CORE_SLSQP_COST_1_0X"
+        },
+        "ISA": {
+          "total_krw": 40000000,
+          "sat_krw": 17500000,
+          "core_krw": 17307692,
+          "lf_tsmom_krw": 5192308,
+          "strategy_note": "100% risky eligible (SLSQP_TAX22_HARD10 first, 3y 2M free + 9.9%)"
+        },
+        "GENERAL_OVERSEAS": {
+          "total_krw": 35000000,
+          "sat_krw": 0,
+          "core_krw": 26923077,
+          "lf_tsmom_krw": 8076923,
+          "strategy_note": "Overflow SLSQP_TAX22_HARD10 + CORE_SLSQP_COST_1_0X + annual 2.5M KRW gain harvesting + KRW_CD91"
+        }
+      },
+      "rationale": [
+        "Fill IRP risky quota (<= 70%) and ISA with SAT (SLSQP_TAX22_HARD10) first: 100.0% of SAT sheltered.",
+        "Keep idle cash swept into KRW_CD91 (verified p=1.000, zero added vol).",
+        "Use annual 2.5M KRW gain harvesting + same-year TLH strictly on GENERAL_OVERSEAS."
+      ]
+    },
+    "steady_300m": {
+      "rule": "F_LOC_SAT_FIRST_IRP7030",
+      "total_capital_krw": 300000000,
+      "target_weights": {
+        "core": 0.5,
+        "lf_tsmom": 0.15,
+        "sat": 0.35
+      },
+      "sat_strategy": "SLSQP_TAX22_HARD10",
+      "core_strategy": "CORE_SLSQP_COST_1_0X",
+      "cash_sweep_rule": "KRW_CD91",
+      "tax_shelter_total_krw": 175000000,
+      "tax_shelter_share_pct": 58.33,
+      "sat_in_tax_shelter_pct": 100.0,
+      "irp_risky_pct": 70.0,
+      "irp_legal_max_risky_pct": 70.0,
+      "desired_defensive_krw": 195000000,
+      "accounts": {
+        "IRP_PENSION": {
+          "total_krw": 75000000,
+          "sat_krw": 52500000,
+          "core_krw": 17307692,
+          "lf_tsmom_krw": 5192308,
+          "strategy_note": "SAT<=70% (SLSQP_TAX22_HARD10); >=30% safe CORE_SLSQP_COST_1_0X"
+        },
+        "ISA": {
+          "total_krw": 100000000,
+          "sat_krw": 52500000,
+          "core_krw": 36538462,
+          "lf_tsmom_krw": 10961538,
+          "strategy_note": "100% risky eligible (SLSQP_TAX22_HARD10 first, 3y 2M free + 9.9%)"
+        },
+        "GENERAL_OVERSEAS": {
+          "total_krw": 125000000,
+          "sat_krw": 0,
+          "core_krw": 96153846,
+          "lf_tsmom_krw": 28846154,
+          "strategy_note": "Overflow SLSQP_TAX22_HARD10 + CORE_SLSQP_COST_1_0X + annual 2.5M KRW gain harvesting + KRW_CD91"
+        }
+      },
+      "rationale": [
+        "Fill IRP risky quota (<= 70%) and ISA with SAT (SLSQP_TAX22_HARD10) first: 100.0% of SAT sheltered.",
+        "Keep idle cash swept into KRW_CD91 (verified p=1.000, zero added vol).",
+        "Use annual 2.5M KRW gain harvesting + same-year TLH strictly on GENERAL_OVERSEAS."
+      ]
+    },
+    "steady_1b": {
+      "rule": "F_LOC_SAT_FIRST_IRP7030",
+      "total_capital_krw": 1000000000,
+      "target_weights": {
+        "core": 0.5,
+        "lf_tsmom": 0.15,
+        "sat": 0.35
+      },
+      "sat_strategy": "SLSQP_TAX22_HARD10",
+      "core_strategy": "CORE_SLSQP_COST_1_0X",
+      "cash_sweep_rule": "KRW_CD91",
+      "tax_shelter_total_krw": 190000000,
+      "tax_shelter_share_pct": 19.0,
+      "sat_in_tax_shelter_pct": 46.57,
+      "irp_risky_pct": 70.0,
+      "irp_legal_max_risky_pct": 70.0,
+      "desired_defensive_krw": 650000000,
+      "accounts": {
+        "IRP_PENSION": {
+          "total_krw": 90000000,
+          "sat_krw": 63000000,
+          "core_krw": 20769231,
+          "lf_tsmom_krw": 6230769,
+          "strategy_note": "SAT<=70% (SLSQP_TAX22_HARD10); >=30% safe CORE_SLSQP_COST_1_0X"
+        },
+        "ISA": {
+          "total_krw": 100000000,
+          "sat_krw": 100000000,
+          "core_krw": 0,
+          "lf_tsmom_krw": 0,
+          "strategy_note": "100% risky eligible (SLSQP_TAX22_HARD10 first, 3y 2M free + 9.9%)"
+        },
+        "GENERAL_OVERSEAS": {
+          "total_krw": 810000000,
+          "sat_krw": 187000000,
+          "core_krw": 479230769,
+          "lf_tsmom_krw": 143769231,
+          "strategy_note": "Overflow SLSQP_TAX22_HARD10 + CORE_SLSQP_COST_1_0X + annual 2.5M KRW gain harvesting + KRW_CD91"
+        }
+      },
+      "rationale": [
+        "Fill IRP risky quota (<= 70%) and ISA with SAT (SLSQP_TAX22_HARD10) first: 46.6% of SAT sheltered.",
+        "Keep idle cash swept into KRW_CD91 (verified p=1.000, zero added vol).",
+        "Use annual 2.5M KRW gain harvesting + same-year TLH strictly on GENERAL_OVERSEAS."
+      ]
+    },
+    "year1_100m": {
+      "rule": "F_LOC_SAT_FIRST_IRP7030",
+      "total_capital_krw": 100000000,
+      "target_weights": {
+        "core": 0.5,
+        "lf_tsmom": 0.15,
+        "sat": 0.35
+      },
+      "sat_strategy": "SLSQP_TAX22_HARD10",
+      "core_strategy": "CORE_SLSQP_COST_1_0X",
+      "cash_sweep_rule": "KRW_CD91",
+      "tax_shelter_total_krw": 29000000,
+      "tax_shelter_share_pct": 29.0,
+      "sat_in_tax_shelter_pct": 75.14,
+      "irp_risky_pct": 70.0,
+      "irp_legal_max_risky_pct": 70.0,
+      "desired_defensive_krw": 65000000,
+      "accounts": {
+        "IRP_PENSION": {
+          "total_krw": 9000000,
+          "sat_krw": 6300000,
+          "core_krw": 2076923,
+          "lf_tsmom_krw": 623077,
+          "strategy_note": "SAT<=70% (SLSQP_TAX22_HARD10); >=30% safe CORE_SLSQP_COST_1_0X"
+        },
+        "ISA": {
+          "total_krw": 20000000,
+          "sat_krw": 20000000,
+          "core_krw": 0,
+          "lf_tsmom_krw": 0,
+          "strategy_note": "100% risky eligible (SLSQP_TAX22_HARD10 first, 3y 2M free + 9.9%)"
+        },
+        "GENERAL_OVERSEAS": {
+          "total_krw": 71000000,
+          "sat_krw": 8700000,
+          "core_krw": 47923077,
+          "lf_tsmom_krw": 14376923,
+          "strategy_note": "Overflow SLSQP_TAX22_HARD10 + CORE_SLSQP_COST_1_0X + annual 2.5M KRW gain harvesting + KRW_CD91"
+        }
+      },
+      "rationale": [
+        "Fill IRP risky quota (<= 70%) and ISA with SAT (SLSQP_TAX22_HARD10) first: 75.1% of SAT sheltered.",
+        "Keep idle cash swept into KRW_CD91 (verified p=1.000, zero added vol).",
+        "Use annual 2.5M KRW gain harvesting + same-year TLH strictly on GENERAL_OVERSEAS."
+      ]
+    }
+  },
   "books": [
     {
       "book_id": "tri_50_15_35_ema05_shadow",
@@ -36,10 +222,27 @@
       "ml_source_date": "2026-08-28",
       "ml_staleness_days": 0,
       "ml_status": "FRESH",
+      "engine_score_source": "none",
+      "engine_score_date": null,
+      "engine_staleness_days": null,
+      "engine_status": "UNAVAILABLE",
       "sat_ema_count": 89,
       "blended_preview_count": 0,
+      "top_blended_symbols": [],
       "drift_trim_count": 0,
       "drift_trim_orders": {},
+      "ntz_enabled": false,
+      "ntz_filtered_count": 0,
+      "slsqp_tax22_enabled": false,
+      "slsqp_tax22_count": 0,
+      "slsqp_tax22_success": false,
+      "core_slsqp_cost_scale": 0.0,
+      "cd91_idle_cash_sweep_enabled": false,
+      "idle_cash_frac_est": null,
+      "idle_cash_cd91_est_ann_pct": null,
+      "asset_location_rule": null,
+      "fx_hedge_ratio_target": null,
+      "usd_exposure_frac_used": null,
       "top_ema_symbols": [
         {
           "symbol": "POWI",
@@ -99,10 +302,289 @@
       "ml_source_date": "2026-08-28",
       "ml_staleness_days": 0,
       "ml_status": "FRESH",
+      "engine_score_source": "none",
+      "engine_score_date": null,
+      "engine_staleness_days": null,
+      "engine_status": "UNAVAILABLE",
       "sat_ema_count": 89,
       "blended_preview_count": 0,
+      "top_blended_symbols": [],
       "drift_trim_count": 0,
       "drift_trim_orders": {},
+      "ntz_enabled": false,
+      "ntz_filtered_count": 0,
+      "slsqp_tax22_enabled": false,
+      "slsqp_tax22_count": 0,
+      "slsqp_tax22_success": false,
+      "core_slsqp_cost_scale": 0.0,
+      "cd91_idle_cash_sweep_enabled": false,
+      "idle_cash_frac_est": null,
+      "idle_cash_cd91_est_ann_pct": null,
+      "asset_location_rule": null,
+      "fx_hedge_ratio_target": null,
+      "usd_exposure_frac_used": null,
+      "top_ema_symbols": [
+        {
+          "symbol": "POWI",
+          "ema_score": 1.8017
+        },
+        {
+          "symbol": "CNO",
+          "ema_score": 1.6577
+        },
+        {
+          "symbol": "005380",
+          "ema_score": 1.3996
+        },
+        {
+          "symbol": "UNH",
+          "ema_score": 1.3882
+        },
+        {
+          "symbol": "KO",
+          "ema_score": 1.3571
+        },
+        {
+          "symbol": "AAPL",
+          "ema_score": 1.3481
+        },
+        {
+          "symbol": "FIX",
+          "ema_score": 1.348
+        },
+        {
+          "symbol": "012330",
+          "ema_score": 1.3465
+        },
+        {
+          "symbol": "JNJ",
+          "ema_score": 1.2769
+        },
+        {
+          "symbol": "C",
+          "ema_score": 1.1993
+        }
+      ]
+    },
+    {
+      "book_id": "bb_60_0_40_ema05_ntz_dynfx_shadow",
+      "label": "BB_60_0_40_EMA05 + NTZ_H10_D01 + Dynamic FX Hedge (Cost/FX-Controlled)",
+      "weights": {
+        "core": 0.6,
+        "lf_tsmom": 0.0,
+        "sat": 0.4
+      },
+      "observed_shadow_days": 1,
+      "required_shadow_days": 60,
+      "tsmom_active_assets": 0,
+      "tsmom_gross_weight": 0.0,
+      "tsmom_weights": {},
+      "ml_source_date": "2026-08-28",
+      "ml_staleness_days": 0,
+      "ml_status": "FRESH",
+      "engine_score_source": "none",
+      "engine_score_date": null,
+      "engine_staleness_days": null,
+      "engine_status": "UNAVAILABLE",
+      "sat_ema_count": 89,
+      "blended_preview_count": 0,
+      "top_blended_symbols": [],
+      "drift_trim_count": 0,
+      "drift_trim_orders": {},
+      "ntz_enabled": true,
+      "ntz_filtered_count": 0,
+      "slsqp_tax22_enabled": false,
+      "slsqp_tax22_count": 0,
+      "slsqp_tax22_success": false,
+      "core_slsqp_cost_scale": 0.0,
+      "cd91_idle_cash_sweep_enabled": false,
+      "idle_cash_frac_est": null,
+      "idle_cash_cd91_est_ann_pct": null,
+      "asset_location_rule": null,
+      "fx_hedge_ratio_target": 0.364374,
+      "usd_exposure_frac_used": null,
+      "top_ema_symbols": [
+        {
+          "symbol": "POWI",
+          "ema_score": 1.8017
+        },
+        {
+          "symbol": "CNO",
+          "ema_score": 1.6577
+        },
+        {
+          "symbol": "005380",
+          "ema_score": 1.3996
+        },
+        {
+          "symbol": "UNH",
+          "ema_score": 1.3882
+        },
+        {
+          "symbol": "KO",
+          "ema_score": 1.3571
+        },
+        {
+          "symbol": "AAPL",
+          "ema_score": 1.3481
+        },
+        {
+          "symbol": "FIX",
+          "ema_score": 1.348
+        },
+        {
+          "symbol": "012330",
+          "ema_score": 1.3465
+        },
+        {
+          "symbol": "JNJ",
+          "ema_score": 1.2769
+        },
+        {
+          "symbol": "C",
+          "ema_score": 1.1993
+        }
+      ]
+    },
+    {
+      "book_id": "tri_50_15_35_ema05_slsqp_tax22_shadow",
+      "label": "TRI_50_15_35_EMA05 + SLSQP_TAX22_HARD10 (Low-Churn / After-Tax Candidate)",
+      "weights": {
+        "core": 0.5,
+        "lf_tsmom": 0.15,
+        "sat": 0.35
+      },
+      "observed_shadow_days": 1,
+      "required_shadow_days": 60,
+      "tsmom_active_assets": 10,
+      "tsmom_gross_weight": 1.11824,
+      "tsmom_weights": {
+        "sp500": 0.153824,
+        "nasdaq": 0.038167,
+        "europe_stoxx": 0.163298,
+        "japan_tse": 0.02507,
+        "tip": 0.209956,
+        "gold": 0.079166,
+        "silver": 0.018871,
+        "copper": 0.091032,
+        "commodity_dbc": 0.095093,
+        "dxy_usd": 0.243763
+      },
+      "ml_source_date": "2026-08-28",
+      "ml_staleness_days": 0,
+      "ml_status": "FRESH",
+      "engine_score_source": "none",
+      "engine_score_date": null,
+      "engine_staleness_days": null,
+      "engine_status": "UNAVAILABLE",
+      "sat_ema_count": 89,
+      "blended_preview_count": 0,
+      "top_blended_symbols": [],
+      "drift_trim_count": 0,
+      "drift_trim_orders": {},
+      "ntz_enabled": false,
+      "ntz_filtered_count": 0,
+      "slsqp_tax22_enabled": true,
+      "slsqp_tax22_count": 0,
+      "slsqp_tax22_success": false,
+      "core_slsqp_cost_scale": 0.0,
+      "cd91_idle_cash_sweep_enabled": false,
+      "idle_cash_frac_est": null,
+      "idle_cash_cd91_est_ann_pct": null,
+      "asset_location_rule": null,
+      "fx_hedge_ratio_target": null,
+      "usd_exposure_frac_used": null,
+      "top_ema_symbols": [
+        {
+          "symbol": "POWI",
+          "ema_score": 1.8017
+        },
+        {
+          "symbol": "CNO",
+          "ema_score": 1.6577
+        },
+        {
+          "symbol": "005380",
+          "ema_score": 1.3996
+        },
+        {
+          "symbol": "UNH",
+          "ema_score": 1.3882
+        },
+        {
+          "symbol": "KO",
+          "ema_score": 1.3571
+        },
+        {
+          "symbol": "AAPL",
+          "ema_score": 1.3481
+        },
+        {
+          "symbol": "FIX",
+          "ema_score": 1.348
+        },
+        {
+          "symbol": "012330",
+          "ema_score": 1.3465
+        },
+        {
+          "symbol": "JNJ",
+          "ema_score": 1.2769
+        },
+        {
+          "symbol": "C",
+          "ema_score": 1.1993
+        }
+      ]
+    },
+    {
+      "book_id": "tri_50_15_35_ema05_core_slsqp_tax22_shadow",
+      "label": "TRI_50_15_35_EMA05 + Core SLSQP_1.0X + SAT SLSQP_TAX22_HARD10 + KRW_CD91 + F_LOC_SAT_FIRST_IRP7030",
+      "weights": {
+        "core": 0.5,
+        "lf_tsmom": 0.15,
+        "sat": 0.35
+      },
+      "observed_shadow_days": 1,
+      "required_shadow_days": 60,
+      "tsmom_active_assets": 10,
+      "tsmom_gross_weight": 1.11824,
+      "tsmom_weights": {
+        "sp500": 0.153824,
+        "nasdaq": 0.038167,
+        "europe_stoxx": 0.163298,
+        "japan_tse": 0.02507,
+        "tip": 0.209956,
+        "gold": 0.079166,
+        "silver": 0.018871,
+        "copper": 0.091032,
+        "commodity_dbc": 0.095093,
+        "dxy_usd": 0.243763
+      },
+      "ml_source_date": "2026-08-28",
+      "ml_staleness_days": 0,
+      "ml_status": "FRESH",
+      "engine_score_source": "none",
+      "engine_score_date": null,
+      "engine_staleness_days": null,
+      "engine_status": "UNAVAILABLE",
+      "sat_ema_count": 89,
+      "blended_preview_count": 0,
+      "top_blended_symbols": [],
+      "drift_trim_count": 0,
+      "drift_trim_orders": {},
+      "ntz_enabled": false,
+      "ntz_filtered_count": 0,
+      "slsqp_tax22_enabled": true,
+      "slsqp_tax22_count": 0,
+      "slsqp_tax22_success": false,
+      "core_slsqp_cost_scale": 1.0,
+      "cd91_idle_cash_sweep_enabled": true,
+      "idle_cash_frac_est": null,
+      "idle_cash_cd91_est_ann_pct": 0.646,
+      "asset_location_rule": "F_LOC_SAT_FIRST_IRP7030",
+      "fx_hedge_ratio_target": null,
+      "usd_exposure_frac_used": null,
       "top_ema_symbols": [
         {
           "symbol": "POWI",

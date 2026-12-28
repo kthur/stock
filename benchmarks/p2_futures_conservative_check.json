@@ -1,0 +1,62 @@
+[
+  {
+    "suite": "USD_1X",
+    "cash_base_15x": {
+      "cagr": 10.61,
+      "sr": 0.87,
+      "fric": 3063.8,
+      "fin": 14.2
+    },
+    "fut_25bp_roll15bp_15x": {
+      "cagr": 10.62,
+      "sr": 0.87,
+      "fric": 2616.7,
+      "fin": 423.6
+    },
+    "p_vs_cash_base": 0.7275,
+    "sig_vs_cash_base": false,
+    "g2_full_p": 0.9535,
+    "g2_s07_p": 0.861,
+    "g2_pass_both": false
+  },
+  {
+    "suite": "KRW_1_45X",
+    "cash_base_15x": {
+      "cagr": 12.83,
+      "sr": 0.72,
+      "fric": 5142.1,
+      "fin": 1231.9
+    },
+    "fut_25bp_roll15bp_15x": {
+      "cagr": 12.92,
+      "sr": 0.74,
+      "fric": 4392.7,
+      "fin": 924.1
+    },
+    "p_vs_cash_base": 0.9135,
+    "sig_vs_cash_base": false,
+    "g2_full_p": 0.987,
+    "g2_s07_p": 0.9055,
+    "g2_pass_both": false
+  },
+  {
+    "suite": "KRW_TR_DYNLEV",
+    "cash_base_15x": {
+      "cagr": 13.8,
+      "sr": 0.79,
+      "fric": 5220.8,
+      "fin": 726.5
+    },
+    "fut_25bp_roll15bp_15x": {
+      "cagr": 13.9,
+      "sr": 0.8,
+      "fric": 4596.0,
+      "fin": 977.7
+    },
+    "p_vs_cash_base": 0.9595,
+    "sig_vs_cash_base": false,
+    "g2_full_p": 0.986,
+    "g2_s07_p": 0.8895,
+    "g2_pass_both": false
+  }
+]

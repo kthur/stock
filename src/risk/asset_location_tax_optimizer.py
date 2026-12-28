@@ -1,0 +1,591 @@
+"""
+src/risk/asset_location_tax_optimizer.py — Korean Tax-Aware Rebalancer, Gain Harvesting & Asset Location.
+
+Pure Layer 6 (`risk`) module modeling South Korean retail investor taxation cleanly:
+  - Overseas direct stocks/ETFs (`GENERAL_OVERSEAS`): 22% capital gains tax above 2,500,000 KRW/yr
+    basic deduction; **NO multi-year loss carryforward** (same-year gain/loss netting only!).
+  - Domestic-listed overseas ETFs (`GENERAL_DOMESTIC_ETF`): 15.4% dividend/distribution tax on
+    gains/distributions (subject to financial income comprehensive tax threshold note).
+  - ISA (`ISA`, 3-year rollover): 2,000,000 KRW tax-free (4,000,000 KRW low-income) per cycle,
+    9.9% separate tax on excess, 20,000,000 KRW/yr contribution cap.
+  - Pension/IRP (`IRP_PENSION`): 9,000,000 KRW/yr tax-credit cap, deferred low-rate exit tax
+    (3.3–5.5%; default 4.4% conservative midpoint, contribution tax credit omitted for conservatism).
+
+Fixes Exp 5 confounds by exposing:
+  1. `plan_annual_gain_harvesting` — harvests up to unused 2.5M KRW exemption for free basis step-up.
+  2. `plan_same_year_tlh` — caps harvested losses strictly at `max(0, ytd_realized_gain - exemption)`
+     so investors never pay switching friction for useless losses that expire on Dec 31 in Korea.
+  3. `optimize_asset_location` — assigns sleeves by annual taxable drag inside ISA/IRP caps first.
+  4. `simulate_after_tax_rebalanced_book` — supports BOTH drift-free annual rebalancing and realistic
+     wrapper-isolated balances with explicit contribution caps and terminal liquidation taxes.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from typing import Dict, List, Mapping, Tuple
+
+OVERSEAS_EXEMPTION_KRW: float = 2_500_000.0
+OVERSEAS_TAX_RATE: float = 0.22
+DOMESTIC_ETF_TAX_RATE: float = 0.154
+ISA_TAX_FREE_KRW: float = 2_000_000.0
+ISA_EXCESS_TAX_RATE: float = 0.099
+ISA_ANNUAL_CONTRIB_CAP_KRW: float = 20_000_000.0
+ISA_LIFETIME_CONTRIB_CAP_KRW: float = 100_000_000.0
+IRP_ANNUAL_CONTRIB_CAP_KRW: float = 9_000_000.0
+IRP_EXIT_TAX_RATE: float = 0.044
+
+
+@dataclass
+class TaxLotEntry:
+    lot_id: str
+    symbol: str
+    account_type: str  # GENERAL_OVERSEAS | GENERAL_DOMESTIC_ETF | ISA | IRP_PENSION
+    quantity: float
+    cost_basis_krw_per_share: float
+    current_price_krw: float
+    acquired_date: str
+
+    @property
+    def market_value_krw(self) -> float:
+        return self.quantity * self.current_price_krw
+
+    @property
+    def unrealized_gain_krw(self) -> float:
+        return self.quantity * (self.current_price_krw - self.cost_basis_krw_per_share)
+
+
+@dataclass(frozen=True)
+class SleeveTaxProfile:
+    sleeve_id: str
+    target_weight: float
+    expected_annual_return: float
+    expected_realization_ratio: float  # fraction of positive gain realized yearly if in general acct
+    expected_dividend_yield: float = 0.0
+    prefers_direct_us: bool = False
+    irp_eligible: bool = True
+
+
+@dataclass
+class AccountAllocationPlan:
+    sleeve_to_account_krw: Dict[str, Dict[str, float]] = field(default_factory=dict)
+    account_totals_krw: Dict[str, float] = field(default_factory=dict)
+    estimated_annual_tax_saved_krw: float = 0.0
+    rationale: List[str] = field(default_factory=list)
+
+
+def plan_annual_gain_harvesting(
+    lots: List[TaxLotEntry],
+    *,
+    ytd_realized_gain_krw: float,
+    exemption_krw: float = OVERSEAS_EXEMPTION_KRW,
+    tax_rate: float = OVERSEAS_TAX_RATE,
+    round_trip_cost_bps: float = 16.0,
+) -> List[Dict[str, float | str]]:
+    """Select unrealized-gain lots in `GENERAL_OVERSEAS` to realize free basis step-up up to 2.5M KRW.
+
+    Only executes when `tax_rate * harvested_gain > round_trip_cost_dec * notional`.
+    """
+    rem_exempt = max(0.0, float(exemption_krw) - max(0.0, float(ytd_realized_gain_krw)))
+    if rem_exempt <= 1.0:
+        return []
+    rt_dec = max(0.0, float(round_trip_cost_bps)) / 10_000.0
+    candidates = [
+        lot for lot in lots
+        if lot.account_type == "GENERAL_OVERSEAS" and lot.quantity > 0.0 and lot.unrealized_gain_krw > 0.0
+    ]
+    # Prefer highest gain-to-notional ratio (maximum tax-free basis step-up per KRW of trading friction!)
+    candidates.sort(
+        key=lambda lot: lot.unrealized_gain_krw / max(1.0, lot.market_value_krw),
+        reverse=True,
+    )
+    orders: List[Dict[str, float | str]] = []
+    for lot in candidates:
+        if rem_exempt <= 1.0:
+            break
+        gain_per_share = lot.current_price_krw - lot.cost_basis_krw_per_share
+        if gain_per_share <= 0.0:
+            continue
+        max_qty = min(lot.quantity, rem_exempt / gain_per_share)
+        harv_gain = max_qty * gain_per_share
+        notional = max_qty * lot.current_price_krw
+        tax_saved = harv_gain * float(tax_rate)
+        fric = notional * rt_dec
+        if tax_saved <= fric:
+            continue
+        orders.append({
+            "action": "GAIN_HARVEST_SELL_REBUY",
+            "lot_id": lot.lot_id,
+            "symbol": lot.symbol,
+            "quantity": round(max_qty, 6),
+            "notional_krw": round(notional),
+            "harvested_gain_krw": round(harv_gain),
+            "tax_saved_krw": round(tax_saved),
+            "friction_krw": round(fric),
+            "net_benefit_krw": round(tax_saved - fric),
+        })
+        rem_exempt -= harv_gain
+    return orders
+
+
+def plan_same_year_tlh(
+    lots: List[TaxLotEntry],
+    *,
+    ytd_realized_gain_krw: float,
+    exemption_krw: float = OVERSEAS_EXEMPTION_KRW,
+    tax_rate: float = OVERSEAS_TAX_RATE,
+    round_trip_cost_bps: float = 24.0,
+) -> List[Dict[str, float | str]]:
+    """Select unrealized-loss lots strictly to offset *same-year* taxable gains above 2.5M KRW.
+
+    In South Korean overseas equity taxation, excess capital losses expire on Dec 31 (no multi-year
+    carryforward), so harvesting beyond `max(0, ytd_realized_gain_krw - exemption_krw)` is value-destroying.
+    """
+    taxable_gain = max(0.0, float(ytd_realized_gain_krw) - float(exemption_krw))
+    if taxable_gain <= 1.0:
+        return []
+    rt_dec = max(0.0, float(round_trip_cost_bps)) / 10_000.0
+    losers = [
+        lot for lot in lots
+        if lot.account_type == "GENERAL_OVERSEAS" and lot.quantity > 0.0 and lot.unrealized_gain_krw < 0.0
+    ]
+    # Highest loss-to-notional ratio first for minimum switching cost per KRW of tax offset
+    losers.sort(
+        key=lambda lot: abs(lot.unrealized_gain_krw) / max(1.0, lot.market_value_krw),
+        reverse=True,
+    )
+    orders: List[Dict[str, float | str]] = []
+    rem_offset = taxable_gain
+    for lot in losers:
+        if rem_offset <= 1.0:
+            break
+        loss_per_share = lot.cost_basis_krw_per_share - lot.current_price_krw
+        if loss_per_share <= 0.0:
+            continue
+        max_qty = min(lot.quantity, rem_offset / loss_per_share)
+        harv_loss = max_qty * loss_per_share
+        notional = max_qty * lot.current_price_krw
+        tax_saved = harv_loss * float(tax_rate)
+        fric = notional * rt_dec
+        if tax_saved <= fric:
+            continue
+        orders.append({
+            "action": "SAME_YEAR_TLH_SWITCH",
+            "lot_id": lot.lot_id,
+            "symbol": lot.symbol,
+            "quantity": round(max_qty, 6),
+            "notional_krw": round(notional),
+            "harvested_loss_krw": round(harv_loss),
+            "tax_saved_krw": round(tax_saved),
+            "friction_krw": round(fric),
+            "net_benefit_krw": round(tax_saved - fric),
+        })
+        rem_offset -= harv_loss
+    return orders
+
+
+def optimize_asset_location(
+    sleeves: List[SleeveTaxProfile],
+    total_capital_krw: float,
+    *,
+    isa_capacity_krw: float,
+    irp_capacity_krw: float,
+    general_overseas_rate: float = OVERSEAS_TAX_RATE,
+    domestic_etf_rate: float = DOMESTIC_ETF_TAX_RATE,
+    isa_effective_rate: float = ISA_EXCESS_TAX_RATE,
+    irp_effective_rate: float = IRP_EXIT_TAX_RATE,
+) -> AccountAllocationPlan:
+    """Assign sleeve KRW budgets to minimize annual expected tax drag under account capacity caps.
+
+    Places highest expected taxable-drag sleeves (high turnover/distribution drag) into IRP -> ISA first,
+    leaving direct-US low-tax-drag sleeves (or overflow) in `GENERAL_OVERSEAS` to utilize the 2.5M exemption.
+    """
+    cap = max(0.0, float(total_capital_krw))
+    rem_irp = max(0.0, float(irp_capacity_krw))
+    rem_isa = max(0.0, float(isa_capacity_krw))
+    w_sum = sum(max(0.0, s.target_weight) for s in sleeves)
+    if cap <= 0.0 or w_sum <= 0.0:
+        return AccountAllocationPlan()
+
+    def _annual_drag_rate(s: SleeveTaxProfile) -> float:
+        ret = max(0.0, s.expected_annual_return)
+        div = max(0.0, s.expected_dividend_yield)
+        real_r = min(1.0, max(0.0, s.expected_realization_ratio))
+        base_rate = general_overseas_rate if s.prefers_direct_us else domestic_etf_rate
+        return ret * real_r * base_rate + div * domestic_etf_rate
+
+    # Higher tax-drag sleeves get tax-sheltered capacity first
+    ordered = sorted(sleeves, key=_annual_drag_rate, reverse=True)
+    alloc: Dict[str, Dict[str, float]] = {}
+    acct_totals = {"IRP_PENSION": 0.0, "ISA": 0.0, "GENERAL_OVERSEAS": 0.0, "GENERAL_DOMESTIC_ETF": 0.0}
+    tax_saved = 0.0
+    notes: List[str] = []
+
+    for s in ordered:
+        amt = cap * (max(0.0, s.target_weight) / w_sum)
+        rem = amt
+        slot: Dict[str, float] = {}
+        gen_drag = _annual_drag_rate(s)
+
+        if s.irp_eligible and rem_irp > 0.0 and rem > 0.0:
+            take = min(rem, rem_irp)
+            slot["IRP_PENSION"] = round(take)
+            acct_totals["IRP_PENSION"] += take
+            rem_irp -= take
+            rem -= take
+            tax_saved += take * max(0.0, gen_drag - max(0.0, s.expected_annual_return) * irp_effective_rate * 0.25)
+            notes.append(f"{s.sleeve_id}: {take:,.0f} KRW -> IRP_PENSION (highest drag shelter)")
+
+        if rem_isa > 0.0 and rem > 0.0:
+            take = min(rem, rem_isa)
+            slot["ISA"] = round(take)
+            acct_totals["ISA"] += take
+            rem_isa -= take
+            rem -= take
+            tax_saved += take * max(0.0, gen_drag - max(0.0, s.expected_annual_return) * isa_effective_rate * 0.50)
+            notes.append(f"{s.sleeve_id}: {take:,.0f} KRW -> ISA (3y rollover 9.9%)")
+
+        if rem > 0.0:
+            dest = "GENERAL_OVERSEAS" if s.prefers_direct_us else "GENERAL_DOMESTIC_ETF"
+            slot[dest] = round(rem)
+            acct_totals[dest] += rem
+            notes.append(f"{s.sleeve_id}: {rem:,.0f} KRW -> {dest}")
+        alloc[s.sleeve_id] = slot
+
+    return AccountAllocationPlan(
+        sleeve_to_account_krw=alloc,
+        account_totals_krw={k: round(v) for k, v in acct_totals.items()},
+        estimated_annual_tax_saved_krw=round(tax_saved),
+        rationale=notes,
+    )
+
+
+def simulate_after_tax_portfolio(
+    sleeve_annual_returns: Mapping[str, List[float]],
+    target_weights: Mapping[str, float],
+    *,
+    initial_capital_krw: float = 100_000_000.0,
+    mode: str = "GENERAL_NAIVE",
+    realization_ratio: float = 0.65,
+    annual_rebalance_weights: bool = True,
+    rebal_cost_bps_rt: float = 15.0,
+    gain_harvest_bps_rt: float = 16.0,
+    tlh_cost_bps_rt: float = 24.0,
+    isa_initial_share: float = 0.40,
+    irp_initial_share: float = 0.20,
+    enforce_contrib_caps: bool = True,
+) -> Dict[str, float | int | str]:
+    """Controlled after-tax compounding simulator separating tax alpha from weight drift.
+
+    Modes:
+      - `GENERAL_NAIVE`: 22% overseas tax above 2.5M exemption (no deliberate gain harvest / TLH).
+      - `GENERAL_GAIN_HARVEST`: adds deliberate 2.5M KRW free basis step-up each year.
+      - `GENERAL_GH_PLUS_SAMEYEAR_TLH`: adds same-year loss offset strictly capped at taxable gain.
+      - `WRAPPER_CONTROLLED`: places capital into IRP (capped 9M/yr inflow) + ISA (capped 20M/yr inflow,
+        3yr settlement 2M free + 9.9%) + General Overseas (GH + same-year TLH), with optional
+        `annual_rebalance_weights=True` to isolate pure tax-wrapper alpha from cross-account drift.
+    """
+    keys = [k for k, w in target_weights.items() if w > 0.0 and k in sleeve_annual_returns]
+    if not keys:
+        raise ValueError("No overlapping sleeve returns and positive weights.")
+    n_years = min(len(sleeve_annual_returns[k]) for k in keys)
+    if n_years <= 0:
+        raise ValueError("Empty annual return series.")
+    w_sum = sum(float(target_weights[k]) for k in keys)
+    norm_w = {k: float(target_weights[k]) / w_sum for k in keys}
+
+    # Combine sleeve annual returns under exact annual rebalancing when drift is controlled
+    def _port_yr(t: int, cur_w: Dict[str, float]) -> Tuple[float, Dict[str, float]]:
+        g = sum(cur_w[k] * float(sleeve_annual_returns[k][t]) for k in keys)
+        post = {k: cur_w[k] * (1.0 + float(sleeve_annual_returns[k][t])) for k in keys}
+        tot = sum(post.values())
+        drifted = {k: (post[k] / tot if tot > 0.0 else norm_w[k]) for k in keys}
+        return g, drifted
+
+    tax_paid = 0.0
+    fric_paid = 0.0
+    gh_used_krw = 0.0
+    tlh_used_krw = 0.0
+    mode_u = mode.upper().strip()
+
+    if mode_u in ("GENERAL_NAIVE", "GENERAL_GAIN_HARVEST", "GENERAL_GH_PLUS_SAMEYEAR_TLH"):
+        val = float(initial_capital_krw)
+        basis = val
+        cur_w = dict(norm_w)
+        for t in range(n_years):
+            r_yr, drifted = _port_yr(t, cur_w)
+            gain_yr = val * r_yr
+            val += gain_yr
+            if annual_rebalance_weights:
+                turn = 0.5 * sum(abs(drifted[k] - norm_w[k]) for k in keys)
+                rc = val * turn * 2.0 * (float(rebal_cost_bps_rt) / 10_000.0)
+                val -= rc
+                fric_paid += rc
+                cur_w = dict(norm_w)
+            else:
+                cur_w = drifted
+
+            unreal = val - basis
+            realized = min(max(0.0, unreal), max(0.0, gain_yr) * float(realization_ratio))
+            tlh_offset = 0.0
+            if mode_u == "GENERAL_GH_PLUS_SAMEYEAR_TLH" and realized > OVERSEAS_EXEMPTION_KRW and unreal < -0.02 * basis:
+                # Only occurs when YTD realized > 2.5M AND portfolio still holds harvestable losers (rare at aggregate level)
+                need = realized - OVERSEAS_EXEMPTION_KRW
+                harv = min(need, abs(unreal))
+                if harv * OVERSEAS_TAX_RATE > harv * (float(tlh_cost_bps_rt) / 10_000.0):
+                    cost = harv * (float(tlh_cost_bps_rt) / 10_000.0)
+                    val -= cost
+                    fric_paid += cost
+                    basis = val
+                    tlh_offset = harv
+                    tlh_used_krw += harv
+
+            if realized > 0.0:
+                taxable = max(0.0, realized - tlh_offset - OVERSEAS_EXEMPTION_KRW)
+                tax_yr = taxable * OVERSEAS_TAX_RATE
+                val -= tax_yr
+                tax_paid += tax_yr
+                basis += max(0.0, realized - tax_yr)
+
+            if mode_u in ("GENERAL_GAIN_HARVEST", "GENERAL_GH_PLUS_SAMEYEAR_TLH"):
+                rem_ex = max(0.0, OVERSEAS_EXEMPTION_KRW - realized)
+                rem_unr = max(0.0, val - basis)
+                if rem_ex > 0.0 and rem_unr > 0.0:
+                    step = min(rem_ex, rem_unr)
+                    # Estimate notional needed as step / gain_ratio (~min 25% gain margin assumed)
+                    notional_est = min(val, step / max(0.20, min(0.95, rem_unr / max(1.0, val))))
+                    cost = notional_est * (float(gain_harvest_bps_rt) / 10_000.0)
+                    if step * OVERSEAS_TAX_RATE > cost:
+                        val -= cost
+                        fric_paid += cost
+                        basis += step
+                        gh_used_krw += step
+
+        resid_tax = max(0.0, (val - basis) - OVERSEAS_EXEMPTION_KRW) * OVERSEAS_TAX_RATE
+        tax_paid += resid_tax
+        end_val = val - resid_tax
+    elif mode_u == "WRAPPER_CONTROLLED":
+        cap = float(initial_capital_krw)
+        # Apply realistic Year-0 funding caps when requested (excess starts in GENERAL_OVERSEAS and migrates yearly)
+        if enforce_contrib_caps:
+            irp_val = min(cap * float(irp_initial_share), IRP_ANNUAL_CONTRIB_CAP_KRW)
+            isa_val = min(cap * float(isa_initial_share), ISA_ANNUAL_CONTRIB_CAP_KRW)
+            isa_cum_contrib = isa_val
+            irp_cum_years = 1
+        else:
+            irp_val = cap * float(irp_initial_share)
+            isa_val = cap * float(isa_initial_share)
+            isa_cum_contrib = isa_val
+            irp_cum_years = 1
+        gen_val = max(0.0, cap - irp_val - isa_val)
+        gen_basis = gen_val
+        isa_basis = isa_val
+        cur_w = dict(norm_w)
+
+        for t in range(n_years):
+            # Annual migration of General cash into tax-advantaged wrappers within statutory caps
+            # (ISA: 20M/yr up to 100M lifetime contrib cap; IRP: 9M/yr tax-credit cap, stop once IRP >= target cap share)
+            if enforce_contrib_caps and t > 0:
+                if gen_val > 0.0:
+                    extra_realized_mig = 0.0
+                    # Cap total initial-principal share allowed in tax-advantaged wrappers when rebalancing
+                    if irp_cum_years < 10:
+                        mig_irp = min(gen_val, IRP_ANNUAL_CONTRIB_CAP_KRW)
+                        gr = max(0.0, (gen_val - gen_basis) / max(1.0, gen_val))
+                        extra_realized_mig += mig_irp * gr
+                        gen_val -= mig_irp
+                        gen_basis = max(0.0, gen_basis - mig_irp * (1.0 - gr))
+                        irp_val += mig_irp
+                        irp_cum_years += 1
+                    isa_room = max(0.0, min(ISA_ANNUAL_CONTRIB_CAP_KRW, ISA_LIFETIME_CONTRIB_CAP_KRW - isa_cum_contrib))
+                    if isa_room > 0.0 and gen_val > 0.0:
+                        mig_isa = min(gen_val, isa_room)
+                        gr2 = max(0.0, (gen_val - gen_basis) / max(1.0, gen_val))
+                        extra_realized_mig += mig_isa * gr2
+                        gen_val -= mig_isa
+                        gen_basis = max(0.0, gen_basis - mig_isa * (1.0 - gr2))
+                        isa_val += mig_isa
+                        isa_basis += mig_isa
+                        isa_cum_contrib += mig_isa
+                else:
+                    extra_realized_mig = 0.0
+            else:
+                extra_realized_mig = 0.0
+
+            # Compute sleeve-level returns for this year (rebalanced vs drifted)
+            r_yr, drifted = _port_yr(t, cur_w)
+            if annual_rebalance_weights:
+                turn = 0.5 * sum(abs(drifted[k] - norm_w[k]) for k in keys)
+                reb_mult = turn * 2.0 * (float(rebal_cost_bps_rt) / 10_000.0)
+                cur_w = dict(norm_w)
+            else:
+                reb_mult = 0.0
+                cur_w = drifted
+
+            for name_bal in ("irp", "isa", "gen"):
+                if name_bal == "irp":
+                    irp_val *= (1.0 + r_yr - reb_mult)
+                elif name_bal == "isa":
+                    isa_val *= (1.0 + r_yr - reb_mult)
+                else:
+                    g_gen = gen_val * r_yr
+                    gen_val += g_gen - gen_val * reb_mult
+            fric_paid += (irp_val + isa_val + gen_val) * reb_mult
+
+            # ISA 3-year settlement
+            if (t + 1) % 3 == 0:
+                ig = max(0.0, isa_val - isa_basis)
+                itax = max(0.0, ig - ISA_TAX_FREE_KRW) * ISA_EXCESS_TAX_RATE
+                isa_val -= itax
+                tax_paid += itax
+                isa_basis = isa_val
+
+            # General account overseas 22% w/ gain harvesting
+            gen_unr = max(0.0, gen_val - gen_basis)
+            gen_real = min(gen_unr, max(0.0, gen_val * r_yr) * float(realization_ratio)) + extra_realized_mig
+            if gen_real > 0.0:
+                gtax = max(0.0, gen_real - OVERSEAS_EXEMPTION_KRW) * OVERSEAS_TAX_RATE
+                gen_val = max(0.0, gen_val - gtax)
+                tax_paid += gtax
+                gen_basis += max(0.0, min(gen_unr, gen_real - gtax))
+            rem_ex = max(0.0, OVERSEAS_EXEMPTION_KRW - gen_real)
+            rem_unr = max(0.0, gen_val - gen_basis)
+            if rem_ex > 0.0 and rem_unr > 0.0:
+                step = min(rem_ex, rem_unr)
+                cost = min(gen_val, step / max(0.20, min(0.95, rem_unr / max(1.0, gen_val)))) * (float(gain_harvest_bps_rt) / 10_000.0)
+                if step * OVERSEAS_TAX_RATE > cost:
+                    gen_val -= cost
+                    fric_paid += cost
+                    gen_basis += step
+                    gh_used_krw += step
+
+        # Terminal liquidation tax
+        isa_fin = max(0.0, max(0.0, isa_val - isa_basis) - ISA_TAX_FREE_KRW) * ISA_EXCESS_TAX_RATE
+        irp_fin = max(0.0, irp_val) * IRP_EXIT_TAX_RATE
+        gen_fin = max(0.0, max(0.0, gen_val - gen_basis) - OVERSEAS_EXEMPTION_KRW) * OVERSEAS_TAX_RATE
+        tax_paid += isa_fin + irp_fin + gen_fin
+        end_val = (isa_val - isa_fin) + (irp_val - irp_fin) + (gen_val - gen_fin)
+    else:
+        raise ValueError(f"Unsupported mode: {mode!r}")
+
+    cagr = (max(1.0, end_val) / float(initial_capital_krw)) ** (1.0 / n_years) - 1.0
+    if not math.isfinite(cagr):
+        cagr = -1.0
+    return {
+        "mode": mode_u,
+        "years": int(n_years),
+        "annual_rebalance_weights": bool(annual_rebalance_weights),
+        "enforce_contrib_caps": bool(enforce_contrib_caps),
+        "ending_krw": round(end_val),
+        "after_tax_cagr_pct": round(cagr * 100.0, 2),
+        "total_tax_paid_krw": round(tax_paid),
+        "extra_friction_krw": round(fric_paid),
+        "gain_harvested_krw": round(gh_used_krw),
+        "tlh_harvested_krw": round(tlh_used_krw),
+    }
+
+
+IRP_LIFETIME_CONTRIB_CAP_KRW: float = 90_000_000.0  # 10yr * 9M/yr tax-credit basis
+IRP_MAX_RISKY_SHARE: float = 0.70
+
+
+def build_dual_account_location_plan(
+    total_capital_krw: float,
+    *,
+    target_core_weight: float = 0.50,
+    target_lf_weight: float = 0.15,
+    target_sat_weight: float = 0.35,
+    isa_balance_krw: float | None = None,
+    irp_balance_krw: float | None = None,
+    irp_max_risky_share: float = IRP_MAX_RISKY_SHARE,
+    sat_strategy: str = "SLSQP_TAX22_HARD10",
+    core_strategy: str = "CORE_SLSQP_COST_1_0X",
+    cash_sweep_rule: str = "KRW_CD91",
+) -> Dict[str, object]:
+    """Generate the `F_LOC_SAT_FIRST_IRP7030` dual-account placement plan.
+
+    Empirically won 15/15 combinations across 100M / 300M / 1B KRW tiers (2026-12-29):
+      1. Preserves exact total-portfolio weights (`core / lf_tsmom / sat`).
+      2. Places highest-expected-return `SAT` (`SLSQP_TAX22_HARD10`) into `IRP` (capped at legal
+         `70%` risky-asset limit; `>= 30%` forced to defensive `CORE`) and `ISA` (`100%` risky
+         eligible) FIRST, spilling overflow `SAT` into `GENERAL_OVERSEAS` (+ 2.5M gain harvesting).
+      3. Places `CORE + LF_TSMOM` into remaining `IRP` safe quota, `ISA`, then `GENERAL`.
+    """
+    cap = max(0.0, float(total_capital_krw))
+    w_tot = max(1e-12, float(target_core_weight) + float(target_lf_weight) + float(target_sat_weight))
+    wc = max(0.0, float(target_core_weight)) / w_tot
+    wl = max(0.0, float(target_lf_weight)) / w_tot
+    ws = max(0.0, float(target_sat_weight)) / w_tot
+    if cap <= 0.0:
+        return {"rule": "F_LOC_SAT_FIRST_IRP7030", "total_capital_krw": 0, "accounts": {}, "rationale": []}
+
+    eff_irp = min(cap, max(0.0, float(irp_balance_krw) if irp_balance_krw is not None else min(cap * 0.25, IRP_LIFETIME_CONTRIB_CAP_KRW)))
+    eff_isa = min(cap - eff_irp, max(0.0, float(isa_balance_krw) if isa_balance_krw is not None else min(cap * 0.40, ISA_LIFETIME_CONTRIB_CAP_KRW)))
+    eff_gen = max(0.0, cap - eff_irp - eff_isa)
+
+    desired_sat = cap * ws
+    desired_def = cap * (wc + wl)
+    risky_lim = min(1.0, max(0.0, float(irp_max_risky_share)))
+
+    # 1. Fill SAT into IRP risky bucket (<=70%) -> ISA (100%) -> GENERAL_OVERSEAS
+    irp_sat = min(desired_sat, eff_irp * risky_lim)
+    rem_sat = max(0.0, desired_sat - irp_sat)
+    isa_sat = min(rem_sat, eff_isa)
+    rem_sat = max(0.0, rem_sat - isa_sat)
+    gen_sat = min(rem_sat, eff_gen)
+
+    # 2. Fill defensive (CORE + LF_TSMOM) into remaining IRP safe quota -> ISA -> GENERAL
+    irp_def = max(0.0, eff_irp - irp_sat)
+    isa_def = max(0.0, eff_isa - isa_sat)
+    gen_def = max(0.0, eff_gen - gen_sat)
+
+    def_split_core = wc / max(1e-12, wc + wl) if (wc + wl) > 0.0 else 0.0
+    def_split_lf = 1.0 - def_split_core if (wc + wl) > 0.0 else 0.0
+
+    sat_sheltered_pct = round(100.0 * (irp_sat + isa_sat) / max(1.0, desired_sat), 2) if desired_sat > 0.0 else 0.0
+    irp_risky_pct = round(100.0 * irp_sat / max(1.0, eff_irp), 2) if eff_irp > 0.0 else 0.0
+    assert irp_risky_pct <= risky_lim * 100.0 + 1e-6
+
+    return {
+        "rule": "F_LOC_SAT_FIRST_IRP7030",
+        "total_capital_krw": round(cap),
+        "target_weights": {"core": round(wc, 4), "lf_tsmom": round(wl, 4), "sat": round(ws, 4)},
+        "sat_strategy": sat_strategy,
+        "core_strategy": core_strategy,
+        "cash_sweep_rule": cash_sweep_rule,
+        "tax_shelter_total_krw": round(eff_irp + eff_isa),
+        "tax_shelter_share_pct": round(100.0 * (eff_irp + eff_isa) / cap, 2),
+        "sat_in_tax_shelter_pct": sat_sheltered_pct,
+        "irp_risky_pct": irp_risky_pct,
+        "irp_legal_max_risky_pct": round(risky_lim * 100.0, 2),
+        "desired_defensive_krw": round(desired_def),
+        "accounts": {
+            "IRP_PENSION": {
+                "total_krw": round(eff_irp),
+                "sat_krw": round(irp_sat),
+                "core_krw": round(irp_def * def_split_core),
+                "lf_tsmom_krw": round(irp_def * def_split_lf),
+                "strategy_note": f"SAT<={int(risky_lim*100)}% ({sat_strategy}); >=30% safe {core_strategy}",
+            },
+            "ISA": {
+                "total_krw": round(eff_isa),
+                "sat_krw": round(isa_sat),
+                "core_krw": round(isa_def * def_split_core),
+                "lf_tsmom_krw": round(isa_def * def_split_lf),
+                "strategy_note": f"100% risky eligible ({sat_strategy} first, 3y 2M free + 9.9%)",
+            },
+            "GENERAL_OVERSEAS": {
+                "total_krw": round(eff_gen),
+                "sat_krw": round(gen_sat),
+                "core_krw": round(gen_def * def_split_core),
+                "lf_tsmom_krw": round(gen_def * def_split_lf),
+                "strategy_note": f"Overflow {sat_strategy} + {core_strategy} + annual 2.5M KRW gain harvesting + {cash_sweep_rule}",
+            },
+        },
+        "rationale": [
+            f"Fill IRP risky quota (<= {int(risky_lim*100)}%) and ISA with SAT ({sat_strategy}) first: {sat_sheltered_pct:.1f}% of SAT sheltered.",
+            f"Keep idle cash swept into {cash_sweep_rule} (verified p=1.000, zero added vol).",
+            "Use annual 2.5M KRW gain harvesting + same-year TLH strictly on GENERAL_OVERSEAS.",
+        ],
+    }

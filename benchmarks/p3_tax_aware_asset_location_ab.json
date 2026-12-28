@@ -1,0 +1,388 @@
+{
+  "experiment": "PRIORITY_3_PRECISION_AFTER_TAX_AND_ASSET_LOCATION",
+  "generated_at": "2026-12-28 15:54:59 KST",
+  "promotion_status": "SHADOW_ONLY",
+  "live_promotion": "BLOCKED",
+  "tax_assumptions": {
+    "overseas_cap_gains_rate": 0.22,
+    "overseas_annual_exemption_krw": 2500000,
+    "multi_year_loss_carryforward": false,
+    "isa_3y_tax_free_krw": 2000000,
+    "isa_excess_rate": 0.099,
+    "isa_annual_cap_krw": 20000000,
+    "irp_annual_cap_krw": 9000000,
+    "irp_exit_tax_rate": 0.044
+  },
+  "asset_location_plans": {
+    "cap_1eok": {
+      "sleeve_to_account_krw": {
+        "SAT_EQUITY_ALPHA": {
+          "ISA": 40000000
+        },
+        "CORE_MULTI_ASSET": {
+          "IRP_PENSION": 25000000,
+          "GENERAL_DOMESTIC_ETF": 35000000
+        }
+      },
+      "account_totals_krw": {
+        "IRP_PENSION": 25000000,
+        "ISA": 40000000,
+        "GENERAL_OVERSEAS": 0,
+        "GENERAL_DOMESTIC_ETF": 35000000
+      },
+      "estimated_annual_tax_saved_krw": 1170812,
+      "rationale": [
+        "SAT_EQUITY_ALPHA: 40,000,000 KRW -> ISA (3y rollover 9.9%)",
+        "CORE_MULTI_ASSET: 25,000,000 KRW -> IRP_PENSION (highest drag shelter)",
+        "CORE_MULTI_ASSET: 35,000,000 KRW -> GENERAL_DOMESTIC_ETF"
+      ]
+    },
+    "cap_3eok": {
+      "sleeve_to_account_krw": {
+        "SAT_EQUITY_ALPHA": {
+          "ISA": 100000000,
+          "GENERAL_OVERSEAS": 20000000
+        },
+        "CORE_MULTI_ASSET": {
+          "IRP_PENSION": 45000000,
+          "GENERAL_DOMESTIC_ETF": 135000000
+        }
+      },
+      "account_totals_krw": {
+        "IRP_PENSION": 45000000,
+        "ISA": 100000000,
+        "GENERAL_OVERSEAS": 20000000,
+        "GENERAL_DOMESTIC_ETF": 135000000
+      },
+      "estimated_annual_tax_saved_krw": 2748872,
+      "rationale": [
+        "SAT_EQUITY_ALPHA: 100,000,000 KRW -> ISA (3y rollover 9.9%)",
+        "SAT_EQUITY_ALPHA: 20,000,000 KRW -> GENERAL_OVERSEAS",
+        "CORE_MULTI_ASSET: 45,000,000 KRW -> IRP_PENSION (highest drag shelter)",
+        "CORE_MULTI_ASSET: 135,000,000 KRW -> GENERAL_DOMESTIC_ETF"
+      ]
+    },
+    "cap_10eok": {
+      "sleeve_to_account_krw": {
+        "SAT_EQUITY_ALPHA": {
+          "ISA": 100000000,
+          "GENERAL_OVERSEAS": 300000000
+        },
+        "CORE_MULTI_ASSET": {
+          "IRP_PENSION": 45000000,
+          "GENERAL_DOMESTIC_ETF": 555000000
+        }
+      },
+      "account_totals_krw": {
+        "IRP_PENSION": 45000000,
+        "ISA": 100000000,
+        "GENERAL_OVERSEAS": 300000000,
+        "GENERAL_DOMESTIC_ETF": 555000000
+      },
+      "estimated_annual_tax_saved_krw": 2748872,
+      "rationale": [
+        "SAT_EQUITY_ALPHA: 100,000,000 KRW -> ISA (3y rollover 9.9%)",
+        "SAT_EQUITY_ALPHA: 300,000,000 KRW -> GENERAL_OVERSEAS",
+        "CORE_MULTI_ASSET: 45,000,000 KRW -> IRP_PENSION (highest drag shelter)",
+        "CORE_MULTI_ASSET: 555,000,000 KRW -> GENERAL_DOMESTIC_ETF"
+      ]
+    }
+  },
+  "simulations": [
+    {
+      "mode": "GENERAL_NAIVE",
+      "years": 27,
+      "annual_rebalance_weights": true,
+      "enforce_contrib_caps": true,
+      "ending_krw": 2879336652,
+      "after_tax_cagr_pct": 13.25,
+      "total_tax_paid_krw": 767199749,
+      "extra_friction_krw": 2684497,
+      "gain_harvested_krw": 0,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "100M_KRW",
+      "scenario": "A_GENERAL_NAIVE"
+    },
+    {
+      "mode": "GENERAL_GAIN_HARVEST",
+      "years": 27,
+      "annual_rebalance_weights": true,
+      "enforce_contrib_caps": true,
+      "ending_krw": 2880610185,
+      "after_tax_cagr_pct": 13.25,
+      "total_tax_paid_krw": 765088771,
+      "extra_friction_krw": 2738746,
+      "gain_harvested_krw": 8758203,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "100M_KRW",
+      "scenario": "B_GEN_GAIN_HARVEST_2_5M"
+    },
+    {
+      "mode": "GENERAL_GH_PLUS_SAMEYEAR_TLH",
+      "years": 27,
+      "annual_rebalance_weights": true,
+      "enforce_contrib_caps": true,
+      "ending_krw": 2880610185,
+      "after_tax_cagr_pct": 13.25,
+      "total_tax_paid_krw": 765088771,
+      "extra_friction_krw": 2738746,
+      "gain_harvested_krw": 8758203,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "100M_KRW",
+      "scenario": "C_GEN_GH_SAMEYR_TLH"
+    },
+    {
+      "mode": "WRAPPER_CONTROLLED",
+      "years": 27,
+      "annual_rebalance_weights": true,
+      "enforce_contrib_caps": false,
+      "ending_krw": 3603044828,
+      "after_tax_cagr_pct": 14.2,
+      "total_tax_paid_krw": 489019500,
+      "extra_friction_krw": 3098114,
+      "gain_harvested_krw": 9202410,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "100M_KRW",
+      "scenario": "D_WRAPPER_REBAL_NO_CAP"
+    },
+    {
+      "mode": "WRAPPER_CONTROLLED",
+      "years": 27,
+      "annual_rebalance_weights": true,
+      "enforce_contrib_caps": true,
+      "ending_krw": 4155289168,
+      "after_tax_cagr_pct": 14.8,
+      "total_tax_paid_krw": 340213668,
+      "extra_friction_krw": 3342468,
+      "gain_harvested_krw": 1205398,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "100M_KRW",
+      "scenario": "E_WRAPPER_REBAL_CAPPED"
+    },
+    {
+      "mode": "WRAPPER_CONTROLLED",
+      "years": 27,
+      "annual_rebalance_weights": true,
+      "enforce_contrib_caps": true,
+      "ending_krw": 4406750893,
+      "after_tax_cagr_pct": 15.05,
+      "total_tax_paid_krw": 362582117,
+      "extra_friction_krw": 3548005,
+      "gain_harvested_krw": 1314439,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "100M_KRW",
+      "scenario": "F_WRAPPER_CAPPED_CD91"
+    },
+    {
+      "mode": "WRAPPER_CONTROLLED",
+      "years": 27,
+      "annual_rebalance_weights": false,
+      "enforce_contrib_caps": false,
+      "ending_krw": 5381643206,
+      "after_tax_cagr_pct": 15.91,
+      "total_tax_paid_krw": 734161732,
+      "extra_friction_krw": 70770,
+      "gain_harvested_krw": 8846300,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "100M_KRW",
+      "scenario": "G_EXP5_DRIFT_REF_CD91"
+    },
+    {
+      "mode": "GENERAL_NAIVE",
+      "years": 27,
+      "annual_rebalance_weights": true,
+      "enforce_contrib_caps": true,
+      "ending_krw": 8428249790,
+      "after_tax_cagr_pct": 13.15,
+      "total_tax_paid_krw": 2275370400,
+      "extra_friction_krw": 7876725,
+      "gain_harvested_krw": 0,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "300M_KRW",
+      "scenario": "A_GENERAL_NAIVE"
+    },
+    {
+      "mode": "GENERAL_GAIN_HARVEST",
+      "years": 27,
+      "annual_rebalance_weights": true,
+      "enforce_contrib_caps": true,
+      "ending_krw": 8429342246,
+      "after_tax_cagr_pct": 13.15,
+      "total_tax_paid_krw": 2273410634,
+      "extra_friction_krw": 7926618,
+      "gain_harvested_krw": 8040716,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "300M_KRW",
+      "scenario": "B_GEN_GAIN_HARVEST_2_5M"
+    },
+    {
+      "mode": "GENERAL_GH_PLUS_SAMEYEAR_TLH",
+      "years": 27,
+      "annual_rebalance_weights": true,
+      "enforce_contrib_caps": true,
+      "ending_krw": 8429342246,
+      "after_tax_cagr_pct": 13.15,
+      "total_tax_paid_krw": 2273410634,
+      "extra_friction_krw": 7926618,
+      "gain_harvested_krw": 8040716,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "300M_KRW",
+      "scenario": "C_GEN_GH_SAMEYR_TLH"
+    },
+    {
+      "mode": "WRAPPER_CONTROLLED",
+      "years": 27,
+      "annual_rebalance_weights": true,
+      "enforce_contrib_caps": false,
+      "ending_krw": 10593768437,
+      "after_tax_cagr_pct": 14.11,
+      "total_tax_paid_krw": 1453535879,
+      "extra_friction_krw": 8970732,
+      "gain_harvested_krw": 8583151,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "300M_KRW",
+      "scenario": "D_WRAPPER_REBAL_NO_CAP"
+    },
+    {
+      "mode": "WRAPPER_CONTROLLED",
+      "years": 27,
+      "annual_rebalance_weights": true,
+      "enforce_contrib_caps": true,
+      "ending_krw": 10200160561,
+      "after_tax_cagr_pct": 13.95,
+      "total_tax_paid_krw": 1502663073,
+      "extra_friction_krw": 8691690,
+      "gain_harvested_krw": 6732790,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "300M_KRW",
+      "scenario": "E_WRAPPER_REBAL_CAPPED"
+    },
+    {
+      "mode": "WRAPPER_CONTROLLED",
+      "years": 27,
+      "annual_rebalance_weights": true,
+      "enforce_contrib_caps": true,
+      "ending_krw": 10738057777,
+      "after_tax_cagr_pct": 14.17,
+      "total_tax_paid_krw": 1603203085,
+      "extra_friction_krw": 9157004,
+      "gain_harvested_krw": 5521233,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "300M_KRW",
+      "scenario": "F_WRAPPER_CAPPED_CD91"
+    },
+    {
+      "mode": "WRAPPER_CONTROLLED",
+      "years": 27,
+      "annual_rebalance_weights": false,
+      "enforce_contrib_caps": false,
+      "ending_krw": 15836507854,
+      "after_tax_cagr_pct": 15.82,
+      "total_tax_paid_krw": 2166586623,
+      "extra_friction_krw": 66300,
+      "gain_harvested_krw": 8287555,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "300M_KRW",
+      "scenario": "G_EXP5_DRIFT_REF_CD91"
+    },
+    {
+      "mode": "GENERAL_NAIVE",
+      "years": 27,
+      "annual_rebalance_weights": true,
+      "enforce_contrib_caps": true,
+      "ending_krw": 27837193818,
+      "after_tax_cagr_pct": 13.11,
+      "total_tax_paid_krw": 7551836718,
+      "extra_friction_krw": 26038784,
+      "gain_harvested_krw": 0,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "1B_KRW",
+      "scenario": "A_GENERAL_NAIVE"
+    },
+    {
+      "mode": "GENERAL_GAIN_HARVEST",
+      "years": 27,
+      "annual_rebalance_weights": true,
+      "enforce_contrib_caps": true,
+      "ending_krw": 27838287010,
+      "after_tax_cagr_pct": 13.11,
+      "total_tax_paid_krw": 7550029669,
+      "extra_friction_krw": 26084259,
+      "gain_harvested_krw": 7500000,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "1B_KRW",
+      "scenario": "B_GEN_GAIN_HARVEST_2_5M"
+    },
+    {
+      "mode": "GENERAL_GH_PLUS_SAMEYEAR_TLH",
+      "years": 27,
+      "annual_rebalance_weights": true,
+      "enforce_contrib_caps": true,
+      "ending_krw": 27838287010,
+      "after_tax_cagr_pct": 13.11,
+      "total_tax_paid_krw": 7550029669,
+      "extra_friction_krw": 26084259,
+      "gain_harvested_krw": 7500000,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "1B_KRW",
+      "scenario": "C_GEN_GH_SAMEYR_TLH"
+    },
+    {
+      "mode": "WRAPPER_CONTROLLED",
+      "years": 27,
+      "annual_rebalance_weights": true,
+      "enforce_contrib_caps": false,
+      "ending_krw": 35031944535,
+      "after_tax_cagr_pct": 14.08,
+      "total_tax_paid_krw": 4822698237,
+      "extra_friction_krw": 29512025,
+      "gain_harvested_krw": 8213881,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "1B_KRW",
+      "scenario": "D_WRAPPER_REBAL_NO_CAP"
+    },
+    {
+      "mode": "WRAPPER_CONTROLLED",
+      "years": 27,
+      "annual_rebalance_weights": true,
+      "enforce_contrib_caps": true,
+      "ending_krw": 28050784388,
+      "after_tax_cagr_pct": 13.14,
+      "total_tax_paid_krw": 6339450777,
+      "extra_friction_krw": 25326460,
+      "gain_harvested_krw": 5510290,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "1B_KRW",
+      "scenario": "E_WRAPPER_REBAL_CAPPED"
+    },
+    {
+      "mode": "WRAPPER_CONTROLLED",
+      "years": 27,
+      "annual_rebalance_weights": true,
+      "enforce_contrib_caps": true,
+      "ending_krw": 29550149339,
+      "after_tax_cagr_pct": 13.36,
+      "total_tax_paid_krw": 6711504948,
+      "extra_friction_krw": 26713723,
+      "gain_harvested_krw": 5338144,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "1B_KRW",
+      "scenario": "F_WRAPPER_CAPPED_CD91"
+    },
+    {
+      "mode": "WRAPPER_CONTROLLED",
+      "years": 27,
+      "annual_rebalance_weights": false,
+      "enforce_contrib_caps": false,
+      "ending_krw": 52389496051,
+      "after_tax_cagr_pct": 15.79,
+      "total_tax_paid_krw": 7170552704,
+      "extra_friction_krw": 60000,
+      "gain_harvested_krw": 7500000,
+      "tlh_harvested_krw": 0,
+      "capital_tier": "1B_KRW",
+      "scenario": "G_EXP5_DRIFT_REF_CD91"
+    }
+  ],
+  "elapsed_sec": 208.7
+}

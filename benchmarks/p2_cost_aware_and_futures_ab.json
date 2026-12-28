@@ -1,0 +1,408 @@
+{
+  "experiment": "PRIORITY_2_COST_AWARE_AND_FUTURES_REPO_AB",
+  "generated_at": "2026-12-28 16:19:55 KST",
+  "promotion_status": "SHADOW_ONLY",
+  "live_promotion": "BLOCKED",
+  "vehicle_routing_examples": {
+    "acct_72k_usd": [
+      {
+        "symbol": "SP500",
+        "vehicle": "cash_etf",
+        "all_in_carry_bps_ann": 425.0,
+        "cash_etf_carry_bps_ann": 425.0,
+        "savings_bps_ann": 0.0,
+        "stt_exempt": false,
+        "reason": "BELOW_MIN_NOTIONAL_25000_USD"
+      },
+      {
+        "symbol": "NASDAQ",
+        "vehicle": "cash_etf",
+        "all_in_carry_bps_ann": 425.0,
+        "cash_etf_carry_bps_ann": 425.0,
+        "savings_bps_ann": 0.0,
+        "stt_exempt": false,
+        "reason": "BELOW_MIN_NOTIONAL_35000_USD"
+      },
+      {
+        "symbol": "KOSPI",
+        "vehicle": "cash_etf",
+        "all_in_carry_bps_ann": 425.0,
+        "cash_etf_carry_bps_ann": 425.0,
+        "savings_bps_ann": 0.0,
+        "stt_exempt": false,
+        "reason": "BELOW_MIN_NOTIONAL_20000_USD"
+      },
+      {
+        "symbol": "GOLD",
+        "vehicle": "cash_etf",
+        "all_in_carry_bps_ann": 425.0,
+        "cash_etf_carry_bps_ann": 425.0,
+        "savings_bps_ann": 0.0,
+        "stt_exempt": false,
+        "reason": "BELOW_MIN_NOTIONAL_25000_USD"
+      },
+      {
+        "symbol": "IEF",
+        "vehicle": "cash_etf",
+        "all_in_carry_bps_ann": 425.0,
+        "cash_etf_carry_bps_ann": 425.0,
+        "savings_bps_ann": 0.0,
+        "stt_exempt": false,
+        "reason": "BELOW_MIN_NOTIONAL_100000_USD"
+      },
+      {
+        "symbol": "TLT",
+        "vehicle": "cash_etf",
+        "all_in_carry_bps_ann": 425.0,
+        "cash_etf_carry_bps_ann": 425.0,
+        "savings_bps_ann": 0.0,
+        "stt_exempt": false,
+        "reason": "BELOW_MIN_NOTIONAL_100000_USD"
+      }
+    ],
+    "acct_362k_usd": [
+      {
+        "symbol": "SP500",
+        "vehicle": "futures_repo",
+        "all_in_carry_bps_ann": 390.0,
+        "cash_etf_carry_bps_ann": 425.0,
+        "savings_bps_ann": 35.0,
+        "stt_exempt": false,
+        "reason": "FUTURES_REPO_LOWER_ALL_IN_CARRY"
+      },
+      {
+        "symbol": "NASDAQ",
+        "vehicle": "futures_repo",
+        "all_in_carry_bps_ann": 390.0,
+        "cash_etf_carry_bps_ann": 425.0,
+        "savings_bps_ann": 35.0,
+        "stt_exempt": false,
+        "reason": "FUTURES_REPO_LOWER_ALL_IN_CARRY"
+      },
+      {
+        "symbol": "KOSPI",
+        "vehicle": "futures_repo",
+        "all_in_carry_bps_ann": 390.0,
+        "cash_etf_carry_bps_ann": 425.0,
+        "savings_bps_ann": 35.0,
+        "stt_exempt": true,
+        "reason": "FUTURES_REPO_LOWER_ALL_IN_CARRY"
+      },
+      {
+        "symbol": "GOLD",
+        "vehicle": "futures_repo",
+        "all_in_carry_bps_ann": 390.0,
+        "cash_etf_carry_bps_ann": 425.0,
+        "savings_bps_ann": 35.0,
+        "stt_exempt": false,
+        "reason": "FUTURES_REPO_LOWER_ALL_IN_CARRY"
+      },
+      {
+        "symbol": "IEF",
+        "vehicle": "futures_repo",
+        "all_in_carry_bps_ann": 390.0,
+        "cash_etf_carry_bps_ann": 425.0,
+        "savings_bps_ann": 35.0,
+        "stt_exempt": false,
+        "reason": "FUTURES_REPO_LOWER_ALL_IN_CARRY"
+      },
+      {
+        "symbol": "TLT",
+        "vehicle": "futures_repo",
+        "all_in_carry_bps_ann": 390.0,
+        "cash_etf_carry_bps_ann": 425.0,
+        "savings_bps_ann": 35.0,
+        "stt_exempt": false,
+        "reason": "FUTURES_REPO_LOWER_ALL_IN_CARRY"
+      }
+    ]
+  },
+  "core_results": [
+    {
+      "label": "USD_1X__CASH_BASE",
+      "cagr_1x_pct": 10.96,
+      "sharpe_1x": 0.9,
+      "cagr_15x_pct": 10.61,
+      "sharpe_15x": 0.87,
+      "friction_15x_bps": 3063.8,
+      "financing_15x_bps": 14.2,
+      "g2_full_p": 0.952,
+      "g2_s07_p": 0.86,
+      "p_vs_base": null
+    },
+    {
+      "label": "USD_1X__NTZ_T06",
+      "cagr_1x_pct": 10.88,
+      "sharpe_1x": 0.9,
+      "cagr_15x_pct": 10.53,
+      "sharpe_15x": 0.86,
+      "friction_15x_bps": 3035.0,
+      "financing_15x_bps": 14.6,
+      "g2_full_p": 0.95,
+      "g2_s07_p": 0.861,
+      "p_vs_base": 0.201
+    },
+    {
+      "label": "USD_1X__NTZ_T10",
+      "cagr_1x_pct": 10.91,
+      "sharpe_1x": 0.9,
+      "cagr_15x_pct": 10.56,
+      "sharpe_15x": 0.87,
+      "friction_15x_bps": 3032.1,
+      "financing_15x_bps": 14.6,
+      "g2_full_p": 0.952,
+      "g2_s07_p": 0.863,
+      "p_vs_base": 0.37
+    },
+    {
+      "label": "USD_1X__FUT_REPO_25",
+      "cagr_1x_pct": 11.07,
+      "sharpe_1x": 0.91,
+      "cagr_15x_pct": 10.77,
+      "sharpe_15x": 0.88,
+      "friction_15x_bps": 2626.2,
+      "financing_15x_bps": 14.2,
+      "g2_full_p": 0.96,
+      "g2_s07_p": 0.869,
+      "p_vs_base": 1.0
+    },
+    {
+      "label": "USD_1X__FUT_REPO_25_T06",
+      "cagr_1x_pct": 10.98,
+      "sharpe_1x": 0.9,
+      "cagr_15x_pct": 10.68,
+      "sharpe_15x": 0.88,
+      "friction_15x_bps": 2600.7,
+      "financing_15x_bps": 14.6,
+      "g2_full_p": 0.956,
+      "g2_s07_p": 0.87,
+      "p_vs_base": 0.876
+    },
+    {
+      "label": "KRW_1_45X__CASH_BASE",
+      "cagr_1x_pct": 13.38,
+      "sharpe_1x": 0.75,
+      "cagr_15x_pct": 12.83,
+      "sharpe_15x": 0.72,
+      "friction_15x_bps": 5142.1,
+      "financing_15x_bps": 1231.9,
+      "g2_full_p": 0.979,
+      "g2_s07_p": 0.9,
+      "p_vs_base": null
+    },
+    {
+      "label": "KRW_1_45X__DYNFIN_200",
+      "cagr_1x_pct": 13.29,
+      "sharpe_1x": 0.77,
+      "cagr_15x_pct": 12.67,
+      "sharpe_15x": 0.73,
+      "friction_15x_bps": 4903.8,
+      "financing_15x_bps": 531.8,
+      "g2_full_p": 0.983,
+      "g2_s07_p": 0.894,
+      "p_vs_base": 0.634
+    },
+    {
+      "label": "KRW_1_45X__FUT_REPO_25",
+      "cagr_1x_pct": 13.62,
+      "sharpe_1x": 0.76,
+      "cagr_15x_pct": 13.08,
+      "sharpe_15x": 0.73,
+      "friction_15x_bps": 4576.3,
+      "financing_15x_bps": 1066.8,
+      "g2_full_p": 0.985,
+      "g2_s07_p": 0.912,
+      "p_vs_base": 1.0
+    },
+    {
+      "label": "KRW_1_45X__FUT_REPO_15_INST",
+      "cagr_1x_pct": 13.62,
+      "sharpe_1x": 0.76,
+      "cagr_15x_pct": 13.08,
+      "sharpe_15x": 0.73,
+      "friction_15x_bps": 4576.3,
+      "financing_15x_bps": 1066.8,
+      "g2_full_p": 0.985,
+      "g2_s07_p": 0.912,
+      "p_vs_base": 1.0
+    },
+    {
+      "label": "KRW_1_45X__FUT_REPO_25_DYNFIN200",
+      "cagr_1x_pct": 13.61,
+      "sharpe_1x": 0.78,
+      "cagr_15x_pct": 13.05,
+      "sharpe_15x": 0.75,
+      "friction_15x_bps": 4425.4,
+      "financing_15x_bps": 494.4,
+      "g2_full_p": 0.989,
+      "g2_s07_p": 0.909,
+      "p_vs_base": 0.979
+    },
+    {
+      "label": "KRW_1_45X__FUT_REPO_25_DYNFIN200_T06",
+      "cagr_1x_pct": 13.56,
+      "sharpe_1x": 0.78,
+      "cagr_15x_pct": 13.01,
+      "sharpe_15x": 0.74,
+      "friction_15x_bps": 4391.3,
+      "financing_15x_bps": 502.9,
+      "g2_full_p": 0.989,
+      "g2_s07_p": 0.907,
+      "p_vs_base": 0.959
+    },
+    {
+      "label": "KRW_TR_DYNLEV__CASH_BASE",
+      "cagr_1x_pct": 14.41,
+      "sharpe_1x": 0.82,
+      "cagr_15x_pct": 13.8,
+      "sharpe_15x": 0.79,
+      "friction_15x_bps": 5220.8,
+      "financing_15x_bps": 726.5,
+      "g2_full_p": 0.983,
+      "g2_s07_p": 0.886,
+      "p_vs_base": null
+    },
+    {
+      "label": "KRW_TR_DYNLEV__DYNFIN_200",
+      "cagr_1x_pct": 14.41,
+      "sharpe_1x": 0.83,
+      "cagr_15x_pct": 13.8,
+      "sharpe_15x": 0.79,
+      "friction_15x_bps": 5129.9,
+      "financing_15x_bps": 574.7,
+      "g2_full_p": 0.985,
+      "g2_s07_p": 0.885,
+      "p_vs_base": 0.837
+    },
+    {
+      "label": "KRW_TR_DYNLEV__FUT_REPO_25_DYNFIN200",
+      "cagr_1x_pct": 14.59,
+      "sharpe_1x": 0.84,
+      "cagr_15x_pct": 14.08,
+      "sharpe_15x": 0.81,
+      "friction_15x_bps": 4643.1,
+      "financing_15x_bps": 544.5,
+      "g2_full_p": 0.988,
+      "g2_s07_p": 0.901,
+      "p_vs_base": 1.0
+    },
+    {
+      "label": "KRW_TR_DYNLEV__FUT_REPO_25_DYNFIN200_T06",
+      "cagr_1x_pct": 14.54,
+      "sharpe_1x": 0.84,
+      "cagr_15x_pct": 13.98,
+      "sharpe_15x": 0.8,
+      "friction_15x_bps": 4613.0,
+      "financing_15x_bps": 544.7,
+      "g2_full_p": 0.988,
+      "g2_s07_p": 0.886,
+      "p_vs_base": 0.992
+    }
+  ],
+  "satellite_ntz_results": [
+    {
+      "variant": "EMA05_BASE",
+      "hurdle_mult": 0.0,
+      "min_delta": 0.0,
+      "cagr_1x_pct": 19.8,
+      "cagr_15x_pct": 19.35,
+      "sharpe_15x": 1.12,
+      "mdd_pct": -21.6,
+      "turnover_ann": 12.52,
+      "friction_bps": 1615.9
+    },
+    {
+      "variant": "NTZ_H10_D01",
+      "hurdle_mult": 1.0,
+      "min_delta": 0.01,
+      "cagr_1x_pct": 19.25,
+      "cagr_15x_pct": 19.02,
+      "sharpe_15x": 1.12,
+      "mdd_pct": -21.5,
+      "turnover_ann": 6.18,
+      "friction_bps": 843.0,
+      "dsr_15x_vs_base": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.1208,
+        "sharpe_aa_static": 1.1174,
+        "sharpe_diff_point": 0.0034,
+        "ci_95_low": -0.0448,
+        "ci_95_high": 0.0508,
+        "prob_diff_gt_0": 0.55,
+        "significant_gt_0": false
+      }
+    },
+    {
+      "variant": "NTZ_H15_D015",
+      "hurdle_mult": 1.5,
+      "min_delta": 0.015,
+      "cagr_1x_pct": 18.36,
+      "cagr_15x_pct": 18.16,
+      "sharpe_15x": 1.1,
+      "mdd_pct": -21.4,
+      "turnover_ann": 5.44,
+      "friction_bps": 722.2,
+      "dsr_15x_vs_base": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0969,
+        "sharpe_aa_static": 1.1174,
+        "sharpe_diff_point": -0.0205,
+        "ci_95_low": -0.0925,
+        "ci_95_high": 0.0504,
+        "prob_diff_gt_0": 0.285,
+        "significant_gt_0": false
+      }
+    },
+    {
+      "variant": "NTZ_H20_D02",
+      "hurdle_mult": 2.0,
+      "min_delta": 0.02,
+      "cagr_1x_pct": 16.94,
+      "cagr_15x_pct": 16.76,
+      "sharpe_15x": 1.04,
+      "mdd_pct": -23.02,
+      "turnover_ann": 4.98,
+      "friction_bps": 651.7,
+      "dsr_15x_vs_base": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0398,
+        "sharpe_aa_static": 1.1174,
+        "sharpe_diff_point": -0.0776,
+        "ci_95_low": -0.1798,
+        "ci_95_high": 0.024,
+        "prob_diff_gt_0": 0.068,
+        "significant_gt_0": false
+      }
+    },
+    {
+      "variant": "NTZ_H25_D03",
+      "hurdle_mult": 2.5,
+      "min_delta": 0.03,
+      "cagr_1x_pct": 16.59,
+      "cagr_15x_pct": 16.43,
+      "sharpe_15x": 1.05,
+      "mdd_pct": -21.03,
+      "turnover_ann": 4.4,
+      "friction_bps": 585.0,
+      "dsr_15x_vs_base": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0503,
+        "sharpe_aa_static": 1.1174,
+        "sharpe_diff_point": -0.0671,
+        "ci_95_low": -0.1856,
+        "ci_95_high": 0.0501,
+        "prob_diff_gt_0": 0.126,
+        "significant_gt_0": false
+      }
+    }
+  ],
+  "elapsed_sec": 195.7
+}

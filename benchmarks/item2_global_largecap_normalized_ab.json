@@ -1,0 +1,109 @@
+{
+  "experiment": "ITEM_2_GLOBAL_LARGECAP_FX_AND_WITHIN_MKT_Z_AB",
+  "generated_at": "2026-12-28 17:43:50 KST",
+  "promotion_status": "SHADOW_ONLY",
+  "live_promotion": "BLOCKED",
+  "fx_currencies_loaded": [
+    "CHF",
+    "DKK",
+    "EUR",
+    "GBP",
+    "JPY",
+    "KRW",
+    "TWD",
+    "USD"
+  ],
+  "results": [
+    {
+      "config": "A_BASE_89_LOCAL",
+      "n_symbols": 90,
+      "oos_dates": 415,
+      "median_cross_section": 89,
+      "rank_ic_20d": 0.0332,
+      "icir_20d": 0.1971,
+      "top_bot_decile_spread_20d_pct": 0.187,
+      "per_market_rank_ic": {
+        "KRX": 0.0169,
+        "US": 0.0158
+      }
+    },
+    {
+      "config": "B_BASE_89_KRW_FX",
+      "n_symbols": 90,
+      "oos_dates": 415,
+      "median_cross_section": 89,
+      "rank_ic_20d": 0.0404,
+      "icir_20d": 0.2444,
+      "top_bot_decile_spread_20d_pct": 0.592,
+      "per_market_rank_ic": {
+        "KRX": 0.0136,
+        "US": 0.0198
+      }
+    },
+    {
+      "config": "C_GLOBAL_133_LOCAL_POOL",
+      "n_symbols": 133,
+      "oos_dates": 416,
+      "median_cross_section": 132,
+      "rank_ic_20d": 0.0222,
+      "icir_20d": 0.1423,
+      "top_bot_decile_spread_20d_pct": 0.121,
+      "per_market_rank_ic": {
+        "EU": -0.0163,
+        "JP": -0.0469,
+        "KRX": 0.0361,
+        "TW": -0.0058,
+        "US": 0.0113
+      }
+    },
+    {
+      "config": "D_GLOBAL_133_KRW_FX_POOL",
+      "n_symbols": 133,
+      "oos_dates": 416,
+      "median_cross_section": 132,
+      "rank_ic_20d": 0.0265,
+      "icir_20d": 0.1692,
+      "top_bot_decile_spread_20d_pct": 0.511,
+      "per_market_rank_ic": {
+        "EU": -0.0166,
+        "JP": -0.031,
+        "KRX": 0.0181,
+        "TW": -0.0011,
+        "US": 0.0169
+      }
+    },
+    {
+      "config": "E_GLOBAL_133_WITHIN_MKT_Z",
+      "n_symbols": 133,
+      "oos_dates": 416,
+      "median_cross_section": 132,
+      "rank_ic_20d": 0.006,
+      "icir_20d": 0.0545,
+      "top_bot_decile_spread_20d_pct": -0.229,
+      "per_market_rank_ic": {
+        "EU": -0.007,
+        "JP": -0.0232,
+        "KRX": 0.0153,
+        "TW": 0.0093,
+        "US": 0.0076
+      }
+    },
+    {
+      "config": "F_GLOBAL_133_KRW_FX_WITHIN_MKT_Z",
+      "n_symbols": 133,
+      "oos_dates": 416,
+      "median_cross_section": 132,
+      "rank_ic_20d": 0.012,
+      "icir_20d": 0.1068,
+      "top_bot_decile_spread_20d_pct": 0.06,
+      "per_market_rank_ic": {
+        "EU": 0.0091,
+        "JP": -0.0228,
+        "KRX": 0.0237,
+        "TW": 0.0079,
+        "US": 0.0163
+      }
+    }
+  ],
+  "elapsed_sec": 444.3
+}

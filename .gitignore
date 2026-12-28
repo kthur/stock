@@ -144,6 +144,10 @@ trading_system/
 .agents/*
 !.agents/skills/
 
-# Local DART / OpenDartReader caches
+# Local DART / OpenDartReader / PIT caches & backups
 docs_cache/
 src/data_layer/dart_corp_codes.json
+data/cache/
+data/shadow/
+*.parquet.bak
+benchmarks/tmp_*

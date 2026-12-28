@@ -1,0 +1,199 @@
+{
+  "experiment": "PRIORITY_6_GLOBAL_BREADTH_TR_GAP_AND_IS_TRACKER",
+  "generated_at": "2026-12-28 15:50:39 KST",
+  "promotion_status": "SHADOW_ONLY",
+  "live_promotion": "BLOCKED",
+  "paid_delisted_ohlcv_vendor": false,
+  "tr_vs_price_audit": {
+    "n_pairs": 15,
+    "median_gap_pp_yr": 1.37,
+    "mean_gap_pp_yr": -0.36,
+    "note": "Non-USD local indices vs USD-denominated ETFs include FX component; US pairs isolate pure dividend+TER gap.",
+    "pairs": [
+      {
+        "panel": "sp500_panel.parquet",
+        "tr_etf": "SPY_tr.parquet",
+        "overlap_start": "1996-01-02",
+        "overlap_end": "2026-08-28",
+        "years": 30.65,
+        "price_cagr_pct": 8.57,
+        "tr_etf_cagr_pct": 10.43,
+        "tr_minus_price_pp_yr": 1.87
+      },
+      {
+        "panel": "nasdaq_panel.parquet",
+        "tr_etf": "QQQ_tr.parquet",
+        "overlap_start": "1999-03-10",
+        "overlap_end": "2026-08-28",
+        "years": 27.47,
+        "price_cagr_pct": 9.11,
+        "tr_etf_cagr_pct": 10.78,
+        "tr_minus_price_pp_yr": 1.67
+      },
+      {
+        "panel": "russell2000_panel.parquet",
+        "tr_etf": "IWM_tr.parquet",
+        "overlap_start": "2000-05-26",
+        "overlap_end": "2026-08-28",
+        "years": 26.26,
+        "price_cagr_pct": 7.39,
+        "tr_etf_cagr_pct": 8.76,
+        "tr_minus_price_pp_yr": 1.37
+      },
+      {
+        "panel": "europe_stoxx_panel.parquet",
+        "tr_etf": "VGK_tr.parquet",
+        "overlap_start": "2005-03-10",
+        "overlap_end": "2026-08-28",
+        "years": 21.47,
+        "price_cagr_pct": 8.81,
+        "tr_etf_cagr_pct": 6.56,
+        "tr_minus_price_pp_yr": -2.25
+      },
+      {
+        "panel": "japan_tse_panel.parquet",
+        "tr_etf": "EWJ_tr.parquet",
+        "overlap_start": "1996-03-18",
+        "overlap_end": "2026-08-28",
+        "years": 30.44,
+        "price_cagr_pct": 3.97,
+        "tr_etf_cagr_pct": 3.05,
+        "tr_minus_price_pp_yr": -0.93
+      },
+      {
+        "panel": "australia_asx_panel.parquet",
+        "tr_etf": "EWA_tr.parquet",
+        "overlap_start": "1996-03-18",
+        "overlap_end": "2026-08-28",
+        "years": 30.44,
+        "price_cagr_pct": 4.82,
+        "tr_etf_cagr_pct": 7.9,
+        "tr_minus_price_pp_yr": 3.08
+      },
+      {
+        "panel": "canada_tsx_panel.parquet",
+        "tr_etf": "EWC_tr.parquet",
+        "overlap_start": "1996-03-18",
+        "overlap_end": "2026-08-28",
+        "years": 30.44,
+        "price_cagr_pct": 6.78,
+        "tr_etf_cagr_pct": 9.1,
+        "tr_minus_price_pp_yr": 2.32
+      },
+      {
+        "panel": "hkex_panel.parquet",
+        "tr_etf": "EWH_tr.parquet",
+        "overlap_start": "1996-03-18",
+        "overlap_end": "2026-08-28",
+        "years": 30.44,
+        "price_cagr_pct": 2.94,
+        "tr_etf_cagr_pct": 5.08,
+        "tr_minus_price_pp_yr": 2.14
+      },
+      {
+        "panel": "singapore_sgx_panel.parquet",
+        "tr_etf": "EWS_tr.parquet",
+        "overlap_start": "1996-03-18",
+        "overlap_end": "2026-08-28",
+        "years": 30.44,
+        "price_cagr_pct": 2.94,
+        "tr_etf_cagr_pct": 4.54,
+        "tr_minus_price_pp_yr": 1.6
+      },
+      {
+        "panel": "taiwan_twse_panel.parquet",
+        "tr_etf": "EWT_tr.parquet",
+        "overlap_start": "2000-06-23",
+        "overlap_end": "2026-08-28",
+        "years": 26.18,
+        "price_cagr_pct": 6.6,
+        "tr_etf_cagr_pct": 7.52,
+        "tr_minus_price_pp_yr": 0.92
+      },
+      {
+        "panel": "kospi_panel.parquet",
+        "tr_etf": "EWY_tr.parquet",
+        "overlap_start": "2000-05-12",
+        "overlap_end": "2026-08-31",
+        "years": 26.3,
+        "price_cagr_pct": 8.81,
+        "tr_etf_cagr_pct": 10.18,
+        "tr_minus_price_pp_yr": 1.37
+      },
+      {
+        "panel": "brazil_b3_panel.parquet",
+        "tr_etf": "EWZ_tr.parquet",
+        "overlap_start": "2000-07-14",
+        "overlap_end": "2026-08-28",
+        "years": 26.12,
+        "price_cagr_pct": 9.38,
+        "tr_etf_cagr_pct": 6.36,
+        "tr_minus_price_pp_yr": -3.03
+      },
+      {
+        "panel": "china_sse_panel.parquet",
+        "tr_etf": "FXI_tr.parquet",
+        "overlap_start": "2004-10-08",
+        "overlap_end": "2026-08-28",
+        "years": 21.89,
+        "price_cagr_pct": 4.78,
+        "tr_etf_cagr_pct": 5.44,
+        "tr_minus_price_pp_yr": 0.66
+      },
+      {
+        "panel": "india_nse_panel.parquet",
+        "tr_etf": "INDY_tr.parquet",
+        "overlap_start": "2009-11-20",
+        "overlap_end": "2026-08-28",
+        "years": 16.77,
+        "price_cagr_pct": 9.78,
+        "tr_etf_cagr_pct": 4.95,
+        "tr_minus_price_pp_yr": -4.83
+      },
+      {
+        "panel": "vietnam_hose_panel.parquet",
+        "tr_etf": "VNM_tr.parquet",
+        "overlap_start": "2014-09-18",
+        "overlap_end": "2026-08-28",
+        "years": 11.94,
+        "price_cagr_pct": 11.08,
+        "tr_etf_cagr_pct": -0.23,
+        "tr_minus_price_pp_yr": -11.3
+      }
+    ]
+  },
+  "global_fetch_stats": {
+    "fetched_count": 43,
+    "skipped_count": 0,
+    "skipped_sample": {}
+  },
+  "breadth_comparison_2018_2026": {
+    "BASE_89_US_KRX": {
+      "n_symbols": 90,
+      "oos_dates": 415,
+      "median_cross_section": 89,
+      "rank_ic_20d": 0.0323,
+      "icir_20d": 0.1951,
+      "top_bot_decile_spread_20d_pct": 0.055,
+      "note": "Local-currency forward returns (FX-neutral cross-sectional breadth test; survivorship caveat applies)."
+    },
+    "GLOBAL_LARGECAP_EXPANDED": {
+      "n_symbols": 133,
+      "oos_dates": 416,
+      "median_cross_section": 132,
+      "rank_ic_20d": 0.0163,
+      "icir_20d": 0.099,
+      "top_bot_decile_spread_20d_pct": -0.351,
+      "note": "Local-currency forward returns (FX-neutral cross-sectional breadth test; survivorship caveat applies)."
+    }
+  },
+  "implementation_shortfall_tracker": {
+    "market": "ALL",
+    "sample_count": 0,
+    "mean_total_is_bps": null,
+    "mean_modeled_bps": null,
+    "cost_multiplier": 1.0,
+    "status": "NO_LIVE_FILLS_PRIOR_1_0"
+  },
+  "elapsed_sec": 266.1
+}
