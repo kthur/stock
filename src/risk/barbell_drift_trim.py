@@ -11,6 +11,12 @@ src/risk/barbell_drift_trim.py — Validated SHADOW_ONLY Helpers for Drift Trimm
    Opt-in causal rank-percentile blender for `ENGINE_BASE_ALPHA` + `CatBoostRanker(YetiRank)`
    (or `XGBRanker+CatBoostRanker`) hybrid experiments (3C1: +1.58~1.67%p CAGR at 1.5x cost stress
    with +0.34~0.55x turnover delta, p=0.943~0.945 vs ENGINE_RAW). Does NOT alter default weights.
+
+3. `apply_causal_ema_smoothing` / `smooth_score_panel_ema`:
+   Validated by Next-Gen Exp 1 (`ENG65_BASECAT35_EMA05`, `alpha=0.50`):
+   1x 19.66%/SR 1.14, 1.5x 19.21%/SR 1.11 vs ENGINE_RAW 16.64%/SR 0.96
+   (`delta_SR = +0.1561`, 95% CI `[+0.0107, +0.3009]`, `p = 0.9825`, `significant_gt_0 = True`,
+   turnover `-1.05x`, friction `-215.0 bps`). Opt-in only; does NOT alter live defaults.
 """
 
 from __future__ import annotations
@@ -102,3 +108,61 @@ def blend_rank_percentile_scores(
         else:
             out[sym] = float(ev)
     return out
+
+
+def apply_causal_ema_smoothing(
+    current_scores: Mapping[str, float],
+    prev_ema_scores: Optional[Mapping[str, float]] = None,
+    *,
+    alpha: float = 0.50,
+) -> Dict[str, float]:
+    """One-step strictly causal per-symbol EMA smoothing (`adjust=False` recurrence).
+
+    For continuing symbols: `ema_t = alpha * score_t + (1 - alpha) * ema_{t-1}`.
+    Newly entering symbols initialize at `score_t` (no neutral fill or lookback bias).
+    """
+    a = float(alpha)
+    if not (math.isfinite(a) and 0.0 < a <= 1.0):
+        raise ValueError(f"alpha must be in (0, 1], got {alpha!r}")
+    if not current_scores:
+        return {}
+
+    prev = prev_ema_scores or {}
+    one_minus_a = 1.0 - a
+    out: Dict[str, float] = {}
+    for sym, raw_v in current_scores.items():
+        if raw_v is None:
+            continue
+        cur = float(raw_v)
+        if not math.isfinite(cur):
+            continue
+        key = str(sym)
+        pv = prev.get(key, prev.get(sym))
+        if pv is not None:
+            pf = float(pv)
+            if math.isfinite(pf):
+                out[key] = float(a * cur + one_minus_a * pf)
+                continue
+        out[key] = cur
+    return out
+
+
+def smooth_score_panel_ema(
+    scores_df: pd.DataFrame,
+    score_col: str,
+    *,
+    alpha: float = 0.50,
+    date_col: str = "date",
+    symbol_col: str = "symbol",
+) -> pd.Series:
+    """Strictly causal per-symbol EMA (`ewm(alpha=alpha, adjust=False).mean()`) aligned to `scores_df.index`."""
+    a = float(alpha)
+    if not (math.isfinite(a) and 0.0 < a <= 1.0):
+        raise ValueError(f"alpha must be in (0, 1], got {alpha!r}")
+    if scores_df.empty:
+        return pd.Series(dtype=float, index=scores_df.index)
+    ordered = scores_df[[date_col, symbol_col, score_col]].sort_values([symbol_col, date_col], kind="mergesort")
+    smoothed = ordered.groupby(symbol_col, sort=False)[score_col].transform(
+        lambda s: pd.to_numeric(s, errors="coerce").ewm(alpha=a, adjust=False).mean()
+    )
+    return smoothed.reindex(scores_df.index)

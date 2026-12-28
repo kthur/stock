@@ -1,0 +1,125 @@
+{
+  "experiment": "NEXTGEN_EXP5_AFTERTAX_TLH_WRAPPER_KRW_CASH",
+  "timestamp": "2026-12-28T10:23:38",
+  "assumptions": {
+    "initial_krw": 100000000.0,
+    "overseas_deduction_krw": 2500000.0,
+    "overseas_tax_rate": 0.22,
+    "isa_tax_free_3y_krw": 2000000.0,
+    "isa_excess_rate": 0.099,
+    "irp_exit_tax_rate": 0.044,
+    "realize_ratio_annual": 0.65,
+    "note": "Illustrative model; assumes ISA/IRP Core allocation funded within statutory caps (20M/yr ISA, 9M/yr IRP) and ignores IRP contribution tax credits (conservative). Actual investor brackets/laws vary."
+  },
+  "results": {
+    "BARBELL_75_25": {
+      "years": 27,
+      "pretax_us_cash": {
+        "ending_krw": 3712978835,
+        "cagr_pct": 14.32
+      },
+      "pretax_krw_cd91_cash": {
+        "ending_krw": 3858127826,
+        "cagr_pct": 14.49
+      },
+      "A_general_no_tlh": {
+        "ending_krw": 2184960510,
+        "after_tax_cagr_pct": 12.1,
+        "total_tax_paid_krw": 571702074,
+        "tlh_cost_krw": 0
+      },
+      "B_general_tlh": {
+        "ending_krw": 2184960510,
+        "after_tax_cagr_pct": 12.1,
+        "total_tax_paid_krw": 571702074,
+        "tlh_cost_krw": 0
+      },
+      "C_wrapper_isa_irp_tlh": {
+        "ending_krw": 3292531791,
+        "after_tax_cagr_pct": 13.82,
+        "total_tax_paid_krw": 606864713,
+        "tlh_cost_krw": 0
+      },
+      "D_wrapper_plus_krw_cd91": {
+        "ending_krw": 3568240432,
+        "after_tax_cagr_pct": 14.16,
+        "total_tax_paid_krw": 683683668,
+        "tlh_cost_krw": 0
+      },
+      "total_tax_and_cash_alpha_bps_yr": 206.0
+    },
+    "BARBELL_60_40": {
+      "years": 27,
+      "pretax_us_cash": {
+        "ending_krw": 4986591877,
+        "cagr_pct": 15.58
+      },
+      "pretax_krw_cd91_cash": {
+        "ending_krw": 5301634439,
+        "cagr_pct": 15.84
+      },
+      "A_general_no_tlh": {
+        "ending_krw": 2827003492,
+        "after_tax_cagr_pct": 13.18,
+        "total_tax_paid_krw": 752244065,
+        "tlh_cost_krw": 0
+      },
+      "B_general_tlh": {
+        "ending_krw": 2827003492,
+        "after_tax_cagr_pct": 13.18,
+        "total_tax_paid_krw": 752244065,
+        "tlh_cost_krw": 0
+      },
+      "C_wrapper_isa_irp_tlh": {
+        "ending_krw": 4046804687,
+        "after_tax_cagr_pct": 14.69,
+        "total_tax_paid_krw": 870162538,
+        "tlh_cost_krw": 0
+      },
+      "D_wrapper_plus_krw_cd91": {
+        "ending_krw": 4481893841,
+        "after_tax_cagr_pct": 15.12,
+        "total_tax_paid_krw": 991699701,
+        "tlh_cost_krw": 0
+      },
+      "total_tax_and_cash_alpha_bps_yr": 194.0
+    },
+    "BARBELL_50_50": {
+      "years": 27,
+      "pretax_us_cash": {
+        "ending_krw": 6021051430,
+        "cagr_pct": 16.39
+      },
+      "pretax_krw_cd91_cash": {
+        "ending_krw": 6499821232,
+        "cagr_pct": 16.72
+      },
+      "A_general_no_tlh": {
+        "ending_krw": 3334456458,
+        "after_tax_cagr_pct": 13.87,
+        "total_tax_paid_krw": 895040545,
+        "tlh_cost_krw": 0
+      },
+      "B_general_tlh": {
+        "ending_krw": 3334456458,
+        "after_tax_cagr_pct": 13.87,
+        "total_tax_paid_krw": 895040545,
+        "tlh_cost_krw": 0
+      },
+      "C_wrapper_isa_irp_tlh": {
+        "ending_krw": 4549310226,
+        "after_tax_cagr_pct": 15.19,
+        "total_tax_paid_krw": 1045819054,
+        "tlh_cost_krw": 0
+      },
+      "D_wrapper_plus_krw_cd91": {
+        "ending_krw": 5084540962,
+        "after_tax_cagr_pct": 15.66,
+        "total_tax_paid_krw": 1195715686,
+        "tlh_cost_krw": 0
+      },
+      "total_tax_and_cash_alpha_bps_yr": 179.0
+    }
+  },
+  "elapsed_sec": 103.5
+}

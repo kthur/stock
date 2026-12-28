@@ -1,0 +1,278 @@
+{
+  "experiment": "NEXTGEN_EXP2_US_KRX_MARKET_SPLIT_ALPHA",
+  "timestamp": "2026-12-28T10:11:05",
+  "survivorship_warning": "89 cached stocks; 15 US delisted parquets missing.",
+  "krx_pit_factor_diagnostics": {
+    "krx_ew_univ": {
+      "cagr_pct": 25.75,
+      "vol_pct": 21.78,
+      "sharpe": 1.08,
+      "mdd_pct": -20.67
+    },
+    "factors": {
+      "KRX_MOM_12_1": {
+        "rank_ic": 0.0415,
+        "spread_21d_pct": 2.027,
+        "top10_net_1_5x": {
+          "cagr_pct": 43.55,
+          "vol_pct": 31.03,
+          "sharpe": 1.27,
+          "mdd_pct": -24.11
+        },
+        "prob_gt_ew": 0.8825,
+        "dsr_vs_ew": 0.1907
+      },
+      "KRX_RESID_MOM": {
+        "rank_ic": 0.0361,
+        "spread_21d_pct": 1.44,
+        "top10_net_1_5x": {
+          "cagr_pct": 34.6,
+          "vol_pct": 29.67,
+          "sharpe": 1.09,
+          "mdd_pct": -32.26
+        },
+        "prob_gt_ew": 0.5215,
+        "dsr_vs_ew": 0.0094
+      },
+      "KRX_LOWVOL_60": {
+        "rank_ic": 0.0084,
+        "spread_21d_pct": -1.343,
+        "top10_net_1_5x": {
+          "cagr_pct": 17.58,
+          "vol_pct": 19.61,
+          "sharpe": 0.82,
+          "mdd_pct": -35.98
+        },
+        "prob_gt_ew": 0.148,
+        "dsr_vs_ew": -0.2519
+      },
+      "KRX_VALUEUP_PIT": {
+        "rank_ic": 0.0259,
+        "spread_21d_pct": -0.475,
+        "top10_net_1_5x": {
+          "cagr_pct": 26.56,
+          "vol_pct": 22.01,
+          "sharpe": 1.1,
+          "mdd_pct": -20.33
+        },
+        "prob_gt_ew": 0.555,
+        "dsr_vs_ew": 0.021
+      },
+      "KRX_VAL_LV": {
+        "rank_ic": 0.0175,
+        "spread_21d_pct": -1.507,
+        "top10_net_1_5x": {
+          "cagr_pct": 16.1,
+          "vol_pct": 18.96,
+          "sharpe": 0.78,
+          "mdd_pct": -32.76
+        },
+        "prob_gt_ew": 0.1,
+        "dsr_vs_ew": -0.2976
+      },
+      "KRX_RESID_LV": {
+        "rank_ic": 0.038,
+        "spread_21d_pct": 0.558,
+        "top10_net_1_5x": {
+          "cagr_pct": 20.88,
+          "vol_pct": 22.92,
+          "sharpe": 0.86,
+          "mdd_pct": -31.84
+        },
+        "prob_gt_ew": 0.132,
+        "dsr_vs_ew": -0.2216
+      },
+      "KRX_RESID_VAL_LV": {
+        "rank_ic": 0.0471,
+        "spread_21d_pct": 0.555,
+        "top10_net_1_5x": {
+          "cagr_pct": 24.35,
+          "vol_pct": 23.43,
+          "sharpe": 0.96,
+          "mdd_pct": -30.33
+        },
+        "prob_gt_ew": 0.2945,
+        "dsr_vs_ew": -0.112
+      }
+    }
+  },
+  "full_engine_split_results": {
+    "UNIFIED_ENG_RAW": {
+      "cagr_1x_pct": 18.47,
+      "sharpe_1x": 1.05,
+      "mdd_pct": -20.74,
+      "cagr_1_5x_pct": 17.93,
+      "sharpe_1_5x": 1.02,
+      "turnover_ann": 14.76,
+      "total_friction_bps": 1944.3,
+      "dsr_vs_eng_raw": {},
+      "dsr_vs_unified_cat35": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0194,
+        "sharpe_aa_static": 1.0665,
+        "sharpe_diff_point": -0.0471,
+        "ci_95_low": -0.1745,
+        "ci_95_high": 0.082,
+        "prob_diff_gt_0": 0.222,
+        "significant_gt_0": false
+      }
+    },
+    "UNIFIED_ENG65_CAT35": {
+      "cagr_1x_pct": 18.82,
+      "sharpe_1x": 1.09,
+      "mdd_pct": -19.93,
+      "cagr_1_5x_pct": 18.31,
+      "sharpe_1_5x": 1.07,
+      "turnover_ann": 14.07,
+      "total_friction_bps": 1807.7,
+      "dsr_vs_eng_raw": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0665,
+        "sharpe_aa_static": 1.0194,
+        "sharpe_diff_point": 0.0471,
+        "ci_95_low": -0.082,
+        "ci_95_high": 0.1745,
+        "prob_diff_gt_0": 0.778,
+        "significant_gt_0": false
+      },
+      "dsr_vs_unified_cat35": {}
+    },
+    "US_CAT35_KRX_ENG": {
+      "cagr_1x_pct": 18.99,
+      "sharpe_1x": 1.09,
+      "mdd_pct": -19.94,
+      "cagr_1_5x_pct": 18.37,
+      "sharpe_1_5x": 1.06,
+      "turnover_ann": 14.69,
+      "total_friction_bps": 2224.1,
+      "dsr_vs_eng_raw": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0586,
+        "sharpe_aa_static": 1.0194,
+        "sharpe_diff_point": 0.0392,
+        "ci_95_low": -0.0678,
+        "ci_95_high": 0.1472,
+        "prob_diff_gt_0": 0.7745,
+        "significant_gt_0": false
+      },
+      "dsr_vs_unified_cat35": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0586,
+        "sharpe_aa_static": 1.0665,
+        "sharpe_diff_point": -0.0079,
+        "ci_95_low": -0.139,
+        "ci_95_high": 0.1212,
+        "prob_diff_gt_0": 0.4485,
+        "significant_gt_0": false
+      }
+    },
+    "US_CAT35_KRX_RESID35": {
+      "cagr_1x_pct": 19.7,
+      "sharpe_1x": 1.15,
+      "mdd_pct": -18.37,
+      "cagr_1_5x_pct": 19.1,
+      "sharpe_1_5x": 1.12,
+      "turnover_ann": 14.44,
+      "total_friction_bps": 2125.9,
+      "dsr_vs_eng_raw": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.1158,
+        "sharpe_aa_static": 1.0194,
+        "sharpe_diff_point": 0.0964,
+        "ci_95_low": -0.0259,
+        "ci_95_high": 0.2177,
+        "prob_diff_gt_0": 0.9465,
+        "significant_gt_0": false
+      },
+      "dsr_vs_unified_cat35": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.1158,
+        "sharpe_aa_static": 1.0665,
+        "sharpe_diff_point": 0.0493,
+        "ci_95_low": -0.0843,
+        "ci_95_high": 0.1778,
+        "prob_diff_gt_0": 0.754,
+        "significant_gt_0": false
+      }
+    },
+    "US_CAT35_KRX_LV35": {
+      "cagr_1x_pct": 17.05,
+      "sharpe_1x": 1.03,
+      "mdd_pct": -20.63,
+      "cagr_1_5x_pct": 16.63,
+      "sharpe_1_5x": 1.01,
+      "turnover_ann": 13.59,
+      "total_friction_bps": 1539.0,
+      "dsr_vs_eng_raw": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0056,
+        "sharpe_aa_static": 1.0194,
+        "sharpe_diff_point": -0.0138,
+        "ci_95_low": -0.2,
+        "ci_95_high": 0.1688,
+        "prob_diff_gt_0": 0.453,
+        "significant_gt_0": false
+      },
+      "dsr_vs_unified_cat35": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0056,
+        "sharpe_aa_static": 1.0665,
+        "sharpe_diff_point": -0.0609,
+        "ci_95_low": -0.2118,
+        "ci_95_high": 0.093,
+        "prob_diff_gt_0": 0.2255,
+        "significant_gt_0": false
+      }
+    },
+    "US_CAT35_KRX_RESLV35": {
+      "cagr_1x_pct": 16.46,
+      "sharpe_1x": 0.99,
+      "mdd_pct": -20.86,
+      "cagr_1_5x_pct": 15.96,
+      "sharpe_1_5x": 0.96,
+      "turnover_ann": 14.13,
+      "total_friction_bps": 1818.5,
+      "dsr_vs_eng_raw": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.9563,
+        "sharpe_aa_static": 1.0194,
+        "sharpe_diff_point": -0.0631,
+        "ci_95_low": -0.204,
+        "ci_95_high": 0.0686,
+        "prob_diff_gt_0": 0.2015,
+        "significant_gt_0": false
+      },
+      "dsr_vs_unified_cat35": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.9563,
+        "sharpe_aa_static": 1.0665,
+        "sharpe_diff_point": -0.1102,
+        "ci_95_low": -0.2388,
+        "ci_95_high": 0.0125,
+        "prob_diff_gt_0": 0.0485,
+        "significant_gt_0": false
+      }
+    }
+  },
+  "elapsed_sec": 297.9
+}

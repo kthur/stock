@@ -1,0 +1,249 @@
+{
+  "experiment": "NEXTGEN_EXP1_MACRO_RESID_MH_EMA_RANKER",
+  "timestamp": "2026-12-28T10:05:48",
+  "survivorship_warning": "89 cached stocks; 15 US delisted parquets missing.",
+  "n_base_feats": 20,
+  "n_ext_feats": 39,
+  "signal_ic_diagnostics": {
+    "z_base20": {
+      "rank_ic_vs_20d": 0.0337,
+      "n_dates": 1006
+    },
+    "z_ext20": {
+      "rank_ic_vs_20d": 0.0182,
+      "n_dates": 1006
+    },
+    "z_ext40": {
+      "rank_ic_vs_20d": 0.0148,
+      "n_dates": 1006
+    },
+    "z_ext60": {
+      "rank_ic_vs_20d": 0.0156,
+      "n_dates": 1006
+    },
+    "z_ext_mh": {
+      "rank_ic_vs_20d": 0.017,
+      "n_dates": 1006
+    },
+    "z_ext_mh_ema05": {
+      "rank_ic_vs_20d": 0.0175,
+      "n_dates": 1006
+    },
+    "z_ext_mh_ema03": {
+      "rank_ic_vs_20d": 0.0188,
+      "n_dates": 1006
+    }
+  },
+  "pipeline_results": {
+    "ENGINE_RAW": {
+      "cagr_1x_pct": 17.14,
+      "sharpe_1x": 0.99,
+      "mdd_pct": -19.46,
+      "cagr_1_5x_pct": 16.64,
+      "sharpe_1_5x": 0.96,
+      "turnover_ann": 13.52,
+      "total_friction_bps": 1822.6,
+      "dsr_1_5x_vs_engine": {},
+      "dsr_1_5x_vs_basecat35": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 0.9577,
+        "sharpe_aa_static": 1.0808,
+        "sharpe_diff_point": -0.1231,
+        "ci_95_low": -0.2607,
+        "ci_95_high": 0.0134,
+        "prob_diff_gt_0": 0.038,
+        "significant_gt_0": false
+      }
+    },
+    "ENG65_BASECAT35": {
+      "cagr_1x_pct": 19.11,
+      "sharpe_1x": 1.11,
+      "mdd_pct": -20.76,
+      "cagr_1_5x_pct": 18.61,
+      "sharpe_1_5x": 1.08,
+      "turnover_ann": 13.74,
+      "total_friction_bps": 1765.1,
+      "dsr_1_5x_vs_engine": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0808,
+        "sharpe_aa_static": 0.9577,
+        "sharpe_diff_point": 0.1231,
+        "ci_95_low": -0.0134,
+        "ci_95_high": 0.2607,
+        "prob_diff_gt_0": 0.962,
+        "significant_gt_0": false
+      },
+      "dsr_1_5x_vs_basecat35": {}
+    },
+    "ENG65_BASECAT35_EMA05": {
+      "cagr_1x_pct": 19.66,
+      "sharpe_1x": 1.14,
+      "mdd_pct": -21.6,
+      "cagr_1_5x_pct": 19.21,
+      "sharpe_1_5x": 1.11,
+      "turnover_ann": 12.47,
+      "total_friction_bps": 1607.6,
+      "dsr_1_5x_vs_engine": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.1138,
+        "sharpe_aa_static": 0.9577,
+        "sharpe_diff_point": 0.1561,
+        "ci_95_low": 0.0107,
+        "ci_95_high": 0.3009,
+        "prob_diff_gt_0": 0.9825,
+        "significant_gt_0": true
+      },
+      "dsr_1_5x_vs_basecat35": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.1138,
+        "sharpe_aa_static": 1.0808,
+        "sharpe_diff_point": 0.033,
+        "ci_95_low": -0.0343,
+        "ci_95_high": 0.1,
+        "prob_diff_gt_0": 0.8305,
+        "significant_gt_0": false
+      }
+    },
+    "ENG65_EXT20_35": {
+      "cagr_1x_pct": 18.14,
+      "sharpe_1x": 1.09,
+      "mdd_pct": -23.48,
+      "cagr_1_5x_pct": 17.62,
+      "sharpe_1_5x": 1.06,
+      "turnover_ann": 14.44,
+      "total_friction_bps": 1877.8,
+      "dsr_1_5x_vs_engine": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0591,
+        "sharpe_aa_static": 0.9577,
+        "sharpe_diff_point": 0.1014,
+        "ci_95_low": -0.0448,
+        "ci_95_high": 0.2576,
+        "prob_diff_gt_0": 0.908,
+        "significant_gt_0": false
+      },
+      "dsr_1_5x_vs_basecat35": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0591,
+        "sharpe_aa_static": 1.0808,
+        "sharpe_diff_point": -0.0217,
+        "ci_95_low": -0.1355,
+        "ci_95_high": 0.0938,
+        "prob_diff_gt_0": 0.3465,
+        "significant_gt_0": false
+      }
+    },
+    "ENG65_EXT_MH_35": {
+      "cagr_1x_pct": 18.72,
+      "sharpe_1x": 1.1,
+      "mdd_pct": -22.04,
+      "cagr_1_5x_pct": 18.22,
+      "sharpe_1_5x": 1.08,
+      "turnover_ann": 13.77,
+      "total_friction_bps": 1762.8,
+      "dsr_1_5x_vs_engine": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0754,
+        "sharpe_aa_static": 0.9577,
+        "sharpe_diff_point": 0.1177,
+        "ci_95_low": -0.0341,
+        "ci_95_high": 0.2667,
+        "prob_diff_gt_0": 0.938,
+        "significant_gt_0": false
+      },
+      "dsr_1_5x_vs_basecat35": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0754,
+        "sharpe_aa_static": 1.0808,
+        "sharpe_diff_point": -0.0054,
+        "ci_95_low": -0.1106,
+        "ci_95_high": 0.1031,
+        "prob_diff_gt_0": 0.438,
+        "significant_gt_0": false
+      }
+    },
+    "ENG65_EXT_MH_EMA05_35": {
+      "cagr_1x_pct": 18.95,
+      "sharpe_1x": 1.12,
+      "mdd_pct": -19.33,
+      "cagr_1_5x_pct": 18.49,
+      "sharpe_1_5x": 1.09,
+      "turnover_ann": 12.76,
+      "total_friction_bps": 1619.8,
+      "dsr_1_5x_vs_engine": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0913,
+        "sharpe_aa_static": 0.9577,
+        "sharpe_diff_point": 0.1336,
+        "ci_95_low": -0.0248,
+        "ci_95_high": 0.2885,
+        "prob_diff_gt_0": 0.954,
+        "significant_gt_0": false
+      },
+      "dsr_1_5x_vs_basecat35": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0913,
+        "sharpe_aa_static": 1.0808,
+        "sharpe_diff_point": 0.0105,
+        "ci_95_low": -0.0995,
+        "ci_95_high": 0.1232,
+        "prob_diff_gt_0": 0.5595,
+        "significant_gt_0": false
+      }
+    },
+    "ENG65_EXT_MH_EMA03_35": {
+      "cagr_1x_pct": 18.12,
+      "sharpe_1x": 1.07,
+      "mdd_pct": -18.83,
+      "cagr_1_5x_pct": 17.7,
+      "sharpe_1_5x": 1.05,
+      "turnover_ann": 12.32,
+      "total_friction_bps": 1542.3,
+      "dsr_1_5x_vs_engine": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0476,
+        "sharpe_aa_static": 0.9577,
+        "sharpe_diff_point": 0.0899,
+        "ci_95_low": -0.0754,
+        "ci_95_high": 0.2504,
+        "prob_diff_gt_0": 0.8585,
+        "significant_gt_0": false
+      },
+      "dsr_1_5x_vs_basecat35": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0476,
+        "sharpe_aa_static": 1.0808,
+        "sharpe_diff_point": -0.0332,
+        "ci_95_low": -0.1532,
+        "ci_95_high": 0.0856,
+        "prob_diff_gt_0": 0.288,
+        "significant_gt_0": false
+      }
+    }
+  },
+  "elapsed_sec": 969.1
+}

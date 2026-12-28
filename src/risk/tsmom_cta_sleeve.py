@@ -1,0 +1,142 @@
+"""
+src/risk/tsmom_cta_sleeve.py — Validated SHADOW_ONLY Opt-In TSMOM/CTA Trend Diversifier Helpers.
+
+Grounded in Next-Gen Experiment 4 (`benchmarks/nextgen_exp4_core_tsmom_cta.json`,
+8,000 weekday bars, 14 real cached liquid futures-proxy panels, FRED KRW CD91 causal lag):
+- `TSMOM_LONG_FLAT` (`allow_short=False`, default):
+  - `LF_85_15`: 1x 13.72%/Vol 13.51%/SR 0.87/MDD -18.25% | 1.5x 13.09%/SR 0.83
+    (`delta_SR = +0.0349`, 95% CI `[+0.0081, +0.0615]`, `p = 0.9945`, `significant_gt_0 = True` vs CORE_DYNFIN200)
+  - `LF_80_20`: 1x 13.48%/Vol 12.97%/SR 0.89/MDD -17.38% | 1.5x 12.85%/SR 0.84
+    (`delta_SR = +0.0474`, 95% CI `[+0.0102, +0.0843]`, `p = 0.9925`, `significant_gt_0 = True` vs CORE_DYNFIN200)
+- `TSMOM_LONG_SHORT` (`allow_short=True`, opt-in research mode):
+  - Strong crisis alpha (2008 +27.14%, 2022 +16.65%), `LS_80_20` `p = 0.955` vs CORE_DYNFIN200 (not 95% two-sided sig).
+
+NOTE: Adding this diversifier lowers raw CAGR vs 100% Core (`14.41% -> 13.48%` at 1x) in exchange for
+lower volatility, shallower MDD, and significantly higher Sharpe. Does NOT modify live/default configs.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Dict, Tuple
+
+import numpy as np
+import pandas as pd
+
+
+def compute_tsmom_sleeve_weights(
+    close_prices: pd.DataFrame,
+    *,
+    allow_short: bool = False,
+    target_vol: float = 0.12,
+    vol_lookback: int = 60,
+    min_vol_periods: int = 30,
+    vol_floor: float = 0.04,
+    min_valid_vol: float = 0.02,
+    max_gross_leverage: float = 1.80,
+    min_assets: int = 4,
+    lookback_weights: Tuple[Tuple[int, float], ...] = ((21, 0.20), (63, 0.30), (252, 0.50)),
+) -> pd.DataFrame:
+    """Compute strictly causal T-1 blended TSMOM inverse-volatility target weights.
+
+    At bar index `i`, signals and volatility depend strictly on closes `<= i - 1`,
+    so perturbing close price on day `i` cannot change weights returned for day `i`.
+    """
+    if close_prices.empty:
+        return pd.DataFrame(index=close_prices.index, columns=close_prices.columns, dtype=np.float64)
+    if target_vol <= 0.0 or max_gross_leverage <= 0.0:
+        raise ValueError("target_vol and max_gross_leverage must be positive.")
+
+    px = close_prices.apply(pd.to_numeric, errors="coerce")
+    px = px.mask(px <= 0.0, np.nan)
+    rets_raw = px.pct_change(fill_method=None)
+    vol_ann = rets_raw.rolling(vol_lookback, min_periods=min_vol_periods).std().shift(1) * math.sqrt(252.0)
+
+    px_lag1 = px.shift(1)
+    sig = pd.DataFrame(0.0, index=px.index, columns=px.columns, dtype=np.float64)
+    weight_sum = 0.0
+    max_lb = max(lb for lb, _ in lookback_weights)
+    for lb, wt in lookback_weights:
+        denom = px.shift(1 + int(lb))
+        sig_lb = np.sign(px_lag1 / denom - 1.0)
+        sig = sig + float(wt) * sig_lb.fillna(0.0)
+        weight_sum += float(wt)
+    if weight_sum > 0.0 and not math.isclose(weight_sum, 1.0):
+        sig = sig / weight_sum
+    if not allow_short:
+        sig = sig.clip(lower=0.0)
+
+    # Require non-NaN lagged price, lagged return, and full longest lookback observation
+    valid_mask = px_lag1.notna() & rets_raw.shift(1).notna() & px.shift(1 + int(max_lb)).notna()
+    sig_arr = sig.where(valid_mask, np.nan).to_numpy(dtype=np.float64)
+    vol_arr = vol_ann.to_numpy(dtype=np.float64)
+
+    n_rows, n_cols = px.shape
+    w_out = np.zeros((n_rows, n_cols), dtype=np.float64)
+    for i in range(n_rows):
+        v_row = vol_arr[i]
+        s_row = sig_arr[i]
+        valid = np.isfinite(v_row) & (v_row > float(min_valid_vol)) & np.isfinite(s_row)
+        n_v = int(np.sum(valid))
+        if n_v < int(min_assets):
+            continue
+        raw = np.zeros(n_cols, dtype=np.float64)
+        raw[valid] = (
+            s_row[valid]
+            * (float(target_vol) / np.maximum(v_row[valid], float(vol_floor)))
+            / float(n_v)
+            * math.sqrt(min(n_v, 6))
+        )
+        gross = float(np.sum(np.abs(raw)))
+        if gross > float(max_gross_leverage) and gross > 0.0:
+            raw *= float(max_gross_leverage) / gross
+        w_out[i] = raw
+
+    return pd.DataFrame(w_out, index=px.index, columns=px.columns, dtype=np.float64)
+
+
+def blend_core_and_cta_series(
+    core_returns: pd.Series,
+    cta_returns: pd.Series,
+    *,
+    w_core: float = 0.80,
+    w_cta: float = 0.20,
+    rebal_freq_days: int = 63,
+    rebal_cost_bps_rt: float = 15.0,
+) -> Dict[str, pd.Series]:
+    """Blend Core and TSMOM/CTA daily return series with periodic drifting rebalance and explicit RT cost."""
+    wc0 = float(w_core)
+    wt0 = float(w_cta)
+    if not (wc0 >= 0.0 and wt0 >= 0.0 and math.isclose(wc0 + wt0, 1.0, abs_tol=1e-9)):
+        raise ValueError(f"Weights must be non-negative and sum to 1.0, got ({w_core}, {w_cta})")
+    idx = core_returns.index.intersection(cta_returns.index).sort_values()
+    if len(idx) == 0:
+        empty = pd.Series(dtype=float)
+        return {"ret": empty, "w_core": empty, "w_cta": empty}
+
+    rc = core_returns.reindex(idx).to_numpy(dtype=np.float64)
+    rt = cta_returns.reindex(idx).to_numpy(dtype=np.float64)
+    wc, wt = wc0, wt0
+    out_r = np.empty(len(idx), dtype=np.float64)
+    out_wc = np.empty(len(idx), dtype=np.float64)
+    out_wt = np.empty(len(idx), dtype=np.float64)
+    for i in range(len(idx)):
+        out_wc[i] = wc
+        out_wt[i] = wt
+        rp = wc * rc[i] + wt * rt[i]
+        vc, vt = wc * (1.0 + rc[i]), wt * (1.0 + rt[i])
+        tot = vc + vt
+        wcd, wtd = (vc / tot, vt / tot) if tot > 0.0 else (wc0, wt0)
+        if i > 0 and rebal_freq_days > 0 and (i % int(rebal_freq_days) == 0):
+            turn = 0.5 * (abs(wcd - wc0) + abs(wtd - wt0))
+            rp -= turn * 2.0 * (float(rebal_cost_bps_rt) / 10_000.0)
+            wc, wt = wc0, wt0
+        else:
+            wc, wt = wcd, wtd
+        out_r[i] = rp
+
+    return {
+        "ret": pd.Series(out_r, index=idx),
+        "w_core": pd.Series(out_wc, index=idx),
+        "w_cta": pd.Series(out_wt, index=idx),
+    }
