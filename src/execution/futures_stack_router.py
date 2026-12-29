@@ -328,3 +328,96 @@ def build_futures_stack_plan(
         "futures_orders": orders,
         "etf_residuals": etf_residuals,
     }
+
+
+def simulate_capital_efficient_stack_returns(
+    portfolio_unfunded_gross_returns: "object",
+    gross_leverage_series: "object",
+    cash_collateral_rate_daily: "object",
+    *,
+    mode: str = "futures_repo",
+    cash_borrow_spread_bps_yr: float = CASH_MARGIN_SPREAD_BPS,
+    repo_spread_bps_yr: float = CONSERVATIVE_REPO_SPREAD_BPS,
+    roll_bps_yr: float = CONSERVATIVE_ROLL_BPS_YR,
+    embedded_ter_bps_yr: float = 20.0,
+    initial_margin_pct: float = 0.06,
+    maint_margin_pct: float = 0.055,
+    margin_buffer_mult: float = 2.5,
+    cost_mult: float = 1.5,
+) -> Dict[str, object]:
+    """Compare capital-efficiency vehicles on a daily levered return stream (strictly T-1 causal).
+
+    Modes:
+      - `cash_etf_margin`: pays `(rf + cash_borrow_spread * cost_mult)` on borrowed slice `max(0, L-1)`.
+      - `futures_repo`: collateral stays invested in `rf` (CD91); pays `repo_spread * cost_mult` on `max(0, L-1)`
+        plus `roll_bps_yr * cost_mult` on `L`, and tracks margin-buffer breaches honestly.
+      - `embedded_return_stack`: models `NTSX/RSSB/GDE`-style built-in futures stack with `embedded_ter_bps_yr`
+        plus `roll_bps_yr` on `max(0, L-1)` and zero retail margin-call liquidation.
+    """
+    import numpy as np
+    import pandas as pd
+
+    mode_u = str(mode).strip().lower()
+    if mode_u not in ("cash_etf_margin", "futures_repo", "embedded_return_stack"):
+        raise ValueError(f"Unsupported stacking mode: {mode!r}")
+
+    rp = pd.to_numeric(pd.Series(portfolio_unfunded_gross_returns), errors="coerce").fillna(0.0)
+    idx = rp.index
+    lev = pd.to_numeric(pd.Series(gross_leverage_series, index=idx), errors="coerce").ffill().fillna(1.0).clip(lower=0.0)
+    rf = pd.to_numeric(pd.Series(cash_collateral_rate_daily, index=idx), errors="coerce").ffill().fillna(0.0)
+    # Strictly lag leverage and rf so bar t uses T-1 funding state
+    lev_lag = lev.shift(1).fillna(float(lev.iloc[0]) if len(lev) else 1.0)
+    rf_lag = rf.shift(1).fillna(0.0)
+
+    excess_lev = (lev_lag - 1.0).clip(lower=0.0)
+    c_mult = max(0.0, float(cost_mult))
+    init_req = lev_lag * max(0.0, float(initial_margin_pct))
+    maint_req = lev_lag * max(0.0, float(maint_margin_pct))
+    buf_req = init_req * max(1.0, float(margin_buffer_mult))
+
+    if mode_u == "cash_etf_margin":
+        drag_daily = excess_lev * ((max(0.0, float(cash_borrow_spread_bps_yr)) * c_mult / 10_000.0) / 252.0)
+        net_ret = rp + rf_lag - excess_lev * rf_lag - drag_daily
+        breach_days = 0
+        maint_breach_days = 0
+    elif mode_u == "futures_repo":
+        repo_d = excess_lev * ((max(0.0, float(repo_spread_bps_yr)) * c_mult / 10_000.0) / 252.0)
+        roll_d = lev_lag * ((max(0.0, float(roll_bps_yr)) * c_mult / 10_000.0) / 252.0)
+        drag_daily = repo_d + roll_d
+        net_ret = rp + rf_lag - drag_daily
+        breach_days = int((buf_req > 1.0).sum())
+        maint_breach_days = int((maint_req > 1.0).sum())
+    else:  # embedded_return_stack
+        ter_d = (max(0.0, float(embedded_ter_bps_yr)) / 10_000.0) / 252.0
+        roll_d = excess_lev * ((max(0.0, float(roll_bps_yr)) * c_mult / 10_000.0) / 252.0)
+        drag_daily = ter_d + roll_d
+        net_ret = rp + rf_lag - drag_daily
+        breach_days = 0
+        maint_breach_days = 0
+
+    arr = net_ret.to_numpy(dtype=np.float64)
+    n_b = len(arr)
+    if n_b == 0:
+        return {"mode": mode_u, "returns": net_ret, "cagr_pct": 0.0, "sharpe": 0.0, "mdd_pct": 0.0}
+    eq = np.cumprod(1.0 + np.clip(arr, -0.95, 2.0))
+    years = max(1e-6, n_b / 252.0)
+    cagr = float(eq[-1] ** (1.0 / years) - 1.0)
+    vol = float(np.std(arr, ddof=1) * math.sqrt(252.0)) if n_b > 1 else 0.0
+    ex = arr - rf_lag.to_numpy(dtype=np.float64)
+    sharpe = float(np.mean(ex) / np.std(ex, ddof=1) * math.sqrt(252.0)) if (n_b > 1 and np.std(ex, ddof=1) > 1e-12) else 0.0
+    peak = np.maximum.accumulate(eq)
+    mdd = float(np.min(eq / np.maximum(peak, 1e-12) - 1.0))
+
+    return {
+        "mode": mode_u,
+        "returns": net_ret,
+        "cagr_pct": round(cagr * 100.0, 2),
+        "ann_vol_pct": round(vol * 100.0, 2),
+        "sharpe": round(sharpe, 2),
+        "mdd_pct": round(mdd * 100.0, 2),
+        "total_drag_bps": round(float(drag_daily.sum()) * 10_000.0, 1),
+        "avg_initial_margin_pct": round(float(init_req.mean()) * 100.0, 2),
+        "max_buffered_margin_pct": round(float(buf_req.max()) * 100.0, 2),
+        "buffer_breach_days": breach_days,
+        "maint_margin_breach_days": maint_breach_days,
+    }

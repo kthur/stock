@@ -315,3 +315,75 @@ def select_financing_vehicle(
         stt_exempt=False,
         reason="CASH_ETF_CHEAPER_THAN_FUTURES_ROLL",
     )
+
+
+def compute_vol_scaled_trend_no_trade_band(
+    current_weights: Mapping[str, float],
+    target_weights: Mapping[str, float],
+    *,
+    asset_vols_ann: Optional[Mapping[str, float]] = None,
+    asset_trend_scores: Optional[Mapping[str, float]] = None,
+    base_band: float = 0.015,
+    vol_ref: float = 0.15,
+    vol_power: float = 0.50,
+    uptrend_trim_mult: float = 1.60,
+    downtrend_add_mult: float = 1.30,
+    min_band: float = 0.005,
+    max_band: float = 0.08,
+    allow_full_exits: bool = True,
+    gross_cap: Optional[float] = None,
+) -> Dict[str, float]:
+    """Adaptive volatility-scaled, momentum-aware no-trade band for Core rebalancing.
+
+    1. Scales the rebalance deadband by `(vol / vol_ref) ** vol_power` so volatile sleeves
+       do not churn on daily noise.
+    2. Widens the sell/trim band by `uptrend_trim_mult` when `trend_score > 0` (lets winners run).
+    3. Widens the buy/add band by `downtrend_add_mult` when `trend_score < 0` (avoids catching
+       falling knives).
+    4. Full exits (`target == 0.0`) always bypass the band when `allow_full_exits=True`.
+    """
+    keys = sorted(set(current_weights.keys()) | set(target_weights.keys()))
+    out: Dict[str, float] = {}
+    b0 = max(0.0, float(base_band))
+    v_ref = max(1e-4, float(vol_ref))
+    v_pow = max(0.0, float(vol_power))
+    lo_b = max(0.0, float(min_band))
+    hi_b = max(lo_b, float(max_band))
+
+    for k in keys:
+        cw = float(current_weights.get(k, 0.0))
+        tw = float(target_weights.get(k, 0.0))
+        dw = tw - cw
+        if abs(dw) <= 1e-9:
+            if abs(cw) > 1e-9:
+                out[k] = cw
+            continue
+        if allow_full_exits and abs(tw) <= 1e-9 and abs(cw) > 1e-9:
+            continue
+
+        vol_k = v_ref
+        if asset_vols_ann is not None and k in asset_vols_ann:
+            vv = float(asset_vols_ann[k])
+            if math.isfinite(vv) and vv > 0.0:
+                vol_k = max(0.02, vv)
+        band = b0 * ((vol_k / v_ref) ** v_pow)
+
+        if asset_trend_scores is not None and k in asset_trend_scores:
+            tr = float(asset_trend_scores[k])
+            if math.isfinite(tr):
+                if dw < 0.0 and tr > 0.0:
+                    band *= max(1.0, float(uptrend_trim_mult))
+                elif dw > 0.0 and tr < 0.0:
+                    band *= max(1.0, float(downtrend_add_mult))
+
+        eff_band = min(hi_b, max(lo_b, band))
+        chosen = cw if abs(dw) < eff_band else tw
+        if abs(chosen) > 1e-9:
+            out[k] = chosen
+
+    if gross_cap is not None and float(gross_cap) > 0.0:
+        gross = sum(abs(v) for v in out.values())
+        if gross > float(gross_cap) and gross > 1e-12:
+            sc = float(gross_cap) / gross
+            out = {k: v * sc for k, v in out.items()}
+    return out

@@ -167,3 +167,104 @@ def compute_dynamic_three_way_risk_budget(
         "vols_ann": vols,
         "stress_z_used": round(float(stress_z_latest), 4) if (stress_z_latest is not None and math.isfinite(float(stress_z_latest))) else None,
     }
+
+
+def compute_unified_tail_risk_scaler(
+    dates: pd.DatetimeIndex,
+    *,
+    portfolio_returns: Optional[pd.Series] = None,
+    vix_ratio: Optional[pd.Series] = None,
+    credit_stress_z: Optional[pd.Series] = None,
+    target_vol_ann: float = 0.14,
+    vol_lookback: int = 21,
+    min_scale: float = 0.50,
+    max_scale: float = 1.00,
+    vix_ratio_start: float = 1.00,
+    vix_ratio_full: float = 1.15,
+    credit_z_start: float = 0.75,
+    credit_z_full: float = 2.25,
+) -> Dict[str, object]:
+    """Single non-compounding causal T-1 tail-risk exposure scaler.
+
+    Combines Moreira-Muir realized-volatility targeting, `VIX/VIX3M` term-structure backwardation,
+    and credit/liquidity stress Z-score via `min(...)` so risk overlays never double-penalize.
+    """
+    idx = pd.DatetimeIndex(dates).sort_values()
+    lo = max(0.0, float(min_scale))
+    hi = max(lo, float(max_scale))
+    components: Dict[str, pd.Series] = {}
+
+    if portfolio_returns is not None and not portfolio_returns.empty:
+        rp = pd.to_numeric(portfolio_returns, errors="coerce").reindex(idx).fillna(0.0).shift(1)
+        rv = (rp.rolling(max(5, int(vol_lookback)), min_periods=max(5, int(vol_lookback) // 2)).std() * math.sqrt(252.0)).clip(lower=0.04)
+        vol_sc = (float(target_vol_ann) / rv).clip(lower=lo, upper=hi).fillna(hi)
+        components["vol_managed"] = vol_sc
+
+    if vix_ratio is not None and not vix_ratio.empty:
+        vr = pd.to_numeric(vix_ratio, errors="coerce").reindex(idx).ffill().shift(1)
+        span_v = max(1e-4, float(vix_ratio_full - vix_ratio_start))
+        damp_v = ((vr - float(vix_ratio_start)) / span_v).clip(0.0, 1.0).fillna(0.0)
+        components["vix_term"] = (hi - damp_v * (hi - lo)).clip(lower=lo, upper=hi)
+
+    if credit_stress_z is not None and not credit_stress_z.empty:
+        cz = pd.to_numeric(credit_stress_z, errors="coerce").reindex(idx).ffill().shift(1)
+        span_c = max(1e-4, float(credit_z_full - credit_z_start))
+        damp_c = ((cz - float(credit_z_start)) / span_c).clip(0.0, 1.0).fillna(0.0)
+        components["credit_stress"] = (hi - damp_c * (hi - lo)).clip(lower=lo, upper=hi)
+
+    if not components:
+        return {
+            "status": "UNAVAILABLE_NO_INPUTS",
+            "available_components": [],
+            "scale": pd.Series(hi, index=idx, dtype=np.float64),
+            "components": {},
+        }
+
+    comp_df = pd.DataFrame(components, index=idx)
+    unified = comp_df.min(axis=1).clip(lower=lo, upper=hi).fillna(hi)
+    return {
+        "status": "OK",
+        "available_components": sorted(components.keys()),
+        "scale": unified,
+        "components": components,
+    }
+
+
+def compute_credit_carry_rotation_weights(
+    dates: pd.DatetimeIndex,
+    *,
+    credit_stress_z: Optional[pd.Series] = None,
+    hy_oas_pct: Optional[pd.Series] = None,
+    base_credit_weight: float = 0.25,
+    stress_exit_z: float = 0.75,
+    stress_full_exit_z: float = 1.75,
+) -> Dict[str, object]:
+    """Strictly T-1 rotation between credit carry (`credit_carry`) and safe Treasury (`treasury`)."""
+    idx = pd.DatetimeIndex(dates).sort_values()
+    base_w = float(np.clip(base_credit_weight, 0.0, 1.0))
+
+    if credit_stress_z is not None and not credit_stress_z.empty:
+        z_ser = pd.to_numeric(credit_stress_z, errors="coerce").reindex(idx).ffill().shift(1).fillna(0.0)
+        source = "credit_stress_z"
+    elif hy_oas_pct is not None and not hy_oas_pct.empty:
+        hy = pd.to_numeric(hy_oas_pct, errors="coerce").reindex(idx).ffill()
+        z_ser = (0.60 * _rolling_causal_z(hy, 252) + 0.40 * _rolling_causal_z(hy.diff(60), 252)).fillna(0.0)
+        source = "hy_oas_pct"
+    else:
+        return {
+            "status": "UNAVAILABLE_NO_CREDIT_DATA",
+            "source": "none",
+            "credit_weight": pd.Series(base_w, index=idx, dtype=np.float64),
+            "treasury_weight": pd.Series(1.0 - base_w, index=idx, dtype=np.float64),
+        }
+
+    span = max(0.1, float(stress_full_exit_z - stress_exit_z))
+    damp = ((z_ser - float(stress_exit_z)) / span).clip(0.0, 1.0)
+    w_cred = (base_w * (1.0 - damp)).clip(0.0, base_w)
+    w_tsy = 1.0 - w_cred
+    return {
+        "status": "OK",
+        "source": source,
+        "credit_weight": w_cred,
+        "treasury_weight": w_tsy,
+    }

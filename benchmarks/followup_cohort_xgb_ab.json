@@ -1,12 +1,57 @@
 {
   "experiment": "FOLLOWUP_SATELLITE_COHORT_TRANCHING_AND_XGB_PAIRWISE_SLSQP_AB",
-  "generated_at": "2026-12-28 21:43:35",
-  "status": "BLOCKED_MISSING_LOCAL_CACHE",
+  "generated_at": "2026-12-29 20:45:51",
+  "status": "COMPLETED",
   "promotion_status": "SHADOW_ONLY",
   "live_promotion": "BLOCKED",
-  "missing_files": [
-    "data/cache/nextgen_exp1_oos.parquet",
-    "data/cache/historical_30yr/sp500_panel.parquet"
-  ],
-  "note": "Run on host with gitignored data/cache/ populated to execute 1.5x cost-stress cohort (1/2/4) and XGBRanker(rank:pairwise) under SLSQP_TAX22_HARD10. Zero fabricated data."
+  "xgb_col_present_in_oos": false,
+  "n_boot": 2000,
+  "results": {
+    "CAT_EMA05_HARD10_C1": {
+      "cagr_1_5x_pct": 22.58,
+      "sharpe_1_5x": 1.18,
+      "mdd_pct": -21.78,
+      "turnover_ann": 4.13,
+      "total_friction_bps": 638.4
+    },
+    "CAT_EMA05_HARD10_C2": {
+      "cagr_1_5x_pct": 20.3,
+      "sharpe_1_5x": 1.1,
+      "mdd_pct": -20.36,
+      "turnover_ann": 3.85,
+      "total_friction_bps": 599.2,
+      "dsr_1_5x_vs_c1": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0952,
+        "sharpe_aa_static": 1.1772,
+        "sharpe_diff_point": -0.082,
+        "ci_95_low": -0.1658,
+        "ci_95_high": -0.0026,
+        "prob_diff_gt_0": 0.02,
+        "significant_gt_0": false
+      }
+    },
+    "CAT_EMA05_HARD10_C4": {
+      "cagr_1_5x_pct": 18.34,
+      "sharpe_1_5x": 1.04,
+      "mdd_pct": -21.02,
+      "turnover_ann": 3.35,
+      "total_friction_bps": 563.1,
+      "dsr_1_5x_vs_c1": {
+        "n_obs": 5354,
+        "n_boot": 2000,
+        "block_len": 21,
+        "sharpe_strategy": 1.0397,
+        "sharpe_aa_static": 1.1772,
+        "sharpe_diff_point": -0.1375,
+        "ci_95_low": -0.2615,
+        "ci_95_high": -0.0159,
+        "prob_diff_gt_0": 0.017,
+        "significant_gt_0": false
+      }
+    }
+  },
+  "elapsed_sec": 439.1
 }

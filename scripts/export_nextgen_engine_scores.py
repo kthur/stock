@@ -172,6 +172,9 @@ def export_engine_scores(
     cache_30y_dir: Path | None = None,
 ) -> Dict[str, object]:
     eff_as_of, date_basis = _resolve_effective_as_of_date(as_of_date, ensemble_txt, cache_30y_dir)
+    sp_panel_present = bool(
+        cache_30y_dir is not None and (cache_30y_dir / "sp500_panel.parquet").exists()
+    )
     eff_result_dir = result_dir if result_dir is not None else ensemble_txt.parent
 
     scores = _parse_ensemble_txt(ensemble_txt)
@@ -200,6 +203,7 @@ def export_engine_scores(
             "n_exported": 0,
             "as_of_date": eff_as_of,
             "date_basis": date_basis,
+            "cache_30y_sp500_present": sp_panel_present,
         }
 
     out_parquet.parent.mkdir(parents=True, exist_ok=True)
@@ -229,6 +233,7 @@ def export_engine_scores(
         "source": source,
         "as_of_date": str(as_ts.date()),
         "date_basis": date_basis,
+        "cache_30y_sp500_present": sp_panel_present,
         "n_exported": len(scores),
         "out_parquet": str(out_parquet),
     }

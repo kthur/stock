@@ -925,3 +925,150 @@ def plan_cash_flow_directed_rebalance(
         "est_sell_drag_saved_krw": round(sells_avoided * drag_dec),
         "post_inflow_weights": post_weights,
     }
+
+
+def plan_annual_tax_gain_harvest(
+    lots: List[TaxLotEntry],
+    *,
+    ytd_realized_gain_krw: float = 0.0,
+    exemption_krw: float = OVERSEAS_EXEMPTION_KRW,
+    tax_rate: float = OVERSEAS_TAX_RATE,
+    round_trip_cost_bps: float = 16.0,
+    account_type: str = "GENERAL_OVERSEAS",
+) -> Dict[str, object]:
+    """Schedule year-end overseas tax-gain harvesting strictly inside the unused 2.5M KRW exemption.
+
+    Korea imposes no wash-sale rule on overseas equities, so appreciated lots can be sold and
+    immediately rebought to step up cost basis — strictly when `tax_saved > round_trip_cost`.
+    """
+    rem_ex = max(0.0, float(exemption_krw) - max(0.0, float(ytd_realized_gain_krw)))
+    if rem_ex <= 0.0:
+        return {
+            "remaining_exemption_krw": 0,
+            "harvested_gain_krw": 0,
+            "tax_saved_future_krw": 0,
+            "friction_krw": 0,
+            "net_alpha_krw": 0,
+            "orders": [],
+        }
+
+    candidates = [
+        lot for lot in lots
+        if lot.account_type == account_type and lot.quantity > 0.0 and lot.current_price_krw > lot.cost_basis_krw_per_share
+    ]
+    # Prefer highest gain ratio first (steps up maximum gain per KRW of round-trip trading cost)
+    candidates.sort(
+        key=lambda x: ((x.current_price_krw - x.cost_basis_krw_per_share) / max(1e-6, x.current_price_krw)),
+        reverse=True,
+    )
+    rt_dec = max(0.0, float(round_trip_cost_bps)) / 10_000.0
+    orders: List[Dict[str, object]] = []
+    tot_gain = 0.0
+    tot_saved = 0.0
+    tot_fric = 0.0
+
+    for lot in candidates:
+        if rem_ex <= 1.0:
+            break
+        gain_per_sh = lot.current_price_krw - lot.cost_basis_krw_per_share
+        lot_gain = lot.quantity * gain_per_sh
+        take_gain = min(rem_ex, lot_gain)
+        take_qty = take_gain / gain_per_sh
+        notional = take_qty * lot.current_price_krw
+        fric = notional * rt_dec
+        tax_saved = take_gain * float(tax_rate)
+        if tax_saved <= fric:
+            continue
+        orders.append({
+            "lot_id": lot.lot_id,
+            "symbol": lot.symbol,
+            "quantity_sell_and_rebuy": round(take_qty, 6),
+            "notional_krw": round(notional),
+            "gain_stepped_up_krw": round(take_gain),
+            "tax_saved_future_krw": round(tax_saved),
+            "friction_krw": round(fric),
+            "new_cost_basis_krw_per_share": round(lot.current_price_krw, 2),
+        })
+        rem_ex -= take_gain
+        tot_gain += take_gain
+        tot_saved += tax_saved
+        tot_fric += fric
+
+    return {
+        "remaining_exemption_krw": round(rem_ex),
+        "harvested_gain_krw": round(tot_gain),
+        "tax_saved_future_krw": round(tot_saved),
+        "friction_krw": round(tot_fric),
+        "net_alpha_krw": round(tot_saved - tot_fric),
+        "orders": orders,
+    }
+
+
+DEFAULT_INCOME_SHIELD_TR_MAP: Dict[str, str] = {
+    "SPY": "BRK-B",
+    "VOO": "CSPX.L",
+    "SCHD": "SWRD.L",
+    "QQQ": "QQQM",
+    "069500.KS": "278530.KS",
+    "IEF": "CSPX.L",
+    "TLT": "SGOV",
+}
+
+
+def select_income_shield_etf_substitution(
+    projected_general_interest_div_krw: float,
+    holdings_krw: Mapping[str, float],
+    distribution_yields: Mapping[str, float],
+    *,
+    threshold_krw: float = FINANCIAL_INCOME_COMPREHENSIVE_THRESHOLD_KRW,
+    marginal_income_tax_rate: float = 0.385,
+    tr_substitution_map: Optional[Mapping[str, str]] = None,
+) -> Dict[str, object]:
+    """Recommend accumulating/TR ETF substitutions when projected income exceeds 20M KRW."""
+    t_map = {k.upper(): v.upper() for k, v in (tr_substitution_map or DEFAULT_INCOME_SHIELD_TR_MAP).items()}
+    base_inc = max(0.0, float(projected_general_interest_div_krw))
+    excess = max(0.0, base_inc - float(threshold_krw))
+    if excess <= 0.0:
+        return {
+            "exceeds_threshold": False,
+            "excess_krw": 0,
+            "substitutions": [],
+            "est_annual_tax_saved_krw": 0,
+        }
+
+    ranked = sorted(
+        [
+            (str(sym).upper(), max(0.0, float(val)), max(0.0, float(distribution_yields.get(sym, 0.0))))
+            for sym, val in holdings_krw.items()
+            if float(val) > 0.0 and float(distribution_yields.get(sym, 0.0)) > 0.0
+        ],
+        key=lambda r: r[1] * r[2],
+        reverse=True,
+    )
+    subs: List[Dict[str, object]] = []
+    inc_removed = 0.0
+    for sym, val, yld in ranked:
+        if inc_removed >= excess:
+            break
+        target = t_map.get(sym)
+        if not target or target == sym:
+            continue
+        est_div = val * yld
+        subs.append({
+            "from_symbol": sym,
+            "to_accumulating_symbol": target,
+            "notional_krw": round(val),
+            "distribution_yield_pct": round(yld * 100.0, 2),
+            "income_deferred_krw": round(est_div),
+        })
+        inc_removed += est_div
+
+    tax_diff = max(0.0, float(marginal_income_tax_rate) - DOMESTIC_ETF_TAX_RATE)
+    saved = min(excess, inc_removed) * tax_diff
+    return {
+        "exceeds_threshold": True,
+        "excess_krw": round(excess),
+        "income_deferred_krw": round(inc_removed),
+        "est_annual_tax_saved_krw": round(saved),
+        "substitutions": subs,
+    }

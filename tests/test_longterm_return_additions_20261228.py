@@ -288,7 +288,7 @@ def test_registry_extra_assets_and_carry_crypto_distress() -> None:
 
 
 # 7. Follow-up A/B script helpers & fail-closed gate
-def test_followup_ab_script_helpers_and_fail_closed_gate(tmp_path: Path) -> None:
+def test_followup_ab_script_helpers_and_fail_closed_gate(tmp_path: Path, monkeypatch) -> None:
     from scripts.run_followup_us_krx_resid_slsqp_ab import (
         _load_p5_secondary_for_date,
         _simulate_tsmom_returns_from_weights,
@@ -321,6 +321,8 @@ def test_followup_ab_script_helpers_and_fail_closed_gate(tmp_path: Path) -> None
     assert sec == {}
     assert "UNAVAILABLE" in st["insider"] and "UNAVAILABLE" in st["filing_sentiment"]
 
+    # Simulate missing cache deterministically so unit test verifies fail-closed gate on all hosts
+    monkeypatch.setattr("scripts.run_followup_us_krx_resid_slsqp_ab.OOS_EXP1_PATH", tmp_path / "missing_oos.parquet")
     out_tmp = tmp_path / "followup.json"
     res = run_ab(out_json=out_tmp)
     assert res["status"] == "BLOCKED_MISSING_LOCAL_CACHE"

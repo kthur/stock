@@ -324,3 +324,30 @@ def compute_vol_targeted_trend_crypto_weights(
     tot = raw.sum(axis=1)
     cap_scale = np.where(tot > float(max_total_weight), float(max_total_weight) / np.maximum(tot, 1e-12), 1.0)
     return raw.mul(cap_scale, axis=0)
+
+
+def compute_roll_optimized_commodity_proxy_weights(
+    close_prices: pd.DataFrame,
+    *,
+    vol_lookback: int = 60,
+    trend_sma: int = 200,
+    max_gross: float = 1.0,
+) -> Dict[str, object]:
+    """Strictly T-1 ETF proxy weights across roll-optimized commodity ETFs (`PDBC/USCI/COMB/DBC`).
+
+    Honest fallback when front/deferred futures curve data is unavailable (`UNAVAILABLE_NO_CURVE_DATA`).
+    Allocates inverse-vol strictly to ETFs trading above lagged `SMA(trend_sma)`.
+    """
+    if close_prices is None or close_prices.empty:
+        return {"status": "UNAVAILABLE_NO_COMMODITY_ETF_DATA", "weights": pd.DataFrame()}
+    px = close_prices.apply(pd.to_numeric, errors="coerce").mask(lambda x: x <= 0.0, np.nan)
+    px_lag = px.shift(1)
+    sma_lag = px.rolling(int(trend_sma), min_periods=max(40, int(trend_sma) // 2)).mean().shift(1)
+    rets = px.pct_change(fill_method=None)
+    vol_lag = (rets.rolling(int(vol_lookback), min_periods=max(20, int(vol_lookback) // 2)).std().shift(1) * math.sqrt(252.0)).clip(lower=0.08)
+
+    active = (px_lag >= sma_lag).astype(np.float64)
+    inv_v = active / vol_lag
+    row_sum = inv_v.sum(axis=1)
+    norm_w = inv_v.div(row_sum.replace(0.0, np.nan), axis=0).fillna(0.0) * float(max_gross)
+    return {"status": "OK_ETF_PROXY", "weights": norm_w}

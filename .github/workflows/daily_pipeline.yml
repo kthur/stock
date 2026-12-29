@@ -602,6 +602,15 @@ jobs:
           name: nextgen-base20-scores
           path: data/shadow
 
+      - name: Restore historical 30yr S&P 500 panel cache (optional date-clamp parity)
+        continue-on-error: true
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: data/cache/historical_30yr/sp500_panel.parquet
+          key: hist30y-sp500-panel-${{ steps.date.outputs.date }}
+          restore-keys: |
+            hist30y-sp500-panel-
+
       - name: Export merged engine scores for Next-Gen blended preview
         continue-on-error: true
         timeout-minutes: 1
@@ -668,6 +677,18 @@ jobs:
           python scripts/collect_krx_flow_daily.py \
             --out-parquet data/cache/krx_flow/krx_investor_flows.parquet \
             --report-json benchmarks/krx_flow_collect_report.json
+
+      - name: Upload accumulated pykrx investor flows artifact
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: krx-investor-flow
+          path: |
+            data/cache/krx_flow/krx_investor_flows.parquet
+            benchmarks/krx_flow_collect_report.json
+          retention-days: 90
+          if-no-files-found: ignore
 
       - name: Accumulate daily OpenDART elestock.json insider filings
         continue-on-error: true

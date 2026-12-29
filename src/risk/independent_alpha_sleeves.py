@@ -312,3 +312,75 @@ def load_causal_krx_flow_sleeve_scores(
         if math.isfinite(score):
             out[str(sym)] = round(score, 6)
     return (out, "OK") if out else ({}, "UNAVAILABLE_ZERO_FLOWS")
+
+
+QUALITY_FACTOR_COLUMNS: Tuple[str, ...] = ("gp_over_assets", "roic", "fcf_yield", "gross_margin")
+
+
+def compute_pit_quality_profitability_scores(
+    fundamentals_df: pd.DataFrame,
+    as_of_date: str,
+    *,
+    factor_cols: Tuple[str, ...] = QUALITY_FACTOR_COLUMNS,
+    min_valid_factors: int = 2,
+) -> Tuple[Dict[str, float], str]:
+    """Strictly PIT (`date_available <= as_of_date`), NULL-safe Quality/Profitability cross-sectional rank.
+
+    Never coerces missing fundamentals to `0.0`: each stock requires `>= min_valid_factors`
+    finite values across `factor_cols`. Averages per-factor percentile ranks strictly inside
+    the active PIT snapshot.
+    """
+    if fundamentals_df is None or fundamentals_df.empty:
+        return {}, "UNAVAILABLE_EMPTY_FUNDAMENTALS"
+    if "symbol" not in fundamentals_df.columns or "date_available" not in fundamentals_df.columns:
+        return {}, "UNAVAILABLE_BAD_SCHEMA"
+    present_cols = [c for c in factor_cols if c in fundamentals_df.columns]
+    if not present_cols:
+        return {}, "UNAVAILABLE_NO_QUALITY_COLS"
+
+    as_ts = pd.Timestamp(as_of_date).normalize()
+    work = fundamentals_df.copy()
+    work["_dt"] = pd.to_datetime(work["date_available"], errors="coerce").dt.normalize()
+    work = work[work["_dt"] <= as_ts].sort_values("_dt")
+    if work.empty:
+        return {}, "UNAVAILABLE_NO_PIT_ROWS"
+
+    latest = work.drop_duplicates(subset=["symbol"], keep="last").set_index("symbol")
+    rank_cols: Dict[str, pd.Series] = {}
+    for col in present_cols:
+        vals = pd.to_numeric(latest[col], errors="coerce")
+        if int(vals.notna().sum()) >= 2:
+            rank_cols[col] = vals.rank(method="average", pct=True)
+    if not rank_cols:
+        return {}, "UNAVAILABLE_INSUFFICIENT_COVERAGE"
+
+    rdf = pd.DataFrame(rank_cols, index=latest.index)
+    valid_cnt = rdf.notna().sum(axis=1)
+    avg_score = rdf.mean(axis=1, skipna=True)
+    out: Dict[str, float] = {}
+    for sym, cnt, sc in zip(rdf.index, valid_cnt, avg_score):
+        if int(cnt) >= int(min_valid_factors) and pd.notna(sc) and math.isfinite(float(sc)):
+            out[str(sym).strip().upper()] = round(float(sc), 6)
+    return (out, "OK") if out else ({}, "UNAVAILABLE_BELOW_MIN_FACTORS")
+
+
+def build_regional_independent_rankings(
+    scores_by_market: Mapping[str, Mapping[str, float]],
+    *,
+    excluded_markets: Tuple[str, ...] = (),
+) -> Dict[str, Dict[str, float]]:
+    """Normalize rankings independently inside each market (`US`, `KRX`, `EU`, `TW`, `JP`).
+
+    Prevents negative-IC regional regimes (e.g., `JP` in item2 audit) from contaminating
+    `US` or `KRX` cross-sectional rankings when pooling globally.
+    """
+    excl = {str(m).strip().upper() for m in excluded_markets}
+    out: Dict[str, Dict[str, float]] = {}
+    for mkt, raw_scores in scores_by_market.items():
+        mkt_u = str(mkt).strip().upper()
+        if mkt_u in excl:
+            continue
+        ranked = _cross_sectional_rank_pct(raw_scores)
+        if ranked:
+            out[mkt_u] = ranked
+    return out

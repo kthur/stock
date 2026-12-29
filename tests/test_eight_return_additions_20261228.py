@@ -46,10 +46,13 @@ def test_krx_flow_fetcher_and_causal_loader(tmp_path: Path) -> None:
     assert _normalize_krx_ticker("005930.KS") == "005930"
     assert _normalize_krx_ticker("5930") == "005930"
 
-    # When pykrx is absent on this runner, fetcher must fail closed cleanly (no synthetic fallback)
+    # Works deterministically both on CI (no pykrx) and local hosts with live pykrx
     f_res = fetch_krx_symbol_investor_flows(["005930"], start_date="2026-10-01", end_date="2026-10-14", out_parquet=tmp_path / "f.parquet")
-    assert f_res["status"] in ("UNAVAILABLE_NO_PYKRX", "UNAVAILABLE_EMPTY_RESPONSE")
-    assert f_res["rows_added"] == 0
+    assert f_res["status"] in ("OK", "UNAVAILABLE_NO_PYKRX", "UNAVAILABLE_EMPTY_RESPONSE")
+    if f_res["status"] == "OK":
+        assert f_res["rows_added"] > 0
+    else:
+        assert f_res["rows_added"] == 0
 
     pq = tmp_path / "krx_investor_flows.parquet"
     pd.DataFrame({
@@ -114,7 +117,7 @@ def test_sixth_shadow_book_registered() -> None:
 
 
 # 6. Satellite staggered cohorts + A/B harness fail-closed check
-def test_satellite_staggered_cohorts_and_ab_gate(tmp_path: Path) -> None:
+def test_satellite_staggered_cohorts_and_ab_gate(tmp_path: Path, monkeypatch) -> None:
     w1, h1 = blend_staggered_satellite_cohorts([], {"AAPL": 0.40, "MSFT": 0.40}, n_cohorts=4)
     assert w1 == {"AAPL": 0.40, "MSFT": 0.40}
     w2, h2 = blend_staggered_satellite_cohorts(h1, {"AAPL": 0.40, "NVDA": 0.40}, n_cohorts=4)
@@ -124,6 +127,8 @@ def test_satellite_staggered_cohorts_and_ab_gate(tmp_path: Path) -> None:
     assert w_flush == {"AAPL": 0.10}
     assert len(h_flush) == 4 and all(x == {"AAPL": 0.10} for x in h_flush)
 
+    # Simulate missing cache deterministically so unit test verifies fail-closed gate on all hosts
+    monkeypatch.setattr("scripts.run_followup_cohort_xgb_ab.OOS_EXP1_PATH", tmp_path / "missing_oos.parquet")
     out_tmp = tmp_path / "cohort_xgb.json"
     res = run_cohort_xgb_ab(out_json=out_tmp)
     assert res["status"] == "BLOCKED_MISSING_LOCAL_CACHE"

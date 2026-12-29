@@ -400,7 +400,7 @@ def _check_missing_caches() -> List[str]:
         KRW_CD91_PATH,
         CACHE_30Y / "kospi_panel.parquet",
     ]
-    return [str(p.relative_to(ROOT)) for p in required if not p.exists()]
+    return [str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p) for p in required if not p.exists()]
 
 
 def run_ab(*, n_boot: int = 2000, cost_mult: float = 1.5, out_json: Path = OUT_JSON) -> Dict[str, Any]:

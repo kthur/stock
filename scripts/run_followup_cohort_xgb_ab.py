@@ -63,7 +63,7 @@ def _make_tranched_slsqp_cls(base_cls: type) -> type:
 
 def run_ab(*, n_boot: int = 2000, out_json: Path = OUT_JSON) -> Dict[str, Any]:
     required = [OOS_EXP1_PATH, SP500_PANEL_PATH]
-    missing = [str(p.relative_to(ROOT)) for p in required if not p.exists()]
+    missing = [str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p) for p in required if not p.exists()]
     if missing:
         payload: Dict[str, Any] = {
             "experiment": "FOLLOWUP_SATELLITE_COHORT_TRANCHING_AND_XGB_PAIRWISE_SLSQP_AB",
