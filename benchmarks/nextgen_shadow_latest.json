@@ -4,9 +4,30 @@
   "live_promotion": "BLOCKED",
   "live_orders_submitted": 0,
   "as_of_date": "2026-08-28",
-  "generated_at": "2026-12-29 06:14:47 KST",
+  "generated_at": "2026-12-29 21:23:37 KST",
   "krw_cd91_decimal": 0.0291,
   "krw_cd91_date_available": "2026-08-15",
+  "credit_liquidity_regime": {
+    "status": "UNAVAILABLE_NO_MACRO_DATA",
+    "stress_z": 0.0,
+    "rec_max_lev": 1.45
+  },
+  "sector_rotation_advisory": {
+    "status": "OK",
+    "top_k": 3,
+    "n_sectors": 8,
+    "active_weights": {
+      "sector_energy": 0.4847,
+      "sector_tech": 0.3109,
+      "sector_semis": 0.2044
+    }
+  },
+  "secondary_data_statuses": {
+    "us_insider": "OK",
+    "krx_insider": "UNAVAILABLE_NO_PIT_DATE",
+    "filing_sentiment": "UNAVAILABLE_NO_SENTIMENT_DB",
+    "krx_investor_flow": "UNAVAILABLE_NO_KRX_FLOW_PARQUET"
+  },
   "shadow_db_path": "C:\\Users\\kyung\\project\\stock\\data\\shadow\\nextgen_shadow.db",
   "dual_account_location_plans": {
     "steady_100m": {
@@ -243,6 +264,17 @@
       "asset_location_rule": null,
       "fx_hedge_ratio_target": null,
       "usd_exposure_frac_used": null,
+      "cond_ls_enabled": false,
+      "tsmom_crisis_active": false,
+      "futures_stack_summary": null,
+      "fx_netted_krw": null,
+      "distress_excluded_count": 0,
+      "credit_stress_status": null,
+      "cashflow_rebalance_plan": null,
+      "us_krx_split_scoring": false,
+      "capital_efficiency_mode": null,
+      "annual_tax_gain_harvest_krw": null,
+      "sector_rotation_advisory": null,
       "top_ema_symbols": [
         {
           "symbol": "POWI",
@@ -323,6 +355,17 @@
       "asset_location_rule": null,
       "fx_hedge_ratio_target": null,
       "usd_exposure_frac_used": null,
+      "cond_ls_enabled": false,
+      "tsmom_crisis_active": false,
+      "futures_stack_summary": null,
+      "fx_netted_krw": null,
+      "distress_excluded_count": 0,
+      "credit_stress_status": null,
+      "cashflow_rebalance_plan": null,
+      "us_krx_split_scoring": false,
+      "capital_efficiency_mode": null,
+      "annual_tax_gain_harvest_krw": null,
+      "sector_rotation_advisory": null,
       "top_ema_symbols": [
         {
           "symbol": "POWI",
@@ -403,6 +446,17 @@
       "asset_location_rule": null,
       "fx_hedge_ratio_target": 0.364374,
       "usd_exposure_frac_used": null,
+      "cond_ls_enabled": false,
+      "tsmom_crisis_active": false,
+      "futures_stack_summary": null,
+      "fx_netted_krw": null,
+      "distress_excluded_count": 0,
+      "credit_stress_status": null,
+      "cashflow_rebalance_plan": null,
+      "us_krx_split_scoring": false,
+      "capital_efficiency_mode": null,
+      "annual_tax_gain_harvest_krw": null,
+      "sector_rotation_advisory": null,
       "top_ema_symbols": [
         {
           "symbol": "POWI",
@@ -494,6 +548,17 @@
       "asset_location_rule": null,
       "fx_hedge_ratio_target": null,
       "usd_exposure_frac_used": null,
+      "cond_ls_enabled": false,
+      "tsmom_crisis_active": false,
+      "futures_stack_summary": null,
+      "fx_netted_krw": null,
+      "distress_excluded_count": 0,
+      "credit_stress_status": null,
+      "cashflow_rebalance_plan": null,
+      "us_krx_split_scoring": false,
+      "capital_efficiency_mode": null,
+      "annual_tax_gain_harvest_krw": null,
+      "sector_rotation_advisory": null,
       "top_ema_symbols": [
         {
           "symbol": "POWI",
@@ -585,6 +650,151 @@
       "asset_location_rule": "F_LOC_SAT_FIRST_IRP7030",
       "fx_hedge_ratio_target": null,
       "usd_exposure_frac_used": null,
+      "cond_ls_enabled": false,
+      "tsmom_crisis_active": false,
+      "futures_stack_summary": null,
+      "fx_netted_krw": null,
+      "distress_excluded_count": 0,
+      "credit_stress_status": null,
+      "cashflow_rebalance_plan": null,
+      "us_krx_split_scoring": false,
+      "capital_efficiency_mode": null,
+      "annual_tax_gain_harvest_krw": null,
+      "sector_rotation_advisory": null,
+      "top_ema_symbols": [
+        {
+          "symbol": "POWI",
+          "ema_score": 1.8017
+        },
+        {
+          "symbol": "CNO",
+          "ema_score": 1.6577
+        },
+        {
+          "symbol": "005380",
+          "ema_score": 1.3996
+        },
+        {
+          "symbol": "UNH",
+          "ema_score": 1.3882
+        },
+        {
+          "symbol": "KO",
+          "ema_score": 1.3571
+        },
+        {
+          "symbol": "AAPL",
+          "ema_score": 1.3481
+        },
+        {
+          "symbol": "FIX",
+          "ema_score": 1.348
+        },
+        {
+          "symbol": "012330",
+          "ema_score": 1.3465
+        },
+        {
+          "symbol": "JNJ",
+          "ema_score": 1.2769
+        },
+        {
+          "symbol": "C",
+          "ema_score": 1.1993
+        }
+      ]
+    },
+    {
+      "book_id": "tri_50_15_35_condls_split_slsqp_shadow",
+      "label": "TRI_50_15_35_COND_LS + FuturesStack + FXNet + DistressFilter + CreditRegime (Next-Gen Integrated)",
+      "weights": {
+        "core": 0.5,
+        "lf_tsmom": 0.15,
+        "sat": 0.35
+      },
+      "observed_shadow_days": 1,
+      "required_shadow_days": 60,
+      "tsmom_active_assets": 10,
+      "tsmom_gross_weight": 1.11824,
+      "tsmom_weights": {
+        "sp500": 0.153824,
+        "nasdaq": 0.038167,
+        "europe_stoxx": 0.163298,
+        "japan_tse": 0.02507,
+        "tip": 0.209956,
+        "gold": 0.079166,
+        "silver": 0.018871,
+        "copper": 0.091032,
+        "commodity_dbc": 0.095093,
+        "dxy_usd": 0.243763
+      },
+      "ml_source_date": "2026-08-28",
+      "ml_staleness_days": 0,
+      "ml_status": "FRESH",
+      "engine_score_source": "none",
+      "engine_score_date": null,
+      "engine_staleness_days": null,
+      "engine_status": "UNAVAILABLE",
+      "sat_ema_count": 89,
+      "blended_preview_count": 0,
+      "top_blended_symbols": [],
+      "drift_trim_count": 0,
+      "drift_trim_orders": {},
+      "ntz_enabled": true,
+      "ntz_filtered_count": 0,
+      "slsqp_tax22_enabled": true,
+      "slsqp_tax22_count": 0,
+      "slsqp_tax22_success": false,
+      "core_slsqp_cost_scale": 1.0,
+      "cd91_idle_cash_sweep_enabled": true,
+      "idle_cash_frac_est": null,
+      "idle_cash_cd91_est_ann_pct": 0.646,
+      "asset_location_rule": "F_LOC_SAT_FIRST_IRP7030",
+      "fx_hedge_ratio_target": 0.364374,
+      "usd_exposure_frac_used": null,
+      "cond_ls_enabled": true,
+      "tsmom_crisis_active": false,
+      "futures_stack_summary": {
+        "collateral_ok": true,
+        "est_annual_drag_savings_bps": 11.89,
+        "futures_order_count": 2
+      },
+      "fx_netted_krw": null,
+      "distress_excluded_count": 0,
+      "credit_stress_status": "UNAVAILABLE_NO_MACRO_DATA",
+      "cashflow_rebalance_plan": {
+        "new_cash_krw": 2000000,
+        "inflow_allocated_krw": 2000000,
+        "post_total_krw": 102000000,
+        "buy_orders_krw": {
+          "core": 1000000,
+          "lf_tsmom": 300000,
+          "sat": 700000
+        },
+        "residual_sell_orders_krw": {},
+        "naive_sell_notional_krw": 0,
+        "residual_sell_notional_krw": 0,
+        "sells_avoided_krw": 0,
+        "est_sell_drag_saved_krw": 0,
+        "post_inflow_weights": {
+          "core": 0.5,
+          "lf_tsmom": 0.15,
+          "sat": 0.35
+        }
+      },
+      "us_krx_split_scoring": true,
+      "capital_efficiency_mode": "futures_repo",
+      "annual_tax_gain_harvest_krw": 2500000,
+      "sector_rotation_advisory": {
+        "status": "OK",
+        "top_k": 3,
+        "n_sectors": 8,
+        "active_weights": {
+          "sector_energy": 0.4847,
+          "sector_tech": 0.3109,
+          "sector_semis": 0.2044
+        }
+      },
       "top_ema_symbols": [
         {
           "symbol": "POWI",

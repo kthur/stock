@@ -42,11 +42,15 @@ from src.risk.barbell_drift_trim import (
     blend_rank_percentile_scores,
     compute_daily_drift_trim_orders,
 )
-from src.risk.carry_and_factor_sleeve import compute_causal_fx_hedge_budget
+from src.risk.carry_and_factor_sleeve import (
+    compute_causal_fx_hedge_budget,
+    compute_sector_momentum_rotation_weights,
+)
 from src.risk.cost_aware_optimizer import apply_cost_aware_no_trade_zone, optimize_cost_aware_weights
 from src.risk.credit_liquidity_regime import compute_credit_liquidity_stress
 from src.risk.distress_filter import filter_distressed_universe_scores
 from src.risk.independent_alpha_sleeves import (
+    blend_us_krx_split_satellite_scores,
     load_causal_filing_sentiment_scores,
     load_causal_insider_sleeve_scores,
     load_causal_krx_flow_sleeve_scores,
@@ -233,6 +237,10 @@ NEXTGEN_FROZEN_BOOKS: Tuple[Dict[str, Any], ...] = (
         "enable_distress_filter": True,
         "enable_credit_liquidity_regime": True,
         "enable_cashflow_rebalance_plan": True,
+        "enable_us_krx_split_scoring": True,
+        "enable_sector_rotation_advisory": True,
+        "capital_efficiency_mode": "futures_repo",
+        "annual_tax_gain_harvest_krw": 2_500_000,
     },
 )
 
@@ -666,6 +674,47 @@ def run_nextgen_shadow_snapshot(
     except Exception as exc:
         logger.warning("[NEXTGEN SHADOW] Conditional LS / credit diagnostics failed: %s", exc)
 
+    # Sector momentum rotation advisory (survivorship-free cached US sector ETF proxies)
+    sector_rot_summary: Dict[str, Any] = {"status": "UNAVAILABLE_NO_SECTOR_PANELS", "weights": {}}
+    try:
+        sec_files = (
+            "sector_tech_panel.parquet",
+            "sector_semis_panel.parquet",
+            "sector_health_panel.parquet",
+            "sector_financials_panel.parquet",
+            "sector_energy_panel.parquet",
+            "sector_utilities_panel.parquet",
+            "sector_staples_panel.parquet",
+            "sector_defense_panel.parquet",
+        )
+        sec_cols: Dict[str, pd.Series] = {}
+        for sf in sec_files:
+            sp = eff_cache_30y / sf
+            if not sp.exists():
+                continue
+            sdf = pd.read_parquet(sp).sort_index()
+            sdf.index = pd.to_datetime(sdf.index)
+            sdf = sdf.loc[sdf.index <= actual_as_of_ts]
+            if "Close" in sdf.columns and len(sdf) >= 260:
+                sec_cols[sf.replace("_panel.parquet", "")] = pd.to_numeric(sdf["Close"], errors="coerce").mask(lambda x: x <= 0.0, np.nan)
+        if len(sec_cols) >= 3:
+            sec_px = pd.DataFrame(sec_cols).sort_index().ffill()
+            sr = compute_sector_momentum_rotation_weights(sec_px, top_k=3, trend_sma=200, max_gross=1.0)
+            if sr["status"] == "OK":
+                last_sr = sr["weights"].iloc[-1]  # type: ignore[union-attr]
+                sector_rot_summary = {
+                    "status": "OK",
+                    "top_k": 3,
+                    "n_sectors": len(sec_cols),
+                    "active_weights": {
+                        str(k): round(float(v), 4)
+                        for k, v in sorted(last_sr.items(), key=lambda kv: -float(kv[1]))
+                        if float(v) > 1e-4
+                    },
+                }
+    except Exception as exc:
+        logger.warning("[NEXTGEN SHADOW] Sector rotation advisory failed: %s", exc)
+
     # Honest PIT P5 / KRX-flow availability check (never fabricates momentum fallbacks)
     cache_root = ROOT / "data" / "cache"
     _, us_ins_st = load_causal_insider_sleeve_scores(cache_root / "sec_pit" / "us_insider_filings.parquet", actual_as_of_str)
@@ -758,11 +807,20 @@ def run_nextgen_shadow_snapshot(
             # Blended rank-pct preview when causal FRESH engine scores and ML EMA scores are both available
             blended_preview: Dict[str, float] = {}
             if eng_scores and eng_status == "FRESH" and cur_ema and ml_status == "FRESH":
-                blended_preview = blend_rank_percentile_scores(
-                    eng_scores,
-                    cur_ema,
-                    ml_weight=float(cfg["sat_ml_weight"]),
-                )
+                if bool(cfg.get("enable_us_krx_split_scoring", False)):
+                    blended_preview = blend_us_krx_split_satellite_scores(
+                        eng_scores,
+                        us_ml_scores=cur_ema,
+                        krx_resid_mom_scores=cur_ema,
+                        us_ml_weight=float(cfg["sat_ml_weight"]),
+                        krx_resid_weight=float(cfg["sat_ml_weight"]),
+                    )
+                else:
+                    blended_preview = blend_rank_percentile_scores(
+                        eng_scores,
+                        cur_ema,
+                        ml_weight=float(cfg["sat_ml_weight"]),
+                    )
             blended_preview_count = len(blended_preview)
 
             drift_trims: Dict[str, float] = {}
@@ -1046,6 +1104,10 @@ def run_nextgen_shadow_snapshot(
                 "distress_excluded_count": distress_excluded_cnt,
                 "credit_stress_status": cr_status_val,
                 "cashflow_rebalance_plan": cf_rebal_plan,
+                "us_krx_split_scoring": bool(cfg.get("enable_us_krx_split_scoring", False)),
+                "capital_efficiency_mode": cfg.get("capital_efficiency_mode"),
+                "annual_tax_gain_harvest_krw": cfg.get("annual_tax_gain_harvest_krw"),
+                "sector_rotation_advisory": sector_rot_summary if bool(cfg.get("enable_sector_rotation_advisory", False)) else None,
                 "top_ema_symbols": [
                     {"symbol": k, "ema_score": round(v, 4)}
                     for k, v in sorted(cur_ema.items(), key=lambda kv: -kv[1])[:10]
@@ -1074,6 +1136,7 @@ def run_nextgen_shadow_snapshot(
         "krw_cd91_decimal": cd91_dec,
         "krw_cd91_date_available": cd91_dt_avail,
         "credit_liquidity_regime": credit_stress_info,
+        "sector_rotation_advisory": sector_rot_summary,
         "secondary_data_statuses": secondary_data_statuses,
         "shadow_db_path": str(eff_db),
         "dual_account_location_plans": dual_account_plans,

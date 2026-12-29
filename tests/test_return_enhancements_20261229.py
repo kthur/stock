@@ -16,7 +16,10 @@ from src.risk.asset_location_tax_optimizer import (
     plan_annual_tax_gain_harvest,
     select_income_shield_etf_substitution,
 )
-from src.risk.carry_and_factor_sleeve import compute_roll_optimized_commodity_proxy_weights
+from src.risk.carry_and_factor_sleeve import (
+    compute_roll_optimized_commodity_proxy_weights,
+    compute_sector_momentum_rotation_weights,
+)
 from src.risk.cost_aware_optimizer import compute_vol_scaled_trend_no_trade_band
 from src.risk.credit_liquidity_regime import (
     compute_credit_carry_rotation_weights,
@@ -164,3 +167,25 @@ def test_commodity_proxy_pit_quality_and_regional_isolation() -> None:
     assert set(reg.keys()) == {"US", "KRX"}
     assert reg["US"]["AAPL"] == 1.0
     assert reg["KRX"]["005930"] == 1.0
+
+
+def test_sector_momentum_rotation_strictly_causal() -> None:
+    idx = pd.bdate_range("2022-01-01", periods=320)
+    px = pd.DataFrame({
+        "TECH": np.linspace(100.0, 220.0, len(idx)),
+        "SEMI": np.linspace(100.0, 190.0, len(idx)),
+        "UTIL": np.linspace(100.0, 130.0, len(idx)),
+        "ENER": np.linspace(150.0, 90.0, len(idx)),
+    }, index=idx)
+    res1 = compute_sector_momentum_rotation_weights(px, top_k=2, trend_sma=100, vol_lookback=40, max_gross=1.0)
+    assert res1["status"] == "OK"
+    w1 = res1["weights"]
+    assert float(w1["ENER"].iloc[-1]) == 0.0
+    assert float(w1["TECH"].iloc[-1]) > 0.0 and float(w1["SEMI"].iloc[-1]) > 0.0
+    assert math.isclose(float(w1.iloc[-1].sum()), 1.0, abs_tol=1e-9)
+
+    # Strict T-1 causality: huge spike on final bar must NOT alter final bar weights
+    px_pert = px.copy()
+    px_pert.iloc[-1, 3] = 5000.0  # ENER spikes at t
+    res2 = compute_sector_momentum_rotation_weights(px_pert, top_k=2, trend_sma=100, vol_lookback=40, max_gross=1.0)
+    assert math.isclose(float(res1["weights"]["ENER"].iloc[-1]), float(res2["weights"]["ENER"].iloc[-1]), abs_tol=1e-12)

@@ -351,3 +351,70 @@ def compute_roll_optimized_commodity_proxy_weights(
     row_sum = inv_v.sum(axis=1)
     norm_w = inv_v.div(row_sum.replace(0.0, np.nan), axis=0).fillna(0.0) * float(max_gross)
     return {"status": "OK_ETF_PROXY", "weights": norm_w}
+
+
+def compute_sector_momentum_rotation_weights(
+    close_prices: pd.DataFrame,
+    *,
+    top_k: int = 3,
+    mom_long: int = 252,
+    mom_skip: int = 21,
+    mom_short: int = 126,
+    vol_lookback: int = 60,
+    trend_sma: int = 200,
+    max_gross: float = 1.0,
+) -> Dict[str, object]:
+    """Strictly T-1 causal ETF sector momentum rotation (survivorship-free alpha sleeve).
+
+    Scores sectors by equal blend of `12-1m` and `6-1m` compounded momentum, selects `top_k`
+    sectors strictly above lagged `SMA(trend_sma)`, and sizes inversely by trailing volatility
+    (unused slots remain in cash/T-bills rather than forcing exposure in bear markets).
+    """
+    if close_prices is None or close_prices.empty or close_prices.shape[1] < 2:
+        return {"status": "UNAVAILABLE_INSUFFICIENT_SECTORS", "weights": pd.DataFrame()}
+
+    px = close_prices.apply(pd.to_numeric, errors="coerce").mask(lambda x: x <= 0.0, np.nan)
+    px_lag = px.shift(1)
+    sma_lag = px.rolling(int(trend_sma), min_periods=max(40, int(trend_sma) // 2)).mean().shift(1)
+    mom_12_1 = px.shift(int(mom_skip)) / px.shift(int(mom_long)) - 1.0
+    mom_6_1 = px.shift(int(mom_skip)) / px.shift(int(mom_short)) - 1.0
+    score = 0.50 * mom_12_1 + 0.50 * mom_6_1
+
+    rets = px.pct_change(fill_method=None)
+    vol = (rets.rolling(int(vol_lookback), min_periods=max(20, int(vol_lookback) // 2)).std().shift(1) * math.sqrt(252.0)).clip(lower=0.06)
+
+    n_rows, n_cols = px.shape
+    w_arr = np.zeros((n_rows, n_cols), dtype=np.float64)
+    sc_v = score.to_numpy(dtype=np.float64)
+    vol_v = vol.to_numpy(dtype=np.float64)
+    trend_v = (px_lag >= sma_lag).to_numpy(dtype=bool)
+    k_eff = max(1, min(int(top_k), n_cols))
+
+    for i in range(n_rows):
+        sc_row = sc_v[i]
+        vol_row = vol_v[i]
+        tr_row = trend_v[i]
+        valid = np.isfinite(sc_row) & np.isfinite(vol_row)
+        if not np.any(valid):
+            continue
+        # Rank ALL valid sectors for top_k selection, then allocate cash if selected sector < SMA200
+        idx_valid = np.where(valid)[0]
+        ranked = idx_valid[np.argsort(-sc_row[idx_valid])]
+        picked = ranked[:k_eff]
+        inv_raw = np.zeros(n_cols, dtype=np.float64)
+        for j in picked:
+            if tr_row[j]:
+                inv_raw[j] = 1.0 / max(0.06, vol_row[j])
+        # Slot-budgeted sizing: each picked uptrend slot gets max_gross/k_eff vol-scaled share (cash if risk-off)
+        active_picked = [j for j in picked if inv_raw[j] > 0.0]
+        if not active_picked:
+            continue
+        sub_sum = float(sum(inv_raw[j] for j in active_picked))
+        target_gross = float(max_gross) * (len(active_picked) / float(k_eff))
+        for j in active_picked:
+            w_arr[i, j] = (inv_raw[j] / sub_sum) * target_gross
+
+    return {
+        "status": "OK",
+        "weights": pd.DataFrame(w_arr, index=px.index, columns=px.columns, dtype=np.float64),
+    }

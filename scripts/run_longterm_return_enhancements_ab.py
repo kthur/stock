@@ -194,13 +194,16 @@ def main() -> int:
     vix_ratio = None
     if macro_path.exists():
         mdf = pd.read_parquet(macro_path)
-        if "VIX" in mdf.columns and "VIX3M" in mdf.columns:
+        cols_lc = {str(c).lower(): c for c in mdf.columns}
+        if "vix_term_ratio" in cols_lc:
+            vix_ratio = pd.to_numeric(mdf[cols_lc["vix_term_ratio"]], errors="coerce")
+        elif "vix" in cols_lc and "vix3m" in cols_lc:
             vix_ratio = (
-                pd.to_numeric(mdf["VIX"], errors="coerce")
-                / pd.to_numeric(mdf["VIX3M"], errors="coerce").replace(0.0, np.nan)
+                pd.to_numeric(mdf[cols_lc["vix"]], errors="coerce")
+                / pd.to_numeric(mdf[cols_lc["vix3m"]], errors="coerce").replace(0.0, np.nan)
             )
-        elif "vix_ratio" in mdf.columns:
-            vix_ratio = pd.to_numeric(mdf["vix_ratio"], errors="coerce")
+        elif "vix_ratio" in cols_lc:
+            vix_ratio = pd.to_numeric(mdf[cols_lc["vix_ratio"]], errors="coerce")
 
     for suite in ("USD_1X", "KRW_1_45X"):
         if suite not in configs:
