@@ -184,6 +184,82 @@ class TestF1DataIntegrity:
         m_real = model.merge_fundamentals("REAL_REV", df_px, fundamentals_cache=fund_zero_cache)
         assert (m_real["has_fundamental"] == 1.0).all()
 
+    def test_merge_fundamentals_sql_null_object_columns_and_mixed_dates(self, tmp_path):
+        """Regression (CANADA_TSX Daily Pipeline): SQLite NULL eps/revenue/dividend_per_share
+        arrive as Python None (object dtype) and must not raise TypeError during growth calc
+        or silently drop every symbol before predict_all().
+        """
+        from src.data_layer.indicator_storage import MarketIndicatorStorage
+
+        storage = MarketIndicatorStorage(str(tmp_path / "ind.db"))
+        try:
+            with storage._connect() as conn:
+                # 6 symbols with NULL eps & dividend_per_share + mixed date formats / NULL date_available
+                for sym in ("RY", "TD", "ENB", "CNQ", "CP", "CNR"):
+                    conn.execute(
+                        "INSERT INTO stock_fundamentals (symbol, date, revenue, operating_income, net_income, eps, dividend_per_share, date_available) "
+                        "VALUES (?, '2025-06-30', 1e9, 2e8, 1.5e8, NULL, NULL, '2025-08-14')",
+                        (sym,),
+                    )
+                    conn.execute(
+                        "INSERT INTO stock_fundamentals (symbol, date, revenue, operating_income, net_income, eps, dividend_per_share, date_available) "
+                        "VALUES (?, '2025-09-30 00:00:00', 1.1e9, 2.2e8, 1.6e8, NULL, NULL, NULL)",
+                        (sym,),
+                    )
+                # 1 symbol with all-NULL revenue and eps across 2 rows
+                conn.execute(
+                    "INSERT INTO stock_fundamentals (symbol, date, revenue, operating_income, net_income, eps, dividend_per_share, date_available) "
+                    "VALUES ('BNS', '2025-06-30', NULL, NULL, NULL, NULL, NULL, '2025-08-14')"
+                )
+                conn.execute(
+                    "INSERT INTO stock_fundamentals (symbol, date, revenue, operating_income, net_income, eps, dividend_per_share, date_available) "
+                    "VALUES ('BNS', '2025-09-30', NULL, NULL, NULL, NULL, NULL, '2025-11-14')"
+                )
+                conn.commit()
+
+            syms = ["RY", "TD", "ENB", "CNQ", "CP", "CNR", "BNS"]
+            all_f = storage.get_all_fundamentals(syms)
+            assert all_f["eps"].dtype == object
+            fund_cache = {s: g for s, g in all_f.groupby("symbol")}
+
+            model = OnDevicePredictionModel(model_dir=str(tmp_path / "models"))
+            px_dict = {}
+            for i, sym in enumerate(syms):
+                df_px = _make_ohlcv(120, start="2025-07-01", seed=100 + i)
+                merged = model.merge_fundamentals(sym, df_px, storage=storage, fundamentals_cache=fund_cache)
+                assert len(merged) == 120
+                assert merged["eps"].isna().all(), f"{sym} eps should stay NaN under PIT NULL schema"
+                assert (merged["eps_growth_1y"] == 0.0).all()
+                if sym == "BNS":
+                    assert (merged["has_fundamental"] == 0.0).all()
+                    assert merged["revenue"].isna().all()
+                else:
+                    assert (merged["has_fundamental"].iloc[-1] == 1.0)
+                px_dict[sym] = merged
+
+            mkt_map = {s: "canada_tsx" for s in syms}
+            res_df, _ = model.predict_all(px_dict, indicator_df=None, symbol_to_market=mkt_map, storage=storage, fundamentals_cache=fund_cache)
+            assert not res_df.empty
+            assert set(res_df["symbol"]) == set(syms)
+        finally:
+            storage.close()
+
+    def test_batch_compute_inference_features_logs_skipped_short_bars(self, tmp_path, caplog):
+        """Symbols with 30-64 bars are skipped by _create_features and must be logged as WARNING."""
+        model = OnDevicePredictionModel(model_dir=str(tmp_path / "models"))
+        px_dict = {
+            "SHORT1": _make_ohlcv(45, start="2025-09-01", seed=1),
+            "SHORT2": _make_ohlcv(60, start="2025-09-01", seed=2),
+            "OK1": _make_ohlcv(100, start="2025-07-01", seed=3),
+            "OK2": _make_ohlcv(100, start="2025-07-01", seed=4),
+        }
+        mkt_map = {s: "canada_tsx" for s in px_dict}
+        with caplog.at_level(logging.WARNING):
+            res_df, _ = model.predict_all(px_dict, indicator_df=None, symbol_to_market=mkt_map)
+
+        assert set(res_df["symbol"]) == {"OK1", "OK2"}
+        assert any("short<65d=2" in rec.message for rec in caplog.records)
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # F2: Signal Missingness & Sparse Hygiene

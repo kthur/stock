@@ -907,6 +907,12 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     dropped = before - len(infer_data_dict)
     if dropped:
         logger.info(f"Excluded {dropped} symbols with insufficient inference data (< 30 days)")
+    short_for_ml = [f"{s}({len(df)}d)" for s, df in infer_data_dict.items() if len(df) < 65]
+    if short_for_ml:
+        logger.warning(
+            f"{len(short_for_ml)}/{len(infer_data_dict)} inference symbols have 30-64 bars "
+            f"(feature generation requires >=65 bars): {short_for_ml[:10]}"
+        )
 
     # If skip-inference is enabled, stop pipeline here (only fetch and cache data)
     if cfg.skip_inference:
@@ -941,15 +947,15 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
     def _merge_infer_one(sym: str, df):
         try:
             merged = model.merge_fundamentals(sym, df, storage, fundamentals_cache=infer_fund_cache)
-            return (sym, merged)
+            return (sym, merged, None)
         except Exception as e:
-            logger.debug(f"Failed to merge fundamentals for {sym}: {e}")
-            return (sym, None)
+            return (sym, None, f"{type(e).__name__}: {e}")
 
+    merge_failures: list[tuple[str, str]] = []
     with ThreadPoolExecutor(max_workers=_CPU_WORKERS * 2) as pool:
         futures = {pool.submit(_merge_infer_one, sym, df): sym for sym, df in infer_data_dict.items()}
         for fut in as_completed(futures):
-            sym, merged = fut.result()
+            sym, merged, err_msg = fut.result()
             if merged is not None:
                 f64_cols = merged.select_dtypes(include=['float64']).columns
                 if len(f64_cols) > 0:
@@ -957,6 +963,27 @@ def _execute_prediction_pipeline_core(_pipeline_start_time: float):
                 infer_data_dict[sym] = merged
             else:
                 infer_data_dict.pop(sym, None)
+                if err_msg is not None:
+                    merge_failures.append((sym, err_msg))
+
+    if merge_failures:
+        _sample_errs = "; ".join(f"{s} ({e})" for s, e in merge_failures[:5])
+        logger.warning(
+            f"Fundamentals merge failed for {len(merge_failures)} symbols (dropped from inference): {_sample_errs}"
+        )
+
+    if infer_data_dict:
+        _bar_lens = [len(d) for d in infer_data_dict.values() if d is not None]
+        if _bar_lens:
+            logger.info(
+                f"Prepared {len(infer_data_dict)} inference symbols "
+                f"(bars min={min(_bar_lens)}, max={max(_bar_lens)})"
+            )
+    else:
+        logger.warning(
+            "All inference symbols were dropped before predict_all "
+            f"(merge_failures={len(merge_failures)})."
+        )
 
     if not universe.empty and 'symbol' in universe.columns and infer_data_dict:
         _active_infer_set = set(str(s) for s in infer_data_dict.keys())

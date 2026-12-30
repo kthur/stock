@@ -1409,17 +1409,36 @@ class OnDevicePredictionModel:
                         logger.warning(f"Failed to fetch fundamentals from DB for {symbol}: {e}")
 
             if df_fun is not None and not df_fun.empty:
-                df_fun['date'] = pd.to_datetime(df_fun['date'])
+                df_fun = df_fun.copy()
+                df_fun['date'] = (
+                    pd.to_datetime(df_fun['date'], format='mixed', errors='coerce', utc=True)
+                    .dt.tz_convert(None)
+                )
+                df_fun = df_fun.dropna(subset=['date'])
+                if df_fun.empty:
+                    df_fun = pd.DataFrame()
+            if df_fun is not None and not df_fun.empty:
                 if 'symbol' in df_fun.columns:
                     df_fun = df_fun.sort_values('date').groupby(['date', 'symbol'], as_index=False).last()
                 else:
                     df_fun = df_fun.sort_values('date').groupby('date', as_index=False).last()
 
+                # Coerce SQL NULL/object columns to float64 before arithmetic (Phase 1 PIT nullable schema).
+                for _num_col in (*FUND_COLS, 'shares_outstanding'):
+                    if _num_col in df_fun.columns:
+                        df_fun[_num_col] = pd.to_numeric(df_fun[_num_col], errors='coerce').astype(float)
+
                 # Compute YoY growth rates from fiscal-year history
                 for gr_col in ['eps', 'revenue']:
                     if gr_col in df_fun.columns and len(df_fun) >= 2:
-                        prev = df_fun[gr_col].shift(1)
-                        df_fun[f'{gr_col}_growth_1y'] = df_fun[gr_col].sub(prev).div(prev.abs().replace(0, float('nan'))).fillna(0.0).replace([float('inf'), -float('inf')], 0.0)
+                        cur = pd.to_numeric(df_fun[gr_col], errors='coerce').astype(float)
+                        prev = cur.shift(1)
+                        df_fun[f'{gr_col}_growth_1y'] = (
+                            cur.sub(prev)
+                            .div(prev.abs().replace(0.0, float('nan')))
+                            .replace([float('inf'), -float('inf')], 0.0)
+                            .fillna(0.0)
+                        )
                     else:
                         df_fun[f'{gr_col}_growth_1y'] = 0.0
 
@@ -1457,7 +1476,11 @@ class OnDevicePredictionModel:
                 # queried after adding nullable PIT columns).
                 df_fun_shifted = df_fun.copy()
                 is_krx = str(symbol).isdigit() or str(symbol).endswith(('.KS', '.KQ'))
-                fund_dates = pd.to_datetime(df_fun_shifted['date'], errors='coerce')
+                fund_dates = (
+                    pd.to_datetime(df_fun_shifted['date'], format='mixed', errors='coerce', utc=True)
+                    .dt.tz_convert(None)
+                    .astype('datetime64[ns]')
+                )
 
                 def _get_lag_delta(dt):
                     try:
@@ -1471,19 +1494,21 @@ class OnDevicePredictionModel:
                         return pd.Timedelta(days=45)
 
                 if 'date_available' not in df_fun_shifted.columns:
-                    df_fun_shifted['date_available'] = pd.NaT
+                    df_fun_shifted['date_available'] = pd.Series(pd.NaT, index=df_fun_shifted.index, dtype='datetime64[ns]')
                 else:
-                    df_fun_shifted['date_available'] = pd.to_datetime(
-                        df_fun_shifted['date_available'], errors='coerce'
+                    df_fun_shifted['date_available'] = (
+                        pd.to_datetime(df_fun_shifted['date_available'], format='mixed', errors='coerce', utc=True)
+                        .dt.tz_convert(None)
+                        .astype('datetime64[ns]')
                     )
                 missing_avail_mask = df_fun_shifted['date_available'].isna() & fund_dates.notna()
                 if missing_avail_mask.any():
                     df_fun_shifted.loc[missing_avail_mask, 'date_available'] = (
                         fund_dates[missing_avail_mask] + fund_dates[missing_avail_mask].apply(_get_lag_delta)
-                    )
+                    ).astype('datetime64[ns]')
                 df_fun_shifted['date_available'] = (
-                    pd.to_datetime(df_fun_shifted['date_available'], errors='coerce')
-                    .dt.tz_localize(None)
+                    pd.to_datetime(df_fun_shifted['date_available'], format='mixed', errors='coerce', utc=True)
+                    .dt.tz_convert(None)
                     .astype('datetime64[ns]')
                 )
                 df_fun_shifted = df_fun_shifted.dropna(subset=['date_available'])
@@ -1528,23 +1553,23 @@ class OnDevicePredictionModel:
                 if 'eps_growth_1y' not in df.columns:
                     df['eps_growth_1y'] = 0.0
 
-        # Ensure all columns exist and fill NaN from fallback
+        # Ensure all columns exist and fill NaN from fallback (coerce object/None SQL NULLs safely)
         meta = FALLBACK_METADATA[symbol]
         for col in FUND_COLS:
             if col not in df.columns:
                 df[col] = meta.get(col, np.nan)
             else:
-                df[col] = df[col].ffill().fillna(meta.get(col, np.nan))
+                df[col] = pd.to_numeric(df[col], errors='coerce').astype(float).ffill().fillna(meta.get(col, np.nan))
 
         for col in ['eps_growth_1y']:
             if col not in df.columns:
                 df[col] = 0.0
             else:
-                df[col] = df[col].ffill().fillna(0.0)
+                df[col] = pd.to_numeric(df[col], errors='coerce').astype(float).ffill().fillna(0.0)
         # Columns from DB merge that need forward-fill
         for col in ['shares_outstanding', 'revenue_growth_1y']:
             if col in df.columns:
-                df[col] = df[col].ffill().fillna(meta.get(col, 0.0))
+                df[col] = pd.to_numeric(df[col], errors='coerce').astype(float).ffill().fillna(meta.get(col, 0.0))
 
         # Add has_fundamental feature to explicitly differentiate true valid filings from 0.0/NaN placeholders (point-in-time, no lookahead)
         if 'has_fundamental' not in df.columns:
@@ -1645,7 +1670,9 @@ class OnDevicePredictionModel:
 
         # Calculate new features with division-by-zero protection
         def safe_divide(series_num, series_den):
-            return series_num.div(series_den).replace([np.inf, -np.inf], 0.0).fillna(0.0)
+            num = pd.to_numeric(series_num, errors='coerce').astype(float)
+            den = pd.to_numeric(series_den, errors='coerce').astype(float)
+            return num.div(den).replace([np.inf, -np.inf], 0.0).fillna(0.0)
 
         # Ensure fundamental columns exist
         if 'has_fundamental' not in df.columns:
@@ -3441,32 +3468,54 @@ class OnDevicePredictionModel:
 
         def _process_one(sym, df):
             if df is None or len(df) < 65:
-                return None
+                return ("short", sym, len(df) if df is not None else 0)
             try:
                 df_copy = df.copy()
                 df_copy['symbol'] = sym
                 df_copy = self.merge_fundamentals(sym, df_copy, storage=storage, fundamentals_cache=fundamentals_cache)
                 df_feat = self._create_features(df_copy, indicator_df, storage, fundamentals_cache, is_krx_symbol=self.is_krx_symbol(sym))
                 if df_feat.empty:
-                    return None
+                    return ("empty", sym, len(df))
                 latest = df_feat.iloc[-1:][features]
                 if symbol_to_market:
                     mkt = symbol_to_market.get(sym, "sp500").lower()
                 else:
                     mkt = "krx" if self.is_krx_symbol(sym) else "sp500"
-                return sym, mkt, latest
+                return ("ok", sym, (sym, mkt, latest))
             except Exception as e:
                 logger.warning(f"Error computing inference features for {sym}: {e}")
-                return None
+                return ("err", sym, str(e))
 
         results = []
+        skipped_short: List[str] = []
+        skipped_empty: List[str] = []
+        skipped_err: List[str] = []
         with ThreadPoolExecutor(max_workers=workers) as pool:
             futures = [pool.submit(_process_one, sym, df) for sym, df in prices_dict.items()]
             from concurrent.futures import as_completed
             for f in as_completed(futures):
-                res = f.result()
-                if res is not None:
-                    results.append(res)
+                status, sym, payload = f.result()
+                if status == "ok":
+                    results.append(payload)
+                elif status == "short":
+                    skipped_short.append(f"{sym}({payload}d)")
+                elif status == "empty":
+                    skipped_empty.append(f"{sym}({payload}d)")
+                else:
+                    skipped_err.append(sym)
+        if skipped_short or skipped_empty or skipped_err:
+            logger.warning(
+                "Inference feature extraction skipped %d/%d symbols "
+                "(short<65d=%d %s, empty_features=%d %s, error=%d %s)",
+                len(skipped_short) + len(skipped_empty) + len(skipped_err),
+                len(prices_dict),
+                len(skipped_short),
+                skipped_short[:5],
+                len(skipped_empty),
+                skipped_empty[:5],
+                len(skipped_err),
+                skipped_err[:5],
+            )
 
         symbols_list = [r[0] for r in results]
         market_list = [r[1] for r in results]
