@@ -274,6 +274,26 @@ class TradingConfig:
     kiwoom_account: str = ""                 # 키움 계좌번호 (실매매 시)
     realtime_state_db: str = "realtime_state.db"  # 장중 상태 DB
 
+    # Production Return-Enhancement & Multi-Sleeve Parameters
+    enable_causal_ema_scores: bool = True
+    satellite_ema_alpha: float = 0.50
+    enable_us_krx_split_scoring: bool = True
+    satellite_us_ml_weight: float = 0.35
+    satellite_krx_resid_weight: float = 0.35
+    enable_cost_aware_slsqp: bool = True
+    slsqp_tax_rate: float = 0.22
+    slsqp_cost_scale: float = 1.0
+    slsqp_risk_aversion: float = 4.0
+    slsqp_hard_cap: float = 0.10
+    live_sleeve_mode: str = "TRI_CHAMP_50_15_35"
+    enable_conditional_ls_tsmom: bool = True
+    enable_daily_drift_trim: bool = True
+    drift_trim_trigger_mult: float = 1.20
+    drift_trim_target_mult: float = 1.00
+    enable_cd91_idle_cash_sweep: bool = True
+    enable_futures_stack_routing: bool = False
+    max_gross_leverage: float = 1.00
+
     _parsed_authorized_user_ids: list = field(default_factory=list, init=False, repr=False)
 
     # "KIS" (한국투자증권 별칭) → "KOREA_INVESTMENT"로 정규화 (BrokerType enum 명칭과 일치)
@@ -454,6 +474,26 @@ class TradingConfig:
             self.kiwoom_account = os.environ["KIWOOM_ACCOUNT"]
         if "REALTIME_STATE_DB" in os.environ:
             self.realtime_state_db = os.environ["REALTIME_STATE_DB"]
+
+        # Production Return-Enhancement & Multi-Sleeve Parameters
+        self.enable_causal_ema_scores = _get_env_bool("ENABLE_CAUSAL_EMA_SCORES", self.enable_causal_ema_scores)
+        self.satellite_ema_alpha = _get_env_float("SATELLITE_EMA_ALPHA", self.satellite_ema_alpha)
+        self.enable_us_krx_split_scoring = _get_env_bool("ENABLE_US_KRX_SPLIT_SCORING", self.enable_us_krx_split_scoring)
+        self.satellite_us_ml_weight = _get_env_float("SATELLITE_US_ML_WEIGHT", self.satellite_us_ml_weight)
+        self.satellite_krx_resid_weight = _get_env_float("SATELLITE_KRX_RESID_WEIGHT", self.satellite_krx_resid_weight)
+        self.enable_cost_aware_slsqp = _get_env_bool("ENABLE_COST_AWARE_SLSQP", self.enable_cost_aware_slsqp)
+        self.slsqp_tax_rate = _get_env_float("SLSQP_TAX_RATE", self.slsqp_tax_rate)
+        self.slsqp_cost_scale = _get_env_float("SLSQP_COST_SCALE", self.slsqp_cost_scale)
+        self.slsqp_risk_aversion = _get_env_float("SLSQP_RISK_AVERSION", self.slsqp_risk_aversion)
+        self.slsqp_hard_cap = _get_env_float("SLSQP_HARD_CAP", self.slsqp_hard_cap)
+        self.live_sleeve_mode = _get_env_str("LIVE_SLEEVE_MODE", self.live_sleeve_mode).strip().upper()
+        self.enable_conditional_ls_tsmom = _get_env_bool("ENABLE_CONDITIONAL_LS_TSMOM", self.enable_conditional_ls_tsmom)
+        self.enable_daily_drift_trim = _get_env_bool("ENABLE_DAILY_DRIFT_TRIM", self.enable_daily_drift_trim)
+        self.drift_trim_trigger_mult = _get_env_float("DRIFT_TRIM_TRIGGER_MULT", self.drift_trim_trigger_mult)
+        self.drift_trim_target_mult = _get_env_float("DRIFT_TRIM_TARGET_MULT", self.drift_trim_target_mult)
+        self.enable_cd91_idle_cash_sweep = _get_env_bool("ENABLE_CD91_IDLE_CASH_SWEEP", self.enable_cd91_idle_cash_sweep)
+        self.enable_futures_stack_routing = _get_env_bool("ENABLE_FUTURES_STACK_ROUTING", self.enable_futures_stack_routing)
+        self.max_gross_leverage = _get_env_float("MAX_GROSS_LEVERAGE", self.max_gross_leverage)
 
         self._resolve_db_paths()
         self._parsed_authorized_user_ids = self._parse_authorized_ids()
@@ -841,3 +881,37 @@ class TradingConfig:
             datetime.strptime(self.train_start_date, "%Y-%m-%d")
         except ValueError:
             raise ValueError(f"train_start_date '{self.train_start_date}' must be in YYYY-MM-DD format")
+
+        allowed_sleeve_modes = (
+            "LEGACY_SINGLE",
+            "TRI_CHAMP_50_15_35",
+            "TRI_RET_40_15_45",
+            "BB_RET_50_50",
+        )
+        self.live_sleeve_mode = str(self.live_sleeve_mode or "").strip().upper()
+        if self.live_sleeve_mode not in allowed_sleeve_modes:
+            raise ValueError(
+                f"live_sleeve_mode must be one of {allowed_sleeve_modes}, got {self.live_sleeve_mode!r}"
+            )
+        if not (math.isfinite(float(self.satellite_ema_alpha)) and 0.0 < float(self.satellite_ema_alpha) <= 1.0):
+            raise ValueError(f"satellite_ema_alpha must be in (0.0, 1.0], got {self.satellite_ema_alpha}")
+        if not (math.isfinite(float(self.satellite_us_ml_weight)) and 0.0 <= float(self.satellite_us_ml_weight) <= 1.0):
+            raise ValueError(f"satellite_us_ml_weight must be in [0.0, 1.0], got {self.satellite_us_ml_weight}")
+        if not (math.isfinite(float(self.satellite_krx_resid_weight)) and 0.0 <= float(self.satellite_krx_resid_weight) <= 1.0):
+            raise ValueError(f"satellite_krx_resid_weight must be in [0.0, 1.0], got {self.satellite_krx_resid_weight}")
+        if not (math.isfinite(float(self.drift_trim_target_mult)) and float(self.drift_trim_target_mult) > 0.0):
+            raise ValueError(f"drift_trim_target_mult must be > 0.0, got {self.drift_trim_target_mult}")
+        if not (math.isfinite(float(self.drift_trim_trigger_mult)) and float(self.drift_trim_trigger_mult) >= float(self.drift_trim_target_mult)):
+            raise ValueError(
+                f"drift_trim_trigger_mult ({self.drift_trim_trigger_mult}) must be >= drift_trim_target_mult ({self.drift_trim_target_mult})"
+            )
+        if not (math.isfinite(float(self.slsqp_tax_rate)) and 0.0 <= float(self.slsqp_tax_rate) <= 0.50):
+            raise ValueError(f"slsqp_tax_rate must be in [0.0, 0.50], got {self.slsqp_tax_rate}")
+        if not (math.isfinite(float(self.slsqp_hard_cap)) and 0.0 < float(self.slsqp_hard_cap) <= 1.0):
+            raise ValueError(f"slsqp_hard_cap must be in (0.0, 1.0], got {self.slsqp_hard_cap}")
+        if not (math.isfinite(float(self.slsqp_cost_scale)) and float(self.slsqp_cost_scale) >= 0.0):
+            raise ValueError(f"slsqp_cost_scale must be >= 0.0, got {self.slsqp_cost_scale}")
+        if not (math.isfinite(float(self.slsqp_risk_aversion)) and float(self.slsqp_risk_aversion) > 0.0):
+            raise ValueError(f"slsqp_risk_aversion must be > 0.0, got {self.slsqp_risk_aversion}")
+        if not (math.isfinite(float(self.max_gross_leverage)) and 0.0 < float(self.max_gross_leverage) <= 1.45):
+            raise ValueError(f"max_gross_leverage must be in (0.0, 1.45], got {self.max_gross_leverage}")

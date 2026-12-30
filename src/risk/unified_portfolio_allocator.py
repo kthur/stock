@@ -32,6 +32,13 @@ from src.risk.portfolio_allocator import (
     parse_target_horizon,
     resolve_effective_horizon_days,
 )
+from src.risk.barbell_drift_trim import (
+    apply_causal_ema_smoothing,
+    blend_rank_percentile_scores,
+    compute_daily_drift_trim_orders,
+)
+from src.risk.cost_aware_optimizer import optimize_cost_aware_weights
+from src.risk.independent_alpha_sleeves import blend_us_krx_split_satellite_scores
 
 logger = logging.getLogger(__name__)
 
@@ -1094,6 +1101,21 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
         self.include_cash_asset = bool(kwargs.get("include_cash_asset", False))
         self.risk_free_rate = float(kwargs.get("risk_free_rate", 0.02))
         self.cash_corr_gamma = float(kwargs.get("cash_corr_gamma", 2.6))
+        self._enable_causal_ema_scores: Optional[bool] = (
+            bool(kwargs["enable_causal_ema_scores"])
+            if "enable_causal_ema_scores" in kwargs and kwargs["enable_causal_ema_scores"] is not None
+            else None
+        )
+        self._enable_us_krx_split_scoring: Optional[bool] = (
+            bool(kwargs["enable_us_krx_split_scoring"])
+            if "enable_us_krx_split_scoring" in kwargs and kwargs["enable_us_krx_split_scoring"] is not None
+            else None
+        )
+        self._enable_cost_aware_slsqp: Optional[bool] = (
+            bool(kwargs["enable_cost_aware_slsqp"])
+            if "enable_cost_aware_slsqp" in kwargs and kwargs["enable_cost_aware_slsqp"] is not None
+            else None
+        )
         self.version = int(version)
         self.is_phase165 = (self.version >= 165)
         self.is_phase161 = (self.version >= 161) or self.is_phase165
@@ -6187,6 +6209,116 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
             return True
         return False
 
+    def _resolve_feature_flag(
+        self,
+        call_kwargs: Dict[str, Any],
+        kw_name: str,
+        inst_attr: str,
+        cfg_attr: str,
+    ) -> bool:
+        if kw_name in call_kwargs and call_kwargs[kw_name] is not None:
+            return bool(call_kwargs[kw_name])
+        inst_val = getattr(self, inst_attr, None)
+        if inst_val is not None:
+            return bool(inst_val)
+        cfg = getattr(self, "config", None)
+        if cfg is not None:
+            return bool(getattr(cfg, cfg_attr, False))
+        return False
+
+    @classmethod
+    def _normalize_market_for_cost(
+        cls,
+        symbol: Optional[str],
+        market: Optional[str],
+        config: Optional[Any] = None,
+    ) -> str:
+        norm_mkt: Optional[str] = None
+        if market and str(market).strip():
+            m_str = str(market).upper().strip()
+            if "KOSDAQ" in m_str or m_str in ("KQ", "KOSDAQ_INDEX"):
+                norm_mkt = "KOSDAQ"
+            elif "KOSPI" in m_str or m_str in ("KS", "KOSPI_INDEX", "KRX"):
+                norm_mkt = "KOSPI"
+            elif "RUSSELL" in m_str or "R2000" in m_str or m_str == "RUSSELL2000":
+                norm_mkt = "RUSSELL2000"
+            elif "NASDAQ" in m_str or m_str in ("NDX", "NQ"):
+                norm_mkt = "NASDAQ"
+            elif "SP500" in m_str or "S&P500" in m_str or m_str in ("SPX", "S&P", "US", "NYSE", "AMEX"):
+                norm_mkt = "SP500"
+            else:
+                norm_mkt = m_str
+        if norm_mkt is None and symbol:
+            s_str = str(symbol).upper().strip()
+            if s_str.endswith(".KQ"):
+                norm_mkt = "KOSDAQ"
+            elif cls.is_korean_asset(s_str):
+                norm_mkt = "KOSPI"
+            else:
+                norm_mkt = "SP500"
+        return norm_mkt or "SP500"
+
+    @classmethod
+    def _compute_causal_krx_resid_momentum(
+        cls,
+        krx_symbols: List[str],
+        prices_dict: Any,
+        lookback: int = 60,
+    ) -> Dict[str, float]:
+        """Compute strictly causal trailing 60d KRX residual momentum from prices_dict.
+
+        Returns `{}` for symbols lacking >= 20 trailing bars (never fabricates data).
+        """
+        if not isinstance(prices_dict, dict) or not prices_dict or not krx_symbols:
+            return {}
+        raw_rets: Dict[str, float] = {}
+        for sym in krx_symbols:
+            s_str = str(sym)
+            p_df = None
+            cands = [s_str, s_str.upper(), s_str.lower(), s_str.split(".")[0]]
+            if s_str.split(".")[0].isdigit():
+                base_s = s_str.split(".")[0]
+                cands.extend([f"{base_s}.KS", f"{base_s}.KQ"])
+            for cand in cands:
+                if cand in prices_dict and prices_dict[cand] is not None and not getattr(prices_dict[cand], "empty", True):
+                    p_df = prices_dict[cand]
+                    break
+            if p_df is None:
+                continue
+            c_col = "Close" if "Close" in p_df.columns else ("close" if "close" in p_df.columns else None)
+            if not c_col:
+                continue
+            c_ser = pd.to_numeric(p_df[c_col], errors="coerce")
+            c_ser = c_ser.mask(c_ser <= 0.0, np.nan).dropna()
+            if len(c_ser) < 20:
+                continue
+            lb = min(int(lookback), len(c_ser) - 1)
+            px_end = float(c_ser.iloc[-1])
+            px_start = float(c_ser.iloc[-1 - lb])
+            if px_start > 0.0 and math.isfinite(px_end) and math.isfinite(px_start):
+                r_val = px_end / px_start - 1.0
+                if math.isfinite(r_val):
+                    raw_rets[s_str] = float(r_val)
+        if not raw_rets:
+            return {}
+
+        mkt_mean: Optional[float] = None
+        for b_sym in ("KOSPI", "^KS11", "069500.KS"):
+            if b_sym in prices_dict and prices_dict[b_sym] is not None and not getattr(prices_dict[b_sym], "empty", True):
+                b_df = prices_dict[b_sym]
+                bc_col = "Close" if "Close" in b_df.columns else ("close" if "close" in b_df.columns else None)
+                if bc_col:
+                    b_ser = pd.to_numeric(b_df[bc_col], errors="coerce").mask(lambda s: s <= 0.0, np.nan).dropna()
+                    if len(b_ser) >= 20:
+                        b_lb = min(int(lookback), len(b_ser) - 1)
+                        b_start = float(b_ser.iloc[-1 - b_lb])
+                        if b_start > 0.0:
+                            mkt_mean = float(b_ser.iloc[-1]) / b_start - 1.0
+                            break
+        if mkt_mean is None:
+            mkt_mean = float(np.mean(list(raw_rets.values()))) if len(raw_rets) >= 2 else 0.0
+        return {sym: float(r_val - mkt_mean) for sym, r_val in raw_rets.items()}
+
     def apply_leland_no_trade_buffers(
         self,
         target_weights: np.ndarray,
@@ -6762,6 +6894,155 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
             work_predictions_df["_causal_tilted_return"] = _tilted_vals
             sort_score_col = "_causal_tilted_return"
 
+        cfg_obj = getattr(self, "config", None)
+        eff_ema = self._resolve_feature_flag(kwargs, "enable_causal_ema_scores", "_enable_causal_ema_scores", "enable_causal_ema_scores")
+        eff_split = self._resolve_feature_flag(kwargs, "enable_us_krx_split_scoring", "_enable_us_krx_split_scoring", "enable_us_krx_split_scoring")
+        eff_slsqp = self._resolve_feature_flag(kwargs, "enable_cost_aware_slsqp", "_enable_cost_aware_slsqp", "enable_cost_aware_slsqp")
+
+        ema_applied = False
+        us_krx_split_applied = False
+        ema_scores_out: Dict[str, float] = {}
+        blended_scores_out: Dict[str, float] = {}
+
+        if (eff_ema or eff_split) and not work_predictions_df.empty and "symbol" in work_predictions_df.columns:
+            if "_causal_tilted_return" in work_predictions_df.columns:
+                _base_dec_all = pd.to_numeric(work_predictions_df["_causal_tilted_return"], errors="coerce").fillna(0.0).to_numpy(dtype=float)
+            elif score_col is not None and score_col in work_predictions_df.columns:
+                _base_dec_all = self._resolve_expected_returns_to_decimal(
+                    work_predictions_df,
+                    score_col=score_col,
+                    returns_are_percentage=_returns_are_pct_kw,
+                )
+            else:
+                _base_dec_all = None
+
+            _engine_scores: Dict[str, float] = {}
+            _us_ml_raw: Dict[str, float] = {}
+            _krx_syms: List[str] = []
+            _us_syms: List[str] = []
+            _ml_cand_cols = [c for c in ("reg_score", "vcp_ml_score", "ensemble_score") if c in work_predictions_df.columns]
+            if not _ml_cand_cols and score_col is not None and score_col in work_predictions_df.columns:
+                _ml_cand_cols = [score_col]
+
+            for _pos_i, (_row_idx, _row_s) in enumerate(work_predictions_df.iterrows()):
+                _sym_s = str(_row_s["symbol"])
+                _mkt_s = str(_row_s.get("market", "") or "").upper().strip()
+                _row_is_krx = self.is_korean_asset(_sym_s) or _mkt_s in ("KOSPI", "KOSDAQ", "KONEX", "KRX")
+                if _row_is_krx:
+                    _krx_syms.append(_sym_s)
+                else:
+                    _us_syms.append(_sym_s)
+
+                _eng_val: Optional[float] = None
+                for _ec in ("ensemble_score", sort_score_col, score_col):
+                    if _ec is not None and _ec in work_predictions_df.columns:
+                        try:
+                            _fv = float(_row_s[_ec])
+                            if math.isfinite(_fv):
+                                _eng_val = _fv
+                                break
+                        except (TypeError, ValueError):
+                            continue
+                if _eng_val is None and _base_dec_all is not None and _pos_i < len(_base_dec_all):
+                    _fv = float(_base_dec_all[_pos_i])
+                    if math.isfinite(_fv):
+                        _eng_val = _fv
+                if _eng_val is not None:
+                    _engine_scores[_sym_s] = _eng_val
+
+                if not _row_is_krx:
+                    for _mc in _ml_cand_cols:
+                        try:
+                            _mv = float(_row_s[_mc])
+                            if math.isfinite(_mv):
+                                _us_ml_raw[_sym_s] = _mv
+                                break
+                        except (TypeError, ValueError):
+                            continue
+
+            if _engine_scores:
+                _ema_alpha = float(kwargs.get("satellite_ema_alpha", getattr(cfg_obj, "satellite_ema_alpha", 0.50)))
+                if not (math.isfinite(_ema_alpha) and 0.0 < _ema_alpha <= 1.0):
+                    _ema_alpha = 0.50
+                _prev_ema_raw = kwargs.get("prev_ema_scores")
+                _prev_ema_map = _prev_ema_raw if isinstance(_prev_ema_raw, dict) else None
+
+                if eff_ema and _us_ml_raw:
+                    _us_ml_smoothed = apply_causal_ema_smoothing(_us_ml_raw, _prev_ema_map, alpha=_ema_alpha)
+                    ema_scores_out = dict(_us_ml_smoothed)
+                    ema_applied = bool(_us_ml_smoothed)
+                elif eff_ema:
+                    # Smooth engine scores on single-market KRX or fallback universes to preserve causal EMA state
+                    _all_smoothed = apply_causal_ema_smoothing(_engine_scores, _prev_ema_map, alpha=_ema_alpha)
+                    ema_scores_out = dict(_all_smoothed)
+                    ema_applied = bool(_all_smoothed)
+                    _us_ml_smoothed = {}
+                else:
+                    _us_ml_smoothed = dict(_us_ml_raw)
+
+                _krx_resid_scores = (
+                    self._compute_causal_krx_resid_momentum(_krx_syms, prices_dict, lookback=60)
+                    if eff_split and _krx_syms
+                    else {}
+                )
+                _us_ml_w = float(np.clip(float(kwargs.get("satellite_us_ml_weight", getattr(cfg_obj, "satellite_us_ml_weight", 0.35))), 0.0, 1.0))
+                _krx_res_w = float(np.clip(float(kwargs.get("satellite_krx_resid_weight", getattr(cfg_obj, "satellite_krx_resid_weight", 0.35))), 0.0, 1.0))
+
+                if eff_split and _us_syms and _krx_syms:
+                    blended_scores_out = blend_us_krx_split_satellite_scores(
+                        _engine_scores,
+                        us_ml_scores=_us_ml_smoothed or None,
+                        krx_resid_mom_scores=_krx_resid_scores or None,
+                        us_ml_weight=_us_ml_w,
+                        krx_resid_weight=_krx_res_w,
+                    )
+                    us_krx_split_applied = True
+                elif _us_syms and not _krx_syms:
+                    blended_scores_out = blend_rank_percentile_scores(
+                        _engine_scores,
+                        _us_ml_smoothed,
+                        ml_weight=(_us_ml_w if _us_ml_smoothed else 0.0),
+                    )
+                    us_krx_split_applied = bool(eff_split)
+                elif _krx_syms and not _us_syms:
+                    _krx_sec_scores = _krx_resid_scores if (eff_split and _krx_resid_scores) else (ema_scores_out if eff_ema else {})
+                    _krx_sec_w = _krx_res_w if (eff_split and _krx_resid_scores) else (_us_ml_w if _krx_sec_scores else 0.0)
+                    blended_scores_out = blend_rank_percentile_scores(
+                        _engine_scores,
+                        _krx_sec_scores,
+                        ml_weight=_krx_sec_w,
+                    )
+                    us_krx_split_applied = bool(eff_split and _krx_resid_scores)
+                else:
+                    blended_scores_out = blend_rank_percentile_scores(_engine_scores, {}, ml_weight=0.0)
+
+                if blended_scores_out:
+                    _b_vals = np.array(
+                        [
+                            float(blended_scores_out.get(str(s), blended_scores_out.get(str(s).strip().upper(), 0.5)))
+                            for s in work_predictions_df["symbol"].tolist()
+                        ],
+                        dtype=float,
+                    )
+                    work_predictions_df = work_predictions_df.copy()
+                    work_predictions_df["_blended_rank_score"] = _b_vals
+                    sort_score_col = "_blended_rank_score"
+                    if _base_dec_all is not None and len(_base_dec_all) == len(work_predictions_df):
+                        _sorted_dec = np.sort(np.asarray(_base_dec_all, dtype=float))
+                        _order = np.argsort(_b_vals, kind="mergesort")
+                        _remapped = np.empty_like(_sorted_dec)
+                        _i_pos = 0
+                        _n_tot = len(_order)
+                        while _i_pos < _n_tot:
+                            _j_pos = _i_pos + 1
+                            while _j_pos < _n_tot and math.isclose(_b_vals[_order[_j_pos]], _b_vals[_order[_i_pos]], rel_tol=0.0, abs_tol=1e-12):
+                                _j_pos += 1
+                            _avg_v = float(np.mean(_sorted_dec[_i_pos:_j_pos]))
+                            for _k_pos in range(_i_pos, _j_pos):
+                                _remapped[_order[_k_pos]] = _avg_v
+                            _i_pos = _j_pos
+                        work_predictions_df["_remapped_decimal_return"] = _remapped
+
         _pool_n = min(len(work_predictions_df), max(int(top_n) * 2, int(top_n) + 10))
         df_candidates = (
             work_predictions_df.sort_values(sort_score_col, ascending=False).head(_pool_n).copy()
@@ -6845,7 +7126,10 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
             df_candidates = _sorted_fb.loc[_picked_idx].copy()
             if hasattr(work_predictions_df, "attrs") and work_predictions_df.attrs:
                 df_candidates.attrs.update(work_predictions_df.attrs)
-            if "_causal_tilted_return" in df_candidates.columns:
+            if "_remapped_decimal_return" in df_candidates.columns:
+                _fb_dec_rets = df_candidates["_remapped_decimal_return"].fillna(0.0).to_numpy(dtype=float)
+                df_candidates = df_candidates.drop(columns=[c for c in ("_remapped_decimal_return", "_causal_tilted_return") if c in df_candidates.columns])
+            elif "_causal_tilted_return" in df_candidates.columns:
                 _fb_dec_rets = df_candidates["_causal_tilted_return"].fillna(0.0).to_numpy(dtype=float)
                 df_candidates = df_candidates.drop(columns=["_causal_tilted_return"])
             elif score_col and score_col in df_candidates.columns:
@@ -6957,6 +7241,12 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
             df_candidates["shares"] = shares_list
             df_candidates["target_shares"] = shares_list
             df_candidates["lot_size"] = lot_list
+            df_candidates.attrs["slsqp_applied"] = False
+            df_candidates.attrs["slsqp_converged"] = False
+            df_candidates.attrs["ema_applied"] = bool(ema_applied)
+            df_candidates.attrs["us_krx_split_applied"] = bool(us_krx_split_applied)
+            df_candidates.attrs["drift_trim_orders"] = {}
+            df_candidates.attrs["ema_scores"] = dict(ema_scores_out)
             return df_candidates
 
         # Filter candidate dataframe to valid symbols BEFORE final top_n truncation
@@ -6969,7 +7259,10 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
         cov_matrix = self.compute_hybrid_ewma_covariance(returns_df, halflife=15, lw_weight=0.40)
 
         # Extract expected returns vector using explicit M2->M3 unit contract
-        if "_causal_tilted_return" in df_candidates.columns:
+        if "_remapped_decimal_return" in df_candidates.columns:
+            pred_rets = df_candidates["_remapped_decimal_return"].values.astype(float)
+            df_candidates = df_candidates.drop(columns=[c for c in ("_remapped_decimal_return", "_causal_tilted_return") if c in df_candidates.columns])
+        elif "_causal_tilted_return" in df_candidates.columns:
             pred_rets = df_candidates["_causal_tilted_return"].values.astype(float)
             df_candidates = df_candidates.drop(columns=["_causal_tilted_return"])
         elif score_col:
@@ -7145,7 +7438,7 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
                     w_scaled = w_scaled * (max_investable / tot_sc)
                 effective_alloc = max(float(np.sum(w_scaled)), min(float(effective_alloc), 1.0))
 
-        # Step 3: Asymmetric Leland Dynamic No-Trade Buffer
+        # Step 3: Post-Scale Cost+Tax SLSQP Optimization (non-CRISIS) or Asymmetric Leland No-Trade Buffer
         vols = np.sqrt(np.maximum(np.diag(cov_matrix), 1e-6))
         unrealized_rets = np.zeros(len(valid_symbols))
         if current_holdings:
@@ -7173,13 +7466,6 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
             if "market" in df_candidates.columns
             else None
         )
-        w_final = self.apply_leland_no_trade_buffers(
-            w_scaled, current_weights, volatilities=vols, unrealized_returns=unrealized_rets,
-            rebalance_mode=rebalance_mode, symbols=valid_symbols,
-            markets=valid_markets,
-            max_total_allocation=effective_alloc,
-            leverage=effective_alloc,
-        )
 
         if not getattr(self, "enable_dynamic_regime_leverage", False):
             max_alloc_limit = min(1.00, float(getattr(self, "default_max_total_allocation", 1.00)))
@@ -7189,12 +7475,103 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
             s_scaled = float(np.sum(w_scaled))
             if s_scaled > max_alloc_limit + 1e-9 and s_scaled > 0:
                 w_scaled = w_scaled * (max_alloc_limit / s_scaled)
-            w_final = np.clip(w_final, 0.0, cap_vec)
-            s_final = float(np.sum(w_final))
-            if s_final > max_alloc_limit + 1e-9 and s_final > 0:
-                w_final = w_final * (max_alloc_limit / s_final)
+        else:
+            max_alloc_limit = float(effective_alloc)
+            cap_vec = np.maximum(self.max_single_weight, current_weights)
 
-        # Step 3b: Enforce max_sector_weight on post-Leland weights when selling is permitted
+        if isinstance(regime, dict) and len(regime) > 0:
+            _step3_reg_u = str(max(regime, key=lambda k: float(regime[k] or 0.0))).upper()
+            _crisis_prob_s3 = float(regime.get("CRISIS", 0.0) or 0.0)
+        else:
+            _step3_reg_u = str(regime or "").upper()
+            _crisis_prob_s3 = 1.0 if "CRISIS" in _step3_reg_u else 0.0
+        is_crisis_regime = ("CRISIS" in _step3_reg_u) or (_crisis_prob_s3 >= 0.50)
+
+        slsqp_applied = False
+        slsqp_converged = False
+        _slsqp_hard_cap = float(kwargs.get("slsqp_hard_cap", getattr(cfg_obj, "slsqp_hard_cap", 0.10)))
+        if not (math.isfinite(_slsqp_hard_cap) and _slsqp_hard_cap > 0.0):
+            _slsqp_hard_cap = 0.10
+        _slsqp_single_cap = min(float(self.max_single_weight), _slsqp_hard_cap)
+
+        if eff_slsqp and (not is_crisis_regime) and len(valid_symbols) >= 2:
+            try:
+                _slsqp_tax_rate = float(kwargs.get("slsqp_tax_rate", getattr(cfg_obj, "slsqp_tax_rate", 0.22)))
+                _slsqp_cost_scale = float(kwargs.get("slsqp_cost_scale", getattr(cfg_obj, "slsqp_cost_scale", 1.0)))
+                _slsqp_risk_aversion = float(kwargs.get("slsqp_risk_aversion", getattr(cfg_obj, "slsqp_risk_aversion", 4.0)))
+                cov_ann = np.asarray(cov_matrix, dtype=np.float64).copy() * 252.0
+                _d_idx = np.diag_indices_from(cov_ann)
+                cov_ann[_d_idx] = np.maximum(cov_ann[_d_idx], 1e-6)
+                alpha_slsqp = _slsqp_risk_aversion * (cov_ann @ w_scaled)
+
+                buy_cost_dec = np.zeros(len(valid_symbols), dtype=np.float64)
+                sell_cost_dec = np.zeros(len(valid_symbols), dtype=np.float64)
+                for _i_s, _sym_s in enumerate(valid_symbols):
+                    _mkt_s = valid_markets[_i_s] if (valid_markets is not None and _i_s < len(valid_markets) and valid_markets[_i_s]) else None
+                    _norm_mkt_s = self._normalize_market_for_cost(_sym_s, _mkt_s, cfg_obj)
+                    if cfg_obj is not None and hasattr(cfg_obj, "get_one_way_cost_bps"):
+                        buy_cost_dec[_i_s] = float(cfg_obj.get_one_way_cost_bps(_norm_mkt_s, is_sell=False)) / 10_000.0
+                        sell_cost_dec[_i_s] = float(cfg_obj.get_one_way_cost_bps(_norm_mkt_s, is_sell=True)) / 10_000.0
+                    else:
+                        _base_bps = self.resolve_market_cost_bps(symbol=_sym_s, market=_mkt_s, default_cost_bps=self.leland_cost_bps, config=cfg_obj)
+                        if self.is_korean_asset(_sym_s) or _norm_mkt_s in ("KOSPI", "KOSDAQ"):
+                            buy_cost_dec[_i_s] = max(0.0005, (_base_bps - 15.0) / 10_000.0)
+                            sell_cost_dec[_i_s] = max(0.0018, (_base_bps + 3.0) / 10_000.0)
+                        else:
+                            buy_cost_dec[_i_s] = _base_bps / 10_000.0
+                            sell_cost_dec[_i_s] = (_base_bps + 0.3) / 10_000.0
+
+                unrealized_gain_frac = np.maximum(0.0, unrealized_rets)
+                ub = np.maximum(_slsqp_single_cap, current_weights)
+                w_prev_clamped = np.clip(current_weights, 0.0, ub)
+                target_sum = float(np.sum(w_scaled))
+                max_sum = min(float(effective_alloc), target_sum + 0.02, float(np.sum(ub)))
+                min_sum = max(0.0, min(target_sum - 0.02, max_sum))
+
+                sol = optimize_cost_aware_weights(
+                    alpha_slsqp,
+                    cov_ann,
+                    w_prev_clamped,
+                    buy_cost_dec,
+                    sell_cost_dec,
+                    risk_aversion=_slsqp_risk_aversion,
+                    cost_scale=_slsqp_cost_scale,
+                    unrealized_gain_frac=unrealized_gain_frac,
+                    tax_rate=_slsqp_tax_rate,
+                    lower_bounds=np.zeros(len(valid_symbols), dtype=np.float64),
+                    upper_bounds=ub,
+                    target_sum_bounds=(min_sum, max_sum),
+                    cost_multiplier=1.0,
+                    max_iter=200,
+                )
+                slsqp_converged = bool(sol.get("success", False))
+                if slsqp_converged:
+                    w_sol = np.asarray(sol["weights"], dtype=np.float64).copy()
+                    snap_mask = (np.abs(w_sol - w_prev_clamped) < 0.003) & (w_scaled > 1e-6)
+                    w_final = np.where(snap_mask, np.minimum(w_prev_clamped, ub), w_sol)
+                    w_final = np.clip(w_final, 0.0, ub)
+                    slsqp_applied = True
+            except Exception as _slsqp_exc:
+                logger.warning(f"[UnifiedPortfolioAllocator] SLSQP cost-aware optimization fell back to Leland: {_slsqp_exc}")
+                slsqp_applied = False
+                slsqp_converged = False
+
+        if not slsqp_applied:
+            w_final = self.apply_leland_no_trade_buffers(
+                w_scaled, current_weights, volatilities=vols, unrealized_returns=unrealized_rets,
+                rebalance_mode=rebalance_mode, symbols=valid_symbols,
+                markets=valid_markets,
+                max_total_allocation=effective_alloc,
+                leverage=effective_alloc,
+            )
+
+            if not getattr(self, "enable_dynamic_regime_leverage", False):
+                w_final = np.clip(w_final, 0.0, cap_vec)
+                s_final = float(np.sum(w_final))
+                if s_final > max_alloc_limit + 1e-9 and s_final > 0:
+                    w_final = w_final * (max_alloc_limit / s_final)
+
+        # Step 3b: Enforce max_sector_weight on post-Step-3 weights when selling is permitted
         if sectors and len(sectors) == len(valid_symbols) and float(getattr(self, "max_sector_weight", 1.0)) > 0:
             _has_explicit_sector_info = (sector_map is not None) or ("sector" in work_predictions_df.columns)
             _sec_cap_post = float(getattr(self, "max_sector_weight", 1.0)) if _has_explicit_sector_info else 1.0
@@ -7205,8 +7582,9 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
                 else float(effective_alloc)
             )
 
-            def _enforce_sector_post_leland(w_arr: np.ndarray) -> np.ndarray:
+            def _enforce_sector_post_leland(w_arr: np.ndarray, single_cap_limit: Optional[float] = None) -> np.ndarray:
                 w_out = np.copy(w_arr)
+                _eff_s_cap = float(single_cap_limit) if single_cap_limit is not None else _single_cap_post
                 _sec_tots: Dict[str, float] = {}
                 for idx_w, sec_w in enumerate(sectors):
                     _sec_tots[sec_w] = _sec_tots.get(sec_w, 0.0) + float(w_out[idx_w])
@@ -7229,7 +7607,7 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
                         _rooms = np.array(
                             [
                                 min(
-                                    max(0.0, _single_cap_post - float(w_out[idx_w])),
+                                    max(0.0, _eff_s_cap - float(w_out[idx_w])),
                                     max(0.0, _sec_cap_post - _cur_st.get(sectors[idx_w], 0.0)),
                                 )
                                 for idx_w in range(len(w_out))
@@ -7263,7 +7641,31 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
                 return w_out
 
             w_scaled = _enforce_sector_post_leland(w_scaled)
-            w_final = _enforce_sector_post_leland(w_final)
+            w_final = _enforce_sector_post_leland(
+                w_final,
+                single_cap_limit=(_slsqp_single_cap if slsqp_applied else None),
+            )
+
+        if slsqp_applied:
+            _cap_tot_final = (
+                min(float(effective_alloc), float(max_alloc_limit))
+                if not getattr(self, "enable_dynamic_regime_leverage", False)
+                else float(effective_alloc)
+            )
+            _s_fin = float(np.sum(w_final))
+            if _s_fin > _cap_tot_final + 1e-9 and _s_fin > 0.0:
+                w_final = w_final * (_cap_tot_final / _s_fin)
+
+        drift_trim_orders: Dict[str, float] = {}
+        if bool(kwargs.get("enable_daily_drift_trim", getattr(cfg_obj, "enable_daily_drift_trim", False))) and np.any(current_weights > 0.0):
+            _dt_cap = _slsqp_single_cap if slsqp_applied else float(self.max_single_weight)
+            _dt_trig = float(kwargs.get("drift_trim_trigger_mult", getattr(cfg_obj, "drift_trim_trigger_mult", 1.20)))
+            _dt_targ = float(kwargs.get("drift_trim_target_mult", getattr(cfg_obj, "drift_trim_target_mult", 1.00)))
+            if math.isfinite(_dt_cap) and _dt_cap > 0.0 and _dt_targ > 0.0 and _dt_trig >= _dt_targ:
+                _curr_w_map = {str(valid_symbols[i]): float(current_weights[i]) for i in range(len(valid_symbols)) if current_weights[i] > 0.0}
+                drift_trim_orders = compute_daily_drift_trim_orders(
+                    _curr_w_map, _dt_cap, trigger_mult=_dt_trig, target_mult=_dt_targ
+                )
 
         # Step 4: Compute shares, lot sizes, and allocation amounts
         latest_prices = []
@@ -7351,6 +7753,12 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
         df_candidates.attrs["total_invested_weight"] = tot_invested
         df_candidates.attrs["dynamic_leverage"] = float(dyn_leverage) if dyn_leverage is not None else 1.0
         df_candidates.attrs["effective_allocation"] = effective_alloc
+        df_candidates.attrs["slsqp_applied"] = bool(slsqp_applied)
+        df_candidates.attrs["slsqp_converged"] = bool(slsqp_converged)
+        df_candidates.attrs["ema_applied"] = bool(ema_applied)
+        df_candidates.attrs["us_krx_split_applied"] = bool(us_krx_split_applied)
+        df_candidates.attrs["drift_trim_orders"] = dict(drift_trim_orders)
+        df_candidates.attrs["ema_scores"] = dict(ema_scores_out)
 
         logger.info(
             f"[UnifiedPortfolioAllocator] Allocated {len(df_candidates)} assets. "

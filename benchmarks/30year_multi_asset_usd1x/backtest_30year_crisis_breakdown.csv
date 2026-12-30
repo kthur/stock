@@ -1,6 +1,6 @@
 crisis_id,crisis_name,start_date,end_date,market,obs_days,net_return_pct,benchmark_return_pct,max_drawdown_pct,annual_volatility_pct,sharpe_ratio,trough_date,recovery_date,recovery_days,recovered,elapsed_days_since_trough,outperformed_benchmark,duplicate_id,policy_version,status,pass_flag
-1997_ASIAN_CRISIS,1997 Asian Financial Crisis (IMF),1997-07-01,1998-12-31,PORTFOLIO,393,20.84,1.96,-10.34,9.6,1.85,1997-10-27,1998-03-24,106,True,7525,True,False,4Q_V1,PASS,True
-2000_DOTCOM_CRASH,2000 Dot-com Bubble Crash,2000-03-01,2002-10-31,PORTFOLIO,697,-5.78,-14.89,-18.41,9.71,-1.16,2000-05-23,2003-10-03,878,True,6854,True,False,4Q_V1,PASS,True
-2008_GFC,2008 Global Financial Crisis (GFC),2007-10-01,2009-03-31,PORTFOLIO,392,2.82,-28.09,-14.61,11.0,-0.03,2008-10-14,2009-08-03,209,True,4664,True,False,4Q_V1,PASS,True
-2020_COVID_SHOCK,2020 COVID-19 Shock,2020-02-01,2020-04-30,PORTFOLIO,64,2.1,-8.08,-5.81,10.42,0.15,2020-03-19,2020-07-21,88,True,1682,True,False,4Q_V1,PASS,True
-2022_INFLATION_RATE_HIKE,2022 Inflation & Rate-Hike Bear Market,2022-01-01,2022-12-31,PORTFOLIO,260,-1.63,-9.97,-8.11,8.93,-0.41,2022-07-06,2023-07-31,278,True,1083,True,False,4Q_V1,PASS,True
+1997_ASIAN_CRISIS,1997 Asian Financial Crisis (IMF),1997-07-01,1998-12-31,PORTFOLIO,393,20.33,2.63,-10.37,9.63,1.79,1997-10-27,1998-03-20,104,True,7525,True,False,4Q_V1,PASS,True
+2000_DOTCOM_CRASH,2000 Dot-com Bubble Crash,2000-03-01,2002-10-31,PORTFOLIO,697,-3.07,-14.03,-19.16,9.87,-0.87,2000-05-23,2003-06-10,795,True,6854,True,False,4Q_V1,PASS,True
+2008_GFC,2008 Global Financial Crisis (GFC),2007-10-01,2009-03-31,PORTFOLIO,392,1.96,-27.21,-14.7,11.19,-0.1,2008-10-14,2009-08-03,209,True,4664,True,False,4Q_V1,PASS,True
+2020_COVID_SHOCK,2020 COVID-19 Shock,2020-02-01,2020-04-30,PORTFOLIO,64,1.9,-8.06,-5.39,9.89,0.14,2020-03-18,2020-07-20,88,True,1683,True,False,4Q_V1,PASS,True
+2022_INFLATION_RATE_HIKE,2022 Inflation & Rate-Hike Bear Market,2022-01-01,2022-12-31,PORTFOLIO,260,-3.35,-9.33,-8.25,8.79,-0.62,2022-07-06,2023-12-12,374,True,1083,True,False,4Q_V1,PASS,True

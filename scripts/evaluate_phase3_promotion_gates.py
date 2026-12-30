@@ -411,7 +411,7 @@ def main() -> int:
         "gate": "G1_BASELINE_REPRODUCIBILITY_AND_CAUSALITY",
         "status": "PASS" if (la_status == "PASS" and runs["KRW_1_45X_CD91"]["cash_rate_basis"] == "KRW_SHORT_RATE") else "FAIL",
         "lookahead_check_status": la_status,
-        "total_return_index_note": "Equity sleeves remain price-return indices (~1.83%p/yr dividend gap pending paid TR vendor feeds).",
+        "total_return_index_note": "12 of 18 equity sleeves TR-spliced via causal dividend ratio; KOSDAQ, CHINA_SZSE, INDIA_BSE, VIETNAM_HOSE remain price-return; EUROPE_STOXX and BRAZIL_B3 are native TR.",
         "baselines": runs,
     }
 

@@ -367,10 +367,10 @@ class Historical30YrBacktester:
         suppress_bypass_in_calm: bool = False,
         min_trade_delta: float = 0.0,
         # [S3] Verified price-return TR ETF dividend-ratio splice & signal-only 4-cohort smoothing
-        use_tr_etf_splice: bool = False,
+        use_tr_etf_splice: bool = True,
         staggered_signal_only: bool = False,
         # [S4] Base-currency financing-cost-aware dynamic leverage
-        dynamic_financing_leverage: bool = False,
+        dynamic_financing_leverage: bool = True,
         financing_hurdle_spread_bps: float = 100.0,
     ) -> None:
         """
@@ -1031,6 +1031,8 @@ class Historical30YrBacktester:
                             ffilled_close = ffilled_close * _cum_div
                     except Exception as _tr_err:
                         logger.debug(f"[S3 TR Splice] Skipped {m} ({_etf_tk}): {_tr_err}")
+                else:
+                    logger.debug(f"[S3 TR Splice] Missing TR cache for {m} ({_etf_p}); retaining local price series")
             local_price_dict[m] = ffilled_close
 
             # Calculate causal daily returns before bar-0 so unstarted series return 0.0 at inception

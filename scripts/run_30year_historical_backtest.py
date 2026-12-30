@@ -160,9 +160,9 @@ def run_30year_backtest(
     crisis_policy: Dict[str, Any] | None = None,
     lookahead_report: str | Path | None = None,
     lookahead_mode: str | None = None,
-    use_tr_etf_splice: bool = False,
+    use_tr_etf_splice: bool = True,
     staggered_signal_only: bool = False,
-    dynamic_financing_leverage: bool = False,
+    dynamic_financing_leverage: bool = True,
     financing_hurdle_spread_bps: float = 100.0,
     cost_efficiency_k: float = 130.0,
 ) -> int:
@@ -266,16 +266,16 @@ def run_30year_backtest(
                 "slippage_multiplier": round(float(backtester.slippage_multiplier), 6),
             }
             _opt_defaults = {
-                "use_tr_etf_splice": False,
+                "use_tr_etf_splice": True,
                 "staggered_signal_only": False,
-                "dynamic_financing_leverage": False,
+                "dynamic_financing_leverage": True,
                 "financing_hurdle_spread_bps": 100.0,
                 "cost_efficiency_k": 130.0,
             }
             _opt_actual = {
-                "use_tr_etf_splice": bool(getattr(backtester, "use_tr_etf_splice", False)),
+                "use_tr_etf_splice": bool(getattr(backtester, "use_tr_etf_splice", True)),
                 "staggered_signal_only": bool(getattr(backtester, "staggered_signal_only", False)),
-                "dynamic_financing_leverage": bool(getattr(backtester, "dynamic_financing_leverage", False)),
+                "dynamic_financing_leverage": bool(getattr(backtester, "dynamic_financing_leverage", True)),
                 "financing_hurdle_spread_bps": round(float(getattr(backtester, "financing_hurdle_spread_bps", 100.0)), 6),
                 "cost_efficiency_k": round(float(getattr(backtester, "cost_efficiency_k", 130.0)), 6),
             }
@@ -432,24 +432,40 @@ def main() -> int:
         default=None,
         help="Mode key in --lookahead-report (e.g. USD_1X, NOFX_1X, KRW_1_45X)",
     )
-    parser.add_argument(
+    tr_group = parser.add_mutually_exclusive_group()
+    tr_group.add_argument(
         "--use-tr-etf-splice",
+        dest="use_tr_etf_splice",
         action="store_true",
-        default=False,
-        help="Apply causal dividend-reinvestment ratio splice from cached TR ETFs on verified price-return indices",
+        help="Apply causal dividend-reinvestment ratio splice from cached TR ETFs on verified price-return indices (default: True)",
     )
+    tr_group.add_argument(
+        "--no-tr-etf-splice",
+        dest="use_tr_etf_splice",
+        action="store_false",
+        help="Disable causal dividend-reinvestment ratio splice from cached TR ETFs",
+    )
+    parser.set_defaults(use_tr_etf_splice=True)
     parser.add_argument(
         "--staggered-signal-only",
         action="store_true",
         default=False,
         help="Use 4-cohort staggered signal smoothing without delaying execution",
     )
-    parser.add_argument(
+    dyn_group = parser.add_mutually_exclusive_group()
+    dyn_group.add_argument(
         "--dynamic-financing-leverage",
+        dest="dynamic_financing_leverage",
         action="store_true",
-        default=False,
-        help="Throttle excess gross leverage > 1.0x when base-currency financing cost exceeds expected hurdle",
+        help="Throttle excess gross leverage > 1.0x when base-currency financing cost exceeds expected hurdle (default: True)",
     )
+    dyn_group.add_argument(
+        "--no-dynamic-financing-leverage",
+        dest="dynamic_financing_leverage",
+        action="store_false",
+        help="Disable dynamic financing-cost leverage throttling",
+    )
+    parser.set_defaults(dynamic_financing_leverage=True)
     parser.add_argument(
         "--financing-hurdle-spread-bps",
         type=float,

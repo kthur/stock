@@ -109,7 +109,7 @@ def _run_perturbation_case(
             bt_p._ext_macro_df = _shock_df_after(bt_p._ext_macro_df, cut_dt)
         if bt_p._fx_frame is not None:
             bt_p._fx_frame = _shock_df_after(bt_p._fx_frame, cut_dt)
-        if extra_kw.get("use_tr_etf_splice"):
+        if bool(getattr(bt_p, "use_tr_etf_splice", False)):
             _tr_dir = REPO_ROOT / "data" / "cache" / "tr_etf_experiment"
             _tr_map = {
                 "SP500": "SPY", "NASDAQ": "QQQ", "RUSSELL2000": "IWM", "KOSPI": "EWY",
@@ -243,6 +243,15 @@ def main() -> int:
             {"use_tr_etf_splice": True, "dynamic_financing_leverage": True},
         ),
         ("BASE18_HONEST", "KRW", 100_000_000.0, 1.0, True, base18, {}),
+        (
+            "KRW_NOTR_LEGACY",
+            "KRW",
+            100_000_000.0,
+            1.45,
+            True,
+            legacy46,
+            {"use_tr_etf_splice": False, "dynamic_financing_leverage": False},
+        ),
     ]
     for mode, ccy, cap, lev, use_fx, mkts, kw in cases:
         modes_out[mode] = _run_perturbation_case(
