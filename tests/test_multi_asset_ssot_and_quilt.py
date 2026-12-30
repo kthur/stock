@@ -321,6 +321,7 @@ def test_shadow_allocation_stage_blocks_live_and_isolates_db(tmp_path: Path) -> 
     req_keys = get_universe_preset("NOVEL_ASSET_CLASS_PLUS")
     prov_path = real_cache / "cache_provenance.json"
     real_missing = any(not (real_cache / f"{m.lower()}_panel.parquet").exists() for m in req_keys) or not (real_cache / "macro_extended_series.parquet").exists()
+    prov_has_syn = False
     if not real_missing and prov_path.exists():
         try:
             _prov = json.loads(prov_path.read_text(encoding="utf-8"))
@@ -331,10 +332,24 @@ def test_shadow_allocation_stage_blocks_live_and_isolates_db(tmp_path: Path) -> 
                 or any(int(_msyn.get(m, 0) or 0) > 0 for m in req_keys)
             ):
                 real_missing = True
+                prov_has_syn = True
         except Exception:
             pass
 
-    if is_offline and real_missing:
+    if prov_has_syn:
+        # Real local cache provenance contains synthetic rows (e.g., EFA_DM/EEM_EM/AGG_BOND):
+        # verify the shadow stage fails closed before running isolated fixture assertions.
+        with pytest.raises(RuntimeError, match="synthetic_rows="):
+            run_novel_shadow_allocation(
+                mode="SHADOW_ONLY",
+                capital_usd=100_000.0,
+                start_date="2020-01-01",
+                end_date="2026-08-31",
+                db_path=tmp_path / "fail_closed.db",
+                snapshot_path=tmp_path / "fail_closed.json",
+            )
+
+    if real_missing:
         fix_dir = tmp_path / "shadow_cache_fixture"
         fix_dir.mkdir(parents=True, exist_ok=True)
         idx = pd.bdate_range("2019-01-02", "2026-08-31")

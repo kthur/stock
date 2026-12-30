@@ -44,11 +44,14 @@ class TestHistorical30YrBacktesterUnit(unittest.TestCase):
                 import json
                 prov = json.loads(prov_path.read_text(encoding="utf-8"))
                 mkt_syn = prov.get("market_synthetic_rows") or {}
-                prov_syn = (
-                    int(prov.get("panel_total_synthetic_rows", 0) or 0) > 0
-                    or int(prov.get("panel_synthetic_rows", 0) or 0) > 0
-                    or any(int(mkt_syn.get(m, 0) or 0) > 0 for m in GLOBAL_MARKETS)
-                )
+                if all(m in mkt_syn for m in GLOBAL_MARKETS):
+                    prov_syn = any(int(mkt_syn.get(m, 0) or 0) > 0 for m in GLOBAL_MARKETS)
+                else:
+                    prov_syn = (
+                        int(prov.get("panel_total_synthetic_rows", 0) or 0) > 0
+                        or int(prov.get("panel_synthetic_rows", 0) or 0) > 0
+                        or any(int(mkt_syn.get(m, 0) or 0) > 0 for m in GLOBAL_MARKETS)
+                    )
             except Exception:
                 prov_syn = False
         missing_cache = any(not (cache_dir / f"{m.lower()}_panel.parquet").exists() for m in GLOBAL_MARKETS)
@@ -282,25 +285,36 @@ class TestHistorical30YrBacktesterUnit(unittest.TestCase):
 
     def test_m2_alpha_weights_high_conviction(self) -> None:
         """
-        F-R2.1: Verify REGIME_2D_WEIGHTS BULL_LOW_VOL and BULL_HIGH_VOL have
-        39% high-conviction weights and exact simplex sum = 1.000000.
+        F-R2.1 (Phase 1 quarantine-aware): Verify raw _RAW_REGIME_2D_WEIGHTS preserve
+        39% high-conviction sum while effective REGIME_2D_WEIGHTS quarantine
+        earnings_tone_drift to 0.0 and renormalize remaining active weights to simplex 1.0.
         """
         from src.ai.ensemble_scorer import EnsembleScoringEngine
-        weights_low = EnsembleScoringEngine.REGIME_2D_WEIGHTS["BULL_LOW_VOL"]
-        weights_high = EnsembleScoringEngine.REGIME_2D_WEIGHTS["BULL_HIGH_VOL"]
-
         high_conv_keys = [
             "mq_factor", "sector_rotation", "earnings_tone_drift",
-            "lead_lag", "vcp_ml", "vcp_rule"
+            "lead_lag", "vcp_ml", "vcp_rule",
         ]
-        sum_low_high_conv = sum(weights_low[k] for k in high_conv_keys)
-        sum_high_high_conv = sum(weights_high[k] for k in high_conv_keys)
+        quarantined = EnsembleScoringEngine.ALL_QUARANTINED_STRATEGIES
 
-        self.assertAlmostEqual(sum_low_high_conv, 0.39, places=6)
-        self.assertAlmostEqual(sum_high_high_conv, 0.39, places=6)
+        for regime_key in ("BULL_LOW_VOL", "BULL_HIGH_VOL"):
+            raw_w = EnsembleScoringEngine._RAW_REGIME_2D_WEIGHTS[regime_key]
+            eff_w = EnsembleScoringEngine.REGIME_2D_WEIGHTS[regime_key]
 
-        self.assertAlmostEqual(sum(weights_low.values()), 1.0, places=6)
-        self.assertAlmostEqual(sum(weights_high.values()), 1.0, places=6)
+            self.assertAlmostEqual(sum(raw_w[k] for k in high_conv_keys), 0.39, places=6)
+            self.assertAlmostEqual(sum(raw_w.values()), 1.0, places=6)
+
+            self.assertEqual(eff_w["earnings_tone_drift"], 0.0)
+            self.assertAlmostEqual(sum(eff_w.values()), 1.0, places=6)
+
+            active_total = sum(v for k, v in raw_w.items() if k not in quarantined and v > 0.0)
+            expected_high_conv = sum(
+                raw_w[k] for k in high_conv_keys if k not in quarantined and raw_w[k] > 0.0
+            ) / active_total
+            self.assertAlmostEqual(
+                sum(eff_w[k] for k in high_conv_keys),
+                expected_high_conv,
+                places=6,
+            )
 
     def test_m2_dynamic_us_tech_expansion_tilt_and_kosdaq_cap(self) -> None:
         """

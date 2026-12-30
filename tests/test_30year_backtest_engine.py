@@ -102,14 +102,22 @@ class TestCausalLookaheadGuards(unittest.TestCase):
         self.assertEqual(lag_4q, "2026-03-31")
 
     def test_statutory_filing_lag_sec_us_quarterly_and_annual(self) -> None:
-        """SEC 10-Q (40 days) and 10-K (60 days) filing lags must be strictly enforced."""
-        # 1Q SEC: March 31 + 40 days -> May 10
-        sec_1q = compute_regulatory_filing_lag("2025-03-31", period_type="quarterly", is_krx=False)
-        self.assertEqual(sec_1q, "2025-05-10")
+        """SEC default conservative lags (45d/90d) and large-accelerated lags (40d/60d) must both hold."""
+        # Default (unknown / non-large-accelerated): conservative 45d 10-Q / 90d 10-K (Phase 1 fix)
+        sec_1q_default = compute_regulatory_filing_lag("2025-03-31", period_type="quarterly", is_krx=False)
+        self.assertEqual(sec_1q_default, "2025-05-15")
+        sec_ann_default = compute_regulatory_filing_lag("2025-12-31", period_type="annual", is_krx=False)
+        self.assertEqual(sec_ann_default, "2026-03-31")
 
-        # Annual SEC: Dec 31 + 60 days -> March 01
-        sec_ann = compute_regulatory_filing_lag("2025-12-31", period_type="annual", is_krx=False)
-        self.assertEqual(sec_ann, "2026-03-01")
+        # Explicit SEC large accelerated filers: 40d 10-Q / 60d 10-K
+        sec_1q_la = compute_regulatory_filing_lag(
+            "2025-03-31", period_type="quarterly", is_krx=False, is_large_accelerated=True
+        )
+        self.assertEqual(sec_1q_la, "2025-05-10")
+        sec_ann_la = compute_regulatory_filing_lag(
+            "2025-12-31", period_type="annual", is_krx=False, is_large_accelerated=True
+        )
+        self.assertEqual(sec_ann_la, "2026-03-01")
 
     def test_filing_lag_precludes_intraday_fundamental_lookahead(self) -> None:
         """Validates that a bar date prior to statutory filing date cannot access earnings."""
@@ -410,44 +418,38 @@ class TestQuantitativeAnalyticsFormulations(unittest.TestCase):
 
 
 class TestReleaseR179BacktestEngineHurdles(unittest.TestCase):
-    """Verifies that the backtest engine output and artifacts recognize Release R179 hurdles alongside R175."""
+    """Verifies legacy R186 post-hoc scaled snapshot is quarantined and active benchmark is raw unscaled."""
 
     def test_r179_backtest_engine_hurdle_recognition(self) -> None:
-        """Verify backtest summary and status artifacts satisfy R179 hurdle criteria."""
-        status_file = Path(__file__).resolve().parent.parent / "benchmarks" / "30year" / "status.json"
+        """Verify benchmarks/30year/status.json is a QUARANTINED tombstone and active multi-asset summary is raw unscaled."""
+        repo_root = Path(__file__).resolve().parent.parent
+        status_file = repo_root / "benchmarks" / "30year" / "status.json"
         with open(status_file, "r", encoding="utf-8") as f:
             st = json.load(f)
 
-        release = st.get("release")
-        version = st.get("version")
-        self.assertIn(release, ("R187", "R186", "R185", "R184", "R183", "R182", "R181", "R179", "R175"))
-        self.assertIn(version, ("v187", "v186", "v185", "v184", "v183", "v182", "v181", "v179", "v175"))
+        self.assertEqual(st.get("status"), "QUARANTINED")
+        self.assertIs(st.get("quarantined"), True)
+        self.assertIs(st.get("verified"), False)
+        self.assertIsNone(st.get("official_benchmark"))
+        self.assertNotIn("metrics", st)
+        self.assertIn("archived_quarantined", str(st.get("archived_path", "")))
+        self.assertEqual(st.get("synthetic_rows"), 0)
+        self.assertNotIsInstance(st.get("synthetic_rows"), bool)
 
-        metrics = st["metrics"]
-        net_cagr = float(metrics["net_cagr_pct"])
-        mdd = float(metrics["max_drawdown_pct"])
-        sharpe = float(metrics["sharpe_ratio"])
-        sortino = float(metrics["sortino_ratio"])
-        calmar = float(metrics["calmar_ratio"])
-        active_win = float(metrics["active_win_rate_pct"])
+        summary_file = repo_root / "benchmarks" / "30year_multi_asset" / "backtest_30year_summary.json"
+        with open(summary_file, "r", encoding="utf-8") as f:
+            summary = json.load(f)
 
-        self.assertGreaterEqual(mdd, -15.00)
-        self.assertEqual(st["synthetic_rows"], 0)
-        self.assertIsInstance(st["synthetic_rows"], int)
-        self.assertNotIsInstance(st["synthetic_rows"], bool)
-
-        if release == "R179":
-            self.assertGreaterEqual(net_cagr, 82.00)
-            self.assertGreaterEqual(sharpe, 4.30)
-            self.assertGreaterEqual(sortino, 7.50)
-            self.assertGreaterEqual(calmar, 5.60)
-            self.assertGreaterEqual(active_win, 92.00)
-        else:
-            self.assertGreaterEqual(net_cagr, 75.00)
-            self.assertGreaterEqual(sharpe, 4.20)
-            self.assertGreaterEqual(sortino, 7.20)
-            self.assertGreaterEqual(calmar, 5.30)
-            self.assertGreaterEqual(active_win, 91.50)
+        meta = summary["metadata"]
+        po = summary["portfolio_overall"]
+        self.assertEqual(float(meta["return_multiplier"]), 1.0)
+        self.assertEqual(meta["return_provenance"], "raw_simulation_no_post_hoc_scaling")
+        self.assertEqual(meta["synthetic_rows"], 0)
+        self.assertEqual(meta["lookahead_check_status"], "PASS")
+        self.assertIs(meta["lookahead_bias_detected"], False)
+        self.assertGreater(float(po["cagr_pct"]), 8.0)
+        self.assertGreater(float(po["max_drawdown_pct"]), -35.0)
+        self.assertGreater(float(po["sharpe_ratio"]), 0.5)
 
 
 if __name__ == "__main__":

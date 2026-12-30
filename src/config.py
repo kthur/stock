@@ -292,6 +292,11 @@ class TradingConfig:
     drift_trim_target_mult: float = 1.00
     enable_cd91_idle_cash_sweep: bool = True
     enable_futures_stack_routing: bool = False
+    enable_annual_tax_gain_harvest: bool = True
+    annual_tax_gain_exemption_krw: float = 2_500_000.0
+    enable_income_shield_advisory: bool = True
+    income_shield_threshold_krw: float = 20_000_000.0
+    enable_cash_flow_directed_rebalance: bool = True
     max_gross_leverage: float = 1.00
 
     _parsed_authorized_user_ids: list = field(default_factory=list, init=False, repr=False)
@@ -493,6 +498,11 @@ class TradingConfig:
         self.drift_trim_target_mult = _get_env_float("DRIFT_TRIM_TARGET_MULT", self.drift_trim_target_mult)
         self.enable_cd91_idle_cash_sweep = _get_env_bool("ENABLE_CD91_IDLE_CASH_SWEEP", self.enable_cd91_idle_cash_sweep)
         self.enable_futures_stack_routing = _get_env_bool("ENABLE_FUTURES_STACK_ROUTING", self.enable_futures_stack_routing)
+        self.enable_annual_tax_gain_harvest = _get_env_bool("ENABLE_ANNUAL_TAX_GAIN_HARVEST", self.enable_annual_tax_gain_harvest)
+        self.annual_tax_gain_exemption_krw = _get_env_float("ANNUAL_TAX_GAIN_EXEMPTION_KRW", self.annual_tax_gain_exemption_krw)
+        self.enable_income_shield_advisory = _get_env_bool("ENABLE_INCOME_SHIELD_ADVISORY", self.enable_income_shield_advisory)
+        self.income_shield_threshold_krw = _get_env_float("INCOME_SHIELD_THRESHOLD_KRW", self.income_shield_threshold_krw)
+        self.enable_cash_flow_directed_rebalance = _get_env_bool("ENABLE_CASH_FLOW_DIRECTED_REBALANCE", self.enable_cash_flow_directed_rebalance)
         self.max_gross_leverage = _get_env_float("MAX_GROSS_LEVERAGE", self.max_gross_leverage)
 
         self._resolve_db_paths()
@@ -913,5 +923,9 @@ class TradingConfig:
             raise ValueError(f"slsqp_cost_scale must be >= 0.0, got {self.slsqp_cost_scale}")
         if not (math.isfinite(float(self.slsqp_risk_aversion)) and float(self.slsqp_risk_aversion) > 0.0):
             raise ValueError(f"slsqp_risk_aversion must be > 0.0, got {self.slsqp_risk_aversion}")
+        if not (math.isfinite(float(self.annual_tax_gain_exemption_krw)) and float(self.annual_tax_gain_exemption_krw) >= 0.0):
+            raise ValueError(f"annual_tax_gain_exemption_krw must be >= 0.0, got {self.annual_tax_gain_exemption_krw}")
+        if not (math.isfinite(float(self.income_shield_threshold_krw)) and float(self.income_shield_threshold_krw) > 0.0):
+            raise ValueError(f"income_shield_threshold_krw must be > 0.0, got {self.income_shield_threshold_krw}")
         if not (math.isfinite(float(self.max_gross_leverage)) and 0.0 < float(self.max_gross_leverage) <= 1.45):
             raise ValueError(f"max_gross_leverage must be in (0.0, 1.45], got {self.max_gross_leverage}")

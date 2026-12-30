@@ -26,7 +26,13 @@ from src.execution.fx_validation import (
     parse_utc_datetime,
     validate_order_fx_record,
 )
-from src.risk.asset_location_tax_optimizer import net_same_currency_rebalance_fx
+from src.risk.asset_location_tax_optimizer import (
+    TaxLotEntry,
+    net_same_currency_rebalance_fx,
+    plan_annual_tax_gain_harvest,
+    plan_cash_flow_directed_rebalance,
+    select_income_shield_etf_substitution,
+)
 from src.risk.barbell_drift_trim import compute_daily_drift_trim_orders
 from src.risk.tsmom_cta_sleeve import (
     compute_conditional_ls_tsmom_weights,
@@ -1439,6 +1445,191 @@ def run_portfolio_and_oms_stage(
                 logger.debug(f"[PortfolioOMSStage] Futures stack routing skipped: {_fut_exc}")
                 _futures_plan = {"status": f"SKIPPED({type(_fut_exc).__name__})"}
 
+        _tax_gain_harvest_plan: Dict[str, Any] = {
+            "enabled": bool(getattr(cfg, "enable_annual_tax_gain_harvest", False)),
+            "status": "DISABLED",
+            "orders": [],
+            "net_alpha_krw": 0,
+        }
+        if _tax_gain_harvest_plan["enabled"]:
+            try:
+                _lots_tgh: List[TaxLotEntry] = []
+                _skipped_no_fx = 0
+                for _hs, _hinfo in (curr_holdings or {}).items():
+                    if not isinstance(_hinfo, dict):
+                        continue
+                    _sym_s = str(_hs)
+                    _ccy_h = str(_hinfo.get("currency") or _sym_ccy_map.get(_sym_s) or "").upper().strip()
+                    if not _ccy_h:
+                        _ccy_h = "KRW" if (_sym_s.split(".")[0].isdigit() or _sym_s.endswith((".KS", ".KQ"))) else "USD"
+                    if _ccy_h == "KRW":
+                        continue  # Overseas 2.5M KRW exemption applies only to foreign-listed direct equities/ETFs
+                    _qty_h = float(_hinfo.get("quantity") or _hinfo.get("shares") or 0.0)
+                    if not (math.isfinite(_qty_h) and _qty_h > 0.0):
+                        continue
+                    _ep_krw = _hinfo.get("entry_price_krw") or _hinfo.get("cost_basis_krw_per_share")
+                    _cp_krw = _hinfo.get("current_price_krw")
+                    if _is_valid_pos_num(_ep_krw) and _is_valid_pos_num(_cp_krw):
+                        _basis_krw, _mkt_krw = float(_ep_krw), float(_cp_krw)
+                    elif _ccy_h == "USD" and (not _usdkrw_is_unreliable) and _is_valid_pos_num(_eff_usdkrw):
+                        _ep_raw = _hinfo.get("entry_price")
+                        _cp_raw = _hinfo.get("current_price") or _last_close_map.get(_sym_s)
+                        if not (_is_valid_pos_num(_ep_raw) and _is_valid_pos_num(_cp_raw)):
+                            continue
+                        _basis_krw = float(_ep_raw) * float(_eff_usdkrw)
+                        _mkt_krw = float(_cp_raw) * float(_eff_usdkrw)
+                    else:
+                        _skipped_no_fx += 1
+                        continue
+                    _lots_tgh.append(
+                        TaxLotEntry(
+                            lot_id=str(_hinfo.get("lot_id") or f"{_sym_s}_AGG"),
+                            symbol=_sym_s,
+                            account_type="GENERAL_OVERSEAS",
+                            quantity=_qty_h,
+                            cost_basis_krw_per_share=_basis_krw,
+                            current_price_krw=_mkt_krw,
+                            acquired_date=str(_hinfo.get("acquired_date") or _plan_as_of_date),
+                        )
+                    )
+                _ytd_gain_raw = (
+                    holdings_snapshot.get("ytd_realized_gain_krw")
+                    if isinstance(holdings_snapshot, dict)
+                    else None
+                )
+                if _ytd_gain_raw is None:
+                    _ytd_gain_raw = getattr(cfg, "ytd_realized_gain_krw", 0.0)
+                _ytd_gain = float(_ytd_gain_raw or 0.0)
+                if not math.isfinite(_ytd_gain):
+                    _ytd_gain = 0.0
+                _ex_krw = float(getattr(cfg, "annual_tax_gain_exemption_krw", 2_500_000.0))
+                _tax_rate_cfg = float(getattr(cfg, "slsqp_tax_rate", 0.22))
+                if _lots_tgh:
+                    _tgh_out = plan_annual_tax_gain_harvest(
+                        _lots_tgh,
+                        ytd_realized_gain_krw=_ytd_gain,
+                        exemption_krw=_ex_krw,
+                        tax_rate=_tax_rate_cfg,
+                    )
+                    _tax_gain_harvest_plan = {
+                        "enabled": True,
+                        "status": "OK",
+                        "skipped_no_fx": _skipped_no_fx,
+                        **_tgh_out,
+                    }
+                else:
+                    _tax_gain_harvest_plan["status"] = "SKIPPED_NO_FX" if _skipped_no_fx > 0 else "NO_OVERSEAS_LOTS"
+                    _tax_gain_harvest_plan["skipped_no_fx"] = _skipped_no_fx
+            except Exception as _tgh_exc:
+                logger.debug(f"[PortfolioOMSStage] Tax gain harvest advisory skipped: {_tgh_exc}")
+                _tax_gain_harvest_plan["status"] = f"SKIPPED({type(_tgh_exc).__name__})"
+
+        _income_shield_plan: Dict[str, Any] = {
+            "enabled": bool(getattr(cfg, "enable_income_shield_advisory", False)),
+            "status": "DISABLED",
+            "exceeds_threshold": False,
+            "substitutions": [],
+            "est_annual_tax_saved_krw": 0,
+        }
+        if _income_shield_plan["enabled"]:
+            try:
+                _snap_dict = holdings_snapshot if isinstance(holdings_snapshot, dict) else {}
+                _proj_inc = _snap_dict.get("projected_general_interest_div_krw")
+                if _proj_inc is None:
+                    _proj_inc = getattr(cfg, "projected_general_interest_div_krw", None)
+                _dist_yields = _snap_dict.get("distribution_yields")
+                if _dist_yields is None:
+                    _dist_yields = getattr(cfg, "distribution_yields", None)
+                if _proj_inc is not None and math.isfinite(float(_proj_inc)) and isinstance(_dist_yields, Mapping) and _dist_yields:
+                    _h_krw_map: Dict[str, float] = {}
+                    for _hs, _hinfo in (curr_holdings or {}).items():
+                        _sym_s = str(_hs)
+                        if isinstance(_hinfo, (int, float)):
+                            _v_krw = float(_hinfo) * _eff_nav
+                        elif isinstance(_hinfo, dict):
+                            if _is_valid_pos_num(_hinfo.get("market_value_krw")):
+                                _v_krw = float(_hinfo["market_value_krw"])
+                            elif _hinfo.get("weight") is not None:
+                                _v_krw = float(_hinfo["weight"]) * _eff_nav
+                            else:
+                                _ccy_h = str(_hinfo.get("currency") or _sym_ccy_map.get(_sym_s) or "KRW").upper().strip()
+                                _hq = float(_hinfo.get("quantity") or _hinfo.get("shares") or 0.0)
+                                _hp = float(_hinfo.get("current_price") or _last_close_map.get(_sym_s) or 0.0)
+                                if _ccy_h == "KRW":
+                                    _v_krw = _hq * _hp
+                                elif _ccy_h == "USD" and (not _usdkrw_is_unreliable) and _is_valid_pos_num(_eff_usdkrw):
+                                    _v_krw = _hq * _hp * float(_eff_usdkrw)
+                                else:
+                                    _v_krw = 0.0
+                        else:
+                            _v_krw = 0.0
+                        if math.isfinite(_v_krw) and _v_krw > 0.0:
+                            _h_krw_map[_sym_s] = _v_krw
+                    _ish_out = select_income_shield_etf_substitution(
+                        float(_proj_inc),
+                        _h_krw_map,
+                        {str(k): float(v) for k, v in _dist_yields.items() if v is not None and math.isfinite(float(v))},
+                        threshold_krw=float(getattr(cfg, "income_shield_threshold_krw", 20_000_000.0)),
+                    )
+                    _income_shield_plan = {"enabled": True, "status": "OK", **_ish_out}
+                else:
+                    _income_shield_plan["status"] = "SKIPPED_NO_INCOME_INPUT"
+            except Exception as _ish_exc:
+                logger.debug(f"[PortfolioOMSStage] Income shield advisory skipped: {_ish_exc}")
+                _income_shield_plan["status"] = f"SKIPPED({type(_ish_exc).__name__})"
+
+        _cash_flow_rebal_plan: Dict[str, Any] = {
+            "enabled": bool(getattr(cfg, "enable_cash_flow_directed_rebalance", False)),
+            "status": "DISABLED",
+            "sells_avoided_krw": 0,
+            "est_sell_drag_saved_krw": 0,
+        }
+        if _cash_flow_rebal_plan["enabled"]:
+            try:
+                _snap_dict = holdings_snapshot if isinstance(holdings_snapshot, dict) else {}
+                _inflow_raw = _snap_dict.get("pending_cash_inflow_krw")
+                if _inflow_raw is None:
+                    _inflow_raw = _snap_dict.get("cash_inflow_krw")
+                if _inflow_raw is None:
+                    _inflow_raw = getattr(cfg, "pending_cash_inflow_krw", 0.0)
+                _inflow_krw = float(_inflow_raw or 0.0) if _inflow_raw is not None else 0.0
+                if math.isfinite(_inflow_krw) and _inflow_krw > 0.0 and curr_holdings and weight_dict:
+                    _cur_vals_krw: Dict[str, float] = {}
+                    for _cs in set(str(k) for k in weight_dict) | set(str(k) for k in curr_holdings):
+                        _h_obj = curr_holdings.get(_cs)
+                        if isinstance(_h_obj, (int, float)):
+                            _cv = float(_h_obj) * _eff_nav
+                        elif isinstance(_h_obj, dict):
+                            if _is_valid_pos_num(_h_obj.get("market_value_krw")):
+                                _cv = float(_h_obj["market_value_krw"])
+                            elif _h_obj.get("weight") is not None:
+                                _cv = float(_h_obj["weight"]) * _eff_nav
+                            else:
+                                _ccy_c = str(_h_obj.get("currency") or _sym_ccy_map.get(_cs) or "KRW").upper().strip()
+                                _hq = float(_h_obj.get("quantity") or _h_obj.get("shares") or 0.0)
+                                _hp = float(_h_obj.get("current_price") or _last_close_map.get(_cs) or 0.0)
+                                if _ccy_c == "KRW":
+                                    _cv = _hq * _hp
+                                elif _ccy_c == "USD" and (not _usdkrw_is_unreliable) and _is_valid_pos_num(_eff_usdkrw):
+                                    _cv = _hq * _hp * float(_eff_usdkrw)
+                                else:
+                                    _cv = 0.0
+                        else:
+                            _cv = 0.0
+                        if math.isfinite(_cv) and _cv > 0.0:
+                            _cur_vals_krw[_cs] = _cv
+                    _cfd_out = plan_cash_flow_directed_rebalance(
+                        _cur_vals_krw,
+                        {str(k): float(v) for k, v in weight_dict.items() if float(v or 0.0) > 0.0},
+                        _inflow_krw,
+                    )
+                    _cash_flow_rebal_plan = {"enabled": True, "status": "OK", **_cfd_out}
+                else:
+                    _cash_flow_rebal_plan["status"] = "NO_CASH_INFLOW"
+            except Exception as _cfd_exc:
+                logger.debug(f"[PortfolioOMSStage] Cash-flow directed rebalance skipped: {_cfd_exc}")
+                _cash_flow_rebal_plan["status"] = f"SKIPPED({type(_cfd_exc).__name__})"
+
         _multi_sleeve_plan: Dict[str, Any] = {
             "live_sleeve_mode": eff_sleeve_mode,
             "as_of_date": _plan_as_of_date,
@@ -1466,6 +1657,9 @@ def run_portfolio_and_oms_stage(
             "fx_netting": _fx_netting_plan,
             "cd91_cash_sweep": _cd91_sweep_plan,
             "futures_stack_plan": _futures_plan,
+            "tax_gain_harvest_plan": _tax_gain_harvest_plan,
+            "income_shield_plan": _income_shield_plan,
+            "cash_flow_rebalance_plan": _cash_flow_rebal_plan,
             "total_planned_gross_weight": round(sum(abs(float(v or 0.0)) for v in weight_dict.values()), 6),
         }
         if isinstance(unified_alloc_df, pd.DataFrame):

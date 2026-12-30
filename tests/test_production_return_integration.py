@@ -571,3 +571,169 @@ class TestPortfolioOmsStageMultiSleeveIntegration:
         finally:
             conn.close()
         assert buy_cnt == 0
+
+    def test_after_tax_config_defaults_and_validation(self, monkeypatch) -> None:
+        monkeypatch.delenv("ENABLE_ANNUAL_TAX_GAIN_HARVEST", raising=False)
+        monkeypatch.delenv("ANNUAL_TAX_GAIN_EXEMPTION_KRW", raising=False)
+        monkeypatch.delenv("ENABLE_INCOME_SHIELD_ADVISORY", raising=False)
+        monkeypatch.delenv("INCOME_SHIELD_THRESHOLD_KRW", raising=False)
+        monkeypatch.delenv("ENABLE_CASH_FLOW_DIRECTED_REBALANCE", raising=False)
+
+        cfg = TradingConfig()
+        assert cfg.enable_annual_tax_gain_harvest is True
+        assert cfg.annual_tax_gain_exemption_krw == pytest.approx(2_500_000.0)
+        assert cfg.enable_income_shield_advisory is True
+        assert cfg.income_shield_threshold_krw == pytest.approx(20_000_000.0)
+        assert cfg.enable_cash_flow_directed_rebalance is True
+
+        with pytest.raises(ValueError, match="annual_tax_gain_exemption_krw"):
+            TradingConfig(annual_tax_gain_exemption_krw=-1.0)
+        with pytest.raises(ValueError, match="income_shield_threshold_krw"):
+            TradingConfig(income_shield_threshold_krw=0.0)
+
+    def test_after_tax_advisories_in_multi_sleeve_plan(self, monkeypatch, tmp_path) -> None:
+        from unittest.mock import patch
+        monkeypatch.setenv("DB_DIR", str(tmp_path / "db"))
+        monkeypatch.setenv("HISTORICAL_OFFLINE", "1")
+
+        cfg = TradingConfig()
+        cfg.cache_30y_dir = str(tmp_path / "empty_cache")
+        cfg.ytd_realized_gain_krw = 0.0
+        cfg.projected_general_interest_div_krw = 24_000_000.0
+        cfg.distribution_yields = {"SPY": 0.015, "SCHD": 0.035}
+        cfg.pending_cash_inflow_krw = 10_000_000.0
+
+        df, prices = _make_mixed_universe(n_us=5, n_krx=5, n_bars=60)
+        df["close_price"] = df["close"]
+        trade_db = tmp_path / "after_tax.db"
+        trade_db.write_bytes(b"")
+
+        fake_snap = {
+            "ok": True,
+            "account_id": "DEFAULT_ACCOUNT",
+            "nav_krw": 150_000_000.0,
+            "available_cash_krw": 10_000_000.0,
+            "nav_reliable": True,
+            "reserved_buy_qty": {},
+            "reserved_sell_qty": {},
+            "holdings": {
+                "SPY": {
+                    "symbol": "SPY",
+                    "currency": "USD",
+                    "quantity": 100.0,
+                    "entry_price": 400.0,
+                    "current_price": 500.0,
+                    "market_value_krw": 67_500_000.0,
+                },
+                "SCHD": {
+                    "symbol": "SCHD",
+                    "currency": "USD",
+                    "quantity": 2000.0,
+                    "entry_price": 25.0,
+                    "current_price": 28.0,
+                    "market_value_krw": 75_600_000.0,
+                },
+                "005930.KS": {
+                    "symbol": "005930.KS",
+                    "currency": "KRW",
+                    "quantity": 100.0,
+                    "entry_price": 60_000.0,
+                    "current_price": 75_000.0,
+                    "market_value_krw": 7_500_000.0,
+                },
+            },
+        }
+        with patch(
+            "src.execution.oms_engine.ExecutionOMSEngine.get_account_holdings_snapshot",
+            return_value=fake_snap,
+        ):
+            _, alloc_out, _, _, _, _ = run_portfolio_and_oms_stage(
+                cfg=cfg,
+                ensemble_df_merged=df,
+                infer_data_dict=prices,
+                indicator_infer=pd.DataFrame(),
+                current_2d_regime="BULL_LOW_VOL",
+                current_2d_regime_probs=None,
+                max_alloc=1.0,
+                crisis_lvl="NORMAL",
+                usdkrw_report=1350.0,
+                _trade_db_path=str(trade_db),
+                as_of="2026-12-22 15:30:00",
+                strict_order_fx=False,
+            )
+
+        plan = alloc_out.attrs["multi_sleeve_plan"]
+        tgh = plan["tax_gain_harvest_plan"]
+        assert tgh["enabled"] is True
+        assert tgh["status"] == "OK"
+        assert tgh["harvested_gain_krw"] <= 2_500_000
+        assert tgh["net_alpha_krw"] > 0
+        # Domestic KRW stock must never enter overseas 2.5M KRW gain-harvest orders
+        assert all(o["symbol"] != "005930.KS" for o in tgh["orders"])
+
+        ish = plan["income_shield_plan"]
+        assert ish["enabled"] is True
+        assert ish["status"] == "OK"
+        assert ish["exceeds_threshold"] is True
+        assert ish["est_annual_tax_saved_krw"] > 0
+        assert len(ish["substitutions"]) >= 1
+
+        cfd = plan["cash_flow_rebalance_plan"]
+        assert cfd["enabled"] is True
+        assert cfd["status"] == "OK"
+        assert cfd["inflow_allocated_krw"] > 0
+        assert cfd["sells_avoided_krw"] >= 0
+
+    def test_tax_gain_harvest_fails_closed_without_reliable_fx(self, monkeypatch, tmp_path) -> None:
+        from unittest.mock import patch
+        monkeypatch.setenv("DB_DIR", str(tmp_path / "db"))
+        monkeypatch.setenv("HISTORICAL_OFFLINE", "1")
+
+        cfg = TradingConfig()
+        cfg.cache_30y_dir = str(tmp_path / "empty_cache")
+        df, prices = _make_mixed_universe(n_us=5, n_krx=5, n_bars=60)
+        df["close_price"] = df["close"]
+        trade_db = tmp_path / "nofx.db"
+        trade_db.write_bytes(b"")
+
+        fake_snap = {
+            "ok": True,
+            "account_id": "DEFAULT_ACCOUNT",
+            "nav_krw": 100_000_000.0,
+            "available_cash_krw": 5_000_000.0,
+            "nav_reliable": True,
+            "reserved_buy_qty": {},
+            "reserved_sell_qty": {},
+            "holdings": {
+                "SPY": {
+                    "symbol": "SPY",
+                    "currency": "USD",
+                    "quantity": 100.0,
+                    "entry_price": 400.0,
+                    "current_price": 500.0,
+                },
+            },
+        }
+        with patch(
+            "src.execution.oms_engine.ExecutionOMSEngine.get_account_holdings_snapshot",
+            return_value=fake_snap,
+        ):
+            _, alloc_out, _, _, _, _ = run_portfolio_and_oms_stage(
+                cfg=cfg,
+                ensemble_df_merged=df,
+                infer_data_dict=prices,
+                indicator_infer=pd.DataFrame(),
+                current_2d_regime="BULL_LOW_VOL",
+                current_2d_regime_probs=None,
+                max_alloc=1.0,
+                crisis_lvl="NORMAL",
+                usdkrw_report=None,
+                _trade_db_path=str(trade_db),
+                as_of="2026-12-22 15:30:00",
+                strict_order_fx=True,
+            )
+
+        tgh = alloc_out.attrs["multi_sleeve_plan"]["tax_gain_harvest_plan"]
+        assert tgh["status"] == "SKIPPED_NO_FX"
+        assert tgh["skipped_no_fx"] == 1
+        assert tgh["orders"] == []
