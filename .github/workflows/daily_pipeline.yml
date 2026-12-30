@@ -506,7 +506,7 @@ jobs:
       group: "pages"
       cancel-in-progress: false
     needs: merge-and-release
-    if: needs.merge-and-release.result == 'success'
+    if: ${{ !cancelled() && needs.merge-and-release.result == 'success' }}
     permissions:
       pages: write
       id-token: write

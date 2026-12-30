@@ -85,7 +85,8 @@ def test_f02_markov_posterior_regime_soft_blending(monkeypatch):
     }
     scorer_default = EnsembleScoringEngine()
     w_def = scorer_default.get_base_weights(regime_probs)
-    assert len([k for k, v in w_def.items() if v > 0]) == 28
+    # 44 registered - 16 quarantined proxies - 1 V14-rejected (overnight_gap_reversal) = 27 active
+    assert len([k for k, v in w_def.items() if v > 0]) == 27
     assert pytest.approx(sum(w_def.values()), abs=1e-5) == 1.0
 
     monkeypatch.setenv("ENABLE_PROXY_STRATEGIES", "true")

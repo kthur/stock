@@ -122,11 +122,48 @@ def load_causal_filing_sentiment_scores(
             sc_col = next((c for c in ("sentiment_score", "net_sentiment", "score") if c in cols), None)
             if dt_col is None or sc_col is None or "symbol" not in cols:
                 return {}, "UNAVAILABLE_BAD_SCHEMA"
-            rows = conn.execute(
-                f"SELECT symbol, {sc_col}, {dt_col} FROM filing_sentiment_cache "
-                f"WHERE substr({dt_col}, 1, 10) <= ? AND substr({dt_col}, 1, 10) >= ? AND {sc_col} IS NOT NULL",
-                (as_str, cutoff_str),
-            ).fetchall()
+            _sentiment_queries = {
+                ("sentiment_score", "date_available"): (
+                    "SELECT symbol, sentiment_score, date_available FROM filing_sentiment_cache "
+                    "WHERE substr(date_available, 1, 10) <= ? AND substr(date_available, 1, 10) >= ? AND sentiment_score IS NOT NULL"
+                ),
+                ("sentiment_score", "filing_date"): (
+                    "SELECT symbol, sentiment_score, filing_date FROM filing_sentiment_cache "
+                    "WHERE substr(filing_date, 1, 10) <= ? AND substr(filing_date, 1, 10) >= ? AND sentiment_score IS NOT NULL"
+                ),
+                ("sentiment_score", "as_of_date"): (
+                    "SELECT symbol, sentiment_score, as_of_date FROM filing_sentiment_cache "
+                    "WHERE substr(as_of_date, 1, 10) <= ? AND substr(as_of_date, 1, 10) >= ? AND sentiment_score IS NOT NULL"
+                ),
+                ("net_sentiment", "date_available"): (
+                    "SELECT symbol, net_sentiment, date_available FROM filing_sentiment_cache "
+                    "WHERE substr(date_available, 1, 10) <= ? AND substr(date_available, 1, 10) >= ? AND net_sentiment IS NOT NULL"
+                ),
+                ("net_sentiment", "filing_date"): (
+                    "SELECT symbol, net_sentiment, filing_date FROM filing_sentiment_cache "
+                    "WHERE substr(filing_date, 1, 10) <= ? AND substr(filing_date, 1, 10) >= ? AND net_sentiment IS NOT NULL"
+                ),
+                ("net_sentiment", "as_of_date"): (
+                    "SELECT symbol, net_sentiment, as_of_date FROM filing_sentiment_cache "
+                    "WHERE substr(as_of_date, 1, 10) <= ? AND substr(as_of_date, 1, 10) >= ? AND net_sentiment IS NOT NULL"
+                ),
+                ("score", "date_available"): (
+                    "SELECT symbol, score, date_available FROM filing_sentiment_cache "
+                    "WHERE substr(date_available, 1, 10) <= ? AND substr(date_available, 1, 10) >= ? AND score IS NOT NULL"
+                ),
+                ("score", "filing_date"): (
+                    "SELECT symbol, score, filing_date FROM filing_sentiment_cache "
+                    "WHERE substr(filing_date, 1, 10) <= ? AND substr(filing_date, 1, 10) >= ? AND score IS NOT NULL"
+                ),
+                ("score", "as_of_date"): (
+                    "SELECT symbol, score, as_of_date FROM filing_sentiment_cache "
+                    "WHERE substr(as_of_date, 1, 10) <= ? AND substr(as_of_date, 1, 10) >= ? AND score IS NOT NULL"
+                ),
+            }
+            query_sql = _sentiment_queries.get((sc_col, dt_col))
+            if query_sql is None:
+                return {}, "UNAVAILABLE_BAD_SCHEMA"
+            rows = conn.execute(query_sql, (as_str, cutoff_str)).fetchall()
         finally:
             conn.close()
     except Exception:

@@ -763,15 +763,15 @@ class TestTier2BoundaryAndCornerCases:
         syms = f['symbols'][:5]
         p_dict = {s: f['prices_dict'][s] for s in syms}
 
-        # Accruals Quality with None
+        # [ST-P1-1] Fundamental engines must return NaN (no price/CMF proxy fabrication) when fundamentals are absent
         aq_res = AccrualsQualityEngine(cfg).calculate_scores(syms, features_df=None, prices_dict=p_dict)
         assert len(aq_res) == len(syms)
-        assert np.all(np.isfinite(aq_res['accruals_quality_score']))
+        assert aq_res['accruals_quality_score'].isna().all()
 
         # Value-Up Catalyst with empty DataFrame
         vu_res = ValueUpCatalystEngine(cfg).calculate_scores(syms, features_df=pd.DataFrame(), prices_dict=p_dict)
         assert len(vu_res) == len(syms)
-        assert np.all(np.isfinite(vu_res['valueup_catalyst_score']))
+        assert vu_res['valueup_catalyst_score'].isna().all()
 
         # MQ Factor with empty DataFrame
         mq_res = MQFactorEngine().compute_mq_scores(prices_dict=p_dict, features_df=pd.DataFrame())

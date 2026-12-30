@@ -375,6 +375,8 @@ def test_per_currency_swap_cost_sum_brl_jpy_usd_long_and_short(tmp_path, monkeyp
     dates = pd.bdate_range("2025-01-02", periods=6)
     krw_rate_pct = 3.0
     pd.DataFrame({"date_available": [dates[0]], "krw_cd91": [krw_rate_pct]}).to_parquet(krw_dir / "krw_cd91_fred.parquet")
+    import src.backtest.historical_30yr_backtester as _h30_mod
+    monkeypatch.setattr(_h30_mod, "TRADING_SYSTEM_DIR", tmp_path)
     monkeypatch.chdir(tmp_path)
 
     r_brl_pct, r_jpy_pct, r_usd_pct = 12.0, 0.1, 5.0

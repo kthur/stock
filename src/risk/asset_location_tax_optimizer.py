@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Dict, List, Mapping, Tuple
+from typing import Dict, List, Mapping, Optional, Tuple
 
 OVERSEAS_EXEMPTION_KRW: float = 2_500_000.0
 OVERSEAS_TAX_RATE: float = 0.22

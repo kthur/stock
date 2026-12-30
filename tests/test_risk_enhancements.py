@@ -100,12 +100,12 @@ class TestRiskManagerUpgrades(unittest.TestCase):
         )
         self.assertEqual(qty_active, 400)
 
-        # CrisisLevel SEVERE: 0.15x position_mult -> 150 shares
+        # [RK-P1-3] Fail-closed: CrisisLevel.SEVERE blocks all new buys -> 0 shares
         self.rm.crisis_detector.crisis_level = CrisisLevel.SEVERE
         qty_severe = self.rm.calculate_position_sizing(
             "AAPL", entry_price=100.0, stop_loss_price=80.0, atr=0.0
         )
-        self.assertEqual(qty_severe, 150)
+        self.assertEqual(qty_severe, 0)
 
 
 if __name__ == "__main__":

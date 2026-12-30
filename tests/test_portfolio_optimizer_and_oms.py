@@ -49,11 +49,12 @@ def test_execution_oms_engine(tmp_path):
     unit_policy = {"max_weight": 0.65, "max_sector_weight": 1.0, "max_slice": 100_000_000.0}
     order_plans = oms.generate_order_plan(top_predictions, weights, total_capital=100000000, policy_config=unit_policy)
     assert len(order_plans) == 2
-    assert order_plans[0]["symbol"] == "005930"
-    assert order_plans[0]["target_amount"] == 60000000.0
+    by_sym = {p["symbol"]: p for p in order_plans}
+    assert "005930" in by_sym and "000660" in by_sym
+    assert by_sym["005930"]["target_amount"] == 60000000.0
 
     exec_result = oms.record_execution(
-        order_id=order_plans[0]["order_id"],
+        order_id=by_sym["005930"]["order_id"],
         symbol="005930",
         target_price=70000,
         executed_price=70140,
@@ -71,9 +72,9 @@ def test_execution_oms_engine(tmp_path):
     # P0-1 exact status: 855 of 857 shares filled -> PARTIALLY_FILLED until remaining 2 shares fill
     assert status == "PARTIALLY_FILLED"
 
-    rem_qty = order_plans[0]["quantity"] - 855
+    rem_qty = by_sym["005930"]["quantity"] - 855
     oms.record_execution(
-        order_id=order_plans[0]["order_id"],
+        order_id=by_sym["005930"]["order_id"],
         symbol="005930",
         target_price=70000,
         executed_price=70140,

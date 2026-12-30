@@ -509,7 +509,13 @@ class TestTier1DirectFeatures:
         res_short = ShortInterestSqueezeEngine().compute_scores(prices_dict=prices_dict)
         assert res_short["short_squeeze_score"].iloc[0] == 0.50
 
-        res_valueup = ValueUpCatalystEngine().compute_scores(prices_dict=prices_dict)
+        # [ST-P1-1] Without fundamentals, ValueUpCatalystEngine must return NaN (no price proxy fabrication)
+        res_valueup_nofund = ValueUpCatalystEngine().compute_scores(prices_dict=prices_dict)
+        assert pd.isna(res_valueup_nofund["valueup_catalyst_score"].iloc[0])
+        res_valueup = ValueUpCatalystEngine().compute_scores(
+            prices_dict=prices_dict,
+            fundamentals_dict={"005930": {"pbr": 0.85, "roe": 0.12}},
+        )
         assert res_valueup["valueup_catalyst_score"].iloc[0] == 0.50
 
     # --------------------------------------------------------------------------
@@ -832,7 +838,16 @@ class TestTier2BoundaryAndCornerCases:
         ]
 
         for eng in engines:
-            res = eng.compute_scores(prices_dict=prices_dict)
+            if isinstance(eng, ValueUpCatalystEngine):
+                # [ST-P1-1] Missing fundamentals must stay NaN; valid N=1 fundamental must emit neutral 0.50
+                res_empty = eng.compute_scores(prices_dict=prices_dict)
+                assert pd.isna(res_empty["valueup_catalyst_score"].iloc[0])
+                res = eng.compute_scores(
+                    prices_dict=prices_dict,
+                    fundamentals_dict={"ISOLATED_SYM": {"pbr": 0.90, "roe": 0.10}},
+                )
+            else:
+                res = eng.compute_scores(prices_dict=prices_dict)
             score_col = [c for c in res.columns if c.endswith("_score")][0]
             assert res[score_col].iloc[0] == 0.50, f"{eng.__class__.__name__} failed N=1 neutral guard"
 

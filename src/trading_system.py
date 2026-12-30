@@ -807,13 +807,16 @@ class StockTradingSystem:
             await self.order_management.submit_order(
                 self.order_management.create_take_profit_order(symbol, quantity, tp_price, entry_order.order_id))
 
+        _sl_str = f"{stop_loss_price:,.2f}" if stop_loss_price is not None else "N/A"
+        _tp_str = f"{take_profit_price:,.2f}" if take_profit_price is not None else "N/A"
         logger.info(f"Order submitted: {entry_order.order_id} ({symbol} x{quantity} @ {price}) "
-                   f"SL={stop_loss_price:,.2f} TP={take_profit_price:,.2f}")
+                   f"SL={_sl_str} TP={_tp_str}")
 
         self._journal_trade({
             "event": "order_submitted", "symbol": symbol, "order_type": order_type.value,
             "quantity": quantity, "price": price, "confidence": round(confidence, 3),
-            "stop_loss": round(stop_loss_price, 2), "take_profit": round(take_profit_price, 2),
+            "stop_loss": round(stop_loss_price, 2) if stop_loss_price is not None else None,
+            "take_profit": round(take_profit_price, 2) if take_profit_price is not None else None,
             "portfolio_value": round(portfolio_value, 2),
             "cash_ratio": round(self.portfolio.cash / max(1, portfolio_value), 4),
             "timestamp": datetime.now().isoformat(),

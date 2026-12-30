@@ -18,7 +18,8 @@ import json
 import logging
 import os
 import time
-import xml.etree.ElementTree as ET
+from defusedxml import ElementTree as ET
+from defusedxml.common import DefusedXmlException
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 from urllib.parse import urljoin
@@ -78,7 +79,7 @@ def parse_form4_xml(
         return []
     try:
         root = ET.fromstring(raw)
-    except ET.ParseError:
+    except (ET.ParseError, DefusedXmlException):
         return []
 
     owner = root.find(".//reportingOwner")

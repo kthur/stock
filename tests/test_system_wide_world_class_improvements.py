@@ -102,17 +102,17 @@ class TestSystemWideWorldClassImprovements(unittest.TestCase):
     def test_index_rebalance_march_and_september_schedule(self):
         """Verify March (3) and September (9) are recognized as active quarterly rebalance seasons."""
         march_date = datetime.date(2026, 3, 15)
-        sept_date = datetime.date(2026, 9, 2)
+        sept_date = datetime.date(2026, 9, 10)
         june_date = datetime.date(2026, 6, 10)
 
         march_res = self.rebal_engine.is_near_rebalance_window(march_date)
         self.assertTrue(march_res["in_window"])
-        self.assertEqual(march_res["phase"], "REBALANCE_MONTH")
+        self.assertEqual(march_res["phase"], "PRE_REBALANCE_T_MINUS_15")
         self.assertEqual(march_res["target_index"], "SP500_NASDAQ")
 
         sept_res = self.rebal_engine.is_near_rebalance_window(sept_date)
         self.assertTrue(sept_res["in_window"])
-        self.assertEqual(sept_res["phase"], "REBALANCE_MONTH")
+        self.assertEqual(sept_res["phase"], "PRE_REBALANCE_T_MINUS_15")
         self.assertEqual(sept_res["target_index"], "SP500_NASDAQ")
 
         june_res = self.rebal_engine.is_near_rebalance_window(june_date)

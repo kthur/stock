@@ -73,9 +73,11 @@ class TestMilestone1CompoundingOptimization(unittest.TestCase):
         rec_w = self.scorer.get_base_weights(regime="CRISIS", is_recovery=True)
 
         self.assertAlmostEqual(sum(rec_w.values()), 1.0, places=4)
-        # Rebound strategies should be boosted in recovery mode
-        for strat in ["short_term_reversal", "range_expansion_breakout", "surge", "short_squeeze"]:
+        # Active rebound strategies should be boosted in recovery mode; quarantined proxy stays 0.0
+        for strat in ["short_term_reversal", "range_expansion_breakout", "surge"]:
             self.assertGreater(rec_w[strat], base_w[strat])
+        self.assertEqual(rec_w["short_squeeze"], 0.0)
+        self.assertEqual(base_w["short_squeeze"], 0.0)
 
         # Defensive strategies should be trimmed to finance rebound boost
         for strat in ["rim_valuation", "factor_neutralized", "vol_target"]:
