@@ -470,6 +470,7 @@ def test_stock_universe_portable_alpha_opt_in_and_base18_invariance():
             base_currency="KRW",
             use_fx_conversion=True,
             markets=None,
+            use_tr_etf_splice=False,
         )
         res18 = bt18.run_simulation()
         assert bt18.data_pipeline.get_synthetic_row_count() == 0

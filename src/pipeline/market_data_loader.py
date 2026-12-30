@@ -25,6 +25,11 @@ from tenacity import retry, retry_if_exception_type, retry_if_result, stop_after
 from src.data_layer.data_validator import DataValidator
 from src.data_layer.ecos_client import ECOS_ITEM_MAP, BOKECOSClient
 from src.data_layer.indicator_storage import MarketIndicatorStorage
+from src.data_layer.symbol_utils import (
+    _KR_MARKET_SUFFIX,
+    _MARKET_SUFFIX_MAP,
+    format_canonical_yf_symbol as _format_canonical_yf_symbol,
+)
 from src.persistence.database import StockPriceDB
 from src.utils.rate_limiter import get_global_rate_limiter
 from src.utils.technical_cache import DataFrameCache
@@ -360,91 +365,13 @@ def _prepare_lagged_fundamentals_df(
     return f_df
 
 
-# yfinance suffix mapping for global stock markets
-_MARKET_SUFFIX_MAP = {
-    'KOSPI': '.KS',
-    'KOSDAQ': '.KQ',
-    'KRX': '.KS',
-    'CHINA_SSE': '.SS',
-    'SSE': '.SS',
-    'CHINA_SZSE': '.SZ',
-    'SZSE': '.SZ',
-    'JAPAN_TSE': '.T',
-    'TSE': '.T',
-    'VIETNAM_HOSE': '.VN',
-    'HOSE': '.VN',
-    'INDIA_NSE': '.NS',
-    'NSE': '.NS',
-    'INDIA_BSE': '.BO',
-    'BSE': '.BO',
-    'TAIWAN_TWSE': '.TW',
-    'TWSE': '.TW',
-    'AUSTRALIA_ASX': '.AX',
-    'ASX': '.AX',
-    'BRAZIL_B3': '.SA',
-    'B3': '.SA',
-    'HKEX': '.HK',
-    'SINGAPORE_SGX': '.SI',
-    'SGX': '.SI',
-    'CANADA_TSX': '.TO',
-    'TSX': '.TO',
-    'UK_LSE': '.L',
-    'LSE': '.L',
-    'GERMANY_DAX': '.DE',
-    'DAX': '.DE',
-    'FRANCE_CAC': '.PA',
-    'CAC': '.PA',
-    'SWISS_SIX': '.SW',
-    'SIX': '.SW',
-}
-_KR_MARKET_SUFFIX = _MARKET_SUFFIX_MAP  # backward compatibility alias
-
-
 def format_canonical_yf_symbol(symbol: str, market: str) -> str:
-    """Format symbol for yfinance downloading based on market and international ticker conventions.
-
-    HKEX normalization: HK ticker codes must be 4-digit zero-padded integers (e.g. "1281.HK",
-    "0700.HK"). Leading zeros beyond 4 digits (e.g. "01281" from fdr.StockListing) are stripped
-    via int() conversion so that yfinance receives the canonical form.
-    """
-    m = str(market).strip().upper()
-    s = str(symbol).strip()
-
-    # ── HKEX: normalize BEFORE the generic suffix early-return ──────────────
-    # Handles both bare codes ("01281", "700") and already-suffixed ("01281.HK")
-    # regardless of whether market is explicit or inferred from the .HK suffix.
-    is_hk_market = (m == 'HKEX')
-    is_hk_suffix = s.upper().endswith('.HK')
-    if is_hk_market or is_hk_suffix:
-        numeric_part = s.split('.')[0]  # "01281.HK" → "01281", "1281" → "1281"
-        if numeric_part.isdigit():
-            # int() strips leading zeros; :04d re-pads to minimum 4 digits
-            return f"{int(numeric_part):04d}.HK"
-        # Non-numeric HK symbol (e.g. "HSBA.HK") — keep as-is with suffix
-        return s if is_hk_suffix else f"{s}.HK"
-    # ────────────────────────────────────────────────────────────────────────
-
-    known_suffixes = ('.KS', '.KQ', '.SS', '.SZ', '.T', '.VN', '.NS', '.BO', '.DE', '.PA', '.AS', '.L', '.SW', '.MI', '.TW', '.TWO', '.AX', '.SA', '.HK', '.SI', '.TO')
-    if any(s.upper().endswith(sfx) for sfx in known_suffixes):
-        return s
-
-    if m in ('KOSPI', 'KOSDAQ', 'KRX'):
-        canonical = s.zfill(6) if s.isdigit() and len(s) <= 6 else s
-        suffix = _rp_ref('_MARKET_SUFFIX_MAP', _MARKET_SUFFIX_MAP).get(m, '.KS')
-        return f"{canonical}{suffix}"
-
-    if m in _rp_ref('_MARKET_SUFFIX_MAP', _MARKET_SUFFIX_MAP):
-        suffix = _rp_ref('_MARKET_SUFFIX_MAP', _MARKET_SUFFIX_MAP)[m]
-        return f"{s}{suffix}"
-
-    if m in ('SP500', 'NASDAQ', 'RUSSELL2000', 'NYSE', 'AMEX', 'US'):
-        return s.replace('.', '-')
-
-    # Fallback: if purely numeric and no explicit market specified, assume KRX
-    if s.isdigit() and len(s) <= 6:
-        return f"{s.zfill(6)}.KS"
-
-    return s
+    """Format symbol for yfinance downloading, honoring @patch mocks on _MARKET_SUFFIX_MAP."""
+    return _format_canonical_yf_symbol(
+        symbol,
+        market,
+        suffix_map=_rp_ref('_MARKET_SUFFIX_MAP', _MARKET_SUFFIX_MAP),
+    )
 
 
 

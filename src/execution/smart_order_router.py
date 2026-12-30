@@ -1786,6 +1786,7 @@ class SmartOrderRouter:
         repo_spread_bps: Optional[float] = None,
         gross_financing_mode: bool = True,
         exempt_index_stt: bool = True,
+        gross_leverage: float = 1.45,
     ) -> Dict[str, Any]:
         """
         Selects cost-optimal execution vehicle between Cash ETF margin (75 bps/yr + full spread)
@@ -1820,9 +1821,36 @@ class SmartOrderRouter:
             "UUP": ("ICE_DX", "DX US Dollar Index Future", _def_repo, 8.0, False),
             "DXY_USD": ("ICE_DX", "DX US Dollar Index Future", _def_repo, 8.0, False),
         }
-        # [S2] Allow STT-exempt KRX index/sovereign futures ONLY for index/bond symbols (NEVER single-stock .KS/.KQ/6-digit!)
-        _is_single_krx_stock = (len(sym_u) == 6 and sym_u.isdigit()) or sym_u.endswith((".KS", ".KQ"))
-        is_krx_index_fut_eligible = (not _is_single_krx_stock) and (sym_u in ("KOSPI", "KTB_10Y", "KOSPI200", "KODEX200", "TIGER200") or (sym_u == "" and mkt_u in ("KOSPI", "KTB_10Y"))) and prefer_futures_repo and exempt_index_stt
+        # [S2] Allow STT-exempt KRX index/sovereign futures for index/bond symbols AND known KR index ETFs
+        # (NEVER single-stock .KS/.KQ/6-digit equities!)
+        _krx_index_etf_aliases = {
+            "069500": "KOSPI",
+            "069500.KS": "KOSPI",
+            "102110": "KOSPI",
+            "102110.KS": "KOSPI",
+            "278530": "KOSPI",
+            "278530.KS": "KOSPI",
+            "148070": "KTB_10Y",
+            "148070.KS": "KTB_10Y",
+            "KOSPI200": "KOSPI",
+            "KODEX200": "KOSPI",
+            "TIGER200": "KOSPI",
+        }
+        _krx_alias_target = _krx_index_etf_aliases.get(sym_u)
+        _is_single_krx_stock = (
+            _krx_alias_target is None
+            and ((len(sym_u) == 6 and sym_u.isdigit()) or sym_u.endswith((".KS", ".KQ")))
+        )
+        is_krx_index_fut_eligible = (
+            (not _is_single_krx_stock)
+            and (
+                sym_u in ("KOSPI", "KTB_10Y")
+                or _krx_alias_target is not None
+                or (sym_u == "" and mkt_u in ("KOSPI", "KTB_10Y"))
+            )
+            and prefer_futures_repo
+            and exempt_index_stt
+        )
         is_krx_spot = (
             (not is_krx_index_fut_eligible)
             and (
@@ -1840,22 +1868,45 @@ class SmartOrderRouter:
                 "exempt_index_stt": False,
                 "reference_backtest_repo_spread_bps": self.INSTITUTIONAL_FUTURES_REPO_SPREAD_BPS,
             }
-        fut_info = _futures_map.get(sym_u) or _futures_map.get(mkt_u)
+        fut_info = (
+            _futures_map.get(sym_u)
+            or (_futures_map.get(_krx_alias_target) if _krx_alias_target else None)
+            or _futures_map.get(mkt_u)
+        )
         notional = max(0.0, float(order_notional_usd or 0.0))
         # [S2] Support micro-contract floor ($2,500) for retail equity index futures vs $25k standard
-        eff_min_notional = min(min_futures_notional_usd, 2_500.0) if (mkt_u in ("SP500", "NASDAQ", "KOSPI") or sym_u in ("SPY", "QQQ", "KOSPI")) else min_futures_notional_usd
+        eff_min_notional = (
+            min(min_futures_notional_usd, 2_500.0)
+            if (mkt_u in ("SP500", "NASDAQ", "KOSPI") or sym_u in ("SPY", "QQQ", "KOSPI") or _krx_alias_target == "KOSPI")
+            else min_futures_notional_usd
+        )
         if fut_info is not None and prefer_futures_repo and (notional == 0.0 or notional >= eff_min_notional):
             fut_code, fut_desc, default_repo_bps, roll_bps, stt_exempt_asset = fut_info
             eff_repo_bps = max(0.0, float(repo_spread_bps)) if repo_spread_bps is not None else float(default_repo_bps)
-            etf_margin_bps = 120.0 if mkt_u in ("KOSPI", "KTB_10Y") else 75.0
-            # Include round-trip KRX STT savings only for STT-exempt futures
-            savings_bps = max(0.0, etf_margin_bps - (eff_repo_bps + roll_bps))
+            etf_margin_bps = 120.0 if (mkt_u in ("KOSPI", "KTB_10Y") or fut_code.startswith("KRX_")) else 75.0
+            eff_lev = max(0.0, float(gross_leverage)) if (gross_leverage is not None and math.isfinite(float(gross_leverage))) else 1.45
+            excess_lev = max(0.0, eff_lev - 1.0)
+            if gross_financing_mode:
+                # Compare apples-to-apples per unit of borrowed exposure (debt):
+                # etf_margin_bps & eff_repo_bps apply to debt (L - 1), while roll_bps applies to gross futures notional (L).
+                if excess_lev > 0.0:
+                    eff_roll_per_debt_bps = float(roll_bps) * (eff_lev / excess_lev)
+                    savings_bps = max(0.0, etf_margin_bps - (eff_repo_bps + eff_roll_per_debt_bps))
+                else:
+                    eff_roll_per_debt_bps = 0.0
+                    savings_bps = 0.0
+            else:
+                # DEBT_ONLY_REPO legacy reference basis
+                eff_roll_per_debt_bps = float(roll_bps)
+                savings_bps = max(0.0, etf_margin_bps - (eff_repo_bps + eff_roll_per_debt_bps))
             return {
                 "vehicle_type": "KRX_FUTURES_STT_EXEMPT" if fut_code.startswith("KRX_") else "CME_FUTURES_REPO",
                 "contract": fut_code,
                 "description": fut_desc,
                 "estimated_borrow_spread_bps": float(eff_repo_bps),
                 "estimated_roll_bps": float(roll_bps),
+                "estimated_roll_per_debt_bps": round(float(eff_roll_per_debt_bps), 2),
+                "gross_leverage": float(eff_lev),
                 "estimated_annual_savings_bps": round(float(savings_bps), 2),
                 "financing_basis": "GROSS_NOTIONAL_REPO" if gross_financing_mode else "DEBT_ONLY_REPO",
                 "exempt_index_stt": bool(exempt_index_stt and stt_exempt_asset),

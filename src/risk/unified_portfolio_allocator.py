@@ -1116,6 +1116,11 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
             if "enable_cost_aware_slsqp" in kwargs and kwargs["enable_cost_aware_slsqp"] is not None
             else None
         )
+        self._enable_vol_scaled_slsqp_cap: Optional[bool] = (
+            bool(kwargs["enable_vol_scaled_slsqp_cap"])
+            if "enable_vol_scaled_slsqp_cap" in kwargs and kwargs["enable_vol_scaled_slsqp_cap"] is not None
+            else None
+        )
         self.version = int(version)
         self.is_phase165 = (self.version >= 165)
         self.is_phase161 = (self.version >= 161) or self.is_phase165
@@ -6898,6 +6903,12 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
         eff_ema = self._resolve_feature_flag(kwargs, "enable_causal_ema_scores", "_enable_causal_ema_scores", "enable_causal_ema_scores")
         eff_split = self._resolve_feature_flag(kwargs, "enable_us_krx_split_scoring", "_enable_us_krx_split_scoring", "enable_us_krx_split_scoring")
         eff_slsqp = self._resolve_feature_flag(kwargs, "enable_cost_aware_slsqp", "_enable_cost_aware_slsqp", "enable_cost_aware_slsqp")
+        eff_vol_scaled_cap = self._resolve_feature_flag(
+            kwargs,
+            "enable_vol_scaled_slsqp_cap",
+            "_enable_vol_scaled_slsqp_cap",
+            "enable_vol_scaled_slsqp_cap",
+        )
 
         ema_applied = False
         us_krx_split_applied = False
@@ -6970,7 +6981,11 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
                 if eff_ema and _us_ml_raw:
                     _us_ml_smoothed = apply_causal_ema_smoothing(_us_ml_raw, _prev_ema_map, alpha=_ema_alpha)
                     ema_scores_out = dict(_us_ml_smoothed)
-                    ema_applied = bool(_us_ml_smoothed)
+                    _krx_eng_raw = {s: _engine_scores[s] for s in _krx_syms if s in _engine_scores}
+                    if _krx_eng_raw:
+                        _krx_smoothed = apply_causal_ema_smoothing(_krx_eng_raw, _prev_ema_map, alpha=_ema_alpha)
+                        ema_scores_out.update(_krx_smoothed)
+                    ema_applied = bool(ema_scores_out)
                 elif eff_ema:
                     # Smooth engine scores on single-market KRX or fallback universes to preserve causal EMA state
                     _all_smoothed = apply_causal_ema_smoothing(_engine_scores, _prev_ema_map, alpha=_ema_alpha)
@@ -7243,6 +7258,7 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
             df_candidates["lot_size"] = lot_list
             df_candidates.attrs["slsqp_applied"] = False
             df_candidates.attrs["slsqp_converged"] = False
+            df_candidates.attrs["vol_scaled_slsqp_cap_applied"] = False
             df_candidates.attrs["ema_applied"] = bool(ema_applied)
             df_candidates.attrs["us_krx_split_applied"] = bool(us_krx_split_applied)
             df_candidates.attrs["drift_trim_orders"] = {}
@@ -7489,6 +7505,7 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
 
         slsqp_applied = False
         slsqp_converged = False
+        vol_scaled_slsqp_cap_applied = False
         _slsqp_hard_cap = float(kwargs.get("slsqp_hard_cap", getattr(cfg_obj, "slsqp_hard_cap", 0.10)))
         if not (math.isfinite(_slsqp_hard_cap) and _slsqp_hard_cap > 0.0):
             _slsqp_hard_cap = 0.10
@@ -7522,7 +7539,27 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
                             sell_cost_dec[_i_s] = (_base_bps + 0.3) / 10_000.0
 
                 unrealized_gain_frac = np.maximum(0.0, unrealized_rets)
-                ub = np.maximum(_slsqp_single_cap, current_weights)
+                if eff_vol_scaled_cap:
+                    _diag_var = np.diag(cov_ann)
+                    if (
+                        _diag_var.shape == (len(valid_symbols),)
+                        and np.all(np.isfinite(_diag_var))
+                        and np.all(_diag_var > 0.0)
+                    ):
+                        _vol_cap_vec = np.minimum(
+                            float(self.max_single_weight),
+                            np.clip(
+                                _slsqp_single_cap * (0.28 / np.maximum(np.sqrt(_diag_var), 0.10)) ** 0.50,
+                                0.05,
+                                0.14,
+                            ),
+                        )
+                        ub = np.maximum(_vol_cap_vec, current_weights)
+                        vol_scaled_slsqp_cap_applied = True
+                    else:
+                        ub = np.maximum(_slsqp_single_cap, current_weights)
+                else:
+                    ub = np.maximum(_slsqp_single_cap, current_weights)
                 w_prev_clamped = np.clip(current_weights, 0.0, ub)
                 target_sum = float(np.sum(w_scaled))
                 max_sum = min(float(effective_alloc), target_sum + 0.02, float(np.sum(ub)))
@@ -7755,6 +7792,7 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
         df_candidates.attrs["effective_allocation"] = effective_alloc
         df_candidates.attrs["slsqp_applied"] = bool(slsqp_applied)
         df_candidates.attrs["slsqp_converged"] = bool(slsqp_converged)
+        df_candidates.attrs["vol_scaled_slsqp_cap_applied"] = bool(vol_scaled_slsqp_cap_applied)
         df_candidates.attrs["ema_applied"] = bool(ema_applied)
         df_candidates.attrs["us_krx_split_applied"] = bool(us_krx_split_applied)
         df_candidates.attrs["drift_trim_orders"] = dict(drift_trim_orders)

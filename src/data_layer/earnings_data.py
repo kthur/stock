@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_result, retry_if_exception_type
+from src.data_layer.symbol_utils import format_canonical_yf_symbol
 from src.utils.rate_limiter import get_global_rate_limiter
 import os
 import asyncio
@@ -24,11 +25,7 @@ _KR_MARKET_SUFFIX = {
 
 
 def _yf_ticker(symbol: str, market: Optional[str] = None) -> str:
-    cleaned = symbol.strip().upper().split('.')[0]
-    if cleaned.isdigit():
-        suffix = _KR_MARKET_SUFFIX.get(market or '', '.KS')
-        return f"{cleaned}{suffix}"
-    return cleaned
+    return format_canonical_yf_symbol(str(symbol or "").strip().upper(), market)
 
 
 def is_empty_result(result):
@@ -373,9 +370,14 @@ def fetch_fundamentals(
         net_income, eps, shares_outstanding, book_value, bps, total_debt,
         cash_equivalents, dividend_per_share, etc.
     """
-    cleaned_sym = str(symbol).strip().upper().split('.')[0]
+    sym_upper = str(symbol or "").strip().upper()
+    cleaned_sym = sym_upper.split('.')[0]
     mkt_upper = str(market).strip().upper() if market else ''
-    is_kr = mkt_upper in ('KOSPI', 'KOSDAQ', 'KRX') or cleaned_sym.isdigit() or str(symbol).strip().upper().endswith(('.KS', '.KQ'))
+    is_kr = (
+        mkt_upper in ('KOSPI', 'KOSDAQ', 'KRX')
+        or sym_upper.endswith(('.KS', '.KQ'))
+        or (not mkt_upper and cleaned_sym.isdigit() and '.' not in sym_upper)
+    )
 
     if is_kr:
         dart_fetcher = _get_global_dart_fetcher()

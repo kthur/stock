@@ -119,10 +119,22 @@ def load_causal_filing_sentiment_scores(
                 return {}, "UNAVAILABLE_NO_TABLE"
             cols = {str(r[1]) for r in conn.execute("PRAGMA table_info('filing_sentiment_cache')").fetchall()}
             dt_col = next((c for c in ("date_available", "filing_date", "as_of_date") if c in cols), None)
-            sc_col = next((c for c in ("sentiment_score", "net_sentiment", "score") if c in cols), None)
+            sc_col = next((c for c in ("composite_sentiment_score", "sentiment_score", "net_sentiment", "score") if c in cols), None)
             if dt_col is None or sc_col is None or "symbol" not in cols:
                 return {}, "UNAVAILABLE_BAD_SCHEMA"
             _sentiment_queries = {
+                ("composite_sentiment_score", "date_available"): (
+                    "SELECT symbol, composite_sentiment_score, date_available FROM filing_sentiment_cache "
+                    "WHERE substr(date_available, 1, 10) <= ? AND substr(date_available, 1, 10) >= ? AND composite_sentiment_score IS NOT NULL"
+                ),
+                ("composite_sentiment_score", "filing_date"): (
+                    "SELECT symbol, composite_sentiment_score, filing_date FROM filing_sentiment_cache "
+                    "WHERE substr(filing_date, 1, 10) <= ? AND substr(filing_date, 1, 10) >= ? AND composite_sentiment_score IS NOT NULL"
+                ),
+                ("composite_sentiment_score", "as_of_date"): (
+                    "SELECT symbol, composite_sentiment_score, as_of_date FROM filing_sentiment_cache "
+                    "WHERE substr(as_of_date, 1, 10) <= ? AND substr(as_of_date, 1, 10) >= ? AND composite_sentiment_score IS NOT NULL"
+                ),
                 ("sentiment_score", "date_available"): (
                     "SELECT symbol, sentiment_score, date_available FROM filing_sentiment_cache "
                     "WHERE substr(date_available, 1, 10) <= ? AND substr(date_available, 1, 10) >= ? AND sentiment_score IS NOT NULL"

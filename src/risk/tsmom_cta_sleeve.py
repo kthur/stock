@@ -24,6 +24,10 @@ import numpy as np
 import pandas as pd
 
 
+DEFAULT_TSMOM_LOOKBACK_WEIGHTS: Tuple[Tuple[int, float], ...] = ((21, 0.20), (63, 0.30), (252, 0.50))
+DEFAULT_COND_LS_LOOKBACK_WEIGHTS: Tuple[Tuple[int, float], ...] = ((63, 0.35), (252, 0.65))
+
+
 def compute_tsmom_sleeve_weights(
     close_prices: pd.DataFrame,
     *,
@@ -35,7 +39,7 @@ def compute_tsmom_sleeve_weights(
     min_valid_vol: float = 0.02,
     max_gross_leverage: float = 1.80,
     min_assets: int = 4,
-    lookback_weights: Tuple[Tuple[int, float], ...] = ((21, 0.20), (63, 0.30), (252, 0.50)),
+    lookback_weights: Tuple[Tuple[int, float], ...] = DEFAULT_TSMOM_LOOKBACK_WEIGHTS,
 ) -> pd.DataFrame:
     """Compute strictly causal T-1 blended TSMOM inverse-volatility target weights.
 
@@ -156,6 +160,8 @@ def compute_conditional_ls_tsmom_weights(
     min_vol_periods: int = 30,
     max_gross_leverage: float = 1.80,
     min_assets: int = 4,
+    lookback_weights: Tuple[Tuple[int, float], ...] = DEFAULT_TSMOM_LOOKBACK_WEIGHTS,
+    rebal_ema_alpha: float = 1.0,
 ) -> Dict[str, pd.DataFrame | pd.Series]:
     """Compute strictly T-1 causal TSMOM switching between `LONG_FLAT` and `LONG_SHORT`.
 
@@ -163,7 +169,13 @@ def compute_conditional_ls_tsmom_weights(
     (`2008 +27.14%`, `2022 +16.65%`) while `LONG_FLAT` avoids calm-bull short drag.
     Activates shorts strictly when lagged `VIX / VIX3M > vix_ratio_threshold` OR
     lagged `equity_benchmark < SMA(equity_sma_window)` (both `shift(1)` causal).
+    Set `lookback_weights=DEFAULT_COND_LS_LOOKBACK_WEIGHTS` to drop the noisy 21d horizon
+    and `rebal_ema_alpha < 1.0` for causal exponential weight smoothing.
     """
+    alpha = float(rebal_ema_alpha)
+    if not (math.isfinite(alpha) and 0.0 < alpha <= 1.0):
+        raise ValueError(f"rebal_ema_alpha must be in (0.0, 1.0], got {rebal_ema_alpha}")
+
     w_lf = compute_tsmom_sleeve_weights(
         close_prices,
         allow_short=False,
@@ -172,6 +184,7 @@ def compute_conditional_ls_tsmom_weights(
         min_vol_periods=min_vol_periods,
         max_gross_leverage=max_gross_leverage,
         min_assets=min_assets,
+        lookback_weights=lookback_weights,
     )
     w_ls = compute_tsmom_sleeve_weights(
         close_prices,
@@ -181,6 +194,7 @@ def compute_conditional_ls_tsmom_weights(
         min_vol_periods=min_vol_periods,
         max_gross_leverage=max_gross_leverage,
         min_assets=min_assets,
+        lookback_weights=lookback_weights,
     )
     idx = close_prices.index
     crisis_flag = pd.Series(False, index=idx, dtype=bool)
@@ -201,8 +215,17 @@ def compute_conditional_ls_tsmom_weights(
     # In crisis bars, blend LF and LS by crisis_short_scale (1.0 == pure LS)
     w_crisis = (1.0 - s_scale) * w_lf + s_scale * w_ls
     mask_2d = crisis_flag.to_numpy(dtype=bool)[:, None]
+    w_eff_arr = np.where(mask_2d, w_crisis.to_numpy(dtype=np.float64), w_lf.to_numpy(dtype=np.float64))
+    if alpha < 1.0 and len(w_eff_arr) > 0:
+        w_sm = np.empty_like(w_eff_arr, dtype=np.float64)
+        w_sm[0] = w_eff_arr[0]
+        one_minus = 1.0 - alpha
+        for i in range(1, len(w_eff_arr)):
+            w_sm[i] = alpha * w_eff_arr[i] + one_minus * w_sm[i - 1]
+        w_eff_arr = w_sm
+
     w_eff = pd.DataFrame(
-        np.where(mask_2d, w_crisis.to_numpy(dtype=np.float64), w_lf.to_numpy(dtype=np.float64)),
+        w_eff_arr,
         index=idx,
         columns=close_prices.columns,
         dtype=np.float64,

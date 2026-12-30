@@ -7,6 +7,7 @@ trailing-stop / 3-tier take-profit schedules.
 """
 from __future__ import annotations
 
+import inspect
 import logging
 import math
 import os
@@ -19,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 from src.analysis.regime_detector import MarketRegimeDetector
+from src.data_layer.currency_utils import get_symbol_currency
 from src.data_layer.global_market import GlobalMarketClient
 from src.execution.fx_validation import (
     ALLOWED_ISO_CURRENCIES,
@@ -87,6 +89,39 @@ _TSMOM_KEY_TO_FUTURES_SLEEVE: Dict[str, str] = {
     "kospi": "KOSPI",
     "ktb_10y": "KTB_10Y",
 }
+
+# Conservative front-contract price sanity bounds to reject panel NAVs / spot composites
+# (e.g. ief_panel=10.28 vs ZN~110, tlt_panel=7.29 vs ZB~115, ktb_10y_panel=107086 vs KTB10F~110,
+#  kospi_panel=6820 vs MKS200~350-900, GLD ETF~200-450 vs MGC~500-10000).
+_FUTURES_PRICE_SANITY_BOUNDS: Dict[str, Tuple[float, float]] = {
+    "SP500": (1_000.0, 20_000.0),
+    "NASDAQ": (3_000.0, 60_000.0),
+    "KOSPI": (100.0, 2_000.0),
+    "IEF": (70.0, 180.0),
+    "TLT": (70.0, 220.0),
+    "KTB_10Y": (70.0, 160.0),
+    "GOLD": (500.0, 10_000.0),
+}
+
+_DEFAULT_TSMOM_LOOKBACK_WEIGHTS: Tuple[Tuple[int, float], ...] = ((63, 0.35), (252, 0.65))
+
+
+def _infer_symbol_currency(symbol: str, market: Optional[str] = None) -> str:
+    """Infer ISO currency via canonical symbol suffix rules (never silently map non-US tickers to USD/KRW)."""
+    return get_symbol_currency(symbol, market)
+
+
+def _validate_live_futures_quote(sleeve_key: str, price: Any) -> Tuple[bool, str]:
+    """Validate that a futures reference price is finite, positive, and inside contract-unit bounds."""
+    if not _is_valid_pos_num(price):
+        return False, "INVALID_OR_MISSING_PRICE"
+    px = float(price)
+    bounds = _FUTURES_PRICE_SANITY_BOUNDS.get(str(sleeve_key).upper())
+    if bounds is not None:
+        lo, hi = bounds
+        if px < lo or px > hi:
+            return False, f"PRICE_OUT_OF_FUTURES_BAND({px:.2f} not in [{lo:.0f},{hi:.0f}])"
+    return True, "OK"
 
 _VALUATION_ONLY_KEYS = frozenset({
     "fx_rate", "valuation_fx_rate", "valuation_fx_source",
@@ -626,34 +661,49 @@ def _compute_live_tsmom_sleeve(
                     vix_s = vx_cand
                     break
 
+    _raw_lb = getattr(cfg, "tsmom_lookback_weights", _DEFAULT_TSMOM_LOOKBACK_WEIGHTS) if cfg is not None else _DEFAULT_TSMOM_LOOKBACK_WEIGHTS
+    try:
+        _lb_weights: Tuple[Tuple[int, float], ...] = tuple((int(lb), float(wt)) for lb, wt in _raw_lb)
+        if not _lb_weights:
+            _lb_weights = _DEFAULT_TSMOM_LOOKBACK_WEIGHTS
+    except Exception:
+        _lb_weights = _DEFAULT_TSMOM_LOOKBACK_WEIGHTS
+
     crisis_active = False
+    lb_weights_applied = False
     if enable_cond_ls:
         has_vix_term = (vix_s is not None and not vix_s.empty) and (vix3m_s is not None and not vix3m_s.empty)
         eq_b = px_df["sp500"] if "sp500" in px_df.columns else (px_df["spy"] if "spy" in px_df.columns else None)
-        c_out = compute_conditional_ls_tsmom_weights(
-            px_df,
-            vix=vix_s,
-            vix3m=vix3m_s,
-            equity_benchmark=eq_b,
-            vix_ratio_threshold=1.05,
-            equity_sma_window=200,
-            crisis_short_scale=(1.0 if has_vix_term else 0.0),
-            target_vol=0.12,
-            max_gross_leverage=1.80,
-            min_assets=4,
-        )
+        _cls_kwargs: Dict[str, Any] = {
+            "vix": vix_s,
+            "vix3m": vix3m_s,
+            "equity_benchmark": eq_b,
+            "vix_ratio_threshold": 1.05,
+            "equity_sma_window": 200,
+            "crisis_short_scale": (1.0 if has_vix_term else 0.0),
+            "target_vol": 0.12,
+            "max_gross_leverage": 1.80,
+            "min_assets": 4,
+        }
+        if "lookback_weights" in inspect.signature(compute_conditional_ls_tsmom_weights).parameters:
+            _cls_kwargs["lookback_weights"] = _lb_weights
+            lb_weights_applied = True
+        c_out = compute_conditional_ls_tsmom_weights(px_df, **_cls_kwargs)
         w_df = c_out["weights"]  # type: ignore[assignment]
         last_row = w_df.iloc[-1]  # type: ignore[union-attr]
         crisis_active = bool(c_out["crisis_active"].iloc[-1]) and has_vix_term  # type: ignore[union-attr]
         status_str = "OK_CONDITIONAL_LS" if has_vix_term else "OK_LONG_FLAT_NO_VIX3M"
     else:
-        w_df = compute_tsmom_sleeve_weights(
-            px_df,
-            allow_short=False,
-            target_vol=0.12,
-            max_gross_leverage=1.80,
-            min_assets=4,
-        )
+        _lf_kwargs: Dict[str, Any] = {
+            "allow_short": False,
+            "target_vol": 0.12,
+            "max_gross_leverage": 1.80,
+            "min_assets": 4,
+        }
+        if "lookback_weights" in inspect.signature(compute_tsmom_sleeve_weights).parameters:
+            _lf_kwargs["lookback_weights"] = _lb_weights
+            lb_weights_applied = True
+        w_df = compute_tsmom_sleeve_weights(px_df, **_lf_kwargs)
         last_row = w_df.iloc[-1]
         status_str = "OK_LONG_FLAT"
 
@@ -677,6 +727,8 @@ def _compute_live_tsmom_sleeve(
         "crisis_active": bool(crisis_active),
         "asset_count": int(px_df.shape[1]),
         "vix3m_available": bool(vix3m_s is not None and not vix3m_s.empty),
+        "lookback_weights": _lb_weights,
+        "lookback_weights_applied": lb_weights_applied,
         "ref_prices": ref_prices,
     }
 
@@ -908,7 +960,7 @@ def run_portfolio_and_oms_stage(
             current_holdings=curr_holdings_dict,
             top_n=30,
             base_currency="KRW",
-            usd_krw=float(usdkrw_report if 'usdkrw_report' in locals() and usdkrw_report else 1350.0),
+            usd_krw=(None if _usdkrw_is_unreliable else float(_eff_usdkrw)),  # type: ignore[arg-type]
             include_cash_asset=bool(getattr(cfg, "include_cash_asset", True) if "cfg" in locals() and cfg is not None else True),
             risk_free_rate=_live_rf_rate,
             prev_ema_scores=_prev_ema_scores,
@@ -1136,28 +1188,50 @@ def run_portfolio_and_oms_stage(
                 logger.warning(f"[PortfolioOMSStage] TSMOM sleeve computation skipped cleanly: {_tsm_exc}")
                 _tsmom_res["status"] = f"ERROR({type(_tsm_exc).__name__})"
 
+        _dropped_short_weight = 0.0
+        _dropped_short_keys: List[str] = []
+        _unmapped_tsmom_keys: List[str] = []
+        _unmapped_tsmom_weight = 0.0
+        _missing_price_tsmom_keys: List[str] = []
+        _tsmom_applied_weight = 0.0
+        _tsmom_capped_weight = 0.0
+        _tsmom_target_gross = 0.0
+        _uninvested_residual_weight = 0.0
         if is_multi_sleeve and _tsmom_res.get("weights"):
             _top_syms_now = {p.get("symbol") for p in top_picks_dicts if isinstance(p, dict)}
-            for _tk, _tw in _tsmom_res["weights"].items():
-                if _tw <= 1e-6:
+            for _tk, _tw_raw in _tsmom_res["weights"].items():
+                _tw = float(_tw_raw)
+                if not math.isfinite(_tw) or abs(_tw) <= 1e-6:
+                    continue
+                _tsmom_target_gross += abs(_tw)
+                if _tw < 0.0:
+                    _dropped_short_weight += abs(_tw)
+                    _dropped_short_keys.append(str(_tk))
                     continue
                 _etf_sym = _TSMOM_KEY_TO_ETF.get(str(_tk).lower())
                 if not _etf_sym:
+                    _unmapped_tsmom_keys.append(str(_tk))
+                    _unmapped_tsmom_weight += _tw
                     continue
                 _etf_df = _etf_prices.get(_etf_sym)
                 if _etf_df is None and isinstance(_causal_infer_data_dict, dict):
                     _etf_df = _causal_infer_data_dict.get(_etf_sym)
                 if _etf_df is None or getattr(_etf_df, "empty", True):
+                    _missing_price_tsmom_keys.append(str(_tk))
                     continue
                 _has_c, _c_px = _latest_infer_close(_etf_df)
                 if not _has_c or not _is_valid_pos_num(_c_px):
+                    _missing_price_tsmom_keys.append(str(_tk))
                     continue
                 _cur_gross = sum(abs(float(v or 0.0)) for v in weight_dict.values())
                 _existing_w = float(weight_dict.get(_etf_sym, 0.0) or 0.0)
                 _room_gross = max(0.0, eff_gross_cap - _cur_gross)
                 _room_sh_cap = max(0.0, 0.25 - _existing_w)
-                _add_w = min(float(_tw), _room_gross, _room_sh_cap)
+                _add_w = min(_tw, _room_gross, _room_sh_cap)
+                if _add_w < _tw:
+                    _tsmom_capped_weight += (_tw - _add_w)
                 if _add_w > 1e-4:
+                    _tsmom_applied_weight += _add_w
                     _defensive_syms_set.add(_etf_sym)
                     if _etf_sym in weight_dict or _etf_sym in _top_syms_now:
                         _new_w = round(_existing_w + _add_w, 4)
@@ -1180,6 +1254,19 @@ def run_portfolio_and_oms_stage(
                         top_picks_dicts.append(_ts_pick)
                         weight_dict[_etf_sym] = round(_add_w, 4)
                         _top_syms_now.add(_etf_sym)
+                else:
+                    _tsmom_capped_weight += _add_w
+            _uninvested_residual_weight = max(0.0, _tsmom_target_gross - _tsmom_applied_weight)
+            if _dropped_short_weight > 1e-6 or _unmapped_tsmom_keys or _uninvested_residual_weight > 1e-4:
+                logger.warning(
+                    f"[PortfolioOMSStage] TSMOM live-vs-backtest gap: "
+                    f"target_gross={_tsmom_target_gross:.4f}, applied={_tsmom_applied_weight:.4f}, "
+                    f"dropped_short_weight={_dropped_short_weight:.4f} (keys={sorted(_dropped_short_keys)}), "
+                    f"unmapped_tsmom_keys={sorted(_unmapped_tsmom_keys)} (weight={_unmapped_tsmom_weight:.4f}), "
+                    f"missing_price_keys={sorted(_missing_price_tsmom_keys)}, "
+                    f"capped_weight={_tsmom_capped_weight:.4f}, "
+                    f"uninvested_residual_weight={_uninvested_residual_weight:.4f}"
+                )
 
         if sum(abs(float(v or 0.0)) for v in weight_dict.values()) > eff_gross_cap + 1e-9:
             _tot_gw = sum(abs(float(v or 0.0)) for v in weight_dict.values())
@@ -1370,10 +1457,14 @@ def run_portfolio_and_oms_stage(
             _deltas_krw: Dict[str, float] = {}
             _sym_ccy_map: Dict[str, str] = {}
             _ens_ccy_lookup: Dict[str, str] = {}
+            _ens_mkt_lookup: Dict[str, str] = {}
             if isinstance(ensemble_df_merged, pd.DataFrame) and not ensemble_df_merged.empty and "symbol" in ensemble_df_merged.columns:
                 for _, _er in ensemble_df_merged.iterrows():
+                    _er_sym = str(_er["symbol"])
                     if _er.get("currency"):
-                        _ens_ccy_lookup[str(_er["symbol"])] = str(_er["currency"]).upper().strip()
+                        _ens_ccy_lookup[_er_sym] = str(_er["currency"]).upper().strip()
+                    if _er.get("market"):
+                        _ens_mkt_lookup[_er_sym] = str(_er["market"]).upper().strip()
             for _fs in _all_fx_syms:
                 _tgt_w = float(weight_dict.get(_fs, 0.0) or 0.0)
                 _h_obj = curr_holdings.get(_fs)
@@ -1391,13 +1482,19 @@ def run_portfolio_and_oms_stage(
                 _deltas_krw[_fs] = (_tgt_w - _cur_w) * _eff_nav
                 _ccy_s = _ens_ccy_lookup.get(_fs)
                 if not _ccy_s:
-                    _ccy_s = "KRW" if (_fs.split(".")[0].isdigit() or _fs.endswith((".KS", ".KQ"))) else "USD"
+                    _h_mkt = _h_obj.get("market") if isinstance(_h_obj, dict) else None
+                    _ccy_s = _infer_symbol_currency(_fs, _h_mkt or _ens_mkt_lookup.get(_fs))
                 _sym_ccy_map[_fs] = _ccy_s
             _fx_netting_plan = net_same_currency_rebalance_fx(_deltas_krw, _sym_ccy_map, base_currency="KRW")
         except Exception as _fxn_exc:
             logger.debug(f"[PortfolioOMSStage] FX netting skipped: {_fxn_exc}")
 
-        _cd91_sweep_plan: Dict[str, Any] = {"enabled": bool(getattr(cfg, "enable_cd91_idle_cash_sweep", False)), "rate_decimal": None, "date_available": None}
+        _cd91_sweep_plan: Dict[str, Any] = {
+            "enabled": bool(getattr(cfg, "enable_cd91_idle_cash_sweep", False)),
+            "execution_mode": "ADVISORY_ONLY",
+            "rate_decimal": None,
+            "date_available": None,
+        }
         _idle_cash_w = max(0.0, 1.0 - sum(abs(float(v or 0.0)) for v in weight_dict.values()))
         _cd91_sweep_plan["idle_cash_weight"] = round(_idle_cash_w, 6)
         _cd91_sweep_plan["idle_cash_krw"] = round(_idle_cash_w * _eff_nav)
@@ -1413,13 +1510,13 @@ def run_portfolio_and_oms_stage(
             try:
                 from src.execution.futures_stack_router import build_futures_stack_plan
                 _fut_targets: Dict[str, float] = {}
-                _fut_ref_px: Dict[str, float] = {}
+                _fut_ref_px_raw: Dict[str, float] = {}
                 for _tk, _tw in (_tsmom_res.get("weights") or {}).items():
                     _f_key = _TSMOM_KEY_TO_FUTURES_SLEEVE.get(str(_tk).lower())
                     if _f_key and abs(float(_tw)) > 1e-6:
                         _fut_targets[_f_key] = _fut_targets.get(_f_key, 0.0) + float(_tw)
                         if _tk in (_tsmom_res.get("ref_prices") or {}):
-                            _fut_ref_px[_f_key] = float(_tsmom_res["ref_prices"][_tk])
+                            _fut_ref_px_raw[_f_key] = float(_tsmom_res["ref_prices"][_tk])
                 for _d_rec in (live_defensive_allocs or []):
                     _ds = str(_d_rec.get("symbol", "")).upper()
                     _dw = float(_d_rec.get("portfolio_weight", 0.0) or 0.0)
@@ -1428,25 +1525,89 @@ def run_portfolio_and_oms_stage(
                         _fut_targets[_d_key] = _fut_targets.get(_d_key, 0.0) + _dw
                         _px_d = _last_close_map.get(_ds)
                         if _is_valid_pos_num(_px_d):
-                            _fut_ref_px[_d_key] = float(_px_d)
-                if _fut_targets and _is_valid_pos_num(_eff_usdkrw):
+                            _fut_ref_px_raw[_d_key] = float(_px_d)
+
+                # P0 fail-closed guard: NEVER pass panel NAVs / spot ETF closes as futures contract prices.
+                # Require explicit live front-contract quotes (`live_futures_quotes` or `futures_quotes_are_live=True`)
+                # AND pass per-contract price sanity bounds before invoking build_futures_stack_plan().
+                _snap_for_fut = holdings_snapshot if isinstance(holdings_snapshot, dict) else {}
+                _live_fut_quotes = _snap_for_fut.get("live_futures_quotes")
+                if not isinstance(_live_fut_quotes, Mapping):
+                    _live_fut_quotes = getattr(cfg, "live_futures_quotes", None)
+                _has_live_quote_map = isinstance(_live_fut_quotes, Mapping) and len(_live_fut_quotes) > 0
+                _quotes_are_live_flag = bool(getattr(cfg, "futures_quotes_are_live", False))
+
+                _verified_fut_targets: Dict[str, float] = {}
+                _verified_fut_px: Dict[str, float] = {}
+                _fallback_residuals: List[Dict[str, Any]] = []
+                for _fk, _fw in sorted(_fut_targets.items()):
+                    if _has_live_quote_map and _fk in _live_fut_quotes:  # type: ignore[operator]
+                        _cand_px = _live_fut_quotes[_fk]  # type: ignore[index]
+                    elif _quotes_are_live_flag and _fk in _fut_ref_px_raw:
+                        _cand_px = _fut_ref_px_raw[_fk]
+                    else:
+                        _fallback_residuals.append({
+                            "sleeve_key": _fk,
+                            "vehicle": "CASH_ETF_FALLBACK",
+                            "target_weight": round(float(_fw), 6),
+                            "reason": "NO_LIVE_FRONT_CONTRACT_QUOTE",
+                        })
+                        continue
+                    _px_ok, _px_reason = _validate_live_futures_quote(_fk, _cand_px)
+                    if not _px_ok:
+                        _fallback_residuals.append({
+                            "sleeve_key": _fk,
+                            "vehicle": "CASH_ETF_FALLBACK",
+                            "target_weight": round(float(_fw), 6),
+                            "rejected_price": _cand_px,
+                            "reason": _px_reason,
+                        })
+                        continue
+                    _verified_fut_targets[_fk] = float(_fw)
+                    _verified_fut_px[_fk] = float(_cand_px)
+
+                if not _verified_fut_targets:
+                    logger.warning(
+                        f"[PortfolioOMSStage] Futures stack routing failed closed to CASH_ETF_FALLBACK "
+                        f"({len(_fallback_residuals)} sleeve(s) lacked verified live front-contract quotes)."
+                    )
+                    _futures_plan = {
+                        "mode": "SHADOW_ONLY",
+                        "execution_mode": "ADVISORY_ONLY",
+                        "status": "CASH_ETF_FALLBACK_NO_LIVE_FUTURES_QUOTES",
+                        "live_orders_submitted": 0,
+                        "futures_orders": [],
+                        "etf_residuals": _fallback_residuals,
+                    }
+                elif _is_valid_pos_num(_eff_usdkrw):
                     _cd91_pct = float(_cd91_sweep_plan["rate_decimal"]) * 100.0 if _cd91_sweep_plan.get("rate_decimal") is not None else 2.50
                     _futures_plan = build_futures_stack_plan(
-                        _fut_targets,
-                        _fut_ref_px,
+                        _verified_fut_targets,
+                        _verified_fut_px,
                         nav_krw=_eff_nav,
                         usdkrw=float(_eff_usdkrw),
                         as_of=pd.Timestamp(_plan_as_of_date).date(),
                         collateral_yield_krw_pct=_cd91_pct,
                     )
+                    _futures_plan["execution_mode"] = "ADVISORY_ONLY"
+                    if _fallback_residuals:
+                        _futures_plan["etf_residuals"] = list(_futures_plan.get("etf_residuals") or []) + _fallback_residuals
                 else:
-                    _futures_plan = {"status": "SKIPPED_NO_TARGETS_OR_FX"}
+                    _futures_plan = {
+                        "mode": "SHADOW_ONLY",
+                        "execution_mode": "ADVISORY_ONLY",
+                        "status": "CASH_ETF_FALLBACK_NO_FX",
+                        "live_orders_submitted": 0,
+                        "futures_orders": [],
+                        "etf_residuals": _fallback_residuals,
+                    }
             except Exception as _fut_exc:
                 logger.debug(f"[PortfolioOMSStage] Futures stack routing skipped: {_fut_exc}")
-                _futures_plan = {"status": f"SKIPPED({type(_fut_exc).__name__})"}
+                _futures_plan = {"execution_mode": "ADVISORY_ONLY", "status": f"SKIPPED({type(_fut_exc).__name__})", "futures_orders": []}
 
         _tax_gain_harvest_plan: Dict[str, Any] = {
             "enabled": bool(getattr(cfg, "enable_annual_tax_gain_harvest", False)),
+            "execution_mode": "ADVISORY_ONLY",
             "status": "DISABLED",
             "orders": [],
             "net_alpha_krw": 0,
@@ -1461,7 +1622,7 @@ def run_portfolio_and_oms_stage(
                     _sym_s = str(_hs)
                     _ccy_h = str(_hinfo.get("currency") or _sym_ccy_map.get(_sym_s) or "").upper().strip()
                     if not _ccy_h:
-                        _ccy_h = "KRW" if (_sym_s.split(".")[0].isdigit() or _sym_s.endswith((".KS", ".KQ"))) else "USD"
+                        _ccy_h = _infer_symbol_currency(_sym_s, _hinfo.get("market"))
                     if _ccy_h == "KRW":
                         continue  # Overseas 2.5M KRW exemption applies only to foreign-listed direct equities/ETFs
                     _qty_h = float(_hinfo.get("quantity") or _hinfo.get("shares") or 0.0)
@@ -1513,6 +1674,7 @@ def run_portfolio_and_oms_stage(
                     )
                     _tax_gain_harvest_plan = {
                         "enabled": True,
+                        "execution_mode": "ADVISORY_ONLY",
                         "status": "OK",
                         "skipped_no_fx": _skipped_no_fx,
                         **_tgh_out,
@@ -1526,6 +1688,7 @@ def run_portfolio_and_oms_stage(
 
         _income_shield_plan: Dict[str, Any] = {
             "enabled": bool(getattr(cfg, "enable_income_shield_advisory", False)),
+            "execution_mode": "ADVISORY_ONLY",
             "status": "DISABLED",
             "exceeds_threshold": False,
             "substitutions": [],
@@ -1571,7 +1734,7 @@ def run_portfolio_and_oms_stage(
                         {str(k): float(v) for k, v in _dist_yields.items() if v is not None and math.isfinite(float(v))},
                         threshold_krw=float(getattr(cfg, "income_shield_threshold_krw", 20_000_000.0)),
                     )
-                    _income_shield_plan = {"enabled": True, "status": "OK", **_ish_out}
+                    _income_shield_plan = {"enabled": True, "execution_mode": "ADVISORY_ONLY", "status": "OK", **_ish_out}
                 else:
                     _income_shield_plan["status"] = "SKIPPED_NO_INCOME_INPUT"
             except Exception as _ish_exc:
@@ -1580,6 +1743,7 @@ def run_portfolio_and_oms_stage(
 
         _cash_flow_rebal_plan: Dict[str, Any] = {
             "enabled": bool(getattr(cfg, "enable_cash_flow_directed_rebalance", False)),
+            "execution_mode": "ADVISORY_ONLY",
             "status": "DISABLED",
             "sells_avoided_krw": 0,
             "est_sell_drag_saved_krw": 0,
@@ -1623,12 +1787,18 @@ def run_portfolio_and_oms_stage(
                         {str(k): float(v) for k, v in weight_dict.items() if float(v or 0.0) > 0.0},
                         _inflow_krw,
                     )
-                    _cash_flow_rebal_plan = {"enabled": True, "status": "OK", **_cfd_out}
+                    _cash_flow_rebal_plan = {"enabled": True, "execution_mode": "ADVISORY_ONLY", "status": "OK", **_cfd_out}
                 else:
                     _cash_flow_rebal_plan["status"] = "NO_CASH_INFLOW"
             except Exception as _cfd_exc:
                 logger.debug(f"[PortfolioOMSStage] Cash-flow directed rebalance skipped: {_cfd_exc}")
                 _cash_flow_rebal_plan["status"] = f"SKIPPED({type(_cfd_exc).__name__})"
+
+        _daily_drift_trim_plan: Dict[str, Any] = {
+            "enabled": bool(getattr(cfg, "enable_daily_drift_trim", False)),
+            "execution_mode": "ADVISORY_ONLY",
+            "orders": _drift_trim_orders,
+        }
 
         _multi_sleeve_plan: Dict[str, Any] = {
             "live_sleeve_mode": eff_sleeve_mode,
@@ -1650,18 +1820,38 @@ def run_portfolio_and_oms_stage(
                 if d.get("symbol")
             },
             "tsmom_status": _tsmom_res.get("status"),
+            "tsmom_lookback_weights": _tsmom_res.get("lookback_weights"),
             "tsmom_target_weights": dict(_tsmom_res.get("weights") or {}),
             "tsmom_short_exposure": float(_tsmom_res.get("short_exposure") or 0.0),
             "tsmom_crisis_active": bool(_tsmom_res.get("crisis_active", False)),
+            "dropped_short_weight": round(_dropped_short_weight, 6),
+            "unmapped_tsmom_keys": sorted(_unmapped_tsmom_keys),
+            "uninvested_residual_weight": round(_uninvested_residual_weight, 6),
+            "tsmom_applied_weight": round(_tsmom_applied_weight, 6),
+            "tsmom_capped_weight": round(_tsmom_capped_weight, 6),
+            "tsmom_missing_price_keys": sorted(_missing_price_tsmom_keys),
             "drift_trim_orders": _drift_trim_orders,
+            "daily_drift_trim": _daily_drift_trim_plan,
             "fx_netting": _fx_netting_plan,
             "cd91_cash_sweep": _cd91_sweep_plan,
+            "cd91_idle_cash_sweep": _cd91_sweep_plan,
             "futures_stack_plan": _futures_plan,
             "tax_gain_harvest_plan": _tax_gain_harvest_plan,
+            "annual_tax_gain_harvest": _tax_gain_harvest_plan,
             "income_shield_plan": _income_shield_plan,
+            "income_shield_advisory": _income_shield_plan,
             "cash_flow_rebalance_plan": _cash_flow_rebal_plan,
+            "cash_flow_directed_rebalance": _cash_flow_rebal_plan,
             "total_planned_gross_weight": round(sum(abs(float(v or 0.0)) for v in weight_dict.values()), 6),
         }
+        logger.info(
+            f"[PortfolioOMSStage] Advisory-only fields (execution_mode=ADVISORY_ONLY, NOT submitted to live OMS): "
+            f"daily_drift_trim={len(_drift_trim_orders)} order(s), "
+            f"cd91_idle_cash_sweep={_cd91_sweep_plan.get('idle_cash_weight', 0.0):.2%}, "
+            f"annual_tax_gain_harvest={_tax_gain_harvest_plan.get('status')}, "
+            f"income_shield_advisory={_income_shield_plan.get('status')}, "
+            f"cash_flow_directed_rebalance={_cash_flow_rebal_plan.get('status')}"
+        )
         if isinstance(unified_alloc_df, pd.DataFrame):
             unified_alloc_df.attrs["multi_sleeve_plan"] = _multi_sleeve_plan
 

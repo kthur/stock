@@ -303,10 +303,11 @@ def build_futures_stack_plan(
 
     # Annualized drag comparison (conservative):
     # - Cash-ETF leverage > 1.0x pays cash_margin_spread_bps on borrowed slice (gross - 1.0)
-    # - Futures stack pays repo_spread_bps on excess exposure + contract roll_bps on futures gross
+    # - Futures stack pays repo_spread_bps on excess exposure + contract roll_bps when gross target leverage > 1.0
     levered_slice = max(0.0, total_gross_weight - 1.0)
     est_cash_margin_drag_bps = levered_slice * float(cash_margin_spread_bps)
-    est_futures_drag_bps = max(0.0, futures_gross_weight - 1.0) * float(repo_spread_bps) + weighted_roll_bps
+    eff_weighted_roll_bps = weighted_roll_bps if total_gross_weight > 1.0 else 0.0
+    est_futures_drag_bps = max(0.0, futures_gross_weight - 1.0) * float(repo_spread_bps) + eff_weighted_roll_bps
     est_collateral_yield_krw = free_cd91_collateral_krw * max(0.0, float(collateral_yield_krw_pct)) / 100.0
 
     return {
@@ -350,7 +351,7 @@ def simulate_capital_efficient_stack_returns(
     Modes:
       - `cash_etf_margin`: pays `(rf + cash_borrow_spread * cost_mult)` on borrowed slice `max(0, L-1)`.
       - `futures_repo`: collateral stays invested in `rf` (CD91); pays `repo_spread * cost_mult` on `max(0, L-1)`
-        plus `roll_bps_yr * cost_mult` on `L`, and tracks margin-buffer breaches honestly.
+        plus `roll_bps_yr * cost_mult` on `L` when `L > 1.0` (0 when `L <= 1.0`), and tracks margin-buffer breaches honestly.
       - `embedded_return_stack`: models `NTSX/RSSB/GDE`-style built-in futures stack with `embedded_ter_bps_yr`
         plus `roll_bps_yr` on `max(0, L-1)` and zero retail margin-call liquidation.
     """
@@ -382,7 +383,8 @@ def simulate_capital_efficient_stack_returns(
         maint_breach_days = 0
     elif mode_u == "futures_repo":
         repo_d = excess_lev * ((max(0.0, float(repo_spread_bps_yr)) * c_mult / 10_000.0) / 252.0)
-        roll_d = lev_lag * ((max(0.0, float(roll_bps_yr)) * c_mult / 10_000.0) / 252.0)
+        roll_lev = lev_lag.where(lev_lag > 1.0, 0.0)
+        roll_d = roll_lev * ((max(0.0, float(roll_bps_yr)) * c_mult / 10_000.0) / 252.0)
         drag_daily = repo_d + roll_d
         net_ret = rp + rf_lag - drag_daily
         breach_days = int((buf_req > 1.0).sum())

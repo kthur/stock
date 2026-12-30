@@ -87,7 +87,7 @@ def plan_annual_gain_harvesting(
 
     Only executes when `tax_rate * harvested_gain > round_trip_cost_dec * notional`.
     """
-    rem_exempt = max(0.0, float(exemption_krw) - max(0.0, float(ytd_realized_gain_krw)))
+    rem_exempt = max(0.0, float(exemption_krw) - float(ytd_realized_gain_krw))
     if rem_exempt <= 1.0:
         return []
     rt_dec = max(0.0, float(round_trip_cost_bps)) / 10_000.0
@@ -309,18 +309,118 @@ def simulate_after_tax_portfolio(
     tlh_used_krw = 0.0
     mode_u = mode.upper().strip()
 
+    def _scale_sleeve_map(s_map: Dict[str, float], ratio: float) -> None:
+        r_safe = max(0.0, float(ratio))
+        for k in s_map:
+            s_map[k] *= r_safe
+
+    def _harvest_same_year_tlh_from_sleeves(
+        s_val: Dict[str, float],
+        s_basis: Dict[str, float],
+        realized_gain: float,
+    ) -> Tuple[float, float]:
+        """Harvest genuine unrealized sleeve losses up to `realized_gain - exemption`.
+
+        Returns `(tlh_offset_krw, friction_krw)` and updates `s_val`/`s_basis` in place.
+        """
+        need = float(realized_gain) - OVERSEAS_EXEMPTION_KRW
+        if need <= 1.0:
+            return 0.0, 0.0
+        cost_rate = float(tlh_cost_bps_rt) / 10_000.0
+        losers = [
+            (k, s_basis[k] - s_val[k])
+            for k in s_val
+            if s_val[k] > 0.0 and (s_basis[k] - s_val[k]) > 1.0
+        ]
+        if not losers:
+            return 0.0, 0.0
+        # Highest loss-to-value ratio first to minimize switching friction per KRW of tax offset
+        losers.sort(key=lambda item: item[1] / max(1.0, s_val[item[0]]), reverse=True)
+        tot_offset = 0.0
+        tot_cost = 0.0
+        rem_need = need
+        for k, loss_k in losers:
+            if rem_need <= 1.0:
+                break
+            take_loss = min(rem_need, loss_k)
+            notional_k = s_val[k] * (take_loss / max(1e-12, loss_k))
+            cost_k = notional_k * cost_rate
+            if take_loss * OVERSEAS_TAX_RATE <= cost_k:
+                continue
+            s_val[k] = max(0.0, s_val[k] - cost_k)
+            s_basis[k] = max(0.0, s_basis[k] - take_loss)
+            tot_offset += take_loss
+            tot_cost += cost_k
+            rem_need -= take_loss
+        return tot_offset, tot_cost
+
+    def _step_up_sleeve_bases(s_val: Dict[str, float], s_basis: Dict[str, float], delta: float) -> None:
+        d = float(delta)
+        if d <= 0.0:
+            return
+        pos_unr = {k: max(0.0, s_val[k] - s_basis[k]) for k in s_val}
+        tot_pos = sum(pos_unr.values())
+        if tot_pos > 0.0:
+            for k, u in pos_unr.items():
+                if u > 0.0:
+                    s_basis[k] += d * (u / tot_pos)
+        else:
+            tot_v = sum(max(0.0, v) for v in s_val.values())
+            if tot_v > 0.0:
+                for k, v in s_val.items():
+                    if v > 0.0:
+                        s_basis[k] += d * (v / tot_v)
+
+    def _rebalance_sleeve_state(
+        s_val: Dict[str, float],
+        s_basis: Dict[str, float],
+        new_total: float,
+        rebal_active: bool,
+    ) -> None:
+        if new_total <= 0.0:
+            for k in s_val:
+                s_val[k] = 0.0
+                s_basis[k] = 0.0
+            return
+        if not rebal_active:
+            return
+        released_basis = 0.0
+        sold_cash = 0.0
+        for k in s_val:
+            tgt = new_total * norm_w[k]
+            if s_val[k] > tgt:
+                frac = (s_val[k] - tgt) / max(1e-12, s_val[k])
+                released_basis += s_basis[k] * frac
+                s_basis[k] -= s_basis[k] * frac
+                sold_cash += s_val[k] - tgt
+                s_val[k] = tgt
+        if sold_cash > 0.0:
+            deficits = {k: max(0.0, new_total * norm_w[k] - s_val[k]) for k in s_val}
+            tot_def = sum(deficits.values())
+            if tot_def > 0.0:
+                for k, d in deficits.items():
+                    if d > 0.0:
+                        s_val[k] = new_total * norm_w[k]
+                        s_basis[k] += released_basis * (d / tot_def)
+
     if mode_u in ("GENERAL_NAIVE", "GENERAL_GAIN_HARVEST", "GENERAL_GH_PLUS_SAMEYEAR_TLH"):
         val = float(initial_capital_krw)
         basis = val
         cur_w = dict(norm_w)
+        s_val = {k: val * norm_w[k] for k in keys}
+        s_basis = {k: val * norm_w[k] for k in keys}
         for t in range(n_years):
             r_yr, drifted = _port_yr(t, cur_w)
             gain_yr = val * r_yr
+            for k in keys:
+                s_val[k] *= (1.0 + float(sleeve_annual_returns[k][t]))
             val += gain_yr
             if annual_rebalance_weights:
                 turn = 0.5 * sum(abs(drifted[k] - norm_w[k]) for k in keys)
-                rc = val * turn * 2.0 * (float(rebal_cost_bps_rt) / 10_000.0)
+                reb_mult = turn * 2.0 * (float(rebal_cost_bps_rt) / 10_000.0)
+                rc = val * reb_mult
                 val -= rc
+                _scale_sleeve_map(s_val, 1.0 - reb_mult)
                 fric_paid += rc
                 cur_w = dict(norm_w)
             else:
@@ -329,24 +429,25 @@ def simulate_after_tax_portfolio(
             unreal = val - basis
             realized = min(max(0.0, unreal), max(0.0, gain_yr) * float(realization_ratio))
             tlh_offset = 0.0
-            if mode_u == "GENERAL_GH_PLUS_SAMEYEAR_TLH" and realized > OVERSEAS_EXEMPTION_KRW and unreal < -0.02 * basis:
-                # Only occurs when YTD realized > 2.5M AND portfolio still holds harvestable losers (rare at aggregate level)
-                need = realized - OVERSEAS_EXEMPTION_KRW
-                harv = min(need, abs(unreal))
-                if harv * OVERSEAS_TAX_RATE > harv * (float(tlh_cost_bps_rt) / 10_000.0):
-                    cost = harv * (float(tlh_cost_bps_rt) / 10_000.0)
-                    val -= cost
-                    fric_paid += cost
-                    basis = val
-                    tlh_offset = harv
-                    tlh_used_krw += harv
+            if mode_u == "GENERAL_GH_PLUS_SAMEYEAR_TLH" and realized > OVERSEAS_EXEMPTION_KRW:
+                tlh_offset, tlh_cost = _harvest_same_year_tlh_from_sleeves(s_val, s_basis, realized)
+                if tlh_offset > 0.0:
+                    val = max(0.0, val - tlh_cost)
+                    basis = max(0.0, basis - tlh_offset)
+                    fric_paid += tlh_cost
+                    tlh_used_krw += tlh_offset
 
             if realized > 0.0:
                 taxable = max(0.0, realized - tlh_offset - OVERSEAS_EXEMPTION_KRW)
                 tax_yr = taxable * OVERSEAS_TAX_RATE
+                val_before_tax = val
                 val -= tax_yr
+                if val_before_tax > 0.0:
+                    _scale_sleeve_map(s_val, val / val_before_tax)
                 tax_paid += tax_yr
-                basis += max(0.0, realized - tax_yr)
+                step_real = max(0.0, realized - tax_yr)
+                basis += step_real
+                _step_up_sleeve_bases(s_val, s_basis, step_real)
 
             if mode_u in ("GENERAL_GAIN_HARVEST", "GENERAL_GH_PLUS_SAMEYEAR_TLH"):
                 rem_ex = max(0.0, OVERSEAS_EXEMPTION_KRW - realized)
@@ -357,10 +458,16 @@ def simulate_after_tax_portfolio(
                     notional_est = min(val, step / max(0.20, min(0.95, rem_unr / max(1.0, val))))
                     cost = notional_est * (float(gain_harvest_bps_rt) / 10_000.0)
                     if step * OVERSEAS_TAX_RATE > cost:
+                        val_before_gh = val
                         val -= cost
+                        if val_before_gh > 0.0:
+                            _scale_sleeve_map(s_val, val / val_before_gh)
                         fric_paid += cost
                         basis += step
+                        _step_up_sleeve_bases(s_val, s_basis, step)
                         gh_used_krw += step
+
+            _rebalance_sleeve_state(s_val, s_basis, val, annual_rebalance_weights)
 
         resid_tax = max(0.0, (val - basis) - OVERSEAS_EXEMPTION_KRW) * OVERSEAS_TAX_RATE
         tax_paid += resid_tax
@@ -382,12 +489,16 @@ def simulate_after_tax_portfolio(
         gen_basis = gen_val
         isa_basis = isa_val
         cur_w = dict(norm_w)
+        gen_s_val = {k: gen_val * norm_w[k] for k in keys}
+        gen_s_basis = {k: gen_val * norm_w[k] for k in keys}
 
         for t in range(n_years):
             # Annual migration of General cash into tax-advantaged wrappers within statutory caps
             # (ISA: 20M/yr up to 100M lifetime contrib cap; IRP: 9M/yr tax-credit cap, stop once IRP >= target cap share)
             if enforce_contrib_caps and t > 0:
                 if gen_val > 0.0:
+                    gen_val_pre_mig = gen_val
+                    gen_basis_pre_mig = gen_basis
                     extra_realized_mig = 0.0
                     # Cap total initial-principal share allowed in tax-advantaged wrappers when rebalancing
                     if irp_cum_years < 10:
@@ -408,6 +519,12 @@ def simulate_after_tax_portfolio(
                         isa_val += mig_isa
                         isa_basis += mig_isa
                         isa_cum_contrib += mig_isa
+                    if gen_val_pre_mig > 0.0:
+                        _scale_sleeve_map(gen_s_val, gen_val / gen_val_pre_mig)
+                    if gen_basis_pre_mig > 0.0:
+                        _scale_sleeve_map(gen_s_basis, gen_basis / gen_basis_pre_mig)
+                    elif gen_basis == 0.0:
+                        _scale_sleeve_map(gen_s_basis, 0.0)
                 else:
                     extra_realized_mig = 0.0
             else:
@@ -423,15 +540,17 @@ def simulate_after_tax_portfolio(
                 reb_mult = 0.0
                 cur_w = drifted
 
-            for name_bal in ("irp", "isa", "gen"):
-                if name_bal == "irp":
-                    irp_val *= (1.0 + r_yr - reb_mult)
-                elif name_bal == "isa":
-                    isa_val *= (1.0 + r_yr - reb_mult)
-                else:
-                    g_gen = gen_val * r_yr
-                    gen_val += g_gen - gen_val * reb_mult
-            fric_paid += (irp_val + isa_val + gen_val) * reb_mult
+            for k in keys:
+                gen_s_val[k] *= (1.0 + float(sleeve_annual_returns[k][t]))
+            irp_pre = irp_val * (1.0 + r_yr)
+            isa_pre = isa_val * (1.0 + r_yr)
+            gen_pre = gen_val * (1.0 + r_yr)
+            rc_yr = (irp_pre + isa_pre + gen_pre) * reb_mult
+            irp_val = irp_pre * (1.0 - reb_mult)
+            isa_val = isa_pre * (1.0 - reb_mult)
+            gen_val = gen_pre * (1.0 - reb_mult)
+            _scale_sleeve_map(gen_s_val, 1.0 - reb_mult)
+            fric_paid += rc_yr
 
             # ISA 3-year settlement
             if (t + 1) % 3 == 0:
@@ -441,24 +560,44 @@ def simulate_after_tax_portfolio(
                 tax_paid += itax
                 isa_basis = isa_val
 
-            # General account overseas 22% w/ gain harvesting
+            # General account overseas 22% w/ same-year TLH + gain harvesting
             gen_unr = max(0.0, gen_val - gen_basis)
             gen_real = min(gen_unr, max(0.0, gen_val * r_yr) * float(realization_ratio)) + extra_realized_mig
+            gen_tlh_offset = 0.0
+            if gen_real > OVERSEAS_EXEMPTION_KRW:
+                gen_tlh_offset, gen_tlh_cost = _harvest_same_year_tlh_from_sleeves(gen_s_val, gen_s_basis, gen_real)
+                if gen_tlh_offset > 0.0:
+                    gen_val = max(0.0, gen_val - gen_tlh_cost)
+                    gen_basis = max(0.0, gen_basis - gen_tlh_offset)
+                    fric_paid += gen_tlh_cost
+                    tlh_used_krw += gen_tlh_offset
             if gen_real > 0.0:
-                gtax = max(0.0, gen_real - OVERSEAS_EXEMPTION_KRW) * OVERSEAS_TAX_RATE
+                gtax = max(0.0, gen_real - gen_tlh_offset - OVERSEAS_EXEMPTION_KRW) * OVERSEAS_TAX_RATE
+                gen_unr_post_tlh = max(0.0, gen_val - gen_basis)
+                gen_val_before_tax = gen_val
                 gen_val = max(0.0, gen_val - gtax)
+                if gen_val_before_tax > 0.0:
+                    _scale_sleeve_map(gen_s_val, gen_val / gen_val_before_tax)
                 tax_paid += gtax
-                gen_basis += max(0.0, min(gen_unr, gen_real - gtax))
+                gen_step_real = max(0.0, min(gen_unr_post_tlh, gen_real - gtax))
+                gen_basis += gen_step_real
+                _step_up_sleeve_bases(gen_s_val, gen_s_basis, gen_step_real)
             rem_ex = max(0.0, OVERSEAS_EXEMPTION_KRW - gen_real)
             rem_unr = max(0.0, gen_val - gen_basis)
             if rem_ex > 0.0 and rem_unr > 0.0:
                 step = min(rem_ex, rem_unr)
                 cost = min(gen_val, step / max(0.20, min(0.95, rem_unr / max(1.0, gen_val)))) * (float(gain_harvest_bps_rt) / 10_000.0)
                 if step * OVERSEAS_TAX_RATE > cost:
+                    gen_val_before_gh = gen_val
                     gen_val -= cost
+                    if gen_val_before_gh > 0.0:
+                        _scale_sleeve_map(gen_s_val, gen_val / gen_val_before_gh)
                     fric_paid += cost
                     gen_basis += step
+                    _step_up_sleeve_bases(gen_s_val, gen_s_basis, step)
                     gh_used_krw += step
+
+            _rebalance_sleeve_state(gen_s_val, gen_s_basis, gen_val, annual_rebalance_weights)
 
         # Terminal liquidation tax
         isa_fin = max(0.0, max(0.0, isa_val - isa_basis) - ISA_TAX_FREE_KRW) * ISA_EXCESS_TAX_RATE
@@ -941,7 +1080,7 @@ def plan_annual_tax_gain_harvest(
     Korea imposes no wash-sale rule on overseas equities, so appreciated lots can be sold and
     immediately rebought to step up cost basis — strictly when `tax_saved > round_trip_cost`.
     """
-    rem_ex = max(0.0, float(exemption_krw) - max(0.0, float(ytd_realized_gain_krw)))
+    rem_ex = max(0.0, float(exemption_krw) - float(ytd_realized_gain_krw))
     if rem_ex <= 0.0:
         return {
             "remaining_exemption_krw": 0,

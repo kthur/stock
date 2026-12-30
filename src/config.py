@@ -4,7 +4,7 @@ import math
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional, Any, Union
+from typing import Any, Optional, Tuple, Union
 
 from dotenv import load_dotenv
 
@@ -140,6 +140,33 @@ def _get_env_optional_float(key: str, default: Optional[float]) -> Optional[floa
                 return v
         except ValueError:
             logger.warning(f"Invalid {key} in env, keeping default {default}")
+    return default
+
+
+def _get_env_lookback_weights(
+    key: str,
+    default: Tuple[Tuple[int, float], ...],
+) -> Tuple[Tuple[int, float], ...]:
+    """Parse TSMOM lookback weight pairs from JSON (`[[63,0.35],[252,0.65]]`) or `63:0.35,252:0.65`."""
+    if key not in os.environ:
+        return default
+    raw = os.environ[key].strip()
+    if not raw:
+        return default
+    try:
+        if raw.startswith("["):
+            parsed = json.loads(raw)
+            pairs = tuple((int(item[0]), float(item[1])) for item in parsed)
+        else:
+            items = [part.strip() for part in raw.split(",") if part.strip()]
+            pairs = tuple(
+                (int(part.split(":")[0].strip()), float(part.split(":")[1].strip()))
+                for part in items
+            )
+        if pairs:
+            return pairs
+    except Exception:
+        logger.warning(f"Invalid {key} in env, keeping default {default}")
     return default
 
 
@@ -285,8 +312,10 @@ class TradingConfig:
     slsqp_cost_scale: float = 1.0
     slsqp_risk_aversion: float = 4.0
     slsqp_hard_cap: float = 0.10
+    enable_vol_scaled_slsqp_cap: bool = True
     live_sleeve_mode: str = "TRI_CHAMP_50_15_35"
     enable_conditional_ls_tsmom: bool = True
+    tsmom_lookback_weights: Tuple[Tuple[int, float], ...] = ((63, 0.35), (252, 0.65))
     enable_daily_drift_trim: bool = True
     drift_trim_trigger_mult: float = 1.20
     drift_trim_target_mult: float = 1.00
@@ -491,8 +520,10 @@ class TradingConfig:
         self.slsqp_cost_scale = _get_env_float("SLSQP_COST_SCALE", self.slsqp_cost_scale)
         self.slsqp_risk_aversion = _get_env_float("SLSQP_RISK_AVERSION", self.slsqp_risk_aversion)
         self.slsqp_hard_cap = _get_env_float("SLSQP_HARD_CAP", self.slsqp_hard_cap)
+        self.enable_vol_scaled_slsqp_cap = _get_env_bool("ENABLE_VOL_SCALED_SLSQP_CAP", self.enable_vol_scaled_slsqp_cap)
         self.live_sleeve_mode = _get_env_str("LIVE_SLEEVE_MODE", self.live_sleeve_mode).strip().upper()
         self.enable_conditional_ls_tsmom = _get_env_bool("ENABLE_CONDITIONAL_LS_TSMOM", self.enable_conditional_ls_tsmom)
+        self.tsmom_lookback_weights = _get_env_lookback_weights("TSMOM_LOOKBACK_WEIGHTS", self.tsmom_lookback_weights)
         self.enable_daily_drift_trim = _get_env_bool("ENABLE_DAILY_DRIFT_TRIM", self.enable_daily_drift_trim)
         self.drift_trim_trigger_mult = _get_env_float("DRIFT_TRIM_TRIGGER_MULT", self.drift_trim_trigger_mult)
         self.drift_trim_target_mult = _get_env_float("DRIFT_TRIM_TARGET_MULT", self.drift_trim_target_mult)
@@ -929,3 +960,14 @@ class TradingConfig:
             raise ValueError(f"income_shield_threshold_krw must be > 0.0, got {self.income_shield_threshold_krw}")
         if not (math.isfinite(float(self.max_gross_leverage)) and 0.0 < float(self.max_gross_leverage) <= 1.45):
             raise ValueError(f"max_gross_leverage must be in (0.0, 1.45], got {self.max_gross_leverage}")
+        try:
+            lb_pairs = tuple((int(lb), float(wt)) for lb, wt in self.tsmom_lookback_weights)
+        except Exception as exc:
+            raise ValueError(f"tsmom_lookback_weights must be a sequence of (int, float) pairs: {self.tsmom_lookback_weights!r}") from exc
+        if not lb_pairs:
+            raise ValueError("tsmom_lookback_weights must not be empty")
+        if any(lb <= 0 or (not math.isfinite(wt)) or wt <= 0.0 for lb, wt in lb_pairs):
+            raise ValueError(f"tsmom_lookback_weights entries must have positive int lookback and finite positive weight: {lb_pairs!r}")
+        if sum(wt for _, wt in lb_pairs) <= 0.0:
+            raise ValueError(f"tsmom_lookback_weights total weight must be positive: {lb_pairs!r}")
+        self.tsmom_lookback_weights = lb_pairs

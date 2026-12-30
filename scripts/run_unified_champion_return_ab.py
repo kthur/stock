@@ -215,6 +215,58 @@ def _blend_static_rebal(
     return pd.Series(out, index=idx, dtype=np.float64)
 
 
+def _apply_honest_cd91_cash_sweep(
+    sat_res: Mapping[str, Any],
+    krw_cd91_daily: pd.Series,
+) -> Tuple[pd.Series, Dict[str, Any]]:
+    """Replace already-credited `_rf_used` on actual `_cash_w` with lagged KRW CD91 (zero double-counting)."""
+    ret_s = pd.Series(sat_res["_r15"]).sort_index()
+    ret_s.index = pd.to_datetime(ret_s.index).normalize()
+    cash_w_s = pd.Series(sat_res["_cash_w"]).sort_index()
+    cash_w_s.index = pd.to_datetime(cash_w_s.index).normalize()
+    cash_w_s = cash_w_s.reindex(ret_s.index).fillna(0.0).clip(0.0, 1.0)
+    rf_used_s = pd.Series(sat_res["_rf_used"]).sort_index()
+    rf_used_s.index = pd.to_datetime(rf_used_s.index).normalize()
+    rf_used_s = rf_used_s.reindex(ret_s.index).fillna(0.0)
+    cd91_al = krw_cd91_daily.reindex(ret_s.index).ffill().fillna(0.0)
+    adj_ret = ret_s + cash_w_s * (cd91_al - rf_used_s)
+    telemetry = {
+        "double_count_fixed": True,
+        "avg_cash_pct": round(float(cash_w_s.mean()) * 100.0, 2),
+        "avg_rf_used_ann_pct": round(float(rf_used_s.mean()) * 252.0 * 100.0, 3),
+        "avg_cd91_ann_pct": round(float(cd91_al.mean()) * 252.0 * 100.0, 3),
+    }
+    return adj_ret, telemetry
+
+
+def _build_after_tax_wrapper_comparison(
+    ann_old: Dict[str, List[float]],
+    ann_champ: Dict[str, List[float]],
+    cap: float,
+) -> Dict[str, Any]:
+    """Compare wrappers with equalized `realization_ratio=0.35` alongside legacy `0.75` vs `0.35`."""
+    old_gen_rr75 = simulate_after_tax_portfolio(
+        ann_old, {"port": 1.0}, initial_capital_krw=cap, mode="GENERAL_NAIVE", realization_ratio=0.75, enforce_contrib_caps=True
+    )
+    old_gen_rr35 = simulate_after_tax_portfolio(
+        ann_old, {"port": 1.0}, initial_capital_krw=cap, mode="GENERAL_NAIVE", realization_ratio=0.35, enforce_contrib_caps=True
+    )
+    ch_gen_rr35 = simulate_after_tax_portfolio(
+        ann_champ, {"port": 1.0}, initial_capital_krw=cap, mode="GENERAL_NAIVE", realization_ratio=0.35, enforce_contrib_caps=True
+    )
+    ch_wrap_rr35 = simulate_after_tax_portfolio(
+        ann_champ, {"port": 1.0}, initial_capital_krw=cap, mode="WRAPPER_CONTROLLED", realization_ratio=0.35, enforce_contrib_caps=True
+    )
+    return {
+        "OLD_TRI_GENERAL_NAIVE_RR35": old_gen_rr35,
+        "CHAMP_TRI_GENERAL_NAIVE_RR35": ch_gen_rr35,
+        "CHAMP_TRI_WRAPPER_CONTROLLED_RR35": ch_wrap_rr35,
+        "LEGACY_ASYMMETRIC_OLD_TRI_GENERAL_NAIVE_RR75": old_gen_rr75,
+        "OLD_TRI_GENERAL_NAIVE": old_gen_rr75,
+        "CHAMP_TRI_WRAPPER_LOWCHURN": ch_wrap_rr35,
+    }
+
+
 def _blend_dynamic_risk_budget(
     sleeves: Mapping[str, pd.Series],
     idx: pd.DatetimeIndex,
@@ -341,9 +393,8 @@ def main() -> int:
     sat_split_ret = pd.Series(sat_split_r["_r15"]).sort_index()
     sat_split_ret.index = pd.to_datetime(sat_split_ret.index).normalize()
 
-    # Exact KRW_CD91 idle cash sweep using REAL average cash fraction observed from backtest!
-    idle_cash_frac = float(sat_split_r.get("avg_cash_pct", 22.16)) / 100.0 if isinstance(sat_split_r, dict) else 0.2216
-    sat_split_cd91_ret = sat_split_ret + idle_cash_frac * krw_cd91_d.reindex(sat_split_ret.index).ffill().fillna(0.0)
+    # Exact KRW_CD91 idle cash sweep replacing already-credited _rf_used on real _cash_w (zero double-counting!)
+    sat_split_cd91_ret, sat_cd91_tel = _apply_honest_cd91_cash_sweep(sat_split_r, krw_cd91_d)
 
     print("=== [4/5] Common 2006-2026 Frontier & FIXED vix_term_ratio Tail Scaler ===", flush=True)
     idx = (
@@ -442,9 +493,7 @@ def main() -> int:
     ann_champ = _ann_dict(port_series["TRI_CHAMP_50_15_35_SLSQP_CLS_SPLIT_CD91"])
     aftertax: Dict[str, Any] = {}
     for lbl, cap in (("100m", 100_000_000.0), ("300m", 300_000_000.0), ("1b", 1_000_000_000.0)):
-        old_gen = simulate_after_tax_portfolio(ann_old, {"port": 1.0}, initial_capital_krw=cap, mode="GENERAL_NAIVE", realization_ratio=0.75, enforce_contrib_caps=True)
-        ch_wrap = simulate_after_tax_portfolio(ann_champ, {"port": 1.0}, initial_capital_krw=cap, mode="WRAPPER_CONTROLLED", realization_ratio=0.35, enforce_contrib_caps=True)
-        aftertax[lbl] = {"OLD_TRI_GENERAL_NAIVE": old_gen, "CHAMP_TRI_WRAPPER_LOWCHURN": ch_wrap}
+        aftertax[lbl] = _build_after_tax_wrapper_comparison(ann_old, ann_champ, cap)
 
     payload: Dict[str, Any] = {
         "experiment": "UNIFIED_CHAMPION_RETURN_AB_20261229",
@@ -458,6 +507,7 @@ def main() -> int:
             "tsmom_cond_ls_vix105": ts_cls_tel,
             "sector_rot_top3": sec_tel,
             "credit_carry_rot": cred_tel,
+            "sat_split_cd91_sweep": sat_cd91_tel,
         },
         "portfolios_1_5x": port_metrics,
         "fixed_vix_term_tail_scaler_1_5x": tail_fix,

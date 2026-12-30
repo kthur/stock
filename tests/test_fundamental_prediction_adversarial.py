@@ -50,9 +50,11 @@ class TestFundamentalPredictionAdversarial(unittest.TestCase):
 
         res_zero = self.model._create_features(df_zero)
         self.assertFalse(res_zero.empty)
-        self.assertEqual(res_zero["operating_margin"].iloc[0], 0.0)
-        self.assertEqual(res_zero["revenue_to_market_cap"].iloc[0], 0.0)
-        self.assertEqual(res_zero["dividend_yield"].iloc[0], 0.0)
+        # [M1-R3 F1] revenue <= 0 sets has_fundamental=0.0 and keeps fundamental ratios NaN
+        self.assertEqual(res_zero["has_fundamental"].iloc[0], 0.0)
+        self.assertTrue(pd.isna(res_zero["operating_margin"].iloc[0]))
+        self.assertTrue(pd.isna(res_zero["revenue_to_market_cap"].iloc[0]))
+        self.assertTrue(pd.isna(res_zero["dividend_yield"].iloc[0]))
 
         # Case B: NaN values in fundamentals and Close
         df_nan = pd.DataFrame(base_data, index=dates)
@@ -62,8 +64,18 @@ class TestFundamentalPredictionAdversarial(unittest.TestCase):
         df_nan.loc[dates[50], "Close"] = np.nan  # This will affect rolling and pct_change calculations
 
         res_nan = self.model._create_features(df_nan)
-        # Note: dropna is applied, so it should not contain NaNs in features
-        self.assertFalse(res_nan.isna().any().any())
+        # [M1-R3 F1] Technical features have no NaNs; fundamental columns stay NaN iff has_fundamental == 0.0
+        _fund_cols = {
+            "operating_margin", "revenue_to_market_cap", "dividend_yield",
+            "net_profit_margin", "eps_yield", "eps_growth_1y", "revenue_growth_1y",
+            "revenue", "operating_income", "net_income", "eps", "dividend_per_share",
+        }
+        _tech_cols = [c for c in res_nan.columns if c not in _fund_cols]
+        self.assertFalse(res_nan[_tech_cols].isna().any().any())
+        _has_f = res_nan["has_fundamental"] == 1.0
+        for _fc in _fund_cols.intersection(res_nan.columns):
+            self.assertFalse(res_nan.loc[_has_f, _fc].isna().any())
+            self.assertTrue(res_nan.loc[~_has_f, _fc].isna().all())
 
         # Case C: Inf / -Inf values in fundamentals and Close
         df_inf = pd.DataFrame(base_data, index=dates)
