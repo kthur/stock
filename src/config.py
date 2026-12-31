@@ -316,6 +316,7 @@ class TradingConfig:
     live_sleeve_mode: str = "TRI_CHAMP_50_15_35"
     enable_conditional_ls_tsmom: bool = True
     tsmom_lookback_weights: Tuple[Tuple[int, float], ...] = ((63, 0.35), (252, 0.65))
+    tsmom_rebal_ema_alpha: float = 0.50
     enable_daily_drift_trim: bool = True
     drift_trim_trigger_mult: float = 1.20
     drift_trim_target_mult: float = 1.00
@@ -524,6 +525,7 @@ class TradingConfig:
         self.live_sleeve_mode = _get_env_str("LIVE_SLEEVE_MODE", self.live_sleeve_mode).strip().upper()
         self.enable_conditional_ls_tsmom = _get_env_bool("ENABLE_CONDITIONAL_LS_TSMOM", self.enable_conditional_ls_tsmom)
         self.tsmom_lookback_weights = _get_env_lookback_weights("TSMOM_LOOKBACK_WEIGHTS", self.tsmom_lookback_weights)
+        self.tsmom_rebal_ema_alpha = _get_env_float("TSMOM_REBAL_EMA_ALPHA", self.tsmom_rebal_ema_alpha)
         self.enable_daily_drift_trim = _get_env_bool("ENABLE_DAILY_DRIFT_TRIM", self.enable_daily_drift_trim)
         self.drift_trim_trigger_mult = _get_env_float("DRIFT_TRIM_TRIGGER_MULT", self.drift_trim_trigger_mult)
         self.drift_trim_target_mult = _get_env_float("DRIFT_TRIM_TARGET_MULT", self.drift_trim_target_mult)
@@ -936,6 +938,8 @@ class TradingConfig:
             )
         if not (math.isfinite(float(self.satellite_ema_alpha)) and 0.0 < float(self.satellite_ema_alpha) <= 1.0):
             raise ValueError(f"satellite_ema_alpha must be in (0.0, 1.0], got {self.satellite_ema_alpha}")
+        if not (math.isfinite(float(self.tsmom_rebal_ema_alpha)) and 0.0 < float(self.tsmom_rebal_ema_alpha) <= 1.0):
+            raise ValueError(f"tsmom_rebal_ema_alpha must be in (0.0, 1.0], got {self.tsmom_rebal_ema_alpha}")
         if not (math.isfinite(float(self.satellite_us_ml_weight)) and 0.0 <= float(self.satellite_us_ml_weight) <= 1.0):
             raise ValueError(f"satellite_us_ml_weight must be in [0.0, 1.0], got {self.satellite_us_ml_weight}")
         if not (math.isfinite(float(self.satellite_krx_resid_weight)) and 0.0 <= float(self.satellite_krx_resid_weight) <= 1.0):

@@ -127,6 +127,7 @@ class TestTradingConfigSwarmFixes:
         cfg = TradingConfig()
         assert cfg.enable_vol_scaled_slsqp_cap is True
         assert cfg.tsmom_lookback_weights == ((63, 0.35), (252, 0.65))
+        assert cfg.tsmom_rebal_ema_alpha == pytest.approx(0.50)
         assert cfg.live_sleeve_mode == "TRI_CHAMP_50_15_35"
         assert cfg.enable_futures_stack_routing is False
         assert cfg.max_gross_leverage == pytest.approx(1.00)
@@ -312,6 +313,8 @@ class TestPortfolioOmsStageSafetyFixes:
             enable_cond_ls=True,
         )
         assert tsm_res["lookback_weights"] == ((63, 0.35), (252, 0.65))
+        assert tsm_res["rebal_ema_alpha"] == pytest.approx(0.50)
+        assert tsm_res["rebal_ema_applied"] is True
 
         _, alloc_out, _, _, _, _ = run_portfolio_and_oms_stage(
             cfg=cfg,
@@ -331,22 +334,239 @@ class TestPortfolioOmsStageSafetyFixes:
         assert "dropped_short_weight" in plan
         assert "unmapped_tsmom_keys" in plan
         assert "uninvested_residual_weight" in plan
-        assert plan["dropped_short_weight"] > 0.0  # tlt/ief trending down under crisis LS
-        assert "sp500" in plan["unmapped_tsmom_keys"] or "nasdaq" in plan["unmapped_tsmom_keys"]
-        assert plan["uninvested_residual_weight"] > 0.0
+        assert "inverse_etf_applied_weight" in plan
+        assert plan["tsmom_rebal_ema_alpha"] == pytest.approx(0.50)
+        assert plan["unmapped_tsmom_keys"] == []  # All 14 TSMOM long keys now mapped
+        assert plan["daily_drift_trim"]["execution_mode"] == "LIVE_ORDER_PLAN"
+        # No 459580.KS / BIL prices in synthetic dict -> fails closed cleanly without fabricating price
+        assert plan["cd91_idle_cash_sweep"]["execution_mode"] in ("LIVE_ORDER_PLAN", "ADVISORY_ONLY_NO_PRICE")
 
         for field_name in (
-            "daily_drift_trim",
-            "cd91_idle_cash_sweep",
             "annual_tax_gain_harvest",
             "income_shield_advisory",
             "cash_flow_directed_rebalance",
-            "cd91_cash_sweep",
             "tax_gain_harvest_plan",
             "income_shield_plan",
             "cash_flow_rebalance_plan",
         ):
             assert plan[field_name]["execution_mode"] == "ADVISORY_ONLY", field_name
+
+    def test_tsmom_long_14_and_1x_inverse_short_live_routing(self, monkeypatch, tmp_path) -> None:
+        monkeypatch.setenv("DB_DIR", str(tmp_path / "db"))
+        monkeypatch.setenv("HISTORICAL_OFFLINE", "1")
+        cfg = TradingConfig()
+        cfg.cache_30y_dir = str(tmp_path / "empty_cache")
+        df, prices = _make_mixed_universe()
+        for sym, px in (
+            ("VGK", 68.0), ("EWJ", 72.0), ("CPER", 27.0), ("FXE", 98.0), ("FXY", 64.0),
+            ("SH", 38.0), ("PSQ", 39.0), ("TBF", 24.0), ("EFZ", 18.0),
+            ("SPY", 580.0), ("QQQ", 500.0),
+        ):
+            prices[sym] = _make_price_df(n_bars=80, start_px=px, seed=200 + len(sym))
+
+        fake_tsm = {
+            "status": "OK_CONDITIONAL_LS",
+            "weights": {
+                "copper": 0.02,
+                "fx_eur": 0.01,
+                "fx_jpy": 0.01,
+                "sp500": -0.02,
+                "nasdaq": -0.02,
+                "tlt": -0.02,
+                "europe_stoxx": -0.01,
+                "japan_tse": -0.01,
+                "gold": -0.015,  # unmapped inverse short -> stays dropped & logged
+            },
+            "raw_weights": {},
+            "gross_weight": 0.135,
+            "short_exposure": 0.095,
+            "crisis_active": True,
+            "asset_count": 9,
+            "vix3m_available": True,
+            "lookback_weights": ((63, 0.35), (252, 0.65)),
+            "rebal_ema_alpha": 0.50,
+            "rebal_ema_applied": True,
+            "ref_prices": {},
+        }
+        captured_weights: dict[str, float] = {}
+        from src.execution.oms_engine import ExecutionOMSEngine
+        orig_gen = ExecutionOMSEngine.generate_order_plan
+
+        def _spy_gen(self, picks, w_dict, *args, **kwargs):
+            captured_weights.update(w_dict)
+            return orig_gen(self, picks, w_dict, *args, **kwargs)
+
+        with (
+            patch("src.pipeline.portfolio_oms_stage._compute_live_tsmom_sleeve", return_value=fake_tsm),
+            patch.object(ExecutionOMSEngine, "generate_order_plan", _spy_gen),
+        ):
+            _, alloc_out, _, _, _, _ = run_portfolio_and_oms_stage(
+                cfg=cfg,
+                ensemble_df_merged=df,
+                infer_data_dict=prices,
+                indicator_infer=pd.DataFrame(),
+                current_2d_regime="BULL_LOW_VOL",
+                current_2d_regime_probs=None,
+                max_alloc=1.0,
+                crisis_lvl="NORMAL",
+                usdkrw_report=1350.0,
+                _trade_db_path=str(tmp_path / "tsm_inv.db"),
+                as_of="2026-12-22 15:30:00",
+                strict_order_fx=False,
+            )
+
+        plan = alloc_out.attrs["multi_sleeve_plan"]
+        assert plan["unmapped_tsmom_keys"] == []
+        for s in ("CPER", "FXE", "FXY", "SH", "PSQ", "TBF", "EFZ"):
+            assert captured_weights.get(s, 0.0) > 0.0, f"missing routed TSMOM ETF {s}"
+        assert captured_weights["EFZ"] == pytest.approx(0.02, abs=1e-3)
+        assert plan["inverse_etf_applied_weight"] == pytest.approx(0.08, abs=1e-3)
+        assert plan["dropped_short_weight"] == pytest.approx(0.015, abs=1e-4)
+        assert sum(abs(v) for v in captured_weights.values()) <= 1.00 + 1e-6
+
+    def test_daily_drift_trim_promoted_to_live_order_plan(self, monkeypatch, tmp_path) -> None:
+        monkeypatch.setenv("DB_DIR", str(tmp_path / "db"))
+        monkeypatch.setenv("HISTORICAL_OFFLINE", "1")
+        cfg = TradingConfig()
+        cfg.cache_30y_dir = str(tmp_path / "empty_cache")
+        cfg.enable_daily_drift_trim = True
+        cfg.enable_cd91_idle_cash_sweep = False
+        df, prices = _make_mixed_universe()
+        prices["DRIFT_OVER"] = _make_price_df(n_bars=80, start_px=120.0, seed=401)
+        _extra_row = df.iloc[[0]].copy()
+        _extra_row["symbol"] = "DRIFT_OVER"
+        _extra_row["close"] = 120.0
+        _extra_row["close_price"] = 120.0
+        df = pd.concat([df, _extra_row], ignore_index=True)
+        trade_db = tmp_path / "drift_live.db"
+        trade_db.touch()
+
+        snap = {
+            "ok": True,
+            "account_id": "DEFAULT_ACCOUNT",
+            "nav_krw": 100_000_000.0,
+            "available_cash_krw": 20_000_000.0,
+            "cash_krw": 20_000_000.0,
+            "nav_unreliable": False,
+            "holdings": {
+                "DRIFT_OVER": {
+                    "quantity": 370,
+                    "entry_price": 120.0,
+                    "current_price": 120.0,
+                    "weight": 0.06,  # > 1.20 * (0.35 * 0.10) = 0.042 -> must trim to 0.035
+                    "currency": "USD",
+                    "market": "SP500",
+                }
+            },
+        }
+        captured_weights: dict[str, float] = {}
+        from src.execution.oms_engine import ExecutionOMSEngine
+        from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
+        orig_gen = ExecutionOMSEngine.generate_order_plan
+        orig_alloc = UnifiedPortfolioAllocator.allocate
+
+        def _spy_alloc(self, *args, **kwargs):
+            res = orig_alloc(self, *args, **kwargs)
+            # Inject an overweight target (0.15 * 0.35 = 0.0525 > 0.035) for held DRIFT_OVER (0.06 > 0.042)
+            row = res.iloc[[0]].copy()
+            row["symbol"] = "DRIFT_OVER"
+            row["market"] = "SP500"
+            row["currency"] = "USD"
+            if "weight" in row.columns:
+                row["weight"] = 0.15
+            row["portfolio_weight"] = 0.15
+            row["close_price"] = 120.0
+            row["close"] = 120.0
+            out = pd.concat([res, row], ignore_index=True)
+            out.attrs = dict(res.attrs)
+            return out
+
+        def _spy_gen(self, picks, w_dict, *args, **kwargs):
+            captured_weights.update(w_dict)
+            return orig_gen(self, picks, w_dict, *args, **kwargs)
+
+        with (
+            patch.object(ExecutionOMSEngine, "get_account_holdings_snapshot", return_value=snap),
+            patch.object(UnifiedPortfolioAllocator, "allocate", _spy_alloc),
+            patch.object(ExecutionOMSEngine, "generate_order_plan", _spy_gen),
+        ):
+            _, alloc_out, _, _, _, _ = run_portfolio_and_oms_stage(
+                cfg=cfg,
+                ensemble_df_merged=df,
+                infer_data_dict=prices,
+                indicator_infer=pd.DataFrame(),
+                current_2d_regime="BULL_LOW_VOL",
+                current_2d_regime_probs=None,
+                max_alloc=1.0,
+                crisis_lvl="NORMAL",
+                usdkrw_report=1350.0,
+                _trade_db_path=str(trade_db),
+                as_of="2026-12-22 15:30:00",
+                strict_order_fx=False,
+            )
+
+        dt_plan = alloc_out.attrs["multi_sleeve_plan"]["daily_drift_trim"]
+        assert dt_plan["execution_mode"] == "LIVE_ORDER_PLAN"
+        assert dt_plan["applied_to_order_plan"] is True
+        assert captured_weights["DRIFT_OVER"] == pytest.approx(0.035, abs=1e-4)
+
+    @pytest.mark.parametrize("acct_ccy,expected_sym", [("KRW", "459580.KS"), ("USD", "BIL")])
+    def test_cd91_cash_sweep_auto_branches_by_currency(self, monkeypatch, tmp_path, acct_ccy: str, expected_sym: str) -> None:
+        monkeypatch.setenv("DB_DIR", str(tmp_path / "db"))
+        monkeypatch.setenv("HISTORICAL_OFFLINE", "1")
+        cfg = TradingConfig()
+        cfg.cache_30y_dir = str(tmp_path / "empty_cache")
+        cfg.enable_cd91_idle_cash_sweep = True
+        df, prices = _make_mixed_universe()
+        prices["459580.KS"] = _make_price_df(n_bars=80, start_px=105_000.0, drift=0.0001, vol=0.0005, seed=301)
+        prices["BIL"] = _make_price_df(n_bars=80, start_px=91.5, drift=0.0001, vol=0.0005, seed=302)
+        trade_db = tmp_path / f"sweep_{acct_ccy}.db"
+        trade_db.touch()
+
+        snap = {
+            "ok": True,
+            "account_id": "DEFAULT_ACCOUNT",
+            "account_currency": acct_ccy,
+            "nav_krw": 100_000_000.0,
+            "available_cash_krw": 60_000_000.0,
+            "cash_krw": 60_000_000.0,
+            "nav_unreliable": False,
+            "holdings": {},
+        }
+        captured_weights: dict[str, float] = {}
+        from src.execution.oms_engine import ExecutionOMSEngine
+        orig_gen = ExecutionOMSEngine.generate_order_plan
+
+        def _spy_gen(self, picks, w_dict, *args, **kwargs):
+            captured_weights.update(w_dict)
+            return orig_gen(self, picks, w_dict, *args, **kwargs)
+
+        with (
+            patch.object(ExecutionOMSEngine, "get_account_holdings_snapshot", return_value=snap),
+            patch.object(ExecutionOMSEngine, "generate_order_plan", _spy_gen),
+        ):
+            _, alloc_out, _, _, _, _ = run_portfolio_and_oms_stage(
+                cfg=cfg,
+                ensemble_df_merged=df,
+                infer_data_dict=prices,
+                indicator_infer=pd.DataFrame(),
+                current_2d_regime="BULL_LOW_VOL",
+                current_2d_regime_probs=None,
+                max_alloc=1.0,
+                crisis_lvl="NORMAL",
+                usdkrw_report=1350.0,
+                _trade_db_path=str(trade_db),
+                as_of="2026-12-22 15:30:00",
+                strict_order_fx=False,
+            )
+
+        sw = alloc_out.attrs["multi_sleeve_plan"]["cd91_idle_cash_sweep"]
+        assert sw["execution_mode"] == "LIVE_ORDER_PLAN"
+        assert sw["status"] == "APPLIED"
+        assert sw["sweep_symbol"] == expected_sym
+        assert sw["sweep_currency"] == acct_ccy
+        assert 0.0 < captured_weights[expected_sym] <= 0.25 + 1e-6
+        assert sum(abs(v) for v in captured_weights.values()) <= 1.00 + 1e-6
 
 
 class TestUnifiedChampionHarnessFixes:

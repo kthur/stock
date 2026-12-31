@@ -1627,7 +1627,7 @@ class ExecutionOMSEngine:
                 _ac_u = str(pred.get("asset_class", "")).upper().strip()
                 _sym_u = str(sym).upper().strip()
                 _sym_base = _sym_u.split(".")[0]
-                _ssot_safe_haven_syms = {"114800", "252670", "SH", "PSQ", "SQQQ", "TBF", "BIL", "SHY", "IEF", "TLT", "TIP", "GLD", "SLV", "DBC", "UUP"}
+                _ssot_safe_haven_syms = {"114800", "252670", "459580", "SH", "PSQ", "SQQQ", "TBF", "EFZ", "BIL", "SHY", "IEF", "TLT", "TIP", "GLD", "SLV", "DBC", "UUP"}
                 try:
                     from src.data_layer.multi_asset_registry import MULTI_ASSET_INSTRUMENT_SPECS
                     for _sp in MULTI_ASSET_INSTRUMENT_SPECS:

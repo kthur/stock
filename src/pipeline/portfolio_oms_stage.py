@@ -71,13 +71,59 @@ _TSMOM_PANEL_FILES: Tuple[str, ...] = (
 )
 
 _TSMOM_KEY_TO_ETF: Dict[str, str] = {
+    "sp500": "SPY",
+    "nasdaq": "QQQ",
+    "europe_stoxx": "VGK",
+    "japan_tse": "EWJ",
     "tlt": "TLT",
     "ief": "IEF",
     "tip": "TIP",
     "gold": "GLD",
     "silver": "SLV",
+    "copper": "CPER",
     "commodity_dbc": "DBC",
     "dxy_usd": "UUP",
+    "fx_eur": "FXE",
+    "fx_jpy": "FXY",
+}
+
+# Non-leveraged 1x inverse ETFs for crisis short legs (no margin/short-borrow required).
+_TSMOM_KEY_TO_INVERSE_ETF: Dict[str, str] = {
+    "sp500": "SH",
+    "nasdaq": "PSQ",
+    "tlt": "TBF",
+    "europe_stoxx": "EFZ",
+    "japan_tse": "EFZ",
+}
+
+_TSMOM_SAFE_HAVEN_ETFS = frozenset({
+    "TLT", "IEF", "TIP", "GLD", "SLV", "DBC", "UUP", "SH", "PSQ", "TBF", "EFZ",
+})
+
+_TSMOM_ASSET_CLASS_MAP: Dict[str, str] = {
+    "SPY": "EQUITY_ETF",
+    "QQQ": "EQUITY_ETF",
+    "VGK": "EQUITY_ETF",
+    "EWJ": "EQUITY_ETF",
+    "TLT": "SAFE_HAVEN_TREASURY",
+    "IEF": "SAFE_HAVEN_TREASURY",
+    "TIP": "SAFE_HAVEN_TREASURY",
+    "GLD": "SAFE_HAVEN_GOLD",
+    "SLV": "SAFE_HAVEN_GOLD",
+    "CPER": "COMMODITY_ETF",
+    "DBC": "COMMODITY_ETF",
+    "UUP": "CURRENCY_ETF",
+    "FXE": "CURRENCY_ETF",
+    "FXY": "CURRENCY_ETF",
+    "SH": "SAFE_HAVEN_INVERSE",
+    "PSQ": "SAFE_HAVEN_INVERSE",
+    "TBF": "SAFE_HAVEN_INVERSE",
+    "EFZ": "SAFE_HAVEN_INVERSE",
+}
+
+_CASH_SWEEP_ETFS: Dict[str, Tuple[str, str]] = {
+    "KRW": ("459580.KS", "KOSPI"),
+    "USD": ("BIL", "SP500"),
 }
 
 _TSMOM_KEY_TO_FUTURES_SLEEVE: Dict[str, str] = {
@@ -669,8 +715,17 @@ def _compute_live_tsmom_sleeve(
     except Exception:
         _lb_weights = _DEFAULT_TSMOM_LOOKBACK_WEIGHTS
 
+    _raw_rebal_ema = getattr(cfg, "tsmom_rebal_ema_alpha", 0.50) if cfg is not None else 0.50
+    try:
+        _rebal_ema_alpha = float(_raw_rebal_ema)
+        if not (math.isfinite(_rebal_ema_alpha) and 0.0 < _rebal_ema_alpha <= 1.0):
+            _rebal_ema_alpha = 0.50
+    except Exception:
+        _rebal_ema_alpha = 0.50
+
     crisis_active = False
     lb_weights_applied = False
+    rebal_ema_applied = False
     if enable_cond_ls:
         has_vix_term = (vix_s is not None and not vix_s.empty) and (vix3m_s is not None and not vix3m_s.empty)
         eq_b = px_df["sp500"] if "sp500" in px_df.columns else (px_df["spy"] if "spy" in px_df.columns else None)
@@ -685,9 +740,13 @@ def _compute_live_tsmom_sleeve(
             "max_gross_leverage": 1.80,
             "min_assets": 4,
         }
-        if "lookback_weights" in inspect.signature(compute_conditional_ls_tsmom_weights).parameters:
+        _cls_params = inspect.signature(compute_conditional_ls_tsmom_weights).parameters
+        if "lookback_weights" in _cls_params:
             _cls_kwargs["lookback_weights"] = _lb_weights
             lb_weights_applied = True
+        if "rebal_ema_alpha" in _cls_params:
+            _cls_kwargs["rebal_ema_alpha"] = _rebal_ema_alpha
+            rebal_ema_applied = True
         c_out = compute_conditional_ls_tsmom_weights(px_df, **_cls_kwargs)
         w_df = c_out["weights"]  # type: ignore[assignment]
         last_row = w_df.iloc[-1]  # type: ignore[union-attr]
@@ -729,6 +788,8 @@ def _compute_live_tsmom_sleeve(
         "vix3m_available": bool(vix3m_s is not None and not vix3m_s.empty),
         "lookback_weights": _lb_weights,
         "lookback_weights_applied": lb_weights_applied,
+        "rebal_ema_alpha": _rebal_ema_alpha,
+        "rebal_ema_applied": rebal_ema_applied,
         "ref_prices": ref_prices,
     }
 
@@ -1194,6 +1255,8 @@ def run_portfolio_and_oms_stage(
         _unmapped_tsmom_weight = 0.0
         _missing_price_tsmom_keys: List[str] = []
         _tsmom_applied_weight = 0.0
+        _inverse_etf_applied_weight = 0.0
+        _inverse_etf_keys: List[str] = []
         _tsmom_capped_weight = 0.0
         _tsmom_target_gross = 0.0
         _uninvested_residual_weight = 0.0
@@ -1203,36 +1266,54 @@ def run_portfolio_and_oms_stage(
                 _tw = float(_tw_raw)
                 if not math.isfinite(_tw) or abs(_tw) <= 1e-6:
                     continue
-                _tsmom_target_gross += abs(_tw)
-                if _tw < 0.0:
-                    _dropped_short_weight += abs(_tw)
-                    _dropped_short_keys.append(str(_tk))
-                    continue
-                _etf_sym = _TSMOM_KEY_TO_ETF.get(str(_tk).lower())
-                if not _etf_sym:
-                    _unmapped_tsmom_keys.append(str(_tk))
-                    _unmapped_tsmom_weight += _tw
-                    continue
+                _tk_l = str(_tk).lower()
+                _is_short_leg = (_tw < 0.0)
+                _alloc_w = abs(_tw)
+                _tsmom_target_gross += _alloc_w
+                if _is_short_leg:
+                    _etf_sym = _TSMOM_KEY_TO_INVERSE_ETF.get(_tk_l)
+                    if not _etf_sym:
+                        _dropped_short_weight += _alloc_w
+                        _dropped_short_keys.append(str(_tk))
+                        continue
+                else:
+                    _etf_sym = _TSMOM_KEY_TO_ETF.get(_tk_l)
+                    if not _etf_sym:
+                        _unmapped_tsmom_keys.append(str(_tk))
+                        _unmapped_tsmom_weight += _alloc_w
+                        continue
                 _etf_df = _etf_prices.get(_etf_sym)
-                if _etf_df is None and isinstance(_causal_infer_data_dict, dict):
+                if (_etf_df is None or getattr(_etf_df, "empty", True)) and isinstance(_causal_infer_data_dict, dict):
                     _etf_df = _causal_infer_data_dict.get(_etf_sym)
                 if _etf_df is None or getattr(_etf_df, "empty", True):
-                    _missing_price_tsmom_keys.append(str(_tk))
+                    _missing_price_tsmom_keys.append(f"{_tk}->{_etf_sym}")
+                    if _is_short_leg:
+                        _dropped_short_weight += _alloc_w
+                        _dropped_short_keys.append(str(_tk))
                     continue
                 _has_c, _c_px = _latest_infer_close(_etf_df)
                 if not _has_c or not _is_valid_pos_num(_c_px):
-                    _missing_price_tsmom_keys.append(str(_tk))
+                    _missing_price_tsmom_keys.append(f"{_tk}->{_etf_sym}")
+                    if _is_short_leg:
+                        _dropped_short_weight += _alloc_w
+                        _dropped_short_keys.append(str(_tk))
                     continue
                 _cur_gross = sum(abs(float(v or 0.0)) for v in weight_dict.values())
                 _existing_w = float(weight_dict.get(_etf_sym, 0.0) or 0.0)
+                _is_sh_etf = (_etf_sym in _TSMOM_SAFE_HAVEN_ETFS)
+                _single_cap = 0.25 if _is_sh_etf else 0.10
                 _room_gross = max(0.0, eff_gross_cap - _cur_gross)
-                _room_sh_cap = max(0.0, 0.25 - _existing_w)
-                _add_w = min(_tw, _room_gross, _room_sh_cap)
-                if _add_w < _tw:
-                    _tsmom_capped_weight += (_tw - _add_w)
+                _room_cap = max(0.0, _single_cap - _existing_w)
+                _add_w = min(_alloc_w, _room_gross, _room_cap)
+                if _add_w < _alloc_w:
+                    _tsmom_capped_weight += (_alloc_w - _add_w)
                 if _add_w > 1e-4:
                     _tsmom_applied_weight += _add_w
-                    _defensive_syms_set.add(_etf_sym)
+                    if _is_short_leg:
+                        _inverse_etf_applied_weight += _add_w
+                        _inverse_etf_keys.append(f"{_tk}->{_etf_sym}")
+                    if _is_sh_etf:
+                        _defensive_syms_set.add(_etf_sym)
                     if _etf_sym in weight_dict or _etf_sym in _top_syms_now:
                         _new_w = round(_existing_w + _add_w, 4)
                         weight_dict[_etf_sym] = _new_w
@@ -1245,22 +1326,21 @@ def run_portfolio_and_oms_stage(
                             "symbol": _etf_sym,
                             "market": "SP500",
                             "currency": "USD",
-                            "asset_class": "SAFE_HAVEN_TREASURY" if _etf_sym in ("TLT", "IEF", "TIP") else "SAFE_HAVEN_GOLD",
-                            "is_safe_haven": True,
+                            "asset_class": _TSMOM_ASSET_CLASS_MAP.get(_etf_sym, "SAFE_HAVEN_TREASURY" if _is_sh_etf else "EQUITY_ETF"),
+                            "is_safe_haven": _is_sh_etf,
                             "close_price": float(_c_px),
                             "portfolio_weight": round(_add_w, 4),
-                            "sleeve": "TSMOM_DEFENSIVE",
+                            "sleeve": "TSMOM_INVERSE_HEDGE" if _is_short_leg else "TSMOM_DEFENSIVE",
                         }
                         top_picks_dicts.append(_ts_pick)
                         weight_dict[_etf_sym] = round(_add_w, 4)
                         _top_syms_now.add(_etf_sym)
-                else:
-                    _tsmom_capped_weight += _add_w
             _uninvested_residual_weight = max(0.0, _tsmom_target_gross - _tsmom_applied_weight)
             if _dropped_short_weight > 1e-6 or _unmapped_tsmom_keys or _uninvested_residual_weight > 1e-4:
                 logger.warning(
                     f"[PortfolioOMSStage] TSMOM live-vs-backtest gap: "
                     f"target_gross={_tsmom_target_gross:.4f}, applied={_tsmom_applied_weight:.4f}, "
+                    f"inverse_applied={_inverse_etf_applied_weight:.4f} (keys={sorted(_inverse_etf_keys)}), "
                     f"dropped_short_weight={_dropped_short_weight:.4f} (keys={sorted(_dropped_short_keys)}), "
                     f"unmapped_tsmom_keys={sorted(_unmapped_tsmom_keys)} (weight={_unmapped_tsmom_weight:.4f}), "
                     f"missing_price_keys={sorted(_missing_price_tsmom_keys)}, "
@@ -1419,6 +1499,7 @@ def run_portfolio_and_oms_stage(
                 _eff_avail_cash = max(0.0, float(holdings_snapshot["cash_krw"]) - _res_c)
         _eff_nav = _alloc_cap
         _drift_trim_orders: Dict[str, float] = {}
+        _applied_trim_orders: Dict[str, float] = {}
         if bool(getattr(cfg, "enable_daily_drift_trim", False)) and curr_holdings:
             _slsqp_cap_cfg = float(getattr(cfg, "slsqp_hard_cap", 0.10))
             _dt_cap = (w_sat_budget * _slsqp_cap_cfg) if is_multi_sleeve else _slsqp_cap_cfg
@@ -1450,6 +1531,38 @@ def run_portfolio_and_oms_stage(
                         target_mult=_dt_targ,
                         locked_symbols=_non_tradable_syms or None,
                     )
+                    # Promote drift trims into live target weights (weight_dict + top_picks_dicts).
+                    # compute_daily_drift_trim_orders() returns positive weight_to_sell magnitudes.
+                    for _trim_sym, _trim_sell_w in _drift_trim_orders.items():
+                        _sell_amt = float(_trim_sell_w or 0.0)
+                        if not math.isfinite(_sell_amt) or _sell_amt <= 0.0:
+                            continue
+                        _cur_held_w = _held_sat_w.get(str(_trim_sym), 0.0)
+                        _base_tgt = float(weight_dict.get(_trim_sym, _cur_held_w) or 0.0)
+                        _trim_cap_tgt = max(0.0, _cur_held_w - _sell_amt)
+                        _new_tgt = round(min(_base_tgt, _trim_cap_tgt), 4)
+                        if _new_tgt < _base_tgt - 1e-6 or str(_trim_sym) not in weight_dict:
+                            weight_dict[str(_trim_sym)] = _new_tgt
+                            _applied_trim_orders[str(_trim_sym)] = round(_new_tgt - _base_tgt, 6)
+                            _found_tp = False
+                            for _p_rec in top_picks_dicts:
+                                if isinstance(_p_rec, dict) and str(_p_rec.get("symbol")) == str(_trim_sym):
+                                    _p_rec["portfolio_weight"] = _new_tgt
+                                    _found_tp = True
+                                    break
+                            if not _found_tp:
+                                _h_meta = curr_holdings.get(_trim_sym)
+                                _h_px = _last_close_map.get(str(_trim_sym))
+                                if not _is_valid_pos_num(_h_px) and isinstance(_h_meta, dict):
+                                    _h_px = _h_meta.get("current_price") or _h_meta.get("entry_price")
+                                top_picks_dicts.append({
+                                    "symbol": str(_trim_sym),
+                                    "market": (_h_meta.get("market") if isinstance(_h_meta, dict) else None) or ("KOSPI" if _infer_symbol_currency(str(_trim_sym)) == "KRW" else "SP500"),
+                                    "currency": _infer_symbol_currency(str(_trim_sym), _h_meta.get("market") if isinstance(_h_meta, dict) else None),
+                                    "close_price": float(_h_px) if _is_valid_pos_num(_h_px) else 0.0,
+                                    "portfolio_weight": _new_tgt,
+                                    "sleeve": "DRIFT_TRIM",
+                                })
 
         _fx_netting_plan: Dict[str, Any] = {}
         try:
@@ -1491,11 +1604,16 @@ def run_portfolio_and_oms_stage(
 
         _cd91_sweep_plan: Dict[str, Any] = {
             "enabled": bool(getattr(cfg, "enable_cd91_idle_cash_sweep", False)),
-            "execution_mode": "ADVISORY_ONLY",
+            "execution_mode": "LIVE_ORDER_PLAN" if bool(getattr(cfg, "enable_cd91_idle_cash_sweep", False)) else "DISABLED",
+            "status": "DISABLED",
             "rate_decimal": None,
             "date_available": None,
+            "sweep_symbol": None,
+            "sweep_currency": None,
+            "applied_weight": 0.0,
         }
-        _idle_cash_w = max(0.0, 1.0 - sum(abs(float(v or 0.0)) for v in weight_dict.values()))
+        _cur_gross_pre_sweep = sum(abs(float(v or 0.0)) for v in weight_dict.values())
+        _idle_cash_w = max(0.0, min(1.0, eff_gross_cap) - _cur_gross_pre_sweep)
         _cd91_sweep_plan["idle_cash_weight"] = round(_idle_cash_w, 6)
         _cd91_sweep_plan["idle_cash_krw"] = round(_idle_cash_w * _eff_nav)
         if _cd91_sweep_plan["enabled"]:
@@ -1504,6 +1622,83 @@ def run_portfolio_and_oms_stage(
             _cd91_sweep_plan["date_available"] = _cd91_dt
             if _cd91_dec is not None:
                 _cd91_sweep_plan["est_annual_yield_krw"] = round(_idle_cash_w * _eff_nav * float(_cd91_dec))
+
+            # Auto-select sweep ETF by account / idle-cash currency: KRW -> 459580.KS, USD -> BIL
+            _snap_sw = holdings_snapshot if isinstance(holdings_snapshot, dict) else {}
+            _pref_ccy = str(_snap_sw.get("idle_cash_currency") or _snap_sw.get("account_currency") or "").upper().strip()
+            if _pref_ccy not in ("KRW", "USD"):
+                _c_usd = _snap_sw.get("cash_usd")
+                _c_krw = _snap_sw.get("cash_krw")
+                if _c_usd is not None and _c_krw is not None and _is_valid_pos_num(_eff_usdkrw):
+                    _pref_ccy = "USD" if (float(_c_usd or 0.0) * float(_eff_usdkrw)) > float(_c_krw or 0.0) else "KRW"
+                else:
+                    _w_krw = sum(abs(float(v or 0.0)) for k, v in weight_dict.items() if _sym_ccy_map.get(str(k), _infer_symbol_currency(str(k))) == "KRW")
+                    _w_usd = sum(abs(float(v or 0.0)) for k, v in weight_dict.items() if _sym_ccy_map.get(str(k), _infer_symbol_currency(str(k))) == "USD")
+                    _pref_ccy = "USD" if _w_usd > _w_krw else "KRW"
+            _ccy_order = [_pref_ccy, "USD" if _pref_ccy == "KRW" else "KRW"]
+
+            def _lookup_sweep_px(_sym_cand: str) -> Optional[float]:
+                _df_cand = _etf_prices.get(_sym_cand)
+                if (_df_cand is None or getattr(_df_cand, "empty", True)) and isinstance(_causal_infer_data_dict, dict):
+                    _df_cand = _causal_infer_data_dict.get(_sym_cand)
+                if _df_cand is not None and not getattr(_df_cand, "empty", True):
+                    _hc, _cp = _latest_infer_close(_df_cand)
+                    if _hc and _is_valid_pos_num(_cp):
+                        return float(_cp)
+                _lp = _last_close_map.get(_sym_cand)
+                return float(_lp) if _is_valid_pos_num(_lp) else None
+
+            if _idle_cash_w <= 0.005:
+                _cd91_sweep_plan["status"] = "NO_IDLE_CASH"
+            else:
+                _chosen_sym: Optional[str] = None
+                _chosen_ccy: Optional[str] = None
+                _chosen_mkt: Optional[str] = None
+                _chosen_px: Optional[float] = None
+                for _ccy_cand in _ccy_order:
+                    _sym_cand, _mkt_cand = _CASH_SWEEP_ETFS[_ccy_cand]
+                    if _ccy_cand == "USD" and _usdkrw_is_unreliable and strict_order_fx:
+                        continue
+                    _px_cand = _lookup_sweep_px(_sym_cand)
+                    if _is_valid_pos_num(_px_cand):
+                        _chosen_sym, _chosen_ccy, _chosen_mkt, _chosen_px = _sym_cand, _ccy_cand, _mkt_cand, float(_px_cand)
+                        break
+                if _chosen_sym is None or _chosen_px is None:
+                    _cd91_sweep_plan["execution_mode"] = "ADVISORY_ONLY_NO_PRICE"
+                    _cd91_sweep_plan["status"] = "SKIPPED_NO_SWEEP_ETF_PRICE"
+                else:
+                    _ex_sw = float(weight_dict.get(_chosen_sym, 0.0) or 0.0)
+                    _add_sw = min(_idle_cash_w, max(0.0, 0.25 - _ex_sw), max(0.0, eff_gross_cap - _cur_gross_pre_sweep))
+                    if _add_sw > 0.005:
+                        _new_sw = round(_ex_sw + _add_sw, 4)
+                        weight_dict[_chosen_sym] = _new_sw
+                        _defensive_syms_set.add(_chosen_sym)
+                        _found_sw = False
+                        for _p_rec in top_picks_dicts:
+                            if isinstance(_p_rec, dict) and str(_p_rec.get("symbol")) == _chosen_sym:
+                                _p_rec["portfolio_weight"] = _new_sw
+                                _found_sw = True
+                                break
+                        if not _found_sw:
+                            top_picks_dicts.append({
+                                "symbol": _chosen_sym,
+                                "market": _chosen_mkt,
+                                "currency": _chosen_ccy,
+                                "asset_class": "SAFE_HAVEN_CASH",
+                                "is_safe_haven": True,
+                                "close_price": float(_chosen_px),
+                                "portfolio_weight": _new_sw,
+                                "sleeve": "CASH_SWEEP",
+                            })
+                        _cd91_sweep_plan["execution_mode"] = "LIVE_ORDER_PLAN"
+                        _cd91_sweep_plan["status"] = "APPLIED"
+                        _cd91_sweep_plan["sweep_symbol"] = _chosen_sym
+                        _cd91_sweep_plan["sweep_currency"] = _chosen_ccy
+                        _cd91_sweep_plan["applied_weight"] = round(_add_sw, 6)
+                    else:
+                        _cd91_sweep_plan["status"] = "CAPPED_AT_SAFE_HAVEN_LIMIT"
+                        _cd91_sweep_plan["sweep_symbol"] = _chosen_sym
+                        _cd91_sweep_plan["sweep_currency"] = _chosen_ccy
 
         _futures_plan: Optional[Dict[str, Any]] = None
         if bool(getattr(cfg, "enable_futures_stack_routing", False)):
@@ -1796,8 +1991,10 @@ def run_portfolio_and_oms_stage(
 
         _daily_drift_trim_plan: Dict[str, Any] = {
             "enabled": bool(getattr(cfg, "enable_daily_drift_trim", False)),
-            "execution_mode": "ADVISORY_ONLY",
+            "execution_mode": "LIVE_ORDER_PLAN" if bool(getattr(cfg, "enable_daily_drift_trim", False)) else "DISABLED",
+            "applied_to_order_plan": bool(_applied_trim_orders),
             "orders": _drift_trim_orders,
+            "applied_orders": _applied_trim_orders,
         }
 
         _multi_sleeve_plan: Dict[str, Any] = {
@@ -1821,9 +2018,13 @@ def run_portfolio_and_oms_stage(
             },
             "tsmom_status": _tsmom_res.get("status"),
             "tsmom_lookback_weights": _tsmom_res.get("lookback_weights"),
+            "tsmom_rebal_ema_alpha": _tsmom_res.get("rebal_ema_alpha"),
+            "tsmom_rebal_ema_applied": bool(_tsmom_res.get("rebal_ema_applied", False)),
             "tsmom_target_weights": dict(_tsmom_res.get("weights") or {}),
             "tsmom_short_exposure": float(_tsmom_res.get("short_exposure") or 0.0),
             "tsmom_crisis_active": bool(_tsmom_res.get("crisis_active", False)),
+            "inverse_etf_applied_weight": round(_inverse_etf_applied_weight, 6),
+            "inverse_etf_keys": sorted(_inverse_etf_keys),
             "dropped_short_weight": round(_dropped_short_weight, 6),
             "unmapped_tsmom_keys": sorted(_unmapped_tsmom_keys),
             "uninvested_residual_weight": round(_uninvested_residual_weight, 6),
@@ -1845,9 +2046,10 @@ def run_portfolio_and_oms_stage(
             "total_planned_gross_weight": round(sum(abs(float(v or 0.0)) for v in weight_dict.values()), 6),
         }
         logger.info(
-            f"[PortfolioOMSStage] Advisory-only fields (execution_mode=ADVISORY_ONLY, NOT submitted to live OMS): "
-            f"daily_drift_trim={len(_drift_trim_orders)} order(s), "
-            f"cd91_idle_cash_sweep={_cd91_sweep_plan.get('idle_cash_weight', 0.0):.2%}, "
+            f"[PortfolioOMSStage] Live controls: daily_drift_trim={len(_applied_trim_orders)}/{len(_drift_trim_orders)} applied, "
+            f"cd91_idle_cash_sweep={_cd91_sweep_plan.get('status')} ({_cd91_sweep_plan.get('sweep_symbol') or '-'} "
+            f"{_cd91_sweep_plan.get('applied_weight', 0.0):.2%}); "
+            f"Advisory-only (execution_mode=ADVISORY_ONLY): "
             f"annual_tax_gain_harvest={_tax_gain_harvest_plan.get('status')}, "
             f"income_shield_advisory={_income_shield_plan.get('status')}, "
             f"cash_flow_directed_rebalance={_cash_flow_rebal_plan.get('status')}"
