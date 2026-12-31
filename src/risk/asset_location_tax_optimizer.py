@@ -34,7 +34,9 @@ ISA_EXCESS_TAX_RATE: float = 0.099
 ISA_ANNUAL_CONTRIB_CAP_KRW: float = 20_000_000.0
 ISA_LIFETIME_CONTRIB_CAP_KRW: float = 100_000_000.0
 IRP_ANNUAL_CONTRIB_CAP_KRW: float = 9_000_000.0
+IRP_LIFETIME_CONTRIB_CAP_KRW: float = 90_000_000.0  # 10yr * 9M/yr tax-credit basis
 IRP_EXIT_TAX_RATE: float = 0.044
+IRP_MAX_RISKY_SHARE: float = 0.70
 
 
 @dataclass
@@ -275,6 +277,9 @@ def simulate_after_tax_portfolio(
     isa_initial_share: float = 0.40,
     irp_initial_share: float = 0.20,
     enforce_contrib_caps: bool = True,
+    asset_location_rule: str = "",
+    shelter_priority_sleeves: Tuple[str, ...] = ("sat",),
+    irp_max_risky_share: float = IRP_MAX_RISKY_SHARE,
 ) -> Dict[str, float | int | str]:
     """Controlled after-tax compounding simulator separating tax alpha from weight drift.
 
@@ -285,7 +290,19 @@ def simulate_after_tax_portfolio(
       - `WRAPPER_CONTROLLED`: places capital into IRP (capped 9M/yr inflow) + ISA (capped 20M/yr inflow,
         3yr settlement 2M free + 9.9%) + General Overseas (GH + same-year TLH), with optional
         `annual_rebalance_weights=True` to isolate pure tax-wrapper alpha from cross-account drift.
+        When `asset_location_rule="F_LOC_SAT_FIRST_IRP7030"` and `>= 2` sleeves are supplied,
+        tracks distinct per-account sleeve holdings (placing `shelter_priority_sleeves` in IRP <= `irp_max_risky_share`
+        and ISA first, spilling remaining weights to GENERAL_OVERSEAS with per-account returns/turnover & TLH).
     """
+    loc_rule = str(asset_location_rule).strip().upper()
+    if loc_rule not in ("", "F_LOC_SAT_FIRST_IRP7030"):
+        raise ValueError(f"Unsupported asset_location_rule: {asset_location_rule!r}")
+    if isinstance(irp_max_risky_share, bool):
+        raise ValueError(f"irp_max_risky_share must be a float in (0.0, 1.0], got {irp_max_risky_share!r}")
+    risky_lim = float(irp_max_risky_share)
+    if not (math.isfinite(risky_lim) and 0.0 < risky_lim <= 1.0):
+        raise ValueError(f"irp_max_risky_share must be in (0.0, 1.0], got {irp_max_risky_share!r}")
+
     keys = [k for k, w in target_weights.items() if w > 0.0 and k in sleeve_annual_returns]
     if not keys:
         raise ValueError("No overlapping sleeve returns and positive weights.")
@@ -308,6 +325,12 @@ def simulate_after_tax_portfolio(
     gh_used_krw = 0.0
     tlh_used_krw = 0.0
     mode_u = mode.upper().strip()
+    use_multi_sleeve_loc = (
+        mode_u == "WRAPPER_CONTROLLED"
+        and loc_rule == "F_LOC_SAT_FIRST_IRP7030"
+        and len(sleeve_annual_returns) >= 2
+        and len(keys) >= 2
+    )
 
     def _scale_sleeve_map(s_map: Dict[str, float], ratio: float) -> None:
         r_safe = max(0.0, float(ratio))
@@ -472,6 +495,306 @@ def simulate_after_tax_portfolio(
         resid_tax = max(0.0, (val - basis) - OVERSEAS_EXEMPTION_KRW) * OVERSEAS_TAX_RATE
         tax_paid += resid_tax
         end_val = val - resid_tax
+    elif mode_u == "WRAPPER_CONTROLLED" and use_multi_sleeve_loc:
+        cap = float(initial_capital_krw)
+        if enforce_contrib_caps:
+            irp_val = min(cap * float(irp_initial_share), IRP_ANNUAL_CONTRIB_CAP_KRW)
+            isa_val = min(cap * float(isa_initial_share), ISA_ANNUAL_CONTRIB_CAP_KRW)
+            isa_cum_contrib = isa_val
+            irp_cum_years = 1
+        else:
+            irp_val = cap * float(irp_initial_share)
+            isa_val = cap * float(isa_initial_share)
+            isa_cum_contrib = isa_val
+            irp_cum_years = 1
+        gen_val = max(0.0, cap - irp_val - isa_val)
+        gen_basis = gen_val
+        isa_basis = isa_val
+
+        p_raw = [str(s).strip() for s in shelter_priority_sleeves]
+        p_set = set(p_raw)
+        priority_keys = [k for k in keys if k in p_set]
+        if not priority_keys:
+            p_low = {s.lower() for s in p_raw}
+            priority_keys = [k for k in keys if k.lower() in p_low]
+        defensive_keys = [k for k in keys if k not in priority_keys]
+
+        def _loc_targets(
+            irp_t: float, isa_t: float, gen_t: float
+        ) -> Tuple[Dict[str, float], Dict[str, float], Dict[str, float], float]:
+            tot_t = max(0.0, irp_t) + max(0.0, isa_t) + max(0.0, gen_t)
+            if tot_t <= 0.0:
+                z = {k: 0.0 for k in keys}
+                return dict(z), dict(z), dict(z), 0.0
+            desired_tot = {k: tot_t * norm_w[k] for k in keys}
+
+            # (a) IRP: fill risky shelter_priority_sleeves up to irp_t * risky_lim, rest to defensive
+            irp_alloc = {k: 0.0 for k in keys}
+            des_pri_sum = sum(desired_tot[k] for k in priority_keys)
+            irp_pri_take = min(des_pri_sum, max(0.0, irp_t) * risky_lim)
+            if des_pri_sum > 0.0 and irp_pri_take > 0.0:
+                for k in priority_keys:
+                    irp_alloc[k] = irp_pri_take * (desired_tot[k] / des_pri_sum)
+            irp_safe_rem = max(0.0, max(0.0, irp_t) - sum(irp_alloc[k] for k in priority_keys))
+            des_def_sum = sum(desired_tot[k] for k in defensive_keys)
+            irp_cash_rem = 0.0
+            if irp_safe_rem > 0.0:
+                if des_def_sum > 0.0:
+                    for k in defensive_keys:
+                        irp_alloc[k] = irp_safe_rem * (desired_tot[k] / des_def_sum)
+                else:
+                    irp_cash_rem = irp_safe_rem
+
+            # (b) ISA: fill remaining unsatisfied priority demand first, then residual defensive demand
+            isa_alloc = {k: 0.0 for k in keys}
+            rem_pri = {k: max(0.0, desired_tot[k] - irp_alloc[k]) for k in priority_keys}
+            rem_pri_sum = sum(rem_pri.values())
+            isa_pri_take = min(max(0.0, isa_t), rem_pri_sum)
+            if rem_pri_sum > 0.0 and isa_pri_take > 0.0:
+                for k in priority_keys:
+                    isa_alloc[k] = isa_pri_take * (rem_pri[k] / rem_pri_sum)
+            isa_rem = max(0.0, max(0.0, isa_t) - sum(isa_alloc[k] for k in priority_keys))
+            if isa_rem > 0.0:
+                rem_def = {k: max(0.0, desired_tot[k] - irp_alloc[k]) for k in defensive_keys}
+                rem_def_sum = sum(rem_def.values())
+                if rem_def_sum > 1e-12:
+                    for k in defensive_keys:
+                        isa_alloc[k] = isa_rem * (rem_def[k] / rem_def_sum)
+                else:
+                    w_def_sum = sum(norm_w[k] for k in defensive_keys)
+                    if w_def_sum > 0.0:
+                        for k in defensive_keys:
+                            isa_alloc[k] = isa_rem * (norm_w[k] / w_def_sum)
+                    else:
+                        for k in keys:
+                            isa_alloc[k] += isa_rem * norm_w[k]
+
+            # (c) GENERAL_OVERSEAS: overflow / saturation clamp
+            gen_alloc = {k: 0.0 for k in keys}
+            if gen_t > 0.0:
+                rem_gen = {k: max(0.0, desired_tot[k] - irp_alloc[k] - isa_alloc[k]) for k in keys}
+                rem_gen_sum = sum(rem_gen.values())
+                if rem_gen_sum > 1e-12:
+                    for k in keys:
+                        gen_alloc[k] = gen_t * (rem_gen[k] / rem_gen_sum)
+                else:
+                    for k in keys:
+                        gen_alloc[k] = gen_t * norm_w[k]
+
+            return irp_alloc, isa_alloc, gen_alloc, irp_cash_rem
+
+        def _rebalance_gen_to_target(
+            s_val: Dict[str, float],
+            s_basis: Dict[str, float],
+            tgt_val: Dict[str, float],
+        ) -> None:
+            released_basis = 0.0
+            sold_cash = 0.0
+            for k in keys:
+                tgt = tgt_val[k]
+                if s_val[k] > tgt:
+                    frac = (s_val[k] - tgt) / max(1e-12, s_val[k])
+                    released_basis += s_basis[k] * frac
+                    s_basis[k] -= s_basis[k] * frac
+                    sold_cash += s_val[k] - tgt
+                    s_val[k] = tgt
+            if sold_cash > 0.0:
+                deficits = {k: max(0.0, tgt_val[k] - s_val[k]) for k in keys}
+                tot_def = sum(deficits.values())
+                if tot_def > 0.0:
+                    for k, d in deficits.items():
+                        if d > 0.0:
+                            s_val[k] = tgt_val[k]
+                            s_basis[k] += released_basis * (d / tot_def)
+            for k in keys:
+                s_val[k] = tgt_val[k]
+
+        irp_s_val, isa_s_val, gen_s_val, irp_cash = _loc_targets(irp_val, isa_val, gen_val)
+        gen_s_basis = dict(gen_s_val)
+
+        for t in range(n_years):
+            mig_irp = 0.0
+            mig_isa = 0.0
+            irp_val_pre_mig = irp_val
+            isa_val_pre_mig = isa_val
+            if enforce_contrib_caps and t > 0:
+                if gen_val > 0.0:
+                    gen_val_pre_mig = gen_val
+                    gen_basis_pre_mig = gen_basis
+                    extra_realized_mig = 0.0
+                    if irp_cum_years < 10:
+                        mig_irp = min(gen_val, IRP_ANNUAL_CONTRIB_CAP_KRW)
+                        gr = max(0.0, (gen_val - gen_basis) / max(1.0, gen_val))
+                        extra_realized_mig += mig_irp * gr
+                        gen_val -= mig_irp
+                        gen_basis = max(0.0, gen_basis - mig_irp * (1.0 - gr))
+                        irp_val += mig_irp
+                        irp_cum_years += 1
+                    isa_room = max(0.0, min(ISA_ANNUAL_CONTRIB_CAP_KRW, ISA_LIFETIME_CONTRIB_CAP_KRW - isa_cum_contrib))
+                    if isa_room > 0.0 and gen_val > 0.0:
+                        mig_isa = min(gen_val, isa_room)
+                        gr2 = max(0.0, (gen_val - gen_basis) / max(1.0, gen_val))
+                        extra_realized_mig += mig_isa * gr2
+                        gen_val -= mig_isa
+                        gen_basis = max(0.0, gen_basis - mig_isa * (1.0 - gr2))
+                        isa_val += mig_isa
+                        isa_basis += mig_isa
+                        isa_cum_contrib += mig_isa
+                    if gen_val_pre_mig > 0.0:
+                        _scale_sleeve_map(gen_s_val, gen_val / gen_val_pre_mig)
+                    if gen_basis_pre_mig > 0.0:
+                        _scale_sleeve_map(gen_s_basis, gen_basis / gen_basis_pre_mig)
+                    elif gen_basis == 0.0:
+                        _scale_sleeve_map(gen_s_basis, 0.0)
+                else:
+                    extra_realized_mig = 0.0
+            else:
+                extra_realized_mig = 0.0
+
+            if t > 0:
+                irp_tgt, isa_tgt, gen_tgt, irp_cash_tgt = _loc_targets(irp_val, isa_val, gen_val)
+
+                # IRP start-of-year rebalance (when annual_rebalance_weights or migrating) or risky-cap clamp
+                if annual_rebalance_weights or mig_irp > 0.0:
+                    if irp_val_pre_mig > 0.0 and irp_val > 0.0:
+                        w_pre = {k: irp_s_val[k] / irp_val_pre_mig for k in keys}
+                        w_post = {k: irp_tgt[k] / irp_val for k in keys}
+                        w_c_pre = irp_cash / irp_val_pre_mig
+                        w_c_post = irp_cash_tgt / irp_val
+                        turn_irp = 0.5 * (sum(abs(w_pre[k] - w_post[k]) for k in keys) + abs(w_c_pre - w_c_post))
+                        reb_irp = turn_irp * 2.0 * (float(rebal_cost_bps_rt) / 10_000.0)
+                        rc_irp = irp_val * reb_irp
+                        irp_val = max(0.0, irp_val - rc_irp)
+                        fric_paid += rc_irp
+                        irp_s_val = {k: irp_tgt[k] * (1.0 - reb_irp) for k in keys}
+                        irp_cash = irp_cash_tgt * (1.0 - reb_irp)
+                    else:
+                        irp_s_val = dict(irp_tgt)
+                        irp_cash = irp_cash_tgt
+                elif irp_val > 0.0:
+                    irp_risky_val = sum(irp_s_val[k] for k in priority_keys)
+                    if irp_risky_val > irp_val * risky_lim + 1e-9:
+                        w_pre = {k: irp_s_val[k] / irp_val for k in keys}
+                        w_c_pre = irp_cash / irp_val
+                        target_risky = irp_val * risky_lim
+                        excess_risky = irp_risky_val - target_risky
+                        irp_capped = dict(irp_s_val)
+                        scale_r = target_risky / max(1e-12, irp_risky_val)
+                        for k in priority_keys:
+                            irp_capped[k] = irp_s_val[k] * scale_r
+                        irp_cash_cap = irp_cash
+                        def_cur_sum = sum(irp_s_val[k] for k in defensive_keys)
+                        if def_cur_sum > 0.0:
+                            for k in defensive_keys:
+                                irp_capped[k] += excess_risky * (irp_s_val[k] / def_cur_sum)
+                        elif defensive_keys:
+                            w_def_sum = sum(norm_w[k] for k in defensive_keys)
+                            for k in defensive_keys:
+                                irp_capped[k] += excess_risky * (norm_w[k] / max(1e-12, w_def_sum))
+                        else:
+                            irp_cash_cap += excess_risky
+                        w_post = {k: irp_capped[k] / irp_val for k in keys}
+                        w_c_post = irp_cash_cap / irp_val
+                        turn_irp = 0.5 * (sum(abs(w_pre[k] - w_post[k]) for k in keys) + abs(w_c_pre - w_c_post))
+                        reb_irp = turn_irp * 2.0 * (float(rebal_cost_bps_rt) / 10_000.0)
+                        rc_irp = irp_val * reb_irp
+                        irp_val = max(0.0, irp_val - rc_irp)
+                        fric_paid += rc_irp
+                        irp_s_val = {k: irp_capped[k] * (1.0 - reb_irp) for k in keys}
+                        irp_cash = irp_cash_cap * (1.0 - reb_irp)
+
+                # ISA start-of-year rebalance (when annual_rebalance_weights or migrating)
+                if annual_rebalance_weights or mig_isa > 0.0:
+                    if isa_val_pre_mig > 0.0 and isa_val > 0.0:
+                        w_pre = {k: isa_s_val[k] / isa_val_pre_mig for k in keys}
+                        w_post = {k: isa_tgt[k] / isa_val for k in keys}
+                        turn_isa = 0.5 * sum(abs(w_pre[k] - w_post[k]) for k in keys)
+                        reb_isa = turn_isa * 2.0 * (float(rebal_cost_bps_rt) / 10_000.0)
+                        rc_isa = isa_val * reb_isa
+                        isa_val = max(0.0, isa_val - rc_isa)
+                        fric_paid += rc_isa
+                        isa_s_val = {k: isa_tgt[k] * (1.0 - reb_isa) for k in keys}
+                    else:
+                        isa_s_val = dict(isa_tgt)
+
+                # GENERAL_OVERSEAS start-of-year rebalance (only when annual_rebalance_weights=True and gen_val > 0)
+                if annual_rebalance_weights and gen_val > 0.0:
+                    w_pre = {k: gen_s_val[k] / gen_val for k in keys}
+                    w_post = {k: gen_tgt[k] / gen_val for k in keys}
+                    turn_gen = 0.5 * sum(abs(w_pre[k] - w_post[k]) for k in keys)
+                    reb_gen = turn_gen * 2.0 * (float(rebal_cost_bps_rt) / 10_000.0)
+                    _rebalance_gen_to_target(gen_s_val, gen_s_basis, gen_tgt)
+                    rc_gen = gen_val * reb_gen
+                    gen_val = max(0.0, gen_val - rc_gen)
+                    fric_paid += rc_gen
+                    _scale_sleeve_map(gen_s_val, 1.0 - reb_gen)
+
+            # Apply year-t returns independently per account's actual sleeve holdings
+            gen_start = gen_val
+            for k in keys:
+                rk = float(sleeve_annual_returns[k][t])
+                irp_s_val[k] = max(0.0, irp_s_val[k] * (1.0 + rk))
+                isa_s_val[k] = max(0.0, isa_s_val[k] * (1.0 + rk))
+                gen_s_val[k] = max(0.0, gen_s_val[k] * (1.0 + rk))
+            irp_val = sum(irp_s_val.values()) + irp_cash
+            isa_val = sum(isa_s_val.values())
+            gen_val = sum(gen_s_val.values())
+            gen_gain_yr = gen_val - gen_start
+
+            # ISA 3-year settlement
+            if (t + 1) % 3 == 0:
+                ig = max(0.0, isa_val - isa_basis)
+                itax = max(0.0, ig - ISA_TAX_FREE_KRW) * ISA_EXCESS_TAX_RATE
+                isa_val_before = isa_val
+                isa_val = max(0.0, isa_val - itax)
+                if isa_val_before > 0.0:
+                    _scale_sleeve_map(isa_s_val, isa_val / isa_val_before)
+                tax_paid += itax
+                isa_basis = isa_val
+
+            # General account overseas 22% w/ same-year TLH + gain harvesting
+            gen_unr = max(0.0, gen_val - gen_basis)
+            gen_real = min(gen_unr, max(0.0, gen_gain_yr) * float(realization_ratio)) + extra_realized_mig
+            gen_tlh_offset = 0.0
+            if gen_real > OVERSEAS_EXEMPTION_KRW and gen_val > 0.0:
+                gen_tlh_offset, gen_tlh_cost = _harvest_same_year_tlh_from_sleeves(gen_s_val, gen_s_basis, gen_real)
+                if gen_tlh_offset > 0.0:
+                    gen_val = max(0.0, gen_val - gen_tlh_cost)
+                    gen_basis = max(0.0, gen_basis - gen_tlh_offset)
+                    fric_paid += gen_tlh_cost
+                    tlh_used_krw += gen_tlh_offset
+            if gen_real > 0.0:
+                gtax = max(0.0, gen_real - gen_tlh_offset - OVERSEAS_EXEMPTION_KRW) * OVERSEAS_TAX_RATE
+                gen_unr_post_tlh = max(0.0, gen_val - gen_basis)
+                gen_val_before_tax = gen_val
+                gen_val = max(0.0, gen_val - gtax)
+                if gen_val_before_tax > 0.0:
+                    _scale_sleeve_map(gen_s_val, gen_val / gen_val_before_tax)
+                tax_paid += gtax
+                gen_step_real = max(0.0, min(gen_unr_post_tlh, gen_real - gtax))
+                gen_basis += gen_step_real
+                _step_up_sleeve_bases(gen_s_val, gen_s_basis, gen_step_real)
+            rem_ex = max(0.0, OVERSEAS_EXEMPTION_KRW - gen_real)
+            rem_unr = max(0.0, gen_val - gen_basis)
+            if rem_ex > 0.0 and rem_unr > 0.0 and gen_val > 0.0:
+                step = min(rem_ex, rem_unr)
+                cost = min(gen_val, step / max(0.20, min(0.95, rem_unr / max(1.0, gen_val)))) * (float(gain_harvest_bps_rt) / 10_000.0)
+                if step * OVERSEAS_TAX_RATE > cost:
+                    gen_val_before_gh = gen_val
+                    gen_val -= cost
+                    if gen_val_before_gh > 0.0:
+                        _scale_sleeve_map(gen_s_val, gen_val / gen_val_before_gh)
+                    fric_paid += cost
+                    gen_basis += step
+                    _step_up_sleeve_bases(gen_s_val, gen_s_basis, step)
+                    gh_used_krw += step
+
+        # Terminal liquidation tax
+        isa_fin = max(0.0, max(0.0, isa_val - isa_basis) - ISA_TAX_FREE_KRW) * ISA_EXCESS_TAX_RATE
+        irp_fin = max(0.0, irp_val) * IRP_EXIT_TAX_RATE
+        gen_fin = max(0.0, max(0.0, gen_val - gen_basis) - OVERSEAS_EXEMPTION_KRW) * OVERSEAS_TAX_RATE
+        tax_paid += isa_fin + irp_fin + gen_fin
+        end_val = (isa_val - isa_fin) + (irp_val - irp_fin) + (gen_val - gen_fin)
     elif mode_u == "WRAPPER_CONTROLLED":
         cap = float(initial_capital_krw)
         # Apply realistic Year-0 funding caps when requested (excess starts in GENERAL_OVERSEAS and migrates yearly)
@@ -616,6 +939,7 @@ def simulate_after_tax_portfolio(
         "years": int(n_years),
         "annual_rebalance_weights": bool(annual_rebalance_weights),
         "enforce_contrib_caps": bool(enforce_contrib_caps),
+        "asset_location_rule": loc_rule if use_multi_sleeve_loc else "",
         "ending_krw": round(end_val),
         "after_tax_cagr_pct": round(cagr * 100.0, 2),
         "total_tax_paid_krw": round(tax_paid),
@@ -623,10 +947,6 @@ def simulate_after_tax_portfolio(
         "gain_harvested_krw": round(gh_used_krw),
         "tlh_harvested_krw": round(tlh_used_krw),
     }
-
-
-IRP_LIFETIME_CONTRIB_CAP_KRW: float = 90_000_000.0  # 10yr * 9M/yr tax-credit basis
-IRP_MAX_RISKY_SHARE: float = 0.70
 
 
 def build_dual_account_location_plan(

@@ -242,6 +242,47 @@ NEXTGEN_FROZEN_BOOKS: Tuple[Dict[str, Any], ...] = (
         "capital_efficiency_mode": "futures_repo",
         "annual_tax_gain_harvest_krw": 2_500_000,
     },
+    {
+        "book_id": "tri_ret_40_15_45_champ_shadow",
+        "label": "TRI_RET_40_15_45 Champion (40% Core / 15% CLS_63_252_EMA05 / 45% Sat SLSQP_TAX22_VOLSCALED_1111 + CD91 + F_LOC_SAT_FIRST_IRP7030)",
+        "w_core": 0.40,
+        "w_lf_tsmom": 0.15,
+        "w_sat": 0.45,
+        "core_financing_hurdle_bps": 200.0,
+        "tsmom_allow_short": False,
+        "tsmom_conditional_ls": True,
+        "tsmom_vix_ratio_threshold": 1.05,
+        "tsmom_lookback_weights": [[63, 0.35], [252, 0.65]],
+        "tsmom_rebal_ema_alpha": 0.50,
+        "tsmom_signal_mode": "sign",
+        "tsmom_trend_z_scale": 1.0,
+        "tsmom_target_vol": 0.12,
+        "tsmom_max_gross": 1.80,
+        "sat_ml_weight": 0.35,
+        "sat_ema_alpha": 0.50,
+        "sat_max_stock_weight": 0.10,
+        "drift_trim_trigger_mult": 1.20,
+        "drift_trim_target_mult": 1.00,
+        "ntz_hurdle_mult": 0.0,
+        "ntz_min_abs_delta": 0.0,
+        "ntz_round_trip_bps": 22.0,
+        "enable_dynamic_fx_hedge_budget": False,
+        "slsqp_tax22_enabled": True,
+        "slsqp_tax_rate": 0.22,
+        "slsqp_hard_cap": 0.10,
+        "slsqp_vol_scaled_max_cap": 0.1111,
+        "slsqp_loss_harvest_credit_scale": 0.0,
+        "core_slsqp_cost_scale": 1.0,
+        "cd91_idle_cash_sweep_enabled": True,
+        "asset_location_rule": "F_LOC_SAT_FIRST_IRP7030",
+        "enable_fx_netting": True,
+        "enable_distress_filter": True,
+        "enable_credit_liquidity_regime": True,
+        "enable_cashflow_rebalance_plan": True,
+        "enable_us_krx_split_scoring": True,
+        "capital_efficiency_mode": "cash_etf",
+        "annual_tax_gain_harvest_krw": 2_500_000,
+    },
 )
 
 
@@ -632,10 +673,11 @@ def run_nextgen_shadow_snapshot(
     cond_ls_active_count = 0
     cond_ls_crisis_active = False
     latest_usdkrw: Optional[float] = None
+    vix_s: Optional[pd.Series] = None
+    vix3m_s: Optional[pd.Series] = None
+    eq_b: Optional[pd.Series] = None
     credit_stress_info: Dict[str, Any] = {"status": "UNAVAILABLE_NO_MACRO_DATA", "stress_z": None, "rec_max_lev": None}
     try:
-        vix_s = None
-        vix3m_s = None
         hy_s = None
         nfci_s = None
         dfii10_s = None
@@ -836,8 +878,46 @@ def run_nextgen_shadow_snapshot(
                 }
 
             cond_ls_on = bool(cfg.get("tsmom_conditional_ls", False))
+            book_tsm_crisis_active = cond_ls_crisis_active
+            book_sig_mode = str(cfg.get("tsmom_signal_mode", "sign") or "sign")
+            book_z_scale = float(cfg.get("tsmom_trend_z_scale", 1.0))
             if float(cfg["w_lf_tsmom"]) > 0.0:
-                if cond_ls_on and cond_ls_weights:
+                _has_book_tsm_override = any(
+                    k in cfg
+                    for k in ("tsmom_lookback_weights", "tsmom_rebal_ema_alpha", "tsmom_signal_mode", "tsmom_trend_z_scale")
+                )
+                if cond_ls_on and _has_book_tsm_override:
+                    _raw_lb_b = cfg.get("tsmom_lookback_weights")
+                    _lb_b = (
+                        tuple((int(pair[0]), float(pair[1])) for pair in _raw_lb_b)
+                        if _raw_lb_b
+                        else ((63, 0.35), (252, 0.65))
+                    )
+                    _ema_b = float(cfg.get("tsmom_rebal_ema_alpha", 0.50))
+                    _c_book = compute_conditional_ls_tsmom_weights(
+                        px_df,
+                        vix=vix_s,
+                        vix3m=vix3m_s,
+                        equity_benchmark=eq_b,
+                        vix_ratio_threshold=float(cfg.get("tsmom_vix_ratio_threshold", 1.05)),
+                        equity_sma_window=200,
+                        target_vol=float(cfg.get("tsmom_target_vol", 0.12)),
+                        max_gross_leverage=float(cfg.get("tsmom_max_gross", 1.80)),
+                        lookback_weights=_lb_b,
+                        rebal_ema_alpha=_ema_b,
+                        signal_mode=book_sig_mode,
+                        trend_z_scale=book_z_scale,
+                    )
+                    _c_row_b = _c_book["weights"].iloc[-1]  # type: ignore[union-attr]
+                    eff_tsmom_w = {
+                        str(k): round(float(v), 6)
+                        for k, v in _c_row_b.items()
+                        if math.isfinite(float(v))
+                    }
+                    eff_tsmom_gross = round(float(sum(abs(v) for v in eff_tsmom_w.values())), 6)
+                    eff_tsmom_cnt = sum(1 for v in eff_tsmom_w.values() if abs(v) > 1e-6)
+                    book_tsm_crisis_active = bool(_c_book["crisis_active"].iloc[-1])  # type: ignore[union-attr]
+                elif cond_ls_on and cond_ls_weights:
                     eff_tsmom_w = cond_ls_weights
                     eff_tsmom_gross = cond_ls_gross
                     eff_tsmom_cnt = cond_ls_active_count
@@ -889,17 +969,32 @@ def run_nextgen_shadow_snapshot(
                         buy_c = np.array([0.0012 if (s.isdigit() or s.endswith((".KS", ".KQ"))) else 0.0005 for s in syms], dtype=np.float64)
                         sell_c = np.array([0.0028 if (s.isdigit() or s.endswith((".KS", ".KQ"))) else 0.0006 for s in syms], dtype=np.float64)
                         unr_map = prev_sat_unrealized_returns or {}
-                        g_pos = np.array([max(0.0, float(unr_map.get(s, 0.0))) for s in syms], dtype=np.float64)
+                        lhc_scale = float(cfg.get("slsqp_loss_harvest_credit_scale", 0.0))
+                        g_vec = np.array(
+                            [
+                                float(np.clip(float(unr_map.get(s, 0.0)), -1.0, 1.0))
+                                if lhc_scale > 0.0
+                                else max(0.0, float(unr_map.get(s, 0.0)))
+                                for s in syms
+                            ],
+                            dtype=np.float64,
+                        )
                         hard_cap = float(cfg.get("slsqp_hard_cap", 0.10))
-                        ub = np.full(n, hard_cap, dtype=np.float64)
+                        if "slsqp_vol_scaled_max_cap" in cfg:
+                            vol_cap_hi = float(cfg["slsqp_vol_scaled_max_cap"])
+                            eff_cap = float(np.clip(hard_cap, 0.05, max(0.05, vol_cap_hi)))
+                        else:
+                            eff_cap = hard_cap
+                        ub = np.full(n, eff_cap, dtype=np.float64)
                         max_sum = min(gross_tgt + 0.02, float(np.sum(ub)))
                         min_sum = max(0.0, min(gross_tgt - 0.02, max_sum))
                         sol = optimize_cost_aware_weights(
                             alpha, cov, wp, buy_c, sell_c,
                             risk_aversion=lam, cost_scale=1.0,
-                            unrealized_gain_frac=g_pos, tax_rate=float(cfg.get("slsqp_tax_rate", 0.22)),
+                            unrealized_gain_frac=g_vec, tax_rate=float(cfg.get("slsqp_tax_rate", 0.22)),
                             lower_bounds=np.zeros(n, dtype=np.float64), upper_bounds=ub,
                             target_sum_bounds=(min_sum, max_sum), cost_multiplier=1.0, max_iter=120,
+                            loss_harvest_credit_scale=lhc_scale,
                         )
                         slsqp_ok = bool(sol.get("success", False))
                         if slsqp_ok:
@@ -1024,7 +1119,7 @@ def run_nextgen_shadow_snapshot(
                     1 if cd91_sweep_on else 0,
                     loc_rule,
                     1 if cond_ls_on else 0,
-                    1 if (cond_ls_on and cond_ls_crisis_active) else 0,
+                    1 if (cond_ls_on and book_tsm_crisis_active) else 0,
                     futures_drag_savings_bps,
                     fx_netted_krw,
                     cr_status_val,
@@ -1098,7 +1193,11 @@ def run_nextgen_shadow_snapshot(
                 "fx_hedge_ratio_target": fx_h_tgt,
                 "usd_exposure_frac_used": fx_usd_used,
                 "cond_ls_enabled": cond_ls_on,
-                "tsmom_crisis_active": bool(cond_ls_on and cond_ls_crisis_active),
+                "tsmom_crisis_active": bool(cond_ls_on and book_tsm_crisis_active),
+                "tsmom_signal_mode": book_sig_mode,
+                "tsmom_trend_z_scale": book_z_scale,
+                "slsqp_vol_scaled_max_cap": cfg.get("slsqp_vol_scaled_max_cap"),
+                "slsqp_loss_harvest_credit_scale": cfg.get("slsqp_loss_harvest_credit_scale", 0.0),
                 "futures_stack_summary": futures_plan_summary,
                 "fx_netted_krw": fx_netted_krw,
                 "distress_excluded_count": distress_excluded_cnt,

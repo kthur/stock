@@ -335,6 +335,7 @@ def test_slsqp_small_universe_feasibility_clamp(
     """len(valid_symbols) == 1, 2, 5 with slsqp_hard_cap=0.10 and target_sum >= 0.95 must clamp cleanly."""
     monkeypatch.setenv("DB_DIR", str(tmp_path / "db"))
     cfg = TradingConfig()
+    cfg.enable_vol_scaled_slsqp_cap = False
     cfg.slsqp_hard_cap = 0.10
 
     df, prices = _make_mixed_universe(
@@ -435,7 +436,7 @@ def test_trading_config_invalid_bounds_raise_value_error(
 def test_kill_switch_active_tri_champ_blocks_buys_and_caps_equity(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Active KILL_SWITCH with TRI_CHAMP_50_15_35 blocks BUY plans fail-closed and keeps equity weights <= 0.05."""
+    """Active KILL_SWITCH with TRI_RET_40_15_45 blocks BUY plans fail-closed and keeps equity weights <= 0.05."""
     monkeypatch.setenv("DB_DIR", str(tmp_path / "db"))
     monkeypatch.setenv("HISTORICAL_OFFLINE", "1")
     ks_file = tmp_path / "KILL_SWITCH"
@@ -462,7 +463,7 @@ def test_kill_switch_active_tri_champ_blocks_buys_and_caps_equity(
         strict_order_fx=False,
     )
     assert float(ens_out["portfolio_weight"].max()) <= 0.05 + 1e-9
-    assert alloc_out.attrs["multi_sleeve_plan"]["live_sleeve_mode"] == "TRI_CHAMP_50_15_35"
+    assert alloc_out.attrs["multi_sleeve_plan"]["live_sleeve_mode"] == "TRI_RET_40_15_45"
     conn = sqlite3.connect(str(trade_db))
     try:
         buy_cnt = conn.execute("SELECT COUNT(*) FROM order_plans WHERE action = 'BUY'").fetchone()[0]

@@ -30,9 +30,11 @@ from src.execution.fx_validation import (
 )
 from src.risk.asset_location_tax_optimizer import (
     TaxLotEntry,
+    build_dual_account_location_plan,
     net_same_currency_rebalance_fx,
     plan_annual_tax_gain_harvest,
     plan_cash_flow_directed_rebalance,
+    plan_overseas_surrogate_tlh,
     select_income_shield_etf_substitution,
 )
 from src.risk.barbell_drift_trim import compute_daily_drift_trim_orders
@@ -723,9 +725,24 @@ def _compute_live_tsmom_sleeve(
     except Exception:
         _rebal_ema_alpha = 0.50
 
+    _raw_sig_mode = getattr(cfg, "tsmom_signal_mode", "sign") if cfg is not None else "sign"
+    _sig_mode = str(_raw_sig_mode or "sign").strip().lower()
+    if _sig_mode not in ("sign", "continuous_tanh"):
+        _sig_mode = "sign"
+
+    _raw_z_scale = getattr(cfg, "tsmom_trend_z_scale", 1.0) if cfg is not None else 1.0
+    try:
+        _z_scale = float(_raw_z_scale) if not isinstance(_raw_z_scale, bool) else 1.0
+        if not (math.isfinite(_z_scale) and _z_scale > 0.0):
+            _z_scale = 1.0
+    except Exception:
+        _z_scale = 1.0
+
     crisis_active = False
     lb_weights_applied = False
     rebal_ema_applied = False
+    signal_mode_applied = False
+    trend_z_scale_applied = False
     if enable_cond_ls:
         has_vix_term = (vix_s is not None and not vix_s.empty) and (vix3m_s is not None and not vix3m_s.empty)
         eq_b = px_df["sp500"] if "sp500" in px_df.columns else (px_df["spy"] if "spy" in px_df.columns else None)
@@ -741,12 +758,19 @@ def _compute_live_tsmom_sleeve(
             "min_assets": 4,
         }
         _cls_params = inspect.signature(compute_conditional_ls_tsmom_weights).parameters
-        if "lookback_weights" in _cls_params:
+        _cls_accepts_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in _cls_params.values())
+        if "lookback_weights" in _cls_params or _cls_accepts_kw:
             _cls_kwargs["lookback_weights"] = _lb_weights
             lb_weights_applied = True
-        if "rebal_ema_alpha" in _cls_params:
+        if "rebal_ema_alpha" in _cls_params or _cls_accepts_kw:
             _cls_kwargs["rebal_ema_alpha"] = _rebal_ema_alpha
             rebal_ema_applied = True
+        if "signal_mode" in _cls_params or _cls_accepts_kw:
+            _cls_kwargs["signal_mode"] = _sig_mode
+            signal_mode_applied = True
+        if "trend_z_scale" in _cls_params or _cls_accepts_kw:
+            _cls_kwargs["trend_z_scale"] = _z_scale
+            trend_z_scale_applied = True
         c_out = compute_conditional_ls_tsmom_weights(px_df, **_cls_kwargs)
         w_df = c_out["weights"]  # type: ignore[assignment]
         last_row = w_df.iloc[-1]  # type: ignore[union-attr]
@@ -759,9 +783,17 @@ def _compute_live_tsmom_sleeve(
             "max_gross_leverage": 1.80,
             "min_assets": 4,
         }
-        if "lookback_weights" in inspect.signature(compute_tsmom_sleeve_weights).parameters:
+        _lf_params = inspect.signature(compute_tsmom_sleeve_weights).parameters
+        _lf_accepts_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in _lf_params.values())
+        if "lookback_weights" in _lf_params or _lf_accepts_kw:
             _lf_kwargs["lookback_weights"] = _lb_weights
             lb_weights_applied = True
+        if "signal_mode" in _lf_params or _lf_accepts_kw:
+            _lf_kwargs["signal_mode"] = _sig_mode
+            signal_mode_applied = True
+        if "trend_z_scale" in _lf_params or _lf_accepts_kw:
+            _lf_kwargs["trend_z_scale"] = _z_scale
+            trend_z_scale_applied = True
         w_df = compute_tsmom_sleeve_weights(px_df, **_lf_kwargs)
         last_row = w_df.iloc[-1]
         status_str = "OK_LONG_FLAT"
@@ -790,6 +822,10 @@ def _compute_live_tsmom_sleeve(
         "lookback_weights_applied": lb_weights_applied,
         "rebal_ema_alpha": _rebal_ema_alpha,
         "rebal_ema_applied": rebal_ema_applied,
+        "signal_mode": _sig_mode,
+        "signal_mode_applied": signal_mode_applied,
+        "trend_z_scale": _z_scale,
+        "trend_z_scale_applied": trend_z_scale_applied,
         "ref_prices": ref_prices,
     }
 
@@ -1012,6 +1048,37 @@ def run_portfolio_and_oms_stage(
         _eff_as_of_date_str = _resolve_as_of_date_str(_eff_as_of)
         _prev_ema_scores = _load_prior_ema_scores(_ema_db_path, _eff_account_id, _eff_as_of_date_str)
 
+        _raw_vol_cap_cfg = getattr(cfg, "slsqp_vol_scaled_max_cap", 0.14) if cfg is not None else 0.14
+        try:
+            _vol_cap_cfg = float(_raw_vol_cap_cfg) if not isinstance(_raw_vol_cap_cfg, bool) else 0.14
+            if not (math.isfinite(_vol_cap_cfg) and 0.05 <= _vol_cap_cfg <= 1.0):
+                _vol_cap_cfg = 0.14
+        except (TypeError, ValueError):
+            _vol_cap_cfg = 0.14
+        if is_multi_sleeve:
+            _eff_vol_scaled_max_cap = max(
+                0.05,
+                min(_vol_cap_cfg, math.floor((0.05 / max(w_sat_budget, 0.01)) * 10_000) / 10_000),
+            )
+        else:
+            _eff_vol_scaled_max_cap = _vol_cap_cfg
+
+        _raw_lhc_cfg = getattr(cfg, "slsqp_loss_harvest_credit_scale", 0.0) if cfg is not None else 0.0
+        try:
+            _eff_lhc_scale = float(_raw_lhc_cfg) if not isinstance(_raw_lhc_cfg, bool) else 0.0
+            if not (math.isfinite(_eff_lhc_scale) and 0.0 <= _eff_lhc_scale <= 1.0):
+                _eff_lhc_scale = 0.0
+        except (TypeError, ValueError):
+            _eff_lhc_scale = 0.0
+
+        _alloc_sig_params = inspect.signature(unified_allocator.allocate).parameters
+        _alloc_accepts_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in _alloc_sig_params.values())
+        _alloc_extra_kwargs: Dict[str, Any] = {}
+        if "vol_scaled_max_cap" in _alloc_sig_params or _alloc_accepts_kw:
+            _alloc_extra_kwargs["vol_scaled_max_cap"] = _eff_vol_scaled_max_cap
+        if "loss_harvest_credit_scale" in _alloc_sig_params or _alloc_accepts_kw:
+            _alloc_extra_kwargs["loss_harvest_credit_scale"] = _eff_lhc_scale
+
         unified_alloc_df = unified_allocator.allocate(
             predictions_df=ensemble_df_merged,
             prices_dict=_causal_infer_data_dict,
@@ -1025,6 +1092,7 @@ def run_portfolio_and_oms_stage(
             include_cash_asset=bool(getattr(cfg, "include_cash_asset", True) if "cfg" in locals() and cfg is not None else True),
             risk_free_rate=_live_rf_rate,
             prev_ema_scores=_prev_ema_scores,
+            **_alloc_extra_kwargs,
         )
         _cur_ema_scores = (getattr(unified_alloc_df, "attrs", {}) or {}).get("ema_scores")
         if isinstance(_cur_ema_scores, dict) and _cur_ema_scores:
@@ -1564,6 +1632,53 @@ def run_portfolio_and_oms_stage(
                                     "sleeve": "DRIFT_TRIM",
                                 })
 
+        # Multi-sleeve Gate-3 guard for held positions in [0.050, 0.054] drift band:
+        # cap non-trim / non-SELL equity weight increases at <= 0.05 while leaving held-drift holds/trims intact.
+        if is_multi_sleeve and weight_dict:
+            def _resolve_held_weight_for_gate3(sym_key: str) -> float:
+                if not curr_holdings:
+                    return 0.0
+                _base_k = str(sym_key).split(".")[0]
+                _h_obj_g = None
+                for _ck_g in (str(sym_key), _base_k, f"{_base_k}.KS", f"{_base_k}.KQ"):
+                    if _ck_g in curr_holdings:
+                        _h_obj_g = curr_holdings[_ck_g]
+                        break
+                if _h_obj_g is None:
+                    return 0.0
+                if isinstance(_h_obj_g, (int, float)):
+                    _hw_g = float(_h_obj_g)
+                    return _hw_g if math.isfinite(_hw_g) and _hw_g > 0.0 else 0.0
+                if isinstance(_h_obj_g, dict):
+                    if _h_obj_g.get("weight") is not None:
+                        _hw_g = float(_h_obj_g["weight"])
+                        return _hw_g if math.isfinite(_hw_g) and _hw_g > 0.0 else 0.0
+                    if _is_valid_pos_num(_h_obj_g.get("market_value_krw")) and _eff_nav > 0.0:
+                        return float(_h_obj_g["market_value_krw"]) / _eff_nav
+                    _hq_g = float(_h_obj_g.get("quantity") or _h_obj_g.get("shares") or 0.0)
+                    _hp_g = float(_h_obj_g.get("current_price") or _h_obj_g.get("entry_price") or 0.0)
+                    if _hq_g > 0.0 and _hp_g > 0.0 and _eff_nav > 0.0:
+                        _hccy_g = str(_h_obj_g.get("currency") or _infer_symbol_currency(str(sym_key), _h_obj_g.get("market"))).upper().strip()
+                        _fx_g = 1.0 if _hccy_g == "KRW" else (float(_eff_usdkrw) if (_hccy_g == "USD" and _is_valid_pos_num(_eff_usdkrw)) else 1.0)
+                        return (_hq_g * _hp_g * _fx_g) / _eff_nav
+                return 0.0
+
+            for _eq_sym in list(weight_dict.keys()):
+                _eq_s = str(_eq_sym)
+                if _eq_s in _defensive_syms_set or _eq_s in _applied_trim_orders:
+                    continue
+                _w_tgt = float(weight_dict.get(_eq_sym, 0.0) or 0.0)
+                if not math.isfinite(_w_tgt) or _w_tgt <= 0.05 + 1e-9:
+                    continue
+                _cur_hw = _resolve_held_weight_for_gate3(_eq_s)
+                if _cur_hw <= 0.05 + 1e-9 or _w_tgt > _cur_hw + 1e-6:
+                    weight_dict[_eq_sym] = 0.05
+                    for _p_rec in top_picks_dicts:
+                        if isinstance(_p_rec, dict) and str(_p_rec.get("symbol")) == _eq_s:
+                            _p_rec["portfolio_weight"] = 0.05
+                    if isinstance(ensemble_df_merged, pd.DataFrame) and not ensemble_df_merged.empty and "portfolio_weight" in ensemble_df_merged.columns:
+                        ensemble_df_merged.loc[ensemble_df_merged["symbol"].astype(str) == _eq_s, "portfolio_weight"] = 0.05
+
         _fx_netting_plan: Dict[str, Any] = {}
         try:
             _all_fx_syms = sorted(set(str(k) for k in weight_dict) | set(str(k) for k in curr_holdings))
@@ -1800,6 +1915,65 @@ def run_portfolio_and_oms_stage(
                 logger.debug(f"[PortfolioOMSStage] Futures stack routing skipped: {_fut_exc}")
                 _futures_plan = {"execution_mode": "ADVISORY_ONLY", "status": f"SKIPPED({type(_fut_exc).__name__})", "futures_orders": []}
 
+        _overseas_lots: List[TaxLotEntry] = []
+        _skipped_no_fx_lots = 0
+        try:
+            for _hs, _hinfo in (curr_holdings or {}).items():
+                if not isinstance(_hinfo, dict):
+                    continue
+                _sym_s = str(_hs)
+                _ccy_h = str(_hinfo.get("currency") or _sym_ccy_map.get(_sym_s) or "").upper().strip()
+                if not _ccy_h:
+                    _ccy_h = _infer_symbol_currency(_sym_s, _hinfo.get("market"))
+                if _ccy_h == "KRW":
+                    continue  # Overseas 2.5M KRW exemption / surrogate TLH applies only to foreign-listed direct equities/ETFs
+                _qty_h = float(_hinfo.get("quantity") or _hinfo.get("shares") or 0.0)
+                if not (math.isfinite(_qty_h) and _qty_h > 0.0):
+                    continue
+                _ep_krw = _hinfo.get("entry_price_krw") or _hinfo.get("cost_basis_krw_per_share")
+                _cp_krw = _hinfo.get("current_price_krw")
+                if _is_valid_pos_num(_ep_krw) and _is_valid_pos_num(_cp_krw):
+                    _basis_krw, _mkt_krw = float(_ep_krw), float(_cp_krw)
+                elif _ccy_h == "USD" and (not _usdkrw_is_unreliable) and _is_valid_pos_num(_eff_usdkrw):
+                    _ep_raw = _hinfo.get("entry_price")
+                    _cp_raw = _hinfo.get("current_price") or _last_close_map.get(_sym_s)
+                    if not (_is_valid_pos_num(_ep_raw) and _is_valid_pos_num(_cp_raw)):
+                        continue
+                    _basis_krw = float(_ep_raw) * float(_eff_usdkrw)
+                    _mkt_krw = float(_cp_raw) * float(_eff_usdkrw)
+                else:
+                    _skipped_no_fx_lots += 1
+                    continue
+                _overseas_lots.append(
+                    TaxLotEntry(
+                        lot_id=str(_hinfo.get("lot_id") or f"{_sym_s}_AGG"),
+                        symbol=_sym_s,
+                        account_type="GENERAL_OVERSEAS",
+                        quantity=_qty_h,
+                        cost_basis_krw_per_share=_basis_krw,
+                        current_price_krw=_mkt_krw,
+                        acquired_date=str(_hinfo.get("acquired_date") or _plan_as_of_date),
+                    )
+                )
+        except Exception as _lot_exc:
+            logger.debug(f"[PortfolioOMSStage] Overseas tax lot extraction skipped: {_lot_exc}")
+
+        _ytd_gain_raw = (
+            holdings_snapshot.get("ytd_realized_gain_krw")
+            if isinstance(holdings_snapshot, dict)
+            else None
+        )
+        if _ytd_gain_raw is None:
+            _ytd_gain_raw = getattr(cfg, "ytd_realized_gain_krw", 0.0)
+        try:
+            _ytd_gain = float(_ytd_gain_raw or 0.0)
+            if not math.isfinite(_ytd_gain):
+                _ytd_gain = 0.0
+        except (TypeError, ValueError):
+            _ytd_gain = 0.0
+        _ex_krw = float(getattr(cfg, "annual_tax_gain_exemption_krw", 2_500_000.0))
+        _tax_rate_cfg = float(getattr(cfg, "slsqp_tax_rate", 0.22))
+
         _tax_gain_harvest_plan: Dict[str, Any] = {
             "enabled": bool(getattr(cfg, "enable_annual_tax_gain_harvest", False)),
             "execution_mode": "ADVISORY_ONLY",
@@ -1809,60 +1983,9 @@ def run_portfolio_and_oms_stage(
         }
         if _tax_gain_harvest_plan["enabled"]:
             try:
-                _lots_tgh: List[TaxLotEntry] = []
-                _skipped_no_fx = 0
-                for _hs, _hinfo in (curr_holdings or {}).items():
-                    if not isinstance(_hinfo, dict):
-                        continue
-                    _sym_s = str(_hs)
-                    _ccy_h = str(_hinfo.get("currency") or _sym_ccy_map.get(_sym_s) or "").upper().strip()
-                    if not _ccy_h:
-                        _ccy_h = _infer_symbol_currency(_sym_s, _hinfo.get("market"))
-                    if _ccy_h == "KRW":
-                        continue  # Overseas 2.5M KRW exemption applies only to foreign-listed direct equities/ETFs
-                    _qty_h = float(_hinfo.get("quantity") or _hinfo.get("shares") or 0.0)
-                    if not (math.isfinite(_qty_h) and _qty_h > 0.0):
-                        continue
-                    _ep_krw = _hinfo.get("entry_price_krw") or _hinfo.get("cost_basis_krw_per_share")
-                    _cp_krw = _hinfo.get("current_price_krw")
-                    if _is_valid_pos_num(_ep_krw) and _is_valid_pos_num(_cp_krw):
-                        _basis_krw, _mkt_krw = float(_ep_krw), float(_cp_krw)
-                    elif _ccy_h == "USD" and (not _usdkrw_is_unreliable) and _is_valid_pos_num(_eff_usdkrw):
-                        _ep_raw = _hinfo.get("entry_price")
-                        _cp_raw = _hinfo.get("current_price") or _last_close_map.get(_sym_s)
-                        if not (_is_valid_pos_num(_ep_raw) and _is_valid_pos_num(_cp_raw)):
-                            continue
-                        _basis_krw = float(_ep_raw) * float(_eff_usdkrw)
-                        _mkt_krw = float(_cp_raw) * float(_eff_usdkrw)
-                    else:
-                        _skipped_no_fx += 1
-                        continue
-                    _lots_tgh.append(
-                        TaxLotEntry(
-                            lot_id=str(_hinfo.get("lot_id") or f"{_sym_s}_AGG"),
-                            symbol=_sym_s,
-                            account_type="GENERAL_OVERSEAS",
-                            quantity=_qty_h,
-                            cost_basis_krw_per_share=_basis_krw,
-                            current_price_krw=_mkt_krw,
-                            acquired_date=str(_hinfo.get("acquired_date") or _plan_as_of_date),
-                        )
-                    )
-                _ytd_gain_raw = (
-                    holdings_snapshot.get("ytd_realized_gain_krw")
-                    if isinstance(holdings_snapshot, dict)
-                    else None
-                )
-                if _ytd_gain_raw is None:
-                    _ytd_gain_raw = getattr(cfg, "ytd_realized_gain_krw", 0.0)
-                _ytd_gain = float(_ytd_gain_raw or 0.0)
-                if not math.isfinite(_ytd_gain):
-                    _ytd_gain = 0.0
-                _ex_krw = float(getattr(cfg, "annual_tax_gain_exemption_krw", 2_500_000.0))
-                _tax_rate_cfg = float(getattr(cfg, "slsqp_tax_rate", 0.22))
-                if _lots_tgh:
+                if _overseas_lots:
                     _tgh_out = plan_annual_tax_gain_harvest(
-                        _lots_tgh,
+                        _overseas_lots,
                         ytd_realized_gain_krw=_ytd_gain,
                         exemption_krw=_ex_krw,
                         tax_rate=_tax_rate_cfg,
@@ -1871,15 +1994,85 @@ def run_portfolio_and_oms_stage(
                         "enabled": True,
                         "execution_mode": "ADVISORY_ONLY",
                         "status": "OK",
-                        "skipped_no_fx": _skipped_no_fx,
+                        "skipped_no_fx": _skipped_no_fx_lots,
                         **_tgh_out,
                     }
                 else:
-                    _tax_gain_harvest_plan["status"] = "SKIPPED_NO_FX" if _skipped_no_fx > 0 else "NO_OVERSEAS_LOTS"
-                    _tax_gain_harvest_plan["skipped_no_fx"] = _skipped_no_fx
+                    _tax_gain_harvest_plan["status"] = "SKIPPED_NO_FX" if _skipped_no_fx_lots > 0 else "NO_OVERSEAS_LOTS"
+                    _tax_gain_harvest_plan["skipped_no_fx"] = _skipped_no_fx_lots
             except Exception as _tgh_exc:
                 logger.debug(f"[PortfolioOMSStage] Tax gain harvest advisory skipped: {_tgh_exc}")
                 _tax_gain_harvest_plan["status"] = f"SKIPPED({type(_tgh_exc).__name__})"
+
+        _same_year_tlh_advisory: Dict[str, Any] = {
+            "enabled": True,
+            "execution_mode": "ADVISORY_ONLY",
+            "status": "NO_OVERSEAS_LOTS",
+            "skipped_no_fx": _skipped_no_fx_lots,
+            "taxable_gain_before_tlh_krw": round(max(0.0, _ytd_gain - _ex_krw)),
+            "harvested_loss_total_krw": 0,
+            "tax_saved_total_krw": 0,
+            "friction_total_krw": 0,
+            "net_tax_alpha_krw": 0,
+            "orders": [],
+        }
+        try:
+            if _overseas_lots:
+                _tlh_out = plan_overseas_surrogate_tlh(
+                    _overseas_lots,
+                    ytd_realized_gain_krw=_ytd_gain,
+                    exemption_krw=_ex_krw,
+                    tax_rate=_tax_rate_cfg,
+                )
+                _same_year_tlh_advisory = {
+                    "enabled": True,
+                    "execution_mode": "ADVISORY_ONLY",
+                    "status": "OK",
+                    "skipped_no_fx": _skipped_no_fx_lots,
+                    **_tlh_out,
+                }
+            elif _skipped_no_fx_lots > 0:
+                _same_year_tlh_advisory["status"] = "SKIPPED_NO_FX"
+        except Exception as _tlh_exc:
+            logger.debug(f"[PortfolioOMSStage] Same-year TLH advisory skipped: {_tlh_exc}")
+            _same_year_tlh_advisory["status"] = f"SKIPPED({type(_tlh_exc).__name__})"
+
+        _dual_account_location_plan: Dict[str, Any] = {
+            "execution_mode": "ADVISORY_ONLY",
+            "rule": "F_LOC_SAT_FIRST_IRP7030",
+            "status": "SKIPPED_LEGACY_SINGLE",
+        }
+        if is_multi_sleeve:
+            try:
+                _snap_loc = holdings_snapshot if isinstance(holdings_snapshot, dict) else {}
+                _raw_isa_bal = _snap_loc.get("isa_balance_krw", getattr(cfg, "isa_balance_krw", None))
+                _raw_irp_bal = _snap_loc.get("irp_balance_krw", getattr(cfg, "irp_balance_krw", None))
+                _isa_bal = (
+                    float(_raw_isa_bal)
+                    if (_raw_isa_bal is not None and not isinstance(_raw_isa_bal, bool) and math.isfinite(float(_raw_isa_bal)) and float(_raw_isa_bal) >= 0.0)
+                    else None
+                )
+                _irp_bal = (
+                    float(_raw_irp_bal)
+                    if (_raw_irp_bal is not None and not isinstance(_raw_irp_bal, bool) and math.isfinite(float(_raw_irp_bal)) and float(_raw_irp_bal) >= 0.0)
+                    else None
+                )
+                _loc_out = build_dual_account_location_plan(
+                    _eff_nav,
+                    target_core_weight=w_core_budget,
+                    target_lf_weight=w_tsmom_budget,
+                    target_sat_weight=w_sat_budget,
+                    isa_balance_krw=_isa_bal,
+                    irp_balance_krw=_irp_bal,
+                )
+                _dual_account_location_plan = {
+                    "execution_mode": "ADVISORY_ONLY",
+                    "status": "OK" if _eff_nav > 0.0 else "NO_CAPITAL",
+                    **_loc_out,
+                }
+            except Exception as _loc_exc:
+                logger.debug(f"[PortfolioOMSStage] Dual-account location plan skipped: {_loc_exc}")
+                _dual_account_location_plan["status"] = f"SKIPPED({type(_loc_exc).__name__})"
 
         _income_shield_plan: Dict[str, Any] = {
             "enabled": bool(getattr(cfg, "enable_income_shield_advisory", False)),
@@ -2020,6 +2213,8 @@ def run_portfolio_and_oms_stage(
             "tsmom_lookback_weights": _tsmom_res.get("lookback_weights"),
             "tsmom_rebal_ema_alpha": _tsmom_res.get("rebal_ema_alpha"),
             "tsmom_rebal_ema_applied": bool(_tsmom_res.get("rebal_ema_applied", False)),
+            "tsmom_signal_mode": _tsmom_res.get("signal_mode", "sign"),
+            "tsmom_trend_z_scale": _tsmom_res.get("trend_z_scale", 1.0),
             "tsmom_target_weights": dict(_tsmom_res.get("weights") or {}),
             "tsmom_short_exposure": float(_tsmom_res.get("short_exposure") or 0.0),
             "tsmom_crisis_active": bool(_tsmom_res.get("crisis_active", False)),
@@ -2037,6 +2232,8 @@ def run_portfolio_and_oms_stage(
             "cd91_cash_sweep": _cd91_sweep_plan,
             "cd91_idle_cash_sweep": _cd91_sweep_plan,
             "futures_stack_plan": _futures_plan,
+            "dual_account_location_plan": _dual_account_location_plan,
+            "same_year_tlh_advisory": _same_year_tlh_advisory,
             "tax_gain_harvest_plan": _tax_gain_harvest_plan,
             "annual_tax_gain_harvest": _tax_gain_harvest_plan,
             "income_shield_plan": _income_shield_plan,

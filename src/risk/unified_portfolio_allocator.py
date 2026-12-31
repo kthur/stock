@@ -6263,6 +6263,50 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
                 norm_mkt = "SP500"
         return norm_mkt or "SP500"
 
+    @staticmethod
+    def _extract_normalized_close_series(p_df: Any) -> Optional[pd.Series]:
+        if p_df is None or getattr(p_df, "empty", True):
+            return None
+        c_col = "Close" if "Close" in p_df.columns else ("close" if "close" in p_df.columns else None)
+        if not c_col:
+            return None
+        raw_vals = pd.to_numeric(p_df[c_col], errors="coerce")
+        if isinstance(p_df.index, pd.DatetimeIndex):
+            idx = p_df.index
+            if idx.tz is not None:
+                idx = idx.tz_localize(None)
+            ser = pd.Series(raw_vals.to_numpy(dtype=np.float64), index=idx.normalize())
+        elif "date" in p_df.columns or "Date" in p_df.columns:
+            d_col = "date" if "date" in p_df.columns else "Date"
+            dt_s = pd.to_datetime(p_df[d_col], errors="coerce")
+            if pd.api.types.is_datetime64_any_dtype(dt_s):
+                if getattr(dt_s.dt, "tz", None) is not None:
+                    dt_s = dt_s.dt.tz_localize(None)
+                norm_idx = pd.DatetimeIndex(dt_s.dt.normalize())
+            else:
+                norm_idx = pd.to_datetime(dt_s, errors="coerce")
+                if isinstance(norm_idx, pd.DatetimeIndex):
+                    if norm_idx.tz is not None:
+                        norm_idx = norm_idx.tz_localize(None)
+                    norm_idx = norm_idx.normalize()
+            ser = pd.Series(raw_vals.to_numpy(dtype=np.float64), index=norm_idx)
+            ser = ser[ser.index.notna()]
+        elif pd.api.types.is_numeric_dtype(p_df.index):
+            ser = pd.Series(raw_vals.to_numpy(dtype=np.float64), index=p_df.index)
+        else:
+            dt_idx = pd.to_datetime(p_df.index, errors="coerce")
+            if isinstance(dt_idx, pd.DatetimeIndex):
+                if dt_idx.tz is not None:
+                    dt_idx = dt_idx.tz_localize(None)
+                dt_idx = dt_idx.normalize()
+            ser = pd.Series(raw_vals.to_numpy(dtype=np.float64), index=dt_idx)
+            ser = ser[ser.index.notna()]
+        ser = ser.mask(ser <= 0.0, np.nan).dropna()
+        if ser.empty:
+            return None
+        ser = ser[~ser.index.duplicated(keep="last")].sort_index()
+        return ser
+
     @classmethod
     def _compute_causal_krx_resid_momentum(
         cls,
@@ -6272,11 +6316,31 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
     ) -> Dict[str, float]:
         """Compute strictly causal trailing 60d KRX residual momentum from prices_dict.
 
-        Returns `{}` for symbols lacking >= 20 trailing bars (never fabricates data).
+        When >= 60 overlapping normalized-date bars (>= 40 aligned non-NaN daily
+        returns) are available against the KRX benchmark (`KOSPI`/`^KS11`/`069500.KS`),
+        computes causal OLS beta-adjusted and volatility-standardized residual momentum:
+            `(r_60 - beta_60 * r_mkt_60) / (vol_60 * math.sqrt(60.0))`
+        with `beta_60 = clip(cov(r_i, r_mkt) / var(r_mkt), -0.5, 3.0)` (defaulting
+        to `1.0` when `var(r_mkt) <= 1e-12`). Falls back cleanly to the `20..59`-bar
+        cross-sectional mean-subtraction path when aligned bars < 60 or benchmark/vol
+        is missing/degenerate. Returns `{}` for symbols lacking >= 20 trailing bars.
         """
         if not isinstance(prices_dict, dict) or not prices_dict or not krx_symbols:
             return {}
+
+        b_ser: Optional[pd.Series] = None
+        for b_sym in ("KOSPI", "^KS11", "069500.KS"):
+            if b_sym in prices_dict and prices_dict[b_sym] is not None and not getattr(prices_dict[b_sym], "empty", True):
+                cand_b = cls._extract_normalized_close_series(prices_dict[b_sym])
+                if cand_b is not None and len(cand_b) >= 20:
+                    b_ser = cand_b
+                    break
+
+        eff_lb = max(20, int(lookback))
         raw_rets: Dict[str, float] = {}
+        ols_scores: Dict[str, float] = {}
+        fallback_syms: List[str] = []
+
         for sym in krx_symbols:
             s_str = str(sym)
             p_df = None
@@ -6288,41 +6352,74 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
                 if cand in prices_dict and prices_dict[cand] is not None and not getattr(prices_dict[cand], "empty", True):
                     p_df = prices_dict[cand]
                     break
-            if p_df is None:
+            c_ser = cls._extract_normalized_close_series(p_df)
+            if c_ser is None or len(c_ser) < 20:
                 continue
-            c_col = "Close" if "Close" in p_df.columns else ("close" if "close" in p_df.columns else None)
-            if not c_col:
-                continue
-            c_ser = pd.to_numeric(p_df[c_col], errors="coerce")
-            c_ser = c_ser.mask(c_ser <= 0.0, np.nan).dropna()
-            if len(c_ser) < 20:
-                continue
-            lb = min(int(lookback), len(c_ser) - 1)
+
+            lb_raw = min(int(lookback), len(c_ser) - 1)
             px_end = float(c_ser.iloc[-1])
-            px_start = float(c_ser.iloc[-1 - lb])
-            if px_start > 0.0 and math.isfinite(px_end) and math.isfinite(px_start):
-                r_val = px_end / px_start - 1.0
-                if math.isfinite(r_val):
-                    raw_rets[s_str] = float(r_val)
+            px_start = float(c_ser.iloc[-1 - lb_raw])
+            if not (px_start > 0.0 and math.isfinite(px_end) and math.isfinite(px_start)):
+                continue
+            r_val = px_end / px_start - 1.0
+            if not math.isfinite(r_val):
+                continue
+            raw_rets[s_str] = float(r_val)
+
+            computed_ols = False
+            if b_ser is not None and len(b_ser) >= 60 and len(c_ser) >= 60:
+                common_idx = c_ser.index.intersection(b_ser.index)
+                if len(common_idx) >= 60:
+                    aligned = pd.DataFrame(
+                        {
+                            "s": c_ser.reindex(common_idx).to_numpy(dtype=np.float64),
+                            "m": b_ser.reindex(common_idx).to_numpy(dtype=np.float64),
+                        },
+                        index=common_idx,
+                    ).sort_index().dropna()
+                    if len(aligned) >= 60:
+                        lb_ret = min(eff_lb, len(aligned) - 1)
+                        tail_px = aligned.iloc[-(lb_ret + 1):]
+                        rets = tail_px.pct_change(fill_method=None).dropna()
+                        if len(rets) >= 40:
+                            r_s = rets["s"]
+                            r_m = rets["m"]
+                            vol_60 = float(r_s.std(ddof=1))
+                            if math.isfinite(vol_60) and vol_60 > 1e-8:
+                                var_m = float(r_m.var(ddof=1))
+                                cov_sm = float(r_s.cov(r_m))
+                                if not math.isfinite(var_m) or var_m <= 1e-12 or not math.isfinite(cov_sm):
+                                    beta_60 = 1.0
+                                else:
+                                    beta_60 = float(np.clip(cov_sm / var_m, -0.5, 3.0))
+                                r_stock = float(tail_px["s"].iloc[-1] / tail_px["s"].iloc[0] - 1.0)
+                                r_mkt = float(tail_px["m"].iloc[-1] / tail_px["m"].iloc[0] - 1.0)
+                                resid_val = (r_stock - beta_60 * r_mkt) / (vol_60 * math.sqrt(float(eff_lb)))
+                                if math.isfinite(resid_val):
+                                    ols_scores[s_str] = float(resid_val)
+                                    computed_ols = True
+
+            if not computed_ols:
+                fallback_syms.append(s_str)
+
         if not raw_rets:
             return {}
 
-        mkt_mean: Optional[float] = None
-        for b_sym in ("KOSPI", "^KS11", "069500.KS"):
-            if b_sym in prices_dict and prices_dict[b_sym] is not None and not getattr(prices_dict[b_sym], "empty", True):
-                b_df = prices_dict[b_sym]
-                bc_col = "Close" if "Close" in b_df.columns else ("close" if "close" in b_df.columns else None)
-                if bc_col:
-                    b_ser = pd.to_numeric(b_df[bc_col], errors="coerce").mask(lambda s: s <= 0.0, np.nan).dropna()
-                    if len(b_ser) >= 20:
-                        b_lb = min(int(lookback), len(b_ser) - 1)
-                        b_start = float(b_ser.iloc[-1 - b_lb])
-                        if b_start > 0.0:
-                            mkt_mean = float(b_ser.iloc[-1]) / b_start - 1.0
-                            break
-        if mkt_mean is None:
-            mkt_mean = float(np.mean(list(raw_rets.values()))) if len(raw_rets) >= 2 else 0.0
-        return {sym: float(r_val - mkt_mean) for sym, r_val in raw_rets.items()}
+        out: Dict[str, float] = dict(ols_scores)
+        if fallback_syms:
+            mkt_mean: Optional[float] = None
+            if b_ser is not None and len(b_ser) >= 20:
+                b_lb = min(int(lookback), len(b_ser) - 1)
+                b_start = float(b_ser.iloc[-1 - b_lb])
+                if b_start > 0.0:
+                    b_ret = float(b_ser.iloc[-1]) / b_start - 1.0
+                    if math.isfinite(b_ret):
+                        mkt_mean = b_ret
+            if mkt_mean is None:
+                mkt_mean = float(np.mean(list(raw_rets.values()))) if len(raw_rets) >= 2 else 0.0
+            for s_str in fallback_syms:
+                out[s_str] = float(raw_rets[s_str] - mkt_mean)
+        return out
 
     def apply_leland_no_trade_buffers(
         self,
@@ -6779,6 +6876,8 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
         usd_krw: float = 1350.0,
         rebalance_mode: Optional[str] = None,
         version: Optional[int] = None,
+        vol_scaled_max_cap: Optional[float] = None,
+        loss_harvest_credit_scale: Optional[float] = None,
         **kwargs: Any,
     ) -> Any:
         """
@@ -6909,6 +7008,41 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
             "_enable_vol_scaled_slsqp_cap",
             "enable_vol_scaled_slsqp_cap",
         )
+
+        _is_mock_cfg = getattr(type(cfg_obj), "__module__", "").startswith("unittest.mock") if cfg_obj is not None else False
+        _raw_vol_max_cap: Any = vol_scaled_max_cap
+        if _raw_vol_max_cap is None and "slsqp_vol_scaled_max_cap" in kwargs:
+            _raw_vol_max_cap = kwargs["slsqp_vol_scaled_max_cap"]
+        if _raw_vol_max_cap is None and cfg_obj is not None and not _is_mock_cfg:
+            _raw_vol_max_cap = getattr(cfg_obj, "slsqp_vol_scaled_max_cap", None)
+        if _raw_vol_max_cap is None:
+            eff_vol_max_cap = 0.14
+        else:
+            if isinstance(_raw_vol_max_cap, bool):
+                raise ValueError(f"vol_scaled_max_cap must be finite in [0.05, 1.0], got {_raw_vol_max_cap!r}")
+            try:
+                eff_vol_max_cap = float(_raw_vol_max_cap)
+            except (TypeError, ValueError) as _vc_exc:
+                raise ValueError(f"vol_scaled_max_cap must be finite in [0.05, 1.0], got {_raw_vol_max_cap!r}") from _vc_exc
+            if not math.isfinite(eff_vol_max_cap) or not (0.05 <= eff_vol_max_cap <= 1.0):
+                raise ValueError(f"vol_scaled_max_cap must be finite in [0.05, 1.0], got {_raw_vol_max_cap!r}")
+
+        _raw_lhc_scale: Any = loss_harvest_credit_scale
+        if _raw_lhc_scale is None and "slsqp_loss_harvest_credit_scale" in kwargs:
+            _raw_lhc_scale = kwargs["slsqp_loss_harvest_credit_scale"]
+        if _raw_lhc_scale is None and cfg_obj is not None and not _is_mock_cfg:
+            _raw_lhc_scale = getattr(cfg_obj, "slsqp_loss_harvest_credit_scale", None)
+        if _raw_lhc_scale is None:
+            eff_loss_harvest_credit_scale = 0.0
+        else:
+            if isinstance(_raw_lhc_scale, bool):
+                raise ValueError(f"loss_harvest_credit_scale must be finite in [0.0, 1.0], got {_raw_lhc_scale!r}")
+            try:
+                eff_loss_harvest_credit_scale = float(_raw_lhc_scale)
+            except (TypeError, ValueError) as _lh_exc:
+                raise ValueError(f"loss_harvest_credit_scale must be finite in [0.0, 1.0], got {_raw_lhc_scale!r}") from _lh_exc
+            if not math.isfinite(eff_loss_harvest_credit_scale) or not (0.0 <= eff_loss_harvest_credit_scale <= 1.0):
+                raise ValueError(f"loss_harvest_credit_scale must be finite in [0.0, 1.0], got {_raw_lhc_scale!r}")
 
         ema_applied = False
         us_krx_split_applied = False
@@ -7538,7 +7672,10 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
                             buy_cost_dec[_i_s] = _base_bps / 10_000.0
                             sell_cost_dec[_i_s] = (_base_bps + 0.3) / 10_000.0
 
-                unrealized_gain_frac = np.maximum(0.0, unrealized_rets)
+                if eff_loss_harvest_credit_scale > 0.0:
+                    unrealized_gain_frac = np.clip(unrealized_rets, -1.0, 1.0)
+                else:
+                    unrealized_gain_frac = np.maximum(0.0, unrealized_rets)
                 if eff_vol_scaled_cap:
                     _diag_var = np.diag(cov_ann)
                     if (
@@ -7551,7 +7688,7 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
                             np.clip(
                                 _slsqp_single_cap * (0.28 / np.maximum(np.sqrt(_diag_var), 0.10)) ** 0.50,
                                 0.05,
-                                0.14,
+                                eff_vol_max_cap,
                             ),
                         )
                         ub = np.maximum(_vol_cap_vec, current_weights)
@@ -7580,6 +7717,7 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
                     target_sum_bounds=(min_sum, max_sum),
                     cost_multiplier=1.0,
                     max_iter=200,
+                    loss_harvest_credit_scale=eff_loss_harvest_credit_scale,
                 )
                 slsqp_converged = bool(sol.get("success", False))
                 if slsqp_converged:

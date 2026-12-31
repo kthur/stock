@@ -80,6 +80,7 @@ def optimize_cost_aware_weights(
     target_sum_bounds: Tuple[float, float] = (0.0, 1.0),
     cost_multiplier: float = 1.0,
     max_iter: int = 200,
+    loss_harvest_credit_scale: float = 0.0,
 ) -> Dict[str, object]:
     """Solve exact convex cost- & tax-aware portfolio optimization via split-variable SLSQP.
 
@@ -87,6 +88,12 @@ def optimize_cost_aware_weights(
     (e.g., expected annualized return, annualized covariance, and annualized amortized cost).
     Returns dict with `weights`, `turnover_one_way`, `est_trade_cost_dec`, `est_tax_drag_dec`, `success`.
     """
+    if isinstance(loss_harvest_credit_scale, bool):
+        raise ValueError(f"loss_harvest_credit_scale must be finite in [0.0, 1.0], got {loss_harvest_credit_scale!r}")
+    lhc_scale = float(loss_harvest_credit_scale)
+    if not math.isfinite(lhc_scale) or not (0.0 <= lhc_scale <= 1.0):
+        raise ValueError(f"loss_harvest_credit_scale must be finite in [0.0, 1.0], got {loss_harvest_credit_scale!r}")
+
     a = np.asarray(alpha, dtype=np.float64).ravel()
     n = int(a.size)
     if n == 0:
@@ -103,14 +110,20 @@ def optimize_cost_aware_weights(
     wp = np.nan_to_num(np.asarray(prev_weights, dtype=np.float64).ravel(), nan=0.0)
     cb = np.maximum(0.0, np.asarray(buy_cost_dec, dtype=np.float64).ravel()) * float(cost_multiplier)
     cs = np.maximum(0.0, np.asarray(sell_cost_dec, dtype=np.float64).ravel()) * float(cost_multiplier)
+    g_raw: Optional[np.ndarray] = None
     if unrealized_gain_frac is not None and tax_rate > 0.0:
-        g_pos = np.clip(np.nan_to_num(np.asarray(unrealized_gain_frac, dtype=np.float64).ravel(), nan=0.0), 0.0, 1.0)
+        g_raw = np.clip(np.nan_to_num(np.asarray(unrealized_gain_frac, dtype=np.float64).ravel(), nan=0.0), -1.0, 1.0)
+        g_pos = np.maximum(0.0, g_raw)
         tax_sell = g_pos * float(tax_rate)
     else:
         tax_sell = np.zeros(n, dtype=np.float64)
 
     eff_cb = cb * float(cost_scale)
-    eff_cs = (cs + tax_sell) * float(cost_scale)
+    if g_raw is not None and tax_rate > 0.0 and lhc_scale > 0.0:
+        loss_credit = np.maximum(0.0, -g_raw) * float(tax_rate) * lhc_scale
+        eff_cs = np.where(cs > 0.0, np.maximum(0.10 * cs, cs + tax_sell - loss_credit), tax_sell) * float(cost_scale)
+    else:
+        eff_cs = (cs + tax_sell) * float(cost_scale)
     lb = np.zeros(n, dtype=np.float64) if lower_bounds is None else np.asarray(lower_bounds, dtype=np.float64).ravel()
     ub = np.ones(n, dtype=np.float64) if upper_bounds is None else np.asarray(upper_bounds, dtype=np.float64).ravel()
     sum_lo, sum_hi = float(target_sum_bounds[0]), float(target_sum_bounds[1])

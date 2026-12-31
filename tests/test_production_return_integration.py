@@ -5,7 +5,7 @@ Covers:
   2. `UnifiedPortfolioAllocator(config=None)` 100% backward compatibility vs `TradingConfig`-enabled
      causal EMA05 + US/KRX split scoring + decimal-return preservation + SLSQP cost+tax optimization
      (including `<10`-symbol feasibility clamp and string/dict CRISIS gating).
-  3. `portfolio_oms_stage.run_portfolio_and_oms_stage` under `TRI_CHAMP_50_15_35` (Gate 3 compliance
+  3. `portfolio_oms_stage.run_portfolio_and_oms_stage` under `TRI_RET_40_15_45` (Gate 3 compliance
      without policy override, gross leverage ceiling, `SimpleNamespace` safety, `DB_DIR`-scoped causal
      EMA persistence, causal TSMOM parquet/VIX3M fail-safe, FRED CD91 sweep, futures stack opt-in,
      and `KILL_SWITCH` preservation).
@@ -111,8 +111,12 @@ class TestTradingConfigReturnEnhancements:
         assert cfg.slsqp_cost_scale == pytest.approx(1.0)
         assert cfg.slsqp_risk_aversion == pytest.approx(4.0)
         assert cfg.slsqp_hard_cap == pytest.approx(0.10)
-        assert cfg.live_sleeve_mode == "TRI_CHAMP_50_15_35"
+        assert cfg.slsqp_vol_scaled_max_cap == pytest.approx(0.14)
+        assert cfg.slsqp_loss_harvest_credit_scale == pytest.approx(0.0)
+        assert cfg.live_sleeve_mode == "TRI_RET_40_15_45"
         assert cfg.enable_conditional_ls_tsmom is True
+        assert cfg.tsmom_signal_mode == "sign"
+        assert cfg.tsmom_trend_z_scale == pytest.approx(1.0)
         assert cfg.enable_daily_drift_trim is True
         assert cfg.drift_trim_trigger_mult == pytest.approx(1.20)
         assert cfg.drift_trim_target_mult == pytest.approx(1.00)
@@ -120,13 +124,13 @@ class TestTradingConfigReturnEnhancements:
         assert cfg.enable_futures_stack_routing is False
         assert cfg.max_gross_leverage == pytest.approx(1.00)
 
-        monkeypatch.setenv("LIVE_SLEEVE_MODE", "tri_ret_40_15_45")
+        monkeypatch.setenv("LIVE_SLEEVE_MODE", "tri_champ_50_15_35")
         monkeypatch.setenv("MAX_GROSS_LEVERAGE", "1.45")
         monkeypatch.setenv("ENABLE_FUTURES_STACK_ROUTING", "true")
         monkeypatch.setenv("SATELLITE_EMA_ALPHA", "0.35")
         monkeypatch.setenv("SLSQP_TAX_RATE", "0.15")
         cfg_env = TradingConfig()
-        assert cfg_env.live_sleeve_mode == "TRI_RET_40_15_45"
+        assert cfg_env.live_sleeve_mode == "TRI_CHAMP_50_15_35"
         assert cfg_env.max_gross_leverage == pytest.approx(1.45)
         assert cfg_env.enable_futures_stack_routing is True
         assert cfg_env.satellite_ema_alpha == pytest.approx(0.35)
@@ -351,10 +355,10 @@ class TestPortfolioOmsStageMultiSleeveIntegration:
 
         assert not alloc_out.empty
         plan = alloc_out.attrs["multi_sleeve_plan"]
-        assert plan["live_sleeve_mode"] == "TRI_CHAMP_50_15_35"
-        assert plan["budgets"] == {"core": 0.50, "tsmom": 0.15, "satellite": 0.35}
+        assert plan["live_sleeve_mode"] == "TRI_RET_40_15_45"
+        assert plan["budgets"] == {"core": 0.40, "tsmom": 0.15, "satellite": 0.45}
         assert plan["total_planned_gross_weight"] <= 1.00 + 1e-6
-        assert float(ens_out["portfolio_weight"].max()) <= 0.035 + 1e-6
+        assert float(ens_out["portfolio_weight"].max()) <= 0.05 + 1e-6
         assert plan["cd91_cash_sweep"]["rate_decimal"] == pytest.approx(0.0295)
         assert plan["cd91_cash_sweep"]["date_available"] == "2026-12-15"
         assert plan["futures_stack_plan"] is not None
@@ -737,3 +741,218 @@ class TestPortfolioOmsStageMultiSleeveIntegration:
         assert tgh["status"] == "SKIPPED_NO_FX"
         assert tgh["skipped_no_fx"] == 1
         assert tgh["orders"] == []
+
+    def test_m3_new_config_fields_env_and_validation(self, monkeypatch, tmp_path) -> None:
+        monkeypatch.setenv("DB_DIR", str(tmp_path / "db"))
+        for k in (
+            "SLSQP_VOL_SCALED_MAX_CAP",
+            "SLSQP_LOSS_HARVEST_CREDIT_SCALE",
+            "TSMOM_SIGNAL_MODE",
+            "TSMOM_TREND_Z_SCALE",
+        ):
+            monkeypatch.delenv(k, raising=False)
+        cfg = TradingConfig()
+        assert cfg.slsqp_vol_scaled_max_cap == pytest.approx(0.14)
+        assert cfg.slsqp_loss_harvest_credit_scale == pytest.approx(0.0)
+        assert cfg.tsmom_signal_mode == "sign"
+        assert cfg.tsmom_trend_z_scale == pytest.approx(1.0)
+
+        monkeypatch.setenv("SLSQP_VOL_SCALED_MAX_CAP", "0.1111")
+        monkeypatch.setenv("SLSQP_LOSS_HARVEST_CREDIT_SCALE", "0.5")
+        monkeypatch.setenv("TSMOM_SIGNAL_MODE", "continuous_tanh")
+        monkeypatch.setenv("TSMOM_TREND_Z_SCALE", "1.25")
+        cfg_env = TradingConfig()
+        assert cfg_env.slsqp_vol_scaled_max_cap == pytest.approx(0.1111)
+        assert cfg_env.slsqp_loss_harvest_credit_scale == pytest.approx(0.5)
+        assert cfg_env.tsmom_signal_mode == "continuous_tanh"
+        assert cfg_env.tsmom_trend_z_scale == pytest.approx(1.25)
+
+        for field_name, bad_val in (
+            ("slsqp_vol_scaled_max_cap", 0.04),
+            ("slsqp_vol_scaled_max_cap", 1.05),
+            ("slsqp_vol_scaled_max_cap", True),
+            ("slsqp_loss_harvest_credit_scale", -0.01),
+            ("slsqp_loss_harvest_credit_scale", 1.01),
+            ("slsqp_loss_harvest_credit_scale", False),
+            ("tsmom_signal_mode", "invalid"),
+            ("tsmom_trend_z_scale", 0.0),
+            ("tsmom_trend_z_scale", -1.0),
+            ("tsmom_trend_z_scale", True),
+        ):
+            c_bad = TradingConfig()
+            setattr(c_bad, field_name, bad_val)
+            with pytest.raises(ValueError):
+                c_bad.validate()
+
+    def test_m3_held_drift_band_and_advisories(self, monkeypatch, tmp_path) -> None:
+        monkeypatch.setenv("DB_DIR", str(tmp_path / "db"))
+        monkeypatch.setenv("HISTORICAL_OFFLINE", "1")
+        cache_dir = tmp_path / "cache30y"
+        self._build_synthetic_30y_cache(cache_dir)
+
+        cfg = TradingConfig()
+        cfg.cache_30y_dir = str(cache_dir)
+        cfg.enable_daily_drift_trim = True
+        cfg.enable_cd91_idle_cash_sweep = False
+        cfg.ytd_realized_gain_krw = 8_000_000.0
+
+        df, prices = _make_mixed_universe(n_us=6, n_krx=6, n_bars=80)
+        df["close_price"] = df["close"]
+        us00_px = float(prices["US00"]["Close"].iloc[-1])
+        # Compute exact share count matching OMS floor(0.052 * nav / (tick_px * usdkrw))
+        us00_sh = int(0.052 * 100_000_000.0 / (round(us00_px, 2) * 1350.0))
+
+        snap = {
+            "ok": True,
+            "account_id": "DEFAULT_ACCOUNT",
+            "nav_krw": 100_000_000.0,
+            "available_cash_krw": 20_000_000.0,
+            "cash_krw": 20_000_000.0,
+            "nav_unreliable": False,
+            "holdings": {
+                "US00": {
+                    "symbol": "US00",
+                    "quantity": us00_sh,
+                    "entry_price": us00_px * 1.25,
+                    "current_price": us00_px,
+                    "weight": 0.052,
+                    "currency": "USD",
+                    "market": "SP500",
+                }
+            },
+        }
+        orig_alloc = UnifiedPortfolioAllocator.allocate
+        orig_gen = ExecutionOMSEngine.generate_order_plan
+
+        def _run_case(inj_raw_w: float, suffix: str):
+            captured_w: dict[str, float] = {}
+            db_p = tmp_path / f"m3_band_{suffix}.db"
+            db_p.touch()
+
+            def _spy_alloc(self, *args, **kwargs):
+                res = orig_alloc(self, *args, **kwargs).copy()
+                mask = res["symbol"] == "US00"
+                if "weight" in res.columns:
+                    res.loc[mask, "weight"] = inj_raw_w
+                res.loc[mask, "portfolio_weight"] = inj_raw_w
+                return res
+
+            def _spy_gen(self, picks, w_dict, *args, **kwargs):
+                captured_w.update(w_dict)
+                return orig_gen(self, picks, w_dict, *args, **kwargs)
+
+            with (
+                patch.object(ExecutionOMSEngine, "get_account_holdings_snapshot", return_value=snap),
+                patch.object(UnifiedPortfolioAllocator, "allocate", _spy_alloc),
+                patch.object(ExecutionOMSEngine, "generate_order_plan", _spy_gen),
+            ):
+                _, alloc_out, *_ = run_portfolio_and_oms_stage(
+                    cfg=cfg,
+                    ensemble_df_merged=df.copy(),
+                    infer_data_dict=prices,
+                    indicator_infer=pd.DataFrame(),
+                    current_2d_regime="BULL_LOW_VOL",
+                    current_2d_regime_probs=None,
+                    max_alloc=1.0,
+                    crisis_lvl="NORMAL",
+                    usdkrw_report=1350.0,
+                    _trade_db_path=str(db_p),
+                    as_of="2026-12-22 15:30:00",
+                    strict_order_fx=False,
+                )
+
+            conn = sqlite3.connect(str(db_p))
+            try:
+                us00_orders = conn.execute("SELECT action, target_weight FROM order_plans WHERE symbol = 'US00'").fetchall()
+                g3 = conn.execute("SELECT COUNT(*) FROM oms_gate_audit_logs WHERE failed_gates LIKE '%GATE_3%'").fetchone()[0]
+            finally:
+                conn.close()
+            return alloc_out, captured_w, us00_orders, int(g3)
+
+        alloc_inc, w_inc, _, g3_inc = _run_case(0.15, "inc")
+        assert w_inc["US00"] <= 0.05 + 1e-9
+        assert g3_inc == 0
+        plan = alloc_inc.attrs["multi_sleeve_plan"]
+        assert plan["dual_account_location_plan"]["rule"] == "F_LOC_SAT_FIRST_IRP7030"
+        assert plan["same_year_tlh_advisory"]["execution_mode"] == "ADVISORY_ONLY"
+        assert plan["same_year_tlh_advisory"]["harvested_loss_total_krw"] > 0
+
+        _, w_hold, orders_hold, g3_hold = _run_case(0.052 / 0.45, "hold")
+        assert g3_hold == 0
+        assert not any(str(act).upper() == "SELL" for act, _ in orders_hold)
+        assert w_hold["US00"] == pytest.approx(0.052, abs=1e-4)
+
+    def test_m3_tsmom_signal_mode_threading_and_seventh_shadow_book(self, monkeypatch, tmp_path) -> None:
+        from src.pipeline.nextgen_shadow_stage import (
+            DEFAULT_NEXTGEN_SHADOW_DB_PATH,
+            DEFAULT_NEXTGEN_SNAPSHOT_PATH,
+            NEXTGEN_FROZEN_BOOKS,
+            run_nextgen_shadow_snapshot,
+        )
+        from src.pipeline.portfolio_oms_stage import _compute_live_tsmom_sleeve
+
+        monkeypatch.setenv("DB_DIR", str(tmp_path / "db"))
+        cache_dir = tmp_path / "cache30y"
+        self._build_synthetic_30y_cache(cache_dir)
+
+        cfg_tanh = TradingConfig()
+        cfg_tanh.cache_30y_dir = str(cache_dir)
+        cfg_tanh.tsmom_signal_mode = "continuous_tanh"
+        cfg_tanh.tsmom_trend_z_scale = 1.25
+
+        res_t = _compute_live_tsmom_sleeve(
+            cfg=cfg_tanh,
+            infer_data_dict={},
+            etf_prices={},
+            indicator_infer=pd.DataFrame(),
+            as_of_date_str="2026-12-22",
+            w_tsmom_budget=0.15,
+            enable_cond_ls=True,
+        )
+        assert res_t["signal_mode"] == "continuous_tanh"
+        assert res_t["signal_mode_applied"] is True
+        assert res_t["trend_z_scale"] == pytest.approx(1.25)
+        assert res_t["trend_z_scale_applied"] is True
+
+        book_ids = [b["book_id"] for b in NEXTGEN_FROZEN_BOOKS]
+        assert len(book_ids) == 7
+        assert "tri_ret_40_15_45_champ_shadow" in book_ids
+
+        pre_snap_mtime = DEFAULT_NEXTGEN_SNAPSHOT_PATH.stat().st_mtime_ns if DEFAULT_NEXTGEN_SNAPSHOT_PATH.exists() else None
+        pre_db_mtime = DEFAULT_NEXTGEN_SHADOW_DB_PATH.stat().st_mtime_ns if DEFAULT_NEXTGEN_SHADOW_DB_PATH.exists() else None
+
+        oos_path = tmp_path / "oos.parquet"
+        pd.DataFrame(
+            [
+                {
+                    "date": pd.Timestamp("2026-12-22"),
+                    "symbol": f"SYM{i:02d}",
+                    "is_krx": i >= 3,
+                    "fwd_ret": 0.01,
+                    "z_base20": 0.5 - 0.1 * i,
+                }
+                for i in range(6)
+            ]
+        ).to_parquet(oos_path)
+
+        snap = run_nextgen_shadow_snapshot(
+            mode="DRY_RUN",
+            as_of_date="2026-12-22",
+            db_path=tmp_path / "ng_m3.db",
+            snapshot_path=tmp_path / "ng_m3.json",
+            cache_30y_dir=cache_dir,
+            oos_cache_path=oos_path,
+            krw_cd91_path=cache_dir / "krw_cd91_fred.parquet",
+            macro_path=cache_dir / "macro_extended_series.parquet",
+            indicator_db_path=tmp_path / "missing_ind.db",
+        )
+        assert len(snap["books"]) == 7
+        b7 = next(b for b in snap["books"] if b["book_id"] == "tri_ret_40_15_45_champ_shadow")
+        assert b7["weights"] == {"core": 0.40, "lf_tsmom": 0.15, "sat": 0.45}
+        assert b7["tsmom_signal_mode"] == "sign"
+        assert b7["slsqp_vol_scaled_max_cap"] == pytest.approx(0.1111)
+
+        if pre_snap_mtime is not None:
+            assert DEFAULT_NEXTGEN_SNAPSHOT_PATH.stat().st_mtime_ns == pre_snap_mtime
+        if pre_db_mtime is not None:
+            assert DEFAULT_NEXTGEN_SHADOW_DB_PATH.stat().st_mtime_ns == pre_db_mtime

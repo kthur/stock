@@ -313,10 +313,14 @@ class TradingConfig:
     slsqp_risk_aversion: float = 4.0
     slsqp_hard_cap: float = 0.10
     enable_vol_scaled_slsqp_cap: bool = True
-    live_sleeve_mode: str = "TRI_CHAMP_50_15_35"
+    slsqp_vol_scaled_max_cap: float = 0.14
+    slsqp_loss_harvest_credit_scale: float = 0.0
+    live_sleeve_mode: str = "TRI_RET_40_15_45"
     enable_conditional_ls_tsmom: bool = True
     tsmom_lookback_weights: Tuple[Tuple[int, float], ...] = ((63, 0.35), (252, 0.65))
     tsmom_rebal_ema_alpha: float = 0.50
+    tsmom_signal_mode: str = "sign"
+    tsmom_trend_z_scale: float = 1.0
     enable_daily_drift_trim: bool = True
     drift_trim_trigger_mult: float = 1.20
     drift_trim_target_mult: float = 1.00
@@ -522,10 +526,16 @@ class TradingConfig:
         self.slsqp_risk_aversion = _get_env_float("SLSQP_RISK_AVERSION", self.slsqp_risk_aversion)
         self.slsqp_hard_cap = _get_env_float("SLSQP_HARD_CAP", self.slsqp_hard_cap)
         self.enable_vol_scaled_slsqp_cap = _get_env_bool("ENABLE_VOL_SCALED_SLSQP_CAP", self.enable_vol_scaled_slsqp_cap)
+        self.slsqp_vol_scaled_max_cap = _get_env_float("SLSQP_VOL_SCALED_MAX_CAP", self.slsqp_vol_scaled_max_cap)
+        self.slsqp_loss_harvest_credit_scale = _get_env_float(
+            "SLSQP_LOSS_HARVEST_CREDIT_SCALE", self.slsqp_loss_harvest_credit_scale
+        )
         self.live_sleeve_mode = _get_env_str("LIVE_SLEEVE_MODE", self.live_sleeve_mode).strip().upper()
         self.enable_conditional_ls_tsmom = _get_env_bool("ENABLE_CONDITIONAL_LS_TSMOM", self.enable_conditional_ls_tsmom)
         self.tsmom_lookback_weights = _get_env_lookback_weights("TSMOM_LOOKBACK_WEIGHTS", self.tsmom_lookback_weights)
         self.tsmom_rebal_ema_alpha = _get_env_float("TSMOM_REBAL_EMA_ALPHA", self.tsmom_rebal_ema_alpha)
+        self.tsmom_signal_mode = _get_env_str("TSMOM_SIGNAL_MODE", self.tsmom_signal_mode).strip().lower()
+        self.tsmom_trend_z_scale = _get_env_float("TSMOM_TREND_Z_SCALE", self.tsmom_trend_z_scale)
         self.enable_daily_drift_trim = _get_env_bool("ENABLE_DAILY_DRIFT_TRIM", self.enable_daily_drift_trim)
         self.drift_trim_trigger_mult = _get_env_float("DRIFT_TRIM_TRIGGER_MULT", self.drift_trim_trigger_mult)
         self.drift_trim_target_mult = _get_env_float("DRIFT_TRIM_TARGET_MULT", self.drift_trim_target_mult)
@@ -954,6 +964,31 @@ class TradingConfig:
             raise ValueError(f"slsqp_tax_rate must be in [0.0, 0.50], got {self.slsqp_tax_rate}")
         if not (math.isfinite(float(self.slsqp_hard_cap)) and 0.0 < float(self.slsqp_hard_cap) <= 1.0):
             raise ValueError(f"slsqp_hard_cap must be in (0.0, 1.0], got {self.slsqp_hard_cap}")
+        if isinstance(self.slsqp_vol_scaled_max_cap, bool) or not (
+            math.isfinite(float(self.slsqp_vol_scaled_max_cap))
+            and 0.05 <= float(self.slsqp_vol_scaled_max_cap) <= 1.0
+        ):
+            raise ValueError(
+                f"slsqp_vol_scaled_max_cap must be finite in [0.05, 1.0], got {self.slsqp_vol_scaled_max_cap!r}"
+            )
+        if isinstance(self.slsqp_loss_harvest_credit_scale, bool) or not (
+            math.isfinite(float(self.slsqp_loss_harvest_credit_scale))
+            and 0.0 <= float(self.slsqp_loss_harvest_credit_scale) <= 1.0
+        ):
+            raise ValueError(
+                f"slsqp_loss_harvest_credit_scale must be finite in [0.0, 1.0], got {self.slsqp_loss_harvest_credit_scale!r}"
+            )
+        self.tsmom_signal_mode = str(self.tsmom_signal_mode or "").strip().lower()
+        if self.tsmom_signal_mode not in ("sign", "continuous_tanh"):
+            raise ValueError(
+                f"tsmom_signal_mode must be 'sign' or 'continuous_tanh', got {self.tsmom_signal_mode!r}"
+            )
+        if isinstance(self.tsmom_trend_z_scale, bool) or not (
+            math.isfinite(float(self.tsmom_trend_z_scale)) and float(self.tsmom_trend_z_scale) > 0.0
+        ):
+            raise ValueError(
+                f"tsmom_trend_z_scale must be finite and > 0.0, got {self.tsmom_trend_z_scale!r}"
+            )
         if not (math.isfinite(float(self.slsqp_cost_scale)) and float(self.slsqp_cost_scale) >= 0.0):
             raise ValueError(f"slsqp_cost_scale must be >= 0.0, got {self.slsqp_cost_scale}")
         if not (math.isfinite(float(self.slsqp_risk_aversion)) and float(self.slsqp_risk_aversion) > 0.0):

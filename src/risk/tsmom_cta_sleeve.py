@@ -40,12 +40,22 @@ def compute_tsmom_sleeve_weights(
     max_gross_leverage: float = 1.80,
     min_assets: int = 4,
     lookback_weights: Tuple[Tuple[int, float], ...] = DEFAULT_TSMOM_LOOKBACK_WEIGHTS,
+    signal_mode: str = "sign",
+    trend_z_scale: float = 1.0,
 ) -> pd.DataFrame:
     """Compute strictly causal T-1 blended TSMOM inverse-volatility target weights.
 
     At bar index `i`, signals and volatility depend strictly on closes `<= i - 1`,
     so perturbing close price on day `i` cannot change weights returned for day `i`.
     """
+    if signal_mode not in ("sign", "continuous_tanh"):
+        raise ValueError(f"signal_mode must be 'sign' or 'continuous_tanh', got {signal_mode!r}")
+    if isinstance(trend_z_scale, bool):
+        raise ValueError(f"trend_z_scale must be a finite positive float, got {trend_z_scale!r}")
+    z_scale = float(trend_z_scale)
+    if not (math.isfinite(z_scale) and z_scale > 0.0):
+        raise ValueError(f"trend_z_scale must be finite and > 0.0, got {trend_z_scale!r}")
+
     if close_prices.empty:
         return pd.DataFrame(index=close_prices.index, columns=close_prices.columns, dtype=np.float64)
     if target_vol <= 0.0 or max_gross_leverage <= 0.0:
@@ -62,7 +72,13 @@ def compute_tsmom_sleeve_weights(
     max_lb = max(lb for lb, _ in lookback_weights)
     for lb, wt in lookback_weights:
         denom = px.shift(1 + int(lb))
-        sig_lb = np.sign(px_lag1 / denom - 1.0)
+        ret_lb = px_lag1 / denom - 1.0
+        if signal_mode == "sign":
+            sig_lb = np.sign(ret_lb)
+        else:
+            vol_lb = (vol_ann / math.sqrt(252.0)) * math.sqrt(float(lb))
+            z_lb = ret_lb / vol_lb.clip(lower=1e-4)
+            sig_lb = np.tanh(z_lb / z_scale)
         sig = sig + float(wt) * sig_lb.fillna(0.0)
         weight_sum += float(wt)
     if weight_sum > 0.0 and not math.isclose(weight_sum, 1.0):
@@ -162,6 +178,8 @@ def compute_conditional_ls_tsmom_weights(
     min_assets: int = 4,
     lookback_weights: Tuple[Tuple[int, float], ...] = DEFAULT_TSMOM_LOOKBACK_WEIGHTS,
     rebal_ema_alpha: float = 1.0,
+    signal_mode: str = "sign",
+    trend_z_scale: float = 1.0,
 ) -> Dict[str, pd.DataFrame | pd.Series]:
     """Compute strictly T-1 causal TSMOM switching between `LONG_FLAT` and `LONG_SHORT`.
 
@@ -172,6 +190,13 @@ def compute_conditional_ls_tsmom_weights(
     Set `lookback_weights=DEFAULT_COND_LS_LOOKBACK_WEIGHTS` to drop the noisy 21d horizon
     and `rebal_ema_alpha < 1.0` for causal exponential weight smoothing.
     """
+    if signal_mode not in ("sign", "continuous_tanh"):
+        raise ValueError(f"signal_mode must be 'sign' or 'continuous_tanh', got {signal_mode!r}")
+    if isinstance(trend_z_scale, bool):
+        raise ValueError(f"trend_z_scale must be a finite positive float, got {trend_z_scale!r}")
+    z_scale = float(trend_z_scale)
+    if not (math.isfinite(z_scale) and z_scale > 0.0):
+        raise ValueError(f"trend_z_scale must be finite and > 0.0, got {trend_z_scale!r}")
     alpha = float(rebal_ema_alpha)
     if not (math.isfinite(alpha) and 0.0 < alpha <= 1.0):
         raise ValueError(f"rebal_ema_alpha must be in (0.0, 1.0], got {rebal_ema_alpha}")
@@ -185,6 +210,8 @@ def compute_conditional_ls_tsmom_weights(
         max_gross_leverage=max_gross_leverage,
         min_assets=min_assets,
         lookback_weights=lookback_weights,
+        signal_mode=signal_mode,
+        trend_z_scale=z_scale,
     )
     w_ls = compute_tsmom_sleeve_weights(
         close_prices,
@@ -195,6 +222,8 @@ def compute_conditional_ls_tsmom_weights(
         max_gross_leverage=max_gross_leverage,
         min_assets=min_assets,
         lookback_weights=lookback_weights,
+        signal_mode=signal_mode,
+        trend_z_scale=z_scale,
     )
     idx = close_prices.index
     crisis_flag = pd.Series(False, index=idx, dtype=bool)

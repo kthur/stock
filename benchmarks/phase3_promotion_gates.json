@@ -207,17 +207,17 @@
     {
       "gate": "G6_CI_SECURITY_OPS",
       "status": "PARTIAL_LIVE_DRILL_PENDING",
-      "total_active_dir_test_files": 331,
+      "total_active_dir_test_files": 336,
       "archived_legacy_test_files": 849,
       "remaining_legacy_test_phase_files": 0,
       "remaining_adv_chal_e2e_ignored_files": 27,
       "ci_ignore_directives": 18,
       "est_non_phase_pct": 100.0,
-      "est_ci_active_pct": 91.8,
+      "est_ci_active_pct": 92.0,
       "deploy_pages_strict": true,
       "kill_switch_sim_drill_passed": true,
       "kill_switch_live_drill_verified": false,
-      "note": "Active CI directory coverage reached 91.8% (>= 90%; 849 legacy files archived in tests/legacy_archived), deploy-pages is strict, and offline kill-switch sim drill passed; live VTS kill-switch drill still pending."
+      "note": "Active CI directory coverage reached 92.0% (>= 90%; 849 legacy files archived in tests/legacy_archived), deploy-pages is strict, and offline kill-switch sim drill passed; live VTS kill-switch drill still pending."
     }
   ]
 }

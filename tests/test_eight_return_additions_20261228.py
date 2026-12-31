@@ -109,11 +109,12 @@ def test_fred_credit_series_and_dynamic_risk_budget() -> None:
     assert rb_stress["weights"]["lf_tsmom"] > rb_calm["weights"]["lf_tsmom"]
 
 
-# 4. 6th parallel shadow book registered in nextgen_shadow_stage.py
+# 4. 6th & 7th parallel shadow books registered in nextgen_shadow_stage.py
 def test_sixth_shadow_book_registered() -> None:
     book_ids = [b["book_id"] for b in NEXTGEN_FROZEN_BOOKS]
-    assert len(book_ids) == 6
+    assert len(book_ids) == 7
     assert "tri_50_15_35_condls_split_slsqp_shadow" in book_ids
+    assert "tri_ret_40_15_45_champ_shadow" in book_ids
 
 
 # 6. Satellite staggered cohorts + A/B harness fail-closed check
