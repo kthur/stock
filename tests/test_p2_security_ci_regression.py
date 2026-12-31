@@ -124,6 +124,42 @@ def test_generate_report_history_escapes_html(tmp_path):
     assert "<img src=x>" not in html_out
 
 
+def test_build_history_section_without_finance_datareader(tmp_path, monkeypatch):
+    """Regression (deploy-pages requirements-report.txt): build_history_section must
+    read SQLite history without importing FinanceDataReader via indicator_storage.
+    """
+    import sys
+    from src.generate_report import build_history_section
+
+    monkeypatch.setitem(sys.modules, "FinanceDataReader", None)
+    db_path = tmp_path / "market_indicators.db"
+    with sqlite3.connect(db_path) as conn:
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS pipeline_run_history ("
+            "run_id TEXT, run_date TEXT, start_time TEXT, end_time TEXT, "
+            "status TEXT, trigger_type TEXT, git_sha TEXT, markets_processed TEXT, "
+            "total_symbols INT, duration_seconds REAL, regime_detected TEXT)"
+        )
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS ensemble_prediction_history ("
+            "date TEXT, symbol TEXT, ensemble_score REAL, run_id TEXT)"
+        )
+        conn.execute(
+            "INSERT INTO pipeline_run_history VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            ("r1", "2026-12-30", "2026-12-30T09:00:00", "2026-12-30T09:05:00",
+             "SUCCESS", "schedule", "ba90c1c", "ALL", 20, 300.0, "SIDEWAYS"),
+        )
+        conn.execute(
+            "INSERT INTO ensemble_prediction_history VALUES (?, ?, ?, ?)",
+            ("2026-12-30", "AAPL", 0.91, "r1"),
+        )
+        conn.commit()
+
+    html_out = build_history_section(tmp_path)
+    assert "ba90c1c" in html_out
+    assert "AAPL" in html_out
+
+
 def test_web_api_health_uses_timezone_aware_utc():
     src_text = (ROOT / "src" / "web" / "api.py").read_text(encoding="utf-8")
     assert "utcnow" not in src_text

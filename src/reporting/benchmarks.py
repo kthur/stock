@@ -1453,15 +1453,16 @@ def build_history_section(result_dir: Path) -> str:
             seen_db_paths.add(str(dp.resolve()))
             existing_dbs.append(dp)
 
-    from src.data_layer.indicator_storage import MarketIndicatorStorage
+    import sqlite3
+    from contextlib import closing
 
-    # ── Merge pipeline_run_history across all available DBs ──
+    # ── Merge pipeline_run_history across all available DBs (stdlib sqlite3 — avoids
+    # importing indicator_storage -> FinanceDataReader in lightweight report envs). ──
     runs = []
     seen_run_ids = set()
     for dp in existing_dbs:
         try:
-            storage = MarketIndicatorStorage(db_path=str(dp))
-            with storage._connect() as conn:
+            with closing(sqlite3.connect(str(dp), timeout=10)) as conn:
                 rows = conn.execute("""
                     SELECT run_id, run_date, start_time, end_time, status, trigger_type, git_sha, markets_processed, total_symbols, duration_seconds, regime_detected
                     FROM pipeline_run_history
@@ -1525,29 +1526,33 @@ def build_history_section(result_dir: Path) -> str:
             latest_run_id = runs[0][0]
             top_syms = []
             for dp in existing_dbs:
-                storage = MarketIndicatorStorage(db_path=str(dp))
-                with storage._connect() as conn:
-                    found = conn.execute(
-                        "SELECT symbol FROM ensemble_prediction_history WHERE run_id = ? ORDER BY ensemble_score DESC LIMIT 5",
-                        (latest_run_id,),
-                    ).fetchall()
+                try:
+                    with closing(sqlite3.connect(str(dp), timeout=10)) as conn:
+                        found = conn.execute(
+                            "SELECT symbol FROM ensemble_prediction_history WHERE run_id = ? ORDER BY ensemble_score DESC LIMIT 5",
+                            (latest_run_id,),
+                        ).fetchall()
                     if found:
                         top_syms = [f[0] for f in found]
                         break
+                except Exception as _db_e:
+                    logger.warning(f"Failed reading top symbols from DB ({dp}): {_db_e}")
 
             if top_syms:
                 padded_syms = tuple((list(top_syms) + ["__NO_SYMBOL__"] * 5)[:5])
                 history_rows = []
                 for dp in existing_dbs:
-                    storage = MarketIndicatorStorage(db_path=str(dp))
-                    with storage._connect() as conn:
-                        history_rows.extend(conn.execute(
-                            "SELECT date, symbol, ensemble_score "
-                            "FROM ensemble_prediction_history "
-                            "WHERE symbol IN (?, ?, ?, ?, ?) "
-                            "ORDER BY date ASC",
-                            padded_syms,
-                        ).fetchall())
+                    try:
+                        with closing(sqlite3.connect(str(dp), timeout=10)) as conn:
+                            history_rows.extend(conn.execute(
+                                "SELECT date, symbol, ensemble_score "
+                                "FROM ensemble_prediction_history "
+                                "WHERE symbol IN (?, ?, ?, ?, ?) "
+                                "ORDER BY date ASC",
+                                padded_syms,
+                            ).fetchall())
+                    except Exception as _db_e:
+                        logger.warning(f"Failed reading prediction trend from DB ({dp}): {_db_e}")
 
                 import pandas as pd
                 df_trend = pd.DataFrame(history_rows, columns=['date', 'symbol', 'score'])
