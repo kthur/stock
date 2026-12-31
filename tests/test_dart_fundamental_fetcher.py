@@ -72,12 +72,22 @@ def test_dart_fundamental_fetcher_mock():
     assert 'net_income' in res.columns
     assert 'date_available' in res.columns
 
-    # 1Q row check
-    q1_row = res.iloc[-1]
+    # Select quarterly (1Q) and annual rows explicitly so the test does not
+    # depend on the calendar date (e.g., Dec 31 or Jan-Mar when annual is latest).
+    q1_rows = res[res['period_type'] == 'quarterly']
+    annual_rows = res[res['period_type'] == 'annual']
+    assert not q1_rows.empty
+    assert not annual_rows.empty
+
+    q1_row = q1_rows.iloc[-1]
     assert q1_row['book_value'] == 520_000_000_000.0
     assert q1_row['bps'] == 52_000.0  # 520,000,000,000 / 10,000,000
     assert q1_row['operating_income'] == 18_000_000_000.0
     assert q1_row['net_income'] == 15_000_000_000.0
+
+    annual_row = annual_rows.iloc[-1]
+    assert annual_row['book_value'] == 500_000_000_000.0
+    assert annual_row['bps'] == 50_000.0  # 500,000,000,000 / 10,000,000
 
 
 def test_earnings_data_korean_stock_dart_routing():
