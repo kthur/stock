@@ -128,7 +128,7 @@ class TestTradingConfigSwarmFixes:
         assert cfg.enable_vol_scaled_slsqp_cap is True
         assert cfg.tsmom_lookback_weights == ((63, 0.35), (252, 0.65))
         assert cfg.tsmom_rebal_ema_alpha == pytest.approx(0.50)
-        assert cfg.live_sleeve_mode == "TRI_RET_40_15_45"
+        assert cfg.live_sleeve_mode == "TRI_RET_35_15_50"
         assert cfg.enable_futures_stack_routing is False
         assert cfg.max_gross_leverage == pytest.approx(1.00)
 
@@ -453,7 +453,7 @@ class TestPortfolioOmsStageSafetyFixes:
                     "quantity": 370,
                     "entry_price": 120.0,
                     "current_price": 120.0,
-                    "weight": 0.06,  # > 1.20 * (0.45 * 0.10) = 0.054 -> must trim to 0.045
+                    "weight": 0.065,  # > 1.20 * (0.50 * 0.10) = 0.060 -> must trim to 0.050
                     "currency": "USD",
                     "market": "SP500",
                 }
@@ -467,7 +467,7 @@ class TestPortfolioOmsStageSafetyFixes:
 
         def _spy_alloc(self, *args, **kwargs):
             res = orig_alloc(self, *args, **kwargs)
-            # Inject an overweight target (0.15 * 0.45 = 0.0675 > 0.045) for held DRIFT_OVER (0.06 > 0.054)
+            # Inject an overweight target (0.15 * 0.50 = 0.075 > 0.050) for held DRIFT_OVER (0.065 > 0.060)
             row = res.iloc[[0]].copy()
             row["symbol"] = "DRIFT_OVER"
             row["market"] = "SP500"
@@ -508,7 +508,7 @@ class TestPortfolioOmsStageSafetyFixes:
         dt_plan = alloc_out.attrs["multi_sleeve_plan"]["daily_drift_trim"]
         assert dt_plan["execution_mode"] == "LIVE_ORDER_PLAN"
         assert dt_plan["applied_to_order_plan"] is True
-        assert captured_weights["DRIFT_OVER"] == pytest.approx(0.045, abs=1e-4)
+        assert captured_weights["DRIFT_OVER"] == pytest.approx(0.050, abs=1e-4)
 
     @pytest.mark.parametrize("acct_ccy,expected_sym", [("KRW", "459580.KS"), ("USD", "BIL")])
     def test_cd91_cash_sweep_auto_branches_by_currency(self, monkeypatch, tmp_path, acct_ccy: str, expected_sym: str) -> None:

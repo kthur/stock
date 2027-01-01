@@ -283,6 +283,49 @@ NEXTGEN_FROZEN_BOOKS: Tuple[Dict[str, Any], ...] = (
         "capital_efficiency_mode": "cash_etf",
         "annual_tax_gain_harvest_krw": 2_500_000,
     },
+    {
+        "book_id": "tri_ret_35_15_50_next_champ_shadow",
+        "label": "TRI_RET_35_15_50 Next-Gen Champion (35% Core BASE_D050 / 15% CLS_63_252_EMA05_VIXONLY / 50% Sat SLSQP_TAX22_VOLSCALED_1000 + CD91 + F_LOC_SAT_CORE_TSMOM_IRP7030)",
+        "w_core": 0.35,
+        "w_lf_tsmom": 0.15,
+        "w_sat": 0.50,
+        "core_engine_mode": "BASE_D050",
+        "core_financing_hurdle_bps": 200.0,
+        "tsmom_allow_short": False,
+        "tsmom_conditional_ls": True,
+        "tsmom_crisis_equity_benchmark": False,
+        "tsmom_vix_ratio_threshold": 1.05,
+        "tsmom_lookback_weights": [[63, 0.35], [252, 0.65]],
+        "tsmom_rebal_ema_alpha": 0.50,
+        "tsmom_signal_mode": "sign",
+        "tsmom_trend_z_scale": 1.0,
+        "tsmom_target_vol": 0.12,
+        "tsmom_max_gross": 1.80,
+        "sat_ml_weight": 0.35,
+        "sat_ema_alpha": 0.50,
+        "sat_max_stock_weight": 0.10,
+        "drift_trim_trigger_mult": 1.20,
+        "drift_trim_target_mult": 1.00,
+        "ntz_hurdle_mult": 0.0,
+        "ntz_min_abs_delta": 0.0,
+        "ntz_round_trip_bps": 22.0,
+        "enable_dynamic_fx_hedge_budget": False,
+        "slsqp_tax22_enabled": True,
+        "slsqp_tax_rate": 0.22,
+        "slsqp_hard_cap": 0.10,
+        "slsqp_vol_scaled_max_cap": 0.1000,
+        "slsqp_loss_harvest_credit_scale": 0.0,
+        "core_slsqp_cost_scale": 0.0,
+        "cd91_idle_cash_sweep_enabled": True,
+        "asset_location_rule": "F_LOC_SAT_CORE_TSMOM_IRP7030",
+        "enable_fx_netting": True,
+        "enable_distress_filter": True,
+        "enable_credit_liquidity_regime": True,
+        "enable_cashflow_rebalance_plan": True,
+        "enable_us_krx_split_scoring": True,
+        "capital_efficiency_mode": "cash_etf",
+        "annual_tax_gain_harvest_krw": 2_500_000,
+    },
 )
 
 
@@ -884,7 +927,13 @@ def run_nextgen_shadow_snapshot(
             if float(cfg["w_lf_tsmom"]) > 0.0:
                 _has_book_tsm_override = any(
                     k in cfg
-                    for k in ("tsmom_lookback_weights", "tsmom_rebal_ema_alpha", "tsmom_signal_mode", "tsmom_trend_z_scale")
+                    for k in (
+                        "tsmom_lookback_weights",
+                        "tsmom_rebal_ema_alpha",
+                        "tsmom_signal_mode",
+                        "tsmom_trend_z_scale",
+                        "tsmom_crisis_equity_benchmark",
+                    )
                 )
                 if cond_ls_on and _has_book_tsm_override:
                     _raw_lb_b = cfg.get("tsmom_lookback_weights")
@@ -894,11 +943,12 @@ def run_nextgen_shadow_snapshot(
                         else ((63, 0.35), (252, 0.65))
                     )
                     _ema_b = float(cfg.get("tsmom_rebal_ema_alpha", 0.50))
+                    _book_eq_b = eq_b if bool(cfg.get("tsmom_crisis_equity_benchmark", True)) else None
                     _c_book = compute_conditional_ls_tsmom_weights(
                         px_df,
                         vix=vix_s,
                         vix3m=vix3m_s,
-                        equity_benchmark=eq_b,
+                        equity_benchmark=_book_eq_b,
                         vix_ratio_threshold=float(cfg.get("tsmom_vix_ratio_threshold", 1.05)),
                         equity_sma_window=200,
                         target_vol=float(cfg.get("tsmom_target_vol", 0.12)),
@@ -981,8 +1031,7 @@ def run_nextgen_shadow_snapshot(
                         )
                         hard_cap = float(cfg.get("slsqp_hard_cap", 0.10))
                         if "slsqp_vol_scaled_max_cap" in cfg:
-                            vol_cap_hi = float(cfg["slsqp_vol_scaled_max_cap"])
-                            eff_cap = float(np.clip(hard_cap, 0.05, max(0.05, vol_cap_hi)))
+                            eff_cap = float(max(0.05, float(cfg["slsqp_vol_scaled_max_cap"])))
                         else:
                             eff_cap = hard_cap
                         ub = np.full(n, eff_cap, dtype=np.float64)

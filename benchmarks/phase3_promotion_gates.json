@@ -207,7 +207,7 @@
     {
       "gate": "G6_CI_SECURITY_OPS",
       "status": "PARTIAL_LIVE_DRILL_PENDING",
-      "total_active_dir_test_files": 336,
+      "total_active_dir_test_files": 337,
       "archived_legacy_test_files": 849,
       "remaining_legacy_test_phase_files": 0,
       "remaining_adv_chal_e2e_ignored_files": 27,

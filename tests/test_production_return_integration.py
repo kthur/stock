@@ -113,10 +113,13 @@ class TestTradingConfigReturnEnhancements:
         assert cfg.slsqp_hard_cap == pytest.approx(0.10)
         assert cfg.slsqp_vol_scaled_max_cap == pytest.approx(0.14)
         assert cfg.slsqp_loss_harvest_credit_scale == pytest.approx(0.0)
-        assert cfg.live_sleeve_mode == "TRI_RET_40_15_45"
+        assert cfg.live_sleeve_mode == "TRI_RET_35_15_50"
+        assert cfg.core_engine_mode == "BASE_D050"
         assert cfg.enable_conditional_ls_tsmom is True
+        assert cfg.tsmom_crisis_equity_benchmark is False
         assert cfg.tsmom_signal_mode == "sign"
         assert cfg.tsmom_trend_z_scale == pytest.approx(1.0)
+        assert cfg.asset_location_rule == "F_LOC_SAT_CORE_TSMOM_IRP7030"
         assert cfg.enable_daily_drift_trim is True
         assert cfg.drift_trim_trigger_mult == pytest.approx(1.20)
         assert cfg.drift_trim_target_mult == pytest.approx(1.00)
@@ -355,8 +358,8 @@ class TestPortfolioOmsStageMultiSleeveIntegration:
 
         assert not alloc_out.empty
         plan = alloc_out.attrs["multi_sleeve_plan"]
-        assert plan["live_sleeve_mode"] == "TRI_RET_40_15_45"
-        assert plan["budgets"] == {"core": 0.40, "tsmom": 0.15, "satellite": 0.45}
+        assert plan["live_sleeve_mode"] == "TRI_RET_35_15_50"
+        assert plan["budgets"] == {"core": 0.35, "tsmom": 0.15, "satellite": 0.50}
         assert plan["total_planned_gross_weight"] <= 1.00 + 1e-6
         assert float(ens_out["portfolio_weight"].max()) <= 0.05 + 1e-6
         assert plan["cd91_cash_sweep"]["rate_decimal"] == pytest.approx(0.0295)
@@ -873,11 +876,11 @@ class TestPortfolioOmsStageMultiSleeveIntegration:
         assert w_inc["US00"] <= 0.05 + 1e-9
         assert g3_inc == 0
         plan = alloc_inc.attrs["multi_sleeve_plan"]
-        assert plan["dual_account_location_plan"]["rule"] == "F_LOC_SAT_FIRST_IRP7030"
+        assert plan["dual_account_location_plan"]["rule"] == "F_LOC_SAT_CORE_TSMOM_IRP7030"
         assert plan["same_year_tlh_advisory"]["execution_mode"] == "ADVISORY_ONLY"
         assert plan["same_year_tlh_advisory"]["harvested_loss_total_krw"] > 0
 
-        _, w_hold, orders_hold, g3_hold = _run_case(0.052 / 0.45, "hold")
+        _, w_hold, orders_hold, g3_hold = _run_case(0.052 / 0.50, "hold")
         assert g3_hold == 0
         assert not any(str(act).upper() == "SELL" for act, _ in orders_hold)
         assert w_hold["US00"] == pytest.approx(0.052, abs=1e-4)
@@ -915,8 +918,9 @@ class TestPortfolioOmsStageMultiSleeveIntegration:
         assert res_t["trend_z_scale_applied"] is True
 
         book_ids = [b["book_id"] for b in NEXTGEN_FROZEN_BOOKS]
-        assert len(book_ids) == 7
+        assert len(book_ids) == 8
         assert "tri_ret_40_15_45_champ_shadow" in book_ids
+        assert "tri_ret_35_15_50_next_champ_shadow" in book_ids
 
         pre_snap_mtime = DEFAULT_NEXTGEN_SNAPSHOT_PATH.stat().st_mtime_ns if DEFAULT_NEXTGEN_SNAPSHOT_PATH.exists() else None
         pre_db_mtime = DEFAULT_NEXTGEN_SHADOW_DB_PATH.stat().st_mtime_ns if DEFAULT_NEXTGEN_SHADOW_DB_PATH.exists() else None
@@ -946,11 +950,15 @@ class TestPortfolioOmsStageMultiSleeveIntegration:
             macro_path=cache_dir / "macro_extended_series.parquet",
             indicator_db_path=tmp_path / "missing_ind.db",
         )
-        assert len(snap["books"]) == 7
+        assert len(snap["books"]) == 8
         b7 = next(b for b in snap["books"] if b["book_id"] == "tri_ret_40_15_45_champ_shadow")
         assert b7["weights"] == {"core": 0.40, "lf_tsmom": 0.15, "sat": 0.45}
         assert b7["tsmom_signal_mode"] == "sign"
         assert b7["slsqp_vol_scaled_max_cap"] == pytest.approx(0.1111)
+        b8 = next(b for b in snap["books"] if b["book_id"] == "tri_ret_35_15_50_next_champ_shadow")
+        assert b8["weights"] == {"core": 0.35, "lf_tsmom": 0.15, "sat": 0.50}
+        assert b8["tsmom_signal_mode"] == "sign"
+        assert b8["slsqp_vol_scaled_max_cap"] == pytest.approx(0.10)
 
         if pre_snap_mtime is not None:
             assert DEFAULT_NEXTGEN_SNAPSHOT_PATH.stat().st_mtime_ns == pre_snap_mtime

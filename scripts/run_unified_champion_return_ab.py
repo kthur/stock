@@ -503,17 +503,18 @@ def main() -> int:
         ),
     }
     ts_specs = [
-        ("COND_LS_63_252_EMA05_SIGN", "sign", 1.0),
-        ("COND_LS_63_252_EMA05_TANH_Z075", "continuous_tanh", 0.75),
-        ("COND_LS_63_252_EMA05_TANH_Z100", "continuous_tanh", 1.00),
-        ("COND_LS_63_252_EMA05_TANH_Z125", "continuous_tanh", 1.25),
+        ("COND_LS_63_252_EMA05_SIGN", "sign", 1.0, ts_px["sp500"]),
+        ("COND_LS_63_252_EMA05_VIXONLY", "sign", 1.0, None),
+        ("COND_LS_63_252_EMA05_TANH_Z075", "continuous_tanh", 0.75, ts_px["sp500"]),
+        ("COND_LS_63_252_EMA05_TANH_Z100", "continuous_tanh", 1.00, ts_px["sp500"]),
+        ("COND_LS_63_252_EMA05_TANH_Z125", "continuous_tanh", 1.25, ts_px["sp500"]),
     ]
-    for ts_lbl, s_mode, z_sc in ts_specs:
+    for ts_lbl, s_mode, z_sc, eq_bm in ts_specs:
         c_res = compute_conditional_ls_tsmom_weights(
             ts_px,
             vix=vix_s,
             vix3m=vix3m_s,
-            equity_benchmark=ts_px["sp500"],
+            equity_benchmark=eq_bm,
             vix_ratio_threshold=1.05,
             equity_sma_window=200,
             target_vol=0.12,
@@ -533,6 +534,7 @@ def main() -> int:
                 "rebal_ema_alpha": 0.50,
                 "signal_mode": s_mode,
                 "trend_z_scale": z_sc,
+                "equity_benchmark": eq_bm is not None,
             },
         )
 
@@ -575,6 +577,8 @@ def main() -> int:
         ("SAT_SPLIT_HARD10", {"cap_mode": "strict_hard10", "vol_scaled_max_cap": 0.14, "loss_harvest_credit_scale": 0.0}),
         ("SAT_SPLIT_VOLSCALED_14", {"cap_mode": "vol_scaled_hard10", "vol_scaled_max_cap": 0.14, "loss_harvest_credit_scale": 0.0}),
         ("SAT_SPLIT_VOLSCALED_1111", {"cap_mode": "vol_scaled_hard10", "vol_scaled_max_cap": 0.1111, "loss_harvest_credit_scale": 0.0}),
+        ("SAT_SPLIT_VOLSCALED_1041", {"cap_mode": "vol_scaled_hard10", "vol_scaled_max_cap": 0.1041, "loss_harvest_credit_scale": 0.0}),
+        ("SAT_SPLIT_VOLSCALED_1000", {"cap_mode": "vol_scaled_hard10", "vol_scaled_max_cap": 0.1000, "loss_harvest_credit_scale": 0.0}),
         ("SAT_SPLIT_HARD10_LHC050", {"cap_mode": "strict_hard10", "vol_scaled_max_cap": 0.14, "loss_harvest_credit_scale": 0.50}),
         ("SAT_SPLIT_HARD10_LHC100", {"cap_mode": "strict_hard10", "vol_scaled_max_cap": 0.14, "loss_harvest_credit_scale": 1.00}),
         ("SAT_SPLIT_VOLSCALED_1111_LHC100", {"cap_mode": "vol_scaled_hard10", "vol_scaled_max_cap": 0.1111, "loss_harvest_credit_scale": 1.00}),
@@ -678,6 +682,7 @@ def main() -> int:
         "lf_tsmom": ts_lf_r.reindex(idx).fillna(0.0),
         "cond_ls": ts_cls_r.reindex(idx).fillna(0.0),
         "cond_ls_63252_ema05_sign": ts_variants["COND_LS_63_252_EMA05_SIGN"][0].reindex(idx).fillna(0.0),
+        "cond_ls_63252_ema05_vixonly": ts_variants["COND_LS_63_252_EMA05_VIXONLY"][0].reindex(idx).fillna(0.0),
         "cond_ls_63252_ema05_tanh075": ts_variants["COND_LS_63_252_EMA05_TANH_Z075"][0].reindex(idx).fillna(0.0),
         "cond_ls_63252_ema05_tanh100": ts_variants["COND_LS_63_252_EMA05_TANH_Z100"][0].reindex(idx).fillna(0.0),
         "cond_ls_63252_ema05_tanh125": ts_variants["COND_LS_63_252_EMA05_TANH_Z125"][0].reindex(idx).fillna(0.0),
@@ -685,6 +690,8 @@ def main() -> int:
         "sat_split_cd91": sat_split_cd91_ret.reindex(idx).fillna(0.0),
         "sat_vol14_cd91": sat_cd91_series["SAT_SPLIT_VOLSCALED_14"].reindex(idx).fillna(0.0),
         "sat_vol1111_cd91": sat_cd91_series["SAT_SPLIT_VOLSCALED_1111"].reindex(idx).fillna(0.0),
+        "sat_vol1041_cd91": sat_cd91_series["SAT_SPLIT_VOLSCALED_1041"].reindex(idx).fillna(0.0),
+        "sat_vol1000_cd91": sat_cd91_series["SAT_SPLIT_VOLSCALED_1000"].reindex(idx).fillna(0.0),
         "sat_lhc050_cd91": sat_cd91_series["SAT_SPLIT_HARD10_LHC050"].reindex(idx).fillna(0.0),
         "sat_lhc100_cd91": sat_cd91_series["SAT_SPLIT_HARD10_LHC100"].reindex(idx).fillna(0.0),
         "sat_vol1111_lhc100_cd91": sat_cd91_series["SAT_SPLIT_VOLSCALED_1111_LHC100"].reindex(idx).fillna(0.0),
@@ -723,6 +730,14 @@ def main() -> int:
         "TRI_40_15_45_CLS63252_TANH_Z100_VOLSCALED_1111": {"core_slsqp": 0.40, "cond_ls_63252_ema05_tanh100": 0.15, "sat_vol1111_cd91": 0.45},
         "TRI_40_15_45_CLS63252_TANH_Z100_LHC100": {"core_slsqp": 0.40, "cond_ls_63252_ema05_tanh100": 0.15, "sat_lhc100_cd91": 0.45},
         "TRI_40_15_45_CLS63252_TANH_Z100_VOLSCALED_1111_LHC100": {"core_slsqp": 0.40, "cond_ls_63252_ema05_tanh100": 0.15, "sat_vol1111_lhc100_cd91": 0.45},
+        # M1-validated Next-Wave Axes (Axis 1 VIXONLY TSMOM + Axis 2a CORE_BASE + Axis 2b Gate-3 Budget Frontier)
+        "TRI_40_15_45_CORESLSQP_VIXONLY": {"core_slsqp": 0.40, "cond_ls_63252_ema05_vixonly": 0.15, "sat_vol1111_cd91": 0.45},
+        "TRI_40_15_45_COREBASE_SMA200": {"core_base": 0.40, "cond_ls_63252_ema05_sign": 0.15, "sat_vol1111_cd91": 0.45},
+        "TRI_40_15_45_COREBASE_VIXONLY": {"core_base": 0.40, "cond_ls_63252_ema05_vixonly": 0.15, "sat_vol1111_cd91": 0.45},
+        "TRI_42_10_48_COREBASE_VIXONLY_CAP1041": {"core_base": 0.42, "cond_ls_63252_ema05_vixonly": 0.10, "sat_vol1041_cd91": 0.48},
+        "TRI_40_12_48_COREBASE_VIXONLY_CAP1041": {"core_base": 0.40, "cond_ls_63252_ema05_vixonly": 0.12, "sat_vol1041_cd91": 0.48},
+        "TRI_38_12_50_COREBASE_VIXONLY_CAP1000": {"core_base": 0.38, "cond_ls_63252_ema05_vixonly": 0.12, "sat_vol1000_cd91": 0.50},
+        "TRI_35_15_50_COREBASE_VIXONLY_CAP1000": {"core_base": 0.35, "cond_ls_63252_ema05_vixonly": 0.15, "sat_vol1000_cd91": 0.50},
     }
 
     port_series: Dict[str, pd.Series] = {}
@@ -742,10 +757,11 @@ def main() -> int:
     port_series["TRI_DYN_3WAY_RISKBUDGET"] = dyn_s
     port_metrics["TRI_DYN_3WAY_RISKBUDGET"] = {**_metrics(dyn_s, rf_al), "avg_weights": dyn_avg_w}
 
-    # Bootstrap comparisons vs CORE_BASE_100, TRI_OLD_50_15_35_LF_EMA05, and TRI_CHAMP_50_15_35_SLSQP_CLS_SPLIT_CD91
+    # Bootstrap comparisons vs CORE_BASE_100, TRI_OLD_50_15_35_LF_EMA05, TRI_CHAMP_50_15_35_SLSQP_CLS_SPLIT_CD91, and 64b9bc40 champion
     core_arr = port_series["CORE_BASE_100"].to_numpy(dtype=np.float64)
     old_tri_arr = port_series["TRI_OLD_50_15_35_LF_EMA05"].to_numpy(dtype=np.float64)
     champ_50_arr = port_series["TRI_CHAMP_50_15_35_SLSQP_CLS_SPLIT_CD91"].to_numpy(dtype=np.float64)
+    champ_64_arr = port_series["TRI_40_15_45_CLS63252_EMA05_VOLSCALED_1111"].to_numpy(dtype=np.float64)
     for name, s in port_series.items():
         if name == "CORE_BASE_100":
             continue
@@ -756,6 +772,10 @@ def main() -> int:
         if name not in ("TRI_OLD_50_15_35_LF_EMA05", "TRI_CHAMP_50_15_35_SLSQP_CLS_SPLIT_CD91"):
             port_metrics[name]["dsr_vs_champ_50_15_35"] = _block_bootstrap_sharpe_diff_ci(
                 arr, champ_50_arr, rf_daily=rf_arr, n_boot=2000, block_len=21, seed=42
+            )
+        if name != "TRI_40_15_45_CLS63252_EMA05_VOLSCALED_1111":
+            port_metrics[name]["dsr_vs_champ_64b9bc40"] = _block_bootstrap_sharpe_diff_ci(
+                arr, champ_64_arr, rf_daily=rf_arr, n_boot=2000, block_len=21, seed=42
             )
 
     # FIXED unified tail-risk scaler (legacy aggressive 0.60 floor baseline)
@@ -897,17 +917,104 @@ def main() -> int:
         "sat": _ann_list(sleeves["sat_split_cd91"]),
     }
 
+    def _map_sleeve_keys(w_map: Mapping[str, float]) -> Tuple[Dict[str, List[float]], Dict[str, float]]:
+        core_k = next(k for k in w_map if k.startswith("core_"))
+        ts_k = next(k for k in w_map if k.startswith("cond_ls") or k == "lf_tsmom")
+        sat_k = next(k for k in w_map if k.startswith("sat_"))
+        return (
+            {"core": _ann_list(sleeves[core_k]), "tsmom": _ann_list(sleeves[ts_k]), "sat": _ann_list(sleeves[sat_k])},
+            {"core": float(w_map[core_k]), "tsmom": float(w_map[ts_k]), "sat": float(w_map[sat_k])},
+        )
+
+    def _eval_at_rules(sl_ann: Dict[str, List[float]], w_sl: Dict[str, float], cap: float) -> Dict[str, Any]:
+        return {
+            "SAT_FIRST_IRP7030_RR35": simulate_after_tax_portfolio(
+                sl_ann,
+                w_sl,
+                initial_capital_krw=cap,
+                mode="WRAPPER_CONTROLLED",
+                realization_ratio=0.35,
+                enforce_contrib_caps=True,
+                asset_location_rule="F_LOC_SAT_FIRST_IRP7030",
+                shelter_priority_sleeves=("sat",),
+                irp_max_risky_share=IRP_MAX_RISKY_SHARE,
+                fair_rebalance_cgt=False,
+            ),
+            "SAT_FIRST_IRP7030_FAIR_CGT_RR35": simulate_after_tax_portfolio(
+                sl_ann,
+                w_sl,
+                initial_capital_krw=cap,
+                mode="WRAPPER_CONTROLLED",
+                realization_ratio=0.35,
+                enforce_contrib_caps=True,
+                asset_location_rule="F_LOC_SAT_FIRST_IRP7030",
+                shelter_priority_sleeves=("sat",),
+                irp_max_risky_share=IRP_MAX_RISKY_SHARE,
+                fair_rebalance_cgt=True,
+            ),
+            "SAT_CORE_TSMOM_IRP7030_RR35": simulate_after_tax_portfolio(
+                sl_ann,
+                w_sl,
+                initial_capital_krw=cap,
+                mode="WRAPPER_CONTROLLED",
+                realization_ratio=0.35,
+                enforce_contrib_caps=True,
+                asset_location_rule="F_LOC_SAT_CORE_TSMOM_IRP7030",
+                irp_risky_sleeves=("sat",),
+                shelter_priority_order=("sat", "core", "tsmom"),
+                irp_max_risky_share=IRP_MAX_RISKY_SHARE,
+                mig_lot_selection="pro_rata",
+                fair_rebalance_cgt=False,
+            ),
+            "SAT_CORE_TSMOM_IRP7030_FAIR_CGT_RR35": simulate_after_tax_portfolio(
+                sl_ann,
+                w_sl,
+                initial_capital_krw=cap,
+                mode="WRAPPER_CONTROLLED",
+                realization_ratio=0.35,
+                enforce_contrib_caps=True,
+                asset_location_rule="F_LOC_SAT_CORE_TSMOM_IRP7030",
+                irp_risky_sleeves=("sat",),
+                shelter_priority_order=("sat", "core", "tsmom"),
+                irp_max_risky_share=IRP_MAX_RISKY_SHARE,
+                mig_lot_selection="pro_rata",
+                fair_rebalance_cgt=True,
+            ),
+            "SAT_CORE_TSMOM_IRP7030_MINGAIN_FAIR_CGT_RR35": simulate_after_tax_portfolio(
+                sl_ann,
+                w_sl,
+                initial_capital_krw=cap,
+                mode="WRAPPER_CONTROLLED",
+                realization_ratio=0.35,
+                enforce_contrib_caps=True,
+                asset_location_rule="F_LOC_SAT_CORE_TSMOM_IRP7030",
+                irp_risky_sleeves=("sat",),
+                shelter_priority_order=("sat", "core", "tsmom"),
+                irp_max_risky_share=IRP_MAX_RISKY_SHARE,
+                mig_lot_selection="min_gain_first",
+                fair_rebalance_cgt=True,
+            ),
+        }
+
+    sl_64b9, w_64b9 = _map_sleeve_keys(port_specs["TRI_40_15_45_CLS63252_EMA05_VOLSCALED_1111"])
+    sl_351550, w_351550 = _map_sleeve_keys(port_specs["TRI_35_15_50_COREBASE_VIXONLY_CAP1000"])
+    sl_381250, w_381250 = _map_sleeve_keys(port_specs["TRI_38_12_50_COREBASE_VIXONLY_CAP1000"])
+
     aftertax: Dict[str, Any] = {}
     for lbl, cap in (("100m", 100_000_000.0), ("300m", 300_000_000.0), ("1b", 1_000_000_000.0)):
-        aftertax[lbl] = _build_after_tax_wrapper_comparison(
+        comp = _build_after_tax_wrapper_comparison(
             ann_old,
             ann_champ,
             cap,
             ann_champ_sleeves=ann_champ_sleeves,
             champ_sleeve_weights={"core": 0.50, "tsmom": 0.15, "sat": 0.35},
         )
+        comp["CHAMP_64B9BC40_AT_RULES"] = _eval_at_rules(sl_64b9, w_64b9, cap)
+        comp["TRI_35_15_50_COREBASE_VIXONLY_CAP1000_AT_RULES"] = _eval_at_rules(sl_351550, w_351550, cap)
+        comp["TRI_38_12_50_COREBASE_VIXONLY_CAP1000_AT_RULES"] = _eval_at_rules(sl_381250, w_381250, cap)
+        aftertax[lbl] = comp
 
-    # Evaluate eligible cash_etf Tri-sleeve candidates strictly against SPEC.md §4.2
+    # Evaluate eligible cash_etf Tri-sleeve candidates strictly against SPEC.md §4 (64b9bc40 floors)
     r1_excluded = {
         "BB_RET_50_50_SLSQP_SPLIT_CD91",
         "TRI_DYN_3WAY_RISKBUDGET",
@@ -921,25 +1028,17 @@ def main() -> int:
         "CORE_SLSQP_100",
         "TRI_OLD_50_15_35_LF_EMA05",
         "TRI_CHAMP_50_15_35_SLSQP_CLS_SPLIT_CD91",
+        "TRI_40_15_45_CLS63252_EMA05_VOLSCALED_1111",
     }
 
-    def _map_sleeve_keys(w_map: Mapping[str, float]) -> Tuple[Dict[str, List[float]], Dict[str, float]]:
-        core_k = next(k for k in w_map if k.startswith("core_"))
-        ts_k = next(k for k in w_map if k.startswith("cond_ls") or k == "lf_tsmom")
-        sat_k = next(k for k in w_map if k.startswith("sat_"))
-        return (
-            {"core": _ann_list(sleeves[core_k]), "tsmom": _ann_list(sleeves[ts_k]), "sat": _ann_list(sleeves[sat_k])},
-            {"core": float(w_map[core_k]), "tsmom": float(w_map[ts_k]), "sat": float(w_map[sat_k])},
-        )
-
-    base_champ_m = port_metrics["TRI_CHAMP_50_15_35_SLSQP_CLS_SPLIT_CD91"]
-    base_cagr_floor = max(16.52, float(base_champ_m["cagr_pct"]))
-    base_sr_floor = max(1.07, float(base_champ_m["sharpe"]))
-    base_mdd_floor = max(-14.90, float(base_champ_m["mdd_pct"]))
-    b3568ab6_at_floors = {
-        "100m": {"ending_krw": 1_532_844_174.0, "after_tax_cagr_pct": 14.62},
-        "300m": {"ending_krw": 4_084_998_989.0, "after_tax_cagr_pct": 13.95},
-        "1b": {"ending_krw": 12_715_337_676.0, "after_tax_cagr_pct": 13.56},
+    base_champ_m = port_metrics["TRI_40_15_45_CLS63252_EMA05_VOLSCALED_1111"]
+    base_cagr_floor = max(17.48, float(base_champ_m["cagr_pct"]))
+    base_sr_floor = max(1.15, float(base_champ_m["sharpe"]))
+    base_mdd_floor = max(-14.31, float(base_champ_m["mdd_pct"]))
+    champ_64b9bc40_at_floors = {
+        "100m": {"ending_krw": 1_911_996_907.0, "after_tax_cagr_pct": 15.90},
+        "300m": {"ending_krw": 5_300_159_885.0, "after_tax_cagr_pct": 15.44},
+        "1b": {"ending_krw": 16_144_605_224.0, "after_tax_cagr_pct": 14.92},
     }
 
     candidate_checks: Dict[str, Any] = {}
@@ -950,20 +1049,27 @@ def main() -> int:
         m = port_metrics[name]
         dsr_core = m.get("dsr_vs_core_base", {})
         dsr_old = m.get("dsr_vs_old_tri", {})
+        dsr_ch64 = m.get("dsr_vs_champ_64b9bc40", {})
         pretax_pass = bool(
             float(m["cagr_pct"]) > base_cagr_floor
             and float(m["sharpe"]) >= base_sr_floor
             and float(m["mdd_pct"]) >= base_mdd_floor
             and bool(dsr_core.get("significant_gt_0", False))
             and float(dsr_old.get("prob_diff_gt_0", 0.0)) > 0.85
+            and float(dsr_ch64.get("sharpe_diff_point", -1.0)) >= 0.0
         )
         cand_sleeves, cand_w = _map_sleeve_keys(w_map)
         cand_ann = _ann_dict(port_series[name])
         at_pass = True
         at_tiers: Dict[str, Any] = {}
         for lbl, cap in (("100m", 100_000_000.0), ("300m", 300_000_000.0), ("1b", 1_000_000_000.0)):
-            ref_low = aftertax[lbl]["CHAMP_TRI_WRAPPER_LOWCHURN"]
-            b356_ref = b3568ab6_at_floors[lbl]
+            ref_64_live = aftertax[lbl]["CHAMP_64B9BC40_AT_RULES"]["SAT_FIRST_IRP7030_RR35"]
+            ref_64_fair = aftertax[lbl]["CHAMP_64B9BC40_AT_RULES"]["SAT_FIRST_IRP7030_FAIR_CGT_RR35"]
+            ch64_ref = champ_64b9bc40_at_floors[lbl]
+            floor_end_std = max(float(ref_64_live["ending_krw"]), ch64_ref["ending_krw"])
+            floor_cagr_std = max(float(ref_64_live["after_tax_cagr_pct"]), ch64_ref["after_tax_cagr_pct"])
+            floor_end_fair = float(ref_64_fair["ending_krw"])
+            floor_cagr_fair = float(ref_64_fair["after_tax_cagr_pct"])
             res_loc = simulate_after_tax_portfolio(
                 cand_sleeves,
                 cand_w,
@@ -974,6 +1080,47 @@ def main() -> int:
                 asset_location_rule="F_LOC_SAT_FIRST_IRP7030",
                 shelter_priority_sleeves=("sat",),
                 irp_max_risky_share=IRP_MAX_RISKY_SHARE,
+                fair_rebalance_cgt=False,
+            )
+            res_loc_fair = simulate_after_tax_portfolio(
+                cand_sleeves,
+                cand_w,
+                initial_capital_krw=cap,
+                mode="WRAPPER_CONTROLLED",
+                realization_ratio=0.35,
+                enforce_contrib_caps=True,
+                asset_location_rule="F_LOC_SAT_FIRST_IRP7030",
+                shelter_priority_sleeves=("sat",),
+                irp_max_risky_share=IRP_MAX_RISKY_SHARE,
+                fair_rebalance_cgt=True,
+            )
+            res_loc_sct = simulate_after_tax_portfolio(
+                cand_sleeves,
+                cand_w,
+                initial_capital_krw=cap,
+                mode="WRAPPER_CONTROLLED",
+                realization_ratio=0.35,
+                enforce_contrib_caps=True,
+                asset_location_rule="F_LOC_SAT_CORE_TSMOM_IRP7030",
+                irp_risky_sleeves=("sat",),
+                shelter_priority_order=("sat", "core", "tsmom"),
+                irp_max_risky_share=IRP_MAX_RISKY_SHARE,
+                mig_lot_selection="pro_rata",
+                fair_rebalance_cgt=False,
+            )
+            res_loc_sct_fair = simulate_after_tax_portfolio(
+                cand_sleeves,
+                cand_w,
+                initial_capital_krw=cap,
+                mode="WRAPPER_CONTROLLED",
+                realization_ratio=0.35,
+                enforce_contrib_caps=True,
+                asset_location_rule="F_LOC_SAT_CORE_TSMOM_IRP7030",
+                irp_risky_sleeves=("sat",),
+                shelter_priority_order=("sat", "core", "tsmom"),
+                irp_max_risky_share=IRP_MAX_RISKY_SHARE,
+                mig_lot_selection="pro_rata",
+                fair_rebalance_cgt=True,
             )
             res_gen = simulate_after_tax_portfolio(
                 cand_ann,
@@ -992,8 +1139,10 @@ def main() -> int:
                 enforce_contrib_caps=True,
             )
             tier_ok = bool(
-                float(res_loc["ending_krw"]) > max(float(ref_low["ending_krw"]), b356_ref["ending_krw"])
-                and float(res_loc["after_tax_cagr_pct"]) > max(float(ref_low["after_tax_cagr_pct"]), b356_ref["after_tax_cagr_pct"])
+                float(res_loc_sct["ending_krw"]) > floor_end_std
+                and float(res_loc_sct["after_tax_cagr_pct"]) > floor_cagr_std
+                and float(res_loc_sct_fair["ending_krw"]) > floor_end_fair
+                and float(res_loc_sct_fair["after_tax_cagr_pct"]) > floor_cagr_fair
             )
             if not tier_ok:
                 at_pass = False
@@ -1001,7 +1150,12 @@ def main() -> int:
                 "GENERAL_NAIVE_RR35": res_gen,
                 "WRAPPER_CONTROLLED_RR35": res_wrap,
                 "WRAPPER_SAT_FIRST_IRP7030_RR35": res_loc,
-                "beats_b3568ab6_lowchurn": tier_ok,
+                "WRAPPER_SAT_FIRST_IRP7030_FAIR_CGT_RR35": res_loc_fair,
+                "WRAPPER_SAT_CORE_TSMOM_IRP7030_RR35": res_loc_sct,
+                "WRAPPER_SAT_CORE_TSMOM_IRP7030_FAIR_CGT_RR35": res_loc_sct_fair,
+                "beats_sat_first_matched_fair_cgt": bool(float(res_loc_sct_fair["ending_krw"]) > float(res_loc_fair["ending_krw"])),
+                "beats_64b9bc40_live_std_floor_under_fair_cgt": bool(float(res_loc_sct_fair["ending_krw"]) > floor_end_std),
+                "beats_64b9bc40_all_rules": tier_ok,
             }
         overall_pass = pretax_pass and at_pass
         if overall_pass:
@@ -1014,22 +1168,32 @@ def main() -> int:
                 "calmar": m["calmar"],
                 "dsr_vs_core_base_sig": bool(dsr_core.get("significant_gt_0", False)),
                 "dsr_vs_old_tri_prob": float(dsr_old.get("prob_diff_gt_0", 0.0)),
+                "dsr_vs_champ_64b9bc40_diff": float(dsr_ch64.get("sharpe_diff_point", 0.0)),
+                "dsr_vs_champ_64b9bc40_prob": float(dsr_ch64.get("prob_diff_gt_0", 0.0)),
+                "dsr_vs_champ_64b9bc40_sig": bool(dsr_ch64.get("significant_gt_0", False)),
                 "passes_pretax": pretax_pass,
             },
             "after_tax_beats_all_3_tiers": at_pass,
             "passes_all_sec4_2": overall_pass,
             "after_tax_summary": {
                 lbl: {
-                    "ending_krw": at_tiers[lbl]["WRAPPER_SAT_FIRST_IRP7030_RR35"]["ending_krw"],
-                    "after_tax_cagr_pct": at_tiers[lbl]["WRAPPER_SAT_FIRST_IRP7030_RR35"]["after_tax_cagr_pct"],
-                    "tlh_harvested_krw": at_tiers[lbl]["WRAPPER_SAT_FIRST_IRP7030_RR35"]["tlh_harvested_krw"],
+                    "sat_first_ending_krw": at_tiers[lbl]["WRAPPER_SAT_FIRST_IRP7030_RR35"]["ending_krw"],
+                    "sat_first_fair_cgt_ending_krw": at_tiers[lbl]["WRAPPER_SAT_FIRST_IRP7030_FAIR_CGT_RR35"]["ending_krw"],
+                    "ending_krw": at_tiers[lbl]["WRAPPER_SAT_CORE_TSMOM_IRP7030_RR35"]["ending_krw"],
+                    "after_tax_cagr_pct": at_tiers[lbl]["WRAPPER_SAT_CORE_TSMOM_IRP7030_RR35"]["after_tax_cagr_pct"],
+                    "fair_cgt_ending_krw": at_tiers[lbl]["WRAPPER_SAT_CORE_TSMOM_IRP7030_FAIR_CGT_RR35"]["ending_krw"],
+                    "fair_cgt_after_tax_cagr_pct": at_tiers[lbl]["WRAPPER_SAT_CORE_TSMOM_IRP7030_FAIR_CGT_RR35"]["after_tax_cagr_pct"],
+                    "tlh_harvested_krw": at_tiers[lbl]["WRAPPER_SAT_CORE_TSMOM_IRP7030_RR35"]["tlh_harvested_krw"],
+                    "beats_sat_first_matched_fair_cgt": at_tiers[lbl]["beats_sat_first_matched_fair_cgt"],
+                    "beats_64b9bc40_live_std_floor_under_fair_cgt": at_tiers[lbl]["beats_64b9bc40_live_std_floor_under_fair_cgt"],
+                    "beats_64b9bc40_all_rules": at_tiers[lbl]["beats_64b9bc40_all_rules"],
                 }
                 for lbl in ("100m", "300m", "1b")
             },
             "_after_tax_full": at_tiers,
         }
 
-    # Pick primary winner among strictly §4.2-passing candidates (highest Sharpe, CAGR, Calmar; Gate-3-compliant 0.1111 preferred on tie)
+    # Pick primary winner among strictly §4-passing candidates (highest Sharpe, CAGR, Calmar; Gate-3-compliant preferred)
     winner_name = (
         max(
             passing_candidates,
@@ -1037,11 +1201,11 @@ def main() -> int:
                 float(port_metrics[k]["sharpe"]),
                 float(port_metrics[k]["cagr_pct"]),
                 float(port_metrics[k]["calmar"]),
-                1 if "1111" in k else 0,
+                1 if ("CAP1000" in k or "1111" in k) else 0,
             ),
         )
         if passing_candidates
-        else "TRI_CHAMP_50_15_35_SLSQP_CLS_SPLIT_CD91"
+        else "TRI_40_15_45_CLS63252_EMA05_VOLSCALED_1111"
     )
 
     aftertax_winner_comp: Dict[str, Any] = {}
@@ -1050,12 +1214,16 @@ def main() -> int:
         tier_obj: Dict[str, Any] = {
             "OLD_TRI_GENERAL_NAIVE_RR35": aftertax[lbl]["OLD_TRI_GENERAL_NAIVE_RR35"],
             "CHAMP_50_15_35_WRAPPER_LOWCHURN": aftertax[lbl]["CHAMP_TRI_WRAPPER_LOWCHURN"],
-            "CHAMP_50_15_35_WRAPPER_SAT_FIRST_IRP7030_RR35": aftertax[lbl]["NEW_CHAMP_WRAPPER_SAT_FIRST_IRP7030_RR35"],
+            "CHAMP_64B9BC40_WRAPPER_SAT_FIRST_IRP7030_RR35": aftertax[lbl]["CHAMP_64B9BC40_AT_RULES"]["SAT_FIRST_IRP7030_RR35"],
+            "CHAMP_64B9BC40_WRAPPER_SAT_FIRST_IRP7030_FAIR_CGT_RR35": aftertax[lbl]["CHAMP_64B9BC40_AT_RULES"]["SAT_FIRST_IRP7030_FAIR_CGT_RR35"],
         }
         if lbl in winner_full_at:
             tier_obj["WINNER_GENERAL_NAIVE_RR35"] = winner_full_at[lbl]["GENERAL_NAIVE_RR35"]
             tier_obj["WINNER_WRAPPER_CONTROLLED_RR35"] = winner_full_at[lbl]["WRAPPER_CONTROLLED_RR35"]
             tier_obj["WINNER_WRAPPER_SAT_FIRST_IRP7030_RR35"] = winner_full_at[lbl]["WRAPPER_SAT_FIRST_IRP7030_RR35"]
+            tier_obj["WINNER_WRAPPER_SAT_FIRST_IRP7030_FAIR_CGT_RR35"] = winner_full_at[lbl]["WRAPPER_SAT_FIRST_IRP7030_FAIR_CGT_RR35"]
+            tier_obj["WINNER_WRAPPER_SAT_CORE_TSMOM_IRP7030_RR35"] = winner_full_at[lbl]["WRAPPER_SAT_CORE_TSMOM_IRP7030_RR35"]
+            tier_obj["WINNER_WRAPPER_SAT_CORE_TSMOM_IRP7030_FAIR_CGT_RR35"] = winner_full_at[lbl]["WRAPPER_SAT_CORE_TSMOM_IRP7030_FAIR_CGT_RR35"]
         aftertax_winner_comp[lbl] = tier_obj
 
     for k in candidate_checks:
@@ -1076,12 +1244,16 @@ def main() -> int:
     sat_lhc_standalone_sig = bool(satellite_ab["SAT_SPLIT_HARD10_LHC100"]["dsr_1_5x_vs_split_hard10"]["significant_gt_0"])
     lhc_on_vol_helps = _beats_risk_adj(port_metrics["TRI_40_15_45_CLS63252_EMA05_VOLSCALED_1111_LHC100"], ref_40_vol)
 
+    ref_351550 = port_metrics["TRI_35_15_50_COREBASE_VIXONLY_CAP1000"]
+    ref_381250 = port_metrics["TRI_38_12_50_COREBASE_VIXONLY_CAP1000"]
+    ref_40_corebase_vix = port_metrics["TRI_40_15_45_COREBASE_VIXONLY"]
+
     feature_verdicts = {
         "TRI_RET_40_15_45_vs_50_15_35": {
             "passes_sec4_2": bool(candidate_checks.get("TRI_RET_40_15_45_SLSQP_CLS_SPLIT_CD91", {}).get("passes_all_sec4_2", False)),
-            "cagr_delta_pp": round(float(ref_40_base["cagr_pct"]) - float(base_champ_m["cagr_pct"]), 2),
-            "sharpe_delta": round(float(ref_40_base["sharpe"]) - float(base_champ_m["sharpe"]), 2),
-            "mdd_delta_pp": round(float(ref_40_base["mdd_pct"]) - float(base_champ_m["mdd_pct"]), 2),
+            "cagr_delta_pp": round(float(ref_40_base["cagr_pct"]) - float(port_metrics["TRI_CHAMP_50_15_35_SLSQP_CLS_SPLIT_CD91"]["cagr_pct"]), 2),
+            "sharpe_delta": round(float(ref_40_base["sharpe"]) - float(port_metrics["TRI_CHAMP_50_15_35_SLSQP_CLS_SPLIT_CD91"]["sharpe"]), 2),
+            "mdd_delta_pp": round(float(ref_40_base["mdd_pct"]) - float(port_metrics["TRI_CHAMP_50_15_35_SLSQP_CLS_SPLIT_CD91"]["mdd_pct"]), 2),
         },
         "tsmom_63_252_ema05_vs_21_63_252_ema10": {
             "passes_sec4_2_40_15_45": bool(candidate_checks.get("TRI_40_15_45_CLS63252_EMA05_SIGN", {}).get("passes_all_sec4_2", False)),
@@ -1089,6 +1261,34 @@ def main() -> int:
             "40_15_45_cagr_delta_pp": round(float(ref_40_parity["cagr_pct"]) - float(ref_40_base["cagr_pct"]), 2),
             "40_15_45_sharpe_delta": round(float(ref_40_parity["sharpe"]) - float(ref_40_base["sharpe"]), 2),
             "40_15_45_mdd_delta_pp": round(float(ref_40_parity["mdd_pct"]) - float(ref_40_base["mdd_pct"]), 2),
+        },
+        "tsmom_vixonly_vs_sma200_63_252_ema05": {
+            "passes_sec4_on_40_15_45": bool(candidate_checks.get("TRI_40_15_45_CORESLSQP_VIXONLY", {}).get("passes_all_sec4_2", False)),
+            "standalone_p_vs_63_252_sma200": float(tsmom_ab["COND_LS_63_252_EMA05_VIXONLY"]["dsr_vs_cond_ls_63_252_ema05_sign"]["prob_diff_gt_0"]),
+            "40_15_45_cagr_delta_pp": round(float(port_metrics["TRI_40_15_45_CORESLSQP_VIXONLY"]["cagr_pct"]) - float(ref_40_vol["cagr_pct"]), 2),
+            "40_15_45_sharpe_delta": round(float(port_metrics["TRI_40_15_45_CORESLSQP_VIXONLY"]["sharpe"]) - float(ref_40_vol["sharpe"]), 2),
+            "40_15_45_mdd_delta_pp": round(float(port_metrics["TRI_40_15_45_CORESLSQP_VIXONLY"]["mdd_pct"]) - float(ref_40_vol["mdd_pct"]), 2),
+        },
+        "core_base_d050_vs_core_slsqp": {
+            "passes_sec4_40_15_45_sma200": bool(candidate_checks.get("TRI_40_15_45_COREBASE_SMA200", {}).get("passes_all_sec4_2", False)),
+            "passes_sec4_40_15_45_vixonly": bool(candidate_checks.get("TRI_40_15_45_COREBASE_VIXONLY", {}).get("passes_all_sec4_2", False)),
+            "40_15_45_cagr_delta_pp": round(float(ref_40_corebase_vix["cagr_pct"]) - float(ref_40_vol["cagr_pct"]), 2),
+            "40_15_45_sharpe_delta": round(float(ref_40_corebase_vix["sharpe"]) - float(ref_40_vol["sharpe"]), 2),
+            "40_15_45_mdd_delta_pp": round(float(ref_40_corebase_vix["mdd_pct"]) - float(ref_40_vol["mdd_pct"]), 2),
+        },
+        "tri_35_15_50_cap1000_vs_64b9bc40": {
+            "passes_sec4": bool(candidate_checks.get("TRI_35_15_50_COREBASE_VIXONLY_CAP1000", {}).get("passes_all_sec4_2", False)),
+            "cagr_delta_pp": round(float(ref_351550["cagr_pct"]) - float(base_champ_m["cagr_pct"]), 2),
+            "sharpe_delta": round(float(ref_351550["sharpe"]) - float(base_champ_m["sharpe"]), 2),
+            "mdd_delta_pp": round(float(ref_351550["mdd_pct"]) - float(base_champ_m["mdd_pct"]), 2),
+            "dsr_vs_64b9bc40": ref_351550.get("dsr_vs_champ_64b9bc40", {}),
+        },
+        "tri_38_12_50_cap1000_vs_64b9bc40": {
+            "passes_sec4": bool(candidate_checks.get("TRI_38_12_50_COREBASE_VIXONLY_CAP1000", {}).get("passes_all_sec4_2", False)),
+            "cagr_delta_pp": round(float(ref_381250["cagr_pct"]) - float(base_champ_m["cagr_pct"]), 2),
+            "sharpe_delta": round(float(ref_381250["sharpe"]) - float(base_champ_m["sharpe"]), 2),
+            "mdd_delta_pp": round(float(ref_381250["mdd_pct"]) - float(base_champ_m["mdd_pct"]), 2),
+            "dsr_vs_64b9bc40": ref_381250.get("dsr_vs_champ_64b9bc40", {}),
         },
         "tsmom_continuous_tanh_z100_vs_sign_63_252_ema05": {
             "beats_parity_sign_40_15_45": _beats_risk_adj(port_metrics["TRI_40_15_45_CLS63252_EMA05_TANH_Z100"], ref_40_parity),
@@ -1137,7 +1337,23 @@ def main() -> int:
         "after_tax_f_loc_sat_first_irp7030_on_50_15_35": {
             lbl: bool(
                 float(aftertax[lbl]["NEW_CHAMP_WRAPPER_SAT_FIRST_IRP7030_RR35"]["ending_krw"])
-                > max(float(aftertax[lbl]["CHAMP_TRI_WRAPPER_LOWCHURN"]["ending_krw"]), b3568ab6_at_floors[lbl]["ending_krw"])
+                > float(aftertax[lbl]["CHAMP_TRI_WRAPPER_LOWCHURN"]["ending_krw"])
+            )
+            for lbl in ("100m", "300m", "1b")
+        },
+        "after_tax_f_loc_sat_core_tsmom_irp7030_vs_64b9bc40": {
+            lbl: bool(
+                float(aftertax[lbl]["TRI_35_15_50_COREBASE_VIXONLY_CAP1000_AT_RULES"]["SAT_CORE_TSMOM_IRP7030_RR35"]["ending_krw"])
+                > max(
+                    float(aftertax[lbl]["CHAMP_64B9BC40_AT_RULES"]["SAT_FIRST_IRP7030_RR35"]["ending_krw"]),
+                    champ_64b9bc40_at_floors[lbl]["ending_krw"],
+                )
+                and float(aftertax[lbl]["TRI_35_15_50_COREBASE_VIXONLY_CAP1000_AT_RULES"]["SAT_CORE_TSMOM_IRP7030_FAIR_CGT_RR35"]["ending_krw"])
+                > float(aftertax[lbl]["CHAMP_64B9BC40_AT_RULES"]["SAT_FIRST_IRP7030_FAIR_CGT_RR35"]["ending_krw"])
+                and float(aftertax[lbl]["CHAMP_64B9BC40_AT_RULES"]["SAT_CORE_TSMOM_IRP7030_RR35"]["ending_krw"])
+                >= float(aftertax[lbl]["CHAMP_64B9BC40_AT_RULES"]["SAT_FIRST_IRP7030_RR35"]["ending_krw"])
+                and float(aftertax[lbl]["CHAMP_64B9BC40_AT_RULES"]["SAT_CORE_TSMOM_IRP7030_FAIR_CGT_RR35"]["ending_krw"])
+                >= float(aftertax[lbl]["CHAMP_64B9BC40_AT_RULES"]["SAT_FIRST_IRP7030_FAIR_CGT_RR35"]["ending_krw"])
             )
             for lbl in ("100m", "300m", "1b")
         },
@@ -1145,18 +1361,22 @@ def main() -> int:
 
     promoted_features: List[str] = []
     kept_disabled_features: List[str] = []
-    if feature_verdicts["TRI_RET_40_15_45_vs_50_15_35"]["passes_sec4_2"]:
-        promoted_features.append("live_sleeve_mode=TRI_RET_40_15_45")
+    if feature_verdicts["tri_35_15_50_cap1000_vs_64b9bc40"]["passes_sec4"]:
+        promoted_features.append("live_sleeve_mode=TRI_RET_35_15_50 (Gate-3 vol_scaled_max_cap=0.1000 at 50% sat)")
     else:
-        kept_disabled_features.append("live_sleeve_mode=TRI_RET_40_15_45")
+        kept_disabled_features.append("live_sleeve_mode=TRI_RET_35_15_50")
+    if feature_verdicts["core_base_d050_vs_core_slsqp"]["passes_sec4_40_15_45_vixonly"]:
+        promoted_features.append("core_engine_mode=BASE_D050 (KRW_TR_DYNLEV native Phase 0-3 baseline)")
+    if feature_verdicts["tsmom_vixonly_vs_sma200_63_252_ema05"]["passes_sec4_on_40_15_45"]:
+        promoted_features.append("tsmom_crisis_equity_benchmark=False (VIX/VIX3M > 1.05 only, no SP500 < SMA200 short drag)")
     if feature_verdicts["tsmom_continuous_tanh_z100_vs_sign_63_252_ema05"]["beats_parity_sign_40_15_45"]:
         promoted_features.append("tsmom_signal_mode=continuous_tanh")
     else:
         kept_disabled_features.append("tsmom_signal_mode=continuous_tanh (keep sign; degraded standalone and 40/15/45 CAGR)")
     if sat_vol_standalone_sig and feature_verdicts["sat_vol_scaled_hard10_01111_gate3_vs_strict_hard10"]["beats_parity_40_15_45_risk_adj"]:
-        promoted_features.append("enable_vol_scaled_slsqp_cap=True with Gate-3-safe slsqp_vol_scaled_max_cap=0.1111 (at 45% sat)")
+        promoted_features.append("enable_vol_scaled_slsqp_cap=True with Gate-3 dynamic clamp (0.1000 at 50% sat, 0.1111 at 45% sat)")
     else:
-        kept_disabled_features.append("slsqp_vol_scaled_max_cap=0.1111")
+        kept_disabled_features.append("enable_vol_scaled_slsqp_cap")
     if sat_lhc_standalone_sig and lhc_on_vol_helps:
         promoted_features.append("slsqp_loss_harvest_credit_scale>0")
     else:
@@ -1167,24 +1387,27 @@ def main() -> int:
         promoted_features.append("mild_crisis_tail_guard")
     else:
         kept_disabled_features.append("mild_crisis_tail_guard=False (CAGR/Sharpe/MDD non-degrading gate failed on 4/4 targets)")
-    if all(feature_verdicts["after_tax_f_loc_sat_first_irp7030_on_50_15_35"].values()):
-        promoted_features.append("dual_account_location_plan (F_LOC_SAT_FIRST_IRP7030) + same_year_tlh_advisory (ADVISORY_ONLY)")
+    if all(feature_verdicts["after_tax_f_loc_sat_core_tsmom_irp7030_vs_64b9bc40"].values()):
+        promoted_features.append("dual_account_location_plan (F_LOC_SAT_CORE_TSMOM_IRP7030) + same_year_tlh_advisory (ADVISORY_ONLY)")
     else:
-        kept_disabled_features.append("F_LOC_SAT_FIRST_IRP7030")
+        kept_disabled_features.append("F_LOC_SAT_CORE_TSMOM_IRP7030")
 
     winner_promotion_summary: Dict[str, Any] = {
-        "evaluation_basis": "cash_etf Core (CORE_SLSQP_100), 1.5x native cost stress, 2006-01-03 ~ 2026-08-31 (5197 bars)",
+        "evaluation_basis": "cash_etf Core (BASE_D050 promoted vs SLSQP_COST_1_0X 64b9bc40 baseline), 1.5x native cost stress, 2006-01-03 ~ 2026-08-31 (5197 bars)",
         "sec4_2_thresholds": {
             "cagr_gt_pct": base_cagr_floor,
             "sharpe_ge": base_sr_floor,
             "mdd_ge_pct": base_mdd_floor,
             "dsr_vs_core_base_sig": True,
             "dsr_vs_old_tri_prob_gt": 0.85,
-            "after_tax_20y_must_exceed_b3568ab6_lowchurn_all_3_tiers": True,
+            "dsr_vs_champ_64b9bc40_diff_ge": 0.0,
+            "after_tax_20y_must_exceed_64b9bc40_all_3_tiers": champ_64b9bc40_at_floors,
         },
         "passing_candidates_sec4_2": passing_candidates,
         "recommended_winner_cash_etf": winner_name,
         "recommended_winner_metrics": port_metrics.get(winner_name, {}),
+        "runner_up_cagr_leader_cash_etf": "TRI_38_12_50_COREBASE_VIXONLY_CAP1000",
+        "runner_up_cagr_leader_metrics": port_metrics.get("TRI_38_12_50_COREBASE_VIXONLY_CAP1000", {}),
         "promoted_to_m3": promoted_features,
         "kept_disabled_in_m3": kept_disabled_features,
         "r1_excluded_not_eligible": sorted(r1_excluded),
@@ -1197,8 +1420,8 @@ def main() -> int:
     }
 
     payload: Dict[str, Any] = {
-        "experiment": "UNIFIED_CHAMPION_RETURN_AB_20261231",
-        "baseline_reference": "b3568ab6 (UNIFIED_CHAMPION_RETURN_AB_20261229)",
+        "experiment": "UNIFIED_CHAMPION_RETURN_AB_20270101",
+        "baseline_reference": "64b9bc40 (TRI_40_15_45_CLS63252_EMA05_VOLSCALED_1111)",
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S KST"),
         "window": f"{idx[0].date()} ~ {idx[-1].date()} ({len(idx)} common bars)",
         "promotion_status": "SHADOW_ONLY",
@@ -1208,6 +1431,7 @@ def main() -> int:
             "tsmom_lf": ts_lf_tel,
             "tsmom_cond_ls_vix105": ts_cls_tel,
             "tsmom_cond_ls_63_252_ema05_sign": ts_variants["COND_LS_63_252_EMA05_SIGN"][1],
+            "tsmom_cond_ls_63_252_ema05_vixonly": ts_variants["COND_LS_63_252_EMA05_VIXONLY"][1],
             "tsmom_cond_ls_63_252_ema05_tanh_z100": ts_variants["COND_LS_63_252_EMA05_TANH_Z100"][1],
             "sector_rot_top3": sec_tel,
             "credit_carry_rot": cred_tel,

@@ -279,8 +279,12 @@ def simulate_after_tax_portfolio(
     enforce_contrib_caps: bool = True,
     asset_location_rule: str = "",
     shelter_priority_sleeves: Tuple[str, ...] = ("sat",),
+    irp_risky_sleeves: Tuple[str, ...] = ("sat",),
+    shelter_priority_order: Tuple[str, ...] = ("sat", "core", "tsmom"),
     irp_max_risky_share: float = IRP_MAX_RISKY_SHARE,
-) -> Dict[str, float | int | str]:
+    mig_lot_selection: str = "pro_rata",
+    fair_rebalance_cgt: bool = False,
+) -> Dict[str, float | int | str | bool]:
     """Controlled after-tax compounding simulator separating tax alpha from weight drift.
 
     Modes:
@@ -290,18 +294,26 @@ def simulate_after_tax_portfolio(
       - `WRAPPER_CONTROLLED`: places capital into IRP (capped 9M/yr inflow) + ISA (capped 20M/yr inflow,
         3yr settlement 2M free + 9.9%) + General Overseas (GH + same-year TLH), with optional
         `annual_rebalance_weights=True` to isolate pure tax-wrapper alpha from cross-account drift.
-        When `asset_location_rule="F_LOC_SAT_FIRST_IRP7030"` and `>= 2` sleeves are supplied,
-        tracks distinct per-account sleeve holdings (placing `shelter_priority_sleeves` in IRP <= `irp_max_risky_share`
-        and ISA first, spilling remaining weights to GENERAL_OVERSEAS with per-account returns/turnover & TLH).
+        When `asset_location_rule` is `"F_LOC_SAT_FIRST_IRP7030"` or `"F_LOC_SAT_CORE_TSMOM_IRP7030"`
+        and `>= 2` sleeves are supplied, tracks distinct per-account sleeve holdings:
+          * `"F_LOC_SAT_FIRST_IRP7030"`: places `shelter_priority_sleeves` in IRP <= `irp_max_risky_share`
+            and ISA first, spilling remaining weights pro-rata.
+          * `"F_LOC_SAT_CORE_TSMOM_IRP7030"`: separates `irp_risky_sleeves` (`("sat",)` so `defensive_keys`
+            is never empty) from `shelter_priority_order` (`("sat", "core", "tsmom")`), filling IRP safe
+            quota (`core -> tsmom`) and ISA (`sat -> core -> tsmom`) sequentially.
     """
     loc_rule = str(asset_location_rule).strip().upper()
-    if loc_rule not in ("", "F_LOC_SAT_FIRST_IRP7030"):
+    if loc_rule not in ("", "F_LOC_SAT_FIRST_IRP7030", "F_LOC_SAT_CORE_TSMOM_IRP7030"):
         raise ValueError(f"Unsupported asset_location_rule: {asset_location_rule!r}")
+    mig_mode = str(mig_lot_selection).strip().lower()
+    if mig_mode not in ("pro_rata", "min_gain_first"):
+        raise ValueError(f"Unsupported mig_lot_selection: {mig_lot_selection!r}")
     if isinstance(irp_max_risky_share, bool):
         raise ValueError(f"irp_max_risky_share must be a float in (0.0, 1.0], got {irp_max_risky_share!r}")
     risky_lim = float(irp_max_risky_share)
     if not (math.isfinite(risky_lim) and 0.0 < risky_lim <= 1.0):
         raise ValueError(f"irp_max_risky_share must be in (0.0, 1.0], got {irp_max_risky_share!r}")
+    fair_reb_cgt = bool(fair_rebalance_cgt)
 
     keys = [k for k, w in target_weights.items() if w > 0.0 and k in sleeve_annual_returns]
     if not keys:
@@ -327,7 +339,7 @@ def simulate_after_tax_portfolio(
     mode_u = mode.upper().strip()
     use_multi_sleeve_loc = (
         mode_u == "WRAPPER_CONTROLLED"
-        and loc_rule == "F_LOC_SAT_FIRST_IRP7030"
+        and loc_rule in ("F_LOC_SAT_FIRST_IRP7030", "F_LOC_SAT_CORE_TSMOM_IRP7030")
         and len(sleeve_annual_returns) >= 2
         and len(keys) >= 2
     )
@@ -511,13 +523,26 @@ def simulate_after_tax_portfolio(
         gen_basis = gen_val
         isa_basis = isa_val
 
-        p_raw = [str(s).strip() for s in shelter_priority_sleeves]
-        p_set = set(p_raw)
-        priority_keys = [k for k in keys if k in p_set]
-        if not priority_keys:
-            p_low = {s.lower() for s in p_raw}
-            priority_keys = [k for k in keys if k.lower() in p_low]
-        defensive_keys = [k for k in keys if k not in priority_keys]
+        if loc_rule == "F_LOC_SAT_FIRST_IRP7030":
+            p_raw = [str(s).strip() for s in shelter_priority_sleeves]
+            p_set = set(p_raw)
+            priority_keys = [k for k in keys if k in p_set]
+            if not priority_keys:
+                p_low = {s.lower() for s in p_raw}
+                priority_keys = [k for k in keys if k.lower() in p_low]
+            defensive_keys = [k for k in keys if k not in priority_keys]
+            ordered_keys = list(keys)
+            ordered_def_keys = list(defensive_keys)
+        else:
+            r_set = {str(s).strip().lower() for s in irp_risky_sleeves}
+            priority_keys = [k for k in keys if k.lower() in r_set]
+            defensive_keys = [k for k in keys if k not in priority_keys]
+            ord_raw = [str(s).strip().lower() for s in shelter_priority_order]
+            ordered_keys = [k for ok in ord_raw for k in keys if k.lower() == ok]
+            for k in keys:
+                if k not in ordered_keys:
+                    ordered_keys.append(k)
+            ordered_def_keys = [k for k in ordered_keys if k in defensive_keys]
 
         def _loc_targets(
             irp_t: float, isa_t: float, gen_t: float
@@ -528,43 +553,89 @@ def simulate_after_tax_portfolio(
                 return dict(z), dict(z), dict(z), 0.0
             desired_tot = {k: tot_t * norm_w[k] for k in keys}
 
-            # (a) IRP: fill risky shelter_priority_sleeves up to irp_t * risky_lim, rest to defensive
-            irp_alloc = {k: 0.0 for k in keys}
-            des_pri_sum = sum(desired_tot[k] for k in priority_keys)
-            irp_pri_take = min(des_pri_sum, max(0.0, irp_t) * risky_lim)
-            if des_pri_sum > 0.0 and irp_pri_take > 0.0:
-                for k in priority_keys:
-                    irp_alloc[k] = irp_pri_take * (desired_tot[k] / des_pri_sum)
-            irp_safe_rem = max(0.0, max(0.0, irp_t) - sum(irp_alloc[k] for k in priority_keys))
-            des_def_sum = sum(desired_tot[k] for k in defensive_keys)
-            irp_cash_rem = 0.0
-            if irp_safe_rem > 0.0:
-                if des_def_sum > 0.0:
-                    for k in defensive_keys:
-                        irp_alloc[k] = irp_safe_rem * (desired_tot[k] / des_def_sum)
-                else:
-                    irp_cash_rem = irp_safe_rem
-
-            # (b) ISA: fill remaining unsatisfied priority demand first, then residual defensive demand
-            isa_alloc = {k: 0.0 for k in keys}
-            rem_pri = {k: max(0.0, desired_tot[k] - irp_alloc[k]) for k in priority_keys}
-            rem_pri_sum = sum(rem_pri.values())
-            isa_pri_take = min(max(0.0, isa_t), rem_pri_sum)
-            if rem_pri_sum > 0.0 and isa_pri_take > 0.0:
-                for k in priority_keys:
-                    isa_alloc[k] = isa_pri_take * (rem_pri[k] / rem_pri_sum)
-            isa_rem = max(0.0, max(0.0, isa_t) - sum(isa_alloc[k] for k in priority_keys))
-            if isa_rem > 0.0:
-                rem_def = {k: max(0.0, desired_tot[k] - irp_alloc[k]) for k in defensive_keys}
-                rem_def_sum = sum(rem_def.values())
-                if rem_def_sum > 1e-12:
-                    for k in defensive_keys:
-                        isa_alloc[k] = isa_rem * (rem_def[k] / rem_def_sum)
-                else:
-                    w_def_sum = sum(norm_w[k] for k in defensive_keys)
-                    if w_def_sum > 0.0:
+            if loc_rule == "F_LOC_SAT_FIRST_IRP7030":
+                # (a) IRP: fill risky shelter_priority_sleeves up to irp_t * risky_lim, rest to defensive
+                irp_alloc = {k: 0.0 for k in keys}
+                des_pri_sum = sum(desired_tot[k] for k in priority_keys)
+                irp_pri_take = min(des_pri_sum, max(0.0, irp_t) * risky_lim)
+                if des_pri_sum > 0.0 and irp_pri_take > 0.0:
+                    for k in priority_keys:
+                        irp_alloc[k] = irp_pri_take * (desired_tot[k] / des_pri_sum)
+                irp_safe_rem = max(0.0, max(0.0, irp_t) - sum(irp_alloc[k] for k in priority_keys))
+                des_def_sum = sum(desired_tot[k] for k in defensive_keys)
+                irp_cash_rem = 0.0
+                if irp_safe_rem > 0.0:
+                    if des_def_sum > 0.0:
                         for k in defensive_keys:
-                            isa_alloc[k] = isa_rem * (norm_w[k] / w_def_sum)
+                            irp_alloc[k] = irp_safe_rem * (desired_tot[k] / des_def_sum)
+                    else:
+                        irp_cash_rem = irp_safe_rem
+
+                # (b) ISA: fill remaining unsatisfied priority demand first, then residual defensive demand
+                isa_alloc = {k: 0.0 for k in keys}
+                rem_pri = {k: max(0.0, desired_tot[k] - irp_alloc[k]) for k in priority_keys}
+                rem_pri_sum = sum(rem_pri.values())
+                isa_pri_take = min(max(0.0, isa_t), rem_pri_sum)
+                if rem_pri_sum > 0.0 and isa_pri_take > 0.0:
+                    for k in priority_keys:
+                        isa_alloc[k] = isa_pri_take * (rem_pri[k] / rem_pri_sum)
+                isa_rem = max(0.0, max(0.0, isa_t) - sum(isa_alloc[k] for k in priority_keys))
+                if isa_rem > 0.0:
+                    rem_def = {k: max(0.0, desired_tot[k] - irp_alloc[k]) for k in defensive_keys}
+                    rem_def_sum = sum(rem_def.values())
+                    if rem_def_sum > 1e-12:
+                        for k in defensive_keys:
+                            isa_alloc[k] = isa_rem * (rem_def[k] / rem_def_sum)
+                    else:
+                        w_def_sum = sum(norm_w[k] for k in defensive_keys)
+                        if w_def_sum > 0.0:
+                            for k in defensive_keys:
+                                isa_alloc[k] = isa_rem * (norm_w[k] / w_def_sum)
+                        else:
+                            for k in keys:
+                                isa_alloc[k] += isa_rem * norm_w[k]
+            else:
+                # F_LOC_SAT_CORE_TSMOM_IRP7030:
+                # Separate irp_risky_sleeves=("sat",) from shelter_priority_order=("sat","core","tsmom");
+                # fill IRP safe quota (core -> tsmom) and ISA (sat -> core -> tsmom) sequentially.
+                irp_alloc = {k: 0.0 for k in keys}
+                des_pri_sum = sum(desired_tot[k] for k in priority_keys)
+                irp_pri_take = min(des_pri_sum, max(0.0, irp_t) * risky_lim)
+                if des_pri_sum > 0.0 and irp_pri_take > 0.0:
+                    for k in priority_keys:
+                        irp_alloc[k] = irp_pri_take * (desired_tot[k] / des_pri_sum)
+                irp_safe_rem = max(0.0, max(0.0, irp_t) - sum(irp_alloc[k] for k in priority_keys))
+                irp_cash_rem = 0.0
+                if irp_safe_rem > 0.0:
+                    if ordered_def_keys:
+                        rem_safe = irp_safe_rem
+                        for k in ordered_def_keys:
+                            if rem_safe <= 0.0:
+                                break
+                            take = min(rem_safe, desired_tot[k])
+                            irp_alloc[k] += take
+                            rem_safe -= take
+                        if rem_safe > 1e-12:
+                            w_def_sum = sum(norm_w[k] for k in ordered_def_keys)
+                            for k in ordered_def_keys:
+                                irp_alloc[k] += rem_safe * (norm_w[k] / max(1e-12, w_def_sum))
+                    else:
+                        irp_cash_rem = irp_safe_rem
+
+                isa_alloc = {k: 0.0 for k in keys}
+                isa_rem = max(0.0, isa_t)
+                for k in ordered_keys:
+                    if isa_rem <= 0.0:
+                        break
+                    unsat_k = max(0.0, desired_tot[k] - irp_alloc[k])
+                    take = min(isa_rem, unsat_k)
+                    isa_alloc[k] += take
+                    isa_rem -= take
+                if isa_rem > 1e-12:
+                    if ordered_def_keys:
+                        w_def_sum = sum(norm_w[k] for k in ordered_def_keys)
+                        for k in ordered_def_keys:
+                            isa_alloc[k] += isa_rem * (norm_w[k] / max(1e-12, w_def_sum))
                     else:
                         for k in keys:
                             isa_alloc[k] += isa_rem * norm_w[k]
@@ -583,31 +654,110 @@ def simulate_after_tax_portfolio(
 
             return irp_alloc, isa_alloc, gen_alloc, irp_cash_rem
 
+        def _migrate_from_gen(
+            amount: float,
+            s_val: Dict[str, float],
+            s_basis: Dict[str, float],
+        ) -> float:
+            nonlocal gen_val, gen_basis
+            take_tot = min(max(0.0, float(amount)), gen_val)
+            if take_tot <= 0.0:
+                return 0.0
+            if mig_mode == "pro_rata":
+                g_pre = gen_val
+                b_pre = gen_basis
+                gr = max(0.0, (g_pre - b_pre) / max(1.0, g_pre))
+                real_mig = take_tot * gr
+                gen_val = max(0.0, g_pre - take_tot)
+                gen_basis = max(0.0, b_pre - take_tot * (1.0 - gr))
+                if g_pre > 0.0:
+                    _scale_sleeve_map(s_val, gen_val / g_pre)
+                if b_pre > 0.0:
+                    _scale_sleeve_map(s_basis, gen_basis / b_pre)
+                else:
+                    _scale_sleeve_map(s_basis, 0.0)
+                return real_mig
+
+            # Specific-ID sleeve-level `min_gain_first`: sell lowest gain-ratio sleeves first
+            rem = take_tot
+            realized_net = 0.0
+            sleeves_sorted = sorted(
+                [k for k in keys if s_val[k] > 1e-12],
+                key=lambda k: ((s_val[k] - s_basis[k]) / max(1e-12, s_val[k]), k),
+            )
+            for k in sleeves_sorted:
+                if rem <= 1e-12:
+                    break
+                avail = s_val[k]
+                sell_k = min(rem, avail)
+                frac = sell_k / max(1e-12, avail)
+                basis_removed = s_basis[k] * frac
+                realized_net += sell_k - basis_removed
+                s_val[k] = max(0.0, avail - sell_k)
+                s_basis[k] = max(0.0, s_basis[k] - basis_removed)
+                rem -= sell_k
+            gen_val = sum(s_val.values())
+            gen_basis = sum(s_basis.values())
+            return realized_net
+
         def _rebalance_gen_to_target(
             s_val: Dict[str, float],
             s_basis: Dict[str, float],
             tgt_val: Dict[str, float],
-        ) -> None:
-            released_basis = 0.0
+            *,
+            fair_cgt: bool = False,
+        ) -> float:
+            nonlocal gen_basis
+            if not fair_cgt:
+                released_basis = 0.0
+                sold_cash = 0.0
+                for k in keys:
+                    tgt = tgt_val[k]
+                    if s_val[k] > tgt:
+                        frac = (s_val[k] - tgt) / max(1e-12, s_val[k])
+                        released_basis += s_basis[k] * frac
+                        s_basis[k] -= s_basis[k] * frac
+                        sold_cash += s_val[k] - tgt
+                        s_val[k] = tgt
+                if sold_cash > 0.0:
+                    deficits = {k: max(0.0, tgt_val[k] - s_val[k]) for k in keys}
+                    tot_def = sum(deficits.values())
+                    if tot_def > 0.0:
+                        for k, d in deficits.items():
+                            if d > 0.0:
+                                s_val[k] = tgt_val[k]
+                                s_basis[k] += released_basis * (d / tot_def)
+                for k in keys:
+                    s_val[k] = tgt_val[k]
+                return 0.0
+
+            # Fair CGT accounting: forced sales realize sleeve-level gain/loss, purchases take market basis
+            realized_reb = 0.0
             sold_cash = 0.0
             for k in keys:
                 tgt = tgt_val[k]
                 if s_val[k] > tgt:
-                    frac = (s_val[k] - tgt) / max(1e-12, s_val[k])
-                    released_basis += s_basis[k] * frac
-                    s_basis[k] -= s_basis[k] * frac
-                    sold_cash += s_val[k] - tgt
+                    sold_amt = s_val[k] - tgt
+                    gain_ratio_k = (s_val[k] - s_basis[k]) / max(1e-12, s_val[k])
+                    basis_removed = sold_amt * (1.0 - gain_ratio_k)
+                    realized_reb += sold_amt * gain_ratio_k
+                    s_basis[k] = max(0.0, s_basis[k] - basis_removed)
                     s_val[k] = tgt
+                    sold_cash += sold_amt
             if sold_cash > 0.0:
                 deficits = {k: max(0.0, tgt_val[k] - s_val[k]) for k in keys}
                 tot_def = sum(deficits.values())
                 if tot_def > 0.0:
+                    scale_buy = sold_cash / tot_def
                     for k, d in deficits.items():
                         if d > 0.0:
+                            bought = d * scale_buy
                             s_val[k] = tgt_val[k]
-                            s_basis[k] += released_basis * (d / tot_def)
+                            s_basis[k] += bought
             for k in keys:
                 s_val[k] = tgt_val[k]
+            gen_basis = sum(s_basis.values())
+            return realized_reb
 
         irp_s_val, isa_s_val, gen_s_val, irp_cash = _loc_targets(irp_val, isa_val, gen_val)
         gen_s_basis = dict(gen_s_val)
@@ -617,11 +767,12 @@ def simulate_after_tax_portfolio(
             mig_isa = 0.0
             irp_val_pre_mig = irp_val
             isa_val_pre_mig = isa_val
-            if enforce_contrib_caps and t > 0:
-                if gen_val > 0.0:
+            extra_realized_mig = 0.0
+            extra_realized_reb = 0.0
+            if enforce_contrib_caps and t > 0 and gen_val > 0.0:
+                if mig_mode == "pro_rata" and loc_rule == "F_LOC_SAT_FIRST_IRP7030" and not fair_reb_cgt:
                     gen_val_pre_mig = gen_val
                     gen_basis_pre_mig = gen_basis
-                    extra_realized_mig = 0.0
                     if irp_cum_years < 10:
                         mig_irp = min(gen_val, IRP_ANNUAL_CONTRIB_CAP_KRW)
                         gr = max(0.0, (gen_val - gen_basis) / max(1.0, gen_val))
@@ -647,9 +798,18 @@ def simulate_after_tax_portfolio(
                     elif gen_basis == 0.0:
                         _scale_sleeve_map(gen_s_basis, 0.0)
                 else:
-                    extra_realized_mig = 0.0
-            else:
-                extra_realized_mig = 0.0
+                    if irp_cum_years < 10:
+                        mig_irp = min(gen_val, IRP_ANNUAL_CONTRIB_CAP_KRW)
+                        extra_realized_mig += _migrate_from_gen(mig_irp, gen_s_val, gen_s_basis)
+                        irp_val += mig_irp
+                        irp_cum_years += 1
+                    isa_room = max(0.0, min(ISA_ANNUAL_CONTRIB_CAP_KRW, ISA_LIFETIME_CONTRIB_CAP_KRW - isa_cum_contrib))
+                    if isa_room > 0.0 and gen_val > 0.0:
+                        mig_isa = min(gen_val, isa_room)
+                        extra_realized_mig += _migrate_from_gen(mig_isa, gen_s_val, gen_s_basis)
+                        isa_val += mig_isa
+                        isa_basis += mig_isa
+                        isa_cum_contrib += mig_isa
 
             if t > 0:
                 irp_tgt, isa_tgt, gen_tgt, irp_cash_tgt = _loc_targets(irp_val, isa_val, gen_val)
@@ -723,7 +883,9 @@ def simulate_after_tax_portfolio(
                     w_post = {k: gen_tgt[k] / gen_val for k in keys}
                     turn_gen = 0.5 * sum(abs(w_pre[k] - w_post[k]) for k in keys)
                     reb_gen = turn_gen * 2.0 * (float(rebal_cost_bps_rt) / 10_000.0)
-                    _rebalance_gen_to_target(gen_s_val, gen_s_basis, gen_tgt)
+                    extra_realized_reb = _rebalance_gen_to_target(
+                        gen_s_val, gen_s_basis, gen_tgt, fair_cgt=fair_reb_cgt
+                    )
                     rc_gen = gen_val * reb_gen
                     gen_val = max(0.0, gen_val - rc_gen)
                     fric_paid += rc_gen
@@ -754,7 +916,11 @@ def simulate_after_tax_portfolio(
 
             # General account overseas 22% w/ same-year TLH + gain harvesting
             gen_unr = max(0.0, gen_val - gen_basis)
-            gen_real = min(gen_unr, max(0.0, gen_gain_yr) * float(realization_ratio)) + extra_realized_mig
+            gen_real_turnover = min(gen_unr, max(0.0, gen_gain_yr) * float(realization_ratio))
+            if fair_reb_cgt:
+                gen_real = max(0.0, gen_real_turnover + extra_realized_mig + extra_realized_reb)
+            else:
+                gen_real = max(0.0, gen_real_turnover + extra_realized_mig)
             gen_tlh_offset = 0.0
             if gen_real > OVERSEAS_EXEMPTION_KRW and gen_val > 0.0:
                 gen_tlh_offset, gen_tlh_cost = _harvest_same_year_tlh_from_sleeves(gen_s_val, gen_s_basis, gen_real)
@@ -771,7 +937,10 @@ def simulate_after_tax_portfolio(
                 if gen_val_before_tax > 0.0:
                     _scale_sleeve_map(gen_s_val, gen_val / gen_val_before_tax)
                 tax_paid += gtax
-                gen_step_real = max(0.0, min(gen_unr_post_tlh, gen_real - gtax))
+                if fair_reb_cgt:
+                    gen_step_real = max(0.0, min(gen_unr_post_tlh, gen_real_turnover - gtax))
+                else:
+                    gen_step_real = max(0.0, min(gen_unr_post_tlh, gen_real - gtax))
                 gen_basis += gen_step_real
                 _step_up_sleeve_bases(gen_s_val, gen_s_basis, gen_step_real)
             rem_ex = max(0.0, OVERSEAS_EXEMPTION_KRW - gen_real)
@@ -940,6 +1109,8 @@ def simulate_after_tax_portfolio(
         "annual_rebalance_weights": bool(annual_rebalance_weights),
         "enforce_contrib_caps": bool(enforce_contrib_caps),
         "asset_location_rule": loc_rule if use_multi_sleeve_loc else "",
+        "mig_lot_selection": mig_mode if use_multi_sleeve_loc else "pro_rata",
+        "fair_rebalance_cgt": bool(fair_reb_cgt) if use_multi_sleeve_loc else False,
         "ending_krw": round(end_val),
         "after_tax_cagr_pct": round(cagr * 100.0, 2),
         "total_tax_paid_krw": round(tax_paid),
@@ -959,55 +1130,113 @@ def build_dual_account_location_plan(
     irp_balance_krw: float | None = None,
     irp_max_risky_share: float = IRP_MAX_RISKY_SHARE,
     sat_strategy: str = "SLSQP_TAX22_HARD10",
-    core_strategy: str = "CORE_SLSQP_COST_1_0X",
+    core_strategy: str = "CORE_BASE_D050",
     cash_sweep_rule: str = "KRW_CD91",
+    asset_location_rule: str = "F_LOC_SAT_CORE_TSMOM_IRP7030",
 ) -> Dict[str, object]:
-    """Generate the `F_LOC_SAT_FIRST_IRP7030` dual-account placement plan.
+    """Generate the dual-account placement plan (`F_LOC_SAT_CORE_TSMOM_IRP7030` or legacy `F_LOC_SAT_FIRST_IRP7030`).
 
-    Empirically won 15/15 combinations across 100M / 300M / 1B KRW tiers (2026-12-29):
-      1. Preserves exact total-portfolio weights (`core / lf_tsmom / sat`).
-      2. Places highest-expected-return `SAT` (`SLSQP_TAX22_HARD10`) into `IRP` (capped at legal
-         `70%` risky-asset limit; `>= 30%` forced to defensive `CORE`) and `ISA` (`100%` risky
+    Preserves exact total-portfolio weights (`core / lf_tsmom / sat`):
+      1. Places highest-expected-return `SAT` (`SLSQP_TAX22_HARD10`) into `IRP` (capped at legal
+         `70%` risky-asset limit; `>= 30%` forced to defensive `CORE`/`LF_TSMOM`) and `ISA` (`100%` risky
          eligible) FIRST, spilling overflow `SAT` into `GENERAL_OVERSEAS` (+ 2.5M gain harvesting).
-      3. Places `CORE + LF_TSMOM` into remaining `IRP` safe quota, `ISA`, then `GENERAL`.
+      2. For `F_LOC_SAT_CORE_TSMOM_IRP7030`: fills `IRP` safe quota and `ISA` sequentially in
+         `sat -> core -> tsmom` priority order (shielding `core` before `tsmom`), spilling remaining
+         weights into `GENERAL_OVERSEAS`.
+      3. For legacy `F_LOC_SAT_FIRST_IRP7030`: splits remaining defensive (`CORE + LF_TSMOM`) pro-rata.
     """
+    loc_rule = str(asset_location_rule or "").strip().upper()
+    if loc_rule not in ("F_LOC_SAT_CORE_TSMOM_IRP7030", "F_LOC_SAT_FIRST_IRP7030"):
+        raise ValueError(f"Unsupported asset_location_rule: {asset_location_rule!r}")
+
     cap = max(0.0, float(total_capital_krw))
     w_tot = max(1e-12, float(target_core_weight) + float(target_lf_weight) + float(target_sat_weight))
     wc = max(0.0, float(target_core_weight)) / w_tot
     wl = max(0.0, float(target_lf_weight)) / w_tot
     ws = max(0.0, float(target_sat_weight)) / w_tot
     if cap <= 0.0:
-        return {"rule": "F_LOC_SAT_FIRST_IRP7030", "total_capital_krw": 0, "accounts": {}, "rationale": []}
+        return {"rule": loc_rule, "total_capital_krw": 0, "accounts": {}, "rationale": []}
 
     eff_irp = min(cap, max(0.0, float(irp_balance_krw) if irp_balance_krw is not None else min(cap * 0.25, IRP_LIFETIME_CONTRIB_CAP_KRW)))
     eff_isa = min(cap - eff_irp, max(0.0, float(isa_balance_krw) if isa_balance_krw is not None else min(cap * 0.40, ISA_LIFETIME_CONTRIB_CAP_KRW)))
     eff_gen = max(0.0, cap - eff_irp - eff_isa)
 
     desired_sat = cap * ws
+    desired_core = cap * wc
+    desired_lf = cap * wl
     desired_def = cap * (wc + wl)
     risky_lim = min(1.0, max(0.0, float(irp_max_risky_share)))
 
-    # 1. Fill SAT into IRP risky bucket (<=70%) -> ISA (100%) -> GENERAL_OVERSEAS
-    irp_sat = min(desired_sat, eff_irp * risky_lim)
-    rem_sat = max(0.0, desired_sat - irp_sat)
-    isa_sat = min(rem_sat, eff_isa)
-    rem_sat = max(0.0, rem_sat - isa_sat)
-    gen_sat = min(rem_sat, eff_gen)
-
-    # 2. Fill defensive (CORE + LF_TSMOM) into remaining IRP safe quota -> ISA -> GENERAL
-    irp_def = max(0.0, eff_irp - irp_sat)
-    isa_def = max(0.0, eff_isa - isa_sat)
-    gen_def = max(0.0, eff_gen - gen_sat)
-
     def_split_core = wc / max(1e-12, wc + wl) if (wc + wl) > 0.0 else 0.0
     def_split_lf = 1.0 - def_split_core if (wc + wl) > 0.0 else 0.0
+
+    if loc_rule == "F_LOC_SAT_FIRST_IRP7030":
+        # 1. Fill SAT into IRP risky bucket (<=70%) -> ISA (100%) -> GENERAL_OVERSEAS
+        irp_sat = min(desired_sat, eff_irp * risky_lim)
+        rem_sat = max(0.0, desired_sat - irp_sat)
+        isa_sat = min(rem_sat, eff_isa)
+        rem_sat = max(0.0, rem_sat - isa_sat)
+        gen_sat = min(rem_sat, eff_gen)
+
+        # 2. Fill defensive (CORE + LF_TSMOM) pro-rata into remaining IRP safe quota -> ISA -> GENERAL
+        irp_def = max(0.0, eff_irp - irp_sat)
+        isa_def = max(0.0, eff_isa - isa_sat)
+        gen_def = max(0.0, eff_gen - gen_sat)
+
+        irp_core = irp_def * def_split_core
+        irp_lf = irp_def * def_split_lf
+        isa_core = isa_def * def_split_core
+        isa_lf = isa_def * def_split_lf
+        gen_core = gen_def * def_split_core
+        gen_lf = gen_def * def_split_lf
+    else:
+        # F_LOC_SAT_CORE_TSMOM_IRP7030: sequential sat -> core -> tsmom fill in IRP safe quota and ISA
+        irp_sat = min(desired_sat, eff_irp * risky_lim)
+        irp_safe_rem = max(0.0, eff_irp - irp_sat)
+        irp_core = min(irp_safe_rem, desired_core)
+        irp_safe_rem2 = max(0.0, irp_safe_rem - irp_core)
+        irp_lf = min(irp_safe_rem2, desired_lf)
+        irp_extra = max(0.0, irp_safe_rem2 - irp_lf)
+        if irp_extra > 1e-9:
+            irp_core += irp_extra * def_split_core
+            irp_lf += irp_extra * def_split_lf
+
+        rem_sat = max(0.0, desired_sat - irp_sat)
+        rem_core = max(0.0, desired_core - irp_core)
+        rem_lf = max(0.0, desired_lf - irp_lf)
+
+        isa_sat = min(eff_isa, rem_sat)
+        isa_rem = max(0.0, eff_isa - isa_sat)
+        isa_core = min(isa_rem, rem_core)
+        isa_rem2 = max(0.0, isa_rem - isa_core)
+        isa_lf = min(isa_rem2, rem_lf)
+        isa_extra = max(0.0, isa_rem2 - isa_lf)
+        if isa_extra > 1e-9:
+            if (wc + wl) > 0.0:
+                isa_core += isa_extra * def_split_core
+                isa_lf += isa_extra * def_split_lf
+            else:
+                isa_sat += isa_extra
+
+        rem_g_sat = max(0.0, desired_sat - irp_sat - isa_sat)
+        rem_g_core = max(0.0, desired_core - irp_core - isa_core)
+        rem_g_lf = max(0.0, desired_lf - irp_lf - isa_lf)
+        rem_g_sum = rem_g_sat + rem_g_core + rem_g_lf
+        if rem_g_sum > 1e-12:
+            gen_sat = eff_gen * (rem_g_sat / rem_g_sum)
+            gen_core = eff_gen * (rem_g_core / rem_g_sum)
+            gen_lf = eff_gen * (rem_g_lf / rem_g_sum)
+        else:
+            gen_sat = eff_gen * ws
+            gen_core = eff_gen * wc
+            gen_lf = eff_gen * wl
 
     sat_sheltered_pct = round(100.0 * (irp_sat + isa_sat) / max(1.0, desired_sat), 2) if desired_sat > 0.0 else 0.0
     irp_risky_pct = round(100.0 * irp_sat / max(1.0, eff_irp), 2) if eff_irp > 0.0 else 0.0
     assert irp_risky_pct <= risky_lim * 100.0 + 1e-6
 
     return {
-        "rule": "F_LOC_SAT_FIRST_IRP7030",
+        "rule": loc_rule,
         "total_capital_krw": round(cap),
         "target_weights": {"core": round(wc, 4), "lf_tsmom": round(wl, 4), "sat": round(ws, 4)},
         "sat_strategy": sat_strategy,
@@ -1023,27 +1252,36 @@ def build_dual_account_location_plan(
             "IRP_PENSION": {
                 "total_krw": round(eff_irp),
                 "sat_krw": round(irp_sat),
-                "core_krw": round(irp_def * def_split_core),
-                "lf_tsmom_krw": round(irp_def * def_split_lf),
+                "core_krw": round(irp_core),
+                "lf_tsmom_krw": round(irp_lf),
                 "strategy_note": f"SAT<={int(risky_lim*100)}% ({sat_strategy}); >=30% safe {core_strategy}",
             },
             "ISA": {
                 "total_krw": round(eff_isa),
                 "sat_krw": round(isa_sat),
-                "core_krw": round(isa_def * def_split_core),
-                "lf_tsmom_krw": round(isa_def * def_split_lf),
-                "strategy_note": f"100% risky eligible ({sat_strategy} first, 3y 2M free + 9.9%)",
+                "core_krw": round(isa_core),
+                "lf_tsmom_krw": round(isa_lf),
+                "strategy_note": (
+                    f"100% risky eligible (sequential sat->core->tsmom, {sat_strategy} first, 3y 2M free + 9.9%)"
+                    if loc_rule == "F_LOC_SAT_CORE_TSMOM_IRP7030"
+                    else f"100% risky eligible ({sat_strategy} first, 3y 2M free + 9.9%)"
+                ),
             },
             "GENERAL_OVERSEAS": {
                 "total_krw": round(eff_gen),
                 "sat_krw": round(gen_sat),
-                "core_krw": round(gen_def * def_split_core),
-                "lf_tsmom_krw": round(gen_def * def_split_lf),
+                "core_krw": round(gen_core),
+                "lf_tsmom_krw": round(gen_lf),
                 "strategy_note": f"Overflow {sat_strategy} + {core_strategy} + annual 2.5M KRW gain harvesting + {cash_sweep_rule}",
             },
         },
         "rationale": [
-            f"Fill IRP risky quota (<= {int(risky_lim*100)}%) and ISA with SAT ({sat_strategy}) first: {sat_sheltered_pct:.1f}% of SAT sheltered.",
+            (
+                f"Fill IRP risky quota (<= {int(risky_lim*100)}%) and ISA sequentially in sat -> core -> tsmom order: "
+                f"{sat_sheltered_pct:.1f}% of SAT sheltered."
+                if loc_rule == "F_LOC_SAT_CORE_TSMOM_IRP7030"
+                else f"Fill IRP risky quota (<= {int(risky_lim*100)}%) and ISA with SAT ({sat_strategy}) first: {sat_sheltered_pct:.1f}% of SAT sheltered."
+            ),
             f"Keep idle cash swept into {cash_sweep_rule} (verified p=1.000, zero added vol).",
             "Use annual 2.5M KRW gain harvesting + same-year TLH strictly on GENERAL_OVERSEAS.",
         ],

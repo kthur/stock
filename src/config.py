@@ -315,12 +315,15 @@ class TradingConfig:
     enable_vol_scaled_slsqp_cap: bool = True
     slsqp_vol_scaled_max_cap: float = 0.14
     slsqp_loss_harvest_credit_scale: float = 0.0
-    live_sleeve_mode: str = "TRI_RET_40_15_45"
+    live_sleeve_mode: str = "TRI_RET_35_15_50"
+    core_engine_mode: str = "BASE_D050"
     enable_conditional_ls_tsmom: bool = True
+    tsmom_crisis_equity_benchmark: bool = False
     tsmom_lookback_weights: Tuple[Tuple[int, float], ...] = ((63, 0.35), (252, 0.65))
     tsmom_rebal_ema_alpha: float = 0.50
     tsmom_signal_mode: str = "sign"
     tsmom_trend_z_scale: float = 1.0
+    asset_location_rule: str = "F_LOC_SAT_CORE_TSMOM_IRP7030"
     enable_daily_drift_trim: bool = True
     drift_trim_trigger_mult: float = 1.20
     drift_trim_target_mult: float = 1.00
@@ -531,11 +534,16 @@ class TradingConfig:
             "SLSQP_LOSS_HARVEST_CREDIT_SCALE", self.slsqp_loss_harvest_credit_scale
         )
         self.live_sleeve_mode = _get_env_str("LIVE_SLEEVE_MODE", self.live_sleeve_mode).strip().upper()
+        self.core_engine_mode = _get_env_str("CORE_ENGINE_MODE", self.core_engine_mode).strip().upper()
         self.enable_conditional_ls_tsmom = _get_env_bool("ENABLE_CONDITIONAL_LS_TSMOM", self.enable_conditional_ls_tsmom)
+        self.tsmom_crisis_equity_benchmark = _get_env_bool(
+            "TSMOM_CRISIS_EQUITY_BENCHMARK", self.tsmom_crisis_equity_benchmark
+        )
         self.tsmom_lookback_weights = _get_env_lookback_weights("TSMOM_LOOKBACK_WEIGHTS", self.tsmom_lookback_weights)
         self.tsmom_rebal_ema_alpha = _get_env_float("TSMOM_REBAL_EMA_ALPHA", self.tsmom_rebal_ema_alpha)
         self.tsmom_signal_mode = _get_env_str("TSMOM_SIGNAL_MODE", self.tsmom_signal_mode).strip().lower()
         self.tsmom_trend_z_scale = _get_env_float("TSMOM_TREND_Z_SCALE", self.tsmom_trend_z_scale)
+        self.asset_location_rule = _get_env_str("ASSET_LOCATION_RULE", self.asset_location_rule).strip().upper()
         self.enable_daily_drift_trim = _get_env_bool("ENABLE_DAILY_DRIFT_TRIM", self.enable_daily_drift_trim)
         self.drift_trim_trigger_mult = _get_env_float("DRIFT_TRIM_TRIGGER_MULT", self.drift_trim_trigger_mult)
         self.drift_trim_target_mult = _get_env_float("DRIFT_TRIM_TARGET_MULT", self.drift_trim_target_mult)
@@ -939,12 +947,32 @@ class TradingConfig:
             "LEGACY_SINGLE",
             "TRI_CHAMP_50_15_35",
             "TRI_RET_40_15_45",
+            "TRI_RET_35_15_50",
+            "TRI_RET_38_12_50",
+            "TRI_RET_40_12_48",
+            "TRI_RET_42_10_48",
             "BB_RET_50_50",
         )
         self.live_sleeve_mode = str(self.live_sleeve_mode or "").strip().upper()
         if self.live_sleeve_mode not in allowed_sleeve_modes:
             raise ValueError(
                 f"live_sleeve_mode must be one of {allowed_sleeve_modes}, got {self.live_sleeve_mode!r}"
+            )
+        allowed_core_engine_modes = ("BASE_D050", "SLSQP_COST_1_0X")
+        self.core_engine_mode = str(self.core_engine_mode or "").strip().upper()
+        if self.core_engine_mode not in allowed_core_engine_modes:
+            raise ValueError(
+                f"core_engine_mode must be one of {allowed_core_engine_modes}, got {self.core_engine_mode!r}"
+            )
+        allowed_location_rules = ("F_LOC_SAT_CORE_TSMOM_IRP7030", "F_LOC_SAT_FIRST_IRP7030")
+        self.asset_location_rule = str(self.asset_location_rule or "").strip().upper()
+        if self.asset_location_rule not in allowed_location_rules:
+            raise ValueError(
+                f"asset_location_rule must be one of {allowed_location_rules}, got {self.asset_location_rule!r}"
+            )
+        if not isinstance(self.tsmom_crisis_equity_benchmark, bool):
+            raise ValueError(
+                f"tsmom_crisis_equity_benchmark must be a bool, got {self.tsmom_crisis_equity_benchmark!r}"
             )
         if not (math.isfinite(float(self.satellite_ema_alpha)) and 0.0 < float(self.satellite_ema_alpha) <= 1.0):
             raise ValueError(f"satellite_ema_alpha must be in (0.0, 1.0], got {self.satellite_ema_alpha}")

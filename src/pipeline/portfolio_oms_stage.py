@@ -51,6 +51,10 @@ _DEFAULT_CACHE_30Y = _REPO_ROOT / "data" / "cache" / "historical_30yr"
 _SLEEVE_BUDGETS: Dict[str, Tuple[float, float, float]] = {
     "TRI_CHAMP_50_15_35": (0.50, 0.15, 0.35),
     "TRI_RET_40_15_45": (0.40, 0.15, 0.45),
+    "TRI_RET_35_15_50": (0.35, 0.15, 0.50),
+    "TRI_RET_38_12_50": (0.38, 0.12, 0.50),
+    "TRI_RET_40_12_48": (0.40, 0.12, 0.48),
+    "TRI_RET_42_10_48": (0.42, 0.10, 0.48),
     "BB_RET_50_50": (0.50, 0.00, 0.50),
     "LEGACY_SINGLE": (0.00, 0.00, 1.00),
 }
@@ -743,9 +747,14 @@ def _compute_live_tsmom_sleeve(
     rebal_ema_applied = False
     signal_mode_applied = False
     trend_z_scale_applied = False
+    use_eq_bench = bool(getattr(cfg, "tsmom_crisis_equity_benchmark", False)) if cfg is not None else False
     if enable_cond_ls:
         has_vix_term = (vix_s is not None and not vix_s.empty) and (vix3m_s is not None and not vix3m_s.empty)
-        eq_b = px_df["sp500"] if "sp500" in px_df.columns else (px_df["spy"] if "spy" in px_df.columns else None)
+        eq_b = (
+            (px_df["sp500"] if "sp500" in px_df.columns else (px_df["spy"] if "spy" in px_df.columns else None))
+            if use_eq_bench
+            else None
+        )
         _cls_kwargs: Dict[str, Any] = {
             "vix": vix_s,
             "vix3m": vix3m_s,
@@ -816,6 +825,7 @@ def _compute_live_tsmom_sleeve(
         "gross_weight": gross_exp,
         "short_exposure": short_exp,
         "crisis_active": bool(crisis_active),
+        "crisis_equity_benchmark": bool(use_eq_bench),
         "asset_count": int(px_df.shape[1]),
         "vix3m_available": bool(vix3m_s is not None and not vix3m_s.empty),
         "lookback_weights": _lb_weights,
@@ -920,6 +930,19 @@ def run_portfolio_and_oms_stage(
         eff_sleeve_mode = "LEGACY_SINGLE"
     w_core_budget, w_tsmom_budget, w_sat_budget = _SLEEVE_BUDGETS[eff_sleeve_mode]
     is_multi_sleeve = (eff_sleeve_mode != "LEGACY_SINGLE")
+    _raw_core_mode = getattr(cfg, "core_engine_mode", None) if cfg is not None else None
+    eff_core_engine_mode = str(_raw_core_mode or "BASE_D050").strip().upper()
+    if eff_core_engine_mode not in ("BASE_D050", "SLSQP_COST_1_0X"):
+        logger.warning(f"[PortfolioOMSStage] Unknown core_engine_mode={eff_core_engine_mode!r}; defaulting to BASE_D050")
+        eff_core_engine_mode = "BASE_D050"
+    _raw_loc_rule = getattr(cfg, "asset_location_rule", None) if cfg is not None else None
+    eff_loc_rule = str(_raw_loc_rule or "F_LOC_SAT_CORE_TSMOM_IRP7030").strip().upper()
+    if eff_loc_rule not in ("F_LOC_SAT_CORE_TSMOM_IRP7030", "F_LOC_SAT_FIRST_IRP7030"):
+        logger.warning(
+            f"[PortfolioOMSStage] Unknown asset_location_rule={eff_loc_rule!r}; "
+            "defaulting to F_LOC_SAT_CORE_TSMOM_IRP7030"
+        )
+        eff_loc_rule = "F_LOC_SAT_CORE_TSMOM_IRP7030"
     _has_explicit_max_lev = (cfg is not None) and hasattr(cfg, "max_gross_leverage")
     eff_gross_cap = (
         min(1.45, max(0.0, float(getattr(cfg, "max_gross_leverage", 1.00))))
@@ -2039,7 +2062,7 @@ def run_portfolio_and_oms_stage(
 
         _dual_account_location_plan: Dict[str, Any] = {
             "execution_mode": "ADVISORY_ONLY",
-            "rule": "F_LOC_SAT_FIRST_IRP7030",
+            "rule": eff_loc_rule,
             "status": "SKIPPED_LEGACY_SINGLE",
         }
         if is_multi_sleeve:
@@ -2057,6 +2080,7 @@ def run_portfolio_and_oms_stage(
                     if (_raw_irp_bal is not None and not isinstance(_raw_irp_bal, bool) and math.isfinite(float(_raw_irp_bal)) and float(_raw_irp_bal) >= 0.0)
                     else None
                 )
+                _core_strat_lbl = "CORE_SLSQP_COST_1_0X" if eff_core_engine_mode == "SLSQP_COST_1_0X" else "CORE_BASE_D050"
                 _loc_out = build_dual_account_location_plan(
                     _eff_nav,
                     target_core_weight=w_core_budget,
@@ -2064,6 +2088,8 @@ def run_portfolio_and_oms_stage(
                     target_sat_weight=w_sat_budget,
                     isa_balance_krw=_isa_bal,
                     irp_balance_krw=_irp_bal,
+                    core_strategy=_core_strat_lbl,
+                    asset_location_rule=eff_loc_rule,
                 )
                 _dual_account_location_plan = {
                     "execution_mode": "ADVISORY_ONLY",
@@ -2192,6 +2218,8 @@ def run_portfolio_and_oms_stage(
 
         _multi_sleeve_plan: Dict[str, Any] = {
             "live_sleeve_mode": eff_sleeve_mode,
+            "core_engine_mode": eff_core_engine_mode,
+            "asset_location_rule": eff_loc_rule,
             "as_of_date": _plan_as_of_date,
             "gross_leverage_cap": eff_gross_cap,
             "budgets": {
@@ -2218,6 +2246,7 @@ def run_portfolio_and_oms_stage(
             "tsmom_target_weights": dict(_tsmom_res.get("weights") or {}),
             "tsmom_short_exposure": float(_tsmom_res.get("short_exposure") or 0.0),
             "tsmom_crisis_active": bool(_tsmom_res.get("crisis_active", False)),
+            "tsmom_crisis_equity_benchmark": bool(_tsmom_res.get("crisis_equity_benchmark", False)),
             "inverse_etf_applied_weight": round(_inverse_etf_applied_weight, 6),
             "inverse_etf_keys": sorted(_inverse_etf_keys),
             "dropped_short_weight": round(_dropped_short_weight, 6),

@@ -161,7 +161,10 @@ def test_m3_trading_config_defaults_and_phase0_3_hygiene(monkeypatch, tmp_path) 
         monkeypatch.delenv(k, raising=False)
 
     cfg = TradingConfig()
-    assert cfg.live_sleeve_mode == "TRI_RET_40_15_45"
+    assert cfg.live_sleeve_mode == "TRI_RET_35_15_50"
+    assert cfg.core_engine_mode == "BASE_D050"
+    assert cfg.tsmom_crisis_equity_benchmark is False
+    assert cfg.asset_location_rule == "F_LOC_SAT_CORE_TSMOM_IRP7030"
     assert cfg.max_gross_leverage == pytest.approx(1.00)
     assert cfg.enable_futures_stack_routing is False
     assert cfg.tsmom_signal_mode == "sign"
@@ -285,16 +288,16 @@ def test_m3_tri_ret_40_15_45_gate3_cap_and_advisories(monkeypatch, tmp_path) -> 
     assert float(captured_alloc_kwargs[0]["vol_scaled_max_cap"]) <= 0.1111 + 1e-9
 
     plan = alloc_out.attrs["multi_sleeve_plan"]
-    assert plan["live_sleeve_mode"] == "TRI_RET_40_15_45"
-    assert plan["budgets"] == {"core": 0.40, "tsmom": 0.15, "satellite": 0.45}
+    assert plan["live_sleeve_mode"] == "TRI_RET_35_15_50"
+    assert plan["budgets"] == {"core": 0.35, "tsmom": 0.15, "satellite": 0.50}
     assert plan["total_planned_gross_weight"] <= 1.00 + 1e-6
     assert float(ens_out["portfolio_weight"].max()) <= 0.05 + 1e-6
 
     # Advisories wired cleanly into multi_sleeve_plan
     loc_plan = plan["dual_account_location_plan"]
-    assert loc_plan["rule"] == "F_LOC_SAT_FIRST_IRP7030"
+    assert loc_plan["rule"] == "F_LOC_SAT_CORE_TSMOM_IRP7030"
     assert float(loc_plan["irp_risky_pct"]) <= 70.0 + 1e-6
-    assert float(loc_plan["target_weights"]["sat"]) == pytest.approx(0.45, abs=1e-4)
+    assert float(loc_plan["target_weights"]["sat"]) == pytest.approx(0.50, abs=1e-4)
 
     tlh_adv = plan["same_year_tlh_advisory"]
     assert tlh_adv["execution_mode"] == "ADVISORY_ONLY"
@@ -402,8 +405,8 @@ def test_m3_held_drift_050_054_band_caps_increases_without_forced_sell(monkeypat
     assert w_inc["US00"] <= 0.05 + 1e-9
     assert g3_inc == 0
 
-    # Case B: allocator holds US00 at 0.052 (0.052 / 0.45 = 0.115556) -> no forced premature SELL
-    w_hold, orders_hold, g3_hold = _run_case(0.052 / 0.45, "hold")
+    # Case B: allocator holds US00 at 0.052 (0.052 / 0.50 = 0.104) -> no forced premature SELL
+    w_hold, orders_hold, g3_hold = _run_case(0.052 / 0.50, "hold")
     assert g3_hold == 0
     assert not any(str(side).upper() == "SELL" for side, _ in orders_hold)
     assert w_hold["US00"] == pytest.approx(0.052, abs=1e-4)
@@ -416,7 +419,7 @@ def test_m3_held_drift_050_054_band_caps_increases_without_forced_sell(monkeypat
 
 def test_m3_seventh_shadow_book_dry_run_isolated_tmp_path(tmp_path: Path) -> None:
     book_ids = [b["book_id"] for b in NEXTGEN_FROZEN_BOOKS]
-    assert len(book_ids) == 7
+    assert len(book_ids) == 8
     expected_books = {
         "tri_50_15_35_ema05_shadow",
         "bb_60_0_40_ema05_shadow",
@@ -425,6 +428,7 @@ def test_m3_seventh_shadow_book_dry_run_isolated_tmp_path(tmp_path: Path) -> Non
         "tri_50_15_35_ema05_core_slsqp_tax22_shadow",
         "tri_50_15_35_condls_split_slsqp_shadow",
         "tri_ret_40_15_45_champ_shadow",
+        "tri_ret_35_15_50_next_champ_shadow",
     }
     assert set(book_ids) == expected_books
 
@@ -469,9 +473,11 @@ def test_m3_seventh_shadow_book_dry_run_isolated_tmp_path(tmp_path: Path) -> Non
     assert snap["promotion_status"] == "SHADOW_ONLY"
     assert snap["live_promotion"] == "BLOCKED"
     assert snap["live_orders_submitted"] == 0
-    assert len(snap["books"]) == 7
+    assert len(snap["books"]) == 8
     b7 = next(b for b in snap["books"] if b["book_id"] == "tri_ret_40_15_45_champ_shadow")
     assert b7["weights"] == {"core": 0.40, "lf_tsmom": 0.15, "sat": 0.45}
+    b8 = next(b for b in snap["books"] if b["book_id"] == "tri_ret_35_15_50_next_champ_shadow")
+    assert b8["weights"] == {"core": 0.35, "lf_tsmom": 0.15, "sat": 0.50}
     assert tmp_db.exists()
     assert tmp_snap.exists()
 
