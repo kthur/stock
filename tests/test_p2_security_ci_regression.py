@@ -160,6 +160,52 @@ def test_build_history_section_without_finance_datareader(tmp_path, monkeypatch)
     assert "AAPL" in html_out
 
 
+def test_generate_report_cli_without_non_report_deps(tmp_path):
+    """Regression (deploy-pages requirements-report.txt): fresh import of
+    src.generate_report and quilt_report must not eagerly import FinanceDataReader,
+    aiosqlite, or other packages omitted from requirements-report.txt.
+    """
+    import subprocess
+    import sys
+
+    script = (
+        "import importlib.abc, os, pathlib, sys\n"
+        "from datetime import datetime, timedelta, timezone\n"
+        "BLOCKED = {\n"
+        "    'FinanceDataReader', 'aiosqlite', 'torch', 'duckdb', 'polars',\n"
+        "    'xgboost', 'lightgbm', 'catboost', 'optuna', 'pykrx', 'OpenDartReader',\n"
+        "    'sqlalchemy', 'aiohttp', 'tenacity', 'pydantic', 'plotly', 'matplotlib',\n"
+        "    'dash', 'flask', 'fastapi',\n"
+        "}\n"
+        "class Blocker(importlib.abc.MetaPathFinder):\n"
+        "    def find_spec(self, fullname, path, target=None):\n"
+        "        if fullname.split('.')[0] in BLOCKED:\n"
+        "            raise ModuleNotFoundError(f'blocked {fullname}', name=fullname)\n"
+        "        return None\n"
+        "sys.meta_path.insert(0, Blocker())\n"
+        f"out_dir = pathlib.Path({str(tmp_path)!r})\n"
+        "out_html = out_dir / 'index.html'\n"
+        "sys.argv = ['src.generate_report', '--result-dir', str(out_dir), '--out', str(out_html)]\n"
+        "from src.generate_report import main\n"
+        "main()\n"
+        "assert out_html.is_file() and out_html.stat().st_size > 1000\n"
+        "from src.reporting.quilt_report import build_allocation_quilt_html\n"
+        "from src.report_multipage import build_sticky_nav\n"
+        "now = datetime.now(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M KST')\n"
+        "nav = build_sticky_nav('quilt', now_kst=now)\n"
+        "q_html = build_allocation_quilt_html(now_kst=now, nav_html=nav)\n"
+        "assert len(q_html) > 1000\n"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert proc.returncode == 0, f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+
+
 def test_web_api_health_uses_timezone_aware_utc():
     src_text = (ROOT / "src" / "web" / "api.py").read_text(encoding="utf-8")
     assert "utcnow" not in src_text
