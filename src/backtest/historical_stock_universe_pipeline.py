@@ -1649,14 +1649,15 @@ class HistoricalStockUniversePipeline:
                             existing_df = pd.read_parquet(parquet_path)
                             if len(existing_df) > len(df_final):
                                 should_write = False
-                        except Exception:
-                            pass
+                        except Exception as exc:
+                            logger.debug("Could not read existing parquet %s for size check: %s", parquet_path, exc)
                     if should_write:
                         tmp_parquet = parquet_path.with_name(f"{parquet_path.stem}_{os.getpid()}_{threading.get_ident()}.tmp.parquet")
                         df_final.to_parquet(tmp_parquet)
                         try:
                             tmp_parquet.replace(parquet_path)
-                        except Exception:
+                        except Exception as exc:
+                            logger.debug("Atomic parquet replace failed for %s (%s); writing directly", parquet_path, exc)
                             df_final.to_parquet(parquet_path)
                 except Exception as e:
                     logger.debug("Could not write parquet cache for %s: %s", symbol, e)
@@ -1695,7 +1696,7 @@ class HistoricalStockUniversePipeline:
                 df.sort_index(inplace=True)
                 return df
         except Exception as e:
-            logger.debug("StockPriceDB query error for %s: %s", symbol, e)
+            logger.warning("StockPriceDB query error for %s: %s", symbol, e)
         return pd.DataFrame()
 
     def _stitch_or_synthesize_history(
@@ -1926,7 +1927,7 @@ class HistoricalStockUniversePipeline:
             conn.close()
             return df
         except Exception as e:
-            logger.debug("Fundamentals query error for %s: %s", symbol, e)
+            logger.warning("Fundamentals query error for %s: %s", symbol, e)
         return pd.DataFrame()
 
     def _generate_synthetic_fundamentals(

@@ -164,14 +164,14 @@ MULTI_ASSET_INSTRUMENT_SPECS: Tuple[MultiAssetInstrumentSpec, ...] = (
         key="KOSPI", display_name="KOSPI", asset_class="EQUITY_EM", sleeve="EQUITY",
         tickers=("KS11", "^KS11", "KOSPI"), region_cluster="KR", currency="KRW",
         is_core_eligible=True, is_legacy_global=True, is_legacy_multi_asset=True, is_legacy_core_multi_asset=True,
-        friction={"sell_stt_rate": 0.0018, "brokerage_fee_rate": 0.0003, "base_spread_rate": 0.0006, "base_volatility": 0.020, "impact_coeff": 0.75, "is_krx": 1.0},
+        friction={"sell_stt_rate": 0.0015, "brokerage_fee_rate": 0.0003, "base_spread_rate": 0.0006, "base_volatility": 0.020, "impact_coeff": 0.75, "is_krx": 1.0},
         liquidity_cap=0.22,
     ),
     MultiAssetInstrumentSpec(
         key="KOSDAQ", display_name="KOSDAQ", asset_class="EQUITY_EM", sleeve="EQUITY",
         tickers=("KQ11", "^KQ11", "KOSDAQ"), region_cluster="KR", currency="KRW",
         is_core_eligible=True, is_legacy_global=True, is_legacy_multi_asset=True, is_legacy_core_multi_asset=True,
-        friction={"sell_stt_rate": 0.0020, "brokerage_fee_rate": 0.0003, "base_spread_rate": 0.0010, "base_volatility": 0.025, "impact_coeff": 0.75, "is_krx": 1.0},
+        friction={"sell_stt_rate": 0.0015, "brokerage_fee_rate": 0.0003, "base_spread_rate": 0.0010, "base_volatility": 0.025, "impact_coeff": 0.75, "is_krx": 1.0},
         liquidity_cap=0.04,
     ),
     MultiAssetInstrumentSpec(

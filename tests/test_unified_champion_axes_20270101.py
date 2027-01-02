@@ -646,6 +646,7 @@ def test_simulate_after_tax_separates_irp_risky_from_shelter_priority_and_preser
         irp_initial_share=IRP_ANNUAL_CONTRIB_CAP_KRW / 300_000_000.0,
         enforce_contrib_caps=True,
         asset_location_rule="F_LOC_SAT_FIRST_IRP7030",
+        fair_rebalance_cgt=False,
     )
 
     assert res_seq["asset_location_rule"] == "F_LOC_SAT_CORE_TSMOM_IRP7030"

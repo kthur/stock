@@ -44,6 +44,7 @@ from .base_connector import (
     AccountBalanceSnapshot,
     BaseBrokerConnector,
     BrokerResponse,
+    classify_broker_error,
     ConnectedState,
     ExecutionNotice,
     MarketTradeTick,
@@ -843,7 +844,21 @@ class KISBrokerConnector(BaseBrokerConnector):
                     "filled_quantity": int(item.get("tot_ccld_qty", 0)),
                 })
         except Exception as e:
-            self.logger.error("Failed to query order status %s: %s", order_id, e)
+            err_type = classify_broker_error(e)
+            self.logger.error(
+                "Failed to query order status order_id=%s error_type=%s: %s",
+                order_id,
+                err_type,
+                e,
+            )
+            return BrokerResponse({
+                "order_id": order_id,
+                "status": "UNKNOWN",
+                "degraded": True,
+                "error_type": err_type,
+                "error": str(e),
+                "timestamp": time.time(),
+            })
 
         return BrokerResponse({"order_id": order_id, "status": "UNKNOWN"})
 
@@ -955,10 +970,13 @@ class KISBrokerConnector(BaseBrokerConnector):
                 unrealized_pnl=pnl,
                 timestamp=time.time(),
             )
+            self._last_balance_error = None
             return snapshot.to_dict()
         except Exception as e:
-            self.logger.error("Failed to query KIS balance: %s", e)
-            return AccountBalanceSnapshot(
+            err_type = classify_broker_error(e)
+            self._last_balance_error = {"error_type": err_type, "error": str(e), "timestamp": time.time()}
+            self.logger.error("Failed to query KIS balance error_type=%s: %s", err_type, e)
+            out = AccountBalanceSnapshot(
                 account_number=self.account_number or "",
                 cash_balance=0.0,
                 purchasing_power=0.0,
@@ -967,6 +985,8 @@ class KISBrokerConnector(BaseBrokerConnector):
                 unrealized_pnl=0.0,
                 timestamp=time.time(),
             ).to_dict()
+            out.update({"degraded": True, "error_type": err_type, "error": str(e)})
+            return out
 
     def get_positions(self) -> List[Dict[str, Any]]:
         """Query currently held stock positions."""
@@ -1042,16 +1062,26 @@ class KISBrokerConnector(BaseBrokerConnector):
                         pnl_pct=pnl_pct,
                     )
                     positions.append(snap.to_dict())
+            self._last_positions_error = None
             return positions
         except Exception as e:
-            self.logger.error("Failed to query KIS positions: %s", e)
+            err_type = classify_broker_error(e)
+            self._last_positions_error = {"error_type": err_type, "error": str(e), "timestamp": time.time()}
+            self.logger.error("Failed to query KIS positions error_type=%s: %s", err_type, e)
             return []
 
     def get_account_info(self) -> Dict[str, Any]:
         """Return combined account status satisfying BrokerProtocol."""
         bal = self.get_balance()
         positions = self.get_positions()
-        return {
+        errors: Dict[str, Any] = {}
+        bal_err = getattr(self, "_last_balance_error", None)
+        pos_err = getattr(self, "_last_positions_error", None)
+        if bal_err or bal.get("degraded"):
+            errors["balance"] = bal_err or {"error_type": bal.get("error_type", "UNKNOWN"), "error": bal.get("error", "")}
+        if pos_err:
+            errors["positions"] = pos_err
+        info: Dict[str, Any] = {
             "account_number": self.account_number,
             "balance": bal.get("cash_balance", 0.0),
             "purchasing_power": bal.get("purchasing_power", 0.0),
@@ -1060,6 +1090,10 @@ class KISBrokerConnector(BaseBrokerConnector):
             "position_details": positions,
             "timestamp": datetime.now(timezone.utc),
         }
+        if errors:
+            info["degraded"] = True
+            info["errors"] = errors
+        return info
 
     # ─────────────────────────────────────────────────────────────────────────
     # Market Data Inquiries
@@ -1097,8 +1131,9 @@ class KISBrokerConnector(BaseBrokerConnector):
                 "timestamp": datetime.now(timezone.utc),
             }
         except Exception as e:
-            self.logger.error("Failed to fetch KIS quote for %s: %s", symbol, e)
-            return {"symbol": clean_code, "price": 0.0, "volume": 0}
+            err_type = classify_broker_error(e)
+            self.logger.error("Failed to fetch KIS quote symbol=%s error_type=%s: %s", symbol, err_type, e)
+            return {"symbol": clean_code, "price": 0.0, "volume": 0, "degraded": True, "error_type": err_type, "error": str(e)}
 
     def get_daily_chart(self, symbol: str, count: int = 100) -> List[Dict[str, Any]]:
         """Fetch historical daily OHLCV bars (FHKST01010400)."""
@@ -1151,9 +1186,12 @@ class KISBrokerConnector(BaseBrokerConnector):
                     "close": float(item.get("stck_clpr", 0.0)),
                     "volume": int(item.get("acml_vol", 0)),
                 })
+            self._last_chart_error = None
             return bars
         except Exception as e:
-            self.logger.error("Failed to fetch daily chart for %s: %s", symbol, e)
+            err_type = classify_broker_error(e)
+            self._last_chart_error = {"symbol": symbol, "error_type": err_type, "error": str(e), "timestamp": time.time()}
+            self.logger.error("Failed to fetch daily chart symbol=%s error_type=%s: %s", symbol, err_type, e)
             return []
 
     def get_broker_info(self) -> Dict[str, Any]:

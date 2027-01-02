@@ -62,8 +62,8 @@ class FeatureStore:
             if tmp_path.exists():
                 try:
                     tmp_path.unlink()
-                except Exception:
-                    pass
+                except OSError as cleanup_exc:
+                    logger.debug("[FEATURE STORE] Temp file cleanup failed for %s: %s", tmp_path, cleanup_exc)
             logger.error(f"[FEATURE STORE] Failed to save features to {path}: {e}")
             return Path()
 

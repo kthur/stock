@@ -88,7 +88,9 @@ class CheckpointManager:
                 json.dump(self._manifest, f, ensure_ascii=False, indent=2)
             os.replace(tmp_path, self.manifest_path)
         except Exception as e:
-            logger.error(f"Failed to save checkpoint manifest: {e}")
+            self._manifest_save_errors = getattr(self, "_manifest_save_errors", 0) + 1
+            self.degraded = True
+            logger.error("Failed to save checkpoint manifest (count=%d): %s", self._manifest_save_errors, e)
 
     def _compute_config_hash(self, config: TradingConfig) -> str:
         """Computes SHA256 hash of relevant configuration settings."""
@@ -244,7 +246,7 @@ class Task(ABC):
     @abstractmethod
     def execute(self, context: DAGContext) -> Any:
         """Executes node processing logic and returns output payload."""
-        pass
+        pass  # intentional abstract stub
 
     @abstractmethod
     def checkpoint(self, context: DAGContext, result: Any) -> None:
@@ -254,7 +256,7 @@ class Task(ABC):
     @abstractmethod
     def restore(self, context: DAGContext) -> Any:
         """Restores node outputs from disk checkpoints into memory."""
-        pass
+        pass  # intentional abstract stub
 
     def is_checkpoint_valid(self, context: DAGContext) -> bool:
         """Checks whether valid checkpoint artifacts exist on disk."""

@@ -386,14 +386,16 @@ def simulate_capital_efficient_stack_returns(
         roll_lev = lev_lag.where(lev_lag > 1.0, 0.0)
         roll_d = roll_lev * ((max(0.0, float(roll_bps_yr)) * c_mult / 10_000.0) / 252.0)
         drag_daily = repo_d + roll_d
-        net_ret = rp + rf_lag - drag_daily
+        # Subtract excess_lev * rf_lag to charge implied futures financing consistently with cash_etf_margin
+        net_ret = rp + rf_lag - excess_lev * rf_lag - drag_daily
         breach_days = int((buf_req > 1.0).sum())
         maint_breach_days = int((maint_req > 1.0).sum())
     else:  # embedded_return_stack
         ter_d = (max(0.0, float(embedded_ter_bps_yr)) / 10_000.0) / 252.0
         roll_d = excess_lev * ((max(0.0, float(roll_bps_yr)) * c_mult / 10_000.0) / 252.0)
         drag_daily = ter_d + roll_d
-        net_ret = rp + rf_lag - drag_daily
+        # Subtract excess_lev * rf_lag to avoid double-counting risk-free funding inside embedded stacks
+        net_ret = rp + rf_lag - excess_lev * rf_lag - drag_daily
         breach_days = 0
         maint_breach_days = 0
 

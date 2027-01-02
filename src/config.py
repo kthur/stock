@@ -313,7 +313,7 @@ class TradingConfig:
     slsqp_risk_aversion: float = 4.0
     slsqp_hard_cap: float = 0.10
     enable_vol_scaled_slsqp_cap: bool = True
-    slsqp_vol_scaled_max_cap: float = 0.14
+    slsqp_vol_scaled_max_cap: float = 0.1000
     slsqp_loss_harvest_credit_scale: float = 0.0
     live_sleeve_mode: str = "TRI_RET_35_15_50"
     core_engine_mode: str = "BASE_D050"
@@ -497,8 +497,8 @@ class TradingConfig:
                 if math.isfinite(c_flt) and c_flt > 0:
                     self.portfolio_capital_krw = c_flt
                     self.initial_cash = c_flt
-            except ValueError:
-                pass
+            except ValueError as exc:
+                logger.warning("Invalid INITIAL_CASH env value (%s); keeping default %s", exc, self.initial_cash)
 
         self.realtime_interval_min = _get_env_int("REALTIME_INTERVAL_MIN", getattr(self, "realtime_interval_min", 5))
         if "REALTIME_DRY_RUN" in os.environ:
@@ -638,8 +638,8 @@ class TradingConfig:
                         if k_u == mkt or mkt in aliases:
                             base_info.update(cfg_m)
                             return base_info
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Failed to parse runtime MARKET_COSTS_JSON for %s (%s); using registry default", mkt, exc)
         return _MARKET_LOOKUP.get(mkt)
 
     def get_base_spread(self, market: str) -> float:
@@ -654,8 +654,8 @@ class TradingConfig:
                     v_env = float(info_env['spread_bps'])
                     if math.isfinite(v_env):
                         return v_env
-                except (ValueError, TypeError):
-                    pass
+                except (ValueError, TypeError) as exc:
+                    logger.warning("Invalid spread_bps override for %s (%r: %s); using default", mkt, info_env['spread_bps'], exc)
 
         # Direct override attributes take precedence for core markets
         if mkt in ('KOSPI', 'KRX'):
@@ -717,8 +717,8 @@ class TradingConfig:
                 v = float(info['order_size'])
                 if math.isfinite(v) and v > 0:
                     return v
-            except (ValueError, TypeError):
-                pass
+            except (ValueError, TypeError) as exc:
+                logger.warning("Invalid order_size override for %s (%r: %s); using default", mkt, info['order_size'], exc)
         if mkt in ('KOSPI', 'KOSDAQ', 'KRX'):
             return float(self.order_size_krx)
         if mkt in ('SP500', 'S&P500', 'NYSE', 'US', 'AMEX', 'NASDAQ', 'RUSSELL2000', 'RUSSELL'):
@@ -747,8 +747,8 @@ class TradingConfig:
                 v = float(info['impact_coeff'])
                 if math.isfinite(v) and v > 0:
                     return v
-            except (ValueError, TypeError):
-                pass
+            except (ValueError, TypeError) as exc:
+                logger.warning("Invalid impact_coeff override for %s (%r: %s); using default", mkt, info['impact_coeff'], exc)
         if mkt in ('KOSPI', 'KOSDAQ', 'KRX'):
             return float(self.market_impact_coeff_krx)
         if mkt in ('SP500', 'S&P500', 'NYSE', 'US', 'AMEX', 'NASDAQ', 'RUSSELL2000', 'RUSSELL'):

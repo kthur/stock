@@ -226,6 +226,26 @@ class TokenBucketRateLimiter:
 # Base Broker Connector Contract
 # ─────────────────────────────────────────────────────────────────────────────
 
+def classify_broker_error(exc: BaseException) -> str:
+    """Classify broker connector exceptions into stable operational categories."""
+    if isinstance(exc, TimeoutError):
+        return "TIMEOUT"
+    exc_name = type(exc).__name__.lower()
+    if "timeout" in exc_name:
+        return "TIMEOUT"
+    if isinstance(exc, ConnectionError) or "connection" in exc_name:
+        return "CONNECTION_ERROR"
+    if "http" in exc_name:
+        resp = getattr(exc, "response", None)
+        status = getattr(resp, "status_code", None)
+        if status in (401, 403):
+            return "AUTH_ERROR"
+        return f"HTTP_{status}" if status is not None else "HTTP_ERROR"
+    if isinstance(exc, (ValueError, KeyError, TypeError)):
+        return "SCHEMA_ERROR"
+    return type(exc).__name__
+
+
 class BaseBrokerConnector(ABC):
     """
     Abstract base class establishing the institutional broker interface contract.
@@ -390,7 +410,13 @@ class BaseBrokerConnector(ABC):
                     q = self.get_stock_quote(code)
                     if isinstance(q, dict) and float(q.get("price", 0.0)) > 0:
                         ref = float(q["price"])
-                except Exception:
+                except Exception as exc:
+                    self.logger.debug(
+                        "Reference quote lookup failed for %s (%s): %s",
+                        code,
+                        classify_broker_error(exc),
+                        exc,
+                    )
                     ref = None
 
             if ref is not None and ref > 0.0:

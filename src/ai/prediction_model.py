@@ -1222,37 +1222,22 @@ class OnDevicePredictionModel:
                 if isinstance(shares_out, pd.Series):
                     mcap_val = close * shares_out
                     fallback_mcap_mask = shares_out.isna() | (shares_out <= 0)
-                    default_shares = metadata.get('shares_outstanding')
-                    if default_shares is not None and pd.notna(default_shares) and default_shares > 0:
-                        df_copy['market_cap'] = mcap_val.where(~fallback_mcap_mask, close * float(default_shares))
-                    else:
-                        # Phase 1 fix: never substitute dollar trading volume (close * volume_ma20) as market cap
-                        df_copy['market_cap'] = mcap_val.where(~fallback_mcap_mask, np.nan)
+                    # P0 fix: never backward-project static 2026 metadata share counts onto historical NaN rows
+                    df_copy['market_cap'] = mcap_val.where(~fallback_mcap_mask, np.nan)
                 else:
                     if shares_out is None or pd.isna(shares_out) or shares_out <= 0:
-                        default_shares = metadata.get('shares_outstanding')
-                        if default_shares is not None and pd.notna(default_shares) and default_shares > 0:
-                            df_copy['market_cap'] = close * float(default_shares)
-                        else:
-                            df_copy['market_cap'] = np.nan
+                        df_copy['market_cap'] = np.nan
                     else:
                         df_copy['market_cap'] = close * float(shares_out)
 
                 if isinstance(float_sh, pd.Series):
                     floating_val = close * float_sh
                     fallback_mask = float_sh.isna() | (float_sh <= 0)
-                    default_float = metadata.get('floating_shares')
-                    if default_float is not None and pd.notna(default_float) and default_float > 0:
-                        df_copy['floating_value'] = floating_val.where(~fallback_mask, close * float(default_float))
-                    else:
-                        df_copy['floating_value'] = floating_val.where(~fallback_mask, close * volume)
+                    # P0 fix: never substitute dollar trading volume (close * volume) or static metadata for floating_value
+                    df_copy['floating_value'] = floating_val.where(~fallback_mask, np.nan)
                 else:
                     if float_sh is None or pd.isna(float_sh) or float_sh <= 0:
-                        default_float = metadata.get('floating_shares')
-                        if default_float is not None and pd.notna(default_float) and default_float > 0:
-                            df_copy['floating_value'] = close * float(default_float)
-                        else:
-                            df_copy['floating_value'] = close * volume
+                        df_copy['floating_value'] = np.nan
                     else:
                         df_copy['floating_value'] = close * float(float_sh)
 
@@ -2307,7 +2292,8 @@ class OnDevicePredictionModel:
         ranking_xgb_objective = str(kwargs.get('ranking_xgb_objective', 'rank:pairwise'))
         ranking_catboost_loss = str(kwargs.get('ranking_catboost_loss', 'YetiRank'))
         ranking_use_catboost_ranker = bool(kwargs.get('ranking_use_catboost_ranker', True))
-        ranking_use_lgb_ranker = bool(kwargs.get('ranking_use_lgb_ranker', True))
+        # Default False: LGBMRanker(lambdarank) fails on float relevance targets across walk-forward folds
+        ranking_use_lgb_ranker = bool(kwargs.get('ranking_use_lgb_ranker', False))
         ranking_csz_align = bool(kwargs.get('ranking_csz_align', True))
         self._ranking_csz_align = ranking_csz_align
         has_date_groups = 'date' in df_train.columns and df_train['date'].nunique() >= 10

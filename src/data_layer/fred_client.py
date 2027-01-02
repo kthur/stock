@@ -60,8 +60,8 @@ class FredApiClient:
                 cfg = TradingConfig()
                 if cfg.fred_api_key:
                     self.api_key = str(cfg.fred_api_key).strip()
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("TradingConfig lookup skipped for FRED key: %s", exc)
 
     def is_configured(self) -> bool:
         return bool(self.api_key and self.api_key.strip())
@@ -88,8 +88,8 @@ class FredApiClient:
                     body = body[:300] + "..."
                 if body:
                     detail = f"{detail} | body={body}"
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Could not decode HTTP error body for FRED detail: %s", exc)
         return detail
 
     def fetch_series_observations(

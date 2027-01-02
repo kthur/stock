@@ -354,16 +354,16 @@ class MarketIndicatorStorage:
         except Exception:
             try:
                 conn.rollback()
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Rollback cleanup ignored: %s", exc)  # intentional cleanup no-op
             raise
 
     def close(self):
         """Close all thread SQLite connections and checkpoint WAL."""
         try:
             self.checkpoint_wal()
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("WAL checkpoint on close ignored: %s", exc)  # intentional cleanup no-op
         with self._conns_lock:
             for conn in list(self._all_conns.values()):
                 try:
@@ -375,8 +375,8 @@ class MarketIndicatorStorage:
         if conn is not None:
             try:
                 conn.close()
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Thread connection close ignored: %s", exc)  # intentional cleanup no-op
             self._local.conn = None
 
     def checkpoint_wal(self):
@@ -903,14 +903,14 @@ class MarketIndicatorStorage:
                     nyse = fdr.StockListing('NYSE')
                     if not nyse.empty and 'Symbol' in nyse.columns:
                         combined_syms.append(nyse)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning("Failed to fetch NYSE stock listing from FDR: %s", exc)
                 try:
                     nasdaq = fdr.StockListing('NASDAQ')
                     if not nasdaq.empty and 'Symbol' in nasdaq.columns:
                         combined_syms.append(nasdaq)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning("Failed to fetch NASDAQ stock listing from FDR: %s", exc)
 
                 if combined_syms:
                     all_us = pd.concat(combined_syms, ignore_index=True)

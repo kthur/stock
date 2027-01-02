@@ -1605,7 +1605,11 @@ class Historical30YrBacktester:
             if HAS_SKLEARN_LW and len(live_cols) >= 2 and n_assets <= 5:
                 try:
                     sub_cov = LedoitWolf().fit(X_live).covariance_
-                except Exception:
+                except Exception as exc:
+                    fb = getattr(self, "_fallback_counts", {})
+                    fb["ledoit_wolf_cov"] = fb.get("ledoit_wolf_cov", 0) + 1
+                    self._fallback_counts = fb
+                    logger.warning("LedoitWolf shrinkage failed (%s); falling back to sample covariance", exc)
                     sub_cov = np.cov(X_live, rowvar=False)
             else:
                 if len(live_cols) == 1:
@@ -1980,8 +1984,11 @@ class Historical30YrBacktester:
                     iv_w = (iv_raw / np.sum(iv_raw)) * target_total
                     for k_idx, m in enumerate(selected):
                         w_eq[m] = 0.60 * w_eq[m] + 0.28 * float(iv_w[k_idx]) + 0.12 * float(mv_w[k_idx])
-            except Exception:
-                pass
+            except Exception as exc:
+                fb = getattr(self, "_fallback_counts", {})
+                fb["inv_vol_minvar_blend"] = fb.get("inv_vol_minvar_blend", 0) + 1
+                self._fallback_counts = fb
+                logger.warning("Inverse-vol/min-var weighting failed (%s); keeping prior weights", exc)
 
         kq_cap = 0.02 if is_expansion else 0.04
         eff_tier_caps = dict(self.LIQUIDITY_TIER_CAPS)
@@ -3704,8 +3711,11 @@ class Historical30YrBacktester:
                 try:
                     ry = pd.Timestamp(r_dt).year
                     rebals_by_year[ry] = rebals_by_year.get(ry, 0) + 1
-                except Exception:
-                    pass
+                except Exception as exc:
+                    fb = getattr(self, "_fallback_counts", {})
+                    fb["rebalance_year_parse"] = fb.get("rebalance_year_parse", 0) + 1
+                    self._fallback_counts = fb
+                    logger.debug("Skipped unparseable rebalance date %r: %s", r_dt, exc)
 
         for y in expected_years:
             y_mask = (net_ret.index.year == y)

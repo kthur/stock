@@ -283,7 +283,7 @@ def simulate_after_tax_portfolio(
     shelter_priority_order: Tuple[str, ...] = ("sat", "core", "tsmom"),
     irp_max_risky_share: float = IRP_MAX_RISKY_SHARE,
     mig_lot_selection: str = "pro_rata",
-    fair_rebalance_cgt: bool = False,
+    fair_rebalance_cgt: bool = True,
 ) -> Dict[str, float | int | str | bool]:
     """Controlled after-tax compounding simulator separating tax alpha from weight drift.
 
@@ -1702,13 +1702,13 @@ def plan_annual_tax_gain_harvest(
 
 
 DEFAULT_INCOME_SHIELD_TR_MAP: Dict[str, str] = {
-    "SPY": "BRK-B",
-    "VOO": "CSPX.L",
-    "SCHD": "SWRD.L",
-    "QQQ": "QQQM",
-    "069500.KS": "278530.KS",
-    "IEF": "CSPX.L",
-    "TLT": "SGOV",
+    "SPY": "CSPX.L",      # S&P 500 -> accumulating S&P 500 UCITS
+    "VOO": "CSPX.L",      # S&P 500 -> accumulating S&P 500 UCITS
+    "SCHD": "SWRD.L",     # Developed equity dividend -> accumulating developed equity UCITS
+    "QQQ": "CNDX.L",      # Nasdaq 100 -> accumulating Nasdaq 100 UCITS
+    "069500.KS": "278530.KS",  # KODEX 200 -> KODEX 200TR
+    "IEF": "CBU0.L",      # US 7-10Y Treasury -> accumulating 7-10Y Treasury UCITS
+    "TLT": "DTLA.L",      # US 20Y+ Treasury -> accumulating 20Y+ Treasury UCITS
 }
 
 

@@ -1071,13 +1071,13 @@ def run_portfolio_and_oms_stage(
         _eff_as_of_date_str = _resolve_as_of_date_str(_eff_as_of)
         _prev_ema_scores = _load_prior_ema_scores(_ema_db_path, _eff_account_id, _eff_as_of_date_str)
 
-        _raw_vol_cap_cfg = getattr(cfg, "slsqp_vol_scaled_max_cap", 0.14) if cfg is not None else 0.14
+        _raw_vol_cap_cfg = getattr(cfg, "slsqp_vol_scaled_max_cap", 0.1000) if cfg is not None else 0.1000
         try:
-            _vol_cap_cfg = float(_raw_vol_cap_cfg) if not isinstance(_raw_vol_cap_cfg, bool) else 0.14
+            _vol_cap_cfg = float(_raw_vol_cap_cfg) if not isinstance(_raw_vol_cap_cfg, bool) else 0.1000
             if not (math.isfinite(_vol_cap_cfg) and 0.05 <= _vol_cap_cfg <= 1.0):
-                _vol_cap_cfg = 0.14
+                _vol_cap_cfg = 0.1000
         except (TypeError, ValueError):
-            _vol_cap_cfg = 0.14
+            _vol_cap_cfg = 0.1000
         if is_multi_sleeve:
             _eff_vol_scaled_max_cap = max(
                 0.05,
@@ -1962,7 +1962,11 @@ def run_portfolio_and_oms_stage(
                     _cp_raw = _hinfo.get("current_price") or _last_close_map.get(_sym_s)
                     if not (_is_valid_pos_num(_ep_raw) and _is_valid_pos_num(_cp_raw)):
                         continue
-                    _basis_krw = float(_ep_raw) * float(_eff_usdkrw)
+                    _cost_fx_raw = _hinfo.get("cost_fx_rate") or _hinfo.get("entry_fx_rate")
+                    _basis_fx = float(_cost_fx_raw) if _is_valid_pos_num(_cost_fx_raw) else float(_eff_usdkrw)
+                    if not _is_valid_pos_num(_cost_fx_raw):
+                        logger.debug("[PortfolioOMSStage] Tax lot %s missing entry/cost FX rate; falling back to spot %.2f", _sym_s, _eff_usdkrw)
+                    _basis_krw = float(_ep_raw) * _basis_fx
                     _mkt_krw = float(_cp_raw) * float(_eff_usdkrw)
                 else:
                     _skipped_no_fx_lots += 1

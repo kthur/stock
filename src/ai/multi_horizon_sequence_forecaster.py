@@ -386,6 +386,7 @@ class MultiHorizonSequenceForecaster:
         batch_size: int = 256,
         lr: float = 1e-3,
         val_split: float = 0.15,
+        dates: Optional[Any] = None,
     ) -> Dict[str, Any]:
         """Train multi-horizon quantile heads via pinball loss + monotonicity hinge and fit conformal calibrator."""
         x_all = self._pool_embeddings(embeddings)
@@ -401,24 +402,49 @@ class MultiHorizonSequenceForecaster:
             y_val_dict = {int(h): np.asarray(v, dtype=np.float32).reshape(-1) for h, v in val_targets.items()}
             w_tr = np.asarray(sample_weights, dtype=np.float32).reshape(-1) if sample_weights is not None else np.ones(n_total, dtype=np.float32)
         elif n_total >= 20 and val_split > 0.0:
-            n_val = max(5, int(n_total * val_split))
-            # Phase 1 purge/embargo fix: drop max horizon overlap bars between train and validation
-            purge_gap = max((int(h) for h in targets_dict.keys()), default=0) if n_total > (n_val + max((int(h) for h in targets_dict.keys()), default=0) + 10) else 0
-            n_tr = n_total - n_val - purge_gap
-            if n_tr < 5:
-                n_tr = n_total
-                n_val = 0
-                purge_gap = 0
-            x_tr = x_all[:n_tr]
-            y_tr_dict = {int(h): np.asarray(v, dtype=np.float32).reshape(-1)[:n_tr] for h, v in targets_dict.items()}
-            w_tr = np.asarray(sample_weights, dtype=np.float32).reshape(-1)[:n_tr] if sample_weights is not None else np.ones(n_tr, dtype=np.float32)
-            if n_val > 0:
-                val_start = n_tr + purge_gap
-                x_val = x_all[val_start:]
-                y_val_dict = {int(h): np.asarray(v, dtype=np.float32).reshape(-1)[val_start:] for h, v in targets_dict.items()}
-            else:
-                x_val = x_all
-                y_val_dict = y_tr_dict
+            max_h = max((int(h) for h in targets_dict.keys()), default=0)
+            date_purged = False
+            if dates is not None and len(dates) == n_total:
+                import pandas as pd
+
+                d_arr = pd.to_datetime(pd.Series(dates), errors="coerce").to_numpy()
+                uniq_d = np.array(sorted({d for d in d_arr if not pd.isna(d)}))
+                if len(uniq_d) >= 10:
+                    n_val_d = max(2, int(len(uniq_d) * val_split))
+                    d_gap = max_h if len(uniq_d) > (n_val_d + max_h + 5) else 0
+                    n_tr_d = len(uniq_d) - n_val_d - d_gap
+                    if n_tr_d >= 3:
+                        tr_end_dt = uniq_d[n_tr_d - 1]
+                        val_start_dt = uniq_d[n_tr_d + d_gap]
+                        tr_mask = (~pd.isna(d_arr)) & (d_arr <= tr_end_dt)
+                        val_mask = (~pd.isna(d_arr)) & (d_arr >= val_start_dt)
+                        if int(tr_mask.sum()) >= 5 and int(val_mask.sum()) >= 5:
+                            x_tr = x_all[tr_mask]
+                            y_tr_dict = {int(h): np.asarray(v, dtype=np.float32).reshape(-1)[tr_mask] for h, v in targets_dict.items()}
+                            w_tr = np.asarray(sample_weights, dtype=np.float32).reshape(-1)[tr_mask] if sample_weights is not None else np.ones(int(tr_mask.sum()), dtype=np.float32)
+                            x_val = x_all[val_mask]
+                            y_val_dict = {int(h): np.asarray(v, dtype=np.float32).reshape(-1)[val_mask] for h, v in targets_dict.items()}
+                            purge_gap = d_gap
+                            date_purged = True
+            if not date_purged:
+                n_val = max(5, int(n_total * val_split))
+                # Phase 1 purge/embargo fix: drop max horizon overlap bars between train and validation
+                purge_gap = max((int(h) for h in targets_dict.keys()), default=0) if n_total > (n_val + max_h + 10) else 0
+                n_tr = n_total - n_val - purge_gap
+                if n_tr < 5:
+                    n_tr = n_total
+                    n_val = 0
+                    purge_gap = 0
+                x_tr = x_all[:n_tr]
+                y_tr_dict = {int(h): np.asarray(v, dtype=np.float32).reshape(-1)[:n_tr] for h, v in targets_dict.items()}
+                w_tr = np.asarray(sample_weights, dtype=np.float32).reshape(-1)[:n_tr] if sample_weights is not None else np.ones(n_tr, dtype=np.float32)
+                if n_val > 0:
+                    val_start = n_tr + purge_gap
+                    x_val = x_all[val_start:]
+                    y_val_dict = {int(h): np.asarray(v, dtype=np.float32).reshape(-1)[val_start:] for h, v in targets_dict.items()}
+                else:
+                    x_val = x_all
+                    y_val_dict = y_tr_dict
         else:
             x_tr = x_all
             y_tr_dict = {int(h): np.asarray(v, dtype=np.float32).reshape(-1) for h, v in targets_dict.items()}

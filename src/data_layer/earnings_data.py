@@ -145,8 +145,8 @@ def _fetch_fundamentals_network(yf_sym: str) -> pd.DataFrame:
                 if cval is not None and isinstance(cval, pd.DataFrame) and not cval.empty:
                     cf_data = cval
                     break
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Cash-flow attribute lookup fallback: %s", exc)
         if cf_data is not None and not cf_data.empty:
             cf_cols_map = {
                 'Total Cash From Operating Activities': 'operating_cash_flow',
@@ -210,8 +210,8 @@ def _fetch_fundamentals_network(yf_sym: str) -> pd.DataFrame:
                 if bval is not None and isinstance(bval, pd.DataFrame) and not bval.empty:
                     bs = bval
                     break
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Balance-sheet attribute lookup fallback: %s", exc)
         if bs is not None and not bs.empty:
             bs_t = bs.T
             bs_t.index = pd.to_datetime(bs_t.index)
@@ -728,8 +728,8 @@ def fetch_and_store_fundamentals_batch(
         from src.config import TradingConfig
         config = TradingConfig()
         expiry_days = config.fundamental_cache_expiry_days
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Could not read fundamental_cache_expiry_days from config (%s); using default %s", exc, expiry_days)
 
     # Offline mode check (expiry_days < 0 and not force_refetch): skip network requests entirely
     if expiry_days < 0 and not force_refetch:
@@ -751,8 +751,8 @@ def fetch_and_store_fundamentals_batch(
                     if (current_time - last_fetched).days < expiry_days:
                         skipped += 1
                         continue
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.debug("Fundamental cache freshness check failed for %s: %s", sym, exc)
         to_fetch.append(sym)
 
     if skipped > 0:

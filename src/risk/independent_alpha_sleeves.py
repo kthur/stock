@@ -62,7 +62,7 @@ def load_causal_insider_sleeve_scores(
         return {}, "UNAVAILABLE_READ_ERROR"
     if df.empty or "symbol" not in df.columns:
         return {}, "UNAVAILABLE_EMPTY"
-    dt_col = next((c for c in ("date_available", "filing_date", "transaction_date") if c in df.columns), None)
+    dt_col = next((c for c in ("date_available", "filing_date", "rcept_dt", "transaction_date") if c in df.columns), None)
     if dt_col is None:
         return {}, "UNAVAILABLE_NO_PIT_DATE"
 
@@ -74,16 +74,19 @@ def load_causal_insider_sleeve_scores(
     if work.empty:
         return {}, "UNAVAILABLE_NO_RECENT_FILINGS"
 
-    val_col = next((c for c in ("signed_value", "net_shares", "shares_delta", "value_usd") if c in work.columns), None)
-    code_col = next((c for c in ("transaction_code", "side", "tx_type") if c in work.columns), None)
+    val_col = next(
+        (c for c in ("signed_value", "net_shares", "shares_delta", "sp_stock_lmp_irds_cnt", "value_usd") if c in work.columns),
+        None,
+    )
+    code_col = next((c for c in ("trans_code", "transaction_code", "trans_type", "side", "tx_type") if c in work.columns), None)
     if val_col is not None:
         vals = pd.to_numeric(work[val_col], errors="coerce").fillna(0.0)
         if code_col is not None and val_col == "value_usd":
-            codes = work[code_col].astype(str).str.upper()
+            codes = work[code_col].astype(str).str.strip().str.upper()
             sign = codes.map(lambda c: 1.0 if c in ("P", "BUY", "B") else (-1.0 if c in ("S", "SELL") else 0.0))
             vals = vals * sign
     elif code_col is not None:
-        codes = work[code_col].astype(str).str.upper()
+        codes = work[code_col].astype(str).str.strip().str.upper()
         vals = codes.map(lambda c: 1.0 if c in ("P", "BUY", "B") else (-1.0 if c in ("S", "SELL") else 0.0))
     else:
         return {}, "UNAVAILABLE_NO_SIGNAL_COL"
