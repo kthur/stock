@@ -221,14 +221,23 @@ def apply_fx_hedge_overlay_to_krw_returns(
     *,
     usd_exposure_frac: float = 0.70,
     hedge_cost_bps_rt: float = 6.0,
+    internal_fx_hedge_active: bool = False,
 ) -> Dict[str, pd.Series]:
     """Apply causal USD/KRW FX forward hedge PnL & CIP carry differential to a KRW return stream.
 
     Forward hedge PnL for hedging `w_h = usd_exposure_frac * hedge_ratio_{t-1}` of USD exposure:
       `pnl_t = w_h * ((r_kr_{t-1} - r_us_{t-1}) / 252 - r_fx_t) - |w_h_t - w_h_{t-1}| * hedge_cost_bps_rt / 20000`.
+    When `internal_fx_hedge_active=True`, returns un-overlaid `krw_port_returns` to prevent double-hedging.
     """
     idx = krw_port_returns.index.sort_values()
     rp = pd.to_numeric(krw_port_returns, errors="coerce").reindex(idx).fillna(0.0)
+    if internal_fx_hedge_active:
+        zeros = pd.Series(0.0, index=idx, dtype=np.float64)
+        return {
+            "hedged_returns": rp.clip(lower=-0.95),
+            "hedge_pnl": zeros,
+            "effective_hedge_weight": zeros,
+        }
     fx = pd.to_numeric(usdkrw, errors="coerce").reindex(idx).ffill().mask(lambda x: x <= 0.0, np.nan)
     fx_ret = fx.pct_change(fill_method=None).fillna(0.0).clip(-0.20, 0.20)
     r_us = (pd.to_numeric(us_short_rate_pct, errors="coerce").reindex(idx).ffill().shift(1) / 100.0).fillna(0.03) / 252.0

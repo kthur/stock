@@ -1,0 +1,238 @@
+{
+  "generated_at": "2027-01-02T06:05:38.337205+00:00",
+  "promotion_status": "SHADOW_ONLY",
+  "live_promotion": "BLOCKED",
+  "p2_pit_and_stack": {
+    "us_insider": {
+      "status": "OK",
+      "n_symbols": 2,
+      "n_negative": 2,
+      "n_positive": 0
+    },
+    "kr_insider": {
+      "status": "OK",
+      "n_symbols": 29
+    },
+    "filing_sentiment_pit_p5": {
+      "2024-06-30": {
+        "status": "OK",
+        "n_symbols": 8,
+        "n_nonzero": 8
+      },
+      "2025-06-30": {
+        "status": "OK",
+        "n_symbols": 8,
+        "n_nonzero": 8
+      },
+      "2026-06-30": {
+        "status": "OK",
+        "n_symbols": 16,
+        "n_nonzero": 15
+      },
+      "2026-12-28": {
+        "status": "OK",
+        "n_symbols": 16,
+        "n_nonzero": 16
+      }
+    },
+    "futures_stack_router_corrected_parity": {
+      "cost_1.0x": {
+        "cash_etf_margin": {
+          "cagr_pct": 7.36,
+          "sharpe": 0.35,
+          "total_drag_bps": 168.7,
+          "buffer_breach_days": 0
+        },
+        "futures_repo": {
+          "cagr_pct": 7.37,
+          "sharpe": 0.35,
+          "total_drag_bps": 165.0,
+          "buffer_breach_days": 0
+        },
+        "embedded_return_stack": {
+          "cagr_pct": 7.44,
+          "sharpe": 0.35,
+          "total_drag_bps": 133.7,
+          "buffer_breach_days": 0
+        }
+      },
+      "cost_1.5x": {
+        "cash_etf_margin": {
+          "cagr_pct": 7.18,
+          "sharpe": 0.34,
+          "total_drag_bps": 253.1,
+          "buffer_breach_days": 0
+        },
+        "futures_repo": {
+          "cagr_pct": 7.19,
+          "sharpe": 0.34,
+          "total_drag_bps": 247.5,
+          "buffer_breach_days": 0
+        },
+        "embedded_return_stack": {
+          "cagr_pct": 7.4,
+          "sharpe": 0.35,
+          "total_drag_bps": 150.6,
+          "buffer_breach_days": 0
+        }
+      }
+    }
+  },
+  "p2_core_dedup_from_audit": [
+    {
+      "name": "USD_DEDUP_NOFX_TR_1X",
+      "n_mkts": 41,
+      "cagr": 11.84,
+      "sh_dyn_rf": 0.96,
+      "mdd": -19.41,
+      "g2_full_p": 0.9295,
+      "g2_s07_p": 0.8105
+    },
+    {
+      "name": "USD_DEDUP_NOFX_TR_145X_DYN",
+      "n_mkts": 41,
+      "cagr": 13.93,
+      "sh_dyn_rf": 0.96,
+      "mdd": -20.6,
+      "g2_full_p": 0.936,
+      "g2_s07_p": 0.798
+    },
+    {
+      "name": "KRW_NOFX_TR_DYNLEV",
+      "n_mkts": 43,
+      "cagr": 14.57,
+      "sh_dyn_rf": 0.68,
+      "mdd": -20.75,
+      "g2_full_p": 0.9825,
+      "g2_s07_p": 0.8735
+    }
+  ],
+  "p3_tax_reverification": {
+    "income_shield_tr_map": {
+      "SPY": "CSPX.L",
+      "VOO": "CSPX.L",
+      "SCHD": "SWRD.L",
+      "QQQ": "CNDX.L",
+      "069500.KS": "278530.KS",
+      "IEF": "CBU0.L",
+      "TLT": "DTLA.L"
+    },
+    "simulations_20y_controlled_tri_35_15_50": [
+      {
+        "capital": "100M",
+        "rule": "F_LOC_SAT_FIRST_IRP7030",
+        "fair_rebalance_cgt": false,
+        "ending_krw": 813290334,
+        "after_tax_cagr_pct": 11.05,
+        "total_tax_paid_krw": 59201057,
+        "delta_vs_naive_pct": 0.82
+      },
+      {
+        "capital": "100M",
+        "rule": "F_LOC_SAT_FIRST_IRP7030",
+        "fair_rebalance_cgt": true,
+        "ending_krw": 810073108,
+        "after_tax_cagr_pct": 11.03,
+        "total_tax_paid_krw": 59454431,
+        "delta_vs_naive_pct": 0.8
+      },
+      {
+        "capital": "100M",
+        "rule": "F_LOC_SAT_CORE_TSMOM_IRP7030",
+        "fair_rebalance_cgt": false,
+        "ending_krw": 814981953,
+        "after_tax_cagr_pct": 11.06,
+        "total_tax_paid_krw": 58454007,
+        "delta_vs_naive_pct": 0.83
+      },
+      {
+        "capital": "100M",
+        "rule": "F_LOC_SAT_CORE_TSMOM_IRP7030",
+        "fair_rebalance_cgt": true,
+        "ending_krw": 809743268,
+        "after_tax_cagr_pct": 11.02,
+        "total_tax_paid_krw": 58913251,
+        "delta_vs_naive_pct": 0.79
+      },
+      {
+        "capital": "300M",
+        "rule": "F_LOC_SAT_FIRST_IRP7030",
+        "fair_rebalance_cgt": false,
+        "ending_krw": 2289233196,
+        "after_tax_cagr_pct": 10.7,
+        "total_tax_paid_krw": 279192607,
+        "delta_vs_naive_pct": 0.6
+      },
+      {
+        "capital": "300M",
+        "rule": "F_LOC_SAT_FIRST_IRP7030",
+        "fair_rebalance_cgt": true,
+        "ending_krw": 2253108390,
+        "after_tax_cagr_pct": 10.61,
+        "total_tax_paid_krw": 276699268,
+        "delta_vs_naive_pct": 0.51
+      },
+      {
+        "capital": "300M",
+        "rule": "F_LOC_SAT_CORE_TSMOM_IRP7030",
+        "fair_rebalance_cgt": false,
+        "ending_krw": 2294157337,
+        "after_tax_cagr_pct": 10.71,
+        "total_tax_paid_krw": 276009787,
+        "delta_vs_naive_pct": 0.61
+      },
+      {
+        "capital": "300M",
+        "rule": "F_LOC_SAT_CORE_TSMOM_IRP7030",
+        "fair_rebalance_cgt": true,
+        "ending_krw": 2254735849,
+        "after_tax_cagr_pct": 10.61,
+        "total_tax_paid_krw": 272607052,
+        "delta_vs_naive_pct": 0.51
+      },
+      {
+        "capital": "1B",
+        "rule": "F_LOC_SAT_FIRST_IRP7030",
+        "fair_rebalance_cgt": false,
+        "ending_krw": 7026564068,
+        "after_tax_cagr_pct": 10.24,
+        "total_tax_paid_krw": 1414091725,
+        "delta_vs_naive_pct": 0.19
+      },
+      {
+        "capital": "1B",
+        "rule": "F_LOC_SAT_FIRST_IRP7030",
+        "fair_rebalance_cgt": true,
+        "ending_krw": 6922005730,
+        "after_tax_cagr_pct": 10.16,
+        "total_tax_paid_krw": 1387154878,
+        "delta_vs_naive_pct": 0.11
+      },
+      {
+        "capital": "1B",
+        "rule": "F_LOC_SAT_CORE_TSMOM_IRP7030",
+        "fair_rebalance_cgt": false,
+        "ending_krw": 7031716497,
+        "after_tax_cagr_pct": 10.24,
+        "total_tax_paid_krw": 1410988626,
+        "delta_vs_naive_pct": 0.19
+      },
+      {
+        "capital": "1B",
+        "rule": "F_LOC_SAT_CORE_TSMOM_IRP7030",
+        "fair_rebalance_cgt": true,
+        "ending_krw": 6926227679,
+        "after_tax_cagr_pct": 10.16,
+        "total_tax_paid_krw": 1383631342,
+        "delta_vs_naive_pct": 0.11
+      }
+    ]
+  },
+  "p4_carry_factors_fx_reverification": {
+    "commodity_roll_yield_status": "UNAVAILABLE_NO_CURVE_DATA",
+    "bond_curve_carry_max_abs_diff_pre_cut": 0.0,
+    "factor_etf_sleeve_max_abs_diff_pre_cut": 0.0,
+    "fx_hedge_budget_max_abs_diff_pre_cut": 0.0,
+    "double_hedge_guard_verified": true
+  }
+}

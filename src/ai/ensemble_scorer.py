@@ -2852,14 +2852,20 @@ class EnsembleScoringEngine(_EnsemblePhaseCompatMixin, _EnsembleSynergyMixin):
     }
 
     # [ST-P0-1][ST-P1-4] Class-level quarantine: 16 unbacked/proxy strategies + V14-rejected overnight_gap_reversal
-    QUARANTINED_PROXY_STRATEGIES = frozenset({
-        "iv_skew",
+    # [P2-2] Explicit governance split of quarantined proxy strategies (all stay weight=0.0 by default):
+    # - ACCRUING_PIT_QUARANTINED (4): keep collecting PIT history; require >=60 PIT periods + 95% OOS pass.
+    # - PERMANENTLY_RETIRED_PROXIES (12): unbacked L2/options/darkpool or statistically refuted proxies.
+    ACCRUING_PIT_QUARANTINED = frozenset({
+        "insider_buying",
         "inst_foreign_sector",
         "sentiment",
+        "fcf_velocity",
+    })
+    PERMANENTLY_RETIRED_PROXIES = frozenset({
+        "iv_skew",
         "microstructure",
         "short_squeeze",
         "gamma_squeeze",
-        "insider_buying",
         "darkpool",
         "earnings_tone_drift",
         "cross_market_micro_momentum",
@@ -2868,12 +2874,24 @@ class EnsembleScoringEngine(_EnsemblePhaseCompatMixin, _EnsembleSynergyMixin):
         "macro_stress_spillover",
         "sue_sur_decay",
         "sentiment_divergence",
-        "fcf_velocity",
     })
+    QUARANTINED_PROXY_STRATEGIES = ACCRUING_PIT_QUARANTINED | PERMANENTLY_RETIRED_PROXIES
     QUARANTINED_REJECTED_STRATEGIES = frozenset({
         "overnight_gap_reversal",
     })
     ALL_QUARANTINED_STRATEGIES = QUARANTINED_PROXY_STRATEGIES | QUARANTINED_REJECTED_STRATEGIES
+
+    @classmethod
+    def get_strategy_governance_status(cls, strategy_key: str) -> str:
+        """Return P2-2 lifecycle status for a strategy key."""
+        key = str(strategy_key).strip()
+        if key in cls.ACCRUING_PIT_QUARANTINED:
+            return "ACCRUING_PIT_QUARANTINED"
+        if key in cls.PERMANENTLY_RETIRED_PROXIES:
+            return "PERMANENTLY_RETIRED_PROXY"
+        if key in cls.QUARANTINED_REJECTED_STRATEGIES:
+            return "REJECTED_QUARANTINED"
+        return "ACTIVE"
 
     @staticmethod
     def _filter_weight_map(w_map: Dict[str, float], quarantined: frozenset[str]) -> Dict[str, float]:
