@@ -1,417 +1,352 @@
 """
-Execution & Institutional OMS Layer
-Provides unified access to Order Management System (OMS), Smart Order Routing (SOR),
-optimal execution schedulers, live/dry-run trade executors, safety kill switches,
-and real-time asyncio live execution trading daemons.
+Execution & Institutional OMS Layer — OMS, SOR, Schedulers, Kill Switch & Daemons.
+
+Uses PEP 562 lazy exports so lightweight consumers do not eagerly pull in heavy submodules.
 """
 
 from __future__ import annotations
 
-# OMS & SOR
-try:
-    from .oms_engine import ExecutionOMSEngine, OMSEngine, AlmgrenChrissScheduler
-except ImportError:
-    try:
-        from src.execution.oms_engine import ExecutionOMSEngine, OMSEngine, AlmgrenChrissScheduler
-    except ImportError:
-        ExecutionOMSEngine = None
-        OMSEngine = None
-        AlmgrenChrissScheduler = None
+import importlib
+from typing import TYPE_CHECKING, Any
 
-try:
-    from .smart_order_router import SmartOrderRouter
-except ImportError:
-    try:
-        from src.execution.smart_order_router import SmartOrderRouter
-    except ImportError:
-        SmartOrderRouter = None
-
-# Optional routers & feedback engines
-try:
-    from .adaptive_router import AdaptiveOrderRouter
-except ImportError:
-    try:
-        from src.execution.adaptive_router import AdaptiveOrderRouter
-    except ImportError:
-        AdaptiveOrderRouter = None
-
-AdaptiveRouter = AdaptiveOrderRouter
-
-try:
-    from .cross_impact import CrossAssetImpactEngine
-except ImportError:
-    try:
-        from src.execution.cross_impact import CrossAssetImpactEngine
-    except ImportError:
-        CrossAssetImpactEngine = None
-
-CrossImpactEngine = CrossAssetImpactEngine
-
-try:
-    from .hawkes_vpin import HawkesVPINToxicityGate
-except ImportError:
-    try:
-        from src.execution.hawkes_vpin import HawkesVPINToxicityGate
-    except ImportError:
-        HawkesVPINToxicityGate = None
-
-HawkesVPINEngine = HawkesVPINToxicityGate
-
-try:
-    from .slippage_feedback import SlippageFeedbackEngine
-except ImportError:
-    try:
-        from src.execution.slippage_feedback import SlippageFeedbackEngine
-    except ImportError:
-        SlippageFeedbackEngine = None
-
-try:
-    from .turnover_optimizer import TurnoverOptimizer
-except ImportError:
-    try:
-        from src.execution.turnover_optimizer import TurnoverOptimizer
-    except ImportError:
-        TurnoverOptimizer = None
-
-try:
-    from .kill_switch import (
-        is_kill_switch_active,
-        engage,
-        disengage,
-        get_state as get_kill_switch_state,
+if TYPE_CHECKING:
+    from src.execution.account_reconciliation_engine import (
+        AccountReconciliationEngine,
+        BrokerAccountSnapshot,
+        BrokerReconciliationEngine,
+        CashPositionReconciler,
+        ClearingReconciliationEngine,
+        DISCREPANCY_TOLERANCE_PCT,
+        FINRA_TAF_MAX_PER_TRADE,
+        FINRA_TAF_RATE_PER_SHARE,
+        InstitutionalReconciliationEngine,
+        KRX_BROKER_FEE,
+        KRX_STT_RATE,
+        PENNY_CONSERVATION_EPSILON,
+        PennyConservationReconciler,
+        Phase112ReconciliationEngine,
+        PortfolioReconciliationEngine,
+        PositionReconciliationEngine,
+        RealTimeReconciliationEngine,
+        ReconciliationReport,
+        ReconciliationStatus,
+        SEC_SECTION_31_RATE,
+        TaxLot,
+        TaxLotAdjustment,
+        TaxLotMethod,
+        US_BROKER_FEE,
     )
-except ImportError:
-    try:
-        from src.execution.kill_switch import (
-            is_kill_switch_active,
-            engage,
-            disengage,
-            get_state as get_kill_switch_state,
-        )
-    except ImportError:
-        is_kill_switch_active = lambda: False
-        engage = lambda reason="": None
-        disengage = lambda: None
-        get_kill_switch_state = lambda: {}
-
-# Live Trading Daemon (Phase 112 / Feature F531)
-from .live_trading_daemon import (
-    LiveTradingDaemon,
-    AsyncioTradingDaemon,
-    EventDrivenTradingDaemon,
-    LiveExecutionDaemon,
-    Phase112TradingDaemon,
-    ProductionTradingDaemon,
-    RealTimeTradingDaemon,
-    InstitutionalTradingDaemon,
-    HighFrequencyTradingDaemon,
-    AsyncExecutionDaemon,
-    DaemonPriority,
-    DaemonEventType,
-    DaemonSessionState,
-    SessionState,
-    PrioritizedDaemonEvent,
-    MarketTickEvent,
-    OrderBookUpdateEvent,
-    LiveTrancheOrder,
-    VolatilitySpikeEvent,
-    EmergencyHaltEvent,
-    LiveDaemonConfig,
-)
-
-# Account Reconciliation Engine (Phase 112 / Feature F532)
-from .account_reconciliation_engine import (
-    AccountReconciliationEngine,
-    RealTimeReconciliationEngine,
-    PositionReconciliationEngine,
-    BrokerReconciliationEngine,
-    Phase112ReconciliationEngine,
-    InstitutionalReconciliationEngine,
-    CashPositionReconciler,
-    ClearingReconciliationEngine,
-    PortfolioReconciliationEngine,
-    PennyConservationReconciler,
-    TaxLotMethod,
-    ReconciliationStatus,
-    TaxLot,
-    TaxLotAdjustment,
-    BrokerAccountSnapshot,
-    ReconciliationReport,
-    KRX_STT_RATE,
-    SEC_SECTION_31_RATE,
-    FINRA_TAF_RATE_PER_SHARE,
-    FINRA_TAF_MAX_PER_TRADE,
-    KRX_BROKER_FEE,
-    US_BROKER_FEE,
-    DISCREPANCY_TOLERANCE_PCT,
-    PENNY_CONSERVATION_EPSILON,
-)
-
-# Real-Time Lockless Queue OMS Dispatcher (Phase 115 / Feature F548)
-try:
-    from .lockless_oms_dispatcher import (
-        CircuitBreakerState,
-        OverflowPolicy,
-        DispatchStatus,
-        CircuitBreakerConfig,
-        DispatchOrder,
-        DispatchResult,
-        SPSCLocklessQueue,
-        MPSCLocklessQueue,
-        MicrosecondCircuitBreaker,
-        LocklessOMSDispatcher,
-        RealTimeLocklessQueueDispatcher,
-        Phase115OMSDispatcher,
-        InstitutionalOrderDispatcher,
-        FastOMSDispatcher,
-        MicrosecondRiskGate,
+    from src.execution.adaptive_iceberg_pegged_router import AdaptiveIcebergPeggedRouter
+    from src.execution.adaptive_router import (
+        AdaptiveOrderRouter,
+        AdaptiveOrderRouter as AdaptiveRouter,
     )
-except ImportError:
-    try:
-        from src.execution.lockless_oms_dispatcher import (
-            CircuitBreakerState,
-            OverflowPolicy,
-            DispatchStatus,
-            CircuitBreakerConfig,
-            DispatchOrder,
-            DispatchResult,
-            SPSCLocklessQueue,
-            MPSCLocklessQueue,
-            MicrosecondCircuitBreaker,
-            LocklessOMSDispatcher,
-            RealTimeLocklessQueueDispatcher,
-            Phase115OMSDispatcher,
-            InstitutionalOrderDispatcher,
-            FastOMSDispatcher,
-            MicrosecondRiskGate,
-        )
-    except ImportError:
-        pass
-
-# Dynamic Dark Pool Conditional Liquidity Seeker (Phase 116 / Feature F553)
-try:
-    from .darkpool_liquidity_seeker import (
+    from src.execution.cross_impact import (
+        CrossAssetImpactEngine,
+        CrossAssetImpactEngine as CrossImpactEngine,
+    )
+    from src.execution.darkpool_liquidity_seeker import (
         DarkPoolLiquiditySeeker,
         DarkPoolSeekerConfig,
-        DarkSweepResult,
         DarkPoolTelemetrySummary,
+        DarkSweepResult,
         ProbeOrder,
         ProbeResult,
         ProbeStatus,
         WalkPhase,
     )
-except ImportError:
-    try:
-        from src.execution.darkpool_liquidity_seeker import (
-            DarkPoolLiquiditySeeker,
-            DarkPoolSeekerConfig,
-            DarkSweepResult,
-            DarkPoolTelemetrySummary,
-            ProbeOrder,
-            ProbeResult,
-            ProbeStatus,
-            WalkPhase,
-        )
-    except ImportError:
-        pass
-
-# Real-Time Closed-Loop TCA Feedback Engine (Phase 117 / Feature F558)
-try:
-    from .realtime_tca_feedback_engine import (
+    from src.execution.hawkes_vpin import (
+        HawkesVPINToxicityGate as HawkesVPINEngine,
+        HawkesVPINToxicityGate,
+    )
+    from src.execution.kill_switch import (
+        disengage,
+        engage,
+        get_state as get_kill_switch_state,
+        is_kill_switch_active,
+    )
+    from src.execution.live_trading_daemon import (
+        AsyncExecutionDaemon,
+        AsyncioTradingDaemon,
+        DaemonEventType,
+        DaemonPriority,
+        DaemonSessionState,
+        EmergencyHaltEvent,
+        EventDrivenTradingDaemon,
+        HighFrequencyTradingDaemon,
+        InstitutionalTradingDaemon,
+        LiveDaemonConfig,
+        LiveExecutionDaemon,
+        LiveTradingDaemon,
+        LiveTrancheOrder,
+        MarketTickEvent,
+        OrderBookUpdateEvent,
+        Phase112TradingDaemon,
+        PrioritizedDaemonEvent,
+        ProductionTradingDaemon,
+        RealTimeTradingDaemon,
+        SessionState,
+        VolatilitySpikeEvent,
+    )
+    from src.execution.lockless_oms_dispatcher import (
+        CircuitBreakerConfig,
+        CircuitBreakerState,
+        DispatchOrder,
+        DispatchResult,
+        DispatchStatus,
+        FastOMSDispatcher,
+        InstitutionalOrderDispatcher,
+        LocklessOMSDispatcher,
+        MPSCLocklessQueue,
+        MicrosecondCircuitBreaker,
+        MicrosecondRiskGate,
+        OverflowPolicy,
+        Phase115OMSDispatcher,
+        RealTimeLocklessQueueDispatcher,
+        SPSCLocklessQueue,
+    )
+    from src.execution.oms_engine import (
+        AlmgrenChrissScheduler,
+        ExecutionOMSEngine,
+        OMSEngine,
+    )
+    from src.execution.paper_trading_daemon import (
+        AutonomousPaperTradingDaemon,
+        PaperExecutionRecord,
+        PaperExecutionStatus,
+        PaperOrderAction,
+        PaperTradingDaemon,
+        PaperTradingExecutionDaemon,
+        Phase106PaperTradingDaemon,
+        PortfolioSnapshot,
+        ShadowExecutionDaemon,
+    )
+    from src.execution.realtime_tca_feedback_engine import (
+        DynamicFeedbackAdjustment,
+        PostTradeISReport,
+        PreTradeImpactEstimate,
         RealTimeTCAFeedbackEngine,
         TCAFeedbackConfig,
-        PreTradeImpactEstimate,
-        PostTradeISReport,
-        DynamicFeedbackAdjustment,
     )
-except ImportError:
-    try:
-        from src.execution.realtime_tca_feedback_engine import (
-            RealTimeTCAFeedbackEngine,
-            TCAFeedbackConfig,
-            PreTradeImpactEstimate,
-            PostTradeISReport,
-            DynamicFeedbackAdjustment,
-        )
-    except ImportError:
-        pass
+    from src.execution.slippage_feedback import SlippageFeedbackEngine
+    from src.execution.smart_order_router import SmartOrderRouter
+    from src.execution.turnover_optimizer import TurnoverOptimizer
 
-# Microsecond Adaptive Iceberg & Pegged Order Router (Phase 119 / Feature F567)
-try:
-    from .adaptive_iceberg_pegged_router import (
-        AdaptiveIcebergPeggedRouter,
-        IcebergPeggedConfig,
-        ParentIcebergOrder,
-        ChildSliceOrder,
-        PeggedOrderType,
-        OrderSide,
-        RouterOrderStatus,
-        SliceStatus,
-        ExecutionFill,
-        Level3Quote,
-    )
-except ImportError:
-    try:
-        from src.execution.adaptive_iceberg_pegged_router import (
-            AdaptiveIcebergPeggedRouter,
-            IcebergPeggedConfig,
-            ParentIcebergOrder,
-            ChildSliceOrder,
-            PeggedOrderType,
-            OrderSide,
-            RouterOrderStatus,
-            SliceStatus,
-            ExecutionFill,
-            Level3Quote,
-        )
-    except ImportError:
-        pass
+_LAZY_EXPORTS: dict[str, tuple[str, str]] = {
+    'AccountReconciliationEngine': ('src.execution.account_reconciliation_engine', 'AccountReconciliationEngine'),
+    'AdaptiveIcebergPeggedRouter': ('src.execution.adaptive_iceberg_pegged_router', 'AdaptiveIcebergPeggedRouter'),
+    'AdaptiveOrderRouter': ('src.execution.adaptive_router', 'AdaptiveOrderRouter'),
+    'AdaptiveRouter': ('src.execution.adaptive_router', 'AdaptiveOrderRouter'),
+    'AlmgrenChrissScheduler': ('src.execution.oms_engine', 'AlmgrenChrissScheduler'),
+    'AsyncExecutionDaemon': ('src.execution.live_trading_daemon', 'AsyncExecutionDaemon'),
+    'AsyncioTradingDaemon': ('src.execution.live_trading_daemon', 'AsyncioTradingDaemon'),
+    'AutonomousPaperTradingDaemon': ('src.execution.paper_trading_daemon', 'AutonomousPaperTradingDaemon'),
+    'BrokerAccountSnapshot': ('src.execution.account_reconciliation_engine', 'BrokerAccountSnapshot'),
+    'BrokerReconciliationEngine': ('src.execution.account_reconciliation_engine', 'BrokerReconciliationEngine'),
+    'CashPositionReconciler': ('src.execution.account_reconciliation_engine', 'CashPositionReconciler'),
+    'CircuitBreakerConfig': ('src.execution.lockless_oms_dispatcher', 'CircuitBreakerConfig'),
+    'CircuitBreakerState': ('src.execution.lockless_oms_dispatcher', 'CircuitBreakerState'),
+    'ClearingReconciliationEngine': ('src.execution.account_reconciliation_engine', 'ClearingReconciliationEngine'),
+    'CrossAssetImpactEngine': ('src.execution.cross_impact', 'CrossAssetImpactEngine'),
+    'CrossImpactEngine': ('src.execution.cross_impact', 'CrossAssetImpactEngine'),
+    'DISCREPANCY_TOLERANCE_PCT': ('src.execution.account_reconciliation_engine', 'DISCREPANCY_TOLERANCE_PCT'),
+    'DaemonEventType': ('src.execution.live_trading_daemon', 'DaemonEventType'),
+    'DaemonPriority': ('src.execution.live_trading_daemon', 'DaemonPriority'),
+    'DaemonSessionState': ('src.execution.live_trading_daemon', 'DaemonSessionState'),
+    'DarkPoolLiquiditySeeker': ('src.execution.darkpool_liquidity_seeker', 'DarkPoolLiquiditySeeker'),
+    'DarkPoolSeekerConfig': ('src.execution.darkpool_liquidity_seeker', 'DarkPoolSeekerConfig'),
+    'DarkPoolTelemetrySummary': ('src.execution.darkpool_liquidity_seeker', 'DarkPoolTelemetrySummary'),
+    'DarkSweepResult': ('src.execution.darkpool_liquidity_seeker', 'DarkSweepResult'),
+    'DispatchOrder': ('src.execution.lockless_oms_dispatcher', 'DispatchOrder'),
+    'DispatchResult': ('src.execution.lockless_oms_dispatcher', 'DispatchResult'),
+    'DispatchStatus': ('src.execution.lockless_oms_dispatcher', 'DispatchStatus'),
+    'DynamicFeedbackAdjustment': ('src.execution.realtime_tca_feedback_engine', 'DynamicFeedbackAdjustment'),
+    'EmergencyHaltEvent': ('src.execution.live_trading_daemon', 'EmergencyHaltEvent'),
+    'EventDrivenTradingDaemon': ('src.execution.live_trading_daemon', 'EventDrivenTradingDaemon'),
+    'ExecutionOMSEngine': ('src.execution.oms_engine', 'ExecutionOMSEngine'),
+    'FINRA_TAF_MAX_PER_TRADE': ('src.execution.account_reconciliation_engine', 'FINRA_TAF_MAX_PER_TRADE'),
+    'FINRA_TAF_RATE_PER_SHARE': ('src.execution.account_reconciliation_engine', 'FINRA_TAF_RATE_PER_SHARE'),
+    'FastOMSDispatcher': ('src.execution.lockless_oms_dispatcher', 'FastOMSDispatcher'),
+    'HawkesVPINEngine': ('src.execution.hawkes_vpin', 'HawkesVPINToxicityGate'),
+    'HawkesVPINToxicityGate': ('src.execution.hawkes_vpin', 'HawkesVPINToxicityGate'),
+    'HighFrequencyTradingDaemon': ('src.execution.live_trading_daemon', 'HighFrequencyTradingDaemon'),
+    'InstitutionalOrderDispatcher': ('src.execution.lockless_oms_dispatcher', 'InstitutionalOrderDispatcher'),
+    'InstitutionalReconciliationEngine': ('src.execution.account_reconciliation_engine', 'InstitutionalReconciliationEngine'),
+    'InstitutionalTradingDaemon': ('src.execution.live_trading_daemon', 'InstitutionalTradingDaemon'),
+    'KRX_BROKER_FEE': ('src.execution.account_reconciliation_engine', 'KRX_BROKER_FEE'),
+    'KRX_STT_RATE': ('src.execution.account_reconciliation_engine', 'KRX_STT_RATE'),
+    'LiveDaemonConfig': ('src.execution.live_trading_daemon', 'LiveDaemonConfig'),
+    'LiveExecutionDaemon': ('src.execution.live_trading_daemon', 'LiveExecutionDaemon'),
+    'LiveTradingDaemon': ('src.execution.live_trading_daemon', 'LiveTradingDaemon'),
+    'LiveTrancheOrder': ('src.execution.live_trading_daemon', 'LiveTrancheOrder'),
+    'LocklessOMSDispatcher': ('src.execution.lockless_oms_dispatcher', 'LocklessOMSDispatcher'),
+    'MPSCLocklessQueue': ('src.execution.lockless_oms_dispatcher', 'MPSCLocklessQueue'),
+    'MarketTickEvent': ('src.execution.live_trading_daemon', 'MarketTickEvent'),
+    'MicrosecondCircuitBreaker': ('src.execution.lockless_oms_dispatcher', 'MicrosecondCircuitBreaker'),
+    'MicrosecondRiskGate': ('src.execution.lockless_oms_dispatcher', 'MicrosecondRiskGate'),
+    'OMSEngine': ('src.execution.oms_engine', 'OMSEngine'),
+    'OrderBookUpdateEvent': ('src.execution.live_trading_daemon', 'OrderBookUpdateEvent'),
+    'OverflowPolicy': ('src.execution.lockless_oms_dispatcher', 'OverflowPolicy'),
+    'PENNY_CONSERVATION_EPSILON': ('src.execution.account_reconciliation_engine', 'PENNY_CONSERVATION_EPSILON'),
+    'PaperExecutionRecord': ('src.execution.paper_trading_daemon', 'PaperExecutionRecord'),
+    'PaperExecutionStatus': ('src.execution.paper_trading_daemon', 'PaperExecutionStatus'),
+    'PaperOrderAction': ('src.execution.paper_trading_daemon', 'PaperOrderAction'),
+    'PaperTradingDaemon': ('src.execution.paper_trading_daemon', 'PaperTradingDaemon'),
+    'PaperTradingExecutionDaemon': ('src.execution.paper_trading_daemon', 'PaperTradingExecutionDaemon'),
+    'PennyConservationReconciler': ('src.execution.account_reconciliation_engine', 'PennyConservationReconciler'),
+    'Phase106PaperTradingDaemon': ('src.execution.paper_trading_daemon', 'Phase106PaperTradingDaemon'),
+    'Phase112ReconciliationEngine': ('src.execution.account_reconciliation_engine', 'Phase112ReconciliationEngine'),
+    'Phase112TradingDaemon': ('src.execution.live_trading_daemon', 'Phase112TradingDaemon'),
+    'Phase115OMSDispatcher': ('src.execution.lockless_oms_dispatcher', 'Phase115OMSDispatcher'),
+    'PortfolioReconciliationEngine': ('src.execution.account_reconciliation_engine', 'PortfolioReconciliationEngine'),
+    'PortfolioSnapshot': ('src.execution.paper_trading_daemon', 'PortfolioSnapshot'),
+    'PositionReconciliationEngine': ('src.execution.account_reconciliation_engine', 'PositionReconciliationEngine'),
+    'PostTradeISReport': ('src.execution.realtime_tca_feedback_engine', 'PostTradeISReport'),
+    'PreTradeImpactEstimate': ('src.execution.realtime_tca_feedback_engine', 'PreTradeImpactEstimate'),
+    'PrioritizedDaemonEvent': ('src.execution.live_trading_daemon', 'PrioritizedDaemonEvent'),
+    'ProbeOrder': ('src.execution.darkpool_liquidity_seeker', 'ProbeOrder'),
+    'ProbeResult': ('src.execution.darkpool_liquidity_seeker', 'ProbeResult'),
+    'ProbeStatus': ('src.execution.darkpool_liquidity_seeker', 'ProbeStatus'),
+    'ProductionTradingDaemon': ('src.execution.live_trading_daemon', 'ProductionTradingDaemon'),
+    'RealTimeLocklessQueueDispatcher': ('src.execution.lockless_oms_dispatcher', 'RealTimeLocklessQueueDispatcher'),
+    'RealTimeReconciliationEngine': ('src.execution.account_reconciliation_engine', 'RealTimeReconciliationEngine'),
+    'RealTimeTCAFeedbackEngine': ('src.execution.realtime_tca_feedback_engine', 'RealTimeTCAFeedbackEngine'),
+    'RealTimeTradingDaemon': ('src.execution.live_trading_daemon', 'RealTimeTradingDaemon'),
+    'ReconciliationReport': ('src.execution.account_reconciliation_engine', 'ReconciliationReport'),
+    'ReconciliationStatus': ('src.execution.account_reconciliation_engine', 'ReconciliationStatus'),
+    'SEC_SECTION_31_RATE': ('src.execution.account_reconciliation_engine', 'SEC_SECTION_31_RATE'),
+    'SPSCLocklessQueue': ('src.execution.lockless_oms_dispatcher', 'SPSCLocklessQueue'),
+    'SessionState': ('src.execution.live_trading_daemon', 'SessionState'),
+    'ShadowExecutionDaemon': ('src.execution.paper_trading_daemon', 'ShadowExecutionDaemon'),
+    'SlippageFeedbackEngine': ('src.execution.slippage_feedback', 'SlippageFeedbackEngine'),
+    'SmartOrderRouter': ('src.execution.smart_order_router', 'SmartOrderRouter'),
+    'TCAFeedbackConfig': ('src.execution.realtime_tca_feedback_engine', 'TCAFeedbackConfig'),
+    'TaxLot': ('src.execution.account_reconciliation_engine', 'TaxLot'),
+    'TaxLotAdjustment': ('src.execution.account_reconciliation_engine', 'TaxLotAdjustment'),
+    'TaxLotMethod': ('src.execution.account_reconciliation_engine', 'TaxLotMethod'),
+    'TurnoverOptimizer': ('src.execution.turnover_optimizer', 'TurnoverOptimizer'),
+    'US_BROKER_FEE': ('src.execution.account_reconciliation_engine', 'US_BROKER_FEE'),
+    'VolatilitySpikeEvent': ('src.execution.live_trading_daemon', 'VolatilitySpikeEvent'),
+    'WalkPhase': ('src.execution.darkpool_liquidity_seeker', 'WalkPhase'),
+    'disengage': ('src.execution.kill_switch', 'disengage'),
+    'engage': ('src.execution.kill_switch', 'engage'),
+    'get_kill_switch_state': ('src.execution.kill_switch', 'get_state'),
+    'is_kill_switch_active': ('src.execution.kill_switch', 'is_kill_switch_active'),
+}
 
-# Paper Trading Execution Daemon (Phase 106 / Feature F501)
-try:
-    from .paper_trading_daemon import (
-        PaperOrderAction,
-        PaperExecutionStatus,
-        PaperExecutionRecord,
-        PortfolioSnapshot,
-        PaperTradingDaemon,
-        AutonomousPaperTradingDaemon,
-        PaperTradingExecutionDaemon,
-        ShadowExecutionDaemon,
-        Phase106PaperTradingDaemon,
-    )
-except ImportError:
-    try:
-        from src.execution.paper_trading_daemon import (
-            PaperOrderAction,
-            PaperExecutionStatus,
-            PaperExecutionRecord,
-            PortfolioSnapshot,
-            PaperTradingDaemon,
-            AutonomousPaperTradingDaemon,
-            PaperTradingExecutionDaemon,
-            ShadowExecutionDaemon,
-            Phase106PaperTradingDaemon,
-        )
-    except ImportError:
-        pass
+
+def __getattr__(name: str) -> Any:
+    target = _LAZY_EXPORTS.get(name)
+    if target is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    mod_name, attr_name = target
+    value = getattr(importlib.import_module(mod_name), attr_name)
+    globals()[name] = value
+    return value
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals().keys()) | set(__all__))
+
 
 __all__ = [
-    "ExecutionOMSEngine",
-    "OMSEngine",
-    "AlmgrenChrissScheduler",
-    "SmartOrderRouter",
-    "AdaptiveOrderRouter",
-    "AdaptiveRouter",
-    "CrossAssetImpactEngine",
-    "CrossImpactEngine",
-    "HawkesVPINToxicityGate",
-    "HawkesVPINEngine",
-    "SlippageFeedbackEngine",
-    "TurnoverOptimizer",
-    "is_kill_switch_active",
-    "engage",
-    "disengage",
-    "get_kill_switch_state",
-    # Paper Trading Execution Daemon (Phase 106 / Feature F501)
-    "PaperOrderAction",
-    "PaperExecutionStatus",
-    "PaperExecutionRecord",
-    "PortfolioSnapshot",
-    "PaperTradingDaemon",
-    "AutonomousPaperTradingDaemon",
-    "PaperTradingExecutionDaemon",
-    "ShadowExecutionDaemon",
-    "Phase106PaperTradingDaemon",
-    # Live Trading Daemon (Phase 112 / Feature F531)
-    "LiveTradingDaemon",
-    "AsyncioTradingDaemon",
-    "EventDrivenTradingDaemon",
-    "LiveExecutionDaemon",
-    "Phase112TradingDaemon",
-    "ProductionTradingDaemon",
-    "RealTimeTradingDaemon",
-    "InstitutionalTradingDaemon",
-    "HighFrequencyTradingDaemon",
-    "AsyncExecutionDaemon",
-    "DaemonPriority",
-    "DaemonEventType",
-    "DaemonSessionState",
-    "SessionState",
-    "PrioritizedDaemonEvent",
-    "MarketTickEvent",
-    "OrderBookUpdateEvent",
-    "LiveTrancheOrder",
-    "VolatilitySpikeEvent",
-    "EmergencyHaltEvent",
-    "LiveDaemonConfig",
-    # Account Reconciliation Engine (Phase 112 / Feature F532)
-    "AccountReconciliationEngine",
-    "RealTimeReconciliationEngine",
-    "PositionReconciliationEngine",
-    "BrokerReconciliationEngine",
-    "Phase112ReconciliationEngine",
-    "InstitutionalReconciliationEngine",
-    "CashPositionReconciler",
-    "ClearingReconciliationEngine",
-    "PortfolioReconciliationEngine",
-    "PennyConservationReconciler",
-    "TaxLotMethod",
-    "ReconciliationStatus",
-    "TaxLot",
-    "TaxLotAdjustment",
-    "BrokerAccountSnapshot",
-    "ReconciliationReport",
-    "KRX_STT_RATE",
-    "SEC_SECTION_31_RATE",
-    "FINRA_TAF_RATE_PER_SHARE",
-    "FINRA_TAF_MAX_PER_TRADE",
-    "KRX_BROKER_FEE",
-    "US_BROKER_FEE",
-    "DISCREPANCY_TOLERANCE_PCT",
-    "PENNY_CONSERVATION_EPSILON",
-    # Real-Time Lockless Queue OMS Dispatcher (Phase 115 / Feature F548)
-    "CircuitBreakerState",
-    "OverflowPolicy",
-    "DispatchStatus",
-    "CircuitBreakerConfig",
-    "DispatchOrder",
-    "DispatchResult",
-    "SPSCLocklessQueue",
-    "MPSCLocklessQueue",
-    "MicrosecondCircuitBreaker",
-    "LocklessOMSDispatcher",
-    "RealTimeLocklessQueueDispatcher",
-    "Phase115OMSDispatcher",
-    "InstitutionalOrderDispatcher",
-    "FastOMSDispatcher",
-    "MicrosecondRiskGate",
-    # Dynamic Dark Pool Conditional Liquidity Seeker (Phase 116 / Feature F553)
-    "DarkPoolLiquiditySeeker",
-    "DarkPoolSeekerConfig",
-    "DarkSweepResult",
-    "DarkPoolTelemetrySummary",
-    "ProbeOrder",
-    "ProbeResult",
-    "ProbeStatus",
-    "WalkPhase",
-    # Real-Time Closed-Loop TCA Feedback Engine (Phase 117 / Feature F558)
-    "RealTimeTCAFeedbackEngine",
-    "TCAFeedbackConfig",
-    "PreTradeImpactEstimate",
-    "PostTradeISReport",
-    "DynamicFeedbackAdjustment",
-    # Microsecond Adaptive Iceberg & Pegged Order Router (Phase 119 / Feature F567)
-    "AdaptiveIcebergPeggedRouter",
-    "IcebergPeggedConfig",
-    "ParentIcebergOrder",
-    "ChildSliceOrder",
-    "PeggedOrderType",
-    "OrderSide",
-    "RouterOrderStatus",
-    "SliceStatus",
-    "ExecutionFill",
-    "Level3Quote",
+    'ExecutionOMSEngine',
+    'OMSEngine',
+    'AlmgrenChrissScheduler',
+    'SmartOrderRouter',
+    'AdaptiveOrderRouter',
+    'AdaptiveRouter',
+    'CrossAssetImpactEngine',
+    'CrossImpactEngine',
+    'HawkesVPINToxicityGate',
+    'HawkesVPINEngine',
+    'SlippageFeedbackEngine',
+    'TurnoverOptimizer',
+    'is_kill_switch_active',
+    'engage',
+    'disengage',
+    'get_kill_switch_state',
+    'PaperOrderAction',
+    'PaperExecutionStatus',
+    'PaperExecutionRecord',
+    'PortfolioSnapshot',
+    'PaperTradingDaemon',
+    'AutonomousPaperTradingDaemon',
+    'PaperTradingExecutionDaemon',
+    'ShadowExecutionDaemon',
+    'Phase106PaperTradingDaemon',
+    'LiveTradingDaemon',
+    'AsyncioTradingDaemon',
+    'EventDrivenTradingDaemon',
+    'LiveExecutionDaemon',
+    'Phase112TradingDaemon',
+    'ProductionTradingDaemon',
+    'RealTimeTradingDaemon',
+    'InstitutionalTradingDaemon',
+    'HighFrequencyTradingDaemon',
+    'AsyncExecutionDaemon',
+    'DaemonPriority',
+    'DaemonEventType',
+    'DaemonSessionState',
+    'SessionState',
+    'PrioritizedDaemonEvent',
+    'MarketTickEvent',
+    'OrderBookUpdateEvent',
+    'LiveTrancheOrder',
+    'VolatilitySpikeEvent',
+    'EmergencyHaltEvent',
+    'LiveDaemonConfig',
+    'AccountReconciliationEngine',
+    'RealTimeReconciliationEngine',
+    'PositionReconciliationEngine',
+    'BrokerReconciliationEngine',
+    'Phase112ReconciliationEngine',
+    'InstitutionalReconciliationEngine',
+    'CashPositionReconciler',
+    'ClearingReconciliationEngine',
+    'PortfolioReconciliationEngine',
+    'PennyConservationReconciler',
+    'TaxLotMethod',
+    'ReconciliationStatus',
+    'TaxLot',
+    'TaxLotAdjustment',
+    'BrokerAccountSnapshot',
+    'ReconciliationReport',
+    'KRX_STT_RATE',
+    'SEC_SECTION_31_RATE',
+    'FINRA_TAF_RATE_PER_SHARE',
+    'FINRA_TAF_MAX_PER_TRADE',
+    'KRX_BROKER_FEE',
+    'US_BROKER_FEE',
+    'DISCREPANCY_TOLERANCE_PCT',
+    'PENNY_CONSERVATION_EPSILON',
+    'CircuitBreakerState',
+    'OverflowPolicy',
+    'DispatchStatus',
+    'CircuitBreakerConfig',
+    'DispatchOrder',
+    'DispatchResult',
+    'SPSCLocklessQueue',
+    'MPSCLocklessQueue',
+    'MicrosecondCircuitBreaker',
+    'LocklessOMSDispatcher',
+    'RealTimeLocklessQueueDispatcher',
+    'Phase115OMSDispatcher',
+    'InstitutionalOrderDispatcher',
+    'FastOMSDispatcher',
+    'MicrosecondRiskGate',
+    'DarkPoolLiquiditySeeker',
+    'DarkPoolSeekerConfig',
+    'DarkSweepResult',
+    'DarkPoolTelemetrySummary',
+    'ProbeOrder',
+    'ProbeResult',
+    'ProbeStatus',
+    'WalkPhase',
+    'RealTimeTCAFeedbackEngine',
+    'TCAFeedbackConfig',
+    'PreTradeImpactEstimate',
+    'PostTradeISReport',
+    'DynamicFeedbackAdjustment',
+    'AdaptiveIcebergPeggedRouter',
 ]
-
-

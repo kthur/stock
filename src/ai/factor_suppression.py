@@ -14008,6 +14008,20 @@ __all__ = [name for name in _ALL_EXPORTS if name in globals()]
 # PHASE 25 (R1, Feature F119) NON-ABELIAN HODGE & SPECTRAL MODULI EXPORTS
 # =========================================================================
 
+_ENSEMBLE_SYMBOL_RESOLVER = None
+
+
+def register_ensemble_symbol_resolver(fn) -> None:
+    global _ENSEMBLE_SYMBOL_RESOLVER
+    _ENSEMBLE_SYMBOL_RESOLVER = fn
+
+
+def _resolve_ensemble_symbol(sym: str) -> Any:
+    if _ENSEMBLE_SYMBOL_RESOLVER is None:
+        raise AttributeError(f"Ensemble symbol resolver not registered for {sym!r}")
+    return _ENSEMBLE_SYMBOL_RESOLVER(sym)
+
+
 def __getattr__(name: str) -> Any:
     # Phase 103
     if name in (
@@ -14017,10 +14031,10 @@ def __getattr__(name: str) -> Any:
         'Phase103MonsterWhittakerCoupler',
         'QuantumGeometricLanglandsMonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name in ('compute_phase103_coupling', 'compute_quantum_geometric_langlands_monster_whittaker_coupler_phase103'):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_sexcentoduotrigesimal_hyperbolic_deadband',
@@ -14082,10 +14096,10 @@ def __getattr__(name: str) -> Any:
         'Phase102MonsterWhittakerCoupler',
         'QuantumGeometricLanglandsMonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name in ('compute_phase102_coupling', 'compute_quantum_geometric_langlands_monster_whittaker_coupler_phase102'):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_sexcentotetravigesimal_hyperbolic_deadband',
@@ -14147,10 +14161,10 @@ def __getattr__(name: str) -> Any:
         'Phase101MonsterWhittakerCoupler',
         'QuantumGeometricLanglandsMonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name in ('compute_phase101_coupling', 'compute_quantum_geometric_langlands_monster_whittaker_coupler_phase101'):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_sexcentosextennial_hyperbolic_deadband',
@@ -14212,10 +14226,10 @@ def __getattr__(name: str) -> Any:
         'Phase100MonsterWhittakerCoupler',
         'QuantumGeometricLanglandsMonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name in ('compute_phase100_coupling', 'compute_quantum_geometric_langlands_monster_whittaker_coupler_phase100'):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_sexcentooctagonal_hyperbolic_deadband',
@@ -14277,10 +14291,10 @@ def __getattr__(name: str) -> Any:
         'Phase99MonsterWhittakerCoupler',
         'QuantumGeometricLanglandsMonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name in ('compute_phase99_coupling', 'compute_quantum_geometric_langlands_monster_whittaker_coupler_phase99'):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_sexcentennial_hyperbolic_deadband',
@@ -14347,10 +14361,10 @@ def __getattr__(name: str) -> Any:
         'Phase98MonsterWhittakerCoupler',
         'QuantumGeometricLanglandsMonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase98_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_enneacontadigonal_hyperbolic_deadband',
@@ -14425,10 +14439,10 @@ def __getattr__(name: str) -> Any:
         'Phase97MonsterWhittakerCoupler',
         'QuantumGeometricLanglandsMonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase97_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_octacontahexagonal_hyperbolic_deadband',
@@ -14489,10 +14503,10 @@ def __getattr__(name: str) -> Any:
         'Phase96MonsterWhittakerCoupler',
         'QuantumGeometricLanglandsMonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase96_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_pentacontahexagonal_hyperbolic_deadband',
@@ -14540,10 +14554,10 @@ def __getattr__(name: str) -> Any:
         'Phase95BorcherdsMoonshineCoupler',
         'Phase95MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase95_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_dodecatetracontasagonal_hyperbolic_deadband',
@@ -14586,10 +14600,10 @@ def __getattr__(name: str) -> Any:
         'Phase94BorcherdsMoonshineCoupler',
         'Phase94MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase94_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_hendecacosidodecagonal_hyperbolic_deadband',
@@ -14641,10 +14655,10 @@ def __getattr__(name: str) -> Any:
         'Phase93BorcherdsMoonshineCoupler',
         'Phase93MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase93_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_decacosidodecagonal_hyperbolic_deadband',
@@ -14692,10 +14706,10 @@ def __getattr__(name: str) -> Any:
         'Phase92BorcherdsMoonshineCoupler',
         'Phase92MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase92_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_enneacosidodecagonal_hyperbolic_deadband',
@@ -14739,10 +14753,10 @@ def __getattr__(name: str) -> Any:
         'Phase91BorcherdsMoonshineCoupler',
         'Phase91MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase91_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_octacosidodecagonal_hyperbolic_deadband',
@@ -14786,10 +14800,10 @@ def __getattr__(name: str) -> Any:
         'Phase90BorcherdsMoonshineCoupler',
         'Phase90MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase90_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_heptacosidodecagonal_hyperbolic_deadband',
@@ -14833,10 +14847,10 @@ def __getattr__(name: str) -> Any:
         'Phase89BorcherdsMoonshineCoupler',
         'Phase89MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase89_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_hexacosidodecagonal_hyperbolic_deadband',
@@ -14880,10 +14894,10 @@ def __getattr__(name: str) -> Any:
         'Phase88BorcherdsMoonshineCoupler',
         'Phase88MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase88_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_pentacosidodecagonal_hyperbolic_deadband',
@@ -14927,10 +14941,10 @@ def __getattr__(name: str) -> Any:
         'Phase87BorcherdsMoonshineCoupler',
         'Phase87MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase87_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_pentacosiatetragonal_hyperbolic_deadband',
@@ -14974,10 +14988,10 @@ def __getattr__(name: str) -> Any:
         'Phase86BorcherdsMoonshineCoupler',
         'Phase86MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase86_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_tetracosianonacontahexagonal_hyperbolic_deadband',
@@ -15023,10 +15037,10 @@ def __getattr__(name: str) -> Any:
         'Phase85BorcherdsMoonshineCoupler',
         'Phase85MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase85_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband',
@@ -15070,10 +15084,10 @@ def __getattr__(name: str) -> Any:
         'Phase84BorcherdsMoonshineCoupler',
         'Phase84MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase84_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_tetracosiaoctacontagonal_hyperbolic_deadband',
@@ -15115,10 +15129,10 @@ def __getattr__(name: str) -> Any:
         'Phase83BorcherdsMoonshineCoupler',
         'Phase83MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase83_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_tetracosiaheptacontadual_hyperbolic_deadband',
@@ -15158,10 +15172,10 @@ def __getattr__(name: str) -> Any:
         'Phase82BorcherdsMoonshineCoupler',
         'Phase82MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase82_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_tetracosiahexacontatetragonal_hyperbolic_deadband',
@@ -15203,10 +15217,10 @@ def __getattr__(name: str) -> Any:
         'Phase81BorcherdsMoonshineCoupler',
         'Phase81MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase81_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_tetracosiapentacontahexagonal_hyperbolic_deadband',
@@ -15248,10 +15262,10 @@ def __getattr__(name: str) -> Any:
         'Phase80BorcherdsMoonshineCoupler',
         'Phase80MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase80_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_tetracosiapentacontagonal_hyperbolic_deadband',
@@ -15295,10 +15309,10 @@ def __getattr__(name: str) -> Any:
         'Phase79BorcherdsMoonshineCoupler',
         'Phase79MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase79_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_tetracosiatetracontagonal_hyperbolic_deadband',
@@ -15341,10 +15355,10 @@ def __getattr__(name: str) -> Any:
         'Phase78BorcherdsMoonshineCoupler',
         'Phase78MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase78_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_tetracosiatriacontadigonal_hyperbolic_deadband',
@@ -15393,10 +15407,10 @@ def __getattr__(name: str) -> Any:
         'Phase77BorcherdsMoonshineCoupler',
         'Phase77MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase77_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_tetracosicositetragonal_hyperbolic_deadband',
@@ -15443,10 +15457,10 @@ def __getattr__(name: str) -> Any:
         'Phase76BorcherdsMoonshineCoupler',
         'Phase76MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase76_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_tetracosihexadecagonal_hyperbolic_deadband',
@@ -15489,10 +15503,10 @@ def __getattr__(name: str) -> Any:
         'Phase75BorcherdsMoonshineCoupler',
         'Phase75MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase75_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_tetracosioctagonal_hyperbolic_deadband',
@@ -15535,10 +15549,10 @@ def __getattr__(name: str) -> Any:
         'Phase74BorcherdsMoonshineCoupler',
         'Phase74MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase74_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_tetracosiagonal_hyperbolic_deadband',
@@ -15568,10 +15582,10 @@ def __getattr__(name: str) -> Any:
         'Phase73BorcherdsMoonshineCoupler',
         'Phase73MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase73_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_tricentanonacontaditagonal_hyperbolic_deadband',
@@ -15624,10 +15638,10 @@ def __getattr__(name: str) -> Any:
         'Phase58BorcherdsMoonshineCoupler',
         'Phase58MonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase58_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_bicentaseptacontaduohedral_hyperbolic_deadband',
@@ -15655,10 +15669,10 @@ def __getattr__(name: str) -> Any:
         'LieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV57',
         'ChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV57',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase57_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_bicentahexacontatetragonal_hyperbolic_deadband',
@@ -15686,10 +15700,10 @@ def __getattr__(name: str) -> Any:
         'LieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV56',
         'ChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV56',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase56_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_bicentapentacontahexagonal_hyperbolic_deadband',
@@ -15717,10 +15731,10 @@ def __getattr__(name: str) -> Any:
         'LieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV55',
         'ChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCouplerV55',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase55_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_bicentaoctatetracontagonal_hyperbolic_deadband',
@@ -15748,10 +15762,10 @@ def __getattr__(name: str) -> Any:
         'LieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler',
         'ChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name == 'compute_phase54_coupling':
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_bicentatetracontagonal_hyperbolic_deadband',
@@ -15824,7 +15838,7 @@ def __getattr__(name: str) -> Any:
         'BorcherdsWhittakerMoonshineMonsterCoupler',
         'BorcherdsWhittakerSheafMoonshineMonsterHomologyCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name in (
         'compute_phase52_coupling',
@@ -15842,7 +15856,7 @@ def __getattr__(name: str) -> Any:
         'compute_phase49_coupling',
         'compute_phase48_coupling',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_bicentadotriacontagonal_hyperbolic_deadband',
@@ -15939,7 +15953,7 @@ def __getattr__(name: str) -> Any:
         'BorcherdsMonsterCoupler',
         'QuantumGeometricLanglandsMonsterCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC
     if name in (
         'compute_quantum_geometric_langlands_borcherds_moonshine_monster_whittaker_coupling',
@@ -15951,7 +15965,7 @@ def __getattr__(name: str) -> Any:
         'compute_monster_moonshine_coupling',
         'compute_phase48_coupling',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler as _QGLCALSBMMoWC
+        _QGLCALSBMMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineMonsterWhittakerCoupler")
         return _QGLCALSBMMoWC.compute
     if name in (
         'apply_centanonacontaduohedral_hyperbolic_deadband',
@@ -15992,7 +16006,7 @@ def __getattr__(name: str) -> Any:
         'CategoricalMoonshineChiralAffineDualityCoupler',
         'GeometricLanglandsBorcherdsMoonshineDualityCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler as _QGLCALSBMoWC
+        _QGLCALSBMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler")
         return _QGLCALSBMoWC
     if name in (
         'compute_quantum_geometric_langlands_borcherds_moonshine_whittaker_coupling',
@@ -16003,7 +16017,7 @@ def __getattr__(name: str) -> Any:
         'compute_whittaker_borcherds_moonshine_coupling',
         'compute_phase47_coupling',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler as _QGLCALSBMoWC
+        _QGLCALSBMoWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsMoonshineWhittakerCoupler")
         return _QGLCALSBMoWC.compute
     if name in (
         'apply_centaoctacontahedral_hyperbolic_deadband',
@@ -16044,7 +16058,7 @@ def __getattr__(name: str) -> Any:
         'CategoricalBorcherdsChiralAffineDualityCoupler',
         'GeometricLanglandsBorcherdsKacMoodyDualityCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler as _QGLCALSBMWC
+        _QGLCALSBMWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler")
         return _QGLCALSBMWC
     if name in (
         'compute_quantum_geometric_langlands_borcherds_kac_moody_whittaker_coupling',
@@ -16055,7 +16069,7 @@ def __getattr__(name: str) -> Any:
         'compute_whittaker_borcherds_kac_moody_coupling',
         'compute_phase46_coupling',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler as _QGLCALSBMWC
+        _QGLCALSBMWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsChiralAffineLieSuperalgebraBorcherdsKacMoodyWhittakerCoupler")
         return _QGLCALSBMWC.compute
     if name in (
         'apply_centaheptacontahexagonal_hyperbolic_deadband',
@@ -16087,7 +16101,7 @@ def __getattr__(name: str) -> Any:
         'QuantumGeometricLanglandsChiralAffineCoupler',
         'CategoricalChiralAffineDualityCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsKacMoodyWhittakerCoupler as _QGLKMWC
+        _QGLKMWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsKacMoodyWhittakerCoupler")
         return _QGLKMWC
     if name in (
         'compute_quantum_geometric_langlands_kac_moody_whittaker_coupling',
@@ -16096,7 +16110,7 @@ def __getattr__(name: str) -> Any:
         'compute_whittaker_kac_moody_coupling',
         'compute_phase45_coupling',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsKacMoodyWhittakerCoupler as _QGLKMWC
+        _QGLKMWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsKacMoodyWhittakerCoupler")
         return _QGLKMWC.compute
     if name in (
         'apply_centahexaoctagonal_hyperbolic_deadband',
@@ -16128,7 +16142,7 @@ def __getattr__(name: str) -> Any:
         'QuantumGeometricLanglandsOperCoupler',
         'CategoricalOperDualityCoupler',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsVirasoroWhittakerCoupler as _QGLVWC
+        _QGLVWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsVirasoroWhittakerCoupler")
         return _QGLVWC
     if name in (
         'compute_quantum_geometric_langlands_virasoro_whittaker_coupling',
@@ -16139,7 +16153,7 @@ def __getattr__(name: str) -> Any:
         'compute_oper_duality_coupling',
         'compute_phase44_coupling',
     ):
-        from .ensemble_scorer import QuantumGeometricLanglandsVirasoroWhittakerCoupler as _QGLVWC
+        _QGLVWC = _resolve_ensemble_symbol("QuantumGeometricLanglandsVirasoroWhittakerCoupler")
         return _QGLVWC.compute
     if name in (
         'apply_centahexacontagonal_hyperbolic_deadband',
@@ -16169,7 +16183,7 @@ def __getattr__(name: str) -> Any:
         'QuantumLanglandsDualityCoupler',
         'ChiralOperHomologyCoupler',
     ):
-        from .ensemble_scorer import QuantumLanglandsAffineWAlgebraCoupler as _QLAWAC
+        _QLAWAC = _resolve_ensemble_symbol("QuantumLanglandsAffineWAlgebraCoupler")
         return _QLAWAC
     if name in (
         'compute_quantum_langlands_affine_w_algebra_coupling',
@@ -16180,7 +16194,7 @@ def __getattr__(name: str) -> Any:
         'compute_quant_langlands_coupling',
         'compute_phase43_coupling',
     ):
-        from .ensemble_scorer import QuantumLanglandsAffineWAlgebraCoupler as _QLAWAC
+        _QLAWAC = _resolve_ensemble_symbol("QuantumLanglandsAffineWAlgebraCoupler")
         return _QLAWAC.compute
     if name in (
         'apply_centapentacontaduogonal_hyperbolic_deadband',
@@ -16208,7 +16222,7 @@ def __getattr__(name: str) -> Any:
         'Phase42Coupler',
         'BeilinsonKacMoodyCoupler',
     ):
-        from .ensemble_scorer import BeilinsonDrinfeldChiralKacMoodyCoupler as _BDCKMC
+        _BDCKMC = _resolve_ensemble_symbol("BeilinsonDrinfeldChiralKacMoodyCoupler")
         return _BDCKMC
     if name in (
         'compute_beilinson_drinfeld_chiral_kac_moody_coupling',
@@ -16218,7 +16232,7 @@ def __getattr__(name: str) -> Any:
         'compute_kac_moody_coupling',
         'compute_phase42_coupling',
     ):
-        from .ensemble_scorer import BeilinsonDrinfeldChiralKacMoodyCoupler as _BDCKMC
+        _BDCKMC = _resolve_ensemble_symbol("BeilinsonDrinfeldChiralKacMoodyCoupler")
         return _BDCKMC.compute
     if name in ('apply_centatetracontatetragonal_hyperbolic_deadband', 'compute_phase42_deadband', 'apply_phase42_deadband', 'apply_centatetraconta_hyperbolic_deadband', 'apply_centatetracontatetragonal_deadband'):
         return apply_centatetracontatetragonal_hyperbolic_deadband
@@ -16239,7 +16253,7 @@ def __getattr__(name: str) -> Any:
         'Phase41Coupler',
         'LafforgueFontaineCoupler',
     ):
-        from .ensemble_scorer import DrinfeldLafforgueFarguesFontaineCoupler as _DLFFC
+        _DLFFC = _resolve_ensemble_symbol("DrinfeldLafforgueFarguesFontaineCoupler")
         return _DLFFC
     if name in (
         'compute_drinfeld_lafforgue_fargues_fontaine_coupling',
@@ -16249,7 +16263,7 @@ def __getattr__(name: str) -> Any:
         'compute_fargues_fontaine_analytic_coupling',
         'compute_phase41_coupling',
     ):
-        from .ensemble_scorer import DrinfeldLafforgueFarguesFontaineCoupler as _DLFFC
+        _DLFFC = _resolve_ensemble_symbol("DrinfeldLafforgueFarguesFontaineCoupler")
         return _DLFFC.compute
     if name in ('apply_centatriacontaoctagonal_hyperbolic_deadband', 'compute_phase41_deadband', 'apply_phase41_deadband', 'apply_centatriaconta_hyperbolic_deadband'):
         return apply_centatriacontaoctagonal_hyperbolic_deadband
@@ -16268,7 +16282,7 @@ def __getattr__(name: str) -> Any:
         'Phase40Coupler',
         'DeligneLanglandsCoupler',
     ):
-        from .ensemble_scorer import GeometricLanglandsHodgeDeligneCoupler as _GLHDC
+        _GLHDC = _resolve_ensemble_symbol("GeometricLanglandsHodgeDeligneCoupler")
         return _GLHDC
     if name in (
         'compute_geometric_langlands_hodge_deligne_coupling',
@@ -16278,7 +16292,7 @@ def __getattr__(name: str) -> Any:
         'compute_hodge_deligne_analytic_coupling',
         'compute_phase40_coupling',
     ):
-        from .ensemble_scorer import GeometricLanglandsHodgeDeligneCoupler as _GLHDC
+        _GLHDC = _resolve_ensemble_symbol("GeometricLanglandsHodgeDeligneCoupler")
         return _GLHDC.compute
     if name in ('apply_octacontatetragonal_hyperbolic_deadband', 'compute_phase40_deadband', 'apply_phase40_deadband', 'apply_octaconta_hyperbolic_deadband'):
         return apply_octacontatetragonal_hyperbolic_deadband
@@ -16297,7 +16311,7 @@ def __getattr__(name: str) -> Any:
         'MazurEisensteinIdealCoupler',
         'SerreMazurCoupler',
     ):
-        from .ensemble_scorer import MotivicSerreMazurCoupler as _MSMC
+        _MSMC = _resolve_ensemble_symbol("MotivicSerreMazurCoupler")
         return _MSMC
     if name in (
         'compute_motivic_serre_mazur_coupling',
@@ -16308,7 +16322,7 @@ def __getattr__(name: str) -> Any:
         'compute_serre_coupling',
         'compute_mazur_coupling',
     ):
-        from .ensemble_scorer import MotivicSerreMazurCoupler as _MSMC
+        _MSMC = _resolve_ensemble_symbol("MotivicSerreMazurCoupler")
         return _MSMC.compute
     if name in ('apply_octacentagonal_hyperbolic_deadband', 'compute_phase36_deadband', 'apply_phase36_deadband', 'apply_octacenta_hyperbolic_deadband'):
         return apply_octacentagonal_hyperbolic_deadband
@@ -16327,7 +16341,7 @@ def __getattr__(name: str) -> Any:
         'TateShafarevichCoupler',
         'MotivicTateShafarevichCoupler',
     ):
-        from .ensemble_scorer import MotivicShafarevichFontaineMazurCoupler as _MSFMC
+        _MSFMC = _resolve_ensemble_symbol("MotivicShafarevichFontaineMazurCoupler")
         return _MSFMC
     if name in (
         'compute_motivic_shafarevich_fontaine_mazur_coupling',
@@ -16337,7 +16351,7 @@ def __getattr__(name: str) -> Any:
         'compute_shafarevich_coupling',
         'compute_tate_shafarevich_coupling',
     ):
-        from .ensemble_scorer import MotivicShafarevichFontaineMazurCoupler as _MSFMC
+        _MSFMC = _resolve_ensemble_symbol("MotivicShafarevichFontaineMazurCoupler")
         return _MSFMC.compute
     if name in ('apply_tetracentagonal_hyperbolic_deadband', 'compute_phase35_deadband', 'apply_phase35_deadband', 'apply_tetracenta_hyperbolic_deadband'):
         return apply_tetracentagonal_hyperbolic_deadband
@@ -16356,7 +16370,7 @@ def __getattr__(name: str) -> Any:
         'BsdCoupler',
         'MotivicGrossZagierCoupler',
     ):
-        from .ensemble_scorer import MotivicBsdGrossZagierCoupler as _MBZGC
+        _MBZGC = _resolve_ensemble_symbol("MotivicBsdGrossZagierCoupler")
         return _MBZGC
     if name in (
         'compute_motivic_bsd_gross_zagier_coupling',
@@ -16366,7 +16380,7 @@ def __getattr__(name: str) -> Any:
         'compute_bsd_coupling',
         'compute_heegner_point_coupling',
     ):
-        from .ensemble_scorer import MotivicBsdGrossZagierCoupler as _MBZGC
+        _MBZGC = _resolve_ensemble_symbol("MotivicBsdGrossZagierCoupler")
         return _MBZGC.compute
     if name in ('apply_centagonal_hyperbolic_deadband', 'compute_phase34_deadband', 'apply_phase34_deadband', 'apply_centa_hyperbolic_deadband'):
         return apply_centagonal_hyperbolic_deadband
@@ -16385,7 +16399,7 @@ def __getattr__(name: str) -> Any:
         'BlochKatoExponentialCoupler',
         'TamagawaBlochKatoExponentialCoupler',
     ):
-        from .ensemble_scorer import MotivicTamagawaBlochKatoCoupler as _MTBKC
+        _MTBKC = _resolve_ensemble_symbol("MotivicTamagawaBlochKatoCoupler")
         return _MTBKC
     if name in (
         'compute_motivic_tamagawa_coupling',
@@ -16395,7 +16409,7 @@ def __getattr__(name: str) -> Any:
         'compute_tamagawa_number_coupling',
         'compute_bloch_kato_exponential_coupling',
     ):
-        from .ensemble_scorer import MotivicTamagawaBlochKatoCoupler as _MTBKC
+        _MTBKC = _resolve_ensemble_symbol("MotivicTamagawaBlochKatoCoupler")
         return _MTBKC.compute
     if name in ('apply_hexanonacontagonal_hyperbolic_deadband', 'compute_phase33_deadband', 'apply_phase33_deadband', 'apply_hexanonaconta_hyperbolic_deadband'):
         return apply_hexanonacontagonal_hyperbolic_deadband
@@ -16415,7 +16429,7 @@ def __getattr__(name: str) -> Any:
         'EulerSyntomicCoupler',
         'PerrinRiouCoatesWilesCoupler',
     ):
-        from .ensemble_scorer import MotivicBeilinsonFlachSyntomicCoupler as _MBFSC
+        _MBFSC = _resolve_ensemble_symbol("MotivicBeilinsonFlachSyntomicCoupler")
         return _MBFSC
     if name in (
         'compute_motivic_syntomic_coupling',
@@ -16425,7 +16439,7 @@ def __getattr__(name: str) -> Any:
         'compute_beilinson_flach_syntomic_coupling',
         'compute_motivic_beilinson_flach_syntomic_coupling',
     ):
-        from .ensemble_scorer import MotivicBeilinsonFlachSyntomicCoupler as _MBFSC
+        _MBFSC = _resolve_ensemble_symbol("MotivicBeilinsonFlachSyntomicCoupler")
         return _MBFSC.compute
     if name in ('apply_nonacontaditagonal_hyperbolic_deadband', 'compute_phase32_deadband', 'apply_phase32_deadband', 'apply_nonacontaduo_hyperbolic_deadband'):
         return apply_nonacontaditagonal_hyperbolic_deadband
@@ -16448,7 +16462,7 @@ def __getattr__(name: str) -> Any:
         'KatoEulerSystemCoupler',
         'MotivicKatoCoupler',
     ):
-        from .ensemble_scorer import MotivicKatoDualExponentialCoupler as _MKDC
+        _MKDC = _resolve_ensemble_symbol("MotivicKatoDualExponentialCoupler")
         return _MKDC
     if name in (
         'compute_motivic_kato_coupling',
@@ -16460,7 +16474,7 @@ def __getattr__(name: str) -> Any:
         'compute_crystalline_coupling',
         'compute_motivic_kato_dual_exponential_coupling',
     ):
-        from .ensemble_scorer import MotivicKatoDualExponentialCoupler as _MKDC
+        _MKDC = _resolve_ensemble_symbol("MotivicKatoDualExponentialCoupler")
         return _MKDC.compute
     if name in ('apply_octaoctacontagonal_hyperbolic_deadband', 'compute_phase31_deadband', 'apply_phase31_deadband', 'apply_octacontaoctagonal_hyperbolic_deadband'):
         return apply_octaoctacontagonal_hyperbolic_deadband
@@ -16481,7 +16495,7 @@ def __getattr__(name: str) -> Any:
         'SelmerCoupler',
         'KolyvaginSelmerCoupler',
     ):
-        from .ensemble_scorer import MotivicKolyvaginEulerSystemCoupler as _MKEC
+        _MKEC = _resolve_ensemble_symbol("MotivicKolyvaginEulerSystemCoupler")
         return _MKEC
     if name in (
         'compute_motivic_kolyvagin_coupling',
@@ -16492,7 +16506,7 @@ def __getattr__(name: str) -> Any:
         'compute_motivic_kolyvagin_euler_system_coupling',
         'compute_selmer_coupling',
     ):
-        from .ensemble_scorer import MotivicKolyvaginEulerSystemCoupler as _MKEC
+        _MKEC = _resolve_ensemble_symbol("MotivicKolyvaginEulerSystemCoupler")
         return _MKEC.compute
     if name in ('apply_tetraoctacontagonal_hyperbolic_deadband', 'compute_phase30_deadband', 'apply_phase30_deadband', 'apply_octacontatetragonal_hyperbolic_deadband'):
         return apply_tetraoctacontagonal_hyperbolic_deadband
@@ -16513,7 +16527,7 @@ def __getattr__(name: str) -> Any:
         'MotivicCohomologyCoupler',
         'BeilinsonRegulatorCoupler',
     ):
-        from .ensemble_scorer import MotivicBeilinsonFlachCoupler as _MBFC
+        _MBFC = _resolve_ensemble_symbol("MotivicBeilinsonFlachCoupler")
         return _MBFC
     if name in (
         'compute_motivic_beilinson_flach_coupling',
@@ -16526,7 +16540,7 @@ def __getattr__(name: str) -> Any:
         'compute_motivic_cohomology_coupling',
         'compute_beilinson_regulator_coupling',
     ):
-        from .ensemble_scorer import MotivicBeilinsonFlachCoupler as _MBFC
+        _MBFC = _resolve_ensemble_symbol("MotivicBeilinsonFlachCoupler")
         return _MBFC.compute
     if name in ('apply_octacontagonal_hyperbolic_deadband', 'compute_phase29_deadband'):
         return apply_octacontagonal_hyperbolic_deadband
@@ -16547,7 +16561,7 @@ def __getattr__(name: str) -> Any:
         'MotivicGaloisGroupCoupler',
         'AutOmegaCoupler',
     ):
-        from .ensemble_scorer import MotivicGaloisTannakianCoupler as _MGTC
+        _MGTC = _resolve_ensemble_symbol("MotivicGaloisTannakianCoupler")
         return _MGTC
     if name in (
         'compute_motivic_galois_tannakian_coupling',
@@ -16560,7 +16574,7 @@ def __getattr__(name: str) -> Any:
         'compute_motivic_galois_group_coupling',
         'compute_aut_omega_coupling',
     ):
-        from .ensemble_scorer import MotivicGaloisTannakianCoupler as _MGTC
+        _MGTC = _resolve_ensemble_symbol("MotivicGaloisTannakianCoupler")
         return _MGTC.compute
     if name in ('apply_hexaheptacontagonal_hyperbolic_deadband', 'compute_phase28_deadband'):
         return apply_hexaheptacontagonal_hyperbolic_deadband
@@ -16580,7 +16594,7 @@ def __getattr__(name: str) -> Any:
         'GrothendieckCoupler',
         'SectionCoupler',
     ):
-        from .ensemble_scorer import AnabelianGrothendieckCoupler as _AGC
+        _AGC = _resolve_ensemble_symbol("AnabelianGrothendieckCoupler")
         return _AGC
     if name in (
         'compute_anabelian_grothendieck_coupling',
@@ -16592,7 +16606,7 @@ def __getattr__(name: str) -> Any:
         'compute_grothendieck_coupling',
         'compute_section_coupling',
     ):
-        from .ensemble_scorer import AnabelianGrothendieckCoupler as _AGC
+        _AGC = _resolve_ensemble_symbol("AnabelianGrothendieckCoupler")
         return _AGC.compute
     if name in ('apply_heptaduogonal_hyperbolic_deadband', 'compute_phase27_deadband'):
         return apply_heptaduogonal_hyperbolic_deadband
@@ -16615,7 +16629,7 @@ def __getattr__(name: str) -> Any:
         'MochizukiCoupler',
         'ShimuraCoupler',
     ):
-        from .ensemble_scorer import PerfectoidShimuraIUTCoupler as _PSIC
+        _PSIC = _resolve_ensemble_symbol("PerfectoidShimuraIUTCoupler")
         return _PSIC
     if name in (
         'compute_perfectoid_shimura_iut_coupling',
@@ -16630,7 +16644,7 @@ def __getattr__(name: str) -> Any:
         'compute_mochizuki_coupling',
         'compute_shimura_coupling',
     ):
-        from .ensemble_scorer import PerfectoidShimuraIUTCoupler as _PSIC
+        _PSIC = _resolve_ensemble_symbol("PerfectoidShimuraIUTCoupler")
         return _PSIC.compute
     if name == 'apply_hexaoctagonal_hyperbolic_deadband':
         return apply_hexaoctagonal_hyperbolic_deadband
@@ -16652,7 +16666,7 @@ def __getattr__(name: str) -> Any:
         'SimpsonSpectralModuliCoupler',
         'HitchinEquationsCoupler',
     ):
-        from .ensemble_scorer import NonAbelianHodgeCoupler as _NAHC
+        _NAHC = _resolve_ensemble_symbol("NonAbelianHodgeCoupler")
         return _NAHC
     if name in (
         'compute_non_abelian_hodge_coupling',
@@ -16667,7 +16681,7 @@ def __getattr__(name: str) -> Any:
         'compute_simpson_spectral_moduli_coupling',
         'compute_hitchin_equations_coupling',
     ):
-        from .ensemble_scorer import NonAbelianHodgeCoupler as _NAHC
+        _NAHC = _resolve_ensemble_symbol("NonAbelianHodgeCoupler")
         return _NAHC.compute
     if name == 'apply_hexatetrahedral_hyperbolic_deadband':
         return apply_hexatetrahedral_hyperbolic_deadband
@@ -16684,7 +16698,7 @@ def __getattr__(name: str) -> Any:
         'MotivicSpectralHomotopyCoupler',
         'ArithmeticTopologyCoupler',
     ):
-        from .ensemble_scorer import DerivedArithmeticTopologyCoupler as _DATC
+        _DATC = _resolve_ensemble_symbol("DerivedArithmeticTopologyCoupler")
         return _DATC
     if name in (
         'compute_derived_arithmetic_topology_coupling',
@@ -16695,7 +16709,7 @@ def __getattr__(name: str) -> Any:
         'compute_motivic_spectral_coupling',
         'compute_arithmetic_topology_coupling',
     ):
-        from .ensemble_scorer import DerivedArithmeticTopologyCoupler as _DATC
+        _DATC = _resolve_ensemble_symbol("DerivedArithmeticTopologyCoupler")
         return _DATC.compute
     if name == 'apply_hexacontagonal_hyperbolic_deadband':
         return apply_hexacontagonal_hyperbolic_deadband
@@ -16715,7 +16729,7 @@ def __getattr__(name: str) -> Any:
         'HeckeEigensheafCoupler',
         'SatakeEquivalenceCoupler',
     ):
-        from .ensemble_scorer import ToposicGeometricLanglandsCoupler as _TGLC
+        _TGLC = _resolve_ensemble_symbol("ToposicGeometricLanglandsCoupler")
         return _TGLC
     if name in (
         'compute_toposic_geometric_langlands_coupling',
@@ -16724,12 +16738,12 @@ def __getattr__(name: str) -> Any:
         'compute_langlands_satake_coupling',
         'compute_hecke_eigensheaf_coupling',
     ):
-        from .ensemble_scorer import ToposicGeometricLanglandsCoupler as _TGLC
+        _TGLC = _resolve_ensemble_symbol("ToposicGeometricLanglandsCoupler")
         return _TGLC.compute
     if name == 'apply_hexaquinquagintagonal_hyperbolic_deadband':
         return apply_hexaquinquagintagonal_hyperbolic_deadband
     if name in ('compute_phase23_hyperconvex_rank_modulation', 'compute_phase23_rank_warping'):
-        from .ensemble_scorer import compute_phase23_hyperconvex_rank_modulation as _CP23
+        _CP23 = _resolve_ensemble_symbol("compute_phase23_hyperconvex_rank_modulation")
         return _CP23
     if name in (
         'CondensedAnalyticGeometryCoupler',
@@ -16738,7 +16752,7 @@ def __getattr__(name: str) -> Any:
         'CondensedLiquidCoupler',
         'SolidAbelianCoupler',
     ):
-        from .ensemble_scorer import CondensedAnalyticGeometryCoupler as _CAGC
+        _CAGC = _resolve_ensemble_symbol("CondensedAnalyticGeometryCoupler")
         return _CAGC
     if name in (
         'compute_condensed_analytic_geometry_coupling',
@@ -16747,12 +16761,12 @@ def __getattr__(name: str) -> Any:
         'compute_clausen_scholze_coupling',
         'compute_liquid_solid_coupling',
     ):
-        from .ensemble_scorer import CondensedAnalyticGeometryCoupler as _CAGC
+        _CAGC = _resolve_ensemble_symbol("CondensedAnalyticGeometryCoupler")
         return _CAGC.compute
     if name == 'apply_doquinquagintagonal_hyperbolic_deadband':
         return apply_doquinquagintagonal_hyperbolic_deadband
     if name in ('compute_phase22_hyperconvex_rank_modulation', 'compute_phase22_rank_warping'):
-        from .ensemble_scorer import compute_phase22_hyperconvex_rank_modulation as _CP22
+        _CP22 = _resolve_ensemble_symbol("compute_phase22_hyperconvex_rank_modulation")
         return _CP22
     if name in (
         'DerivedMotivicHomotopyTypeTheoryCoupler',
@@ -16760,7 +16774,7 @@ def __getattr__(name: str) -> Any:
         'MotivicHomotopyTypeTheoryCoupler',
         'MotivicHomotopyCoupler',
     ):
-        from .ensemble_scorer import DerivedMotivicHomotopyTypeTheoryCoupler as _DMHTT
+        _DMHTT = _resolve_ensemble_symbol("DerivedMotivicHomotopyTypeTheoryCoupler")
         return _DMHTT
     if name in (
         'compute_derived_motivic_homotopy_type_theory_coupling',
@@ -16768,15 +16782,15 @@ def __getattr__(name: str) -> Any:
         'compute_motivic_homotopy_coupling',
         'compute_motivic_coupling',
     ):
-        from .ensemble_scorer import DerivedMotivicHomotopyTypeTheoryCoupler as _DMHTT
+        _DMHTT = _resolve_ensemble_symbol("DerivedMotivicHomotopyTypeTheoryCoupler")
         return _DMHTT.compute
     if name == 'apply_octatetracontagonal_hyperbolic_deadband':
         return apply_octatetracontagonal_hyperbolic_deadband
     if name in ('PerfectoidPrismaticCoupler', 'PerfectoidSpaceCoupler', 'PrismaticCohomologyCoupler'):
-        from .ensemble_scorer import PerfectoidPrismaticCoupler as _PPC
+        _PPC = _resolve_ensemble_symbol("PerfectoidPrismaticCoupler")
         return _PPC
     if name == 'compute_perfectoid_prismatic_coupling':
-        from .ensemble_scorer import PerfectoidPrismaticCoupler as _PPC
+        _PPC = _resolve_ensemble_symbol("PerfectoidPrismaticCoupler")
         return _PPC.compute
     if name in ('Phase156FactorSuppressionEngine', 'F764FactorSuppressionEngine', 'Phase152FactorSuppressionEngine', 'F744FactorSuppressionEngine', 'Phase148FactorSuppressionEngine', 'F724FactorSuppressionEngine', 'Phase144FactorSuppressionEngine', 'F704FactorSuppressionEngine', 'Phase106FactorSuppressionEngine', 'Phase105FactorSuppressionEngine', 'Phase104FactorSuppressionEngine'):
         return RegimeFactorSuppressionEngine

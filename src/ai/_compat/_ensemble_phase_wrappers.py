@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from .factor_suppression import (
+from src.ai.factor_suppression import (
     apply_asymmetric_wavelet_deadband,
     apply_decic_hyperbolic_deadband,
     apply_dodecagonal_hyperbolic_deadband,
@@ -25,7 +25,7 @@ from .factor_suppression import (
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_sexcentoduotrigesimal_hyperbolic_deadband,
         apply_sexcentoduotrigesimal_deadband,
         apply_hexacosiatriacontadigonal_hyperbolic_deadband,
@@ -366,7 +366,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_sexcentosextennial_hyperbolic_deadband,
         apply_sexcentosextennial_deadband,
         apply_hexacosiahexadecadic_hyperbolic_deadband,
@@ -535,7 +535,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_sexcentooctagonal_hyperbolic_deadband,
         apply_sexcentooctagonal_deadband,
         apply_hexacosiaoctagonal_hyperbolic_deadband,
@@ -704,7 +704,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_sexcentennial_hyperbolic_deadband,
         apply_sexcentagonal_hyperbolic_deadband,
         apply_hexacosagonal_hyperbolic_deadband,
@@ -883,7 +883,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_enneacontadigonal_hyperbolic_deadband,
         apply_nonacontadigonal_hyperbolic_deadband,
         apply_quingentaenneacontadigonal_hyperbolic_deadband,
@@ -1062,7 +1062,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_octacontahexagonal_hyperbolic_deadband,
         apply_quingentaoctacontatetragonal_hyperbolic_deadband,
         apply_pentacontaoctacontatetragonal_hyperbolic_deadband,
@@ -1229,7 +1229,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_pentacontahexagonal_hyperbolic_deadband,
         apply_quingentaoctacontahexagonal_hyperbolic_deadband,
         apply_pentacontaoctacontahexagonal_hyperbolic_deadband,
@@ -1371,7 +1371,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_dodecatetracontasagonal_hyperbolic_deadband,
         apply_quingentahexacontaoctagonal_hyperbolic_deadband,
         apply_pentacentahexacontaoctagonal_hyperbolic_deadband,
@@ -1503,7 +1503,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_hendecacosidodecagonal_hyperbolic_deadband,
         apply_hendecacosidodecadihedral_hyperbolic_deadband,
         apply_undecacosidodecagonal_hyperbolic_deadband,
@@ -1634,7 +1634,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_decacosidodecagonal_hyperbolic_deadband,
         apply_decacosidodecadihedral_hyperbolic_deadband,
         apply_quingentapentacontasagonal_hyperbolic_deadband,
@@ -1757,7 +1757,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_enneacosidodecagonal_hyperbolic_deadband,
         apply_enneacosidodecadihedral_hyperbolic_deadband,
         apply_quingentatetracontasagonal_hyperbolic_deadband,
@@ -1871,7 +1871,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_octacosidodecagonal_hyperbolic_deadband,
         apply_octacosidodecadihedral_hyperbolic_deadband,
         apply_quingentatriacontasagonal_hyperbolic_deadband,
@@ -1984,7 +1984,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_heptacosidodecagonal_hyperbolic_deadband,
         apply_heptacosidodecadihedral_hyperbolic_deadband,
         apply_quingentaoctacosagonal_hyperbolic_deadband,
@@ -2097,7 +2097,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_hexacosidodecagonal_hyperbolic_deadband,
         apply_hexacosidodecadihedral_hyperbolic_deadband,
         apply_quingentaicosagonal_hyperbolic_deadband,
@@ -2210,7 +2210,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_pentacosidodecagonal_hyperbolic_deadband,
         apply_pentacosidodecadihedral_hyperbolic_deadband,
         apply_quingentadodecagonal_hyperbolic_deadband,
@@ -2315,7 +2315,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_pentacosiatetragonal_hyperbolic_deadband,
         apply_pentacosiatetradihedral_hyperbolic_deadband,
         apply_quingentatetragonal_hyperbolic_deadband,
@@ -2420,7 +2420,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_tetracosianonacontahexagonal_hyperbolic_deadband,
         apply_tetracosianonacontahexadihedral_hyperbolic_deadband,
         apply_quadringentanonahexagonal_hyperbolic_deadband,
@@ -2558,7 +2558,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_tetracosiaoctacontaoctagonal_hyperbolic_deadband,
         apply_tetracosiaoctacontaoctadihedral_hyperbolic_deadband,
         apply_quadringentaoctacontaoctagonal_hyperbolic_deadband,
@@ -2689,7 +2689,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_tetracosiaoctacontagonal_hyperbolic_deadband,
         apply_tetracosiaoctacontadihedral_hyperbolic_deadband,
         apply_quadringentaoctacontagonal_hyperbolic_deadband,
@@ -2820,7 +2820,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_tetracosiaheptacontadual_hyperbolic_deadband,
         apply_tetracosiaheptacontadihedral_hyperbolic_deadband,
         apply_quadringentaheptacontadual_hyperbolic_deadband,
@@ -2937,7 +2937,7 @@ suppress_factor_noise_hyperbolic_v83 = apply_tetracosiaheptacontadual_hyperbolic
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_tetracosiahexacontatetragonal_hyperbolic_deadband,
         apply_tetracosiahexacontatetrahedral_hyperbolic_deadband,
         apply_quadringentahexacontatetragonal_hyperbolic_deadband,
@@ -3060,7 +3060,7 @@ suppress_factor_noise_hyperbolic_v82 = apply_tetracosiahexacontatetragonal_hyper
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_tetracosiapentacontahexagonal_hyperbolic_deadband,
         apply_tetracosiapentacontahexadihedral_hyperbolic_deadband,
         apply_quadringentapentacontahexagonal_hyperbolic_deadband,
@@ -3123,7 +3123,7 @@ except ImportError:
 # =========================================================================
 
 try:
-    from .factor_suppression import (
+    from src.ai.factor_suppression import (
         apply_tetracosiapentacontagonal_hyperbolic_deadband,
         apply_tetracosiatetracontaoctagonal_hyperbolic_deadband,
     )
@@ -3184,7 +3184,7 @@ apply_tetracosiatetracontadigonal_hyperbolic_deadband = apply_tetracosiatetracon
 apply_tetracosiatessaracontagonal_hyperbolic_deadband = apply_tetracosiatetracontagonal_hyperbolic_deadband
 
 try:
-    from . import factor_suppression as _fs_module_v79
+    from src.ai import factor_suppression as _fs_module_v79
     if not hasattr(_fs_module_v79, 'apply_tetracosiatetracontagonal_hyperbolic_deadband'):
         setattr(_fs_module_v79, 'apply_tetracosiatetracontagonal_hyperbolic_deadband', apply_tetracosiatetracontagonal_hyperbolic_deadband)
         setattr(_fs_module_v79, 'apply_tetracosiatetracontadigonal_hyperbolic_deadband', apply_tetracosiatetracontagonal_hyperbolic_deadband)
@@ -3402,7 +3402,7 @@ apply_tetracosiatriacontagonal_hyperbolic_deadband = apply_tetracosiatriacontadi
 apply_tetracosiatriacontaduogonal_hyperbolic_deadband = apply_tetracosiatriacontadigonal_hyperbolic_deadband
 
 try:
-    from . import factor_suppression as _fs_module_v78
+    from src.ai import factor_suppression as _fs_module_v78
     if not hasattr(_fs_module_v78, 'apply_tetracosiatriacontadigonal_hyperbolic_deadband'):
         setattr(_fs_module_v78, 'apply_tetracosiatriacontadigonal_hyperbolic_deadband', apply_tetracosiatriacontadigonal_hyperbolic_deadband)
         setattr(_fs_module_v78, 'apply_tetracosiatriacontagonal_hyperbolic_deadband', apply_tetracosiatriacontadigonal_hyperbolic_deadband)
@@ -3504,7 +3504,7 @@ def apply_tetracosicositetragonal_hyperbolic_deadband(
 apply_tetracositessaracontagonal_hyperbolic_deadband = apply_tetracosicositetragonal_hyperbolic_deadband
 
 try:
-    from . import factor_suppression as _fs_module_v77
+    from src.ai import factor_suppression as _fs_module_v77
     if not hasattr(_fs_module_v77, 'apply_tetracosicositetragonal_hyperbolic_deadband'):
         setattr(_fs_module_v77, 'apply_tetracosicositetragonal_hyperbolic_deadband', apply_tetracosicositetragonal_hyperbolic_deadband)
         setattr(_fs_module_v77, 'apply_tetracositessaracontagonal_hyperbolic_deadband', apply_tetracosicositetragonal_hyperbolic_deadband)
@@ -3603,7 +3603,7 @@ def apply_tetracosihexadecagonal_hyperbolic_deadband(
     return res
 
 try:
-    from . import factor_suppression as _fs_module_v76
+    from src.ai import factor_suppression as _fs_module_v76
     if not hasattr(_fs_module_v76, 'apply_tetracosihexadecagonal_hyperbolic_deadband'):
         setattr(_fs_module_v76, 'apply_tetracosihexadecagonal_hyperbolic_deadband', apply_tetracosihexadecagonal_hyperbolic_deadband)
 except Exception:
@@ -3700,7 +3700,7 @@ def apply_tetracosioctagonal_hyperbolic_deadband(
     return res
 
 try:
-    from . import factor_suppression as _fs_module_v75
+    from src.ai import factor_suppression as _fs_module_v75
     if not hasattr(_fs_module_v75, 'apply_tetracosioctagonal_hyperbolic_deadband'):
         setattr(_fs_module_v75, 'apply_tetracosioctagonal_hyperbolic_deadband', apply_tetracosioctagonal_hyperbolic_deadband)
 except Exception:
@@ -3796,7 +3796,7 @@ def apply_tetracosiagonal_hyperbolic_deadband(
     return res
 
 try:
-    from . import factor_suppression as _fs_module_v74
+    from src.ai import factor_suppression as _fs_module_v74
     if not hasattr(_fs_module_v74, 'apply_tetracosiagonal_hyperbolic_deadband'):
         setattr(_fs_module_v74, 'apply_tetracosiagonal_hyperbolic_deadband', apply_tetracosiagonal_hyperbolic_deadband)
 except Exception:
@@ -3890,7 +3890,7 @@ def apply_tricentanonacontaditagonal_hyperbolic_deadband(
     return res
 
 try:
-    from . import factor_suppression as _fs_module_v73
+    from src.ai import factor_suppression as _fs_module_v73
     if not hasattr(_fs_module_v73, 'apply_tricentanonacontaditagonal_hyperbolic_deadband'):
         setattr(_fs_module_v73, 'apply_tricentanonacontaditagonal_hyperbolic_deadband', apply_tricentanonacontaditagonal_hyperbolic_deadband)
 except Exception:
@@ -3982,7 +3982,7 @@ def apply_tricentaoctacontatetragonal_hyperbolic_deadband(
     return res
 
 try:
-    from . import factor_suppression as _fs_module_v72
+    from src.ai import factor_suppression as _fs_module_v72
     if not hasattr(_fs_module_v72, 'apply_tricentaoctacontatetragonal_hyperbolic_deadband'):
         setattr(_fs_module_v72, 'apply_tricentaoctacontatetragonal_hyperbolic_deadband', apply_tricentaoctacontatetragonal_hyperbolic_deadband)
 except Exception:
@@ -4071,7 +4071,7 @@ def apply_tricentaseptacontahexagonal_hyperbolic_deadband(
     return res
 
 try:
-    from . import factor_suppression as _fs_module_v71
+    from src.ai import factor_suppression as _fs_module_v71
     if not hasattr(_fs_module_v71, 'apply_tricentaseptacontahexagonal_hyperbolic_deadband'):
         setattr(_fs_module_v71, 'apply_tricentaseptacontahexagonal_hyperbolic_deadband', apply_tricentaseptacontahexagonal_hyperbolic_deadband)
 except Exception:
@@ -4160,7 +4160,7 @@ def apply_tricentahexacontaoctagonal_hyperbolic_deadband(
     return res
 
 try:
-    from . import factor_suppression as _fs_module_v70
+    from src.ai import factor_suppression as _fs_module_v70
     if not hasattr(_fs_module_v70, 'apply_tricentahexacontaoctagonal_hyperbolic_deadband'):
         setattr(_fs_module_v70, 'apply_tricentahexacontaoctagonal_hyperbolic_deadband', apply_tricentahexacontaoctagonal_hyperbolic_deadband)
 except Exception:
@@ -4249,7 +4249,7 @@ def apply_binonacontaoctagonal_hyperbolic_deadband(
     return res
 
 try:
-    from . import factor_suppression as _fs_module_v69
+    from src.ai import factor_suppression as _fs_module_v69
     if not hasattr(_fs_module_v69, 'apply_binonacontaoctagonal_hyperbolic_deadband'):
         setattr(_fs_module_v69, 'apply_binonacontaoctagonal_hyperbolic_deadband', apply_binonacontaoctagonal_hyperbolic_deadband)
 except Exception:
@@ -4338,7 +4338,7 @@ def apply_biheptacontaoctagonal_hyperbolic_deadband(
     return res
 
 try:
-    from . import factor_suppression as _fs_module_v68
+    from src.ai import factor_suppression as _fs_module_v68
     if not hasattr(_fs_module_v68, 'apply_biheptacontaoctagonal_hyperbolic_deadband'):
         setattr(_fs_module_v68, 'apply_biheptacontaoctagonal_hyperbolic_deadband', apply_biheptacontaoctagonal_hyperbolic_deadband)
 except Exception:
@@ -4429,7 +4429,7 @@ def apply_bicentatetratetracontaoctagonal_hyperbolic_deadband(
     return res
 
 try:
-    from . import factor_suppression as _fs_module_v67
+    from src.ai import factor_suppression as _fs_module_v67
     if not hasattr(_fs_module_v67, 'apply_bicentatetratetracontaoctagonal_hyperbolic_deadband'):
         setattr(_fs_module_v67, 'apply_bicentatetratetracontaoctagonal_hyperbolic_deadband', apply_bicentatetratetracontaoctagonal_hyperbolic_deadband)
 except Exception:
@@ -4524,7 +4524,7 @@ def apply_bihexacontatetraoctagonal_hyperbolic_deadband(
     return res
 
 try:
-    from . import factor_suppression as _fs_module_v66
+    from src.ai import factor_suppression as _fs_module_v66
     if not hasattr(_fs_module_v66, 'apply_bihexacontatetraoctagonal_hyperbolic_deadband'):
         setattr(_fs_module_v66, 'apply_bihexacontatetraoctagonal_hyperbolic_deadband', apply_bihexacontatetraoctagonal_hyperbolic_deadband)
 except Exception:
@@ -4621,7 +4621,7 @@ def apply_bicentatetracontaoctagonal_hyperbolic_deadband(
 
 # Register into factor_suppression module dynamically
 try:
-    from . import factor_suppression as _fs_module
+    from src.ai import factor_suppression as _fs_module
     if not hasattr(_fs_module, 'apply_bicentatetracontaoctagonal_hyperbolic_deadband'):
         setattr(_fs_module, 'apply_bicentatetracontaoctagonal_hyperbolic_deadband', apply_bicentatetracontaoctagonal_hyperbolic_deadband)
 except Exception:
@@ -4749,7 +4749,7 @@ def apply_bicentatriacontaoctagonal_hyperbolic_deadband(
 
 # Register into factor_suppression module dynamically
 try:
-    from . import factor_suppression as _fs_module
+    from src.ai import factor_suppression as _fs_module
     if not hasattr(_fs_module, 'apply_bicentatriacontaoctagonal_hyperbolic_deadband'):
         setattr(_fs_module, 'apply_bicentatriacontaoctagonal_hyperbolic_deadband', apply_bicentatriacontaoctagonal_hyperbolic_deadband)
 except Exception:
@@ -4874,7 +4874,7 @@ def apply_bicentatriacontahexagonal_hyperbolic_deadband(
 
 # Register into factor_suppression module dynamically
 try:
-    from . import factor_suppression as _fs_module
+    from src.ai import factor_suppression as _fs_module
     if not hasattr(_fs_module, 'apply_bicentatriacontahexagonal_hyperbolic_deadband'):
         setattr(_fs_module, 'apply_bicentatriacontahexagonal_hyperbolic_deadband', apply_bicentatriacontahexagonal_hyperbolic_deadband)
 except Exception:
@@ -4999,7 +4999,7 @@ def apply_bicentatriacontatetragonal_hyperbolic_deadband(
 
 # Register into factor_suppression module dynamically
 try:
-    from . import factor_suppression as _fs_module
+    from src.ai import factor_suppression as _fs_module
     if not hasattr(_fs_module, 'apply_bicentatriacontatetragonal_hyperbolic_deadband'):
         setattr(_fs_module, 'apply_bicentatriacontatetragonal_hyperbolic_deadband', apply_bicentatriacontatetragonal_hyperbolic_deadband)
 except Exception:
@@ -5124,7 +5124,7 @@ def apply_bicentanonacontahexagonal_hyperbolic_deadband(
 
 # Register into factor_suppression module dynamically
 try:
-    from . import factor_suppression as _fs_module
+    from src.ai import factor_suppression as _fs_module
     if not hasattr(_fs_module, 'apply_bicentanonacontahexagonal_hyperbolic_deadband'):
         setattr(_fs_module, 'apply_bicentanonacontahexagonal_hyperbolic_deadband', apply_bicentanonacontahexagonal_hyperbolic_deadband)
 except Exception:
@@ -5249,7 +5249,7 @@ def apply_bicentaoctaoctagonal_hyperbolic_deadband(
 
 # Register into factor_suppression module dynamically
 try:
-    from . import factor_suppression as _fs_module
+    from src.ai import factor_suppression as _fs_module
     if not hasattr(_fs_module, 'apply_bicentaoctaoctagonal_hyperbolic_deadband'):
         setattr(_fs_module, 'apply_bicentaoctaoctagonal_hyperbolic_deadband', apply_bicentaoctaoctagonal_hyperbolic_deadband)
 except Exception:
@@ -5375,7 +5375,7 @@ def apply_bicentaoctacontagonal_hyperbolic_deadband(
 
 # Register into factor_suppression module dynamically
 try:
-    from . import factor_suppression as _fs_module
+    from src.ai import factor_suppression as _fs_module
     if not hasattr(_fs_module, 'apply_bicentaoctacontagonal_hyperbolic_deadband'):
         setattr(_fs_module, 'apply_bicentaoctacontagonal_hyperbolic_deadband', apply_bicentaoctacontagonal_hyperbolic_deadband)
 except Exception:
@@ -5500,7 +5500,7 @@ def apply_bicentaseptacontaduohedral_hyperbolic_deadband(
 
 # Register into factor_suppression module dynamically
 try:
-    from . import factor_suppression as _fs_module
+    from src.ai import factor_suppression as _fs_module
     if not hasattr(_fs_module, 'apply_bicentaseptacontaduohedral_hyperbolic_deadband'):
         setattr(_fs_module, 'apply_bicentaseptacontaduohedral_hyperbolic_deadband', apply_bicentaseptacontaduohedral_hyperbolic_deadband)
 except Exception:
@@ -5625,7 +5625,7 @@ def apply_bicentahexacontatetragonal_hyperbolic_deadband(
 
 # Register into factor_suppression module dynamically
 try:
-    from . import factor_suppression as _fs_module
+    from src.ai import factor_suppression as _fs_module
     if not hasattr(_fs_module, 'apply_bicentahexacontatetragonal_hyperbolic_deadband'):
         setattr(_fs_module, 'apply_bicentahexacontatetragonal_hyperbolic_deadband', apply_bicentahexacontatetragonal_hyperbolic_deadband)
 except Exception:
@@ -5750,7 +5750,7 @@ def apply_bicentapentacontahexagonal_hyperbolic_deadband(
 
 # Register into factor_suppression module dynamically
 try:
-    from . import factor_suppression as _fs_module
+    from src.ai import factor_suppression as _fs_module
     if not hasattr(_fs_module, 'apply_bicentapentacontahexagonal_hyperbolic_deadband'):
         setattr(_fs_module, 'apply_bicentapentacontahexagonal_hyperbolic_deadband', apply_bicentapentacontahexagonal_hyperbolic_deadband)
 except Exception:
@@ -5874,7 +5874,7 @@ def apply_bicentaoctatetracontagonal_hyperbolic_deadband(
 
 # Register into factor_suppression module dynamically
 try:
-    from . import factor_suppression as _fs_module
+    from src.ai import factor_suppression as _fs_module
     if not hasattr(_fs_module, 'apply_bicentaoctatetracontagonal_hyperbolic_deadband'):
         setattr(_fs_module, 'apply_bicentaoctatetracontagonal_hyperbolic_deadband', apply_bicentaoctatetracontagonal_hyperbolic_deadband)
 except Exception:
@@ -5998,7 +5998,7 @@ def apply_bicentatetracontagonal_hyperbolic_deadband(
 
 # Register into factor_suppression module dynamically
 try:
-    from . import factor_suppression as _fs_module
+    from src.ai import factor_suppression as _fs_module
     if not hasattr(_fs_module, 'apply_bicentatetracontagonal_hyperbolic_deadband'):
         setattr(_fs_module, 'apply_bicentatetracontagonal_hyperbolic_deadband', apply_bicentatetracontagonal_hyperbolic_deadband)
 except Exception:
@@ -6122,7 +6122,7 @@ def apply_bicentadotriacontagonal_hyperbolic_deadband(
 
 # Register into factor_suppression module dynamically
 try:
-    from . import factor_suppression as _fs_module
+    from src.ai import factor_suppression as _fs_module
     if not hasattr(_fs_module, 'apply_bicentadotriacontagonal_hyperbolic_deadband'):
         setattr(_fs_module, 'apply_bicentadotriacontagonal_hyperbolic_deadband', apply_bicentadotriacontagonal_hyperbolic_deadband)
 except Exception:
@@ -6358,7 +6358,7 @@ def apply_bicentadodecagonal_hyperbolic_deadband(
 
 # Register into factor_suppression module dynamically
 try:
-    from . import factor_suppression as _fs_module
+    from src.ai import factor_suppression as _fs_module
     if not hasattr(_fs_module, 'apply_bicentadodecagonal_hyperbolic_deadband'):
         setattr(_fs_module, 'apply_bicentadodecagonal_hyperbolic_deadband', apply_bicentadodecagonal_hyperbolic_deadband)
 except Exception:
@@ -6481,7 +6481,7 @@ def apply_bicentaoctahedral_hyperbolic_deadband(
 
 # Register into factor_suppression module dynamically
 try:
-    from . import factor_suppression as _fs_module
+    from src.ai import factor_suppression as _fs_module
     if not hasattr(_fs_module, 'apply_bicentaoctahedral_hyperbolic_deadband'):
         setattr(_fs_module, 'apply_bicentaoctahedral_hyperbolic_deadband', apply_bicentaoctahedral_hyperbolic_deadband)
 except Exception:
@@ -6604,7 +6604,7 @@ def apply_bicentagonal_hyperbolic_deadband(
 
 # Register into factor_suppression module dynamically
 try:
-    from . import factor_suppression as _fs_module
+    from src.ai import factor_suppression as _fs_module
     if not hasattr(_fs_module, 'apply_bicentagonal_hyperbolic_deadband'):
         setattr(_fs_module, 'apply_bicentagonal_hyperbolic_deadband', apply_bicentagonal_hyperbolic_deadband)
 except Exception:
@@ -6718,7 +6718,7 @@ def apply_centanonacontaduohedral_hyperbolic_deadband(
 
 # Register into factor_suppression module dynamically
 try:
-    from . import factor_suppression as _fs_module
+    from src.ai import factor_suppression as _fs_module
     if not hasattr(_fs_module, 'apply_centanonacontaduohedral_hyperbolic_deadband'):
         setattr(_fs_module, 'apply_centanonacontaduohedral_hyperbolic_deadband', apply_centanonacontaduohedral_hyperbolic_deadband)
 except Exception:
@@ -6766,7 +6766,7 @@ apply_centanonaconta_deadband = apply_centanonacontaduohedral_hyperbolic_deadban
 # HISTORICAL COUPLERS (PHASES 44-62+)
 # Extracted to historical_couplers.py for modularity; re-exported for 100% backward compatibility
 # =========================================================================
-from .historical_couplers import (
+from src.ai.historical_couplers import (
     AffineWAlgebraChiralOperCoupler as AffineWAlgebraChiralOperCoupler,
     AffineWAlgebraCoupler as AffineWAlgebraCoupler,
     AnabelianCoupler as AnabelianCoupler,
@@ -7343,7 +7343,7 @@ from .historical_couplers import (
     feri_v103 as feri_v103,
     logger,
 )
-from .factor_suppression import (
+from src.ai.factor_suppression import (
     compute_phase88_hyperconvex_rank_modulation as compute_phase88_hyperconvex_rank_modulation,
     compute_phase97_hyperconvex_rank_modulation as compute_phase97_hyperconvex_rank_modulation,
 )
@@ -7391,7 +7391,7 @@ def apply_centapentacontaduogonal_hyperbolic_deadband(
 
 # Register into factor_suppression module dynamically
 try:
-    from . import factor_suppression as _fs_module
+    from src.ai import factor_suppression as _fs_module
     if not hasattr(_fs_module, 'apply_centapentacontaduogonal_hyperbolic_deadband'):
         setattr(_fs_module, 'apply_centapentacontaduogonal_hyperbolic_deadband', apply_centapentacontaduogonal_hyperbolic_deadband)
 except Exception:

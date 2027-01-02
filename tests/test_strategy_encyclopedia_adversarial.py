@@ -318,7 +318,8 @@ def test_report_multipage_and_generate_report_sync():
     assert REPORT_MULTIPAGE_PY.exists(), f"Missing {REPORT_MULTIPAGE_PY}"
     assert GENERATE_REPORT_PY.exists(), f"Missing {GENERATE_REPORT_PY}"
     
-    rm_content = REPORT_MULTIPAGE_PY.read_text(encoding="utf-8")
+    rm_styles_path = Path("src/reporting/multipage_styles.py")
+    rm_content = (rm_styles_path if rm_styles_path.exists() else REPORT_MULTIPAGE_PY).read_text(encoding="utf-8")
     styles_path = REPORTING_STYLES_PY if REPORTING_STYLES_PY.exists() else GENERATE_REPORT_PY
     gr_content = styles_path.read_text(encoding="utf-8")
     

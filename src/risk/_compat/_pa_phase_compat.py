@@ -1014,7 +1014,7 @@ class _PAPhaseCompatMixin:
         Phase 103 (Feature F487.1): Higher-Homology-53 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=103)
@@ -1062,7 +1062,7 @@ class _PAPhaseCompatMixin:
         Phase 102 (Feature F482.1): Higher-Homology-52 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=102)
@@ -1107,7 +1107,7 @@ class _PAPhaseCompatMixin:
         Phase 102 (Feature F482.1): Waterfall Capital Redistribution static method.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=102)
@@ -1143,7 +1143,7 @@ class _PAPhaseCompatMixin:
         Phase 101 (Feature F477.1): Higher-Homology-51 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=101)
@@ -1191,7 +1191,7 @@ class _PAPhaseCompatMixin:
         Phase 100 (Feature F472.1): Higher-Homology-50 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=100)
@@ -1239,7 +1239,7 @@ class _PAPhaseCompatMixin:
         Phase 99 (Feature F467.1): Higher-Homology-49 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=99)
@@ -1287,7 +1287,7 @@ class _PAPhaseCompatMixin:
         Phase 98 (Feature F462.1): Higher-Homology-48 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=98)
@@ -1335,7 +1335,7 @@ class _PAPhaseCompatMixin:
         Phase 97 (Feature F457.1): Higher-Homology-47 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=97)
@@ -1383,7 +1383,7 @@ class _PAPhaseCompatMixin:
         Phase 96 (Feature F452.1): Higher-Homology-46 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=96)
@@ -1431,7 +1431,7 @@ class _PAPhaseCompatMixin:
         Phase 95 (Feature F447.1): Higher-Homology-45 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=95)
@@ -1479,7 +1479,7 @@ class _PAPhaseCompatMixin:
         Phase 94 (Feature F442.1): Higher-Homology-44 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=94)
@@ -1527,7 +1527,7 @@ class _PAPhaseCompatMixin:
         Phase 93 (Feature F437.1): Higher-Homology-43 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=93)
@@ -1575,7 +1575,7 @@ class _PAPhaseCompatMixin:
         Phase 92 (Feature F432.1): Higher-Homology-42 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=92)
@@ -1620,7 +1620,7 @@ class _PAPhaseCompatMixin:
         Phase 91 (Feature F427.1): Higher-Homology-41 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=91)
@@ -1665,7 +1665,7 @@ class _PAPhaseCompatMixin:
         Phase 90 (Feature F422.1): Higher-Homology-40 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=90)
@@ -1710,7 +1710,7 @@ class _PAPhaseCompatMixin:
         Phase 89 (Feature F417.1): Higher-Homology-39 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=89)
@@ -1754,7 +1754,7 @@ class _PAPhaseCompatMixin:
         Phase 88 (Feature F412.1): Higher-Homology-38 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=88)
@@ -1796,7 +1796,7 @@ class _PAPhaseCompatMixin:
         Phase 87 (Feature F407.1): Higher-Homology-37 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=87)
@@ -1838,7 +1838,7 @@ class _PAPhaseCompatMixin:
         Phase 86 (Feature F402.1): Higher-Homology-36 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=86)
@@ -1880,7 +1880,7 @@ class _PAPhaseCompatMixin:
         Phase 85 (Feature F397.1): Higher-Homology-35 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=85)
@@ -1918,7 +1918,7 @@ class _PAPhaseCompatMixin:
         Phase 84 (Feature F392.1): Higher-Homology-34 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=84)
@@ -1951,7 +1951,7 @@ class _PAPhaseCompatMixin:
         Phase 83 (Feature F388.1): Higher-Homology-33 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=83)
@@ -1984,7 +1984,7 @@ class _PAPhaseCompatMixin:
         Phase 82 (Feature F383.1): Higher-Homology-32 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=82)
@@ -2017,7 +2017,7 @@ class _PAPhaseCompatMixin:
         Phase 81 (Feature F378.1): Higher-Homology-31 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=81)
@@ -2050,7 +2050,7 @@ class _PAPhaseCompatMixin:
         Phase 80 (Feature F373.1): Higher-Homology-30 Fisher-Rao Barycenter Blend.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=80)
@@ -2081,7 +2081,7 @@ class _PAPhaseCompatMixin:
         if not isinstance(self, _PAPhaseCompatMixin):
             actual_weights = self
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             return UnifiedPortfolioAllocator(version=79).compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_29_fisher_rao_barycenter_blend(
@@ -2094,7 +2094,7 @@ class _PAPhaseCompatMixin:
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None or getattr(alloc, 'version', 0) < 79:
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=79)
@@ -2148,7 +2148,7 @@ class _PAPhaseCompatMixin:
         if not isinstance(self, _PAPhaseCompatMixin):
             actual_weights = self
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             return UnifiedPortfolioAllocator(version=78).compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_28_fisher_rao_barycenter_blend(
@@ -2161,7 +2161,7 @@ class _PAPhaseCompatMixin:
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None or getattr(alloc, 'version', 0) < 78:
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=78)
@@ -2220,7 +2220,7 @@ class _PAPhaseCompatMixin:
         if not isinstance(self, _PAPhaseCompatMixin):
             actual_weights = self
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             return UnifiedPortfolioAllocator(version=77).compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_27_fisher_rao_barycenter_blend(
@@ -2233,7 +2233,7 @@ class _PAPhaseCompatMixin:
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None or getattr(alloc, 'version', 0) < 77:
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=77)
@@ -2290,7 +2290,7 @@ class _PAPhaseCompatMixin:
         if not isinstance(self, _PAPhaseCompatMixin):
             actual_weights = self
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             return UnifiedPortfolioAllocator(version=76).compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_26_fisher_rao_barycenter_blend(
@@ -2303,7 +2303,7 @@ class _PAPhaseCompatMixin:
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None or getattr(alloc, 'version', 0) < 76:
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=76)
@@ -2360,7 +2360,7 @@ class _PAPhaseCompatMixin:
         if not isinstance(self, _PAPhaseCompatMixin):
             actual_weights = self
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             return UnifiedPortfolioAllocator(version=75).compute_lurie_borcherds_monster_moonshine_whittaker_drinfeld_higher_homology_25_fisher_rao_barycenter_blend(
@@ -2373,7 +2373,7 @@ class _PAPhaseCompatMixin:
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None or getattr(alloc, 'version', 0) < 75:
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=75)
@@ -2430,7 +2430,7 @@ class _PAPhaseCompatMixin:
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None:
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=74)
@@ -2486,7 +2486,7 @@ class _PAPhaseCompatMixin:
         """
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=73)
             self._unified_allocator = alloc
 
@@ -2540,7 +2540,7 @@ class _PAPhaseCompatMixin:
         """
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=72)
             self._unified_allocator = alloc
 
@@ -2593,7 +2593,7 @@ class _PAPhaseCompatMixin:
         """
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=71)
             self._unified_allocator = alloc
 
@@ -2646,7 +2646,7 @@ class _PAPhaseCompatMixin:
         """
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=70)
             self._unified_allocator = alloc
 
@@ -2699,7 +2699,7 @@ class _PAPhaseCompatMixin:
         """
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=69)
             self._unified_allocator = alloc
 
@@ -2752,7 +2752,7 @@ class _PAPhaseCompatMixin:
         """
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=68)
             self._unified_allocator = alloc
 
@@ -3856,7 +3856,7 @@ class _PAPhaseCompatMixin:
         Phase 103 (Feature F487.2): 138th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=103)
@@ -3921,7 +3921,7 @@ class _PAPhaseCompatMixin:
         Phase 102 (Feature F482.2): 136th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=102)
@@ -3986,7 +3986,7 @@ class _PAPhaseCompatMixin:
         Phase 101 (Feature F477.2): 134th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=101)
@@ -4051,7 +4051,7 @@ class _PAPhaseCompatMixin:
         Phase 100 (Feature F472.2): 132nd-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=100)
@@ -4116,7 +4116,7 @@ class _PAPhaseCompatMixin:
         Phase 99 (Feature F467.2): 130th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=99)
@@ -4181,7 +4181,7 @@ class _PAPhaseCompatMixin:
         Phase 98 (Feature F462.2): 128th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=98)
@@ -4246,7 +4246,7 @@ class _PAPhaseCompatMixin:
         Phase 97 (Feature F457.2): 126th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=97)
@@ -4311,7 +4311,7 @@ class _PAPhaseCompatMixin:
         Phase 96 (Feature F452.2): 124th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=96)
@@ -4376,7 +4376,7 @@ class _PAPhaseCompatMixin:
         Phase 95 (Feature F447.2): 122nd-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=95)
@@ -4426,7 +4426,7 @@ class _PAPhaseCompatMixin:
         Phase 94 (Feature F442.2): 120th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=94)
@@ -4488,7 +4488,7 @@ class _PAPhaseCompatMixin:
         Phase 93 (Feature F437.2): 118th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=93)
@@ -4550,7 +4550,7 @@ class _PAPhaseCompatMixin:
         Phase 92 (Feature F432.2): 116th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=92)
@@ -4608,7 +4608,7 @@ class _PAPhaseCompatMixin:
         Phase 91 (Feature F427.2): 114th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=91)
@@ -4666,7 +4666,7 @@ class _PAPhaseCompatMixin:
         Phase 90 (Feature F422.2): 112th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=90)
@@ -4724,7 +4724,7 @@ class _PAPhaseCompatMixin:
         Phase 89 (Feature F417.2): 110th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=89)
@@ -4782,7 +4782,7 @@ class _PAPhaseCompatMixin:
         Phase 88 (Feature F412.2): 108th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=88)
@@ -4840,7 +4840,7 @@ class _PAPhaseCompatMixin:
         Phase 87 (Feature F407.2): 106th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=87)
@@ -4902,7 +4902,7 @@ class _PAPhaseCompatMixin:
         Phase 86 (Feature F402.2): 104th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=86)
@@ -4963,7 +4963,7 @@ class _PAPhaseCompatMixin:
         Phase 85 (Feature F397.2): 102nd-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=85)
@@ -5007,7 +5007,7 @@ class _PAPhaseCompatMixin:
         Phase 84 (Feature F392.2): 100th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=84)
@@ -5051,7 +5051,7 @@ class _PAPhaseCompatMixin:
         Phase 83 (Feature F388.2): 98th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=83)
@@ -5095,7 +5095,7 @@ class _PAPhaseCompatMixin:
         Phase 82 (Feature F383.2): 96th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=82)
@@ -5139,7 +5139,7 @@ class _PAPhaseCompatMixin:
         Phase 81 (Feature F378.2): 94th-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=81)
@@ -5183,7 +5183,7 @@ class _PAPhaseCompatMixin:
         Phase 80 (Feature F373.2): 92nd-Cumulant Expansion Trans-Singular EVaR Risk Measure.
         """
         try:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         except ImportError:
             from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
         alloc = UnifiedPortfolioAllocator(version=80)
@@ -5229,7 +5229,7 @@ class _PAPhaseCompatMixin:
         if not isinstance(self, _PAPhaseCompatMixin):
             actual_returns = self if returns is None else returns
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             xi_eff = float(kwargs.get("xi_monster", xi_monster))
@@ -5246,7 +5246,7 @@ class _PAPhaseCompatMixin:
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None or getattr(alloc, 'version', 0) < 79:
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=79)
@@ -5295,7 +5295,7 @@ class _PAPhaseCompatMixin:
         if not isinstance(self, _PAPhaseCompatMixin):
             actual_returns = self if returns is None else returns
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             xi_eff = float(kwargs.get("xi_monster", xi_monster))
@@ -5312,7 +5312,7 @@ class _PAPhaseCompatMixin:
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None or getattr(alloc, 'version', 0) < 78:
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=78)
@@ -5361,7 +5361,7 @@ class _PAPhaseCompatMixin:
         if not isinstance(self, _PAPhaseCompatMixin):
             actual_returns = self if returns is None else returns
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             xi_eff = float(kwargs.get("xi_monster", xi_monster))
@@ -5378,7 +5378,7 @@ class _PAPhaseCompatMixin:
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None or getattr(alloc, 'version', 0) < 77:
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=77)
@@ -5427,7 +5427,7 @@ class _PAPhaseCompatMixin:
         if not isinstance(self, _PAPhaseCompatMixin):
             actual_returns = self if returns is None else returns
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             xi_eff = float(kwargs.get("xi_monster", xi_monster))
@@ -5444,7 +5444,7 @@ class _PAPhaseCompatMixin:
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None or getattr(alloc, 'version', 0) < 76:
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=76)
@@ -5493,7 +5493,7 @@ class _PAPhaseCompatMixin:
         if not isinstance(self, _PAPhaseCompatMixin):
             actual_returns = self if returns is None else returns
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             xi_eff = float(kwargs.get("xi_monster", xi_monster))
@@ -5510,7 +5510,7 @@ class _PAPhaseCompatMixin:
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None or getattr(alloc, 'version', 0) < 75:
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=75)
@@ -5559,7 +5559,7 @@ class _PAPhaseCompatMixin:
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None:
             try:
-                from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+                from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             except ImportError:
                 from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=74)
@@ -5607,7 +5607,7 @@ class _PAPhaseCompatMixin:
         """
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=73)
             self._unified_allocator = alloc
 
@@ -5653,7 +5653,7 @@ class _PAPhaseCompatMixin:
         """
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=72)
             self._unified_allocator = alloc
 
@@ -5699,7 +5699,7 @@ class _PAPhaseCompatMixin:
         """
         alloc = getattr(self, '_unified_allocator', None)
         if alloc is None:
-            from .unified_portfolio_allocator import UnifiedPortfolioAllocator
+            from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
             alloc = UnifiedPortfolioAllocator(version=71)
             self._unified_allocator = alloc
 

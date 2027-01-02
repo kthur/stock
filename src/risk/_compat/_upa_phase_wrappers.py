@@ -11,9 +11,18 @@ import pandas as pd
 from src.risk.allocation_types import AllocationResult
 
 
+_UPA_CLS = None
+
+
+def register_upa_cls(cls):
+    global _UPA_CLS
+    _UPA_CLS = cls
+
+
 def _upa(version: int = 103):
-    from src.risk.unified_portfolio_allocator import UnifiedPortfolioAllocator
-    return UnifiedPortfolioAllocator(version=version)
+    if _UPA_CLS is None:
+        raise RuntimeError("UnifiedPortfolioAllocator has not been registered with _upa_phase_wrappers")
+    return _UPA_CLS(version=version)
 
 
 # =========================================================================

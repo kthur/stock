@@ -73,7 +73,7 @@ LATENCY_TARGET_US_PHASE183: float = 20.0
 LATENCY_TARGET_US_PHASE191: float = 15.0
 
 
-from src.core._lob_phase_compat import _LOBPhaseCompatMixin, _RingBufferPhaseMixin
+from src.core._compat._lob_phase_compat import _LOBPhaseCompatMixin, _RingBufferPhaseMixin
 
 
 class ZeroCopyRingBuffer(_RingBufferPhaseMixin):
@@ -2068,7 +2068,9 @@ from src.core.hawkes_arrival import (  # noqa: E402,F401
     MultivariateHawkesIntensity,
     compute_multivariate_hawkes_arrival_intensity,
 )
-from src.core._lob_phase_wrappers import (  # noqa: E402,F401
+from src.core._compat._lob_phase_wrappers import register_lob_engine_cls as _register_lob_engine_cls
+_register_lob_engine_cls(FastOrderBookMatchingEngine)
+from src.core._compat._lob_phase_wrappers import (  # noqa: E402,F401
     annotations,
     calculate_phase100_knk_acceleration,
     calculate_phase101_knk_acceleration,

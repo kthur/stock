@@ -10,6 +10,8 @@ from typing import Dict, List, Set, Tuple
 SRC_ROOT = Path(__file__).resolve().parent.parent / "src"
 
 LAYER_ORDER: Dict[str, int] = {
+    "feature_store": 0,
+    "notification": 0,
     "utils": 0,
     "persistence": 1,
     "data_layer": 2,
@@ -24,8 +26,28 @@ LAYER_ORDER: Dict[str, int] = {
     "backtest": 9,
     "pipeline": 10,
     "reporting": 10,
+    "telegram_bot": 10,
     "web": 10,
 }
+
+LAZY_EXPORT_PACKAGES: Tuple[str, ...] = (
+    "ai",
+    "analysis",
+    "broker",
+    "core",
+    "data_layer",
+    "execution",
+    "notification",
+    "persistence",
+    "pipeline",
+    "reporting",
+    "risk",
+    "strategy",
+    "utils",
+)
+
+# Zero intra-package file 2-cycles across all of src/ (down from 5 -> 4 -> 0!).
+KNOWN_INTRA_PACKAGE_TWO_CYCLES: Set[Tuple[str, str]] = set()
 
 FORBIDDEN_WRAPPER_BASES = {
     "_VersionInt",
@@ -168,9 +190,10 @@ def test_no_forbidden_reflection_or_sys_modules_hacks() -> None:
                         and target.value.value.id == "sys"
                         and target.value.attr == "modules"
                     ):
-                        # Only allow optional missing-wheel fallbacks (torch / stable_baselines3) in root src/__init__.py
+                        # Only allow optional missing-wheel fallbacks (torch / stable_baselines3) in src/utils/torch_fallback.py
                         key_ok = False
-                        if rel == "__init__.py" and isinstance(target.slice, ast.Constant) and isinstance(target.slice.value, str):
+                        rel_posix = Path(rel).as_posix()
+                        if rel_posix == "utils/torch_fallback.py" and isinstance(target.slice, ast.Constant) and isinstance(target.slice.value, str):
                             if target.slice.value == "stable_baselines3" or target.slice.value.startswith("torch"):
                                 key_ok = True
                         if not key_ok:
@@ -222,4 +245,107 @@ def test_configurable_db_dir_override(tmp_path, monkeypatch) -> None:
     finally:
         price_db.close()
         ind_db.close()
+
+
+def test_all_src_subpackages_have_init() -> None:
+    """Every Python subpackage directory under src/ must declare __init__.py."""
+    ignored = {"__pycache__", "logs"}
+    missing = [
+        d.name
+        for d in sorted(SRC_ROOT.iterdir())
+        if d.is_dir() and d.name not in ignored and not (d / "__init__.py").is_file()
+    ]
+    assert missing == [], f"Subpackage directories missing __init__.py: {missing}"
+
+
+def test_lazy_package_inits_contract() -> None:
+    """Standardized package __init__.py files must use PEP 562 lazy exports with valid __all__."""
+    offenders: List[str] = []
+    for pkg in LAZY_EXPORT_PACKAGES:
+        init_path = SRC_ROOT / pkg / "__init__.py"
+        tree = ast.parse(init_path.read_text(encoding="utf-8"), filename=str(init_path))
+        top_defs = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
+        if "__getattr__" not in top_defs or "__dir__" not in top_defs:
+            offenders.append(f"{pkg}: missing __getattr__ or __dir__")
+
+        lazy_keys: Set[str] = set()
+        all_names: List[str] = []
+        for node in tree.body:
+            # Disallow eager package-relative/src.* imports outside TYPE_CHECKING
+            if isinstance(node, (ast.ImportFrom, ast.Import)):
+                if isinstance(node, ast.ImportFrom) and (
+                    node.level >= 1 or (node.module and node.module.startswith("src."))
+                ):
+                    offenders.append(f"{pkg}:{node.lineno}: eager runtime import {node.module}")
+            if isinstance(node, ast.Try):
+                offenders.append(f"{pkg}:{node.lineno}: try/except import swallowing in __init__.py")
+            if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == "_LAZY_EXPORTS":
+                if isinstance(node.value, ast.Dict):
+                    for k in node.value.keys:
+                        if isinstance(k, ast.Constant) and isinstance(k.value, str):
+                            lazy_keys.add(k.value)
+            if isinstance(node, ast.Assign):
+                for t in node.targets:
+                    if isinstance(t, ast.Name) and t.id == "_LAZY_EXPORTS" and isinstance(node.value, ast.Dict):
+                        for k in node.value.keys:
+                            if isinstance(k, ast.Constant) and isinstance(k.value, str):
+                                lazy_keys.add(k.value)
+                    if isinstance(t, ast.Name) and t.id == "__all__" and isinstance(node.value, ast.List):
+                        all_names = [
+                            el.value
+                            for el in node.value.elts
+                            if isinstance(el, ast.Constant) and isinstance(el.value, str)
+                        ]
+
+        stale = sorted(set(all_names) - lazy_keys)
+        if stale:
+            offenders.append(f"{pkg}: __all__ names missing from _LAZY_EXPORTS: {stale}")
+
+    assert offenders == [], f"Lazy __init__.py contract violations: {offenders}"
+
+
+def test_intra_package_file_cycles_ratchet() -> None:
+    """Prevent introducing new intra-package file-level 2-cycles beyond the known legacy baseline."""
+    mod_set: Set[str] = set()
+    for py in SRC_ROOT.rglob("*.py"):
+        rel = py.relative_to(SRC_ROOT).with_suffix("")
+        parts = list(rel.parts)
+        if parts[-1] == "__init__":
+            parts = parts[:-1]
+        if len(parts) >= 2:
+            mod_set.add("src." + ".".join(parts))
+
+    file_adj: Dict[str, Set[str]] = defaultdict(set)
+    for py, tree in _iter_src_trees():
+        rel = py.relative_to(SRC_ROOT)
+        spkg = _pkg_of(py)
+        if spkg == "(root)":
+            continue
+        src_mod = "src." + ".".join(rel.with_suffix("").parts)
+        if src_mod.endswith(".__init__"):
+            continue
+        for node in ast.walk(tree):
+            target_mod = None
+            if isinstance(node, ast.ImportFrom):
+                if node.level == 0 and node.module and node.module.startswith(f"src.{spkg}."):
+                    target_mod = node.module
+                elif node.level >= 1:
+                    base = list(rel.parent.parts)
+                    for _ in range(node.level - 1):
+                        if base:
+                            base.pop()
+                    if node.module:
+                        target_mod = "src." + ".".join(base + [node.module])
+            if target_mod and target_mod in mod_set and target_mod != src_mod:
+                file_adj[src_mod].add(target_mod)
+
+    found_cycles: Set[Tuple[str, str]] = set()
+    for u, vs in file_adj.items():
+        for v in vs:
+            if u in file_adj.get(v, set()):
+                found_cycles.add((min(u, v), max(u, v)))
+
+    new_cycles = sorted(found_cycles - KNOWN_INTRA_PACKAGE_TWO_CYCLES)
+    assert new_cycles == [], f"New intra-package file 2-cycles detected: {new_cycles}"
+
 

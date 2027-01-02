@@ -75,9 +75,9 @@ except ImportError:
     Phase110GrangerSpilloverEngine = None
 
 
-from ._ensemble_phase_compat import _EnsemblePhaseCompatMixin
-from ._ensemble_synergy_compat import _EnsembleSynergyMixin
-from ._ensemble_phase_wrappers import (  # noqa: F401
+from src.ai._compat._ensemble_phase_compat import _EnsemblePhaseCompatMixin
+from src.ai._compat._ensemble_synergy_compat import _EnsembleSynergyMixin
+from src.ai._compat._ensemble_phase_wrappers import (  # noqa: F401
     AffineWAlgebraChiralOperCoupler,
     AffineWAlgebraCoupler,
     AnabelianCoupler,
@@ -10012,3 +10012,8 @@ f494_realistic_annualized_cagr = EnsembleScoringEngine.calculate_realistic_annua
 
 
 
+
+
+# Register lazy symbol resolver for factor_suppression.__getattr__ (breaks circular import)
+from src.ai.factor_suppression import register_ensemble_symbol_resolver as _register_es_resolver
+_register_es_resolver(lambda _sym: globals()[_sym])

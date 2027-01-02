@@ -8,7 +8,7 @@ from typing import Any, Dict, Optional, Union
 import numpy as np
 import pandas as pd
 
-from ._ensemble_phase_wrappers import (
+from src.ai._compat._ensemble_phase_wrappers import (
     AnabelianGrothendieckCoupler,
     BeilinsonDrinfeldChiralKacMoodyCoupler,
     CalabiYauHolonomyCoupler,

@@ -27,8 +27,10 @@ from src.analysis.portfolio_optimizer import (
     shrink_covariance_matrix,
     apply_portfolio_constraints,
 )
-from src.risk.portfolio_allocator import (
+from src.risk.allocator_math import (
     blend_multi_horizon_returns_df,
+    compute_downside_semi_cov as _shared_downside_semi_cov,
+    compute_tail_stress_cov as _shared_tail_stress_cov,
     parse_target_horizon,
     resolve_effective_horizon_days,
 )
@@ -286,7 +288,7 @@ def calculate_factor_risk_parity_weights(
         return np.full(N, 1.0 / N, dtype=np.float64)
 
 
-from src.risk._upa_phase_compat import _UPAPhaseCompatMixin
+from src.risk._compat._upa_phase_compat import _UPAPhaseCompatMixin
 
 
 class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
@@ -1950,8 +1952,7 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
         Computes Downside Semi-Covariance Matrix (Sigma^-) for Sortino and CCVaR optimization.
         """
         try:
-            from src.risk.portfolio_allocator import PortfolioAllocator
-            return PortfolioAllocator.compute_downside_semi_cov(
+            return _shared_downside_semi_cov(
                 returns_matrix, base_cov=base_cov, target_return=target_return, shrinkage_intensity=shrinkage_intensity
             )
         except Exception:
@@ -4693,8 +4694,7 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
                 eff_cov = eff_base_cov
                 if use_downside_semi_cov and returns_df is not None and len(returns_df) >= 5:
                     try:
-                        from src.risk.portfolio_allocator import PortfolioAllocator
-                        semi_cov = PortfolioAllocator.compute_downside_semi_cov(
+                        semi_cov = _shared_downside_semi_cov(
                             returns_matrix=returns_df.values,
                             base_cov=eff_base_cov,
                             target_return=0.0,
@@ -5294,8 +5294,7 @@ class UnifiedPortfolioAllocator(_UPAPhaseCompatMixin):
                 tail_cov = None
                 if cov_matrix is not None:
                     try:
-                        from src.risk.portfolio_allocator import PortfolioAllocator
-                        tail_cov = PortfolioAllocator.compute_tail_stress_cov(
+                        tail_cov = _shared_tail_stress_cov(
                             returns_df.values,
                             cov_matrix,
                             tail_quantile=0.10,
@@ -8003,7 +8002,9 @@ REGIME_MODEL_WEIGHTS_PHASE196 = UnifiedPortfolioAllocator.REGIME_MODEL_WEIGHTS_P
 REGIME_MODEL_WEIGHTS_PHASE190 = UnifiedPortfolioAllocator.REGIME_MODEL_WEIGHTS_PHASE190
 REGIME_MODEL_WEIGHTS_V182 = UnifiedPortfolioAllocator.REGIME_MODEL_WEIGHTS_V182
 
-from src.risk._upa_phase_wrappers import (  # noqa: E402,F401
+from src.risk._compat._upa_phase_wrappers import register_upa_cls as _register_upa_cls
+_register_upa_cls(UnifiedPortfolioAllocator)
+from src.risk._compat._upa_phase_wrappers import (  # noqa: E402,F401
     FEATURE_PHASE186,
     RELEASE_PHASE186,
     VERSION_PHASE186,

@@ -217,82 +217,13 @@ def sanitize_and_validate_price_data(
 
 
 def filter_price_spikes(df: pd.DataFrame, max_return: float = 3.0) -> pd.DataFrame:
-    """Filter, clean, or adjust single-day abnormal price spikes (>300% change magnitude) or unadjusted splits."""
-    if df is None or df.empty:
-        return df
+    """Filter, clean, or adjust single-day abnormal price spikes (>300% change magnitude) or unadjusted splits.
 
-    from src.persistence.price_adjuster import CorporateActionAdjuster
-    try:
-        adjusted = CorporateActionAdjuster().adjust_ohlcv(df)
-    except Exception as e:
-        logger.debug(f"[DataValidator] CorporateActionAdjuster error in filter_price_spikes: {e}")
-        adjusted = df.copy()
+    Delegates to ``src.persistence.price_adjuster.filter_price_spikes`` to keep a one-way dependency DAG.
+    """
+    from src.persistence.price_adjuster import filter_price_spikes as _filter_price_spikes
 
-    cols_lower = {str(c).lower(): c for c in adjusted.columns}
-    close_col = cols_lower.get("close")
-    if close_col is None or len(adjusted) < 2:
-        return adjusted
-
-    try:
-        close = pd.to_numeric(adjusted[close_col], errors='coerce')
-        prev_close = close.shift(1).replace(0, np.nan)
-        ratios = (close / prev_close).fillna(1.0)
-        mags = ratios.apply(lambda r: (max(r, 1.0 / r) - 1.0) if (pd.notna(r) and r > 0) else 0.0)
-
-        if (mags > max_return).any():
-            logger.warning(
-                f"[DataValidator] filter_price_spikes: handling price spike/split anomalies (> {max_return:.0%})"
-            )
-            n = len(adjusted)
-            price_cols = [cols_lower[k] for k in ["open", "high", "low", "close"] if k in cols_lower]
-            for pc in price_cols:
-                adjusted[pc] = pd.to_numeric(adjusted[pc], errors='coerce')
-
-            close_arr = adjusted[close_col].to_numpy(dtype=np.float64, copy=True)
-
-            for i in range(1, n):
-                r = float(ratios.iloc[i])
-                if r <= 0 or pd.isna(r):
-                    continue
-                mag = max(r, 1.0 / r) - 1.0
-                if mag > max_return:
-                    idx_curr = adjusted.index[i]
-                    p_prev = float(close_arr[i - 1])
-
-                    is_isolated = False
-                    if i + 1 < n:
-                        p_next = float(close_arr[i + 1])
-                        r_next = p_next / p_prev if p_prev > 0 else 1.0
-                        mag_next = max(r_next, 1.0 / r_next) - 1.0 if (pd.notna(r_next) and r_next > 0) else 0.0
-                        if mag_next <= max_return:
-                            is_isolated = True
-
-                    if is_isolated:
-                        p_next_val = float(close_arr[i + 1]) if (i + 1 < n and math.isfinite(float(close_arr[i + 1]))) else p_prev
-                        p_fill = (p_prev + p_next_val) / 2.0 if (p_prev > 0 and math.isfinite(p_prev)) else p_next_val
-                        p_fill = p_fill if math.isfinite(p_fill) else p_prev
-                        for pc in price_cols:
-                            adjusted.loc[idx_curr, pc] = p_fill
-                        close_arr[i] = p_fill
-                    elif i + 1 == n:
-                        for pc in price_cols:
-                            adjusted.loc[idx_curr, pc] = p_prev
-                        close_arr[i] = p_prev
-                    else:
-                        if r > 0 and math.isfinite(r):
-                            prior_mask = adjusted.index < idx_curr
-                            for pc in price_cols:
-                                adjusted.loc[prior_mask, pc] = adjusted.loc[prior_mask, pc] * r
-                            volume_col = cols_lower.get("volume")
-                            if volume_col is not None:
-                                adjusted.loc[prior_mask, volume_col] = adjusted.loc[prior_mask, volume_col] / r
-                            close_arr = adjusted[close_col].to_numpy(dtype=np.float64, copy=True)
-                            close_s = pd.Series(close_arr)
-                            ratios = (close_s / close_s.shift(1).replace(0, np.nan)).fillna(1.0)
-    except Exception as e:
-        logger.warning(f"[DataValidator] filter_price_spikes failed: {e}")
-
-    return adjusted
+    return _filter_price_spikes(df, max_return=max_return)
 
 
 class DataValidator:

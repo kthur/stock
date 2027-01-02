@@ -13,9 +13,18 @@ from src.core.hawkes_arrival import (
 )
 
 
+_LOB_ENGINE_CLS = None
+
+
+def register_lob_engine_cls(cls):
+    global _LOB_ENGINE_CLS
+    _LOB_ENGINE_CLS = cls
+
+
 def _lob_cls():
-    from src.core.fast_lob_engine import FastOrderBookMatchingEngine
-    return FastOrderBookMatchingEngine
+    if _LOB_ENGINE_CLS is None:
+        raise RuntimeError("FastOrderBookMatchingEngine has not been registered with _lob_phase_wrappers")
+    return _LOB_ENGINE_CLS
 
 
 def _default_engine():
