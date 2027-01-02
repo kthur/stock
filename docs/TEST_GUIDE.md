@@ -1,8 +1,8 @@
 # 🧪 테스트 및 검증 가이드 (Test & Verification Guide)
 
-> **Last Updated**: 2026-12-25  
-> **Architecture**: Single-Root `src/` (`453` Python modules, `0` SCCs / `0` upward layer violations)  
-> **Test Inventory**: `1,155` `tests/test_*.py` modules + `tests/e2e_r1_r2/` (`4` modules, `52` tests) + `scripts/research_return_improvement/` (`36` modules)
+> **Last Updated**: 2027-01-02 (`aa36b526` 반영)  
+> **Architecture**: Single-Root `src/` (`484` Python files, `18` subpackages, **0 SCCs / 0 upward layer violations / 0 intra-package 2-cycles**, **13/13 PEP 562 lazy packages**)  
+> **Test Inventory**: `tests/` active suites + `tests/legacy_archived/` (`850` tracked files, invoked via `.github/workflows/legacy_tests.yml`) + `tests/e2e_r1_r2/` + `scripts/research_return_improvement/` (`36` modules)
 
 ---
 
@@ -12,7 +12,7 @@
 
 | 계층 | 대상 / 도구 | 목적 |
 |------|-------------|------|
-| **1. 레이어 DAG & 인터페이스** | `tests/test_architecture_boundaries.py`, `tests/test_full_architecture_interfaces.py` | `utils` → `config` → `persistence`/`data_layer` → `core` → `ai`/`analysis`/`risk` → `execution` → `pipeline`/`reporting` 단방향 DAG 강제 (**0 SCCs**, 역방향 import 0건) |
+| **1. 레이어 DAG & 인터페이스** | `tests/test_architecture_boundaries.py`, `tests/test_full_architecture_interfaces.py` | 18개 패키지 `LAYER_ORDER` 단방향 DAG(**0 SCCs**, 역방향 0건), **0 intra-package 2-cycles**, `13/13` PEP 562 lazy `__init__.py` 계약, 전체 서브패키지 `__init__.py` 존재, `torch_fallback.py` 외 `sys.modules` 변이 차단 |
 | **2. 44대 전략 & 레포트** | `tests/test_canonical_31_strategies.py`, `tests/test_multi_asset_engine_unit.py` | `src/core/strategy_catalog.py` SSOT, `src/reporting/`, 4Q 매크로 & 46자산 리스크 패리티 검증 |
 | **3. 통화/FX/상폐 무결성** | `tests/test_currency_display.py`, `tests/test_global_universe_and_fx.py`, `tests/test_benchmark_honesty_regression.py` | USD 우선+KRW 보조, fail-closed FX(`fx_validation.py`), 상폐 정산(`corporate_actions.py`), 비스케일 벤치마크 격리 회귀 감시 |
 | **4. V3~V17 OMS/원장/연구 회귀** | `tests/test_return_improvement_v3.py` ~ `v17.py`, `tests/test_backtester_reliability.py` | 미체결 네팅, `_db_settled_qty` 전량청산, 2단계 `SELL→BUY` W6 `0/60`, SEC US-54 PIT, `V16_macro_defer_b1` 검증 |
@@ -88,7 +88,9 @@
 | 공식 검증 기준 (Unscaled / Honest) | 산출물 경로 | 핵심 검증 지표 |
 |---|---|---|
 | **30-Year Global TAA (18지표, 8,132일)** | `benchmarks/30year_honest/backtest_30year_summary.json` | Net CAGR **9.09%**, Sharpe **0.59**, MDD **-22.50%**, `return_multiplier=1.0`, `synthetic_rows=0` |
-| **30-Year Multi-Asset 4Q Macro (46자산, 8,145일)** | `benchmarks/30year_multi_asset/backtest_30year_summary.json` | Net CAGR **13.46%**, Sharpe **0.79**, Sortino **1.07**, Calmar **0.67**, MDD **-20.18%**, 5/5 위기 PASS |
+| **30-Year Multi-Asset 4Q Macro (KRW 1.45× CD91, 8,000 평일봉)** | `benchmarks/30year_multi_asset/backtest_30year_summary.json` | Net CAGR **14.39%**, Vol **15.93%**, Sharpe **0.80**, MDD **-23.28%**, `lookahead_check_status=PASS` (9/9) |
+| **30-Year Multi-Asset 4Q Macro (USD 1.00×, 8,000 평일봉)** | `benchmarks/30year_multi_asset_usd1x/backtest_30year_summary.json` | Net CAGR **10.82%**, Vol **9.81%**, Sharpe **0.89**, MDD **-18.13%**\*, `lookahead_check_status=PASS` (9/9) |
+| **30-Year Multi-Asset 4Q Macro (No-FX 1.00×, 8,000 평일봉)** | `benchmarks/30year_multi_asset_nofx/backtest_30year_summary.json` | Net CAGR **11.04%**, Vol **9.67%**, Sharpe **0.92**, MDD **-20.83%**, `lookahead_check_status=PASS` (9/9) |
 | **M1–M4 PIT Stock Universe (106종목, 8,000일)** | `benchmarks/comparison/after_metrics.json` | Net CAGR `9.85% -> 12.67%`, Sharpe `0.88 -> 1.16`, MDD `-13.94% -> -13.35%` |
 
 ---

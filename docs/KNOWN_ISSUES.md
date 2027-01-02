@@ -1,7 +1,7 @@
 # ⚠️ Known Issues & 시스템 개선 로드맵
 
-> **Last Updated**: 2026-12-25 (KST)  
-> **분석 기준**: 단일 루트 `src/` 통합(`25bc22f9`, `453`모듈), 44대 등록 전략(`AlphaStrategyExecutor`), 비스케일 30년 글로벌 TAA(`benchmarks/30year_honest/`) & 멀티에셋 4Q `13.46%` CAGR(`7452b475`), `benchmarks/30year/` 격리(`QUARANTINED`), 그리고 수익률 개선 V3–V17(`SHADOW_ONLY`, [PORTFOLIO_ISSUES_SUMMARY.md](./PORTFOLIO_ISSUES_SUMMARY.md)) 반영.
+> **Last Updated**: 2027-01-02 (KST)  
+> **분석 기준**: 단일 루트 `src/`(`484`파일 / `18`패키지, `aa36b526` 전체 아키텍처 리팩토링 — **0 SCC / 0 역방향 위반 / 0 내부 2-cycle / 13/13 PEP 562 lazy export**), 44대 등록 전략 SSOT, 비스케일 30년 글로벌 TAA(`9.09%`) & 멀티에셋 4Q(KRW `14.39%` / USD `10.82%` / No-FX `11.04%`, `lookahead_check_status=PASS` 9/9), `benchmarks/30year/` 격리(`QUARANTINED`), 그리고 수익률 개선 V3–V17(`SHADOW_ONLY`, `live_promotion=BLOCKED`).
 
 ---
 
@@ -62,7 +62,16 @@
 - [x] **전역 소켓 락 제거 & 적응형 타임아웃**: 소스별(FRED, ECOS, DART, yfinance) 개별 적응형 타임아웃(8s/15s) 및 지터 백오프 재시도 적용.
 - [x] **Execution OMS 12대 주문 안전 게이트 (`src/execution/oms_safety_gates.py`)**: Gate 1 슬라이스 상한(`<=20M KRW`), Gate 2 가격 이상치/비양수 차단, Gate 3 자산군별 정책 상한(`resolve_asset_policy`), Gate 4 서킷브레이커(`>=29.5%`), Gate 5 섹터 한도(`<=25.00%`), Gate 6 ADV 유동성 상한(`<=1.50%`), Gate 7 현금/마진 보전(+ 7.1~7.8 마이크로 게이트), Gate 8 위기 인버스 헤지(+ 8.1 스퀴즈/대차 차단 & Safe-Haven 위기 우회), Gate 9 물리적 자본 보존(`Net Equity <= Gross Equity`), Gate 10 역풍 시장충격/호가 지연(`<=45.0 bps` / `<=500.0 ms`), Gate 11 L3 Hawkes/VPIN(`<=0.82`) & IRR(`>=0.70`), Gate 12 결제/담보 정합성 및 팩터 크라우딩(`Z>=3.0`) 차단.
 - [x] **SQLite WAL & Mutex Lock**: `indicator_storage.py` 컨텍스트 매니저 통일 및 `StockPriceDB` `_write_lock` 적용으로 동시성 DB Lock 예외 원천 제거.
-- [x] **CI 품질/아키텍처 게이트 강화 (`.github/workflows/ci.yml`)**: `tests/` 통합 스위트(`1,155`개 `test_*.py` 모듈 + `tests/e2e_r1_r2/`) 외에 `mypy`, `ruff`, `bandit`, `pip-audit`, `duckdb`, `tests/test_architecture_boundaries.py` 상시 검증.
+- [x] **전체 아키텍처 리팩토링 및 내부 순환 참조 0건 달성 (`aa36b526`, 2027-01-02)**:
+  - 11개 eager 배럴 `__init__.py`를 PEP 562 lazy export로 전환(13/13 통일, 9개 패키지 콜드 import 합계 **26.05s → 0.86s**), `__all__` 내 존재하지 않는 15개 stale 심볼 제거, `src/backtest/`·`src/feature_store/` `__init__.py` 추가.
+  - 9개 역사적 호환 믹스인/래퍼(71.5k LOC)를 `src/{ai,core,risk}/_compat/`로 격리하고 `src/demos/`를 `scripts/demos/`로 이동.
+  - 잔여 패키지 내부 파일 2-cycle **5건 → 0건** 완전 제거(`persistence.data_validator → price_adjuster`, `core.fast_lob_engine → _compat._lob_phase_wrappers`, `risk.unified_portfolio_allocator → _compat._upa_phase_wrappers`, `ai.ensemble_scorer → factor_suppression` 단일 리졸버 훅, `risk.allocator_math.py` 리프 모듈 추출).
+  - `src/report_multipage.py`(4,211L → 239L 파사드)를 `src/reporting/multipage_{catalog,styles,chrome,market}.py`로 분리하고 `src/__init__.py`(276L → 47L)의 `torch`/SB3 mock을 `src/utils/torch_fallback.py`(`BYPASS_TORCH=1` 전용)로 추출.
+  - `tests/test_architecture_boundaries.py`를 8개 불변식 테스트(18패키지 `LAYER_ORDER`, `__init__.py` 전수 검사, lazy 계약, 내부 2-cycle `set()` 고정)로 확장.
+- [x] **CI 품질/아키텍처 게이트 강화 (`.github/workflows/ci.yml`)**: `tests/` 통합 스위트 외에 `mypy`, `ruff`, `bandit`, `pip-audit`, `duckdb`, `tests/test_architecture_boundaries.py` 상시 검증.
+- **후속 관찰 항목 (`aa36b526`에서 발견)**:
+  - `src/reporting/multipage_catalog.py`의 `get_ssot_catalog_sync_report()` 기준, UI 백과사전(`37`개, 예: `leadlag`/`vcp`/`stat-arb`)과 런타임 SSOT(`src/core/strategy_catalog.py`, `44`개, 예: `lead_lag`/`vcp_rule`/`stat_arb`) 간 키 네이밍 불일치 및 7개 신규 전략 UI 카드 미동기화.
+  - `trading_system/` 폴더는 코드 0개이나 미추적 로컬 캐시(`trading_system/data/cache/historical_30yr/*.parquet`, `orchestrator.log`)가 남아 있어 보존 중.
 
 ---
 
@@ -78,4 +87,4 @@
 4. **거시 위기 및 4사분면 레짐 모니터링**:
    - VIX > 30 또는 4사분면(`Q1_GOLDILOCKS`~`Q4_DEFLATION_BUST`) 전이 시 `CrisisLevel` 게이트, Safe-Haven 위기 우회(최대 25% 캡), Gate 8 인버스 헤지가 정상 작동하는지 알림 확인.
 5. **수익률 개선 연구(`V3~V17`) 실전 승격 게이트 (`SHADOW_ONLY`, `live_promotion=BLOCKED`)**:
-   - 핵심 후보 **`V16_macro_defer_b1`** (`18/18` 전환연도, `15/18` 규모격자 vs `R3`, SEC US-54 PIT 지연 스트레스 `+72.36bp`)은 `SHADOW_CANDIDATE_PRIMARY`로 유지하되, ① `DART_API_KEY` 주입 후 한국 22종목 PIT 수집·재검증, ② 유료 상폐 OHLCV 벤더 데이터 확보, ③ 동결 설정 기반 신규 60거래일 전진 모의(`bal_diff=0.00`, `L1<=0.15`) 통과 전까지 실계좌 자동 전환을 보류합니다. 상세 미해결 요건은 [PORTFOLIO_ISSUES_SUMMARY.md](./PORTFOLIO_ISSUES_SUMMARY.md) 및 [V17 결과](./PORTFOLIO_RETURN_IMPROVEMENT_V17_RESULTS.md)를 참조하십시오.
+   - 핵심 후보 **`V16_macro_defer_b1`** (`18/18` 전환연도, `15/18` 규모격자 vs `R3`, SEC US-54 PIT 지연 스트레스 `+72.36bp`)은 `SHADOW_CANDIDATE_PRIMARY`로 유지하되, ① `DART_API_KEY` 주입 후 한국 22종목 PIT 수집·재검증, ② 유료 상폐 OHLCV 벤더 데이터 확보, ③ 동결 설정 기반 신규 60거래일 전진 모의(`bal_diff=0.00`, `L1<=0.15`) 통과 전까지 실계좌 자동 전환을 보류합니다. 상세 미해결 요건은 [PORTFOLIO_ISSUES_SUMMARY.md](./PORTFOLIO_ISSUES_SUMMARY.md) 및 [V17 결과](./archive/portfolio_return_v3_v17/PORTFOLIO_RETURN_IMPROVEMENT_V17_RESULTS.md)를 참조하십시오.

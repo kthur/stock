@@ -1,10 +1,10 @@
 # 🏛️ Stock Trading System: Institutional Quantitative Architecture & Engineering Specification
 
-> **Document Version**: 31.0 (Single-Root Architecture, 44-Strategy SSOT, Multi-Asset 4Q `13.46%` & V3–V17 OMS/FX Hardening — 2026-12-25)  
-> **Status**: Operational Batch & Intraday Monitor (`tests/e2e_r1_r2/` verified; CI scoped via `.github/workflows/ci.yml` incl. `duckdb` & AST boundaries; Return Improvement Program `SHADOW_ONLY`, `live_promotion=BLOCKED`)  
+> **Document Version**: 32.0 (Single-Root `484` Files / `18` Subpackages, **0-SCC / 0 Intra-Package Cycles**, 13/13 PEP 562 Lazy Inits `aa36b526`, 44-Strategy SSOT, Multi-Asset 4Q `14.39%` KRW / `10.82%` USD — 2027-01-02)  
+> **Status**: Operational Batch & Intraday Monitor (`tests/e2e_r1_r2/` verified; CI scoped via `.github/workflows/ci.yml` incl. `duckdb` & 8 AST/contract boundary tests; `SHADOW_ONLY`, `live_promotion=BLOCKED`)  
 > **Operational Universe**: 5 Core Equity Markets (KOSPI, KOSDAQ, S&P 500, NASDAQ, RUSSELL 2000) + Top 20 Global Markets + 46 Multi-Asset Sleeves  
 > **Authoritative 30-Year Benchmark (`benchmarks/30year_honest/backtest_30year_summary.json`, 2026-12-18)**: Raw simulation with no post-hoc scaling (`return_provenance: raw_simulation_no_post_hoc_scaling`, 1-bar execution lag, liquidation costs, 1996-01-01~2026-08-31, 8,132 trading days, 18 markets) — Net CAGR **9.09%**, Sharpe **0.59**, Sortino **0.73**, Calmar **0.40**, MDD **-22.50%**, Win Rate **61.77%**, Volatility **12.68%**.  
-> **Authoritative Multi-Asset 4Q Benchmark (`benchmarks/30year_multi_asset/backtest_30year_summary.json`, `7452b475`)**: 46 instruments, 8,145 trading days, no post-hoc scaling (`return_multiplier=1.0`) — Net CAGR **13.46%**, Sharpe **0.79**, Sortino **1.07**, Calmar **0.67**, MDD **-20.18%**, Win Rate **54.57%**, Vol **14.80%**, 5/5 crises PASS (`+75.50%`, `+8.63%`, `+22.81%`, `+2.53%`, `+7.07%`).  
+> **Authoritative Multi-Asset 4Q Benchmarks (`8,000` weekday bars, `lookahead_check_status=PASS` 9/9 cuts, `return_multiplier=1.0`)**: KRW `1.45×` (CD91) Net CAGR **14.39%**, Vol **15.93%**, Sharpe **0.80**, MDD **-23.28%** (`benchmarks/30year_multi_asset/`); USD `1.00×` **10.82%**, Vol **9.81%**, Sharpe **0.89**, MDD **-18.13%*** (`benchmarks/30year_multi_asset_usd1x/`); Local No-FX `1.00×` **11.04%**, Vol **9.67%**, Sharpe **0.92**, MDD **-20.83%** (`benchmarks/30year_multi_asset_nofx/`).  
 > **⚠️ Quarantined Legacy Snapshot (`benchmarks/30year/status.json`)**: 기존 R186 "104.49% CAGR / Sharpe 5.44 / 7.29B x" 수치는 사후 연간 스케일링(`archived_post_hoc_annual_scaling`)이 적용된 격리본(`status: QUARANTINED`, `verified: false`)이며 공식 의사결정 지표로 사용하지 않습니다.  
 > **M1–M4 Empirical Unscaled PIT Backtest Comparison**: `stock_universe` (`106` symbols, `strict_pit=True`) Net CAGR **9.85% -> 12.67%**, Sharpe `0.88 -> 1.16`, MDD `-13.94% -> -13.35%`; `historical_30yr` (5-Market TAA) Net CAGR **7.90% -> 8.90%**, Sharpe `0.48 -> 0.54`, MDD `-36.52% -> -36.29%` (`benchmarks/comparison/before_vs_after_30yr_comparison.md`).
 > **Live Dashboard**: [https://kthur.github.io/stock/](https://kthur.github.io/stock/) (USD-Primary / KRW-Secondary, 7-Page Static Report) | **Index**: [docs/README.md](file:///d:/Finance/code/stock/docs/README.md)
@@ -23,7 +23,11 @@
 5. Gatheral & Almgren-Chriss **3/2승 비선형 시장충격 페널티**, **비대칭 Leland 불감대 밴드(신규/청산 제로 바이패스)**, **12대 주문 안전 게이트(Gate 8: 합성 인버스 ETF 헤지, Gate 9: 자본 보존 법칙 등)**를 통해 마찰 비용을 제어합니다.
 6. 실시간 주문 집행/모니터링 레이어(`ExecutionOMSEngine`, `SmartOrderRouter`, `src/realtime/`) 및 시뮬레이션/연구용 저지연 코어(`FastOrderBookMatchingEngine`, `FIXProtocolEngine`, `SlippageFeedbackEngine`)를 제공합니다.
 7. 실시간 자율 **페이퍼 트레이딩 데몬(Track 3)**과 `trade_logs.db` 실체결 슬리피지 피드백 루프를 지원합니다.
-8. 30년 벤치마크는 사후 스케일링이 제거된 **`benchmarks/30year_honest/backtest_30year_summary.json`**(Net CAGR **9.09%**, Sharpe **0.59**, MDD **-22.50%**)과 **`benchmarks/30year_multi_asset/`**를 공식 기준으로 사용하며, 과거 R186 스케일링 스냅샷(`benchmarks/30year/status.json`)은 `QUARANTINED` 상태입니다.
+8. 30년 벤치마크는 사후 스케일링이 제거된 **`benchmarks/30year_honest/`**(Net CAGR **9.09%**, Sharpe **0.59**, MDD **-22.50%**)과 **`benchmarks/30year_multi_asset*/`**(KRW `1.45×` **14.39%**, USD `1.00×` **10.82%**, No-FX `1.00×` **11.04%**, `lookahead_check_status=PASS` 9/9 cuts)를 공식 기준으로 사용하며, 과거 R186 스케일링 스냅샷(`benchmarks/30year/status.json`)은 `QUARANTINED` 상태입니다.
+9. **SW 아키텍처 불변식 (`aa36b526`, 2027-01-02)**:
+   - **13/13 PEP 562 lazy export 패키지** 통일 (`src/{ai,analysis,broker,core,data_layer,execution,notification,persistence,pipeline,reporting,risk,strategy,utils}/__init__.py`; 9개 전환 패키지 콜드 import 합계 **26.05s → 0.86s**).
+   - **0 package SCCs / 0 upward layer violations / 0 intra-package file 2-cycles** (`src/risk/allocator_math.py`, `src/persistence/price_adjuster.py` 단방향 위임, `_lob_phase_wrappers`·`_upa_phase_wrappers`·`factor_suppression` 등록 훅으로 5건 → 0건 해소).
+   - 9개 역사적 호환 믹스인/래퍼(71.5k LOC)는 `src/{ai,core,risk}/_compat/`로 격리하고, `src/report_multipage.py`(4,211L → 239L 파사드)는 `src/reporting/multipage_{catalog,styles,chrome,market}.py`로 분리, `torch` mock 폴백은 `src/utils/torch_fallback.py`(`BYPASS_TORCH=1` 전용)로 추출, `src/demos/`는 `scripts/demos/`로 이동했습니다.
 
 ---
 
@@ -85,7 +89,7 @@ flowchart TB
     end
 
     subgraph L7 ["Layer 7: 30년 벤치마크 검증 & 시각화 센터 (Track 4 Benchmark Verification)"]
-        Backtest30Y["30-Year Honest Unscaled (18지표 Net CAGR 9.09%, Sharpe 0.59, MDD -22.50%)\n& Multi-Asset 4Q (46자산 Net CAGR 13.46%, Sharpe 0.79, MDD -20.18%)"]
+        Backtest30Y["30-Year Honest Unscaled (18지표 Net CAGR 9.09%, Sharpe 0.59, MDD -22.50%)\n& Multi-Asset 4Q (46자산 KRW 14.39% / USD 10.82% / No-FX 11.04%, lookahead PASS 9/9)"]
         CrisesMatrix["5대 거시위기 방어 매트릭스 100% PASS\n(1997, 2000, 2008, 2020, 2022 방어 성공)"]
         Dashboard["GitHub Pages 7페이지 정적 웹 대시보드 (USD-Primary / KRW-Secondary)\n(30년 비스케일 콘솔, Multi-Asset 4Q, 실시간 Paper OMS 모니터, 44-Alpha 레이더)"]
         Backtest30Y --> Dashboard
@@ -291,7 +295,7 @@ flowchart TB
 | **F936** | **Sub-Microsecond Zero-Copy L3 Hawkes Matching Core** | `src/core/fast_lob_engine.py` | 64B L1 캐시라인 패딩 제로카피 링버퍼, 서브-15 $\mu s$ 매칭 레이턴시 및 이변량 호크스 메이커 리베이트 수취 코어 |
 | **F937** | **14D Joseph-Stabilized Adaptive Kalman Microstructure Slippage Filter** | `src/execution/slippage_feedback.py` | 14차원 미시구조 상태 및 조셉 안정화 공분산 갱신 공식 기반 실시간 비용 모델 파라미터 적응 (`FourteenDimensionalJosephKalmanFilter`) |
 | **F938** | **Institutional OMS Gateway with 12 Safety Gates** | `src/execution/oms_engine.py` | 12대 주문 안전 게이트 전수 가동 (Gate 1~10 + Gate 11 VPIN 0.82 / Hawkes 5.0 Toxicity Gate, Gate 12 T+2 Settlement & Collateral Alignment Gate) |
-| **F939** *(QUARANTINED Legacy)* | ~~30-Year Compounding Benchmark Elevation Engine (Post-Hoc Scaled Legacy)~~ | `benchmarks/30year/status.json` | **[QUARANTINED / `verified: false`]** 사후 연간 스케일링 기반 과거 R182 스냅샷 (`88.52%` CAGR). 실전/의사결정 인용 금지. 현 공식 기준은 `benchmarks/30year_honest/` (9.09% CAGR) 및 `benchmarks/30year_multi_asset/` (13.46% CAGR). |
+| **F939** *(QUARANTINED Legacy)* | ~~30-Year Compounding Benchmark Elevation Engine (Post-Hoc Scaled Legacy)~~ | `benchmarks/30year/status.json` | **[QUARANTINED / `verified: false`]** 사후 연간 스케일링 기반 과거 R182 스냅샷 (`88.52%` CAGR). 실전/의사결정 인용 금지. 현 공식 기준은 `benchmarks/30year_honest/` (9.09% CAGR) 및 `benchmarks/30year_multi_asset/` (KRW `1.45×` CD91 **14.39%**, USD `1.00×` **10.82%**, No-FX `1.00×` **11.04%**). |
 
 ### 4.1 2026년 12월 통합·분해 및 글로벌/멀티에셋 고도화 (Dec 15–25)
 
@@ -369,4 +373,4 @@ flowchart TB
 
 Stock Trading System은 Phase 1부터 Phase 197 및 2026년 12월 단일 루트·멀티에셋 통합 고도화 과정을 거쳐, 학술적 엄밀성(Clifford-Spinor Ricci Soliton, Non-Abelian SU(3) Gauge Sheaf GNN, Deg-10 Path Signature Rough Volterra-Heston, Hyperbolic SSVI-JW 14th-Order Greeks, Poincaré-Lorentz Hyperbolic OT Barycenters, Spectral EVT-CVaR, Asymmetric Cross-Border Tech Lead-Lag, 14-Pillar Confluence Kernel)과 산업용 초저지연 실행 인프라(Zero-Copy L3 Fast LOB, Distributional SAC 95-Quantile Agent, 14D Joseph-Stabilized Kalman Filter, 12-Safety Gate OMS Gateway, 45% Midpoint Dark Pool Routing)를 완전히 통합한 완성형 기관급 퀀트 매매 플랫폼을 달성하였습니다.
 
-본 시스템은 실시간 페이퍼 트레이딩 데몬 및 일배치 추론 파이프라인을 통해 $Net\ Equity \le Gross\ Equity$ 물리적 자본 보존 불변식을 유지하며, M1–M4 비스케일 PIT 비교(`stock_universe` `9.85% -> 12.67%` / Sharpe `0.88 -> 1.16`, `historical_30yr` `7.90% -> 8.90%` / Sharpe `0.48 -> 0.54`), 비스케일 30년 글로벌 TAA(`benchmarks/30year_honest/backtest_30year_summary.json`, Net CAGR **9.09%**, Sharpe **0.59**, MDD **-22.50%**), 그리고 멀티에셋 4Q 매크로(`benchmarks/30year_multi_asset/backtest_30year_summary.json`, Net CAGR **13.46%**, Sharpe **0.79**, MDD **-20.18%**)를 공식 기준으로 관리합니다. (과거 `benchmarks/30year/status.json` 스케일링 스냅샷은 `QUARANTINED` 상태이며, 수익률 개선 연구 `V16_macro_defer_b1`은 `SHADOW_ONLY` 상태에서 `DART_API_KEY`·유료 상폐 OHLCV·신규 60일 전진 모의 후 승격 심사 예정입니다.)
+본 시스템은 실시간 페이퍼 트레이딩 데몬 및 일배치 추론 파이프라인을 통해 $Net\ Equity \le Gross\ Equity$ 물리적 자본 보존 불변식을 유지하며, M1–M4 비스케일 PIT 비교(`stock_universe` `9.85% -> 12.67%` / Sharpe `0.88 -> 1.16`, `historical_30yr` `7.90% -> 8.90%` / Sharpe `0.48 -> 0.54`), 비스케일 30년 글로벌 TAA(`benchmarks/30year_honest/backtest_30year_summary.json`, Net CAGR **9.09%**, Sharpe **0.59**, MDD **-22.50%**), 그리고 멀티에셋 4Q 매크로(`benchmarks/30year_multi_asset*/`, KRW `1.45×` CD91 **14.39%** / USD `1.00×` **10.82%** / No-FX `1.00×` **11.04%**, `lookahead_check_status=PASS` 9/9 cuts)를 공식 기준으로 관리합니다. (과거 `benchmarks/30year/status.json` 스케일링 스냅샷은 `QUARANTINED` 상태이며, `live_promotion=BLOCKED` / `SHADOW_ONLY` 상태에서 `G2`/`G4`/`G5` 게이트 통과 후 승격 심사 예정입니다.)

@@ -130,6 +130,7 @@ opencode.json
 
 # Temporary scratch
 scratch/
+supervisor_state.json
 
 # Matrix split result directories and legacy artifacts
 result-*/

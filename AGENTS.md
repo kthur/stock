@@ -1,6 +1,6 @@
 # Stock Trading System
 
-> **Version**: v186+ (Single-Root `src/`, Phase 0/1/2 Hardened — 2026-12-26)  
+> **Version**: v186+ (Single-Root `src/`, Phase 0/1/2 Hardened & Arch Refactored `aa36b526` — 2027-01-02)  
 > **Full Historical Archive**: [docs/AGENTS_FULL_ARCHIVE_20261226.md](file:///d:/Finance/code/stock/docs/AGENTS_FULL_ARCHIVE_20261226.md) (302 KB; slimmed here so agent context stays complete)  
 > **Diagnostic & Remediation Log**: [docs/SYSTEM_DIAGNOSTIC_REPORT_20261226.md](file:///d:/Finance/code/stock/docs/SYSTEM_DIAGNOSTIC_REPORT_20261226.md)  
 > **Promotion Status**: `SHADOW_ONLY` / `live_promotion=BLOCKED` (see [benchmarks/phase3_promotion_gates.json](file:///d:/Finance/code/stock/benchmarks/phase3_promotion_gates.json))
@@ -22,7 +22,10 @@
 
 ## Core Architecture & SSOT Contracts
 
-- **Single-Root `src/`** (0 package SCCs, 0 upward layer violations — enforced by `tests/test_architecture_boundaries.py`).
+- **Single-Root `src/`** (`484` Python files across `18` subpackages; **0 package SCCs, 0 upward layer violations, 0 intra-package file 2-cycles** — enforced by `tests/test_architecture_boundaries.py`, 8 AST/contract tests).
+  - **PEP 562 Lazy Exports**: 13/13 barrel packages (`ai`, `analysis`, `broker`, `core`, `data_layer`, `execution`, `notification`, `persistence`, `pipeline`, `reporting`, `risk`, `strategy`, `utils`) use uniform lazy exports (9 refactored packages cold import **26.05s → 0.86s**; 15 stale `__all__` entries removed). `src/backtest/` and `src/feature_store/` declare `__init__.py`.
+  - **Modularization & Isolation (`aa36b526`)**: 9 historical phase compat/wrapper modules (71.5k LOC) isolated under `src/{ai,core,risk}/_compat/`; shared horizon & tail-covariance helpers extracted to `src/risk/allocator_math.py`; `src/persistence/data_validator.py` delegates one-way to `src/persistence/price_adjuster.py`; `src/report_multipage.py` split (4,211L → 239L facade) into `src/reporting/multipage_{catalog,styles,chrome,market}.py` (with `get_ssot_catalog_sync_report()`); `torch`/SB3 mock fallback extracted from `src/__init__.py` (276L → 47L) to `src/utils/torch_fallback.py` (`BYPASS_TORCH=1` only); `src/demos/` relocated to `scripts/demos/`.
+  - **Cycle-Breaking Hooks**: `_lob_phase_wrappers.register_lob_engine_cls()`, `_upa_phase_wrappers.register_upa_cls()`, and `factor_suppression.register_ensemble_symbol_resolver()` eliminate all remaining intra-package circular imports.
 - **Strategy Catalog SSOT**: `src/core/strategy_catalog.py` registers 44 strategies (`STRATEGY_ALPHA_HALF_LIVES` derived from `get_strategy_alpha_half_lives()`).
   - **Alpha Hygiene (Phase 1)**: 16 unbacked/proxy/buggy strategies (`iv_skew`, `inst_foreign_sector`, `sentiment`, `microstructure`, `short_squeeze`, `gamma_squeeze`, `insider_buying`, `darkpool`, `earnings_tone_drift`, `cross_market_micro_momentum`, `stealth_accumulation`, `vpin_toxicity`, `macro_stress_spillover`, `sue_sur_decay`, `sentiment_divergence`, `fcf_velocity`) are **quarantined to `weight=0.0`** by default unless `ENABLE_PROXY_STRATEGIES=true`.
 - **Fundamentals PIT Schema**: `src/data_layer/indicator_storage.py` enforces nullable SQL `NULL` (no `0.0` coercion) + append-only `stock_fundamentals_history` restatement versioning. `earnings_data.py` defaults SEC filing lags to conservative `45d/90d` (`is_large_accelerated=True` -> `40d/60d`), scales OCF consistently, and avoids broadcasting snapshot values onto past quarters.

@@ -1,13 +1,13 @@
 # 📈 Stock Trading System — 통합 퀀트 예측·멀티에셋 배분·자율 실행 시스템
 
-> **기준일**: 2026-12-25  
-> **Architecture**: Single-Root `src/` (`453` Python modules, **0 SCCs / 0 upward layer violations**) | **44 Registered Strategies** (`src/core/strategy_catalog.py` SSOT)  
+> **기준일**: 2027-01-02 (`aa36b526` 전체 아키텍처 리팩토링 반영)  
+> **Architecture**: Single-Root `src/` (`484` Python files, `18` subpackages, **0 package SCCs / 0 upward layer violations / 0 intra-package 2-cycles**, **13/13 PEP 562 lazy packages**) | **44 Registered Strategies** (`src/core/strategy_catalog.py` SSOT)  
 > **30-Year Unscaled Global TAA (18 Indices, 8,132 Days)**: Net CAGR **9.09%**, Sharpe **0.59**, Sortino **0.73**, Calmar **0.40**, MDD **-22.50%**, Win Rate **61.77%**, Vol **12.68%** (`return_multiplier=1.0`, `synthetic_rows=0`, [summary](file:///d:/Finance/code/stock/benchmarks/30year_honest/backtest_30year_summary.json))  
-> **30-Year Multi-Asset 4Q Macro (Post-Phase-0 Unscaled, 46 Assets, 8,000 Weekday Bars)**:
-> - **KRW 1.45×** (`benchmarks/30year_multi_asset/`): Net CAGR **12.52%**, Sharpe **0.73**, Sortino **0.97**, Calmar **0.54**, MDD **-23.12%**, Vol **15.00%**, `ex_1997` **10.27%** (Sharpe **0.63**), `since_2000` **9.84%**, `since_2007` **10.43%**, `cash_rate_basis: US_3M_PROXY_NO_KRW_SHORT_RATE`, `lookahead_check_status: NOT_RUN`, `145` weekend bars dropped.
-> - **USD 1.00× ($72,464 equiv)** (`benchmarks/30year_multi_asset_usd1x/`): Net CAGR **9.70%**, Sharpe **0.85**, Sortino **1.06**, Calmar **0.61**, MDD **-15.80%**, Vol **9.03%**, `ex_1997` **9.47%**, `since_2007` **7.39%**.
-> - **Local No-FX 1.00×** (`benchmarks/30year_multi_asset_nofx/`): Net CAGR **9.47%**, Sharpe **0.83**, MDD **-17.51%**, Vol **8.98%**, `ex_1997` **9.24%**.  
-> **Live Dashboard**: [https://kthur.github.io/stock/](https://kthur.github.io/stock/) (USD-Primary / KRW-Secondary, 7-Page Static Report) | **Policy & Shadow Status**: `OMS_POLICY_VERSION=2026.12.23-v1`, `SHADOW_CANDIDATE_PRIMARY=V16_macro_defer_b1` (`live_promotion=BLOCKED` pending `DART_API_KEY` & 60d forward shadow run)
+> **30-Year Multi-Asset 4Q Macro (Raw Unscaled `1.0×`, 46 Assets, 8,000 Weekday Bars, `lookahead_check_status=PASS` 9/9 Cuts)**:
+> - **KRW 1.45× (CD91)** (`benchmarks/30year_multi_asset/`): Net CAGR **14.39%**, Sharpe **0.80**, MDD **-23.28%**, Vol **15.93%**, `ex_1997` **12.08%**, `since_2000` **11.30%**, `since_2007` **11.88%**.
+> - **USD 1.00× ($72,464)** (`benchmarks/30year_multi_asset_usd1x/`): Net CAGR **10.82%**, Sharpe **0.89**, MDD **-18.13%**\*, Vol **9.81%**, `ex_1997` **10.51%**, `since_2000` **9.68%**, `since_2007` **8.82%**.
+> - **Local No-FX 1.00×** (`benchmarks/30year_multi_asset_nofx/`): Net CAGR **11.04%**, Sharpe **0.92**, MDD **-20.83%**, Vol **9.67%**, `ex_1997` **10.74%**, `since_2000` **9.79%**, `since_2007` **9.10%**.  
+> **Live Dashboard**: [https://kthur.github.io/stock/](https://kthur.github.io/stock/) (USD-Primary / KRW-Secondary, 7-Page Static Report) | **Policy & Shadow Status**: `SHADOW_ONLY` / `live_promotion=BLOCKED` (see [benchmarks/phase3_promotion_gates.json](file:///d:/Finance/code/stock/benchmarks/phase3_promotion_gates.json))
 
 > ⚠️ **레거시 벤치마크 격리 안내**: 과거 "Verified Institutional Benchmark" (**104.49% CAGR / Sharpe 5.44**) 수치는 사후 연간 수익률 스케일링(post-hoc annual scaling)으로 산출된 레거시 스냅샷([`benchmarks/30year/status.json`](file:///d:/Finance/code/stock/benchmarks/30year/status.json))으로, 현재 **`QUARANTINED` (`verified=false`)** 상태입니다. 실전 배분이나 공식 성과 비교에는 반드시 위 무보정 시뮬레이션(`30year_honest`, `30year_multi_asset`, `comparison/`)을 사용하십시오.
 
@@ -17,7 +17,7 @@
 
 본 프로젝트는 한국(KOSPI, KOSDAQ, KONEX) 및 미국(S&P 500, NASDAQ, RUSSELL 2000) 5대 핵심 주식 시장(3,379종목)을 기반으로 **Top 20 글로벌 마켓 매트릭스**와 **46개 글로벌/멀티에셋 유니버스(18개 주식 시장 + 28개 채권·금·원자재·통화·크레딧·섹터 자산)**를 포괄하는 자율 퀀트 매매 플랫폼입니다.
 
-- **Single-Root `src/` & 0-SCC 단방향 레이어 DAG (`25bc22f9`, `63764159`)**: 과거 `trading_system/` 이중 트리 및 `dual_tree_parity.yml`을 은퇴시키고, `utils → config → persistence/data_layer → core → ai/analysis/risk → execution → pipeline/reporting` 단방향 의존성(`0` SCCs, `tests/test_architecture_boundaries.py` AST 강제)을 확립했습니다.
+- **Single-Root `src/` & 0-Cycle DAG (`25bc22f9`, `63764159`, `aa36b526`)**: `484` Python files across `18` subpackages, **0** package SCCs, **0** upward layer violations, **0** intra-package file 2-cycles (`tests/test_architecture_boundaries.py` 8개 AST/계약 테스트로 강제). 13개 배럴 패키지 모두 **PEP 562 lazy export**로 통일(9개 전환 패키지 콜드 import **26.05s → 0.86s**), 레거시 호환 믹스인 9개(71.5k LOC)는 `src/{ai,core,risk}/_compat/`로 격리, `src/report_multipage.py`는 239줄 파사드 + `src/reporting/multipage_{catalog,styles,chrome,market}.py`로 분리, `src/__init__.py`의 `torch` mock은 `src/utils/torch_fallback.py`로 추출, `src/demos/`는 `scripts/demos/`로 이동했습니다.
 - **44대 등록 전략 엔진 (`src/core/strategy_catalog.py` SSOT)**: ML/딥러닝, 통계적 차익거래, 펀더멘탈, 옵션/수급, 공급망/LLM, 거시 파급, 그리고 신규 팩터 `#38–#44`(크로스마켓 마이크로 모멘텀, 은밀 매집, VPIN 독성, 거시 스트레스 전이, SUE/SUR 기억감쇠, 수급 괴리, FCF 속도·가속도)를 3-Tier(`Slow` 14 · `Medium` 21 · `Fast` 9)로 병렬 스코어링합니다.
 - **4사분면 매크로 & 멀티에셋 리스크 패리티 (`FourQuadrantMacroEngine`, `multi_asset_engine.py`)**: `Q1_GOLDILOCKS`, `Q2_REFLATION`, `Q3_STAGFLATION`, `Q4_DEFLATION_BUST` 국면 판정에 따라 7개 자산 슬리브(`EQUITY`, `RATES`, `GOLD_METALS`, `COMMODITY`, `FX`, `SECTOR`, `CREDIT`)와 calm contango 변동성 워터필(`_apply_diversified_vol_waterfill`)을 결합해 동적 배분합니다.
 - **포트폴리오 최적화, 12대 OMS 게이트 & FX/원장 무결성 (`3ae13ae3`..`9c8bc29a`)**: `UnifiedPortfolioAllocator`의 4-Model 블렌딩 + Leland 버퍼 밴드를 거쳐 [`oms_safety_gates.py`](file:///d:/Finance/code/stock/src/execution/oms_safety_gates.py) `resolve_asset_policy()` (`SINGLE_EQUITY<=5%`, `BROAD_ETF<=15%`, `SAFE_HAVEN<=25%`) 기반 12대 게이트, [`fx_validation.py`](file:///d:/Finance/code/stock/src/execution/fx_validation.py) fail-closed 환율·UTC 수신시각 검증, DB 원장 기반 전량 청산·2단계 `SELL→BUY` · 미체결 네팅([`oms_engine.py`](file:///d:/Finance/code/stock/src/execution/oms_engine.py)), 상폐 정산 헬퍼([`corporate_actions.py`](file:///d:/Finance/code/stock/src/backtest/corporate_actions.py)), [`SmartOrderRouter`](file:///d:/Finance/code/stock/src/execution/smart_order_router.py) CME/CBOT Futures-Repo 차량 선택으로 집행합니다.
@@ -57,7 +57,7 @@ flowchart TB
 
     subgraph ReportsBench ["5. 리포팅 & 비스케일 벤치마크 검증"]
         GenRep["src/reporting/ + src/report_multipage.py\n(7페이지 HTML 대시보드, USD-Primary)"]
-        Bench["30year_honest (9.09% CAGR)\n30year_multi_asset (13.46% CAGR)\ncomparison/ M1-M4 PIT (12.67% / 8.90%)"]
+        Bench["30year_honest (9.09% CAGR)\n30year_multi_asset (KRW 14.39% / USD 10.82% / No-FX 11.04%)\ncomparison/ M1-M4 PIT (12.67% / 8.90%)"]
     end
 
     Data --> Alpha --> RegimeNorm --> PortfolioOMS --> ReportsBench
@@ -86,9 +86,9 @@ flowchart TB
 | 벤치마크 트랙 | 범위 / 일수 | Net CAGR | Sharpe | Sortino | Calmar | MDD | Win Rate | 산출물 |
 |---|---|---|---|---|---|---|---|---|
 | **Global 18-Index TAA (`30year_honest`)** | 18개 지수, 8,132일 | **9.09%** | **0.59** | **0.73** | **0.40** | **-22.50%** | **61.77%** | [`backtest_30year_summary.json`](file:///d:/Finance/code/stock/benchmarks/30year_honest/backtest_30year_summary.json) |
-| **Multi-Asset 4Q Macro (`30year_multi_asset`, KRW 1.45×)** | 46개 자산, 8,000일 (주말 145봉 제거) | **12.52%** *(ex-1997: 10.27%)* | **0.73** | **0.97** | **0.54** | **-23.12%** | **54.50%** | [`backtest_30year_summary.json`](file:///d:/Finance/code/stock/benchmarks/30year_multi_asset/backtest_30year_summary.json) |
-| **Multi-Asset 4Q Macro (`30year_multi_asset_usd1x`, USD 1.0×)** | 46개 자산, 8,000일 ($72,464) | **9.70%** *(ex-1997: 9.47%)* | **0.85** | **1.06** | **0.61** | **-15.80%** | **56.83%** | [`backtest_30year_summary.json`](file:///d:/Finance/code/stock/benchmarks/30year_multi_asset_usd1x/backtest_30year_summary.json) |
-| **Multi-Asset 4Q Macro (`30year_multi_asset_nofx`, No-FX 1.0×)** | 46개 자산, 8,000일 (현지통화) | **9.47%** *(ex-1997: 9.24%)* | **0.83** | **1.03** | **0.54** | **-17.51%** | **57.05%** | [`backtest_30year_summary.json`](file:///d:/Finance/code/stock/benchmarks/30year_multi_asset_nofx/backtest_30year_summary.json) |
+| **Multi-Asset 4Q Macro (`30year_multi_asset`, KRW 1.45× CD91)** | 46개 자산, 8,000 평일봉 | **14.39%** *(ex-1997: 12.08%)* | **0.80** | — | — | **-23.28%** | — | [`backtest_30year_summary.json`](file:///d:/Finance/code/stock/benchmarks/30year_multi_asset/backtest_30year_summary.json) |
+| **Multi-Asset 4Q Macro (`30year_multi_asset_usd1x`, USD 1.0×)** | 46개 자산, 8,000 평일봉 ($72,464) | **10.82%** *(ex-1997: 10.51%)* | **0.89** | — | — | **-18.13%**\*\* | — | [`backtest_30year_summary.json`](file:///d:/Finance/code/stock/benchmarks/30year_multi_asset_usd1x/backtest_30year_summary.json) |
+| **Multi-Asset 4Q Macro (`30year_multi_asset_nofx`, No-FX 1.0×)** | 46개 자산, 8,000 평일봉 (현지통화) | **11.04%** *(ex-1997: 10.74%)* | **0.92** | — | — | **-20.83%** | — | [`backtest_30year_summary.json`](file:///d:/Finance/code/stock/benchmarks/30year_multi_asset_nofx/backtest_30year_summary.json) |
 | **M1–M4 PIT Stock Universe (`after_metrics`)** | 106개 종목, 8,000일 | **12.67%** *(9.85%→)* | **1.16** *(0.88→)* | **1.52** | **0.95** | **-13.35%** | **65.08%** *(active)* | [`after_metrics.json`](file:///d:/Finance/code/stock/benchmarks/comparison/after_metrics.json) |
 | **M1–M4 5-Market TAA (`after_metrics`)** | 5개 지수, 8,089일 | **8.90%** *(7.90%→)* | **0.54** *(0.48→)* | **0.63** | **0.25** | **-36.29%** | **62.28%** | [`before_vs_after_30yr_comparison.md`](file:///d:/Finance/code/stock/benchmarks/comparison/before_vs_after_30yr_comparison.md) |
 
@@ -152,7 +152,7 @@ Copy-Item .env.example .env
 |---|---|---|
 | [`docs/README.md`](file:///d:/Finance/code/stock/docs/README.md) | 문서 인덱스 | 살아있는 문서(V3~V17 개선 연구 보고서 포함) vs 역사적 아카이브 분류 안내 |
 | [`docs/PORTFOLIO_ISSUES_SUMMARY.md`](file:///d:/Finance/code/stock/docs/PORTFOLIO_ISSUES_SUMMARY.md) | 미해결/해결 요약 | V3~V17 실전 승격 차단 요건(`P0~P2`), Shadow 검증 현황 및 해결된 OMS/원장 결함 총정리 |
-| [`docs/PORTFOLIO_RETURN_IMPROVEMENT_V17_RESULTS.md`](file:///d:/Finance/code/stock/docs/PORTFOLIO_RETURN_IMPROVEMENT_V17_RESULTS.md) | 최신 V17 결과 | 2단계 `SELL→BUY` 실상품 W6 `0/60`, `oms_engine` DB 전량청산 수정, `V16_macro_defer_b1` 승인 게이트 검증 |
+| [`docs/archive/portfolio_return_v3_v17/PORTFOLIO_RETURN_IMPROVEMENT_V17_RESULTS.md`](file:///d:/Finance/code/stock/docs/archive/portfolio_return_v3_v17/PORTFOLIO_RETURN_IMPROVEMENT_V17_RESULTS.md) | 최신 V17 결과 | 2단계 `SELL→BUY` 실상품 W6 `0/60`, `oms_engine` DB 전량청산 수정, `V16_macro_defer_b1` 승인 게이트 검증 |
 | [`docs/SYSTEM_ARCHITECTURE.md`](file:///d:/Finance/code/stock/docs/SYSTEM_ARCHITECTURE.md) | 시스템 아키텍처 | 7계층 구조, 0-SCC 단방향 DAG, 4Q 매크로, 12대 OMS 게이트 명세 |
 | [`docs/CONFIGURATION_REFERENCE.md`](file:///d:/Finance/code/stock/docs/CONFIGURATION_REFERENCE.md) | 설정 참조 | `.env`, `DB_DIR`/`DATA_DIR`, 18+28 비용 레지스트리 및 퀀트 상수 일람 |
 | [`docs/OPERATIONS_RUNBOOK.md`](file:///d:/Finance/code/stock/docs/OPERATIONS_RUNBOOK.md) | 운영 런북 | 실매매 체크리스트, Kill Switch (`./KILL_SWITCH`), 장애 대응, 6종 GHA 워크플로우 |
